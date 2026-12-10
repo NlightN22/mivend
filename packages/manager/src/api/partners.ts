@@ -5,6 +5,7 @@ import {
     LinkPartnerCounterpartyDocument,
     PartnerCardDocument,
     PartnerCounterpartiesPageDocument,
+    PartnerCreditDocument,
     PartnerResponsibleCandidatesDocument,
     UnlinkPartnerCounterpartyDocument,
     UpdatePartnerDocument,
@@ -17,6 +18,11 @@ import {
 export type PartnerCardData = NonNullable<PartnerCardQuery['partner']>;
 export type PartnerCounterpartyItem =
     PartnerCounterpartiesPageQuery['partnerCounterparties']['items'][number];
+
+export interface PartnerCreditFigures {
+    amount: string | null;
+    termDays: number | null;
+}
 
 export const PARTNER_STATUSES = ['active', 'inactive'] as const;
 
@@ -43,6 +49,11 @@ export function partnerErrorKey(error: unknown, fallback: string): string {
 
 export async function fetchPartner(id: string): Promise<PartnerCardData | null> {
     return (await adminApi(PartnerCardDocument, { id })).partner;
+}
+
+export async function fetchPartnerCredit(id: string): Promise<PartnerCreditFigures | null> {
+    const partner = (await adminApi(PartnerCreditDocument, { id })).partner;
+    return partner && { amount: partner.creditLimitAmount, termDays: partner.creditTermDays };
 }
 
 export async function fetchPartnerCounterparties(

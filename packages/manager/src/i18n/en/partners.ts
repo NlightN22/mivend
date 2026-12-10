@@ -48,6 +48,16 @@ export default {
         loadFailedTitle: 'The partner could not load',
         loadFailedMessage: 'Try again in a moment.',
     },
+    credit: {
+        title: 'Credit',
+        limit: 'Credit limit of the partner',
+        term: 'Payment term of the partner',
+        days: '{n} days',
+        notSet: 'Not set',
+        hint: 'The partner limit and term are changed only through the credit-change approval. The limits of its counterparties and contracts stay within them.',
+        loadFailedTitle: 'The credit figures could not load',
+        loadFailedMessage: 'Try again in a moment.',
+    },
     form: {
         counterparty: 'Counterparty',
         changeCounterparty: 'Change the counterparty',

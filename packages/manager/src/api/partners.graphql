@@ -27,6 +27,14 @@ query PartnerCard($id: ID!) {
     }
 }
 
+query PartnerCredit($id: ID!) {
+    partner(id: $id) {
+        id
+        creditLimitAmount
+        creditTermDays
+    }
+}
+
 query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int, $search: String) {
     partnerCounterparties(partnerId: $partnerId, take: $take, skip: $skip, search: $search) {
         items {

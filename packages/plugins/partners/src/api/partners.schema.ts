@@ -18,9 +18,9 @@ export const partnersApiExtensions: DocumentNode = gql`
         reviewReason: String
         reviewedAt: DateTime
         reviewedById: ID
-        "Cap on the sum of the counterparties' limits; empty when not set. Changed only through an approved request."
+        "Explicit total limit of the partner (not a sum of its counterparties' limits); needs ReadCounterpartyCredit; empty when not set. Changed only through an approved request."
         creditLimitAmount: String
-        "Cap on the counterparties' term in days; empty when not set."
+        "Explicit payment term cap in days; needs ReadCounterpartyCredit; empty when not set."
         creditTermDays: Int
         "Counterparties linked today."
         counterpartyCount: Int!

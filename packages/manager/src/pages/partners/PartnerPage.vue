@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
 import { fetchPartner, type PartnerCardData } from '../../api/partners';
 import { useAuthStore } from '../../stores/auth';
+import PartnerCredit from '../../components/partners/PartnerCredit.vue';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
 import PartnerResponsible from '../../components/partners/PartnerResponsible.vue';
 import PartnerForm from '../../components/partners/PartnerForm.vue';
@@ -21,6 +22,7 @@ const loading = ref(true);
 const failed = ref(false);
 const formKey = ref(0);
 const canEdit = computed(() => authStore.hasPermission('EditPartners'));
+const canSeeCredit = computed(() => authStore.hasPermission('ReadCounterpartyCredit'));
 const canStructure = computed(() => authStore.hasPermission('ManagePartnerStructure'));
 const retired = computed(() => !!partner.value && partner.value.id !== id.value);
 
@@ -82,6 +84,7 @@ onMounted(load);
             @saved="load"
             @cancel="load"
         />
+        <PartnerCredit v-if="canSeeCredit" :key="`credit-${formKey}`" :partner-id="partner.id" />
         <PartnerCounterparties
             :key="formKey"
             :partner-id="partner.id"

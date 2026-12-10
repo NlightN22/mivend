@@ -41,6 +41,7 @@ import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver
 import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
 import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
 import { PartnerWriteService } from './partner-write.service';
+import { PartnerCreditResolver } from './partner-credit.resolver';
 import { PartnersResolver } from './partners.resolver';
 
 @VendurePlugin({
@@ -87,6 +88,7 @@ import { PartnersResolver } from './partners.resolver';
         ]),
         resolvers: [
             PartnersResolver,
+            PartnerCreditResolver,
             PartnerStructureResolver,
             PartnerPopulationResolver,
             ContractLimitChangeResolver,

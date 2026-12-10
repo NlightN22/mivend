@@ -8686,9 +8686,9 @@ export type Partner = {
     /** Counterparties linked today. */
     counterpartyCount: Scalars['Int']['output'];
     createdAt: Scalars['DateTime']['output'];
-    /** Cap on the sum of the counterparties' limits; empty when not set. Changed only through an approved request. */
+    /** Explicit total limit of the partner (not a sum of its counterparties' limits); needs ReadCounterpartyCredit; empty when not set. Changed only through an approved request. */
     creditLimitAmount: Maybe<Scalars['String']['output']>;
-    /** Cap on the counterparties' term in days; empty when not set. */
+    /** Explicit payment term cap in days; needs ReadCounterpartyCredit; empty when not set. */
     creditTermDays: Maybe<Scalars['Int']['output']>;
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
@@ -19754,6 +19754,14 @@ export type PartnerCardQuery = {
     } | null;
 };
 
+export type PartnerCreditQueryVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type PartnerCreditQuery = {
+    partner: { id: string; creditLimitAmount: string | null; creditTermDays: number | null } | null;
+};
+
 export type PartnerCounterpartiesPageQueryVariables = Exact<{
     partnerId: Scalars['ID']['input'];
     take?: InputMaybe<Scalars['Int']['input']>;
@@ -28476,6 +28484,15 @@ export const PartnerCardDocument = new TypedDocumentString(`
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<PartnerCardQuery, PartnerCardQueryVariables>;
+export const PartnerCreditDocument = new TypedDocumentString(`
+    query PartnerCredit($id: ID!) {
+  partner(id: $id) {
+    id
+    creditLimitAmount
+    creditTermDays
+  }
+}
+    `) as unknown as TypedDocumentString<PartnerCreditQuery, PartnerCreditQueryVariables>;
 export const PartnerCounterpartiesPageDocument = new TypedDocumentString(`
     query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int, $search: String) {
   partnerCounterparties(
