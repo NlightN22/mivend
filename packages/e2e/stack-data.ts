@@ -13,6 +13,7 @@ import { seedCompanyWidePendingGrant, seedDiscountGrants } from './fixtures/disc
 import { ensureCountry, ensureShippingMethod } from './fixtures/shop-basics';
 import { SEED_LOCATION } from './fixtures/seed-location';
 import { seedPicker } from './fixtures/seed-picker-run';
+import { seedPartners } from './fixtures/partners/seed-partners-run';
 
 let markedAt = Date.now();
 function mark(label: string): void {
@@ -206,6 +207,8 @@ export async function seedStackData(): Promise<unknown> {
         otherCounterpartyErpId: E2E_OTHER_COUNTERPARTY_ID,
     });
     await seedPendingGrantRequests(E2E_OTHER_COUNTERPARTY_ID);
+    await seedPartners();
+    mark('partners');
     await seedCompanyWidePendingGrant();
     mark('discount grants');
     const visIds = await seedVisibility(adminToken);

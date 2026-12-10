@@ -1,4 +1,5 @@
 import { innSeedRecords } from './seed-inn';
+import { partnerSeedRecords } from './seed-partners';
 import { longFieldsSeedRecords } from './seed-long-fields';
 import { markupSeedRecords } from './seed-markup';
 import { SEED_LOCATION } from './seed-location';
@@ -420,6 +421,7 @@ export const seedRecords = [
         },
     },
     ...innSeedRecords,
+    ...partnerSeedRecords,
     ...longFieldsSeedRecords,
     ...markupSeedRecords,
 ];
