@@ -15,6 +15,8 @@ export const PARTNER_ERROR_CODES = {
     counterpartiesRequired: 'PARTNER_COUNTERPARTIES_REQUIRED',
     notInReview: 'PARTNER_NOT_IN_REVIEW',
     tooLarge: 'PARTNER_TOO_LARGE',
+    populationChanged: 'PARTNER_POPULATION_CHANGED',
+    populationEmpty: 'PARTNER_POPULATION_EMPTY',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -31,6 +33,8 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     counterpartiesRequired: 'Choose at least one counterparty',
     notInReview: 'The partner is not waiting for review',
     tooLarge: 'The partner has too many counterparties for one operation',
+    populationChanged: 'The population changed since the preview, read the preview again',
+    populationEmpty: 'There is nothing to populate',
 };
 
 export class PartnerRefusalError extends GraphQLError {

@@ -3,12 +3,12 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampSkip, clampTake } from 'shared';
 
 import { todayIso } from './date-today';
-import { PartnerStructureLog } from './entities/partner-structure-log.entity';
+import { PartnerStructureLog, STRUCTURE_OPERATIONS } from './entities/partner-structure-log.entity';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerStructureLogDto } from './types';
 
 export interface StructureLogInput {
-    operation: 'move' | 'split' | 'merge' | 'review-resolve';
+    operation: (typeof STRUCTURE_OPERATIONS)[number];
     reason: string;
     partnerIds: number[];
     counterpartyIds: number[];

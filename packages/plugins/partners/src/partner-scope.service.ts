@@ -29,6 +29,12 @@ export class PartnerScopeService {
         return { all: false, administratorIds: [own, ...team.filter(id => id !== own)] };
     }
 
+    async assertWholeCompany(ctx: RequestContext): Promise<void> {
+        if (!(await this.resolve(ctx, true)).all) throw new ForbiddenError();
+        if ((await this.accessScope.resolveCounterpartyScope(ctx)).kind !== 'all')
+            throw new ForbiddenError();
+    }
+
     async assertCanOwn(ctx: RequestContext, responsible: string | null): Promise<void> {
         const scope = await this.resolve(ctx, true);
         if (responsible === null) {

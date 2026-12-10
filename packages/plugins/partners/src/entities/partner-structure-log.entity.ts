@@ -2,13 +2,20 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Check, Column, Entity } from 'typeorm';
 
-export const STRUCTURE_OPERATIONS = ['move', 'split', 'merge', 'review-resolve'] as const;
+export const STRUCTURE_OPERATIONS = [
+    'move',
+    'split',
+    'merge',
+    'review-resolve',
+    'populate',
+    'populate-rollback',
+] as const;
 
 // An audit record read by id and partner, never quoted by people, so it has a uuid and no document number.
 @Entity()
 @Check(
     'CHK_partner_structure_log_operation',
-    `"operation" IN ('move', 'split', 'merge', 'review-resolve')`,
+    `"operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback')`,
 )
 export class PartnerStructureLog extends UuidEntity {
     constructor(input?: DeepPartial<PartnerStructureLog>) {
