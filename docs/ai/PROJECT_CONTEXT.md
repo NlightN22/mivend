@@ -1,61 +1,55 @@
 # Project Context
 
-Updated: 2026-12-05
+Updated: 2026-12-10
 
-## Target architecture (2026-12-09)
+## Partner model, SPM target architecture and epic #471 (2026-12-10)
 
-The agreed decision set is `docs/architecture/spm/` (start at its README); current docs describe the implementation until the migration slices land, and the set wins for new work. Key invariants: a partner has at least one counterparty and at least one site; a counterparty belongs to exactly one partner; there is no holding entity (the ERP head-counterparty fields `holding_id` and `holding_name` of the counterparty event only feed partner candidates for review); a site can exist standalone; one effective account owner per partner; commercial and coverage territories are independent; the existing credit model is kept (shared counterparty pool) until a separate design.
+Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Status legend: SHIPPED = on origin/main at or before the 1.1.157 release commit; QUEUE = signed, not on origin/main, in release queue (packages 1.1.158 and 1.1.159); OPEN = not done.
+
+Shipped (plugin `packages/plugins/partners`, manager portal pages):
+- Partner entity with uuid and number, dated `partner_counterparty` links, list/create/card; a partner is created with its first counterparty and never loses the last one; edits journaled (#470; rights granted from 1.1.146).
+- Structure operations move, split, merge and review resolve with `partner_structure_log` and a review queue; right `ManagePartnerStructure` (general director, from 1.1.149), a merged id resolves to the survivor (#474).
+- Population `partnerPopulationPreview` / `applyPartnerPopulation` / `rollbackPartnerPopulation`: one counterparty group subtree, valid tax ids only, confirmed batches, components above 1000 counterparties never written (#473).
+- Sites: A = identity fields on `trading_point` (number, address source, location confirmed); B = derived partner sites (owner counterparty's sites plus direct `partner_site` links), site defects page, "Site" is the UI name of the trading point (#472, #476).
+- Warn control `partnerTaxIdOverlaps` (one valid tax id under several partners, scope-aware, merges nothing); no-manager quick view and in-place manager assignment on the card (#474, #471).
+QUEUE (not on origin/main; verify against the release before calling it shipped):
+- Tax id defects worklist; read-only partner credit block; portal login requires a current partner with grandfathered existing users; continuous partner creation job (off until a population group is configured); e2e group `manager-partners`.
+
+Owner decisions that bind future work:
+- A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (the ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
+- Counterparties without a valid tax id and outside the wholesale group get no automatic partners; doubles are not merged by us (warn control, staff merge); the portal is authoritative for counterparty identity fields.
+- ADR-008: partner credit limit and term are explicit mandatory figures, changed only through approval (never a sum, never hand-edited); caps partner >= counterparty >= contract; the shared counterparty pool stays until a separate credit spec.
+- Enabling the partner sync on prod and any population apply need the owner's explicit word in the chat.
+- Order site: free choice of any partner site in an order is agreed; the other order-site points are only proposed (ADR-001/002).
+
+OPEN: order site selection waits for the ERP answer via the Integration Service; partner responsible manager is not yet mandatory on the server; 15 prod partners have no manager (worklist exists); review queue questions (decided-separate marker, sync-conflict label, too-large list); credit spec; manager portal navigation size; "a partner has at least one site" is enforced later with the trading point migration.
+Checks: `make check-event-contracts`, the partner access tests (`make test-access`, `make test-int` for the partners plugin), `make e2e-group G=manager-partners` once it ships; population apply is never run on prod without the owner.
 
 ## #446 product territories and plans (releases 1.1.92-1.1.113, closure audit 2026-12-05)
-- Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`.
-- Invariants: nobody picks a date for a territory change (policy in `territories.md`); a plan version freezes customers and product ranges; a saved territory range never follows an ERP reclassification by itself (violation, then a managed gain); a controlled range (monitoring only) does, from today, in the `territories-product-coverage` pass.
-- Product coverage shows controlled range update failures and the pair table size. Left: plan amounts not split by range. #460 (shared product selection, fact conditions, sales-basis split) is separate; its left: converting brand/group lists, the remaining id limits (`docs/product-selection.md`).
-- E2E group `manager-territories` passed 5/5 (1.1.115); plan cancellation and outside-plan routes need an approvals service the e2e stack lacks.
+- Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
-## #405 contract files (implemented on a branch, awaiting audit; release 1.1.50)
-- `ContractFile` (counterparty plugin, table `contract_file`): uuid, contract id, kind scan | power-of-attorney-scan | other, mime, size, uploader (file on disk under the uuid). Never sent to the ERP. One scan per contract (a new scan replaces it under `withAggregateLock`), other kinds accumulate.
-- Admin: `counterpartyContracts`, `uploadContractFile`/`deleteContractFile` (right `ManageContractFiles`, release grant 1.1.50). Shop: `myContractFiles`. Download only via `GET /contract-file/:uuid` (session + scope, else 404).
-- A scan is required only for an active customer contract; customers list filter/field `hasUnscannedActiveContract`. Storefront: menu "Contracts" (`/contracts`) and "Documents" without proforma invoices; manager: "Contracts" tab in the customer card, proforma documents hidden from its "Documents" tab.
-- The file is a private object `contract-files/<uuid>` in the private bucket `${S3_BUCKET}-files` (#442), not a Vendure Asset and not on any volume; migration `1791606000000-contract-file`.
+## #405 contract files (shipped 1.1.50; full text: `.backup/PROJECT_CONTEXT-2026-12-10-405-contract-files-full.md`)
+- `ContractFile` (counterparty plugin, table `contract_file`), private object `contract-files/<uuid>` in `${S3_BUCKET}-files`, never sent to the ERP, download only via `GET /contract-file/:uuid`; right `ManageContractFiles`; a scan is required only for an active customer contract. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
 ## #398 inbox level order (in progress)
-- `claimBatch` orders by Integration Service dependency level (`/api/ops/v1/exchange-priorities`, cached by hash, empty table = FIFO), unlisted streams last, a quarter of each batch reserved for parked rows; see `docs/integration-health.md`. Parked rows are not released early when a parent arrives.
+- `claimBatch` orders by Integration Service dependency level (`/api/ops/v1/exchange-priorities`, cached by hash, empty table = FIFO), unlisted streams last, a quarter of each batch reserved for parked rows; see `docs/integration-health.md`. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
-## State at the end of the 320 session (2026-11-14, prod on 1.0.0)
-- Versioning now: 1.0.0 shipped; minor per release package (1.1.0 next), patch only for an emergency hotfix. The release owner is session `mivend.issue.321`; audits go to `mivend.audit`; agents only edit/commit, I run builds and tests; e2e belongs to 321.
-- CI had been red since 0.0.74 on `pnpm format:check` (make lint does not run it): run `pnpm prettier --check <files>` before handing a sha over.
-- #350 bounded reads is closed: shared helpers in `packages/shared/src/bounded-read.ts`, explicit `QueryTooLargeError` (QUERY_TOO_LARGE), ratchet `eslint-rules/unbounded-ok-baseline.json` = 3 structural price-entry markers (`node eslint-rules/unbounded-ok-count.mjs` regenerates it). `findByRequestType` clamps a page to 200 (MAX_TAKE); the discount-registry backfill reads page by page (fix-350-registry, in 1.0.0).
-- Shipped 0.0.86-1.0.0: customers list typeahead and credit/readiness/last-order filters and sorts (last order = latest placed order over ALL orders, one derived-table join), card tabs, #358 internal search expands a category facet filter to its visible subtree, default customers order ends with `c.id`, 32 over-long comments trimmed (`infrastructure/scripts/trim-comments.mjs`, global skill `trim-comments`), flaky integration tests got 120 s ceilings and signal-based waits.
-- #320 closed. Not done from it, tracked separately: #361 profile page and personal settings out of system settings (medium), #362 manager card (medium), #363 analytics, #364 tasks (likely a separate service), #365 dashboard charts and redesign, #366 change of customer assignment (reassign mutations exist, no screen) (low). Quick article entry = `OrderAddRow`.
-- GitHub priority labels exist: `priority:high|medium|low`. Set from #288 up (288, 333, 334, 357 medium; 326, 330, 336, 352, 359-366 as above); older issues have none, to be set with the owner.
-- Open lint backlog (other sessions): #359 explicit return types (485 warnings), #360 six raw advisory-lock sites + exceptions list + release-checklist step. `make lint` on 1.0.0 = 0 errors, 523 warnings.
-- Lessons: a fresh worktree needs `pnpm install --frozen-lockfile --offline`, `pnpm build:plugins` and the gitignored dev `.env.local`, `apps/server/.env.central|.env.branch` copied in before `make test`/`make test-int`; the shared `/opt/mivend` tree sits on a stale detached commit, grep `origin/main` or a clean worktree instead; never `git stash pop` on the shared stack.
-- Nothing of mine is open; leftover shared git stashes (lint-staged backups, old WIPs) were left untouched.
-
-## State at the end of the 315 session (2026-11-14, prod 1.0.0)
-- Manager i18n (#354, closed) is complete: vue-i18n 9 (legacy off), catalogues `packages/manager/src/i18n/{en,ru}/<area>.ts` auto-collected, `ru: typeof en` parity plus `i18n-parity-*` tests; labels in plain `.ts` stay lazy (`tr`, `lazyLabels`, getters/computed); default locale en, saved key `mivend.locale`. New UI words always go into a catalogue, never a literal; interpolate with named params (`t(key, { name })`), never `.replace()` on a translated text (it loses the value).
-- Formats: `formatDate`/`formatDateTime`/`formatMoney`/`moneyTag` in `i18n/format.ts` (day-first dates, ru `1 230,00 ₽`, en `RUB 1,230.00`; ICU puts a no-break space in the en money string, normalise whitespace in assertions). ui-kit is shared with the storefront: it gets locale and labels only by inject (`useUiLocale`, `useUiLabels`, keys in manager `i18n/{en,ru}/ui.ts`); without a provider the English default must stay byte-identical. Element Plus follows the locale through `ElConfigProvider`.
-- Left English on purpose: server-supplied texts (role/check descriptions, bulk operation titles, notification texts), batch result row texts, amount-range presets and date placeholders in ui-kit.
-- E2E screenshots: `global-setup` seeds discounts, proformas, orders; boot the stack with `run.ts bash -c "<one Playwright spec to trigger the seed>; node shots.mjs"` (the bare stack is empty). Playwright is en-GB, so specs assert English; the two `*-language.spec.ts` assert Russian.
-- #356: OIDC callback tells an unverified provider e-mail (`completeOidcSignIn` returns OK | FAILED | EMAIL_NOT_VERIFIED). Directory-imported Keycloak users can have `emailVerified=false` and never see the verify form; the fix is on the Keycloak side (owner), the refusal stays.
-- #353: reading check policies writes nothing; policy rows (also the 8 `payment.confirmation.*` placement cases) are created only by update/run checks. #350: the registry backfill pages through the 200-row page cap and fails loudly past 10000.
-- In flight: `summariseOverdue` fallback currency = channel default, not a hard-coded one (9b138c090, audit-signed, with 321). #357 reservation end date editing is open for a new session.
-- Process: context saves go straight to main, no separate branch; run `pnpm prettier --check` on touched files before handing a sha over (CI Format check).
+## Sessions 315/320 (2026-11-14, compressed; full text: `.backup/PROJECT_CONTEXT-2026-12-10-320-315-sessions-full.md`)
+- Versioning: minor per release package, patch only for an emergency hotfix; release owner is the release session, audits go to `mivend.audit`. CI runs `pnpm format:check` (not in `make lint`): run `pnpm prettier --check <files>` before handing a sha over.
+- #350 bounded reads closed (`packages/shared/src/bounded-read.ts`, `QueryTooLargeError`, ratchet `eslint-rules/unbounded-ok-baseline.json` = 3); manager i18n (#354) complete (`packages/manager/src/i18n/{en,ru}/<area>.ts`, parity tests); #353 reading check policies writes nothing; OIDC callback returns OK | FAILED | EMAIL_NOT_VERIFIED.
+- Regenerate GraphQL codegen with the real tool whenever a `.graphql` document changes. Left from #320: #361-#366. GitHub labels `priority:high|medium|low`.
 
 ## Releases 0.0.60-0.0.78 and #343 (compressed, all on prod; full text: `.backup/PROJECT_CONTEXT-2026-11-14-releases-0060-0078.md`)
-- Frozen audit-signed packages cherry-picked onto origin/main; 0.0.60 `take: 0` hang fix (`getPageAndCount`), 0.0.65 contacts + TOTP, 0.0.66 orders list on the shared list engine, 0.0.67 journal UI, 0.0.69 inbox expiry (#343, prod DB 12 GB -> 3.5 GB) + nightly pg-maintenance, 0.0.76 bounded-queries lint rule, 0.0.77/0.0.78 balance and turnover rules.
-- Regenerate `packages/manager/src/api/generated/graphql.ts` with real codegen whenever a `.graphql` document changes; prod-copy migrate check restores a `backups/pre-*.sql.gz` into a throwaway postgres container.
+- Frozen audit-signed packages cherry-picked onto origin/main; 0.0.60 `take: 0` hang fix (`getPageAndCount`), 0.0.65 contacts + TOTP, 0.0.66 orders list on the shared list engine, 0.0.67 journal UI, 0.0.69 inbox expiry (#343, prod DB 12 GB -> 3.5 GB) + nightly pg-maintenance, 0.0.76 bounded-queries lint rule, 0.0.77/0.0.78 balance and turnover rules. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
 ## #401 inbox retention (two days)
-- Processed inbox rows keep payload at most `INBOX_DEDUP_HORIZON_DAYS` (2), except the newest row of `LATEST_PAYLOAD_STREAMS` (point-of-sale, bank, bank-account, warehouse: read by count/tombstone queries); expiry keeps the newest version per entity by version compare. A new query reading inbox payloads must add its stream there.
+- Processed inbox rows keep payload at most `INBOX_DEDUP_HORIZON_DAYS` (2), except the newest row of `LATEST_PAYLOAD_STREAMS` (point-of-sale, bank, bank-account, warehouse: read by count/tombstone queries); expiry keeps the newest version per entity by version compare. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
 ## Payment QR for long seller names (DONE, prod 0.0.74; full text: `.backup/PROJECT_CONTEXT-2026-11-14-qr-348-342-full.md`)
-- ST00012 payload cap 300 chars: `LegalNameAbbreviation` rows shorten only the QR `Name` (admin API + Dashboard page under Settings); still over 300 after shortening means no QR and a warning.
+- ST00012 payload cap 300 chars: `LegalNameAbbreviation` rows shorten only the QR `Name` (admin API + Dashboard page under Settings); still over 300 after shortening means no QR and a warning. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
 ## #348 one notification system (DONE, prod 0.0.74; full text: `.backup/PROJECT_CONTEXT-2026-11-14-qr-348-342-full.md`)
-- `notify(...)` in ui-kit replaces toast; popups also land in the bell (a row without a title shows the message on the first line, prod 0.0.87); DB-backed retention rules (Settings > Notification retention, hourly discovery looks at the last 2 days, the migration backfilled stored types); client notifications via `createClientNotification` (own rows only, nothing stored in an acting-as-customer session). Visual check done 2026-11-13; only the superadmin edits abbreviations and retention (owner decision). Stored PDFs rendered before 0.0.74 keep no QR; re-render on prod dropped by the owner.
-- Orders list perf (prod 0.0.88, hotfix): never compare a key through `::text` (`tp.id::text = ...` scanned all trading points per order: 11 s, now 8 ms); `readTimeBranchClause` uses the safe integer CASE like `order-counterparty-join.ts`. Check new scope SQL with `pg_stat_statements` + EXPLAIN on prod (read-only, owner allows). The int scenario for non-numeric point ids (57365c5d) goes with the next package.
-- Dev gotchas: the staging-integration DB uses synchronize, so a NOT NULL column added by a migration needs a manual backfill before the contour starts (did it for `discount_registry_entry.uuid/number`); `make dev` kills every vite (not only its own), so another session's contour dies: use `make dev-staging-integration`. Dashboard login fields: `data-testid="tf-username"` / `tf-password`, base path is `/` (not `/dashboard`).
+- `notify(...)` in ui-kit replaces toast; popups also land in the bell (a row without a title shows the message on the first line, prod 0.0.87); DB-backed retention rules (Settings > Notification retention, hourly discovery looks at the last 2 days, the migration backfilled stored types); client notifications via `createClientNotification` (own rows only, nothing stored in an acting-as-customer session). Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
 
 ## #278 sign-in protection + #335 session policy (DONE, prod 0.0.58; throttle on, hops 2, daily reset follows process TZ; CAPTCHA and breach check unset) (full text: `.backup/PROJECT_CONTEXT-2026-11-12-278-to-279-full.md`)
 ## #323 change journal (DONE, prod 0.0.66, UI in 0.0.67; new entities go into JOURNALED_ENTITIES or EXCLUDED_ENTITIES, enforced by change-journal-coverage test) (full text: `.backup/PROJECT_CONTEXT-2026-11-12-278-to-279-full.md`)
@@ -246,19 +240,9 @@ manages manager-portal login accounts; org-structure directory is the separate `
 Org-structure-blocking infra actions (creating a Branch) live in the native Dashboard instead,
 `Permission.SuperAdmin`.
 
-## Customer metrics, version 1 (live computation)
+## Customer metrics, version 1 (live computation; full text: `.backup/PROJECT_CONTEXT-2026-12-10-customer-metrics-v1-full.md`)
 
-- Admin query `counterpartyMetrics(counterpartyId)` (plugin settlement, `CounterpartyMetricsService`): balance, per-contract
-  balances, turnover 30 days / previous 30 days / 12 months, sale documents, average check, open orders, `computedAt`.
-  Same guard as `counterpartyOverdue` (credit right plus counterparty scope; null outside scope). A rollup can replace the service later.
-- The balance is always the full total of all non-deleted `settlement_balance` rows of the counterparty (contract-less and unlinked
-  contracts included); filters belong to the customer portal only. Positive means the counterparty owes us.
-- Turnover sums entries of document types with `settlement_document_type.movesTurnover` (sales, returns, sales corrections; never debt
-  corrections, payments, suppliers). The flag is ours: derived once when the type row is created (categories sale and return, plus the single named sales-correction type) and never overwritten by the ERP type stream; there is no edit UI yet, so a type first created with another category keeps false until edited in the database. Average check = 12-month net turnover
-  per `sale`-category document.
-- Windows are local calendar days in the process time zone (`TZ`), today included. Totals are in one currency: the one with the largest
-  absolute balance; `balances` lists all currencies. Open orders exclude AddingItems, Draft, Cancelled, Delivered.
-- Manager card: `CustomerMetricsKpis.vue`; the old outstanding-balance tile is now "Unpaid proforma invoices".
+- `counterpartyMetrics(counterpartyId)` (settlement plugin): balance (full total of all non-deleted `settlement_balance` rows, positive = they owe us), turnover 30d/previous 30d/12m from document types with `movesTurnover`, average check, open orders; same guard as `counterpartyOverdue`; windows are local calendar days (`TZ`); card `CustomerMetricsKpis.vue`.
 
 ## Planned next work (full list: `.backup/PROJECT_CONTEXT-2026-10-13-sections-full.md`)
 - Open issues from the 2026-11-07 session: #325 CI `lint:css` fails (workflow pins Node 20, stylelint 18 needs 22; CI on main is red since 0.0.47), #326 detect a dev-contour child stuck at high CPU without listening and restart only it, #327 acting-token security review, #323 acting change journal, #320 manager color migration, #321 per-service image tags.
