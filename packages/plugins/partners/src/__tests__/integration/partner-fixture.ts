@@ -85,6 +85,7 @@ export interface PartnerFixture {
     connection: ReturnType<typeof createTestConnection>;
     numbering: never;
     counterparty: (name: string) => Promise<number>;
+    bulkCounterparties: (count: number, inn: string | null) => Promise<number[]>;
     reset: () => Promise<void>;
 }
 
@@ -193,6 +194,25 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
                 } as never),
             );
             return saved.id as number;
+        },
+        bulkCounterparties: async (count, inn) => {
+            const columns = (
+                await dataSource.query(
+                    `SELECT column_name AS name FROM information_schema.columns
+                     WHERE table_schema = current_schema() AND table_name = 'counterparty'
+                       AND column_name NOT IN ('id', 'erpId', 'inn')`,
+                )
+            ).map((c: { name: string }) => `"${c.name}"`);
+            const template = await dataSource.getRepository(Counterparty).findOneByOrFail({});
+            const list = columns.join(', ');
+            const rows: Array<{ id: number }> = await dataSource.query(
+                `INSERT INTO counterparty ("erpId", "inn", ${list})
+                 SELECT 'bulk-' || g || '-' || $3::text,
+                        COALESCE($2::text, '78' || lpad(g::text, 6, '0') || lpad($3::text, 2, '0')), ${list}
+                 FROM counterparty, generate_series(1, $1) g WHERE id = $4 RETURNING id`,
+                [count, inn, ++sequence, template.id],
+            );
+            return rows.map(r => r.id).sort((a, b) => a - b);
         },
         reset: async () => {
             state.scope = { kind: 'all' };

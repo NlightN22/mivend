@@ -20,6 +20,7 @@ import {
     POPULATION_REASON,
 } from './partner-population-plan';
 import { PartnerPopulationReaderService } from './partner-population-reader.service';
+import { STRUCTURE_BATCH_MAX } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
@@ -34,6 +35,7 @@ export interface PopulationApplyResult {
     counterpartiesLinked: number;
     skipped: number;
     remaining: number;
+    tooLarge: number;
 }
 
 // Writes the partners the preview counted; never runs on its own, every call is an explicit admin request.
@@ -65,12 +67,14 @@ export class PartnerPopulationApplyService {
         if (components.length === 0) throw new PartnerRefusalError('populationEmpty');
         if (components.length !== options.confirmPartners)
             throw new PartnerRefusalError('populationChanged');
-        const { batch, rest } = planBatch(components, options.maxComponents);
+        const fits = components.filter(c => c.memberIds.length <= STRUCTURE_BATCH_MAX);
+        const { batch, rest } = planBatch(fits, options.maxComponents);
         const result: PopulationApplyResult = {
             written: 0,
             counterpartiesLinked: 0,
             skipped: 0,
             remaining: rest,
+            tooLarge: components.length - fits.length,
         };
         for (const component of batch) {
             const linked = await this.writeComponent(ctx, component);

@@ -82,3 +82,18 @@ reason `population-rolled-back`, writing a `populate-rollback` log row (a same-d
 not retired, and its links are exactly the logged counterparties, all open. Anything else is kept and counted as
 `touched`; a partner changed between the selection and its lock is counted as `skipped`. Rolled-back counterparties are
 free to be populated again.
+
+Cap: every member takes one advisory lock in the component's transaction, and each lock uses a shared lock-table slot,
+so a component above the structure cap (1000 counterparties, the same constant as the structure operations) is never
+written. Apply reports it in `tooLarge` on every call (it is not part of `written`, `skipped` or `remaining`, so a run
+passes it and reruns do not loop on it); it stays for manual structure work. Components above `sizeLimit` but within the
+cap are written with review reason `oversized`. Rollback skips a populated partner holding more than the cap links and
+counts it in `tooLarge`.
+
+Rollback changes the partner row with `repo.update`, so the change journal gets nothing: the `populate-rollback`
+structure log row is the audit. The migration `down` deletes every `populate` and `populate-rollback` log row, which
+destroys those audit rows.
+
+A call with 2000 components can outlast the proxy read timeout; the server keeps what it wrote, each component is its own
+transaction, and the call is safe to rerun. Read the preview again and pass its fresh `partnersToCreate` as
+`confirmPartners` each time.

@@ -10,6 +10,8 @@ export const partnerPopulationApiExtensions: DocumentNode = gql`
         skipped: Int!
         "Components of this preview not attempted yet; read the preview again before the next call."
         remaining: Int!
+        "Components above the structure cap (1000 counterparties): never written, left for manual structure work."
+        tooLarge: Int!
     }
 
     type PartnerPopulationRollbackResult {
@@ -20,6 +22,8 @@ export const partnerPopulationApiExtensions: DocumentNode = gql`
         remaining: Int!
         "Populated partners kept because they were changed after the population."
         touched: Int!
+        "Untouched populated partners above the cap: not rolled back."
+        tooLarge: Int!
     }
 
     extend type Mutation {

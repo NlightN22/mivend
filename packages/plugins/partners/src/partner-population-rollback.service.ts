@@ -6,6 +6,7 @@ import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { APPLY_BATCH_MAX } from './partner-population-plan';
+import { STRUCTURE_BATCH_MAX } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
@@ -16,6 +17,7 @@ export interface PopulationRollbackResult {
     skipped: number;
     remaining: number;
     touched: number;
+    tooLarge: number;
 }
 
 interface Candidate {
@@ -54,27 +56,32 @@ export class PartnerPopulationRollbackService {
             this.connection,
             ctx,
             `SELECT l.id AS "logId", p.id AS "partnerId", l."counterpartyIds"
-             ${FROM_POPULATE} AND ${UNTOUCHED} ORDER BY l.id LIMIT $1`,
-            [maxPartners],
+             ${FROM_POPULATE} AND ${UNTOUCHED}
+               AND cardinality(l."counterpartyIds") <= $2 ORDER BY l.id LIMIT $1`,
+            [maxPartners, STRUCTURE_BATCH_MAX],
         );
         let rolledBack = 0;
         for (const candidate of candidates) {
             if (await this.rollbackOne(ctx, candidate)) rolledBack += 1;
         }
-        const [counts] = await ctxQuery<Array<{ eligible: string; open: string }>>(
+        const [counts] = await ctxQuery<Array<{ eligible: string; large: string; open: string }>>(
             this.connection,
             ctx,
-            `SELECT count(*) FILTER (WHERE ${UNTOUCHED}) AS eligible, count(*) AS open
+            `SELECT count(*) FILTER (WHERE ${UNTOUCHED} AND cardinality(l."counterpartyIds") <= $1) AS eligible,
+                    count(*) FILTER (WHERE ${UNTOUCHED} AND cardinality(l."counterpartyIds") > $1) AS large,
+                    count(*) AS open
              ${FROM_POPULATE}
                AND NOT EXISTS (SELECT 1 FROM partner_structure_log r WHERE r.id > l.id
                                AND r.operation = 'populate-rollback' AND r."partnerIds" @> ARRAY[p.id])`,
+            [STRUCTURE_BATCH_MAX],
         );
         const remaining = Number(counts.eligible);
         return {
             rolledBack,
             skipped: candidates.length - rolledBack,
             remaining,
-            touched: Number(counts.open) - remaining,
+            touched: Number(counts.open) - remaining - Number(counts.large),
+            tooLarge: Number(counts.large),
         };
     }
 

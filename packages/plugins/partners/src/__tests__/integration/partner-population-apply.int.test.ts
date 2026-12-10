@@ -68,7 +68,13 @@ describe('apply partner population', () => {
     it('writes the partners, the open links and one populate log row each', async () => {
         const ids = await seed();
         const result = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
-        expect(result).toEqual({ written: 3, counterpartiesLinked: 5, skipped: 0, remaining: 0 });
+        expect(result).toEqual({
+            written: 3,
+            counterpartiesLinked: 5,
+            skipped: 0,
+            remaining: 0,
+            tooLarge: 0,
+        });
         expect(await partners()).toHaveLength(3);
         const links = await openLinks();
         expect(links.map(l => l.counterpartyId)).toEqual(ids);
@@ -145,6 +151,7 @@ describe('apply partner population', () => {
             counterpartiesLinked: 2,
             skipped: 1,
             remaining: 0,
+            tooLarge: 0,
         });
         const links = await openLinks();
         expect(links.filter(l => l.counterpartyId === ids[0])).toEqual([]);
@@ -192,7 +199,13 @@ describe('rollback partner population', () => {
         const ids = await seed();
         await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
         const result = await rollback.rollback(f.ctx, 10);
-        expect(result).toEqual({ rolledBack: 3, skipped: 0, remaining: 0, touched: 0 });
+        expect(result).toEqual({
+            rolledBack: 3,
+            skipped: 0,
+            remaining: 0,
+            touched: 0,
+            tooLarge: 0,
+        });
         expect(await openLinks()).toEqual([]);
         expect((await partners()).map(p => p.status)).toEqual(['inactive', 'inactive', 'inactive']);
         expect(await logRows('populate-rollback')).toHaveLength(3);
@@ -230,4 +243,52 @@ describe('rollback partner population', () => {
         expect(result).toMatchObject({ rolledBack: 1, touched: 2, remaining: 0 });
         expect((await openLinks()).length).toBe(4);
     });
+});
+
+describe('components above the structure cap', () => {
+    it('skips a 7000-member component, writes the others and a rerun is stable', async () => {
+        const first = await f.counterparty('Seed');
+        const big = await f.bulkCounterparties(7000, '7799999999');
+        await f.counterparty('Other');
+        const total = 3;
+        const result = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: total });
+        expect(result).toEqual({
+            written: 2,
+            counterpartiesLinked: 2,
+            skipped: 0,
+            remaining: 0,
+            tooLarge: 1,
+        });
+        expect((await openLinks()).map(l => l.counterpartyId)).not.toContain(big[0]);
+        expect(first).toBeGreaterThan(0);
+        const rerun = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 1 });
+        expect(rerun).toMatchObject({ written: 0, tooLarge: 1, remaining: 0 });
+        expect(await partners()).toHaveLength(2);
+    }, 120_000);
+
+    it('does not roll back a populated partner above the cap and counts it', async () => {
+        await f.counterparty('Seed');
+        const ids = await f.bulkCounterparties(1100, null);
+        const [{ id }] = await f.dataSource.query(
+            `INSERT INTO partner ("uuid", "number", "name", "status") VALUES (gen_random_uuid(), '1', 'Large', 'active') RETURNING id`,
+        );
+        await f.dataSource.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") SELECT $1, unnest($2::int[]), CURRENT_DATE`,
+            [id, ids],
+        );
+        await f.dataSource.query(
+            `INSERT INTO partner_structure_log ("uuid", operation, reason, "effectiveDate", "partnerIds", "counterpartyIds")
+             VALUES (gen_random_uuid(), 'populate', 'population', CURRENT_DATE, ARRAY[$1::int], $2::int[])`,
+            [id, ids],
+        );
+        const result = await rollback.rollback(f.ctx, 10);
+        expect(result).toEqual({
+            rolledBack: 0,
+            skipped: 0,
+            remaining: 0,
+            touched: 0,
+            tooLarge: 1,
+        });
+        expect(await openLinks()).toHaveLength(1100);
+    }, 120_000);
 });
