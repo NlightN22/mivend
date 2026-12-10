@@ -223,8 +223,9 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   `contractLimitChangeRequests(contractId | counterpartyId)`. Justification length is 40..4000 (`MIN_JUSTIFICATION`).
   `contractLimitChangeContext(contractId)` (resolver in the external-approvals plugin, next to the service that builds the
   approval's `creditQuality`) is read-only: the same figures plus `turnoverLast30Days`, `turnoverPrev30Days`,
-  `openDeferredOrders` (the deferred-exposure service), `currentLimit` (total of active contracts not controlled
-  individually) and `limitUsedPercent` (null without a limit; average check null without sales documents). Contracts must have an ERP id, be active and share one currency.
+  `openDeferredOrders` (the deferred-exposure service, in the channel currency: null for a contract in another currency, and
+  then `limitUsedPercent` is null too, as is `turnover12m` when the metrics currency differs), `currentLimit` (total of active
+  contracts that are not individually controlled; individually controlled limits are outside the pool and the percent) and `limitUsedPercent` (null without a limit; average check null without sales documents). Contracts must have an ERP id, be active and share one currency.
 - **Request record** `contract_limit_change_request` (uuid = approval `documentId`, number from `mivend_number_seq_contract_limit_change`,
   version, status `submitted | approved | rejected | returned | cancelled`, lines, justification, initiator) plus
   `contract_limit_change_target`, whose unique partial index allows one open request per contract. Filing runs under the
