@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.describe('bulk activation select step typing @on:manager-general-director', () => {
     test('a multi-character search can be typed into the toolbar search box', async ({ page }) => {
         await page.goto('/bulk-operations/counterparty-portal-access');
-        const input = page.getByPlaceholder('Search customer, legal name or INN…');
+        const input = page.getByPlaceholder('Search counterparty, legal name or INN…');
         await input.click();
         await input.pressSequentially('abcdefghij', { delay: 150 });
         await expect(input).toBeFocused();

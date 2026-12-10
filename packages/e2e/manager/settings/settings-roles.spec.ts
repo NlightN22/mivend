@@ -67,7 +67,7 @@ test('superadmin can edit a role access scope and it persists (positive) @on:man
     try {
         await page.goto(`/settings/roles/${TARGET_ROLE}`);
         await page.waitForLoadState('networkidle');
-        await fieldSelect(page, 'Customer visibility').selectOption(newCounterpartyScope);
+        await fieldSelect(page, 'Counterparty visibility').selectOption(newCounterpartyScope);
         await page.getByRole('button', { name: 'Save changes' }).click();
         await expect(page.getByText('Access scope saved.')).toBeVisible({ timeout: 15000 });
 

@@ -106,7 +106,14 @@ test('the list shows its columns and the chip counts match the server totals @on
     await expect(main.getByRole('heading', { name: 'Proforma invoices' })).toBeVisible({
         timeout: 15000,
     });
-    for (const header of ['Proforma invoice #', 'Date', 'Customer', 'Order', 'Status', 'Amount']) {
+    for (const header of [
+        'Proforma invoice #',
+        'Date',
+        'Counterparty',
+        'Order',
+        'Status',
+        'Amount',
+    ]) {
         await expect(main.getByRole('columnheader', { name: header })).toBeVisible();
     }
     await expect(page.getByRole('button', { name: /^All \d+$/ })).toHaveText(

@@ -30,7 +30,9 @@ test.describe('20: a point serviced by another branch', () => {
             ).toBeVisible();
             await shot(s.page, 'servicing-order-head-b');
             await s.page.goto(`/customers/${ids.clients['a-point']}`);
-            await expect(s.page.getByText('Customer not found')).toBeVisible({ timeout: 15000 });
+            await expect(s.page.getByText('Counterparty not found')).toBeVisible({
+                timeout: 15000,
+            });
             await shot(s.page, 'servicing-customer-head-b');
         } finally {
             await s.context.close();
@@ -67,18 +69,18 @@ test.describe('22: the counterparty Team tab', () => {
             await expect(
                 inScope.page.getByText('Primary manager', { exact: true }).last(),
             ).toBeVisible();
-            await expect(inScope.page.getByText('Customer not found')).toHaveCount(0);
+            await expect(inScope.page.getByText('Counterparty not found')).toHaveCount(0);
             await shot(inScope.page, 'team-tab-head-b');
         } finally {
             await inScope.context.close();
         }
     });
 
-    test('an out-of-scope head gets "Customer not found"', async ({ browser }) => {
+    test('an out-of-scope head gets "Counterparty not found"', async ({ browser }) => {
         const outOfScope = await openManagerAs(browser, 'head-a');
         try {
             await outOfScope.page.goto(teamPath());
-            await expect(outOfScope.page.getByText('Customer not found')).toBeVisible({
+            await expect(outOfScope.page.getByText('Counterparty not found')).toBeVisible({
                 timeout: 15000,
             });
             await expect(outOfScope.page.getByText(actorEmail('manager-a'))).toHaveCount(0);
@@ -100,7 +102,7 @@ test.describe('263: the counterparty History tab', () => {
             await expect(panel.getByText('Trading point', { exact: true }).first()).toBeVisible({
                 timeout: 15000,
             });
-            await expect(panel.getByText('Customer', { exact: true }).first()).toBeVisible();
+            await expect(panel.getByText('Counterparty', { exact: true }).first()).toBeVisible();
             await shot(owner.page, 'history-tab-head-a');
         } finally {
             await owner.context.close();
@@ -111,7 +113,7 @@ test.describe('263: the counterparty History tab', () => {
         const servicing = await openManagerAs(browser, 'head-b');
         try {
             await servicing.page.goto(historyPath());
-            await expect(servicing.page.getByText('Customer not found')).toBeVisible({
+            await expect(servicing.page.getByText('Counterparty not found')).toBeVisible({
                 timeout: 15000,
             });
             await expect(servicing.page.locator('.entity-history')).toHaveCount(0);

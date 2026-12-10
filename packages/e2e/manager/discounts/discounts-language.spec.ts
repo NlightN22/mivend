@@ -13,7 +13,7 @@ test('the ERP discounts list reads in Russian: headers, singular row status, day
     await page.goto('/discounts');
     await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'Скидки' })).toBeVisible();
-    for (const name of ['Скидка №', 'Начало', 'Клиент', 'Конец', 'Статус'])
+    for (const name of ['Скидка №', 'Начало', 'Контрагент', 'Конец', 'Статус'])
         await expect(page.getByRole('columnheader', { name })).toBeVisible();
     await expect(page.locator(ROWS).getByText('Действует', { exact: true }).first()).toBeVisible();
     await expect(page.locator(ROWS).first()).toContainText(/\d{2}\.\d{2}\.\d{4}/);
@@ -27,6 +27,6 @@ test('the requests side of the discounts page reads in Russian @on:manager-gener
         .getByRole('button', { name: 'Заявки' })
         .or(page.getByRole('tab', { name: 'Заявки' }))
         .click();
-    await expect(page.getByPlaceholder('Номер или клиент…')).toBeVisible();
+    await expect(page.getByPlaceholder('Номер или контрагент…')).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Статус' })).toBeVisible();
 });

@@ -6,7 +6,7 @@ import { adminTokenFor } from '../../helpers/api-tokens';
 test.describe('bulk operations wizard (#337) @on:manager-general-director', () => {
     test('the catalog lists the operation and the History tab opens', async ({ page }) => {
         await page.goto('/bulk-operations');
-        await expect(page.getByRole('link', { name: /Activate customers/ })).toBeVisible();
+        await expect(page.getByRole('link', { name: /Activate counterparties/ })).toBeVisible();
         await page.getByRole('link', { name: 'History', exact: true }).click();
         await expect(page).toHaveURL(/\/bulk-operations\/history/);
         await expect(page.getByPlaceholder('Search batch number…')).toBeVisible();
@@ -45,7 +45,7 @@ test.describe('bulk operations wizard (#337) @on:manager-general-director', () =
         await expect(page.locator('.mv-batch-result__table')).toBeVisible();
 
         await footer.getByRole('button', { name: 'Back' }).click();
-        await expect(page.getByText('What to do with the selected customers')).toBeVisible();
+        await expect(page.getByText('What to do with the selected counterparties')).toBeVisible();
     });
 
     test('the select step is the standard list: chips, Filter builder, Views and URL sync', async ({
@@ -63,7 +63,7 @@ test.describe('bulk operations wizard (#337) @on:manager-general-director', () =
         await page.getByTestId('filter-value').fill('zzz-no-such-inn');
         await page.getByRole('button', { name: 'Apply filter' }).click();
         await expect(page.getByTestId('filter-chip')).toHaveCount(1);
-        await expect(page.getByText('No customers match your filters')).toBeVisible();
+        await expect(page.getByText('No counterparties match your filters')).toBeVisible();
         await expect(page).toHaveURL(/filters=inn/);
 
         await page.reload();

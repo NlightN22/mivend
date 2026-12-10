@@ -16,7 +16,7 @@ test('status chips carry counts and Awaiting confirmation comes first @on:manage
 test('the seven main columns fit the page width untruncated @read-only', async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto('/orders');
-    const columns = ['Order #', 'Date', 'Customer', 'Manager', 'Status', 'Total', 'Placed by'];
+    const columns = ['Order #', 'Date', 'Counterparty', 'Manager', 'Status', 'Total', 'Placed by'];
     // The manager role sees only its own orders, so the Manager column is hidden for it.
     const shown = test.info().project.name.endsWith('-manager')
         ? columns.filter(c => c !== 'Manager')

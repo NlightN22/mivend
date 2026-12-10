@@ -42,5 +42,5 @@ test('proforma invoices page pre-filters to one customer from the counterpartyId
     const counterpartyId = new URL(page.url()).pathname.split('/').pop();
 
     await page.goto(`/proforma-invoices?counterpartyId=${counterpartyId}`);
-    await expect(page.getByText('Filtered to one customer')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Filtered to one counterparty')).toBeVisible({ timeout: 15000 });
 });

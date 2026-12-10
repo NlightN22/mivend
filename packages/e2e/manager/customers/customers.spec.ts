@@ -338,9 +338,9 @@ test('reassigning the counterparty manager records a Counterparty version entry 
         await openE2eCustomerDetail(page);
         await page.waitForLoadState('networkidle');
         await page.getByRole('button', { name: 'History' }).click();
-        // CustomerDetailPage.vue's entityLabels maps entityName "Counterparty" -> "Customer"
-        // for display, so the Object column shows "Customer", not the raw entity name.
-        await expect(page.getByRole('row', { name: /Updated.*Customer/ }).first()).toBeVisible({
+        // CustomerDetailPage.vue's entityLabels maps entityName "Counterparty" to its UI name,
+        // so the Object column shows "Counterparty".
+        await expect(page.getByRole('row', { name: /Updated.*Counterparty/ }).first()).toBeVisible({
             timeout: 15000,
         });
     } finally {

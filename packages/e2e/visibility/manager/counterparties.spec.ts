@@ -43,7 +43,7 @@ async function search(page: Page, text: string): Promise<void> {
     const answered = page.waitForResponse(
         r => r.url().includes('/admin-api') && (r.request().postData() ?? '').includes(text),
     );
-    await page.getByPlaceholder('Customer name or INN…').fill(text);
+    await page.getByPlaceholder('Counterparty name or INN…').fill(text);
     await answered;
 }
 
@@ -106,7 +106,7 @@ for (const actor of ACTORS) {
                     await s.page.goto(`/customers/${ids.clients[c.key]}`);
                     const target = visible.has(c.key)
                         ? s.page.getByRole('heading', { name: clientName(c.key) })
-                        : s.page.getByText('Customer not found');
+                        : s.page.getByText('Counterparty not found');
                     await expect(target.first(), `${c.key} detail`).toBeVisible({ timeout: 15000 });
                 }
                 await expectNotReceived(

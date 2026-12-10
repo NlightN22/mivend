@@ -6,7 +6,7 @@ import { clientName } from '../../fixtures/visibility/plan';
 import { setupNumber } from '../../fixtures/visibility/setups';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
-const SEARCH = 'Number or customer…';
+const SEARCH = 'Number or counterparty…';
 const row = (page: Page, number: string): Locator =>
     page.locator(ROWS).filter({ has: page.getByRole('cell', { name: number, exact: true }) });
 
@@ -42,7 +42,7 @@ test('the ERP discounts list opens first with number, valid from, then the other
     const expected = [
         'Discount #',
         'Valid from',
-        'Customer',
+        'Counterparty',
         'Discount %',
         'Products',
         'Valid to',
@@ -112,12 +112,12 @@ test('a markup is shown with a plus sign and the company-wide setup says All cus
     await expect(r).toBeVisible({ timeout: 15000 });
     await expect(r).toContainText('+4%');
     await expect(r).toContainText('Markup');
-    await expect(r).toContainText('All customers');
+    await expect(r).toContainText('All counterparties');
     await expect(r).toContainText('No end date');
 
     const wide = setupNumber('wide-a-b');
     await page.goto(`/discounts?erp.search=${wide}`);
-    await expect(row(page, wide)).toContainText(/2 customers|\+1 more/, { timeout: 15000 });
+    await expect(row(page, wide)).toContainText(/2 counterparties|\+1 more/, { timeout: 15000 });
     await expect(row(page, wide)).toContainText('-7%');
 });
 
@@ -174,6 +174,6 @@ test('the customer card tab lists that customer setups and the company-wide ones
     for (const number of own) await expect(row(page, number)).toBeVisible();
     await expect(row(page, setupNumber('own-b-expiring'))).toHaveCount(0);
     await expect(row(page, setupNumber('own-b-expired'))).toHaveCount(0);
-    await expect(row(page, setupNumber('everyone-no-rows'))).toContainText('All customers');
+    await expect(row(page, setupNumber('everyone-no-rows'))).toContainText('All counterparties');
     await expect(row(page, setupNumber('own-a-running')).getByRole('link', { name })).toBeVisible();
 });

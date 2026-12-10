@@ -13,7 +13,7 @@ test('the proforma invoices list reads in Russian: breadcrumb, headers, status, 
     await page.goto('/proforma-invoices');
     await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Рабочее пространство / Счета на оплату')).toBeVisible();
-    for (const name of ['Счёт №', 'Дата', 'Клиент', 'Заказ', 'Статус', 'Сумма', 'Срок'])
+    for (const name of ['Счёт №', 'Дата', 'Контрагент', 'Заказ', 'Статус', 'Сумма', 'Срок'])
         await expect(page.getByRole('columnheader', { name })).toBeVisible();
     await expect(
         page.locator(ROWS).getByText('Действующий', { exact: true }).first(),

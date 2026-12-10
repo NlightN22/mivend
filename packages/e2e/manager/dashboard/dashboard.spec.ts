@@ -9,20 +9,20 @@ import { formatDocumentNumber } from '../../helpers/e2e-order';
 // Expected cards per role must match api/dashboard-config.ts, not be hardcoded here.
 const CARDS_BY_ROLE: Record<string, { visible: string[]; hidden: string[] }> = {
     'manager-operator': {
-        visible: ['Department orders', 'Department customers'],
-        hidden: ['Requests awaiting approval', 'My customers'],
+        visible: ['Department orders', 'Department counterparties'],
+        hidden: ['Requests awaiting approval', 'My counterparties'],
     },
     'manager-manager': {
-        visible: ['Active orders', 'Requests awaiting approval', 'My customers'],
-        hidden: ['Department orders', 'Department customers'],
+        visible: ['Active orders', 'Requests awaiting approval', 'My counterparties'],
+        hidden: ['Department orders', 'Department counterparties'],
     },
     'manager-department-head': {
-        visible: ['Requests awaiting approval', 'Department orders', 'Department customers'],
-        hidden: ['My customers'],
+        visible: ['Requests awaiting approval', 'Department orders', 'Department counterparties'],
+        hidden: ['My counterparties'],
     },
     'manager-general-director': {
-        visible: ['Requests awaiting approval', 'Department orders', 'Department customers'],
-        hidden: ['My customers'],
+        visible: ['Requests awaiting approval', 'Department orders', 'Department counterparties'],
+        hidden: ['My counterparties'],
     },
 };
 

@@ -45,7 +45,7 @@ test.describe
             await page.goto(path);
             const main = page.getByRole('main');
             await expect(main.getByText('No sales channel yet')).toBeVisible({ timeout: 15000 });
-            await expect(main.getByText('Every customer has a territory')).toHaveCount(0);
+            await expect(main.getByText('Every counterparty has a territory')).toHaveCount(0);
         }
     });
 
@@ -64,6 +64,6 @@ test.describe
             timeout: 15000,
         });
         await expect(page.getByText('No sales channel yet')).toHaveCount(0);
-        await expect(page.getByText('Every customer has a territory')).toHaveCount(0);
+        await expect(page.getByText('Every counterparty has a territory')).toHaveCount(0);
     });
 });

@@ -114,7 +114,7 @@ test('typing in the phone search shows grouped results and a result opens its pa
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('searchbox').fill('E2E');
-    const group = page.getByRole('heading', { name: 'Customers' });
+    const group = page.getByRole('heading', { name: 'Counterparties' });
     await expect(group).toBeVisible();
     await page.getByRole('option').first().click();
     await expect(page).toHaveURL(/\/customers\/\d+$/);

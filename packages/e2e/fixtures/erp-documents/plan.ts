@@ -27,7 +27,7 @@ export const ERP_DOC_PATHS: Record<ErpDocKind, string> = {
 };
 
 export const ERP_DOC_TITLES: Record<ErpDocKind, string> = {
-    customerClaim: 'Customer claims',
+    customerClaim: 'Counterparty claims',
     salesCorrection: 'Sales corrections',
     orderCorrection: 'Order corrections',
 };

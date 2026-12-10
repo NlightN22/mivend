@@ -7,7 +7,7 @@ test.describe('bulk password reset (#375) @on:manager-general-director', () => {
         page,
     }) => {
         await page.goto('/bulk-operations/counterparty-password-reset');
-        await page.getByPlaceholder('Search customer, legal name or INN…').fill('E2E INN');
+        await page.getByPlaceholder('Search counterparty, legal name or INN…').fill('E2E INN');
         const withLogin = page.locator('tr', { hasText: INN_TWIN_A.shortName });
         const without = page.locator('tr', { hasText: INN_UNIQUE.shortName });
         await expect(without).toBeVisible({ timeout: 15000 });
@@ -17,7 +17,7 @@ test.describe('bulk password reset (#375) @on:manager-general-director', () => {
         const footer = page.locator('footer');
         await footer.getByRole('button', { name: 'Next' }).click();
         await expect(
-            page.getByText(/Sends each selected customer a new password link/),
+            page.getByText(/Sends each selected counterparty a new password link/),
         ).toBeVisible();
         await footer.getByRole('button', { name: 'Review' }).click();
         await expect(page.getByText(/1 of 2 records will change; 1 will be skipped/)).toBeVisible({

@@ -111,11 +111,11 @@ test.describe('Orders analytics report @on:manager-general-director @read-only',
         await expect(main.getByRole('heading', { level: 1, name: 'Заказы' })).toBeVisible();
         await expect(main.getByRole('button', { name: 'Последние 90 дней' })).toBeVisible();
         await expect(
-            main.getByLabel('Разрез').locator('option', { hasText: 'Менеджер клиента' }),
+            main.getByLabel('Разрез').locator('option', { hasText: 'Менеджер контрагента' }),
         ).toHaveCount(1);
         await page.getByTestId('filter-trigger').click();
         await expect(page.getByTestId('filter-column-counterpartyManager')).toHaveText(
-            'Менеджер клиента',
+            'Менеджер контрагента',
         );
         await page.getByTestId('filter-column-product').click();
         await expect(page.getByTestId('filter-panel')).toContainText('Фильтровать по Товар');

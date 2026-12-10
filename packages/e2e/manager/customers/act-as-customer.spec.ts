@@ -10,8 +10,8 @@ test('the customer card starts acting as this customer and opens the storefront 
     await expect(page).toHaveURL(/\/customers\/.+/);
 
     const popupPromise = page.waitForEvent('popup');
-    await page.getByRole('button', { name: 'Act as customer' }).click();
+    await page.getByRole('button', { name: 'Act as counterparty' }).click();
     const popup = await popupPromise;
     await popup.waitForURL(/\/acting#ticket=.+/, { timeout: 15000 });
-    await expect(page.getByRole('button', { name: 'Act as customer' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Act as counterparty' })).toBeEnabled();
 });

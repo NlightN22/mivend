@@ -35,12 +35,12 @@ test('search on the number narrows the list on the server and lives in the URL @
     await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator(`${ROWS} td`).first()).toHaveText(/\S/, { timeout: 15000 });
     const number = (await page.locator(`${ROWS} td`).first().innerText()).trim();
-    await page.getByPlaceholder('Number or customer…').fill(number);
+    await page.getByPlaceholder('Number or counterparty…').fill(number);
     await expect(page).toHaveURL(/search=/, { timeout: 10000 });
     await expect(page.locator(ROWS)).toHaveCount(1, { timeout: 15000 });
     await expect(page.locator(`${ROWS} td`).first()).toHaveText(number);
 
-    await page.getByPlaceholder('Number or customer…').fill('zzz-no-match-xyz');
+    await page.getByPlaceholder('Number or counterparty…').fill('zzz-no-match-xyz');
     await expect(page.getByText('No discounts match your filters')).toBeVisible({
         timeout: 10000,
     });
@@ -81,7 +81,7 @@ test('a company-wide request filed in the approvals service is listed as pending
     page,
 }) => {
     await page.goto('/discounts?source=requests&view=pending');
-    await expect(page.locator(ROWS, { hasText: 'All customers' }).first()).toBeVisible({
+    await expect(page.locator(ROWS, { hasText: 'All counterparties' }).first()).toBeVisible({
         timeout: 15000,
     });
 });

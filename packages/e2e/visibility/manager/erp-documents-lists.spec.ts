@@ -79,7 +79,7 @@ for (const kind of ERP_DOC_KINDS) {
             await s.page.goto(ERP_DOC_PATHS[kind]);
             const target = shown(kind)[1];
             await expect(rowOf(s.page, shown(kind)[0].number)).toBeVisible(WAIT);
-            await s.page.getByPlaceholder('Number, order or customer…').fill(target.number);
+            await s.page.getByPlaceholder('Number, order or counterparty…').fill(target.number);
             await expect(s.page).toHaveURL(new RegExp(`search=${target.number}`));
             await expect(s.page.locator(ROWS)).toHaveCount(1, WAIT);
             await expect(s.page.locator(ROWS)).toContainText(target.number);
@@ -159,7 +159,7 @@ test.describe('related documents links', () => {
         await expect(s.page).toHaveURL(
             new RegExp(`${ERP_DOC_PATHS.customerClaim}\\?counterpartyId=${counterpartyId}`),
         );
-        await expect(s.page.getByText('Filtered to one customer.')).toBeVisible(WAIT);
+        await expect(s.page.getByText('Filtered to one counterparty.')).toBeVisible(WAIT);
         await expect(s.page.locator(ROWS)).toHaveCount(1, WAIT);
         await expect(s.page.locator(ROWS)).toContainText(doc('customerClaim', 'cc1').number);
     });
@@ -215,11 +215,11 @@ test.describe('Powers of attorney list', () => {
     test('the holder search finds one row and the customer preset narrows the list @read-only', async () => {
         await s.page.goto(POA_PATH);
         await expect(rowOf(s.page, 'E2E-POA-0001')).toBeVisible(WAIT);
-        await s.page.getByPlaceholder('Number, holder or customer…').fill('Holder B');
+        await s.page.getByPlaceholder('Number, holder or counterparty…').fill('Holder B');
         await expect(s.page.locator(ROWS)).toHaveCount(1, WAIT);
         await expect(s.page.locator(ROWS)).toContainText('E2E-POA-0004');
         await s.page.goto(`${POA_PATH}?counterpartyId=${ids.clients['b-own']}`);
-        await expect(s.page.getByText('Filtered to one customer.')).toBeVisible(WAIT);
+        await expect(s.page.getByText('Filtered to one counterparty.')).toBeVisible(WAIT);
         await expect(rowOf(s.page, 'E2E-POA-0004')).toHaveCount(1, WAIT);
         await expect(s.page.getByText('E2E-POA-0001')).toHaveCount(0);
     });

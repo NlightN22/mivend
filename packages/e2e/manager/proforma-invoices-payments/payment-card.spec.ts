@@ -11,7 +11,7 @@ test('a list row opens the payment card with its blocks and links @on:manager-op
     await first.locator('a[href^="/payments/"]').click();
     await expect(page).toHaveURL(/\/payments\/\d+$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    for (const title of ['Payment', 'Customer', 'Proforma invoice', 'Order'])
+    for (const title of ['Payment', 'Counterparty', 'Proforma invoice', 'Order'])
         await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Show in list' })).toBeVisible();
     await expect(page.locator('a[href^="/orders/"]').first()).toBeVisible();
