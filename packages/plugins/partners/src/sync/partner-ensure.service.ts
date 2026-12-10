@@ -1,0 +1,221 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { NumberingService } from '@mivend/plugin-numbering';
+import { lockAggregates } from 'shared';
+import { IsNull, In } from 'typeorm';
+
+import { Partner } from '../entities/partner.entity';
+import { linkLockKey, PartnerLinkService, unlinkLockKey } from '../partner-link.service';
+import { buildPopulation, DEFAULT_SIZE_LIMIT } from '../partner-population';
+import { planComponent } from '../partner-population-plan';
+import { PartnerScopeService } from '../partner-scope.service';
+import { PartnerStructureLogService } from '../partner-structure-log.service';
+import {
+    PartnerComponentService,
+    type Component,
+    type ComponentNode,
+} from './partner-component.service';
+import {
+    decideAction,
+    eligibility,
+    responsibleInScope,
+    SYNC_REVIEW,
+    type EnsureResult,
+} from './partner-sync-rules';
+import { PartnerSyncSettingsService } from './partner-sync-settings.service';
+
+export const ENSURE_BATCH_MAX = 200;
+const ATTEMPTS = 3;
+
+export type EnsureOutcome = EnsureResult | { status: 'failed'; error: string };
+
+export interface EnsureOptions {
+    // A background run acts for the whole company; a person acts within their own scope.
+    asSystem?: boolean;
+}
+
+interface Plan {
+    nodeIds: number[];
+    partnerIds: number[];
+}
+
+const planOf = (component: Component): Plan => ({
+    nodeIds: component.nodes.map(n => n.id),
+    partnerIds: [
+        ...new Set(component.nodes.map(n => n.partnerId).filter((id): id is number => id !== null)),
+    ].sort((a, b) => a - b),
+});
+const same = (a: number[], b: number[]): boolean => a.join() === b.join();
+
+// Creates or joins the partner of a counterparty by the population's rule, one component at a time.
+// Locks: partner locks ascending, then counterparty link locks; all reads of the component follow the locks.
+@Injectable()
+export class PartnerEnsureService {
+    private readonly logger = new Logger('PartnerEnsure');
+
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly numbering: NumberingService,
+        private readonly scopes: PartnerScopeService,
+        private readonly links: PartnerLinkService,
+        private readonly log: PartnerStructureLogService,
+        private readonly settings: PartnerSyncSettingsService,
+        private readonly components: PartnerComponentService,
+    ) {}
+
+    async ensurePartnerForCounterparty(
+        ctx: RequestContext,
+        counterpartyId: number,
+        options: EnsureOptions = {},
+    ): Promise<EnsureResult> {
+        const { groupErpId } = await this.settings.read(ctx);
+        const configured = groupErpId !== null;
+        for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+            const self = await this.components.loadOne(ctx, counterpartyId, groupErpId ?? '');
+            if (self?.partnerId != null) return { status: 'existing', partnerId: self.partnerId };
+            const reason = eligibility({
+                exists: self !== null,
+                groupConfigured: configured,
+                inGroup: self?.inGroup ?? false,
+                taxId: self?.taxId ?? null,
+            });
+            if (reason) return { status: 'not-eligible', reason };
+            const hint = await this.components.load(ctx, self!, groupErpId!);
+            if (hint.tooLarge) return { status: 'too-large' };
+            const plan = planOf(hint);
+            const result = await this.connection.withTransaction(ctx, tx =>
+                this.locked(tx, counterpartyId, groupErpId!, plan, options),
+            );
+            if (result) return result;
+        }
+        throw new Error(`Partner structure around counterparty ${counterpartyId} keeps changing`);
+    }
+
+    async ensureBatch(
+        ctx: RequestContext,
+        counterpartyIds: readonly number[],
+        options: EnsureOptions = {},
+    ): Promise<Array<{ counterpartyId: number; outcome: EnsureOutcome }>> {
+        if (counterpartyIds.length > ENSURE_BATCH_MAX) throw new UserInputError('Too many ids');
+        const out: Array<{ counterpartyId: number; outcome: EnsureOutcome }> = [];
+        for (const counterpartyId of [...new Set(counterpartyIds)].sort((a, b) => a - b)) {
+            try {
+                out.push({
+                    counterpartyId,
+                    outcome: await this.ensurePartnerForCounterparty(ctx, counterpartyId, options),
+                });
+            } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                this.logger.error(`Counterparty ${counterpartyId}: ${message}`);
+                out.push({ counterpartyId, outcome: { status: 'failed', error: message } });
+            }
+        }
+        return out;
+    }
+
+    // Null means the structure moved since the unlocked read and the caller reads again.
+    private async locked(
+        tx: RequestContext,
+        counterpartyId: number,
+        groupErpId: string,
+        plan: Plan,
+        options: EnsureOptions,
+    ): Promise<EnsureResult | null> {
+        await lockAggregates(this.connection, tx, plan.partnerIds.map(unlinkLockKey));
+        await lockAggregates(this.connection, tx, plan.nodeIds.map(linkLockKey));
+        const self = await this.components.loadOne(tx, counterpartyId, groupErpId);
+        if (self?.partnerId != null) return { status: 'existing', partnerId: self.partnerId };
+        if (!self || !self.inGroup) return null;
+        const component = await this.components.load(tx, self, groupErpId);
+        if (component.tooLarge) return { status: 'too-large' };
+        const now = planOf(component);
+        if (!same(now.nodeIds, plan.nodeIds) || !same(now.partnerIds, plan.partnerIds)) return null;
+        const action = decideAction(now.partnerIds);
+        if (action === 'review') return this.flag(tx, now.partnerIds, counterpartyId);
+        const unlinked = component.nodes.filter(n => n.partnerId === null);
+        if (action === 'join') return this.join(tx, now.partnerIds[0], unlinked);
+        return this.create(tx, unlinked, self.id, options);
+    }
+
+    private async create(
+        tx: RequestContext,
+        unlinked: ComponentNode[],
+        selfId: number,
+        options: EnsureOptions,
+    ): Promise<EnsureResult> {
+        const built = buildPopulation(unlinked, DEFAULT_SIZE_LIMIT).find(c =>
+            c.memberIds.includes(selfId),
+        )!;
+        const plan = planComponent(built);
+        const scope = options.asSystem
+            ? { all: true, administratorIds: [] }
+            : await this.scopes.resolve(tx, true);
+        const partner = await this.connection.getRepository(tx, Partner).save(
+            new Partner({
+                ...plan.partner,
+                responsibleAdministratorId: responsibleInScope(
+                    plan.partner.responsibleAdministratorId,
+                    scope,
+                ),
+                number: await this.numbering.next(tx, 'partner'),
+            }),
+        );
+        const partnerId = Number(partner.id);
+        await this.linkAll(tx, partnerId, plan.counterpartyIds, 'ensure');
+        return { status: 'created', partnerId, linkedCounterpartyIds: plan.counterpartyIds };
+    }
+
+    private async join(
+        tx: RequestContext,
+        partnerId: number,
+        unlinked: ComponentNode[],
+    ): Promise<EnsureResult> {
+        await this.links.assertActive(tx, partnerId);
+        const ids = unlinked.map(n => n.id).sort((a, b) => a - b);
+        await this.linkAll(tx, partnerId, ids, 'ensure');
+        return { status: 'joined', partnerId };
+    }
+
+    private async linkAll(
+        tx: RequestContext,
+        partnerId: number,
+        counterpartyIds: number[],
+        reason: string,
+    ): Promise<void> {
+        const actor = await this.scopes.currentAdministratorId(tx);
+        for (const id of counterpartyIds) await this.links.insertOpen(tx, partnerId, id, actor);
+        await this.log.record(tx, {
+            operation: 'populate-sync',
+            reason,
+            partnerIds: [partnerId],
+            counterpartyIds,
+        });
+    }
+
+    // Two partners claim the component: nothing is merged or created, the partners wait for staff.
+    private async flag(
+        tx: RequestContext,
+        partnerIds: number[],
+        counterpartyId: number,
+    ): Promise<EnsureResult> {
+        await this.connection
+            .getRepository(tx, Partner)
+            .createQueryBuilder('p')
+            .setLock('pessimistic_write')
+            .where({ id: In(partnerIds) })
+            .orderBy('p.id', 'ASC')
+            .limit(partnerIds.length)
+            .getMany();
+        const { affected } = await this.connection
+            .getRepository(tx, Partner)
+            .update({ id: In(partnerIds), reviewReason: IsNull() }, { reviewReason: SYNC_REVIEW });
+        if (affected)
+            await this.log.record(tx, {
+                operation: 'populate-sync',
+                reason: SYNC_REVIEW,
+                partnerIds,
+                counterpartyIds: [counterpartyId],
+            });
+        return { status: 'review', partnerIds, newlyFlagged: !!affected };
+    }
+}

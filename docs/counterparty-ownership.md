@@ -110,6 +110,10 @@ transaction, and the call is safe to rerun. Read the preview again and pass its 
 
 The structure log looks partner names up in one bounded query of at most 200 distinct ids; a page with more distinct partners shows the plain id for the rest. The partner counterparty search escapes `%` and `_` so they match literally.
 
+### Continuous creation (#471)
+
+`PartnerEnsureService.ensurePartnerForCounterparty(ctx, counterpartyId)` (exported by the partners plugin; `ensureBatch` takes at most 200 ids) applies the population's component rule to one counterparty. It returns the open partner if there is one; refuses (`not-eligible`: outside the configured group subtree, no valid tax id, group not configured, unknown id); else follows the partners already found in its component (head and same normalized tax id, transitively, at most 1000 members): none creates a partner with every unlinked member, one joins it, several change nothing but set review reason `sync-conflict` on those partners (`review`, never merged). Counterparties with no valid tax id or outside the group never get a partner. The group is the Global Settings field `partnerSyncGroupErpId` (Dashboard > Settings > Global settings; empty means off) and the spacing is `partnerSyncIntervalMinutes` (default 15, minimum 5). The `partner-sync` scheduled task ticks every 5 minutes, ensures unlinked group counterparties in id order (at most 5000 scanned and 500 written per run) and leaves one `populate-sync` log row (reason `sync-run`) for a run that wrote or flagged anything. Ensure also logs `populate-sync` rows, which population rollback counts as later changes, so it keeps those partners. A manager caller gets the assigned manager as responsible only inside their partner scope; the job acts for the whole company.
+
 ## Sites (#472, slices A and B)
 
 The site is the trading point, extended in place; table, stream and ERP mapping keep the legacy name. Portal-owned columns

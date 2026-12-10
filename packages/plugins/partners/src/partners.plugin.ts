@@ -1,5 +1,5 @@
 import { concatAST } from 'graphql';
-import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -44,6 +44,14 @@ import { PartnerWriteService } from './partner-write.service';
 import { PartnerCreditResolver } from './partner-credit.resolver';
 import { PartnersResolver } from './partners.resolver';
 import { PortalPartnerSourceService } from './portal-partner-source.service';
+import { PartnerComponentService } from './sync/partner-component.service';
+import { PartnerEnsureService } from './sync/partner-ensure.service';
+import {
+    PartnerSyncSettingsService,
+    partnerSyncCustomFields,
+} from './sync/partner-sync-settings.service';
+import { createPartnerSyncTask } from './sync/partner-sync.scheduled-task';
+import { PartnerSyncService } from './sync/partner-sync.service';
 
 @VendurePlugin({
     imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NumberingPlugin],
@@ -71,6 +79,10 @@ import { PortalPartnerSourceService } from './portal-partner-source.service';
         PartnerPopulationPreviewService,
         PartnerPopulationApplyService,
         PartnerPopulationRollbackService,
+        PartnerSyncSettingsService,
+        PartnerComponentService,
+        PartnerEnsureService,
+        PartnerSyncService,
         ContractLimitStateService,
         ContractLimitChangeService,
         ContractLimitChangeListService,
@@ -78,7 +90,23 @@ import { PortalPartnerSourceService } from './portal-partner-source.service';
         ContractLimitRequestPort,
         PortalPartnerSourceService,
     ],
-    exports: [ContractLimitApplyService, ContractLimitRequestPort],
+    exports: [
+        ContractLimitApplyService,
+        ContractLimitRequestPort,
+        PartnerEnsureService,
+        PartnerSyncSettingsService,
+    ],
+    configuration: (config: RuntimeVendureConfig): RuntimeVendureConfig => {
+        config.customFields.GlobalSettings = [
+            ...(config.customFields.GlobalSettings ?? []),
+            ...partnerSyncCustomFields,
+        ];
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createPartnerSyncTask(),
+        ];
+        return config;
+    },
     adminApiExtensions: {
         schema: concatAST([
             partnersApiExtensions,

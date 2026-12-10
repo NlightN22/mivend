@@ -9,13 +9,14 @@ export const STRUCTURE_OPERATIONS = [
     'review-resolve',
     'populate',
     'populate-rollback',
+    'populate-sync',
 ] as const;
 
 // An audit record read by id and partner, never quoted by people, so it has a uuid and no document number.
 @Entity()
 @Check(
     'CHK_partner_structure_log_operation',
-    `"operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback')`,
+    `"operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync')`,
 )
 export class PartnerStructureLog extends UuidEntity {
     constructor(input?: DeepPartial<PartnerStructureLog>) {

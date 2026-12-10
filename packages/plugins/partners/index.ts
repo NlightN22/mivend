@@ -15,3 +15,10 @@ export { counterpartyFigures, minorToNumber } from './src/limit-change/contract-
 export { MIN_JUSTIFICATION } from './src/limit-change/contract-limit-plan';
 export { ContractLimitStateService } from './src/limit-change/contract-limit-state.service';
 export { PartnerSite } from './src/entities/partner-site.entity';
+export {
+    ENSURE_BATCH_MAX,
+    PartnerEnsureService,
+    type EnsureOutcome,
+} from './src/sync/partner-ensure.service';
+export type { EnsureResult, NotEligibleReason } from './src/sync/partner-sync-rules';
+export { PartnerSyncSettingsService } from './src/sync/partner-sync-settings.service';
