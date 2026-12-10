@@ -1,3 +1,4 @@
+import { LogLevel } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,6 +14,10 @@ describe('ContractFileRefusalError', () => {
         const error = new ContractFileRefusalError(reason);
         expect(error.extensions.code).toBe(CONTRACT_FILE_ERRORS[reason][0]);
         expect(error.message).toBe(CONTRACT_FILE_ERRORS[reason][1]);
+    });
+
+    it('is logged at warn level, not as a server error', () => {
+        expect(new ContractFileRefusalError('empty').logLevel).toBe(LogLevel.Warn);
     });
 
     it('has a unique code per refusal', () => {

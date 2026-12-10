@@ -1,4 +1,4 @@
-import { GraphQLError } from 'graphql';
+import { I18nError } from '@vendure/core';
 
 // Stable codes of the upload refusals; the manager translates them, the English text is the fallback.
 export const CONTRACT_FILE_ERRORS = {
@@ -21,9 +21,10 @@ export const CONTRACT_FILE_ERRORS = {
 
 export type ContractFileRefusal = keyof typeof CONTRACT_FILE_ERRORS;
 
-export class ContractFileRefusalError extends GraphQLError {
+// I18nError keeps an ordinary staff refusal at warn level in the server log instead of an error with a stack.
+export class ContractFileRefusalError extends I18nError {
     constructor(reason: ContractFileRefusal, detail?: string) {
         const [code, message] = CONTRACT_FILE_ERRORS[reason];
-        super(detail ? `${message}: ${detail}` : message, { extensions: { code } });
+        super(detail ? `${message}: ${detail}` : message, {}, code);
     }
 }
