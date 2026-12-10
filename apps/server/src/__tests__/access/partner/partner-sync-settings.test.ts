@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { DENIED, admin, staffToken } from '../harness/actors';
+import { admin, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 
 const READ = `query { globalSettings { customFields { partnerSyncGroupErpId partnerSyncIntervalMinutes } } }`;
 const WRITE = `mutation($i: UpdateGlobalSettingsInput!) { updateGlobalSettings(input: $i) { ... on GlobalSettings { id } ... on ErrorResult { message } } }`;
 const SECRET = 'access-sync-group';
+// A field-level requiresPermission refusal words itself differently from the operation-level one.
+const REFUSED = /not currently authorized|do not have the required permissions/i;
 
 describe('partner sync settings need the partner structure right', () => {
     const base = (): string => inject('accessBaseUrl');
@@ -85,7 +87,7 @@ describe('partner sync settings need the partner structure right', () => {
         'refuses a settings editor without the right writing %j',
         async fields => {
             const write = await admin(plain, WRITE, { i: { customFields: fields } });
-            expect(write.errors.join(' ')).toMatch(DENIED);
+            expect(write.errors.join(' ')).toMatch(REFUSED);
             expect(await group()).toBe(SECRET);
         },
     );
