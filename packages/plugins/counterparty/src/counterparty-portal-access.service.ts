@@ -17,6 +17,7 @@ import { withInnBindingGuard } from './counterparty-inn-guard';
 import { ContactPointService } from './contact-point.service';
 import { CounterpartyPortalRestoreService } from './counterparty-portal-restore.service';
 import { PortalAccessPreconditionError } from './portal-access-precondition';
+import { PortalPartnerGate } from './portal-partner.gate';
 
 export { PortalAccessPreconditionError };
 
@@ -43,6 +44,7 @@ export class CounterpartyPortalAccessService {
         private accessScopeService: AccessScopeService,
         private contactPoints: ContactPointService,
         private restoreService: CounterpartyPortalRestoreService,
+        private partnerGate: PortalPartnerGate,
     ) {}
 
     async findPortalUsers(ctx: RequestContext, counterpartyId: ID): Promise<Customer[]> {
@@ -221,6 +223,7 @@ export class CounterpartyPortalAccessService {
                 `Counterparty ${counterparty.id} already has a linked portal Customer (id=${existingCustomerId})`,
             );
         }
+        await this.partnerGate.assertHasPartner(ctx, counterparty.id);
         return { email: chosen.email, phone: chosen.phone };
     }
 

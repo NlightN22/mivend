@@ -19,6 +19,7 @@ import { findLinkedInnDuplicate, normalizeInn } from './counterparty-inn-guard';
 import { parseCounterpartyMatching, resolveCounterpartyIds } from './counterparty-bulk-matching';
 import { ContactPointService } from './contact-point.service';
 import { CounterpartyService } from './counterparty.service';
+import { PortalPartnerGate } from './portal-partner.gate';
 import {
     findCounterpartyTarget,
     isCounterpartyWritable,
@@ -62,6 +63,7 @@ export class CounterpartyPortalAccessExecutor implements BulkExecutor, OnModuleI
         private portalAccess: CounterpartyPortalAccessService,
         private counterparties: CounterpartyService,
         private contactPoints: ContactPointService,
+        private partnerGate: PortalPartnerGate,
     ) {}
 
     onModuleInit(): void {
@@ -122,6 +124,9 @@ export class CounterpartyPortalAccessExecutor implements BulkExecutor, OnModuleI
             return skip('no_contact', 'Phone or e-mail is missing', label);
         }
         if (linked) return skip('already_active', 'Portal access already granted', label);
+        if (!(await this.partnerGate.hasPartner(ctx, counterparty.id))) {
+            return skip('no_partner', 'The counterparty has no current partner', label);
+        }
         const inn = normalizeInn(counterparty.inn);
         if (!inn) return skip('no_inn', 'INN is missing in the ERP', label);
         const twin = await findLinkedInnDuplicate(this.connection, ctx, counterparty.id, inn);

@@ -120,6 +120,7 @@ beforeAll(async () => {
         { assertCounterpartyWritable: async () => undefined } as never,
         contacts,
         { restore: async () => null } as never,
+        { assertHasPartner: async () => undefined } as never,
     );
 }, 30_000);
 

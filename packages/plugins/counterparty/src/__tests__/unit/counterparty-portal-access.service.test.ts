@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { UserInputError, type RequestContext } from '@vendure/core';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
-import { CounterpartyPortalAccessService } from '../../counterparty-portal-access.service';
+import {
+    CounterpartyPortalAccessService,
+    PortalAccessPreconditionError,
+} from '../../counterparty-portal-access.service';
 
 const mockCounterpartyRepo = {
     findOne: vi.fn(),
@@ -43,6 +46,7 @@ const mockContactPoints = {
     }),
 };
 
+const mockPartnerGate = { assertHasPartner: vi.fn(async () => undefined) };
 const mockCtx = {} as RequestContext;
 
 function counterparty(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -75,6 +79,7 @@ describe('CounterpartyPortalAccessService', () => {
             mockAccessScopeService,
             mockContactPoints as never,
             { restore: vi.fn(async () => null) } as never,
+            mockPartnerGate as never,
         );
     });
 
@@ -101,6 +106,18 @@ describe('CounterpartyPortalAccessService', () => {
                 // password argument omitted entirely — arguments.length check
             );
             expect(mockCustomerService.create.mock.calls[0]).toHaveLength(2);
+        });
+
+        it('refuses without a current partner before creating or restoring anything', async () => {
+            mockCounterpartyRepo.findOne.mockResolvedValue(counterparty());
+            mockPartnerGate.assertHasPartner.mockRejectedValueOnce(
+                new PortalAccessPreconditionError('no_partner', 'no partner'),
+            );
+
+            await expect(service.activate(mockCtx, 'cp-1')).rejects.toMatchObject({
+                code: 'no_partner',
+            });
+            expect(mockCustomerService.create).not.toHaveBeenCalled();
         });
 
         it('rejects when phone or officialEmail is missing', async () => {

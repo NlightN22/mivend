@@ -26,6 +26,7 @@ const contactPoints = {
         async (_ctx: unknown, ids: readonly string[]) => new Map([[ids[0], chosen]]),
     ),
 };
+const partnerGate = { hasPartner: vi.fn() };
 const ctx = {} as never;
 
 const executor = new CounterpartyPortalAccessExecutor(
@@ -35,6 +36,7 @@ const executor = new CounterpartyPortalAccessExecutor(
     portalAccess as never,
     {} as never,
     contactPoints as never,
+    partnerGate as never,
 );
 
 beforeEach(() => {
@@ -45,6 +47,7 @@ beforeEach(() => {
     repo.query.mockResolvedValue([]);
     accessScope.assertCounterpartyWritable.mockResolvedValue(undefined);
     portalAccess.linkedCustomerId.mockResolvedValue(null);
+    partnerGate.hasPartner.mockResolvedValue(true);
 });
 
 describe('CounterpartyPortalAccessExecutor', () => {
@@ -64,6 +67,24 @@ describe('CounterpartyPortalAccessExecutor', () => {
         expect(await executor.apply(ctx, '5', { action: 'activate' })).toMatchObject({
             outcome: 'skipped',
             reasonCode: 'no_inn',
+        });
+    });
+
+    it('review and run skip a counterparty without a partner, not fail it', async () => {
+        partnerGate.hasPartner.mockResolvedValue(false);
+        expect(await executor.inspect(ctx, '5', { action: 'activate' })).toMatchObject({
+            outcome: 'skipped',
+            reasonCode: 'no_partner',
+        });
+        portalAccess.activate.mockRejectedValue(
+            new PortalAccessPreconditionError('no_partner', 'x'),
+        );
+        expect(await executor.apply(ctx, '5', { action: 'activate' })).toMatchObject({
+            outcome: 'skipped',
+            reasonCode: 'no_partner',
+        });
+        expect(await executor.inspect(ctx, '5', { action: 'deactivate' })).toMatchObject({
+            reasonCode: 'no_portal_access',
         });
     });
 

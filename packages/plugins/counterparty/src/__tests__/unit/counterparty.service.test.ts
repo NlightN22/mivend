@@ -55,6 +55,7 @@ const mockAccessScopeService = {
     ),
 } as unknown as AccessScopeService;
 
+const mockPartnerGate = { assertHasPartner: vi.fn(async () => undefined) };
 const mockCtx = {} as unknown as RequestContext;
 
 describe('CounterpartyService', () => {
@@ -71,6 +72,7 @@ describe('CounterpartyService', () => {
             mockAccessScopeService,
             { publish: vi.fn() } as never,
         );
+        Object.assign(service, { partnerGate: mockPartnerGate });
     });
 
     describe('setCustomerCounterparty', () => {
@@ -108,6 +110,18 @@ describe('CounterpartyService', () => {
             expect(mockCustomerService.update).not.toHaveBeenCalled();
         });
 
+        it('refuses a counterparty without a current partner and writes nothing', async () => {
+            mockRepo.findOne.mockResolvedValue({ id: 'cp-1', erpId: 'erp-1', inn: '7700000001' });
+            mockPartnerGate.assertHasPartner.mockRejectedValueOnce(
+                new UserInputError('no partner'),
+            );
+
+            await expect(
+                service.setCustomerCounterparty(mockCtx, 'cust-1', 'erp-1'),
+            ).rejects.toThrow(/no partner/);
+            expect(mockCustomerService.update).not.toHaveBeenCalled();
+        });
+
         it('re-binding the same pair skips the inn guard', async () => {
             mockRepo.findOne.mockResolvedValue({ id: 'cp-1', erpId: 'erp-1', inn: null });
             mockRepo.query.mockResolvedValueOnce([{ id: 'cust-1' }]);
@@ -116,6 +130,7 @@ describe('CounterpartyService', () => {
 
             expect(mockCustomerService.update).toHaveBeenCalled();
             expect(mockRepo.query).toHaveBeenCalledTimes(1);
+            expect(mockPartnerGate.assertHasPartner).not.toHaveBeenCalled();
         });
 
         it('throws when the counterparty is not found', async () => {

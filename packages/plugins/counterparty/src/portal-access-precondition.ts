@@ -6,6 +6,7 @@ export type PortalAccessSkipCode =
     | 'already_active'
     | 'no_portal_access'
     | 'no_inn'
+    | 'no_partner'
     | 'inn_duplicate';
 
 // A precondition that no longer holds; bulk runs report it as a skip, not a failure.

@@ -72,6 +72,7 @@ beforeAll(async () => {
                 ]),
         } as never,
         { restore: async () => null } as never,
+        { assertHasPartner: async () => undefined } as never,
     );
 });
 

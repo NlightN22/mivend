@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
     CustomerService,
@@ -21,6 +21,7 @@ import {
     getRawManyBounded,
 } from 'shared';
 
+import { PortalPartnerGate } from './portal-partner.gate';
 import { getInnStatus, InnStatus, withInnBindingGuard } from './counterparty-inn-guard';
 import { applyCounterpartyListFilter, CounterpartyListFilter } from './counterparty-list-filter';
 import { CounterpartyCreatedEvent } from './counterparty-created.event';
@@ -44,6 +45,9 @@ export class CounterpartyService {
         private accessScopeService: AccessScopeService,
         private eventBus: EventBus,
     ) {}
+
+    // Property injection keeps the many hand-built constructor calls in tests unchanged.
+    @Inject(PortalPartnerGate) private readonly partnerGate!: PortalPartnerGate;
 
     // Find-then-write per erpId runs under an advisory lock so parallel inbox events cannot both insert.
     async upsert(ctx: RequestContext, payload: CounterpartyUpsertPayload): Promise<Counterparty> {
@@ -310,7 +314,10 @@ export class CounterpartyService {
             [String(customerId), String(counterparty.id)],
         );
         if (rows.length > 0) return this.connection.withTransaction(ctx, bind);
-        await withInnBindingGuard(this.connection, ctx, counterparty, bind);
+        await this.connection.withTransaction(ctx, async txCtx => {
+            await this.partnerGate.assertHasPartner(txCtx, counterparty.id);
+            await withInnBindingGuard(this.connection, txCtx, counterparty, bind);
+        });
     }
 
     async setCustomerRole(ctx: RequestContext, customerId: ID, role: string): Promise<void> {

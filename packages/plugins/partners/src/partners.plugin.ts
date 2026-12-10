@@ -43,6 +43,7 @@ import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist
 import { PartnerWriteService } from './partner-write.service';
 import { PartnerCreditResolver } from './partner-credit.resolver';
 import { PartnersResolver } from './partners.resolver';
+import { PortalPartnerSourceService } from './portal-partner-source.service';
 
 @VendurePlugin({
     imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NumberingPlugin],
@@ -75,6 +76,7 @@ import { PartnersResolver } from './partners.resolver';
         ContractLimitChangeListService,
         ContractLimitApplyService,
         ContractLimitRequestPort,
+        PortalPartnerSourceService,
     ],
     exports: [ContractLimitApplyService, ContractLimitRequestPort],
     adminApiExtensions: {

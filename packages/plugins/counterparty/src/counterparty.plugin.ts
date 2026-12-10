@@ -57,6 +57,7 @@ import { ContractCommitmentResolver } from './contract-commitment.resolver';
 import { contractCommitmentSchema } from './contract-commitment.schema';
 import { ContractCommitmentService } from './contract-commitment.service';
 import { ContractConsumptionPort } from './contract-consumption.port';
+import { PortalPartnerGate } from './portal-partner.gate';
 import { ContractRenewalExecutor } from './contract-renewal.executor';
 import { ContractRenewalResolver } from './contract-renewal.resolver';
 import { contractRenewalSchema } from './contract-renewal.schema';
@@ -323,6 +324,7 @@ const adminResolvers = [
         AdministratorLinkedListener,
         AdministratorContactsListener,
         EntityVersionScopeRegistrar,
+        PortalPartnerGate,
         CounterpartyPortalAccessService,
         CounterpartyPortalRestoreService,
         ContractService,
@@ -352,6 +354,7 @@ const adminResolvers = [
         CreditTermApplyService,
         CreditTermRequestPort,
         CreditTermSeedService,
+        PortalPartnerGate,
         CounterpartyPortalAccessService,
         CounterpartyErpDriftService,
         CounterpartyErpMirrorService,

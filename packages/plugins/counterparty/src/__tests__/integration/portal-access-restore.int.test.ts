@@ -119,6 +119,7 @@ beforeAll(async () => {
                 new Map([[counterparty.id, { email: contactEmail, phone: '+10000000000' }]]),
         } as never,
         restore,
+        { assertHasPartner: async () => undefined } as never,
     );
 });
 
