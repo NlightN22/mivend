@@ -132,6 +132,12 @@ export default {
             other: 'Other',
         },
         failed: 'Could not load the amendments',
+        files: {
+            empty: 'No documents attached',
+            choose: 'Choose a file',
+            attach: 'Attach a file',
+            delete: 'Delete',
+        },
     },
     commitments: {
         title: 'Client purchase commitments',

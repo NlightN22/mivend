@@ -43,3 +43,12 @@ export function formatDateTime(
         hour12: false,
     }).format(new Date(value));
 }
+
+export function formatFileSize(bytes: number, locale: string = activeTag()): string {
+    const mega = bytes >= 1024 * 1024;
+    return new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit: mega ? 'megabyte' : 'kilobyte',
+        maximumFractionDigits: 1,
+    }).format(bytes / (mega ? 1024 * 1024 : 1024));
+}

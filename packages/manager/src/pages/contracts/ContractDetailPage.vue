@@ -28,6 +28,7 @@ const { t } = useI18n();
 const route = useRoute();
 const auth = useAuthStore();
 const canManage = computed(() => auth.hasPermission('ManageContracts'));
+const canManageFiles = computed(() => auth.hasPermission('ManageContractFiles'));
 const canRequestLimit = computed(
     () => canManage.value && auth.hasPermission('ReadCounterpartyCredit'),
 );
@@ -112,7 +113,11 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :can-manage="canManage"
                 @changed="amendments.reload()"
             />
-            <ContractAmendmentsPanel :state="amendments" />
+            <ContractAmendmentsPanel
+                :state="amendments"
+                :contract-id="card.contract.value.id"
+                :can-manage-files="canManageFiles"
+            />
             <MvPanel v-if="canReadJournal" :title="t('contracts.journal.title')">
                 <EntityChangeJournalTable
                     entity-type="Contract"

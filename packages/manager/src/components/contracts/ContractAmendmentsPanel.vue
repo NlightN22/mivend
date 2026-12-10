@@ -3,10 +3,15 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import type { ContractAmendmentsState } from '../../composables/useContractAmendments';
 import { formatDateTime } from '../../i18n/format';
+import AmendmentFiles from './AmendmentFiles.vue';
 import { amendmentChanges } from './amendmentChanges';
 import { formatDay } from './contractFormat';
 
-const props = defineProps<{ state: ContractAmendmentsState }>();
+const props = defineProps<{
+    state: ContractAmendmentsState;
+    contractId: string;
+    canManageFiles: boolean;
+}>();
 const { t, te } = useI18n();
 const typeLabel = (type: string): string =>
     te(`contracts.amendments.type.${type}`) ? t(`contracts.amendments.type.${type}`) : type;
@@ -49,6 +54,12 @@ const typeLabel = (type: string): string =>
                         }}</span>
                     </li>
                 </ul>
+                <AmendmentFiles
+                    :contract-id="props.contractId"
+                    :amendment="a"
+                    :can-manage="props.canManageFiles"
+                    @changed="props.state.reload()"
+                />
             </li>
         </ol>
     </MvPanel>

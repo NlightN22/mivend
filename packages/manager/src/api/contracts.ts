@@ -1,5 +1,6 @@
 import { adminApi } from './client';
 import {
+    ContractAmendmentFilesDocument,
     ContractAmendmentsDocument,
     ContractCardDocument,
     ContractReferenceListsDocument,
@@ -8,6 +9,7 @@ import {
     CreateContractDocument,
     RenewContractDocument,
     UpdateContractDocument,
+    type ContractAmendmentFilesQuery,
     type ContractAmendmentsQuery,
     type ContractFieldsFragment,
     type CreateContractInput,
@@ -15,7 +17,11 @@ import {
 } from './generated/graphql';
 
 export type ContractView = ContractFieldsFragment;
-export type ContractAmendmentView = ContractAmendmentsQuery['contractAmendments'][number];
+export type AmendmentFileView =
+    ContractAmendmentFilesQuery['contractAmendments'][number]['files'][number];
+export type ContractAmendmentView = ContractAmendmentsQuery['contractAmendments'][number] & {
+    files: AmendmentFileView[];
+};
 
 export interface ContractSettings {
     maxTermMonths: number;
@@ -63,7 +69,12 @@ export async function renewContract(
 export async function fetchContractAmendments(
     contractId: string,
 ): Promise<ContractAmendmentView[]> {
-    return (await adminApi(ContractAmendmentsDocument, { contractId })).contractAmendments;
+    const [terms, files] = await Promise.all([
+        adminApi(ContractAmendmentsDocument, { contractId }),
+        adminApi(ContractAmendmentFilesDocument, { contractId }),
+    ]);
+    const byId = new Map(files.contractAmendments.map(a => [a.id, a.files]));
+    return terms.contractAmendments.map(a => ({ ...a, files: byId.get(a.id) ?? [] }));
 }
 
 export interface ContractReferenceLists {

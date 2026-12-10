@@ -3,6 +3,7 @@ import { adminApi, AdminApiError } from './client';
 import {
     CounterpartyContractsDocument,
     DeleteContractFileDocument,
+    UploadAmendmentFileDocument,
     UploadContractFileDocument,
     type CounterpartyContractsQuery,
 } from './generated/graphql';
@@ -47,17 +48,14 @@ export async function deleteContractFile(uuid: string): Promise<void> {
 }
 
 // GraphQL multipart request: the generic client only sends JSON.
-export async function uploadContractFile(
-    contractId: string,
-    kind: string,
+async function uploadMultipart(
+    document: unknown,
+    variables: Record<string, string>,
     file: File,
 ): Promise<void> {
-    const query = String(UploadContractFileDocument);
+    const query = String(document);
     const body = new FormData();
-    body.append(
-        'operations',
-        JSON.stringify({ query, variables: { contractId, kind, file: null } }),
-    );
+    body.append('operations', JSON.stringify({ query, variables: { ...variables, file: null } }));
     body.append('map', JSON.stringify({ '0': ['variables.file'] }));
     body.append('0', file, file.name);
     const response = await fetch(signInUrl('/admin-api', query), {
@@ -76,4 +74,16 @@ export async function uploadContractFile(
             json.errors[0].extensions,
         );
     }
+}
+
+export function uploadContractFile(contractId: string, kind: string, file: File): Promise<void> {
+    return uploadMultipart(UploadContractFileDocument, { contractId, kind }, file);
+}
+
+export function uploadAmendmentFile(
+    contractId: string,
+    amendmentId: string,
+    file: File,
+): Promise<void> {
+    return uploadMultipart(UploadAmendmentFileDocument, { contractId, amendmentId }, file);
 }

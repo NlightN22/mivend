@@ -43,3 +43,30 @@ mutation UploadContractFile($contractId: ID!, $kind: String!, $file: Upload!) {
 mutation DeleteContractFile($uuid: String!) {
     deleteContractFile(uuid: $uuid)
 }
+
+mutation UploadAmendmentFile($contractId: ID!, $amendmentId: ID!, $file: Upload!) {
+    uploadContractFile(
+        contractId: $contractId
+        kind: "amendment"
+        amendmentId: $amendmentId
+        file: $file
+    ) {
+        id
+        uuid
+    }
+}
+
+query ContractAmendmentFiles($contractId: ID!) {
+    contractAmendments(contractId: $contractId) {
+        id
+        files {
+            id
+            uuid
+            fileName
+            sizeBytes
+            uploadedBy
+            createdAt
+            downloadUrl
+        }
+    }
+}

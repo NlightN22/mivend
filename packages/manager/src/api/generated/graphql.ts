@@ -1208,6 +1208,8 @@ export type ContractAmendment = {
     createdAt: Scalars['DateTime']['output'];
     createdByAdministratorId: Maybe<Scalars['String']['output']>;
     effectiveFrom: Scalars['String']['output'];
+    /** Attached documents, newest first (the signed additional agreement) */
+    files: Array<ContractFile>;
     id: Scalars['ID']['output'];
     number: Scalars['String']['output'];
     reason: Maybe<Scalars['String']['output']>;
@@ -1241,6 +1243,8 @@ export type ContractCommitment = {
 
 /** A scan or other file attached to an ERP contract; never sent to the ERP (#405). */
 export type ContractFile = {
+    /** Set on a file of an amendment (kind amendment); the contract's own file list leaves such files out */
+    amendmentId: Maybe<Scalars['ID']['output']>;
     contractId: Scalars['ID']['output'];
     createdAt: Scalars['DateTime']['output'];
     downloadUrl: Scalars['String']['output'];
@@ -1248,6 +1252,7 @@ export type ContractFile = {
     id: Scalars['ID']['output'];
     /** scan | power-of-attorney-scan | other */
     kind: Scalars['String']['output'];
+    sizeBytes: Scalars['Int']['output'];
     uploadedBy: Maybe<Scalars['String']['output']>;
     uuid: Scalars['String']['output'];
 };
@@ -7548,6 +7553,7 @@ export type MutationUpdateZoneArgs = {
 };
 
 export type MutationUploadContractFileArgs = {
+    amendmentId?: InputMaybe<Scalars['ID']['input']>;
     contractId: Scalars['ID']['input'];
     file: Scalars['Upload']['input'];
     kind: Scalars['String']['input'];
@@ -16371,6 +16377,30 @@ export type DeleteContractFileMutationVariables = Exact<{
 
 export type DeleteContractFileMutation = { deleteContractFile: boolean };
 
+export type UploadAmendmentFileMutationVariables = Exact<{
+    contractId: Scalars['ID']['input'];
+    amendmentId: Scalars['ID']['input'];
+    file: Scalars['Upload']['input'];
+}>;
+export type UploadAmendmentFileMutation = { uploadContractFile: { id: string; uuid: string } };
+export type ContractAmendmentFilesQueryVariables = Exact<{
+    contractId: Scalars['ID']['input'];
+}>;
+export type ContractAmendmentFilesQuery = {
+    contractAmendments: Array<{
+        id: string;
+        files: Array<{
+            id: string;
+            uuid: string;
+            fileName: string;
+            sizeBytes: number;
+            uploadedBy: string | null;
+            createdAt: any;
+            downloadUrl: string;
+        }>;
+    }>;
+};
+
 export type ContractLimitChangeLineFieldsFragment = {
     level: string;
     subjectId: string;
@@ -25033,6 +25063,41 @@ export const DeleteContractFileDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     DeleteContractFileMutation,
     DeleteContractFileMutationVariables
+>;
+export const UploadAmendmentFileDocument = new TypedDocumentString(`
+    mutation UploadAmendmentFile($contractId: ID!, $amendmentId: ID!, $file: Upload!) {
+  uploadContractFile(
+    contractId: $contractId
+    kind: "amendment"
+    amendmentId: $amendmentId
+    file: $file
+  ) {
+    id
+    uuid
+  }
+}
+    `) as unknown as TypedDocumentString<
+    UploadAmendmentFileMutation,
+    UploadAmendmentFileMutationVariables
+>;
+export const ContractAmendmentFilesDocument = new TypedDocumentString(`
+    query ContractAmendmentFiles($contractId: ID!) {
+  contractAmendments(contractId: $contractId) {
+    id
+    files {
+      id
+      uuid
+      fileName
+      sizeBytes
+      uploadedBy
+      createdAt
+      downloadUrl
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ContractAmendmentFilesQuery,
+    ContractAmendmentFilesQueryVariables
 >;
 export const ContractLimitChangeRequestsDocument = new TypedDocumentString(`
     query ContractLimitChangeRequests($contractId: ID, $counterpartyId: ID) {
