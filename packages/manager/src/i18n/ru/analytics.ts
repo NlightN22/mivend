@@ -38,7 +38,7 @@ const analytics: typeof en = {
             NONE: 'Без разреза (один итог)',
             CUSTOMER: 'Контрагент',
             MANAGER: 'Менеджер заказа',
-            POINT_OF_SALE: 'Торговая точка',
+            POINT_OF_SALE: 'Площадка',
             ORGANIZATION: 'Организация',
             COUNTERPARTY_MANAGER: 'Менеджер контрагента',
         },
@@ -58,7 +58,7 @@ const analytics: typeof en = {
         filters: {
             customer: 'Контрагент',
             organization: 'Организация',
-            pointOfSale: 'Торговая точка',
+            pointOfSale: 'Площадка',
             manager: 'Менеджер заказа',
             counterpartyManager: 'Менеджер контрагента',
             product: 'Товар',

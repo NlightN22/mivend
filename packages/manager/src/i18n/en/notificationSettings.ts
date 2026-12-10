@@ -65,9 +65,9 @@ export default {
                 'A notice to the administrator who started an ERP reconciliation when it finds a new difference.',
         },
         'point-confirmation-expired': {
-            label: 'Order waiting for a delivery point confirmation has expired',
+            label: 'Order waiting for a delivery site confirmation has expired',
             description:
-                'Staff broadcast when an order passed its validity period while its delivery point is unconfirmed and could not be cancelled automatically.',
+                'Staff broadcast when an order passed its validity period while its delivery site is unconfirmed and could not be cancelled automatically.',
         },
         'payment-reconciliation': {
             label: 'Payment and ERP drift',

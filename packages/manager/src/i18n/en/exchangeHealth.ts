@@ -173,7 +173,7 @@ export default {
             'failed-inbox-rows': 'Inbox rows failed processing and need attention',
             'seeding-stuck': 'Comparison has been seeding for over 48 hours',
             'heal-alarm': 'Self-healing raised an alarm and needs attention',
-            'missing-coordinates': 'Trading points have no coordinates and need a location',
+            'missing-coordinates': 'Sites have no coordinates and need a location',
         },
     },
     reports: {

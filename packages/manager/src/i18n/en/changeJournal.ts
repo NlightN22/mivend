@@ -41,7 +41,7 @@ export default {
     },
     entityType: {
         Counterparty: 'Counterparty',
-        TradingPoint: 'Trading point',
+        TradingPoint: 'Site',
         Customer: 'Portal user profile',
         Administrator: 'Administrator',
         Order: 'Order',

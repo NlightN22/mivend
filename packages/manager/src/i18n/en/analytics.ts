@@ -36,7 +36,7 @@ export default {
             NONE: 'Nothing (one total)',
             CUSTOMER: 'Counterparty',
             MANAGER: 'Order manager',
-            POINT_OF_SALE: 'Trading point',
+            POINT_OF_SALE: 'Site',
             ORGANIZATION: 'Organization',
             COUNTERPARTY_MANAGER: "Counterparty's manager",
         },
@@ -56,7 +56,7 @@ export default {
         filters: {
             customer: 'Counterparty',
             organization: 'Organization',
-            pointOfSale: 'Trading point',
+            pointOfSale: 'Site',
             manager: 'Order manager',
             counterpartyManager: "Counterparty's manager",
             product: 'Product',

@@ -4,9 +4,9 @@ export default {
         message: 'Order {order}: {reason}.',
     },
     pointExpired: {
-        title: 'Order waiting for a delivery point confirmation has expired',
+        title: 'Order waiting for a delivery site confirmation has expired',
         message:
-            'Order {order} passed its validity period while its delivery point is unconfirmed and cannot be cancelled automatically ({reason}).',
+            'Order {order} passed its validity period while its delivery site is unconfirmed and cannot be cancelled automatically ({reason}).',
         reason: {
             'left-to-erp': 'the order is registered in the ERP and is left to it',
             paid: 'the order has a settled payment',
