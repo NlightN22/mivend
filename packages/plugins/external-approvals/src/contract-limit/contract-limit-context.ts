@@ -24,7 +24,7 @@ export interface LimitContextSources {
         CounterpartyMetrics,
         'currency' | 'salesLast30DaysMinor' | 'salesPrev30DaysMinor' | 'saleDocumentsLast12Months'
     >;
-    openDeferred: number;
+    openDeferred: number | null;
     poolLimit: number;
 }
 
@@ -39,14 +39,15 @@ export function buildLimitContext(s: LimitContextSources): LimitChangeContext {
         overdueAmount: s.quality.overdueAmount,
         overdueCount: s.quality.overdueCount,
         oldestOverdueDays: s.quality.oldestOverdueDays,
-        turnover12m: s.quality.turnover12m,
+        turnover12m: sameCurrency ? s.quality.turnover12m : null,
         averageCheck: sold ? s.quality.averageCheck : null,
         turnoverLast30Days: sameCurrency ? s.metrics.salesLast30DaysMinor / 100 : null,
         turnoverPrev30Days: sameCurrency ? s.metrics.salesPrev30DaysMinor / 100 : null,
         openDeferredOrders: s.openDeferred,
         currentLimit: limited ? s.poolLimit : null,
-        limitUsedPercent: limited
-            ? Math.round(((s.quality.currentDebt + s.openDeferred) / s.poolLimit) * 100)
-            : null,
+        limitUsedPercent:
+            limited && s.openDeferred !== null
+                ? Math.round(((s.quality.currentDebt + s.openDeferred) / s.poolLimit) * 100)
+                : null,
     };
 }

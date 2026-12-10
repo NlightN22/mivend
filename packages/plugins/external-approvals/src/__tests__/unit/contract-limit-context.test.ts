@@ -59,7 +59,15 @@ describe('limit change context', () => {
         const r = buildLimitContext({ ...base, metrics: { ...base.metrics, currency: 'USD' } });
         expect(r.turnoverLast30Days).toBeNull();
         expect(r.turnoverPrev30Days).toBeNull();
+        expect(r.turnover12m).toBeNull();
         expect(r.averageCheck).toBeNull();
+    });
+
+    it('leaves open deferred orders and the usage percent null when they are in another currency', () => {
+        const r = buildLimitContext({ ...base, openDeferred: null });
+        expect(r.openDeferredOrders).toBeNull();
+        expect(r.limitUsedPercent).toBeNull();
+        expect(r.currentLimit).toBe(1000);
     });
 
     it('shows usage above 100 percent as it is', () => {

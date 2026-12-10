@@ -14,6 +14,7 @@ import { buildLimitContext } from './contract-limit-context';
 import type { LimitChangeContext } from './contract-limit-context';
 import { CreditQualityService } from './credit-quality.service';
 
+// Open deferred orders are in the channel currency: for a contract in another currency they are left out.
 // Same scope as the limit change preview: a contract of a client the actor may not change is not found.
 @Injectable()
 export class ContractLimitContextService {
@@ -34,7 +35,9 @@ export class ContractLimitContextService {
         const [state, picture, openDeferred] = await Promise.all([
             this.states.load(ctx, counterparty),
             this.quality.withMetrics(ctx, Number(counterparty.id), currency),
-            this.exposure.sumUnconfirmedRubles(ctx, counterparty.id, 0),
+            currency === ctx.channel.defaultCurrencyCode
+                ? this.exposure.sumUnconfirmedRubles(ctx, counterparty.id, 0)
+                : Promise.resolve(null),
         ]);
         return buildLimitContext({
             currency,
