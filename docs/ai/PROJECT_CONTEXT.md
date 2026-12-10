@@ -13,7 +13,9 @@ Shipped (plugin `packages/plugins/partners`, manager portal pages):
 - Sites: A = identity fields on `trading_point` (number, address source, location confirmed); B = derived partner sites (owner counterparty's sites plus direct `partner_site` links), site defects page, "Site" is the UI name of the trading point (#472, #476).
 - Warn control `partnerTaxIdOverlaps` (one valid tax id under several partners, scope-aware, merges nothing); no-manager quick view and in-place manager assignment on the card (#474, #471).
 QUEUE (not on origin/main; verify against the release before calling it shipped):
-- Tax id defects worklist; read-only partner credit block; portal login requires a current partner with grandfathered existing users; continuous partner creation job (off until a population group is configured); e2e group `manager-partners`.
+- Release package 1.1.158: tax id defects worklist and read-only partner credit block (each with its access test).
+- Release package 1.1.159 (signed): portal login requires a current partner with grandfathered existing users; continuous partner creation job (off until a population group is configured).
+- Not in a package yet: e2e group `manager-partners` (branch test/e2e-manager-partners, run by release once on the 1.1.158 candidate).
 
 Owner decisions that bind future work:
 - A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (the ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
