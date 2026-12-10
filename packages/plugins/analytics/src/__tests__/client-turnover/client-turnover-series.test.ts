@@ -5,6 +5,7 @@ import { fillMonths, seriesWindow } from '../../client-turnover/client-turnover-
 import { ClientTurnoverSeriesService } from '../../client-turnover/client-turnover-series.service';
 import { OrderMetricsError } from '../../order-analytics/order-metrics.types';
 import type { OrderSlicesRequest, SliceTurnoverRow } from '../../order-slices/order-slices.types';
+import { MAX_CALLS_PER_READ } from '../../order-slices/order-slices.types';
 
 const ctx = {} as RequestContext;
 const now = new Date('2026-12-10T12:00:00Z');
@@ -104,7 +105,7 @@ describe('client turnover series service', () => {
     });
 
     it('answers null without calling analytics when the groups exceed the call budget', async () => {
-        const groups = Array.from({ length: 5 }, (_, i) => [`org-${i}`]);
+        const groups = Array.from({ length: MAX_CALLS_PER_READ + 1 }, (_, i) => [`org-${i}`]);
         const { service, call } = setup([row('2026-12-01', '5.00')], groups);
         expect(await service.forCounterparty(ctx, 'c1', 'RUB', now)).toBeNull();
         expect(call).not.toHaveBeenCalled();

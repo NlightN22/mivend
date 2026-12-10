@@ -244,7 +244,7 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   `[{month, amount, orderCount}]`, 12 entries, months filled with zero, from one analytics read (`ClientTurnoverSeriesService`
   in the analytics plugin: `GetOrderTurnoverBySlices`, basis SALES, granularity MONTH, UTC month borders, one slice for the
   counterparty ERP id, organizations in the usual groups, rows of the contract currency only). The organization groups are read one after another
-  within a budget of `MAX_SALES_CALLS_PER_READ` calls. It is null when the call fails, the groups exceed the budget, the
+  within a budget of `MAX_CALLS_PER_READ` calls. It is null when the call fails, the groups exceed the budget, the
   counterparty has no ERP id, or analytics returned sales only in other currencies than the contract's, never zeros; a
   counterparty without any sales rows gets twelve zero months; it is not cached. `orderCount` is always null:
   the sales document count is not reliable (#460). The read is a system fact after the counterparty scope check, so it does

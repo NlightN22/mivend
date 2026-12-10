@@ -4,7 +4,7 @@ import { Logger, RequestContext } from '@vendure/core';
 import { loggerCtx } from '../types';
 import { OrderSlicesClient } from '../order-slices/order-slices.client';
 import { OrganizationSplitService, overGroups } from '../order-slices/organization-split.service';
-import { MAX_SALES_CALLS_PER_READ } from '../order-slices/order-slices.types';
+import { MAX_CALLS_PER_READ } from '../order-slices/order-slices.types';
 import type { SliceTurnoverRow } from '../order-slices/order-slices.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
 import { fillMonths, seriesWindow } from './client-turnover-series';
@@ -29,9 +29,9 @@ export class ClientTurnoverSeriesService {
         const { from, to, months } = seriesWindow(now);
         try {
             const groups = await this.organizations.groups(ctx, []);
-            if (groups.length > MAX_SALES_CALLS_PER_READ) {
+            if (groups.length > MAX_CALLS_PER_READ) {
                 Logger.warn(
-                    `Client turnover series skipped: ${groups.length} organization groups exceed ${MAX_SALES_CALLS_PER_READ} calls`,
+                    `Client turnover series skipped: ${groups.length} organization groups exceed ${MAX_CALLS_PER_READ} calls`,
                     loggerCtx,
                 );
                 return null;
