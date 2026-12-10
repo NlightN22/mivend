@@ -34,11 +34,16 @@ const term = (over: Partial<ContractTerm> = {}): ContractTerm => ({
     ...over,
 });
 
-const data = (terms: ContractTerm[], orderDay = '2026-06-15'): OrderCheckData => ({
+const data = (
+    terms: ContractTerm[],
+    orderDay = '2026-06-15',
+    selectedContractErpId: string | null = null,
+): OrderCheckData => ({
     storageOrganizations: new Map([['p-1', ['org-1']]]),
     contractOrganizations: new Set(terms.length ? ['org-1'] : []),
     contractTerms: new Map(terms.length ? [['org-1', terms]] : []),
     orderDay,
+    selectedContractErpId,
     stockByProduct: new Map(),
     organizationNames: new Map([['org-1', 'Organization One']]),
     storageUnitRatios: new Map(),
@@ -46,8 +51,12 @@ const data = (terms: ContractTerm[], orderDay = '2026-06-15'): OrderCheckData =>
     organizationStockIgnoredGlobally: false,
 });
 
-const run = (terms: ContractTerm[], orderDay?: string, s = subject()): Finding[] =>
-    evaluateOrderDateInContractTerm(s, data(terms, orderDay));
+const run = (
+    terms: ContractTerm[],
+    orderDay?: string,
+    s = subject(),
+    selected: string | null = null,
+): Finding[] => evaluateOrderDateInContractTerm(s, data(terms, orderDay, selected));
 
 describe('erp.order-date-in-contract-term', () => {
     it('passes inside the term and on both inclusive edge days', () => {
@@ -95,5 +104,36 @@ describe('erp.order-date-in-contract-term', () => {
 
     it('does not judge a line with an unknown organization', () => {
         expect(run([term()], '2030-01-01', subject(null))).toEqual([]);
+    });
+
+    describe('selected contract first', () => {
+        const expired = term({ erpId: 'c-old', validFrom: '2025-01-01', validTo: '2025-12-31' });
+        const valid = term({ erpId: 'c-new' });
+
+        it('passes an order on a valid selected contract although another one is expired', () => {
+            expect(run([expired, valid], undefined, subject(), 'c-new')).toEqual([]);
+        });
+
+        it('flags an order on an expired selected contract although another one is valid', () => {
+            const [f] = run([expired, valid], undefined, subject(), 'c-old');
+            expect(f.facts).toMatchObject({ contracts: [{ erpId: 'c-old', status: 'expired' }] });
+        });
+
+        it('judges the selected contract on both inclusive term edges', () => {
+            expect(run([expired, valid], '2026-01-01', subject(), 'c-new')).toEqual([]);
+            expect(run([expired, valid], '2026-12-31', subject(), 'c-new')).toEqual([]);
+            expect(run([expired, valid], '2025-12-31', subject(), 'c-new')).toHaveLength(1);
+            expect(run([expired, valid], '2027-01-01', subject(), 'c-new')).toHaveLength(1);
+        });
+
+        it('keeps scanning all contracts without a selection or when it is not one of the line contracts', () => {
+            expect(run([expired, valid])).toEqual([]);
+            expect(run([expired, valid], undefined, subject(), 'c-other-org')).toEqual([]);
+            expect(run([expired], undefined, subject(), 'c-other-org')).toHaveLength(1);
+        });
+
+        it('does not match a contract without an ERP id to a missing selection', () => {
+            expect(run([term({ erpId: null, validTo: '2025-01-01' }), valid])).toEqual([]);
+        });
     });
 });

@@ -62,7 +62,7 @@ export class OrderCheckDataService {
             storageOrganizations,
             contractOrganizations,
             contractTerms,
-            orderDay: await this.orderDay(ctx, subject.orderId),
+            ...(await this.orderFacts(ctx, subject.orderId)),
             stockByProduct,
             organizationNames: new Map(organizations.map(r => [r.erpId, r.legalName])),
             organizationControlsStock: new Map(organizations.map(r => [r.erpId, r.controlsStock])),
@@ -104,11 +104,18 @@ export class OrderCheckDataService {
         return contracts.filter(c => c.organizationId.length > 0);
     }
 
-    private async orderDay(ctx: RequestContext, orderId: string): Promise<string> {
-        const order = await this.connection
-            .getRepository(ctx, Order)
-            .findOne({ where: { id: orderId }, select: { id: true, orderPlacedAt: true } });
-        return localIsoDay(order?.orderPlacedAt ?? new Date());
+    private async orderFacts(
+        ctx: RequestContext,
+        orderId: string,
+    ): Promise<Pick<OrderCheckData, 'orderDay' | 'selectedContractErpId'>> {
+        const order = await this.connection.getRepository(ctx, Order).findOne({
+            where: { id: orderId },
+            select: { id: true, orderPlacedAt: true, customFields: { selectedContractId: true } },
+        });
+        return {
+            orderDay: localIsoDay(order?.orderPlacedAt ?? new Date()),
+            selectedContractErpId: order?.customFields?.selectedContractId ?? null,
+        };
     }
 
     private async organizations(

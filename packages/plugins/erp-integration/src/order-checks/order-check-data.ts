@@ -18,6 +18,8 @@ export interface OrderCheckData {
     contractTerms: Map<string, ContractTerm[]>;
     // business day of the order's placement (today while it is not placed)
     orderDay: string;
+    // ERP id of the order's stored contract selection; null when none was made
+    selectedContractErpId: string | null;
     // product ERP id -> organization ERP id -> summed stock (negatives included)
     stockByProduct: Map<string, Map<string, number>>;
     organizationNames: Map<string, string>;
