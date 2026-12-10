@@ -45,6 +45,10 @@ Vendure Customer is a technical e-commerce profile, User is authentication; the 
 
 Orders carry the counterparty, the contract, the Customer and the destination site when known. Authorization is server-side for every counterparty, document, payment and order. Merging partners, group membership and sharing a site grant no additional rights. Distinguish contacts, logins and permissions. Check link activity and rights on every request; revoke access independently of commercial assignments. Do not treat a Vendure Channel and an analytical sales channel as automatically equivalent.
 
+## Portal login needs a partner (#471)
+
+A portal login (Vendure Customer linked by `customFields.counterpartyId`) is created, restored or bound only for a counterparty with a current partner: an open link whose partner is not retired. The server refuses it in every path (activation, bulk activation as the skip code `no_partner`, restoring a revoked login, binding an existing Customer to a counterparty); the check takes the partner link lock, so an unlink cannot finish while an activation that already saw the link is still running. Existing logins are grandfathered: nothing is deactivated, only new creation, activation and restore are refused. The partner population rules are unchanged, so a counterparty without a valid tax id and outside the wholesale group still gets no partner, and its portal activation stays blocked until staff create or assign one.
+
 ## Consequences and acceptance
 
 One partner with several counterparties and users has one commercial card but isolated legal documents. A shared site gives no access to another counterparty. When no actual address exists, use the known legal address flagged as an unconfirmed location (ADR-002).

@@ -20,6 +20,7 @@ import { batchReportCsv, downloadCsv, reasonLabel } from '../../api/bulkOperatio
 import { useBulkBatchItems } from '../../composables/useBulkBatchItems';
 import { progressOf, refreshKeyOf, toResultRows } from './bulkRows';
 import { batchActionKey } from './batchAction';
+import PortalPartnerHint from './PortalPartnerHint.vue';
 
 // Run step: progress while the batch runs, then the per-record result, its report and undo.
 const props = defineProps<{ batch: BulkBatch; busy: boolean; error: string }>();
@@ -113,6 +114,11 @@ async function downloadReport(): Promise<void> {
             }}</RouterLink
             >.
         </MvNotice>
+        <PortalPartnerHint
+            v-if="
+                batch.skippedCount && actionKey === 'bulkOperations.activation.activateTitle'
+            "
+        />
         <MvNotice v-if="error || exportError || list.error.value" variant="error">
             {{ error || exportError || list.error.value }}
         </MvNotice>

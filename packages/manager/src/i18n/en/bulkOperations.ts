@@ -84,6 +84,7 @@ export default {
         no_contact: 'Phone or e-mail is missing',
         no_login: 'No portal login to reset',
         no_inn: 'INN is missing in the ERP',
+        no_partner: 'The counterparty has no current partner',
         inn_duplicate: 'INN is used by another counterparty with portal access',
         actor_not_allowed: 'Your access changed before this record was reached',
         already_assigned: 'Already assigned to this manager',
@@ -203,6 +204,11 @@ export default {
             'inn-duplicate': 'Duplicate INN',
             'erp-inactive': 'Inactive in ERP',
             activated: 'Activated',
+        },
+        noPartner: {
+            text: 'A counterparty gets portal access only when it belongs to a partner. Records skipped as having no current partner need one first: create a partner for them or add them to an existing one, then repeat.',
+            create: 'Create a partner',
+            open: 'Open partners',
         },
         blocker: {
             'missing-data': 'Cannot be activated until the missing data is added in the ERP',

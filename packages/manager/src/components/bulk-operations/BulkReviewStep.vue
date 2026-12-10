@@ -6,6 +6,8 @@ import { ITEMS_PAGE_SIZE, fetchBulkBatchItems, type BulkBatch } from '../../api/
 import { reasonLabel } from '../../api/bulkOperationsReport';
 import { useBulkBatchItems } from '../../composables/useBulkBatchItems';
 import { toReviewRows } from './bulkRows';
+import { batchActionKey } from './batchAction';
+import PortalPartnerHint from './PortalPartnerHint.vue';
 
 // Review step: the dry run of a draft batch. It is advisory; the run re-checks every record.
 const props = defineProps<{ batch: BulkBatch }>();
@@ -50,6 +52,9 @@ const counters = computed(() => ({
             </template>
             <template v-else>{{ t('bulkOperations.review.nothing') }}</template>
         </MvNotice>
+        <PortalPartnerHint
+            v-if="counts.skip && batchActionKey(batch) === 'bulkOperations.activation.activateTitle'"
+        />
         <MvNotice v-if="list.error.value" variant="error">{{ list.error.value }}</MvNotice>
         <MvBatchResultTable
             mode="review"
