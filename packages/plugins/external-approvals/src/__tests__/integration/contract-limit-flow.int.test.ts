@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
@@ -121,7 +122,7 @@ describe('filing a limit change', () => {
             `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES (1, ${ids.counterpartyId}, '2026-01-01')`,
         );
         await expect(h.service.request(ctx, input())).rejects.toThrow(
-            /above the partner amount 1600 by 200/,
+            /exceed the partner amount by 200/,
         );
         const preview = await h.service.preview(ctx, input());
         expect(preview.violations[0]).toMatchObject({
@@ -187,5 +188,137 @@ describe('applying the result', () => {
             await h.results.tryHandle(ctx, resultFor(uuid, 'approved', { entityVersion: 2 })),
         ).toBe('stale');
         expect(await contract(ids.second)).toMatchObject({ creditLimit: '500', version: 1 });
+    });
+});
+
+describe('stale results', () => {
+    const lineFor = (contractId: number, limit: string): never =>
+        ({
+            counterpartyId: String(ids.counterpartyId),
+            justification: 'More',
+            lines: [{ contractId: String(contractId), requestedLimit: limit }],
+        }) as never;
+    const status = async (uuid: string): Promise<{ status: string; statusReason: string | null }> =>
+        (
+            await h.dataSource.query(
+                `SELECT status, "statusReason" FROM contract_limit_change_request WHERE uuid = $1`,
+                [uuid],
+            )
+        )[0];
+    const openTargets = async (): Promise<number> =>
+        Number(
+            (
+                await h.dataSource.query(
+                    `SELECT count(*) AS n FROM contract_limit_change_target WHERE open`,
+                )
+            )[0].n,
+        );
+    const partnerOf = async (amount: number, ...counterparties: number[]): Promise<void> => {
+        await h.dataSource.query(
+            `INSERT INTO partner (uuid, number, name, status, "creditLimitAmount") VALUES (gen_random_uuid(), '1', 'P', 'active', $1)`,
+            [amount],
+        );
+        for (const id of counterparties) {
+            await h.dataSource.query(
+                `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES (1, $1, '2026-01-01')`,
+                [id],
+            );
+        }
+    };
+    const keys = new Map<string, { approvalId: string; key: string }>();
+    const accept = async (uuid: string): Promise<void> => {
+        const k = { approvalId: randomUUID(), key: randomUUID() };
+        keys.set(uuid, k);
+        await h.dataSource.query(
+            `UPDATE external_contract_limit_approval_request SET status = 'accepted', "approvalId" = $1, "idempotencyKey" = $2 WHERE "documentUuid" = $3`,
+            [k.approvalId, k.key, uuid],
+        );
+    };
+    const res = (uuid: string): string =>
+        resultFor(uuid, 'approved', {
+            payload: { approvalId: keys.get(uuid)!.approvalId },
+            causationId: keys.get(uuid)!.key,
+        });
+    const fileLine = async (contractId: number, limit: string): Promise<string> => {
+        const saved = await h.service.request(ctx, lineFor(contractId, limit));
+        await accept(saved.uuid);
+        return saved.uuid;
+    };
+
+    it('two open requests on different contracts that together exceed the partner cap: the second goes stale', async () => {
+        await partnerOf(2000, ids.counterpartyId);
+        const first = await fileLine(ids.main, '1400');
+        const second = await fileLine(ids.second, '700');
+        expect(await h.results.tryHandle(ctx, res(first))).toBe('applied');
+        const message = res(second);
+        expect(await h.results.tryHandle(ctx, message)).toBe('stale');
+        expect(await h.results.tryHandle(ctx, message)).toBe('duplicate');
+        expect(await status(second)).toMatchObject({ status: 'stale' });
+        expect((await status(second)).statusReason).toMatch(/exceed the partner amount by 100/);
+        expect(await contract(ids.second)).toMatchObject({ creditLimit: '500', version: 1 });
+        expect(await contract(ids.main)).toMatchObject({ creditLimit: '1400.00' });
+        expect(await openTargets()).toBe(0);
+    });
+
+    it('the second counterparty of one partner goes stale once the first used the cap', async () => {
+        const other = await h.dataSource.query(
+            `INSERT INTO counterparty ("erpId", "legalName", "shortName", "isActive", "mainContractId") VALUES ('cp-2', 'L', 'S', true, 'o-main') RETURNING id`,
+        );
+        const otherId = other[0].id;
+        const otherContract = (
+            await h.dataSource.query(
+                `INSERT INTO contract ("erpId", number, "counterpartyId", "organizationId", "priceTypeId", "creditLimit", "debtDaysLimit", currency, name, "contractKind", "contractType", "isActive", version)
+                 VALUES ('o-main', 'o-main', $1, 'org-1', 'pt-1', '300', 10, 'RUB', 'o', 'k', 't', true, 1) RETURNING id`,
+                [String(otherId)],
+            )
+        )[0].id;
+        await partnerOf(2000, ids.counterpartyId, otherId);
+        const first = await fileLine(ids.main, '1200');
+        const second = (
+            await h.service.request(ctx, {
+                counterpartyId: String(otherId),
+                justification: 'More',
+                lines: [{ contractId: String(otherContract), requestedLimit: '300.5' }],
+            } as never)
+        ).uuid;
+        await accept(second);
+        expect(await h.results.tryHandle(ctx, res(first))).toBe('applied');
+        expect(await h.results.tryHandle(ctx, res(second))).toBe('stale');
+        expect((await status(second)).statusReason).toMatch(/partner amount by 0\.5/);
+    });
+
+    it('applies nothing when the partner cap was lowered after the request', async () => {
+        await partnerOf(5000, ids.counterpartyId);
+        const uuid = await fileLine(ids.second, '800');
+        await h.dataSource.query(`UPDATE partner SET "creditLimitAmount" = 1600`);
+        expect(await h.results.tryHandle(ctx, res(uuid))).toBe('stale');
+        expect(await contract(ids.second)).toMatchObject({ creditLimit: '500', version: 1 });
+        expect(await amendments()).toHaveLength(0);
+    });
+
+    it('applies nothing when the ERP changed the current value, and a redelivery stays idempotent', async () => {
+        const uuid = await fileLine(ids.second, '800');
+        await h.dataSource.query(`UPDATE contract SET "creditLimit" = '900' WHERE id = $1`, [
+            ids.second,
+        ]);
+        const message = res(uuid);
+        expect(await h.results.tryHandle(ctx, message)).toBe('stale');
+        expect(await h.results.tryHandle(ctx, message)).toBe('duplicate');
+        expect((await status(uuid)).statusReason).toMatch(/changed since the request/);
+        expect(await contract(ids.second)).toMatchObject({ creditLimit: '900', version: 1 });
+        expect(h.published).toHaveLength(0);
+        expect(await openTargets()).toBe(0);
+    });
+
+    it('serializes two concurrent approvals of one partner: exactly one is applied', async () => {
+        await partnerOf(2000, ids.counterpartyId);
+        const first = await fileLine(ids.main, '1400');
+        const second = await fileLine(ids.second, '700');
+        const outcomes = await Promise.all([
+            h.results.tryHandle(ctx, res(first)),
+            h.results.tryHandle(ctx, res(second)),
+        ]);
+        expect([...outcomes].sort()).toEqual(['applied', 'stale']);
+        expect(h.published).toHaveLength(1);
     });
 });

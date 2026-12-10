@@ -28,7 +28,7 @@ const second = contract({
     isMain: false,
 });
 const partner = (over: Partial<PartnerCaps> = {}): PartnerCaps => ({
-    name: 'Partner',
+    partnerId: 1,
     amountMinor: null,
     termDays: null,
     otherCounterpartiesMinor: 0,
@@ -55,8 +55,8 @@ describe('evaluateLimitChange', () => {
             {
                 code: 'PARTNER_AMOUNT_EXCEEDED',
                 figure: 'amount',
-                cap: 2000,
-                requested: 2300,
+                cap: null,
+                requested: null,
                 exceededBy: 300,
             },
         ]);
@@ -121,7 +121,7 @@ describe('evaluateLimitChange', () => {
             partner({ termDays: 45 }),
         );
         expect(violations).toMatchObject([
-            { code: 'PARTNER_TERM_EXCEEDED', cap: 45, requested: 60, exceededBy: 15 },
+            { code: 'PARTNER_TERM_EXCEEDED', cap: null, requested: null, exceededBy: 15 },
         ]);
         expect(violations[0].message).toMatch(/same request/);
     });

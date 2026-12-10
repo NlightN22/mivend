@@ -71,7 +71,7 @@ export class ContractLimitResultHandler {
             });
             if (!decision.applied) {
                 const reason = `Decision ignored: ${decision.reason}`;
-                await this.touch(txCtx, request, event, null, reason);
+                await this.touch(txCtx, request, event, decision.stale ? 'stale' : null, reason);
                 return this.stored(txCtx, event, request, 'stale', reason);
             }
             if (!(await this.insert(txCtx, event, request, 'applied', null))) return 'duplicate';

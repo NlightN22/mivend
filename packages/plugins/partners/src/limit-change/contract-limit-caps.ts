@@ -19,7 +19,7 @@ export interface ContractLimitRequest {
 }
 
 export interface PartnerCaps {
-    name: string;
+    partnerId: number;
     amountMinor: number | null;
     termDays: number | null;
     otherCounterpartiesMinor: number;
@@ -36,8 +36,8 @@ export interface LimitViolation {
     subjectLevel: LimitLevel;
     subjectName: string;
     figure: LimitFigure;
-    cap: number;
-    requested: number;
+    cap: number | null;
+    requested: number | null;
     exceededBy: number;
     message: string;
 }
@@ -48,6 +48,7 @@ export interface CounterpartyFigures {
 }
 
 const SAME_REQUEST = 'the higher level must be changed in the same request';
+const PARTNER_NEUTRAL = 'partner';
 const PARTNER_PENDING = 'a partner level change cannot be sent yet';
 
 export function parseLimitMinor(value: string | null): number {
@@ -92,34 +93,34 @@ function partnerViolations(
     if (!partner) return [];
     const out: LimitViolation[] = [];
     const total = partner.otherCounterpartiesMinor + after.poolMinor;
-    if (partner.amountMinor !== null && after.poolMinor !== before.poolMinor) {
+    if (partner.amountMinor !== null && after.poolMinor > before.poolMinor) {
         const over = total - partner.amountMinor;
         if (over > 0) {
             out.push({
                 code: 'PARTNER_AMOUNT_EXCEEDED',
                 capLevel: 'partner',
                 subjectLevel: 'counterparty',
-                subjectName: partner.name,
+                subjectName: PARTNER_NEUTRAL,
                 figure: 'amount',
-                cap: minorToNumber(partner.amountMinor),
-                requested: minorToNumber(total),
+                cap: null,
+                requested: null,
                 exceededBy: minorToNumber(over),
-                message: `The limits of the partner's counterparties would total ${minorToNumber(total)}, above the partner amount ${minorToNumber(partner.amountMinor)} by ${minorToNumber(over)}; ${SAME_REQUEST}, ${PARTNER_PENDING}`,
+                message: `The limits of the partner's counterparties would exceed the partner amount by ${minorToNumber(over)}; ${SAME_REQUEST}, ${PARTNER_PENDING}`,
             });
         }
     }
     const over = partner.termDays === null ? 0 : after.debtDays - partner.termDays;
-    if (over > 0 && after.debtDays !== before.debtDays) {
+    if (over > 0 && after.debtDays > before.debtDays) {
         out.push({
             code: 'PARTNER_TERM_EXCEEDED',
             capLevel: 'partner',
             subjectLevel: 'counterparty',
-            subjectName: partner.name,
+            subjectName: PARTNER_NEUTRAL,
             figure: 'days',
-            cap: partner.termDays ?? 0,
-            requested: after.debtDays,
+            cap: null,
+            requested: null,
             exceededBy: over,
-            message: `The counterparty term would be ${after.debtDays} days, above the partner term ${partner.termDays} by ${over} days; ${SAME_REQUEST}, ${PARTNER_PENDING}`,
+            message: `The counterparty term would exceed the partner term by ${over} days; ${SAME_REQUEST}, ${PARTNER_PENDING}`,
         });
     }
     return out;

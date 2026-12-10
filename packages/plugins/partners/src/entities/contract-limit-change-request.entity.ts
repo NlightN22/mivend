@@ -7,7 +7,8 @@ export type ContractLimitChangeStatus =
     | 'approved'
     | 'rejected'
     | 'returned'
-    | 'cancelled';
+    | 'cancelled'
+    | 'stale';
 
 export interface ContractLimitChangeLine {
     level: 'counterparty' | 'contract';

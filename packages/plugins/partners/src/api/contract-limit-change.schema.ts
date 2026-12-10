@@ -38,8 +38,9 @@ export const contractLimitChangeApiExtensions: DocumentNode = gql`
         subjectName: String!
         "amount or days."
         figure: String!
-        cap: Float!
-        requested: Float!
+        "Empty for a partner-level cap: the caller may not see the partner."
+        cap: Float
+        requested: Float
         exceededBy: Float!
         message: String!
     }

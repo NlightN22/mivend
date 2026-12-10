@@ -105,6 +105,7 @@ export async function startHarness(name: string): Promise<LimitHarness> {
         connection,
         new ContractAmendmentService(connection, numbering),
         eventBus,
+        new ContractLimitStateService(connection),
     );
     const requests = new ContractLimitApprovalRequestService(
         connection,

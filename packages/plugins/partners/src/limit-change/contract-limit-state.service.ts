@@ -8,16 +8,17 @@ import { parseLimitMinor } from './contract-limit-caps';
 import type { ContractLimitState, PartnerCaps } from './contract-limit-caps';
 
 interface PartnerRow {
-    name: string;
+    partnerId: number;
     creditLimitAmount: string | null;
     creditTermDays: number | null;
     otherLimit: string;
 }
 
-const PARTNER_SQL = `SELECT p.name, p."creditLimitAmount", p."creditTermDays",
-    COALESCE((SELECT SUM(c."creditLimit") FROM partner_counterparty o
-        JOIN counterparty c ON c.id = o."counterpartyId"
-        WHERE o."partnerId" = p.id AND o."validTo" IS NULL AND o."counterpartyId" <> $1), 0) AS "otherLimit"
+const PARTNER_SQL = `SELECT p.id AS "partnerId", p."creditLimitAmount", p."creditTermDays",
+    COALESCE((SELECT SUM(CASE WHEN k."creditLimit" ~ '^[0-9]+(\\.[0-9]+)?$' THEN k."creditLimit"::numeric END) FROM partner_counterparty o
+        JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text
+        WHERE o."partnerId" = p.id AND o."validTo" IS NULL AND o."counterpartyId" <> $1
+          AND k."isActive" AND k."controlledIndividually" IS NOT TRUE), 0) AS "otherLimit"
     FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
     WHERE pc."counterpartyId" = $1 AND pc."validTo" IS NULL AND p.status = 'active' LIMIT 1`;
 
@@ -58,7 +59,7 @@ export class ContractLimitStateService {
         ]);
         if (!row) return null;
         return {
-            name: row.name,
+            partnerId: Number(row.partnerId),
             amountMinor:
                 row.creditLimitAmount === null ? null : parseLimitMinor(row.creditLimitAmount),
             termDays: row.creditTermDays,
