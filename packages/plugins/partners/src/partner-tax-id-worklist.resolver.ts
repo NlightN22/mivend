@@ -1,5 +1,5 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, RequestContext } from '@vendure/core';
+import { Allow, Ctx, ForbiddenError, RequestContext } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import type { CounterpartyFilterParameter } from '@mivend/plugin-counterparty';
 
@@ -18,6 +18,8 @@ export class PartnerTaxIdWorklistResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { filter?: CounterpartyFilterParameter; take?: number; skip?: number },
     ): Promise<{ items: TaxIdDefectDto[]; totalItems: number }> {
+        if (!ctx.userHasPermissions([CustomPermission.ReadCounterparty.Permission]))
+            throw new ForbiddenError();
         return this.worklist.list(ctx, args);
     }
 }
