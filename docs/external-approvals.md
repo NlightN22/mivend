@@ -564,7 +564,7 @@ extension: request record (`contract_limit_change_request`, in `plugin-partners`
   line, at least one contract line, no repeated subject, at least one real change, at most 100 lines), `creditQuality`, `justification`
   (required, up to 4000). The schema and cross rules are in `request-contract/`.
 - `creditQuality` comes from existing data only: `currentDebt` (positive balance in the request currency), `overdueAmount`,
-  `overdueCount`, `oldestOverdueDays` (overdue documents of the settlement), `turnover12m` and `averageCheck` (counterparty metrics, 0 when
+  `overdueCount`, `oldestOverdueDays` (overdue documents of the settlement), `turnover12m` and `averageCheck` (counterparty metrics; the schema requires numbers, so approvers see 0 when
   the metrics currency differs or there are no sale documents), `onTimePaymentShare` and `averagePaymentDelayDays` null (no source yet).
 - Routing (the larger-of rule), approvers and approver comments are the service's; mivend holds no threshold and no approver list.
 - Answer 201 `{approvalId, state, creditLevel}`; results arrive as `approval.completed` / `approval.cancelled`: approved applies the limits

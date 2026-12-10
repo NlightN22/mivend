@@ -186,7 +186,9 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   `debtDaysLimit`), and the counterparty's days must not exceed `Partner.creditTermDays` when set. Null partner fields mean
   no cap. Only figures the request touches are judged; an existing breach elsewhere does not block an unrelated request.
 - **Refusal**: a request that would break a higher cap is not sent; the error names the figure and by how much it is exceeded and
-  says the higher level must change in the same request. The partner-level line cannot be sent yet (the Work service builds
+  says the higher level must change in the same request. A partner-level breach is worded neutrally (only the excess, no partner name or
+  absolute cap, and `cap`/`requested` are empty), because the caller may not see the partner. The other counterparties' share of the partner
+  amount is summed from their active non-flagged contract limits (not the stored pool, which lags the job). The partner-level line cannot be sent yet (the Work service builds
   the partner level later), so such a request is refused with that message.
 - **Partner fields** `creditLimitAmount` (numeric 18,2) and `creditTermDays` are read-only on the admin `Partner` type, journaled,
   and have no edit API; only the future approved partner path writes them. Backfill from existing data is a separate task.
@@ -199,7 +201,11 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   `contract-limit-change:<counterpartyId>` lock in one transaction with the outbox row.
 - **Apply** (`ContractLimitApplyService`), on `approval.completed` approved: per contract, in id order, under `contract:<id>`: set the
   changed figures, bump `version`, set `creditChangeVersion`, append a `limit-change` amendment with before/after, publish
-  `ContractVersionedEvent` (the snapshot then carries `credit_limit` and `debt_days_limit`). Any other outcome (rejected, returned,
+  `ContractVersionedEvent` (the snapshot then carries `credit_limit` and `debt_days_limit`). - **Stale**: under the partner lock (`contract-limit-partner:<id>`, else a per-counterparty lock; request lock first, then partner, then contract locks) the apply
+  re-judges the caps on the values stored now plus this request, and compares each changed figure's stored value with the request's baseline. A cap that
+  would now break (another approved request, a lowered partner cap) or a figure the ERP changed since makes the request `stale` with that reason; nothing is
+  written, its targets close, a redelivery is a duplicate.
+  Any other outcome (rejected, returned,
   `approval.cancelled`) only closes the request. A redelivery, or a result for another version, changes nothing. The counterparty
   pool and days follow from the contracts on the next credit limit job run.
 - Not here: the "Request limit change" button, the partner-level line and partner approval path, the partner backfill.
