@@ -109,7 +109,8 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   required reason (same rules as the contract edit). The field-level journal is the change journal (`ContractCommitment`).
   An update that changes nothing writes nothing.
 - **`enforced` is stored and exposed only.** No order check reads it in this slice; the check that holds or warns on an order
-  against an enforced commitment is slice 5 and goes through the checks policy (`docs/checks-and-policies.md`).
+  against an enforced commitment goes through the checks policy (`docs/checks-and-policies.md`); its design is
+  `docs/contract-commitment-enforcement.md` (not implemented).
 - **Consumption** (`ContractCommitmentConsumptionService`): shipped sales of the contract net of returns, without VAT and
   services, counted by the analytics service (`GetOrderTurnoverBySlices`, basis SALES, `contract_ids` and split CONTRACT, contract
   v0.21.0; see `docs/analytics.md`). The key the analytics side knows is the contract ERP id; the slice also names the
