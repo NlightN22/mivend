@@ -79,6 +79,13 @@ describe('WorkTasksService', () => {
         expect(page).toEqual({ available: true, items: [], nextCursor: null });
     });
 
+    it('treats a 404 without the unknown-employee text (endpoint missing) as unavailable', async () => {
+        reply = { status: 404, body: { message: 'Not Found' } };
+        await expect(service('e').mine(ctx, { scope: 'mine' })).rejects.toMatchObject({
+            kind: 'unavailable',
+        });
+    });
+
     it('is unavailable and sends nothing when the service is not configured', async () => {
         const page = await service('emp-1', { baseUrl: undefined }).mine(ctx, { scope: 'mine' });
         expect(page.available).toBe(false);

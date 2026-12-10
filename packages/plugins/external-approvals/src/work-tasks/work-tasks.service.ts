@@ -9,6 +9,10 @@ import { WorkTasksError } from './work-tasks.errors';
 import { EMPTY_PAGE, UNAVAILABLE_PAGE, mapTasksBody } from './work-tasks.mapping';
 import type { WorkTaskPage } from './work-tasks.mapping';
 
+function isUnknownEmployee(body: unknown): boolean {
+    return JSON.stringify(body ?? '').includes('not a known employee');
+}
+
 export const WORK_TASKS_MAX_SIZE = 100;
 const TASK_SCOPES = new Set(['mine', 'initiated']);
 const TASK_STATES = new Set(['open', 'completed']);
@@ -37,7 +41,7 @@ export class WorkTasksService {
         const response = await this.client.listTasks(this.params(employeeId, args));
         if (response.status === 401 || response.status === 403)
             throw new WorkTasksError('key-refused');
-        if (response.status === 404) return EMPTY_PAGE;
+        if (response.status === 404 && isUnknownEmployee(response.body)) return EMPTY_PAGE;
         if (response.status === 429) throw new WorkTasksError('rate-limited');
         if (response.status !== 200) throw new WorkTasksError('unavailable');
         return mapTasksBody(response.body, this.options.baseUrl);
