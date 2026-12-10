@@ -13,9 +13,8 @@ Shipped (plugin `packages/plugins/partners`, manager portal pages):
 - Sites: A = identity fields on `trading_point` (number, address source, location confirmed); B = derived partner sites (owner counterparty's sites plus direct `partner_site` links), site defects page, "Site" is the UI name of the trading point (#472, #476).
 - Warn control `partnerTaxIdOverlaps` (one valid tax id under several partners, scope-aware, merges nothing); no-manager quick view and in-place manager assignment on the card (#474, #471).
 QUEUE (not on origin/main; verify against the release before calling it shipped):
-- Release package 1.1.158: tax id defects worklist and read-only partner credit block (each with its access test).
-- Release package 1.1.159 (signed): portal login requires a current partner with grandfathered existing users; continuous partner creation job (off until a population group is configured).
-- Not in a package yet: e2e group `manager-partners` (branch test/e2e-manager-partners, run by release once on the 1.1.158 candidate).
+- Partner items of release package 1.1.158: tax id defects worklist and read-only partner credit block (each with its access test).
+- Release package 1.1.159 (signed): portal login requires a current partner with grandfathered existing users; continuous partner creation job (off until a population group is configured). E2E group `manager-partners` is not in a package yet (branch test/e2e-manager-partners, release runs it once on the 1.1.158 candidate).
 
 Owner decisions that bind future work:
 - A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (the ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
@@ -104,7 +103,6 @@ Checks: `make check-event-contracts`, the partner access tests (`make test-acces
 
 ## Archived (full text: `.backup/PROJECT_CONTEXT-2026-10-25-271-270-196-192-263-full.md`)
 - #271 batched order-discount evaluation (preload memo, 200-line cart 13 s -> 0.7 s), #270 catalog tier progress, #196 one-pass order-dependent discounts, #192/#260/#259, #263 child-entity visibility + #274 e2e stack: all done, audited, pushed, closed.
-
 ## Next (full text: `.backup/PROJECT_CONTEXT-2026-10-31-next-full.md`)
 - #266 and #269 done (custom-field write policy, `make verify-branch-scope`); rules in `docs/access-control.md`. Remaining: #264/#265, #267, #261, #268.
 - Dev gotcha: `ts-node-dev` children can spin at 95% CPU and never bind :3000; use `infrastructure/scripts/dev-kill.sh`, rerun `make dev`. `make e2e-*` uses its own throwaway stack (#274), never `make dev`'s.
@@ -397,3 +395,6 @@ published from a dev host (loopback + SSH tunnel; production preview on `127.0.0
   again (#212's `undecodable` boolean, after the `lastError`-prefix version broke live on staging).
 - Branches: the owner wants no leftover branches or worktrees; push by sha onto `origin/main` (fast-forward, rebase first), delete local and remote branches once their content is on `origin/main` (rebased copies show as unmerged by sha, compare by subject/patch-id), keep local `main` equal to `origin/main` with `git branch -f main origin/main` when it is not checked out.
 - The working tree `/opt/mivend` is shared with other sessions: never `git reset --hard` or `git add` anything but explicit paths, and check `git status --short` before every commit (a chained `git switch` that failed once let a commit take another session's uncommitted `PROJECT_CONTEXT.md` lines).
+- SQL: never compare a key through `::text` (the orders list scanned all trading points through `tp.id::text`, 11 s to 8 ms after the fix; `readTimeBranchClause` uses the integer CASE); check new scope SQL with pg_stat_statements and EXPLAIN on prod read-only.
+- Manager i18n: interpolate with named params, never `.replace()` on a translated text; ui-kit gets locale and labels only by inject, and without a provider the English default stays byte-identical; server-supplied texts and batch row texts stay English on purpose.
+- Dev gotchas: staging-integration uses `synchronize`, so a NOT NULL migration column needs a manual backfill before the contour starts; a fresh worktree needs `pnpm install --frozen-lockfile --offline`, `pnpm build:plugins` and the `.env` files; Playwright runs with `en-GB`, specs assert English; context updates go straight to main per the project-context skill unless the owner asks for a branch.
