@@ -1,10 +1,10 @@
 export default {
-    unit: { label: 'Unit', money: 'Money', count: 'Number of active customers' },
+    unit: { label: 'Unit', money: 'Money', count: 'Number of active counterparties' },
     definition:
         'Counts counterparties with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned in territory plans only, on department, head and manager lines; never summed.',
     threshold: {
         label: 'Amount threshold',
-        hint: 'Empty: any positive net shipment makes a customer active.',
+        hint: 'Empty: any positive net shipment makes a counterparty active.',
         line: 'Threshold {amount}',
         any: 'Any positive net shipment',
     },
@@ -23,13 +23,13 @@ export default {
     totalBasePoints: 'Total base (points)',
     coverage: 'Planned coverage',
     aboveBase: 'Above the total base of {base}',
-    badValue: 'Enter a whole number of customers.',
-    territoryOnly: 'KPIs counting active customers can be planned in territory plans only.',
+    badValue: 'Enter a whole number of counterparties.',
+    territoryOnly: 'KPIs counting active counterparties can be planned in territory plans only.',
     customersNote:
-        'These customers form the total base. A KPI counting active customers has no targets per customer.',
+        'These counterparties form the total base. A KPI counting active counterparties has no targets per counterparty.',
     fact: {
         pointsBase: 'of {base} delivery points',
-        base: 'of {base} customers',
+        base: 'of {base} counterparties',
         coverage: 'coverage {value}',
         month: 'Month {month}',
         series: 'By month',
@@ -39,10 +39,10 @@ export default {
         none: 'No split',
         by: { brand: 'Brand', productCategory: 'Category', manager: 'Manager' },
         missing: { brand: 'No brand', productCategory: 'No category', manager: 'No manager' },
-        customers: 'Active customers',
-        empty: 'No active customers in this month.',
+        customers: 'Active counterparties',
+        empty: 'No active counterparties in this month.',
         failed: 'Could not load the split.',
         overlap:
-            'A customer can be active in several values, so the rows do not add up to the total.',
+            'A counterparty can be active in several values, so the rows do not add up to the total.',
     },
 };

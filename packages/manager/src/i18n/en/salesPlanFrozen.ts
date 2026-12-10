@@ -1,8 +1,8 @@
 export default {
-    tabs: { lines: 'Plan lines', customers: 'Customers', products: 'Products' },
+    tabs: { lines: 'Plan lines', customers: 'Counterparties', products: 'Products' },
     columns: {
-        customerTotal: 'Customer total',
-        customer: 'Customer',
+        customerTotal: 'Counterparty total',
+        customer: 'Counterparty',
         membership: 'Composition',
         amount: 'Plan',
         proposal: 'Proposal',
@@ -16,16 +16,17 @@ export default {
     },
     membership: { member: 'Territory member', added: 'Added by a line' },
     customers: {
-        search: 'Customer name…',
-        empty: 'No customers in this composition.',
+        search: 'Counterparty name…',
+        empty: 'No counterparties in this composition.',
     },
     products: {
-        search: 'Customer, product or code…',
+        search: 'Counterparty, product or code…',
         empty: 'No products are frozen with a product territory.',
         about: {
-            product: 'The customer and product pairs this plan covers, as the revision froze them.',
+            product:
+                'The counterparty and product pairs this plan covers, as the revision froze them.',
             primary:
-                'Pairs carved out to product territories. All other products of the customers stay in this plan and are not listed.',
+                'Pairs carved out to product territories. All other products of the counterparties stay in this plan and are not listed.',
         },
     },
     factFailed: 'Could not load the fact.',

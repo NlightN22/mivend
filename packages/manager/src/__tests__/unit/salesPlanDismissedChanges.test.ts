@@ -13,8 +13,8 @@ const base = {
 
 describe('SalesPlanDismissedChanges', () => {
     it.each([
-        ['en', '3 customers move out of the territory to "North"', 'Marked by Ann Lee'],
-        ['ru', '3 клиента уходят с территории в «North»', 'Отметил(а): Ann Lee'],
+        ['en', '3 counterparties move out of the territory to "North"', 'Marked by Ann Lee'],
+        ['ru', '3 контрагента уходят с территории в «North»', 'Отметил(а): Ann Lee'],
     ])('says in %s what was marked, by whom and why', async (locale, what, who) => {
         await setLocale(locale);
         const text = mount(SalesPlanDismissedChanges, {
@@ -48,8 +48,8 @@ describe('SalesPlanDismissedChanges', () => {
             },
             global: { plugins: [i18n] },
         }).text();
-        expect(text).toContain('2 products of 1 customer moved');
-        expect(text).toContain('(products: 5, customers: 4)');
+        expect(text).toContain('2 products of 1 counterparty moved');
+        expect(text).toContain('(products: 5, counterparties: 4)');
         expect(text).toContain('Marked by unknown user');
     });
 });

@@ -2,9 +2,9 @@ export default {
     range: {
         hint: {
             territory:
-                'The range of this territory: the products its customers are served for. Everything else stays with the primary territory.',
+                'The range of this territory: the products its counterparties are served for. Everything else stays with the primary territory.',
             channel:
-                'The controlled range of this channel: the products the customers of the watched groups must be served for by a product territory of the channel. It only monitors, it assigns nothing.',
+                'The controlled range of this channel: the products the counterparties of the watched groups must be served for by a product territory of the channel. It only monitors, it assigns nothing.',
             sliceSet:
                 'The products of this set: everything the including rules match, minus the excluding ones. Plans freeze the rules, so products that start to match them count too.',
         },
@@ -130,19 +130,19 @@ export default {
             failed: 'The result could not be built.',
             products: 'Products (limit)',
             matched: 'Matched products',
-            pairs: 'Customer and product pairs (limit)',
+            pairs: 'Counterparty and product pairs (limit)',
             uncovered: 'Uncovered pairs now',
             conflicts: 'Conflicts',
             moreThan: 'over {n}',
             conflictsHint:
-                'These customers already hold some of these products in another product territory. Narrow the range or the members first.',
+                'These counterparties already hold some of these products in another product territory. Narrow the range or the members first.',
             conflictRow:
-                'Customer {counterparty}: {products} products also in {territory}, {period}',
+                'Counterparty {counterparty}: {products} products also in {territory}, {period}',
             moreConflicts: 'And {n} more are not shown.',
             limit: {
                 products: 'The range holds too many products. Refine the conditions.',
                 pairs: 'Members times products is too large. Refine the conditions or split the territory.',
-                both: 'Too many products and too many customer and product pairs. Refine the conditions or split the territory.',
+                both: 'Too many products and too many counterparty and product pairs. Refine the conditions or split the territory.',
             },
         },
         save: 'Save range',
@@ -158,12 +158,12 @@ export default {
         applyFailed: 'The products could not be applied.',
         overLimit: 'With these products the range would exceed its limit. Narrow the rules first.',
         conflicts:
-            'Customers already receiving some of these products in another product territory: {n}. Narrow a range or the members first.',
+            'Counterparties already receiving some of these products in another product territory: {n}. Narrow a range or the members first.',
     },
     productCoverage: {
         breadcrumb: 'Territories',
         title: 'Product coverage',
-        hint: 'Responsibility by product range. Separate from the customers without a territory.',
+        hint: 'Responsibility by product range. Separate from the counterparties without a territory.',
         violationsTitle: 'Violations',
         cardsFailedTitle: 'The product coverage could not load',
         cardsFailedMessage: 'Try again in a moment.',
@@ -181,7 +181,7 @@ export default {
                 gain: 'Open new products',
             },
             share: 'Pairs with one territory',
-            shareCaption: '{pairs} pairs: {counterparties} customers, {products} products',
+            shareCaption: '{pairs} pairs: {counterparties} counterparties, {products} products',
             without: 'Pairs without a territory',
             withoutCaption: 'With one territory: {covered}',
         },
@@ -190,7 +190,7 @@ export default {
             status: 'Status',
             territory: 'Territory',
             otherTerritory: 'Other territory',
-            counterparty: 'Customer',
+            counterparty: 'Counterparty',
             productCount: 'Products',
             detectedAt: 'Detected',
             actions: '',
@@ -206,11 +206,11 @@ export default {
     },
     control: {
         title: 'Controlled product range',
-        hint: 'Pick the products that customers of the watched groups need a product territory for. A pair of a customer and a product that no product territory of the channel serves is shown on the product coverage page.',
+        hint: 'Pick the products that counterparties of the watched groups need a product territory for. A pair of a counterparty and a product that no product territory of the channel serves is shown on the product coverage page.',
     },
     size: {
-        title: 'Customer and product pairs of product territories',
-        hint: 'The table that keeps one product territory per customer and product. The limit applies to the current and future pairs of one territory.',
+        title: 'Counterparty and product pairs of product territories',
+        hint: 'The table that keeps one product territory per counterparty and product. The limit applies to the current and future pairs of one territory.',
         largest: 'Largest territory',
         largestCaption: 'of {limit} pairs allowed',
         largestNamed: 'of {limit} pairs allowed: {territory}',
@@ -222,7 +222,7 @@ export default {
     },
     uncovered: {
         title: 'Products without a territory',
-        hint: 'Customers of the watched groups and the controlled products no product territory of their channel serves. A customer in two channels is counted in each of them.',
+        hint: 'Counterparties of the watched groups and the controlled products no product territory of their channel serves. A counterparty in two channels is counted in each of them.',
         refresh: {
             checked:
                 'The controlled ranges follow the ERP classification automatically; last checked {date}.',
@@ -234,12 +234,12 @@ export default {
         cards: {
             products: 'Controlled products',
             pairs: 'Uncovered pairs',
-            customers: 'Customers with an uncovered product',
-            pairsCaption: 'of {customers} controlled customers',
+            customers: 'Counterparties with an uncovered product',
+            pairsCaption: 'of {customers} controlled counterparties',
         },
-        columns: { customer: 'Customer', channel: 'Channel', products: 'Uncovered products' },
-        search: 'Customer name…',
-        noMatch: 'No customers match your filters',
+        columns: { customer: 'Counterparty', channel: 'Channel', products: 'Uncovered products' },
+        search: 'Counterparty name…',
+        noMatch: 'No counterparties match your filters',
         empty: 'No uncovered products',
         failedTitle: 'The uncovered products could not load',
         failedMessage: 'Try again in a moment.',

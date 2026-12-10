@@ -39,12 +39,14 @@ describe('formatActor', () => {
 
     it('shows the acting manager and the customer user it acted for', () => {
         const acting = entry({ actorType: 'acting', administratorId: '5', userId: '42' });
-        expect(formatActor(acting, names)).toBe('Anna Admin on behalf of the customer (user #42)');
+        expect(formatActor(acting, names)).toBe(
+            'Anna Admin on behalf of the portal user (user #42)',
+        );
     });
 
     it('shows a customer by user id and the system without ids', () => {
         expect(formatActor(entry({ actorType: 'customer', userId: '42' }), names)).toBe(
-            'Customer: user #42',
+            'Portal user: user #42',
         );
         expect(formatActor(entry({ actorType: 'system' }), names)).toBe('System');
     });

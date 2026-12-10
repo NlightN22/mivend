@@ -28,8 +28,8 @@ export default {
     pageOf: 'Page {page} of {count}',
     actorType: {
         administrator: 'Administrator',
-        customer: 'Customer',
-        acting: 'Manager on behalf of a customer',
+        customer: 'Portal user',
+        acting: 'Manager on behalf of a portal user',
         system: 'System',
     },
     action: {
@@ -40,9 +40,9 @@ export default {
         remove: 'Deleted',
     },
     entityType: {
-        Counterparty: 'Customer',
+        Counterparty: 'Counterparty',
         TradingPoint: 'Trading point',
-        Customer: 'Customer profile',
+        Customer: 'Portal user profile',
         Administrator: 'Administrator',
         Order: 'Order',
         OrderLine: 'Order line',
@@ -68,7 +68,7 @@ export default {
     actor: {
         user: 'user #{id}',
         userUnknown: 'user not specified',
-        acting: '{admin} on behalf of the customer ({user})',
+        acting: '{admin} on behalf of the portal user ({user})',
     },
     tab: {
         searchPlaceholder: 'Changed field or value…',

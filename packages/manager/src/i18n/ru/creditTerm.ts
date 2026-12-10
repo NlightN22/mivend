@@ -6,7 +6,7 @@ const creditTerm: typeof en = {
     columns: {
         number: 'Номер',
         createdAt: 'Создан',
-        customer: 'Клиент',
+        customer: 'Контрагент',
         extraDays: 'Доп. дни',
         status: 'Статус',
         decidedAt: 'Решение',

@@ -4,7 +4,7 @@ export default {
     columns: {
         number: 'Discount #',
         date: 'Date',
-        customer: 'Customer',
+        customer: 'Counterparty',
         scope: 'Applies to',
         priceType: 'Price type',
         productGroup: 'Product group',
@@ -34,7 +34,7 @@ export default {
         rejected: 'Rejected',
     },
     list: {
-        searchPlaceholder: 'Number or customer…',
+        searchPlaceholder: 'Number or counterparty…',
         empty: 'No discounts match your filters',
         loadFailedTitle: 'Could not load discounts',
         loadFailedMessage: 'Check the connection and try again.',
@@ -43,7 +43,7 @@ export default {
         noEndDate: 'No end date',
     },
     rows: {
-        allCustomers: 'All customers',
+        allCustomers: 'All counterparties',
         personal: 'Personal',
         sharedWithMore: 'Shared with {count} more',
         allProducts: 'All products',
@@ -71,7 +71,7 @@ export default {
         rows: {
             recipientsNotKept: 'Recipients are not kept for an inactive document',
             plusMore: ' +{count} more',
-            customers: '{count} customer | {count} customers',
+            customers: '{count} counterparty | {count} counterparties',
             namesAndMore: '{names} and {count} more',
             byFilter: 'By filter',
             products: '{count} product | {count} products',
@@ -99,8 +99,8 @@ export default {
         validFrom: 'Valid from',
         validTo: 'Valid to',
         appliesTo: 'Applies to',
-        appliesToHint: 'Leave empty for a company-wide discount, or select specific customers',
-        customerSearch: 'Search by customer name or INN...',
+        appliesToHint: 'Leave empty for a company-wide discount, or select specific counterparties',
+        customerSearch: 'Search by counterparty name or INN...',
         justification: 'Justification',
         submit: 'Submit for approval',
         cancel: 'Cancel',

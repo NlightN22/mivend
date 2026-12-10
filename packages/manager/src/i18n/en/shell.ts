@@ -1,7 +1,7 @@
 export default {
     nav: {
         dashboard: 'Dashboard',
-        customers: 'Customers',
+        customers: 'Counterparties',
         documents: 'Documents',
         orders: 'Orders',
         proformaInvoices: 'Proforma invoices',
@@ -28,7 +28,7 @@ export default {
         expandMenu: 'Expand menu',
     },
     topbar: {
-        searchPlaceholder: 'Search customers, orders, documents…',
+        searchPlaceholder: 'Search counterparties, orders, documents…',
     },
     userMenu: {
         account: 'Account',
@@ -56,7 +56,7 @@ export default {
         quickLinks: 'Quick links',
         results: 'Search results',
         kind: {
-            counterparty: 'Customers',
+            counterparty: 'Counterparties',
             order: 'Orders',
             proformaInvoice: 'Proforma invoices',
             settlementDocument: 'Settlement documents',
@@ -76,7 +76,7 @@ export default {
     comingSoon: {
         title: 'Coming soon',
         text: "This section of the manager portal is not built yet — it's on the roadmap.",
-        newCustomer: 'New customer',
+        newCustomer: 'New counterparty',
     },
     notFound: {
         text: 'This page does not exist.',

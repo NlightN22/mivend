@@ -30,8 +30,8 @@ const changeJournal: typeof en = {
     pageOf: 'Страница {page} из {count}',
     actorType: {
         administrator: 'Администратор',
-        customer: 'Клиент',
-        acting: 'Менеджер от имени клиента',
+        customer: 'Пользователь портала',
+        acting: 'Менеджер от имени пользователя портала',
         system: 'Система',
     },
     action: {
@@ -42,15 +42,15 @@ const changeJournal: typeof en = {
         remove: 'Удаление',
     },
     entityType: {
-        Counterparty: 'Клиент',
+        Counterparty: 'Контрагент',
         TradingPoint: 'Торговая точка',
-        Customer: 'Профиль клиента',
+        Customer: 'Профиль пользователя портала',
         Administrator: 'Администратор',
         Order: 'Заказ',
         OrderLine: 'Строка заказа',
         User: 'Пользователь',
         Territory: 'Территория',
-        TerritoryMember: 'Клиент территории',
+        TerritoryMember: 'Контрагент территории',
         TerritoryAssignee: 'Ответственный территории',
         TerritoryProductRule: 'Правило товаров территории',
         TerritoryRangeGainApplication: 'Применённое пополнение состава',
@@ -58,7 +58,7 @@ const changeJournal: typeof en = {
         Contract: 'Договор',
         ContractCommitment: 'Обязательство по договору',
         ContractErp: 'Договор (данные учётной системы)',
-        TerritoryTransferRequest: 'Заявка на передачу клиентов',
+        TerritoryTransferRequest: 'Заявка на передачу контрагентов',
     },
     source: {
         adminApi: 'Админ-API',
@@ -70,7 +70,7 @@ const changeJournal: typeof en = {
     actor: {
         user: 'пользователь #{id}',
         userUnknown: 'пользователь не указан',
-        acting: '{admin} от имени клиента ({user})',
+        acting: '{admin} от имени пользователя портала ({user})',
     },
     tab: {
         searchPlaceholder: 'Изменённое поле или значение…',

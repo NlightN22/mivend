@@ -1,14 +1,14 @@
 export default {
     priceTypeGaps: {
         columns: {
-            counterparty: 'Customer',
+            counterparty: 'Counterparty',
             taxId: 'Tax id',
             reason: 'Reason',
             mainContract: 'Main contract',
         },
         filterPlaceholder: 'Name or tax id contains…',
-        searchPlaceholder: 'Search customers…',
-        empty: 'Every customer has a resolved price type',
+        searchPlaceholder: 'Search counterparties…',
+        empty: 'Every counterparty has a resolved price type',
         reasons: {
             'no-main-contract': 'No main contract in the ERP',
             'contract-not-found': 'Main contract not received from the ERP',

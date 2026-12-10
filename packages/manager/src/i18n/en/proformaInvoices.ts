@@ -1,17 +1,17 @@
 export default {
     list: {
         page: { breadcrumb: 'Workspace / Proforma invoices', title: 'Proforma invoices' },
-        searchPlaceholder: 'Number or customer…',
+        searchPlaceholder: 'Number or counterparty…',
         empty: 'No proforma invoices match your filters',
         loadFailedTitle: 'Could not load proforma invoices',
         loadFailedMessage: 'Check the connection and try again.',
-        filteredToCustomer: 'Filtered to one customer.',
-        filteredToCustomerNamed: 'Filtered to one customer ({customer}).',
-        showAllCustomers: 'Show all customers',
+        filteredToCustomer: 'Filtered to one counterparty.',
+        filteredToCustomerNamed: 'Filtered to one counterparty ({customer}).',
+        showAllCustomers: 'Show all counterparties',
         columns: {
             number: 'Proforma invoice #',
             date: 'Date',
-            customer: 'Customer',
+            customer: 'Counterparty',
             order: 'Order',
             status: 'Status',
             amount: 'Amount',
@@ -59,8 +59,8 @@ export default {
         order: 'Order:',
     },
     parties: {
-        customer: 'Customer',
-        customerFallback: 'Customer {id}',
+        customer: 'Counterparty',
+        customerFallback: 'Counterparty {id}',
         seller: 'Seller',
         inn: 'INN {inn}',
         innKpp: 'INN {inn} / KPP {kpp}',

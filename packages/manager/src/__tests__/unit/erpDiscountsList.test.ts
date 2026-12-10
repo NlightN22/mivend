@@ -55,7 +55,9 @@ describe('ERP discount rows', () => {
     });
 
     it('says All customers when the setup names nobody', () => {
-        expect(row({ recipientCount: 0, counterparties: [] }).customer.label).toBe('All customers');
+        expect(row({ recipientCount: 0, counterparties: [] }).customer.label).toBe(
+            'All counterparties',
+        );
     });
 
     it('counts several customers and lists the visible names in the title', () => {
@@ -67,7 +69,7 @@ describe('ERP discount rows', () => {
             ],
         });
         expect(r.customer).toEqual({
-            label: '2 customers',
+            label: '2 counterparties',
             href: null,
             suffix: '',
             title: 'customer-101, customer-102',
@@ -86,7 +88,7 @@ describe('ERP discount rows', () => {
                 .customer.href,
         ).toBeNull();
         const hidden = row({ recipientCount: 3, counterparties: [] }).customer;
-        expect(hidden).toEqual({ label: '3 customers', href: null, suffix: '', title: null });
+        expect(hidden).toEqual({ label: '3 counterparties', href: null, suffix: '', title: null });
     });
 
     it('renders a discount with a minus and a negative percent as a markup', () => {

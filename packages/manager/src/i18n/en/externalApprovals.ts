@@ -53,15 +53,15 @@ export default {
             FLOOR_PRODUCT_WITHOUT_ERP_ID:
                 'A product on the order has no ERP identifier, so the price check cannot be requested. The order is held: ask for the product data to be fixed and change the order, or cancel it.',
             FLOOR_NO_MANAGER:
-                'The price check cannot be requested because the customer has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
+                'The price check cannot be requested because the counterparty has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
             CREDIT_NO_MANAGER:
-                'The credit limit is exceeded or the debt is overdue, but the customer has no assigned manager, so the approval cannot be requested. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
+                'The credit limit is exceeded or the debt is overdue, but the counterparty has no assigned manager, so the approval cannot be requested. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
             DISCOUNT_ABOVE_LIMIT:
                 'The discount on a line is above the limit of the employee who set it and was not approved. The order is held: change the order or cancel it.',
             DISCOUNT_PRODUCT_WITHOUT_ERP_ID:
                 'A product with a manual discount has no ERP identifier, so the discount approval cannot be requested. The order is held: ask for the product data to be fixed and change the order, or cancel it.',
             DISCOUNT_NO_MANAGER:
-                'The discount approval cannot be requested: the price was set by an account with no ERP identity and the customer has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
+                'The discount approval cannot be requested: the price was set by an account with no ERP identity and the counterparty has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
         },
         notAccepted: 'The request was not accepted: {reason}',
         resend: 'Resend request',
@@ -101,7 +101,7 @@ export default {
             documentNumber: 'Order / plan',
             createdAt: 'Requested',
             type: 'Type',
-            subject: 'Customer / department',
+            subject: 'Counterparty / department',
             state: 'State',
             link: 'Service',
         },

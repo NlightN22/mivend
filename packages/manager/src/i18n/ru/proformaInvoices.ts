@@ -3,17 +3,17 @@ import type en from '../en/proformaInvoices';
 const proformaInvoices: typeof en = {
     list: {
         page: { breadcrumb: 'Рабочее пространство / Счета на оплату', title: 'Счета на оплату' },
-        searchPlaceholder: 'Номер или клиент…',
+        searchPlaceholder: 'Номер или контрагент…',
         empty: 'Нет счетов на оплату по заданным фильтрам',
         loadFailedTitle: 'Не удалось загрузить счета на оплату',
         loadFailedMessage: 'Проверьте соединение и повторите попытку.',
-        filteredToCustomer: 'Показан один клиент.',
-        filteredToCustomerNamed: 'Показан один клиент ({customer}).',
-        showAllCustomers: 'Показать всех клиентов',
+        filteredToCustomer: 'Показан один контрагент.',
+        filteredToCustomerNamed: 'Показан один контрагент ({customer}).',
+        showAllCustomers: 'Показать всех контрагентов',
         columns: {
             number: 'Счёт №',
             date: 'Дата',
-            customer: 'Клиент',
+            customer: 'Контрагент',
             order: 'Заказ',
             status: 'Статус',
             amount: 'Сумма',
@@ -66,8 +66,8 @@ const proformaInvoices: typeof en = {
         order: 'Заказ:',
     },
     parties: {
-        customer: 'Клиент',
-        customerFallback: 'Клиент {id}',
+        customer: 'Контрагент',
+        customerFallback: 'Контрагент {id}',
         seller: 'Продавец',
         inn: 'ИНН {inn}',
         innKpp: 'ИНН {inn} / КПП {kpp}',

@@ -1,11 +1,11 @@
 export default {
-    breadcrumb: 'Customers',
+    breadcrumb: 'Counterparties',
     title: 'Contract {number}',
     untitled: 'Untitled contract',
     columns: {
         number: 'Number',
         name: 'Name',
-        counterparty: 'Customer',
+        counterparty: 'Counterparty',
         organization: 'Organization',
         status: 'Status',
         term: 'Term',
@@ -65,7 +65,7 @@ export default {
         effectiveCreditLimit: 'Effective credit limit',
         debtDaysLimit: 'Debt days limit',
         controlledIndividually: 'Controlled individually',
-        isCustomerContract: 'Customer contract',
+        isCustomerContract: 'Contract with a buyer',
         validFrom: 'Valid from',
         validTo: 'Valid until',
         settlementModes: { 'by-orders': 'By orders', 'by-contract': 'By contract' },

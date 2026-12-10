@@ -67,7 +67,7 @@ describe('useNavItems', () => {
         granted.add('ReadOrder');
         granted.add('ReadCustomer');
         const { sidebar } = flatLabels();
-        for (const label of ['Customers', 'Orders', 'Approvals', 'Team', 'Discounts'])
+        for (const label of ['Counterparties', 'Orders', 'Approvals', 'Team', 'Discounts'])
             expect(sidebar).toContain(label);
     });
 });

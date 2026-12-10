@@ -4,7 +4,7 @@ export default {
     columns: {
         number: 'Number',
         createdAt: 'Created',
-        customer: 'Customer',
+        customer: 'Counterparty',
         extraDays: 'Extra days',
         status: 'Status',
         decidedAt: 'Decided',

@@ -1,11 +1,11 @@
 export default {
     operator: {
         name: 'Operator',
-        description: 'Processes current orders, all customers in own department or branch',
+        description: 'Processes current orders, all counterparties in own department or branch',
     },
     manager: {
         name: 'Manager',
-        description: 'Owns an assigned customer book, must request approval for adjustments',
+        description: 'Owns an assigned counterparty book, must request approval for adjustments',
     },
     'department-head': {
         name: 'Department head',

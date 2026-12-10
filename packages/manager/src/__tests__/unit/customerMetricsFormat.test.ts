@@ -20,8 +20,8 @@ describe('dynamicsText', () => {
 
 describe('balanceCaption and contractLabel', () => {
     it('names the direction of the debt', () => {
-        expect(balanceCaption(1)).toBe('Customer owes us');
-        expect(balanceCaption(-1)).toBe('We owe the customer');
+        expect(balanceCaption(1)).toBe('Counterparty owes us');
+        expect(balanceCaption(-1)).toBe('We owe the counterparty');
         expect(balanceCaption(0)).toBe('Settled');
     });
 

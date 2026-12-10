@@ -1,13 +1,13 @@
 import type en from '../en/contracts';
 
 const contracts: typeof en = {
-    breadcrumb: 'Клиенты',
+    breadcrumb: 'Контрагенты',
     title: 'Договор {number}',
     untitled: 'Договор без названия',
     columns: {
         number: 'Номер',
         name: 'Название',
-        counterparty: 'Клиент',
+        counterparty: 'Контрагент',
         organization: 'Организация',
         status: 'Статус',
         term: 'Срок',

@@ -2,7 +2,7 @@ export default {
     dimension: {
         brand: 'Brands',
         productGroup: 'Product groups',
-        customerGroup: 'Customer groups',
+        customerGroup: 'Counterparty groups',
         priceType: 'Price types',
         organization: 'Organizations',
         product: 'Product rules',
@@ -63,7 +63,7 @@ export default {
         activeNow: '{count} rules now',
         count: 'Rules: {count}',
         factScope:
-            'A KPI filtered by product rules has a fact on customer lines (open the lines of the plan fact) and in territory plans. In a plan without a territory, manager and department lines have no fact yet.',
+            'A KPI filtered by product rules has a fact on counterparty lines (open the lines of the plan fact) and in territory plans. In a plan without a territory, manager and department lines have no fact yet.',
     },
     members: {
         title: 'Members',
@@ -99,7 +99,7 @@ export default {
             searchPlaceholder: {
                 brand: 'Find a brand…',
                 productGroup: 'Find a product group…',
-                customerGroup: 'Find a customer group…',
+                customerGroup: 'Find a counterparty group…',
                 priceType: 'Find a price type…',
                 organization: 'Find an organization…',
             },
@@ -137,7 +137,7 @@ export default {
         status: { active: 'Active', inactive: 'Inactive' },
         factSource: {
             turnover: 'Turnover',
-            activeUnits: 'Active customers',
+            activeUnits: 'Active counterparties',
             'gross-profit': 'Gross profit',
         },
         columns: {

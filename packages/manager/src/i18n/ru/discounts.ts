@@ -6,7 +6,7 @@ const discounts: typeof en = {
     columns: {
         number: 'Скидка №',
         date: 'Дата',
-        customer: 'Клиент',
+        customer: 'Контрагент',
         scope: 'Действует для',
         priceType: 'Тип цены',
         productGroup: 'Группа товаров',
@@ -35,7 +35,7 @@ const discounts: typeof en = {
         rejected: 'Отклонены',
     },
     list: {
-        searchPlaceholder: 'Номер или клиент…',
+        searchPlaceholder: 'Номер или контрагент…',
         empty: 'Нет скидок, подходящих под фильтры',
         loadFailedTitle: 'Не удалось загрузить скидки',
         loadFailedMessage: 'Проверьте соединение и попробуйте ещё раз.',
@@ -44,7 +44,7 @@ const discounts: typeof en = {
         noEndDate: 'Без срока',
     },
     rows: {
-        allCustomers: 'Все клиенты',
+        allCustomers: 'Все контрагенты',
         personal: 'Личная',
         sharedWithMore: 'Общая, ещё {count}',
         allProducts: 'Все товары',
@@ -72,7 +72,7 @@ const discounts: typeof en = {
         rows: {
             recipientsNotKept: 'Для неактивного документа получатели не хранятся',
             plusMore: ' +ещё {count}',
-            customers: '{count} клиент | {count} клиента | {count} клиентов',
+            customers: '{count} контрагент | {count} контрагента | {count} контрагентов',
             namesAndMore: '{names} и ещё {count}',
             byFilter: 'По фильтру',
             products: '{count} товар | {count} товара | {count} товаров',
@@ -100,8 +100,8 @@ const discounts: typeof en = {
         validFrom: 'Действует с',
         validTo: 'Действует по',
         appliesTo: 'Действует для',
-        appliesToHint: 'Оставьте пустым для скидки на всю компанию или выберите клиентов',
-        customerSearch: 'Поиск по названию клиента или ИНН...',
+        appliesToHint: 'Оставьте пустым для скидки на всю компанию или выберите контрагентов',
+        customerSearch: 'Поиск по названию контрагента или ИНН...',
         justification: 'Обоснование',
         submit: 'Отправить на согласование',
         cancel: 'Отмена',

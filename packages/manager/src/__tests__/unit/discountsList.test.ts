@@ -162,7 +162,7 @@ describe('toDiscountRows', () => {
         const customer = (ids: string[] | null): string =>
             toDiscountRows([item({ counterpartyIds: ids })], names, NOW)[0].customer;
         expect(customer(['1', '2'])).toBe('customer-101, 2');
-        expect(customer(null)).toBe('All customers');
+        expect(customer(null)).toBe('All counterparties');
     });
 
     it('marks a one-customer grant personal and any wider set as shared', () => {
@@ -172,7 +172,7 @@ describe('toDiscountRows', () => {
         };
         expect(scope(['1'])).toEqual(['Personal', 'false']);
         expect(scope(['1', '2'])).toEqual(['Shared with 1 more', 'true']);
-        expect(scope(null)).toEqual(['All customers', 'true']);
+        expect(scope(null)).toEqual(['All counterparties', 'true']);
     });
 
     it('renews only portal-origin rules and shows the product group or all products', () => {

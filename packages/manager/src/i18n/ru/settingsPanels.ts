@@ -3,14 +3,14 @@ import type en from '../en/settingsPanels';
 const settingsPanels: typeof en = {
     priceTypeGaps: {
         columns: {
-            counterparty: 'Клиент',
+            counterparty: 'Контрагент',
             taxId: 'ИНН',
             reason: 'Причина',
             mainContract: 'Основной договор',
         },
         filterPlaceholder: 'Название или ИНН содержит…',
-        searchPlaceholder: 'Поиск клиентов…',
-        empty: 'У всех клиентов определён тип цены',
+        searchPlaceholder: 'Поиск контрагентов…',
+        empty: 'У всех контрагентов определён тип цены',
         reasons: {
             'no-main-contract': 'Нет основного договора в ERP',
             'contract-not-found': 'Основной договор не получен из ERP',

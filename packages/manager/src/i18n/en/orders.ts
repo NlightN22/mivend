@@ -16,7 +16,7 @@ export default {
     columns: {
         code: 'Order #',
         date: 'Date',
-        customer: 'Customer',
+        customer: 'Counterparty',
         manager: 'Manager',
         state: 'Status',
         total: 'Total',
@@ -72,7 +72,7 @@ export default {
         shipmentOverdue: 'Shipment overdue',
     },
     list: {
-        placedByCustomer: 'customer',
+        placedByCustomer: 'portal user',
         inn: 'INN {inn}',
         search: 'Search orders…',
         empty: 'No orders match your filters',

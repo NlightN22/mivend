@@ -34,26 +34,26 @@ const row = async (locale: string, products: number, customers: number): Promise
 
 describe('SalesPlanRangeChanges', () => {
     it.each([
-        [1, '1 товар 1 клиента перешёл'],
-        [3, '3 товара 3 клиентов перешли'],
-        [5, '5 товаров 5 клиентов перешли'],
-        [11, '11 товаров 11 клиентов перешли'],
-        [14, '14 товаров 14 клиентов перешли'],
-        [21, '21 товар 21 клиента перешёл'],
-        [22, '22 товара 22 клиентов перешли'],
+        [1, '1 товар 1 контрагента перешёл'],
+        [3, '3 товара 3 контрагентов перешли'],
+        [5, '5 товаров 5 контрагентов перешли'],
+        [11, '11 товаров 11 контрагентов перешли'],
+        [14, '14 товаров 14 контрагентов перешли'],
+        [21, '21 товар 21 контрагента перешёл'],
+        [22, '22 товара 22 контрагентов перешли'],
     ])('declines the Russian counts for %i', async (count, expected) => {
         expect(await row('ru', count, count)).toContain(expected);
     });
 
     it('uses singular and plural in English independently for each count', async () => {
-        expect(await row('en', 1, 3)).toContain('1 product of 3 customers moved');
-        expect(await row('en', 3, 1)).toContain('3 products of 1 customer moved');
+        expect(await row('en', 1, 3)).toContain('1 product of 3 counterparties moved');
+        expect(await row('en', 3, 1)).toContain('3 products of 1 counterparty moved');
     });
 
     it('makes the change text the checkbox label and keeps its meaning for screen readers', async () => {
         const wrapper = await panel('en', 3, 3);
         const label = wrapper.find('.range-changes__change label');
-        expect(label.text()).toContain('3 products of 3 customers');
+        expect(label.text()).toContain('3 products of 3 counterparties');
         expect(label.text()).toContain('Taken into account in this plan');
         await label.find('input').setValue(true);
         expect(wrapper.emitted('toggle')).toEqual([['c1', true]]);

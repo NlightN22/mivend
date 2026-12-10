@@ -50,8 +50,9 @@ export default {
                 'A daily list for the manager of prepaid reservations released long after their end: reserve again or refund.',
         },
         'reservation-released': {
-            label: 'Customer: reservation released',
-            description: 'A message to the customer when a reservation is released automatically.',
+            label: 'Counterparty: reservation released',
+            description:
+                'A message to the counterparty when a reservation is released automatically.',
         },
         'order-cancellation': {
             label: 'Order cancellation problems',
@@ -77,14 +78,14 @@ export default {
             review: {
                 label: 'Plan owners: review the plan after a product range change',
                 description:
-                    "A task for the owner of a territory plan when a product range takes customers' products from the territory; it closes when a revision acknowledges the change.",
+                    "A task for the owner of a territory plan when a product range takes counterparties' products from the territory; it closes when a revision acknowledges the change.",
             },
         },
         territory: {
             unassigned: {
-                label: 'Heads: customers without a territory',
+                label: 'Heads: counterparties without a territory',
                 description:
-                    "A daily task for the head of the customer's manager listing customers that have no territory in a channel.",
+                    "A daily task for the head of the counterparty's manager listing counterparties that have no territory in a channel.",
             },
             'range-gain': {
                 label: 'Heads: products gained by a product territory range',

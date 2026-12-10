@@ -91,7 +91,7 @@ export default {
     },
     warning: {
         HEAD_WITHOUT_ERP_ID:
-            'The territory head has no ERP user: the plan has no head, manager or customer lines.',
+            'The territory head has no ERP user: the plan has no head, manager or counterparty lines.',
         NO_ASSIGNEE:
             'The territory had no assignee on the start date: the plan has no manager line. Revise the plan once someone is assigned.',
         ASSIGNEE_WITHOUT_ERP_ID:
@@ -144,7 +144,7 @@ export default {
     },
     lines: {
         title: 'Allocation',
-        subject: 'Department, head, manager, customer',
+        subject: 'Department, head, manager, counterparty',
         target: 'Target',
         proposal: 'Proposal',
         gapNote: 'vs plan {amount}',
@@ -164,16 +164,16 @@ export default {
             head: 'Head',
             department: 'Department',
             manager: 'Manager',
-            customer: 'Customer',
+            customer: 'Counterparty',
         },
     },
     editor: {
-        title: { customer: 'Customers of {name}' },
-        search: { customer: 'Find a customer to add…' },
+        title: { customer: 'Counterparties of {name}' },
+        search: { customer: 'Find a counterparty to add…' },
         empty: {
-            customer: 'No customers under this line yet. Find one above.',
+            customer: 'No counterparties under this line yet. Find one above.',
         },
-        open: { customer: 'Customers' },
+        open: { customer: 'Counterparties' },
         noMatches: 'No match. Try another name.',
         remove: 'Remove',
         loadFailedTitle: 'Could not load the lines',
@@ -203,11 +203,11 @@ export default {
                 'No fact: the filters of this KPI are not supported by the analytics service yet.',
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
             productRangeNotCounted:
-                'No fact: this territory has product ranges, which the count of active customers cannot follow.',
+                'No fact: this territory has product ranges, which the count of active counterparties cannot follow.',
             customersHidden:
-                'No fact: you see only some of the customers of this node, so a partial count is not shown.',
+                'No fact: you see only some of the counterparties of this node, so a partial count is not shown.',
             periodNotStarted: 'No fact yet: the first month of the plan has not started.',
-            noCustomerSet: 'No fact: this line has no customer set of its own.',
+            noCustomerSet: 'No fact: this line has no counterparty set of its own.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
             mixedCurrencies:
@@ -219,7 +219,7 @@ export default {
             otherCurrency: 'No fact: the sale lines are not in the management currency.',
             noCost: 'No fact: none of the sale lines has a cost yet.',
             managerLevelUnavailable:
-                'No fact: gross profit is read per customer, so lines above the customers have no figure in this plan.',
+                'No fact: gross profit is read per counterparty, so lines above the counterparties have no figure in this plan.',
             unknown: 'No fact for this line.',
         },
         coverage: 'Cost known for {withCost} of {total} sale lines; the rest are not counted.',
@@ -255,13 +255,13 @@ export default {
             confirm: 'Remove and refresh',
         },
         outside:
-            'This customer is not part of the composition of the territory plan. Refresh the composition if the customer joined the territory.',
+            'This counterparty is not part of the composition of the territory plan. Refresh the composition if the counterparty joined the territory.',
         repeated:
-            'This customer already has a line of this KPI in the territory plan. Remove that line first: a customer is planned once per KPI.',
+            'This counterparty already has a line of this KPI in the territory plan. Remove that line first: a counterparty is planned once per KPI.',
     },
     rangeChanges: {
         introReview:
-            'Products of some customers of this territory moved to a product territory. Revise the plan, or say that the change does not affect it.',
+            'Products of some counterparties of this territory moved to a product territory. Revise the plan, or say that the change does not affect it.',
         dismiss: {
             action: 'Does not affect the plan',
             title: 'The change does not affect the plan',
@@ -273,14 +273,14 @@ export default {
             notPending: 'This change is no longer waiting for an answer.',
         },
         title: 'Product range changes to take into account',
-        intro: 'Products of some customers of this territory moved to a product territory. Tick each change once the plan takes it into account; the plan cannot be sent until all are ticked.',
+        intro: 'Products of some counterparties of this territory moved to a product territory. Tick each change once the plan takes it into account; the plan cannot be sent until all are ticked.',
         taken: 'Taken into account in this plan',
         line: 'From {date}: {n} product of {customers} moved to "{territory}" | From {date}: {n} products of {customers} moved to "{territory}"',
-        lineCustomers: '{n} customer | {n} customers',
+        lineCustomers: '{n} counterparty | {n} counterparties',
         suggestions: 'Suggested amounts',
         suggestionHint:
-            'The previous amount less the moved range share of the last three months of the same customer. Nothing is saved until you apply it.',
-        suggestion: 'Customer {customer}: {previous}, suggested {suggested}',
+            'The previous amount less the moved range share of the last three months of the same counterparty. Nothing is saved until you apply it.',
+        suggestion: 'Counterparty {customer}: {previous}, suggested {suggested}',
         apply: 'Apply',
         tooMany:
             'Too many product range changes to list. Contact the developers; the plan cannot be sent until they are reviewed.',

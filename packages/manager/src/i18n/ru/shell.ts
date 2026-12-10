@@ -3,7 +3,7 @@ import type en from '../en/shell';
 const shell: typeof en = {
     nav: {
         dashboard: 'Обзор',
-        customers: 'Клиенты',
+        customers: 'Контрагенты',
         documents: 'Документы',
         orders: 'Заказы',
         proformaInvoices: 'Счета на оплату',
@@ -30,7 +30,7 @@ const shell: typeof en = {
         expandMenu: 'Развернуть меню',
     },
     topbar: {
-        searchPlaceholder: 'Поиск клиентов, заказов, документов…',
+        searchPlaceholder: 'Поиск контрагентов, заказов, документов…',
     },
     userMenu: {
         account: 'Учётная запись',
@@ -57,7 +57,7 @@ const shell: typeof en = {
         quickLinks: 'Быстрые ссылки',
         results: 'Результаты поиска',
         kind: {
-            counterparty: 'Клиенты',
+            counterparty: 'Контрагенты',
             order: 'Заказы',
             proformaInvoice: 'Счета на оплату',
             settlementDocument: 'Документы взаиморасчётов',
@@ -77,7 +77,7 @@ const shell: typeof en = {
     comingSoon: {
         title: 'Скоро',
         text: 'Этот раздел портала менеджера ещё не готов — он в планах.',
-        newCustomer: 'Новый клиент',
+        newCustomer: 'Новый контрагент',
     },
     notFound: {
         text: 'Такой страницы не существует.',

@@ -36,7 +36,7 @@ export default {
             failed: 'Could not save the threshold',
         },
         stageHints: {
-            cart: 'When a customer, or staff acting as one, adds goods',
+            cart: 'When a counterparty, or staff acting as one, adds goods',
             checkout: 'When the order is submitted from the customer portal, acting included',
             'pre-reserve': 'Before reserving, automatically or when a manager confirms',
             'on-edit': 'When a manager changes a placed order',
@@ -78,7 +78,7 @@ export default {
             'such an order goes on to the ERP now (when the credit limit is not exceeded)',
         captionCreditHold: 'hold: the order is placed and waits for manager confirmation',
         captionCreditRelease:
-            'the order goes on to the ERP now once the customer acknowledges the limit',
+            'the order goes on to the ERP now once the counterparty acknowledges the limit',
     },
     health: {
         title: 'System health',
@@ -91,8 +91,8 @@ export default {
     },
     priceTypeGaps: {
         title: 'Price type gaps',
-        notice: 'These customers fall back to the branch default price type because the price type cannot be taken from their main contract. Fix the contract data in the ERP. A price type set manually for a customer is not taken into account here.',
-        panel: 'Customers without a resolved price type',
+        notice: 'These counterparties fall back to the branch default price type because the price type cannot be taken from their main contract. Fix the contract data in the ERP. A price type set manually for a counterparty is not taken into account here.',
+        panel: 'Counterparties without a resolved price type',
         loadFailed: 'Could not load the list',
     },
 };

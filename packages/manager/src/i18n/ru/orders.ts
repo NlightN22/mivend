@@ -18,7 +18,7 @@ const orders: typeof en = {
     columns: {
         code: 'Заказ №',
         date: 'Дата',
-        customer: 'Клиент',
+        customer: 'Контрагент',
         manager: 'Менеджер',
         state: 'Статус',
         total: 'Сумма',
@@ -74,7 +74,7 @@ const orders: typeof en = {
         shipmentOverdue: 'Отгрузка просрочена',
     },
     list: {
-        placedByCustomer: 'клиент',
+        placedByCustomer: 'пользователь портала',
         inn: 'ИНН {inn}',
         search: 'Поиск заказов…',
         empty: 'Нет заказов, подходящих под фильтры',

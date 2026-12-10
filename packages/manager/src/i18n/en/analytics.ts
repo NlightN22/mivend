@@ -4,7 +4,7 @@ export default {
     reports,
     areas: {
         sales: 'Sales',
-        customers: 'Customers',
+        customers: 'Counterparties',
         receivables: 'Receivables',
         managers: 'Managers',
     },
@@ -34,11 +34,11 @@ export default {
         granularities: { NONE: 'No grouping', DAY: 'Day', MONTH: 'Month' },
         dimensions: {
             NONE: 'Nothing (one total)',
-            CUSTOMER: 'Customer',
+            CUSTOMER: 'Counterparty',
             MANAGER: 'Order manager',
             POINT_OF_SALE: 'Trading point',
             ORGANIZATION: 'Organization',
-            COUNTERPARTY_MANAGER: "Customer's manager",
+            COUNTERPARTY_MANAGER: "Counterparty's manager",
         },
         columns: {
             title: 'Name',
@@ -54,11 +54,11 @@ export default {
             productLinesWithoutAmount: 'Lines without amount',
         },
         filters: {
-            customer: 'Customer',
+            customer: 'Counterparty',
             organization: 'Organization',
             pointOfSale: 'Trading point',
             manager: 'Order manager',
-            counterpartyManager: "Customer's manager",
+            counterpartyManager: "Counterparty's manager",
             product: 'Product',
             manufacturer: 'Manufacturer',
             shipmentScheme: 'Shipment scheme',
@@ -68,9 +68,9 @@ export default {
         productBasis:
             'A product, manufacturer or category filter, including leaving some out, counts the matching order lines: orders are those with at least one such line, and the amount is the sum of those lines, not of the whole order.',
         counterpartyManagerBasis:
-            'A customer with several managers is counted under each of them, so the rows must not be added together.',
+            'A counterparty with several managers is counted under each of them, so the rows must not be added together.',
         basis: 'Order amounts as reported by the integration service. Cancelled and deleted orders are not counted; this is not sales.',
-        limited: 'Only the customers you can see are included.',
+        limited: 'Only the counterparties you can see are included.',
         empty: 'No orders in this period.',
         invalidPeriod: 'The end date is before the start date.',
         loadFailedTitle: 'Could not load the orders',
@@ -78,7 +78,7 @@ export default {
         states: {
             NOT_CONFIGURED: 'The analytics service is not configured on this server.',
             TOO_LARGE:
-                'There are too many customers or matches to calculate this. Use a more specific name, or narrow it down to one customer or manager.',
+                'There are too many counterparties or matches to calculate this. Use a more specific name, or narrow it down to one counterparty or manager.',
             UNAVAILABLE: 'The analytics service is not available right now. Try again later.',
         },
     },
@@ -91,10 +91,10 @@ export default {
         granularities: { NONE: 'No grouping', DAY: 'Day', MONTH: 'Month' },
         dimensions: {
             NONE: 'Nothing (one total)',
-            COUNTERPARTY: 'Customer',
+            COUNTERPARTY: 'Counterparty',
             ORGANIZATION: 'Organization',
             CONTRACT: 'Contract',
-            COUNTERPARTY_MANAGER: "Customer's manager",
+            COUNTERPARTY_MANAGER: "Counterparty's manager",
         },
         columns: {
             title: 'Name',
@@ -109,24 +109,24 @@ export default {
             documentsWithoutAmount: 'Documents without amount',
         },
         filters: {
-            customer: 'Customer',
+            customer: 'Counterparty',
             organization: 'Organization',
             contract: 'Contract',
-            counterpartyManager: "Customer's manager",
+            counterpartyManager: "Counterparty's manager",
         },
         mainManagerOnly: 'Main manager only',
         preliminary:
             'Preliminary data: how the amounts of returns and corrections are signed is not yet confirmed by the accounting side, so treat the figures as indicative.',
-        basis: 'Posted sales invoices, customer returns and sales corrections by document date. Net sales = sales - returns + corrections. Different currencies are never added together: each currency is its own row.',
+        basis: 'Posted sales invoices, counterparty returns and sales corrections by document date. Net sales = sales - returns + corrections. Different currencies are never added together: each currency is its own row.',
         excludingVatBasis:
             'A document whose total excludes VAT is not converted, so the amounts mix both bases; the "total without VAT" column shows how much of the net sales comes from such documents.',
         counterpartyManagerBasis:
-            'A customer with several managers is counted under each of them, so the rows must not be added together.',
+            'A counterparty with several managers is counted under each of them, so the rows must not be added together.',
         correctionsWithoutEffect:
             '{count} posted correction documents of this period have no effect on the settlements yet, so they are missing from the corrections and net sales.',
         unresolvedCurrencies:
             'The currency of some rows could not be matched to a currency code ({values}). The same currency can appear in several rows; they are not merged.',
-        limited: 'Only the customers you can see are included.',
+        limited: 'Only the counterparties you can see are included.',
         empty: 'No sales in this period.',
         invalidPeriod: 'The end date is before the start date.',
         loadFailedTitle: 'Could not load the sales',
@@ -134,7 +134,7 @@ export default {
         states: {
             NOT_CONFIGURED: 'The analytics service is not configured on this server.',
             TOO_LARGE:
-                'There are too many customers, matches or rows to calculate this. Use a more specific name, a shorter period or fewer groups.',
+                'There are too many counterparties, matches or rows to calculate this. Use a more specific name, a shorter period or fewer groups.',
             UNAVAILABLE: 'The analytics service is not available right now. Try again later.',
         },
     },

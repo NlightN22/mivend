@@ -13,10 +13,11 @@ export default {
     closeDialog: 'Close',
     errors: {
         territoryInactive: 'The territory is not active.',
-        fillNothing: 'No customer can be added by these conditions.',
-        fillSetChanged: 'The set of customers changed since the preview. Build the preview again.',
+        fillNothing: 'No counterparty can be added by these conditions.',
+        fillSetChanged:
+            'The set of counterparties changed since the preview. Build the preview again.',
         fillProductRefused:
-            'The product territory cannot take this many customer and product pairs. Narrow the conditions or the range.',
+            'The product territory cannot take this many counterparty and product pairs. Narrow the conditions or the range.',
         notInTeam: 'The chosen person is not in your team: pick yourself or somebody below you.',
         unknownDepartment:
             'The chosen department was not found. Reload the page and pick it again.',
@@ -53,14 +54,14 @@ export default {
         close: {
             action: 'Close territory',
             title: 'Close the territory',
-            hint: 'The territory leaves the active list and stays in history, plans and the journal. It can be closed when it has no customers, range rules or transfers in progress.',
+            hint: 'The territory leaves the active list and stays in history, plans and the journal. It can be closed when it has no counterparties, range rules or transfers in progress.',
             confirm: 'Close',
-            failed: 'The territory cannot be closed: it still has customers, range rules or transfers in progress. Move the customers, clear the range and finish the transfers.',
+            failed: 'The territory cannot be closed: it still has counterparties, range rules or transfers in progress. Move the counterparties, clear the range and finish the transfers.',
         },
         delete: {
             action: 'Delete territory',
             title: 'Delete the territory',
-            hint: 'Only a territory nobody ever used can be deleted: no customers (even closed ones), range, transfers, violations or plans. Otherwise close it.',
+            hint: 'Only a territory nobody ever used can be deleted: no counterparties (even closed ones), range, transfers, violations or plans. Otherwise close it.',
             confirm: 'Delete',
             failed: 'The territory cannot be deleted: it was used. Close it instead.',
         },
@@ -87,7 +88,7 @@ export default {
         columns: { number: 'Number', period: 'Period', status: 'Status', warning: 'Warning' },
         warning: {
             HEAD_WITHOUT_ERP_ID:
-                'The head has no ERP user: the plan has no head, manager or customer lines',
+                'The head has no ERP user: the plan has no head, manager or counterparty lines',
             NO_ASSIGNEE: 'No assignee on the start date: no manager line was created',
             ASSIGNEE_WITHOUT_ERP_ID: 'The assignee has no ERP user: no manager line was created',
         },
@@ -99,28 +100,28 @@ export default {
         loadFailedTitle: 'The members could not load',
         loadFailedMessage: 'Try again in a moment.',
         showClosed: 'Show closed',
-        add: 'Add customers',
+        add: 'Add counterparties',
         transfer: 'Transfer to another territory',
         scheduled: '{date} (scheduled)',
-        columns: { name: 'Customer', erpId: 'ERP id', validFrom: 'From', validTo: 'Until' },
+        columns: { name: 'Counterparty', erpId: 'ERP id', validFrom: 'From', validTo: 'Until' },
     },
     effective: {
-        membersToday: 'The customers join from today.',
+        membersToday: 'The counterparties join from today.',
         assigneeToday: 'The new assignee counts from today; earlier days do not change.',
         changeToday: 'The change takes effect today; earlier days do not change.',
         onApproval:
             'The change takes effect on the day it is approved (today when no approval is needed); earlier days do not change.',
     },
     transfer: {
-        title: 'Transfer customers',
-        hint: 'Customers selected: {n}. They move to the chosen territory of the same channel.',
+        title: 'Transfer counterparties',
+        hint: 'Counterparties selected: {n}. They move to the chosen territory of the same channel.',
         targetPlaceholder: 'Choose a territory',
         target: 'Target territory',
         reason: 'Reason',
         approval:
             'The request goes to the approvals service: the head of the target territory, {head}, decides, or it is approved automatically.',
         confirm: 'Send for approval',
-        failed: 'The transfer could not be requested. Check the customers and that you and the target head have ERP users.',
+        failed: 'The transfer could not be requested. Check the counterparties and that you and the target head have ERP users.',
     },
     productTransfer: {
         open: 'Transfer part of the range',
@@ -133,18 +134,18 @@ export default {
         previewFailed: 'The preview could not be built.',
         incomplete: 'Choose the target territory and describe the products to see what would move.',
         products: 'Products to move',
-        fallback: 'Customers falling back to the primary manager',
-        moving: 'Customers moving with the products',
-        gaining: 'Customers of the target gaining the products',
+        fallback: 'Counterparties falling back to the primary manager',
+        moving: 'Counterparties moving with the products',
+        gaining: 'Counterparties of the target gaining the products',
         moved: 'What moves',
         shownOf: 'Shown {shown} of {total}',
-        fallbackList: 'Customers of this territory only',
+        fallbackList: 'Counterparties of this territory only',
         noPrimary: 'no primary territory',
         blockers: {
             nothing_to_move: 'The range of this territory holds none of these products.',
             rules_limit: 'A territory would have too many rules ({n}).',
             products_limit: 'The target range would hold too many products ({n}).',
-            pairs_limit: 'The target would hold too many customer and product pairs ({n}).',
+            pairs_limit: 'The target would hold too many counterparty and product pairs ({n}).',
             source_drift:
                 'The saved range of this territory differs in products or dates from what its rules give now (products: {n}). Save the range again first.',
             target_excluded:
@@ -152,7 +153,7 @@ export default {
             target_extra:
                 'The target would receive products or days that do not move from here, for example when this range holds them only until an end date (products: {n}). Check the end dates, narrow the conditions or save the range of the target again.',
             conflicts:
-                'Customers of the target already hold these products in other territories ({n}).',
+                'Counterparties of the target already hold these products in other territories ({n}).',
         },
         failed: 'The transfer could not be requested. Check that you and the target head have ERP users.',
     },
@@ -167,7 +168,7 @@ export default {
         columns: {
             number: 'Number',
             route: 'From and to',
-            count: 'Customers',
+            count: 'Counterparties',
             products: 'Products',
             effectiveDate: 'Effective date',
             status: 'Status',
@@ -193,30 +194,30 @@ export default {
         breadcrumb: 'Territories',
         title: 'Coverage and control',
         withoutTitle: 'Without territory',
-        cardCaption: 'Customers: {total}, with a territory: {covered}',
+        cardCaption: 'Counterparties: {total}, with a territory: {covered}',
         noCards:
             'No group is watched yet. Choose the groups under System settings, Sales channels.',
         cardsFailedTitle: 'The coverage could not load',
         cardsFailedMessage: 'Try again in a moment.',
         searchPlaceholder: 'Search by name or ERP id',
-        empty: 'Every customer has a territory',
+        empty: 'Every counterparty has a territory',
         loadFailedTitle: 'The list could not load',
         loadFailedMessage: 'Try again in a moment.',
         columns: {
-            name: 'Customer',
-            group: 'Customer group',
+            name: 'Counterparty',
+            group: 'Counterparty group',
             daysWithout: 'Days without territory',
         },
     },
     fill: {
         open: 'Fill by filters',
         title: 'Fill the territory by filters',
-        hint: 'Set the conditions, check the preview, then confirm. Customers already in a territory of this channel are skipped.',
+        hint: 'Set the conditions, check the preview, then confirm. Counterparties already in a territory of this channel are skipped.',
         preview: 'Preview',
         previewFailed: 'The preview could not be built. Try again in a moment.',
         summary: 'Can be added: {addable}. Already in a territory of this channel: {taken}.',
         hintProduct:
-            'Set the conditions, check the preview, then confirm. Customers already in this territory and customers whose products another product territory holds are skipped.',
+            'Set the conditions, check the preview, then confirm. Counterparties already in this territory and counterparties whose products another product territory holds are skipped.',
         summaryProduct:
             'Can be added: {addable}. Already in this territory: {taken}. Skipped because of a product overlap: {skipped}.',
         takenHere: 'already in this territory',
@@ -235,15 +236,15 @@ export default {
         added: 'Added {n}. The preview shows what is left.',
     },
     add: {
-        title: 'Add customers',
-        search: 'Find a customer',
+        title: 'Add counterparties',
+        search: 'Find a counterparty',
         searchPlaceholder: 'Name or tax number',
         noResults: 'Nothing found',
         picked: 'Chosen: {n}',
         myTeam: 'My whole team',
         addAll: 'Add all found',
         submit: 'Add',
-        failed: 'The customers could not be added. One may already be in a territory of this channel.',
+        failed: 'The counterparties could not be added. One may already be in a territory of this channel.',
     },
     assignees: {
         open: 'Current',
