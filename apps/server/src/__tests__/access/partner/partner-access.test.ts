@@ -1,6 +1,7 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
+import { gqlOk, login } from '../harness/graphql';
 import type { ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
@@ -9,6 +10,7 @@ const LIST = `{ partners(options: { take: 100 }) { items { id name counterpartyC
 const ONE = `query($id: ID!) { partner(id: $id) { id name counterpartyCount } }`;
 const LINKED = `query($id: ID!) { partnerCounterparties(partnerId: $id) { totalItems items { erpId name inn } } }`;
 const OVERLAPS = `{ partnerTaxIdOverlaps(take: 50) { totalItems items { taxId partners { id } } } }`;
+const CREDIT = `query($id: ID!) { partner(id: $id) { id name creditLimitAmount creditTermDays } }`;
 const RENAME = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id name } }`;
 
 type Key = 'own' | 'foreign' | 'team';
@@ -165,5 +167,76 @@ describe('partner writes', () => {
             c: seed().counterparties['b-own'],
         });
         expect(result.errors).not.toEqual([]);
+    });
+});
+
+describe('partner credit figures', () => {
+    const base = (): string => inject('accessBaseUrl');
+    const password = 'partner-credit-pass-1';
+    const suffix = Math.random().toString(36).slice(2, 10);
+    const created: { admins: string[]; roles: string[] } = { admins: [], roles: [] };
+    let root: string;
+
+    async function actor(label: string, permissions: string[]): Promise<string> {
+        const code = `probe-partner-credit-${label}-${suffix}`;
+        const call = <T>(query: string, variables: Record<string, unknown>): Promise<T> =>
+            gqlOk<T>(base(), 'admin-api', query, variables, root);
+        const role = await call<{ createRole: { id: string } }>(
+            `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
+            { i: { code, description: code, permissions } },
+        );
+        created.roles.push(role.createRole.id);
+        await call(
+            `mutation($r: String!, $c: String!) { setRoleAccessScopeConfig(roleCode: $r, accessScopeConfig: $c) }`,
+            { r: code, c: JSON.stringify({ partner: 'all' }) },
+        );
+        const email = `${code}@access.test`;
+        const account = await call<{ createAdministrator: { id: string } }>(
+            `mutation($i: CreateAdministratorInput!) { createAdministrator(input: $i) { id } }`,
+            {
+                i: {
+                    firstName: 'Credit',
+                    lastName: label,
+                    emailAddress: email,
+                    password,
+                    roleIds: [role.createRole.id],
+                },
+            },
+        );
+        created.admins.push(account.createAdministrator.id);
+        return login(base(), 'admin-api', email, password);
+    }
+
+    beforeAll(async () => {
+        root = await staffToken('superadmin');
+    });
+
+    afterAll(async () => {
+        for (const id of created.admins)
+            await admin(root, `mutation($id: ID!) { deleteAdministrator(id: $id) { result } }`, {
+                id,
+            });
+        for (const id of created.roles)
+            await admin(root, `mutation($id: ID!) { deleteRole(id: $id) { result } }`, { id });
+    });
+
+    it('a ReadPartners holder without ReadCounterpartyCredit is refused the figures but reads the partner', async () => {
+        const token = await actor('plain', ['ReadPartners']);
+        const denied = await admin(token, CREDIT, { id: ids.own });
+        expect(denied.errors.join()).toMatch(DENIED);
+        const plain = await admin<{ partner: { name: string } | null }>(token, ONE, {
+            id: ids.own,
+        });
+        expect(plain.errors).toEqual([]);
+        expect(plain.data!.partner).not.toBeNull();
+    });
+
+    it('a holder of ReadPartners and ReadCounterpartyCredit gets the figures', async () => {
+        const token = await actor('credit', ['ReadPartners', 'ReadCounterpartyCredit']);
+        const result = await admin<{ partner: { name: string } | null }>(token, CREDIT, {
+            id: ids.own,
+        });
+        expect(result.errors).toEqual([]);
+        expect(result.data!.partner!.name).toBe(names.own);
     });
 });
