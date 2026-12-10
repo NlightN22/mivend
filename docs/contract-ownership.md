@@ -190,7 +190,7 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   the partner level later), so such a request is refused with that message.
 - **Partner fields** `creditLimitAmount` (numeric 18,2) and `creditTermDays` are read-only on the admin `Partner` type, journaled,
   and have no edit API; only the future approved partner path writes them. Backfill from existing data is a separate task.
-- **API** (right `ManageContracts`, counterparty write scope): `contractLimitChangePreview(input)` (violations, no write),
+- **API** (preview and request need `ManageContracts` and `ReadCounterpartyCredit`, plus counterparty write scope; the list needs `ManageContracts` and masks amounts and days to null without `ReadCounterpartyCredit`): `contractLimitChangePreview(input)` (violations, no write),
   `requestContractLimitChange(input)` (justification required, 1..99 contract lines, decimal limit up to 2 digits, days 0..36500),
   `contractLimitChangeRequests(contractId | counterpartyId)`. Contracts must have an ERP id, be active and share one currency.
 - **Request record** `contract_limit_change_request` (uuid = approval `documentId`, number from `mivend_number_seq_contract_limit_change`,

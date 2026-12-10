@@ -261,6 +261,8 @@ Slice 2: `renewContract` and `contractsExpiring` need `ManageContracts` (renew a
 
 Slice 3: `createContractCommitment`, `updateContractCommitment`, `deactivateContractCommitment` need `ManageContracts` and the counterparty write scope on the contract's counterparty (a hidden contract answers `not found`); `contractCommitments` and `counterpartyCommitments` need `ReadCounterparty` and a visible counterparty (hidden: empty list or empty totals). No new right. Consumption is read from the analytics service by the server with its own key, never by the browser. Pinned by `access/contract/contract-commitment.test.ts`.
 
+Slice 5b: `contractLimitChangePreview` and `requestContractLimitChange` need `ManageContracts` **and** `ReadCounterpartyCredit` (the figures are credit data, the requester must see them) plus the counterparty write scope; `contractLimitChangeRequests` needs `ManageContracts` and a visible counterparty and, like the contract credit fields, returns the request rows (number, status, justification) with every amount and number of days null for a caller without `ReadCounterpartyCredit`. No new right. Pinned by `access/contract/contract-limit-change.test.ts`.
+
 ### Team table views (#320)
 
 `ManageSharedTableViews` (department-head, general-director, portal-admin) creates, edits, deletes team-wide
