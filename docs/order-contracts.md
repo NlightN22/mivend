@@ -92,6 +92,17 @@ may differ, but a line with no contract with its organization cannot be distribu
 
 **Check 1 `erp.contract-with-storage-organization`:** the line fails when C has no such contract with O.
 
+**Check 3 `erp.order-date-in-contract-term` (#469):** a separate control, not an ERP requirement. For a line with an
+organization O, the contracts of C with O (the same active customer contracts as check 1) are read at the order's
+business day (`orderPlacedAt` in the process zone via `localIsoDay`, today while the order is not placed; term ends
+inclusive, status from `contractStatus`). The line is flagged when every such contract is `upcoming` or `expired`; one
+covering contract, or one with no term (`unknown-term`, ERP-imported), passes the line. A missing or inactive contract is
+check 1's finding, never this one's. Facts: `reason` `order-date-outside-contract-term`, `orderDay`, `organization`,
+`contracts[{erpId, validFrom, validTo, status}]`. Default `warn` at every stage (policy rows, editable); the term of a
+contract changes through the contract stream or the portal, which already marks stored results stale. Commitments are not
+evaluated against orders (no clean seam: the consumption read is an external call that must not run inside the order
+check lock, and a line-to-brand/category mapping and the order's own share are not modelled).
+
 **Check 2 `erp.organization-stock`:** `needed = line quantity / storage-unit ratio to base`; `available` = stock of
 O for P. The line fails when `needed > available`. A product without a stock row of O has `available = 0`.
 The check is skipped for the line when O has `controlsStock = false` (null or true keeps it controlled) and for the

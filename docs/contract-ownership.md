@@ -171,6 +171,8 @@ recovery) turns it into one outbox row of type `contract.changed`, sent as plain
   is for values written by an approved limit change (next section), never on a plain create, edit or renewal; the ERP
   stream write of the contract clears the marker, which is how the ERP's confirmation is recognised. Term (`validFrom`, `validTo`) and commitments are portal-local and not in the snapshot; a
   renewal still bumps the version and publishes an unchanged snapshot.
+- The order date against the term is the order check `erp.order-date-in-contract-term` (`docs/order-contracts.md`, check 3), a
+  warning by default; a contract without a term never triggers it.
 - The ERP echo (`ContractChanged.external_uuid`) is matched by the existing seam in `upsertActiveState`; nothing in
   mivend waits for it.
 
