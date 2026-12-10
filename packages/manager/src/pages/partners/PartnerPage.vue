@@ -7,6 +7,7 @@ import { fetchPartner, type PartnerCardData } from '../../api/partners';
 import { useAuthStore } from '../../stores/auth';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
 import PartnerForm from '../../components/partners/PartnerForm.vue';
+import PartnerSites from '../../components/partners/PartnerSites.vue';
 import PartnerStructure from '../../components/partners/PartnerStructure.vue';
 import { reviewReasonKey } from '../../api/partnerStructure';
 
@@ -85,6 +86,7 @@ onMounted(load);
             :can-edit="canEdit"
             @changed="load"
         />
+        <PartnerSites :key="`sites-${formKey}`" :partner-id="partner.id" :can-edit="canEdit" />
         <PartnerStructure
             v-if="canStructure"
             :partner="partner"

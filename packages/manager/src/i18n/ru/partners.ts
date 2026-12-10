@@ -1,3 +1,5 @@
+import sites from './partnerSites';
+
 export default {
     page: { breadcrumb: 'Партнёры', title: 'Партнёры' },
     create: { title: 'Новый партнёр' },
@@ -51,7 +53,10 @@ export default {
         loadFailed: 'Не удалось загрузить контрагентов.',
         changeFailed: 'Изменение не сохранено. Попробуйте ещё раз.',
     },
+    sites,
     errors: {
+        siteLinked: 'Эта площадка уже привязана к этому партнёру.',
+        siteNotLinked: 'Эта площадка не привязана к этому партнёру.',
         counterpartyRequired: 'Выберите контрагента, с которого начинается партнёр.',
         lastCounterparty:
             'У партнёра должен остаться хотя бы один контрагент. Сначала добавьте другого.',

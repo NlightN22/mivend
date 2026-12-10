@@ -14,6 +14,7 @@ export default {
         sliceSets: 'Slice sets',
         salesChannels: 'Sales channels',
         partners: 'Partners',
+        siteDefects: 'Site defects',
         territories: 'Territories',
         territoryCoverage: 'Coverage and control',
         territoryProductCoverage: 'Product coverage',

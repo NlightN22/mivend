@@ -16,6 +16,7 @@ const shell: typeof en = {
         sliceSets: 'Наборы срезов',
         salesChannels: 'Каналы продаж',
         partners: 'Партнёры',
+        siteDefects: 'Дефекты площадок',
         territories: 'Территории',
         territoryCoverage: 'Покрытие и контроль',
         territoryProductCoverage: 'Товарное покрытие',

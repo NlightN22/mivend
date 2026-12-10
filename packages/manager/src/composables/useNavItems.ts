@@ -95,7 +95,14 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 ? [{ label: t('shell.nav.customers'), path: '/customers', icon: 'customers' }]
                 : []),
             ...(authStore.hasPermission('ReadPartners')
-                ? [{ label: t('shell.nav.partners'), path: '/partners', icon: 'partners' }]
+                ? [
+                      { label: t('shell.nav.partners'), path: '/partners', icon: 'partners' },
+                      {
+                          label: t('shell.nav.siteDefects'),
+                          path: '/partners/site-defects',
+                          icon: 'partners',
+                      },
+                  ]
                 : []),
             ...(documents.length
                 ? [{ label: t('shell.nav.documents'), icon: 'documents', children: documents }]
@@ -248,7 +255,14 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 path: '/territory-product-coverage',
             });
         if (authStore.hasPermission('ReadPartners'))
-            items.push({ key: 'partners', label: t('shell.nav.partners'), path: '/partners' });
+            items.push(
+                { key: 'partners', label: t('shell.nav.partners'), path: '/partners' },
+                {
+                    key: 'siteDefects',
+                    label: t('shell.nav.siteDefects'),
+                    path: '/partners/site-defects',
+                },
+            );
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });
         if (authStore.hasPermission('ReadAnalytics'))

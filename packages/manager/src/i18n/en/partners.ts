@@ -1,3 +1,5 @@
+import sites from './partnerSites';
+
 export default {
     page: { breadcrumb: 'Partners', title: 'Partners' },
     create: { title: 'New partner' },
@@ -51,7 +53,10 @@ export default {
         loadFailed: 'The counterparties could not load.',
         changeFailed: 'The change was not saved. Try again.',
     },
+    sites,
     errors: {
+        siteLinked: 'This site is already linked to this partner.',
+        siteNotLinked: 'This site is not linked to this partner.',
         counterpartyRequired: 'Choose the counterparty the partner starts with.',
         lastCounterparty:
             'A partner keeps at least one counterparty. Add another one before removing this one.',
