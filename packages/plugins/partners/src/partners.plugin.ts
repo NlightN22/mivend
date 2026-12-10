@@ -37,6 +37,9 @@ import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
 import { PartnerStructureResolver } from './partner-structure.resolver';
 import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
+import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver';
+import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
+import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
 import { PartnerWriteService } from './partner-write.service';
 import { PartnersResolver } from './partners.resolver';
 
@@ -54,6 +57,7 @@ import { PartnersResolver } from './partners.resolver';
         PartnerScopeService,
         PartnerReadService,
         PartnerTaxIdOverlapService,
+        PartnerTaxIdWorklistService,
         PartnerWriteService,
         PartnerLinkService,
         PartnerSiteLinkService,
@@ -79,6 +83,7 @@ import { PartnersResolver } from './partners.resolver';
             partnerPopulationApiExtensions,
             contractLimitChangeApiExtensions,
             partnerSitesApiExtensions,
+            partnerTaxIdWorklistApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
@@ -86,6 +91,7 @@ import { PartnersResolver } from './partners.resolver';
             PartnerPopulationResolver,
             ContractLimitChangeResolver,
             PartnerSiteResolver,
+            PartnerTaxIdWorklistResolver,
         ],
     },
     compatibility: '>0.0.0',

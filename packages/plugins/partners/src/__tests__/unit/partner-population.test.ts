@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildPopulation,
     hasValidTaxId,
+    taxIdDefect,
     type PopulationCounterparty,
     type PopulationFlag,
 } from '../../partner-population';
@@ -197,5 +198,21 @@ describe('hasValidTaxId', () => {
         [null, false],
     ] as const)('%s -> %s', (value, expected) => {
         expect(hasValidTaxId(value)).toBe(expected);
+    });
+});
+
+describe('taxIdDefect', () => {
+    it.each([
+        [null, 'EMPTY'],
+        ['', 'EMPTY'],
+        ['  - ', 'EMPTY'],
+        ['12345', 'WRONG_LENGTH'],
+        ['77000011112', 'WRONG_LENGTH'],
+        ['1111111111', 'REPEATED_DIGIT'],
+        ['000000000000', 'REPEATED_DIGIT'],
+        ['77-00001111', null],
+        ['770000111122', null],
+    ] as const)('%s -> %s', (value, expected) => {
+        expect(taxIdDefect(value)).toBe(expected);
     });
 });

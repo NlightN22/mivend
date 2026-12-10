@@ -10679,6 +10679,8 @@ export type Query = {
     counterpartiesNotConfirmedByErp: CounterpartyList;
     /** Counterparties with an owner or team member whose Administrator has no ERP user link; that manager is left out of what is sent to the ERP (issue #368). */
     counterpartiesWithUnlinkedManagers: CounterpartyList;
+    /** Counterparties without a valid tax id inside the caller's counterparty scope, at most 50 per page; filter is the counterparty filter builder (a group matches its whole subtree). */
+    counterpartiesWithoutTaxId: TaxIdDefectList;
     /** Active counterparties with no current territory in the channel, inside the department scope of the caller. */
     counterpartiesWithoutTerritory: UnassignedCounterpartyList;
     counterparty: Maybe<Counterparty>;
@@ -11278,6 +11280,12 @@ export type QueryCounterpartiesNotConfirmedByErpArgs = {
 
 export type QueryCounterpartiesWithUnlinkedManagersArgs = {
     options?: InputMaybe<CounterpartyListOptions>;
+};
+
+export type QueryCounterpartiesWithoutTaxIdArgs = {
+    filter?: InputMaybe<CounterpartyFilterParameter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QueryCounterpartiesWithoutTerritoryArgs = {
@@ -14240,6 +14248,26 @@ export type TaxCategorySortParameter = {
     updatedAt?: InputMaybe<SortOrder>;
 };
 
+/** A counterparty the partner population skips: its tax id is missing or invalid. Fixed in the ERP, never here. */
+export type TaxIdDefect = {
+    counterpartyId: Scalars['ID']['output'];
+    erpId: Scalars['String']['output'];
+    /** Group name; empty when the counterparty has no group. */
+    groupName: Scalars['String']['output'];
+    /** Manager name; empty when the counterparty has no manager. */
+    managerName: Scalars['String']['output'];
+    name: Scalars['String']['output'];
+    /** EMPTY, WRONG_LENGTH or REPEATED_DIGIT. */
+    reason: Scalars['String']['output'];
+    /** As stored, unchanged. */
+    taxId: Scalars['String']['output'];
+};
+
+export type TaxIdDefectList = {
+    items: Array<TaxIdDefect>;
+    totalItems: Scalars['Int']['output'];
+};
+
 export type TaxLine = {
     description: Scalars['String']['output'];
     taxRate: Scalars['Float']['output'];
@@ -16535,6 +16563,27 @@ export type CommitmentCategoriesQuery = {
             slug: string;
             breadcrumbs: Array<{ id: string; name: string }>;
         }>;
+    };
+};
+
+export type ContractLimitChangeContextQueryVariables = Exact<{
+    contractId: Scalars['ID']['input'];
+}>;
+
+export type ContractLimitChangeContextQuery = {
+    contractLimitChangeContext: {
+        currency: string;
+        currentDebt: number | null;
+        overdueAmount: number | null;
+        overdueCount: number | null;
+        oldestOverdueDays: number | null;
+        turnover12m: number | null;
+        averageCheck: number | null;
+        turnoverLast30Days: number | null;
+        turnoverPrev30Days: number | null;
+        openDeferredOrders: number | null;
+        currentLimit: number | null;
+        limitUsedPercent: number | null;
     };
 };
 
@@ -21955,6 +22004,27 @@ export type DeleteTableViewMutationVariables = Exact<{
 
 export type DeleteTableViewMutation = { deleteTableView: boolean };
 
+export type TaxIdDefectsPageQueryVariables = Exact<{
+    filter?: InputMaybe<CounterpartyFilterParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type TaxIdDefectsPageQuery = {
+    counterpartiesWithoutTaxId: {
+        totalItems: number;
+        items: Array<{
+            counterpartyId: string;
+            erpId: string;
+            name: string;
+            taxId: string;
+            groupName: string;
+            managerName: string;
+            reason: string;
+        }>;
+    };
+};
+
 export type DepartmentsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type DepartmentsQuery = { departments: Array<{ id: string; erpId: string; name: string }> };
@@ -23282,27 +23352,6 @@ export type UnsortedAdministratorsQuery = {
             departmentId: string | null;
             roleCodes: Array<string>;
         }>;
-    };
-};
-
-export type ContractLimitChangeContextQueryVariables = Exact<{
-    contractId: Scalars['ID']['input'];
-}>;
-
-export type ContractLimitChangeContextQuery = {
-    contractLimitChangeContext: {
-        currency: string;
-        currentDebt: number | null;
-        overdueAmount: number | null;
-        overdueCount: number | null;
-        oldestOverdueDays: number | null;
-        turnover12m: number | null;
-        averageCheck: number | null;
-        turnoverLast30Days: number | null;
-        turnoverPrev30Days: number | null;
-        openDeferredOrders: number | null;
-        currentLimit: number | null;
-        limitUsedPercent: number | null;
     };
 };
 
@@ -25219,6 +25268,27 @@ export const CommitmentCategoriesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     CommitmentCategoriesQuery,
     CommitmentCategoriesQueryVariables
+>;
+export const ContractLimitChangeContextDocument = new TypedDocumentString(`
+    query ContractLimitChangeContext($contractId: ID!) {
+  contractLimitChangeContext(contractId: $contractId) {
+    currency
+    currentDebt
+    overdueAmount
+    overdueCount
+    oldestOverdueDays
+    turnover12m
+    averageCheck
+    turnoverLast30Days
+    turnoverPrev30Days
+    openDeferredOrders
+    currentLimit
+    limitUsedPercent
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ContractLimitChangeContextQuery,
+    ContractLimitChangeContextQueryVariables
 >;
 export const CounterpartyContractTermsDocument = new TypedDocumentString(`
     query CounterpartyContractTerms($counterpartyId: ID!) {
@@ -30615,6 +30685,22 @@ export const DeleteTableViewDocument = new TypedDocumentString(`
   deleteTableView(id: $id)
 }
     `) as unknown as TypedDocumentString<DeleteTableViewMutation, DeleteTableViewMutationVariables>;
+export const TaxIdDefectsPageDocument = new TypedDocumentString(`
+    query TaxIdDefectsPage($filter: CounterpartyFilterParameter, $take: Int, $skip: Int) {
+  counterpartiesWithoutTaxId(filter: $filter, take: $take, skip: $skip) {
+    items {
+      counterpartyId
+      erpId
+      name
+      taxId
+      groupName
+      managerName
+      reason
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<TaxIdDefectsPageQuery, TaxIdDefectsPageQueryVariables>;
 export const DepartmentsDocument = new TypedDocumentString(`
     query Departments {
   departments {
@@ -32037,25 +32123,4 @@ export const UnsortedAdministratorsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     UnsortedAdministratorsQuery,
     UnsortedAdministratorsQueryVariables
->;
-export const ContractLimitChangeContextDocument = new TypedDocumentString(`
-    query ContractLimitChangeContext($contractId: ID!) {
-  contractLimitChangeContext(contractId: $contractId) {
-    currency
-    currentDebt
-    overdueAmount
-    overdueCount
-    oldestOverdueDays
-    turnover12m
-    averageCheck
-    turnoverLast30Days
-    turnoverPrev30Days
-    openDeferredOrders
-    currentLimit
-    limitUsedPercent
-  }
-}
-    `) as unknown as TypedDocumentString<
-    ContractLimitChangeContextQuery,
-    ContractLimitChangeContextQueryVariables
 >;

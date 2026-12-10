@@ -49,6 +49,10 @@ Contracts follow the same model: `docs/contract-ownership.md`.
 The input is the counterparties of the chosen group and all its subgroups (the owner picks the group when running) that
 have a valid tax id; the others are not turned into partners, only counted as `withoutValidTaxId` (with a bounded sample).
 `alreadyLinked` counts linked counterparties of the same subtree.
+`counterpartiesWithoutTaxId(filter, take, skip)` (`ReadPartners`, read-only, at most 50 rows a page) lists what the population
+skips so the tax id is fixed in the ERP, not here: the same rule as the population (`taxIdDefect`, SQL twin `partner-tax-id-sql.ts`),
+inside the caller's counterparty scope, with the reason `EMPTY`, `WRONG_LENGTH` or `REPEATED_DIGIT`. A group is the counterparty
+filter's group operator on the name (the whole subtree); no group filter lists every group.
 It needs the whole-company partner scope and the whole-company counterparty scope; anything narrower is refused.
 Components join by the ERP head reference and by a shared tax id (digits only, 10 or 12 long, not a repeated digit).
 Counterparties deleted in the ERP are still rows here and count as input; linked ones are counted, not read.

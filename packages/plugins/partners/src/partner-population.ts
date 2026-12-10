@@ -35,14 +35,22 @@ export const DEFAULT_SIZE_LIMIT = 50;
 const clean = (value: string | null): string => (value ?? '').trim();
 const VALID_TAX_LENGTHS = [10, 12];
 
+export type TaxIdDefect = 'EMPTY' | 'WRONG_LENGTH' | 'REPEATED_DIGIT';
+
+// The one validity rule; the SQL twin is partner-tax-id-sql.ts.
+export function taxIdDefect(value: string | null): TaxIdDefect | null {
+    const digits = clean(value).replace(/\D/g, '');
+    if (digits === '') return 'EMPTY';
+    if (!VALID_TAX_LENGTHS.includes(digits.length)) return 'WRONG_LENGTH';
+    return /^(\d)\1*$/.test(digits) ? 'REPEATED_DIGIT' : null;
+}
+
 export function hasValidTaxId(value: string | null): boolean {
-    return normalizeTaxId(value) !== '';
+    return taxIdDefect(value) === null;
 }
 
 function normalizeTaxId(value: string | null): string {
-    const digits = clean(value).replace(/\D/g, '');
-    const valid = VALID_TAX_LENGTHS.includes(digits.length) && !/^(\d)\1*$/.test(digits);
-    return valid ? digits : '';
+    return hasValidTaxId(value) ? clean(value).replace(/\D/g, '') : '';
 }
 
 function find(parent: number[], i: number): number {

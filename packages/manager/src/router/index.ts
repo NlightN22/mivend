@@ -141,6 +141,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
                 {
+                    path: 'partners/tax-id-defects',
+                    name: 'tax-id-defects',
+                    component: () => import('../pages/partners/TaxIdDefectsPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
+                },
+                {
                     path: 'partners/:id',
                     name: 'partner-detail',
                     component: () => import('../pages/partners/PartnerPage.vue'),

@@ -15,6 +15,7 @@ export default {
         salesChannels: 'Sales channels',
         partners: 'Partners',
         siteDefects: 'Site defects',
+        taxIdDefects: 'Counterparties without a tax id',
         territories: 'Territories',
         territoryCoverage: 'Coverage and control',
         territoryProductCoverage: 'Product coverage',

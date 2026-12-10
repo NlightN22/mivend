@@ -7,6 +7,7 @@ import {
     POWER_OF_ATTORNEY_PATH,
 } from '../api/erpDocumentKinds';
 import { documentNavItems } from './documentNavItems';
+import { partnerNavItems } from './partnerNavItems';
 import { useAuthStore } from '../stores/auth';
 import { CHANGE_JOURNAL_LABELS } from '../components/change-journal/changeJournalLabels';
 import { canOpenBulkOperations } from '../components/bulk-operations/operationUi';
@@ -94,16 +95,11 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
             ...(authStore.hasPermission('ReadCustomer')
                 ? [{ label: t('shell.nav.customers'), path: '/customers', icon: 'customers' }]
                 : []),
-            ...(authStore.hasPermission('ReadPartners')
-                ? [
-                      { label: t('shell.nav.partners'), path: '/partners', icon: 'partners' },
-                      {
-                          label: t('shell.nav.siteDefects'),
-                          path: '/partners/site-defects',
-                          icon: 'partners',
-                      },
-                  ]
-                : []),
+            ...partnerNavItems(authStore.hasPermission, t).map(({ label, path }) => ({
+                label,
+                path,
+                icon: 'partners',
+            })),
             ...(documents.length
                 ? [{ label: t('shell.nav.documents'), icon: 'documents', children: documents }]
                 : []),
@@ -254,15 +250,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 label: t('shell.nav.territoryProductCoverage'),
                 path: '/territory-product-coverage',
             });
-        if (authStore.hasPermission('ReadPartners'))
-            items.push(
-                { key: 'partners', label: t('shell.nav.partners'), path: '/partners' },
-                {
-                    key: 'siteDefects',
-                    label: t('shell.nav.siteDefects'),
-                    path: '/partners/site-defects',
-                },
-            );
+        items.push(...partnerNavItems(authStore.hasPermission, t));
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });
         if (authStore.hasPermission('ReadAnalytics'))

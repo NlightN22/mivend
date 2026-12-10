@@ -7,12 +7,13 @@ import type { SelectQueryBuilder } from 'typeorm';
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerScopeService } from './partner-scope.service';
+import { TAX_ID_DIGITS_SQL, VALID_TAX_ID_SQL } from './partner-tax-id-sql';
 import type { PartnerTaxIdOverlapDto } from './types';
 
 const TAKE_CEILING = 50;
 const PARTNERS_SHOWN = 10;
-const TAX_ID = `regexp_replace("c"."inn", '\\D', '', 'g')`;
-const VALID_TAX_ID = `length(${TAX_ID}) IN (10, 12) AND ${TAX_ID} !~ '^(\\d)\\1*$'`;
+const TAX_ID = TAX_ID_DIGITS_SQL;
+const VALID_TAX_ID = VALID_TAX_ID_SQL;
 
 // Warn control: one valid tax id under several partners. Informational; merging stays a staff decision.
 @Injectable()

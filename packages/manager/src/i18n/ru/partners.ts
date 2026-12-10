@@ -1,4 +1,5 @@
 import sites from './partnerSites';
+import taxIdDefects from './partnerTaxIdDefects';
 
 export default {
     page: { breadcrumb: 'Партнёры', title: 'Партнёры' },
@@ -70,6 +71,7 @@ export default {
         changeFailed: 'Изменение не сохранено. Попробуйте ещё раз.',
     },
     sites,
+    taxIdDefects,
     errors: {
         siteLinked: 'Эта площадка уже привязана к этому партнёру.',
         siteNotLinked: 'Эта площадка не привязана к этому партнёру.',

@@ -1,4 +1,5 @@
 import sites from './partnerSites';
+import taxIdDefects from './partnerTaxIdDefects';
 
 export default {
     page: { breadcrumb: 'Partners', title: 'Partners' },
@@ -70,6 +71,7 @@ export default {
         changeFailed: 'The change was not saved. Try again.',
     },
     sites,
+    taxIdDefects,
     errors: {
         siteLinked: 'This site is already linked to this partner.',
         siteNotLinked: 'This site is not linked to this partner.',

@@ -1,0 +1,14 @@
+query TaxIdDefectsPage($filter: CounterpartyFilterParameter, $take: Int, $skip: Int) {
+    counterpartiesWithoutTaxId(filter: $filter, take: $take, skip: $skip) {
+        items {
+            counterpartyId
+            erpId
+            name
+            taxId
+            groupName
+            managerName
+            reason
+        }
+        totalItems
+    }
+}
