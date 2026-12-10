@@ -23,6 +23,7 @@ const base: LimitContextSources = {
     },
     openDeferred: 100,
     poolLimit: 1000,
+    series: null,
 };
 
 describe('limit change context', () => {
@@ -40,6 +41,7 @@ describe('limit change context', () => {
             openDeferredOrders: 100,
             currentLimit: 1000,
             limitUsedPercent: 40,
+            turnoverSeries: null,
         });
     });
 
@@ -72,5 +74,13 @@ describe('limit change context', () => {
 
     it('shows usage above 100 percent as it is', () => {
         expect(buildLimitContext({ ...base, poolLimit: 200 }).limitUsedPercent).toBe(200);
+    });
+
+    it('turns the series amounts into numbers and keeps an unavailable series null', () => {
+        const series = [{ month: '2026-11-01', amount: '1200.50', orderCount: null }];
+        expect(buildLimitContext({ ...base, series }).turnoverSeries).toEqual([
+            { month: '2026-11-01', amount: 1200.5, orderCount: null },
+        ]);
+        expect(buildLimitContext(base).turnoverSeries).toBeNull();
     });
 });

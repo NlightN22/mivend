@@ -77,6 +77,8 @@ Without the change about 3 orders a month stay on hold until payment, and the cl
         dynamics: 'Turnover, last 30 days against the 30 before',
         prev30: 'Previous 30 days',
         last30: 'Last 30 days',
+        series: 'Turnover by month, last 12 months',
+        seriesUnavailable: 'The monthly series is unavailable.',
     },
     cancel: 'Cancel',
     send: 'Send for approval',

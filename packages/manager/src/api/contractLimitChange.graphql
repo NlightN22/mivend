@@ -93,5 +93,10 @@ query ContractLimitChangeContext($contractId: ID!) {
         openDeferredOrders
         currentLimit
         limitUsedPercent
+        turnoverSeries {
+            month
+            amount
+            orderCount
+        }
     }
 }

@@ -1,3 +1,4 @@
+import type { TurnoverMonth } from '@mivend/plugin-analytics';
 import type { CounterpartyMetrics } from '@mivend/plugin-settlement';
 
 import type { CreditQuality } from './contract-limit-body';
@@ -15,6 +16,13 @@ export interface LimitChangeContext {
     openDeferredOrders: number | null;
     currentLimit: number | null;
     limitUsedPercent: number | null;
+    turnoverSeries: LimitTurnoverMonth[] | null;
+}
+
+export interface LimitTurnoverMonth {
+    month: string;
+    amount: number;
+    orderCount: number | null;
 }
 
 export interface LimitContextSources {
@@ -26,6 +34,7 @@ export interface LimitContextSources {
     >;
     openDeferred: number | null;
     poolLimit: number;
+    series: readonly TurnoverMonth[] | null;
 }
 
 // A figure with no source is null, never zero; the same figures the approval carries.
@@ -49,5 +58,11 @@ export function buildLimitContext(s: LimitContextSources): LimitChangeContext {
             limited && s.openDeferred !== null
                 ? Math.round(((s.quality.currentDebt + s.openDeferred) / s.poolLimit) * 100)
                 : null,
+        turnoverSeries:
+            s.series?.map(m => ({
+                month: m.month,
+                amount: Number(m.amount),
+                orderCount: m.orderCount,
+            })) ?? null,
     };
 }

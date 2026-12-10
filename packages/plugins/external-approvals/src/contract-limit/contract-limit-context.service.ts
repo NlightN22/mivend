@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UserInputError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { ClientTurnoverSeriesService } from '@mivend/plugin-analytics';
 import { ContractEditService } from '@mivend/plugin-counterparty';
 import { OpenDeferredExposureService } from '@mivend/plugin-deferred-payment';
 import {
@@ -23,6 +24,7 @@ export class ContractLimitContextService {
         private readonly states: ContractLimitStateService,
         private readonly quality: CreditQualityService,
         private readonly exposure: OpenDeferredExposureService,
+        private readonly series: ClientTurnoverSeriesService,
     ) {}
 
     async forContract(ctx: RequestContext, contractId: string): Promise<LimitChangeContext> {
@@ -32,11 +34,14 @@ export class ContractLimitContextService {
         const currency = contract.currency
             ? toAlphaCurrency(contract.currency)
             : ctx.channel.defaultCurrencyCode;
-        const [state, picture, openDeferred] = await Promise.all([
+        const [state, picture, openDeferred, series] = await Promise.all([
             this.states.load(ctx, counterparty),
             this.quality.withMetrics(ctx, Number(counterparty.id), currency),
             currency === ctx.channel.defaultCurrencyCode
                 ? this.exposure.sumUnconfirmedRubles(ctx, counterparty.id, 0)
+                : Promise.resolve(null),
+            counterparty.erpId
+                ? this.series.forCounterparty(ctx, counterparty.erpId, currency)
                 : Promise.resolve(null),
         ]);
         return buildLimitContext({
@@ -45,6 +50,7 @@ export class ContractLimitContextService {
             metrics: picture.metrics,
             openDeferred,
             poolLimit: minorToNumber(counterpartyFigures(state.states).poolMinor),
+            series,
         });
     }
 }

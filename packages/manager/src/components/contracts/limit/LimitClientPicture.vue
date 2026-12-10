@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
 import { useLimitContext } from '../../../composables/useLimitContext';
+import LimitTurnoverSeries from './LimitTurnoverSeries.vue';
 import { formatDecimal } from '../contractFormat';
 
 const props = defineProps<{ contractId: string }>();
@@ -98,6 +99,10 @@ const dynamics = computed(() => {
                     :label="`${t('contracts.limit.picture.last30')}: ${money(dynamics.last)}`"
                 />
             </div>
+            <LimitTurnoverSeries
+                :series="context.turnoverSeries ?? null"
+                :currency="context.currency"
+            />
         </template>
     </details>
 </template>

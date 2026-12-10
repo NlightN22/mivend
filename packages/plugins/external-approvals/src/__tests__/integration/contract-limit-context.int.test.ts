@@ -12,6 +12,7 @@ let h: LimitHarness;
 let ids: { counterpartyId: number; main: number; second: number };
 let service: ContractLimitContextService;
 const actor = { visible: true, writable: true };
+const seriesCalls: Array<[string, string]> = [];
 
 beforeAll(async () => {
     h = await startHarness('external_contract_limit_context');
@@ -51,6 +52,12 @@ beforeAll(async () => {
         new ContractLimitStateService(h.connection),
         picture as never,
         { sumUnconfirmedRubles: async () => 150 } as never,
+        {
+            forCounterparty: async (_c: unknown, erpId: string, currency: string) => {
+                seriesCalls.push([erpId, currency]);
+                return [{ month: '2026-12-01', amount: '10.00', orderCount: null }];
+            },
+        } as never,
     );
 });
 
@@ -64,12 +71,23 @@ beforeEach(async () => {
     ids = await seedCustomer(h.dataSource);
     actor.visible = true;
     actor.writable = true;
+    seriesCalls.length = 0;
 });
 
 describe('limit change context', () => {
     it('relates debt and open deferred orders to the total limit of the active contracts', async () => {
         const r = await service.forContract(ctx, String(ids.main));
         expect(r).toMatchObject({ currentLimit: 1500, limitUsedPercent: 50, currentDebt: 600 });
+    });
+
+    it('asks the series for the counterparty of the contract in the contract currency only after the scope checks', async () => {
+        const r = await service.forContract(ctx, String(ids.main));
+        expect(r.turnoverSeries).toEqual([{ month: '2026-12-01', amount: 10, orderCount: null }]);
+        expect(seriesCalls).toEqual([['cp-1', 'RUB']]);
+        actor.writable = false;
+        seriesCalls.length = 0;
+        await expect(service.forContract(ctx, String(ids.main))).rejects.toThrow(ForbiddenError);
+        expect(seriesCalls).toEqual([]);
     });
 
     it('leaves the usage null for a client without a limit', async () => {

@@ -60,3 +60,5 @@ export type {
 } from './src/gross-profit/gross-profit-analytics.service';
 export { emptyGrossProfitFilters } from './src/gross-profit/gross-profit.types';
 export type { GrossProfitFilters, GrossProfitRow } from './src/gross-profit/gross-profit.types';
+export { ClientTurnoverSeriesService } from './src/client-turnover/client-turnover-series.service';
+export type { TurnoverMonth } from './src/client-turnover/client-turnover-series';

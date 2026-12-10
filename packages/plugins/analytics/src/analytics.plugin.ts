@@ -27,6 +27,7 @@ import { SalesAnalyticsService } from './sales-analytics/sales-analytics.service
 import { SalesClientTotalsService } from './sales-analytics/sales-client-totals.service';
 import { SalesMetricsClient } from './sales-analytics/sales-metrics.client';
 import { ANALYTICS_PLUGIN_OPTIONS } from './types';
+import { ClientTurnoverSeriesService } from './client-turnover/client-turnover-series.service';
 import type { AnalyticsPluginOptions } from './types';
 
 @VendurePlugin({
@@ -52,6 +53,7 @@ import type { AnalyticsPluginOptions } from './types';
         SalesMetricsClient,
         SalesAnalyticsService,
         SalesClientTotalsService,
+        ClientTurnoverSeriesService,
     ],
     exports: [
         GrossProfitAnalyticsService,
@@ -60,6 +62,7 @@ import type { AnalyticsPluginOptions } from './types';
         CustomerBaseAnalyticsService,
         SalesAnalyticsService,
         SalesClientTotalsService,
+        ClientTurnoverSeriesService,
     ],
     adminApiExtensions: {
         schema: adminApiSchema,

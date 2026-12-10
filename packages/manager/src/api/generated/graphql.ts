@@ -1292,6 +1292,8 @@ export type ContractLimitChangeContext = {
     turnover12m: Maybe<Scalars['Float']['output']>;
     turnoverLast30Days: Maybe<Scalars['Float']['output']>;
     turnoverPrev30Days: Maybe<Scalars['Float']['output']>;
+    /** The last 12 months, oldest first, zero months filled; null when the analytics service cannot answer. */
+    turnoverSeries: Maybe<Array<ContractLimitTurnoverMonth>>;
 };
 
 export type ContractLimitChangeInput = {
@@ -1338,6 +1340,14 @@ export type ContractLimitStatusFact = {
     exceededBy: Maybe<Scalars['Float']['output']>;
     /** amount or days. */
     figure: Maybe<Scalars['String']['output']>;
+};
+
+/** One month of net sales (posted sales minus returns, no VAT) in the contract currency. */
+export type ContractLimitTurnoverMonth = {
+    amount: Scalars['Float']['output'];
+    /** First day of the month, YYYY-MM-DD. */
+    month: Scalars['String']['output'];
+    orderCount: Maybe<Scalars['Int']['output']>;
 };
 
 /** A cap of a higher level the request would break. Codes: PARTNER_AMOUNT_EXCEEDED, PARTNER_TERM_EXCEEDED, COUNTERPARTY_DAYS_EXCEEDED. */
@@ -16623,6 +16633,7 @@ export type ContractLimitChangeContextQuery = {
         openDeferredOrders: number | null;
         currentLimit: number | null;
         limitUsedPercent: number | null;
+        turnoverSeries: Array<{ month: string; amount: number; orderCount: number | null }> | null;
     };
 };
 
@@ -25355,6 +25366,11 @@ export const ContractLimitChangeContextDocument = new TypedDocumentString(`
     openDeferredOrders
     currentLimit
     limitUsedPercent
+    turnoverSeries {
+      month
+      amount
+      orderCount
+    }
   }
 }
     `) as unknown as TypedDocumentString<
