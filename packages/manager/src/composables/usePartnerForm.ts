@@ -32,7 +32,7 @@ export interface PartnerFormState {
 export function usePartnerForm(existing: PartnerCardData | null): PartnerFormState {
     const own = useAuthStore().administrator;
     const name = ref(existing?.name ?? '');
-    const responsibleId = ref(existing?.responsibleAdministratorId ?? own?.id ?? '');
+    const responsibleId = ref(existing ? '' : (own?.id ?? ''));
     const status = ref(existing?.status ?? 'active');
     const counterparty = ref<PickedCounterparty | null>(null);
     const people = ref<Array<{ value: string; label: string }>>([]);

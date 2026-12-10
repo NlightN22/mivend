@@ -15,6 +15,8 @@ import { useAuthStore } from '../../stores/auth';
 import {
     BLANK_PARTNERS_FILTERS,
     hasReviewCondition,
+    hasUnassignedCondition,
+    toggleUnassignedCondition,
     toggleReviewCondition,
     type PartnersFilters,
 } from '../../api/partnersList';
@@ -104,6 +106,7 @@ const emptyText = computed(() =>
     t(filtersActive.value ? 'partners.list.noMatch' : 'partners.list.empty'),
 );
 const reviewOnly = computed(() => hasReviewCondition(list.filters.value.conditions));
+const unassignedOnly = computed(() => hasUnassignedCondition(list.filters.value.conditions));
 const canCreate = computed(() => authStore.hasPermission('EditPartners'));
 const openedWithLink = ['psearch', 'pfilters', 'psortField', 'ppageSize'].some(
     k => k in useRoute().query,
@@ -183,6 +186,16 @@ function applyView(state: TableViewState): void {
                     update({ conditions: toggleReviewCondition(list.filters.value.conditions) })
                 "
                 >{{ t('partners.list.needsReview') }}</MvButton
+            >
+            <MvButton
+                :variant="unassignedOnly ? 'primary' : 'secondary'"
+                :aria-pressed="unassignedOnly"
+                @click="
+                    update({
+                        conditions: toggleUnassignedCondition(list.filters.value.conditions),
+                    })
+                "
+                >{{ t('partners.list.unassigned') }}</MvButton
             >
             <TableViewsMenu
                 views-key="partners"

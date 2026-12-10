@@ -6,6 +6,7 @@ import { MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
 import { fetchPartner, type PartnerCardData } from '../../api/partners';
 import { useAuthStore } from '../../stores/auth';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
+import PartnerResponsible from '../../components/partners/PartnerResponsible.vue';
 import PartnerForm from '../../components/partners/PartnerForm.vue';
 import PartnerSites from '../../components/partners/PartnerSites.vue';
 import PartnerStructure from '../../components/partners/PartnerStructure.vue';
@@ -73,6 +74,7 @@ onMounted(load);
             {{ t('partners.review.notice', { reason: t(reviewReasonKey(partner.reviewReason)) }) }}
         </MvNotice>
         <p class="partner-card__number">{{ t('partners.card.number', { n: partner.number }) }}</p>
+        <PartnerResponsible :partner="partner" :can-edit="canEdit" @saved="load" />
         <PartnerForm
             :key="formKey"
             :partner="partner"

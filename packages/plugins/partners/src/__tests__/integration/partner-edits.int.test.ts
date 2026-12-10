@@ -88,6 +88,54 @@ describe('partner partial update', () => {
     });
 });
 
+describe('assigning a responsible manager to an unmanaged partner', () => {
+    const unmanaged = async (): Promise<number> => {
+        const p = await create(await f.counterparty('A'), '3');
+        await f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: null });
+        return p;
+    };
+
+    it('lists unmanaged partners by the Not specified member and sets the owner without touching the rest', async () => {
+        await create(await f.counterparty('Managed'), '3');
+        const p = await unmanaged();
+        const list = (): Promise<{ items: { id: number }[] }> =>
+            f.read.list(f.ctx, { filter: { responsibleId: { in: [''] } } });
+        expect((await list()).items.map(i => Number(i.id))).toEqual([p]);
+        await f.write.update(f.ctx, p, { name: 'A', status: 'inactive' });
+        journalEvents.length = 0;
+        await f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: '3' });
+        expect(await f.read.get(f.ctx, p)).toMatchObject({
+            status: 'inactive',
+            responsibleAdministratorId: '3',
+        });
+        expect(journalEvents).toEqual([
+            {
+                kind: 'update',
+                entity: 'Partner',
+                hasDatabaseEntity: true,
+                updatedColumns: ['responsibleAdministratorId'],
+            },
+        ]);
+        expect((await list()).items).toEqual([]);
+    });
+
+    it('leaves an unmanaged partner to the whole-company scope and refuses a retired one', async () => {
+        const p = await unmanaged();
+        f.state.scope = { kind: 'own', administratorId: 3 };
+        await expect(
+            f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: '3' }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
+        f.state.scope = { kind: 'all' };
+        await f.dataSource.query(
+            `UPDATE "partner" SET "retiredIntoPartnerId" = "id" WHERE "id" = $1`,
+            [p],
+        );
+        await expect(
+            f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: '3' }),
+        ).rejects.toMatchObject({ extensions: { code: 'PARTNER_RETIRED' } });
+    });
+});
+
 describe('journal-visible writes', () => {
     it('an update and an unlink reach subscribers with the stored row and the changed columns', async () => {
         const c1 = await f.counterparty('One');

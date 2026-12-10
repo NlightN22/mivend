@@ -10,6 +10,7 @@ export default {
         loadFailedTitle: 'The partners could not load',
         loadFailedMessage: 'Try again in a moment.',
         needsReview: 'Needs review',
+        unassigned: 'No manager',
         create: 'Create partner',
         columns: {
             number: 'Number',
@@ -27,6 +28,14 @@ export default {
         loadFailed: 'The list could not load.',
         taxId: 'Tax id {taxId}',
         summary: '{partners} partners, {n} counterparties',
+    },
+    responsible: {
+        title: 'Responsible manager',
+        none: 'Not assigned',
+        choose: 'Choose a manager',
+        assign: 'Assign',
+        change: 'Change',
+        failed: 'The manager was not assigned. Try again.',
     },
     status: { active: 'Active', inactive: 'Inactive' },
     card: {

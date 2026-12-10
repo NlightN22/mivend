@@ -60,7 +60,7 @@ async function submit(): Promise<void> {
             >
                 <MvInput v-model="form.name.value" :disabled="!canEdit" />
             </MvFormField>
-            <MvFormField :label="t('partners.list.columns.responsible')">
+            <MvFormField v-if="!partner" :label="t('partners.list.columns.responsible')">
                 <MvSelect
                     v-model="form.responsibleId.value"
                     :options="form.people.value"

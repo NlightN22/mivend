@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import enPartners from '../../i18n/en/partners';
 import ruPartners from '../../i18n/ru/partners';
 import { AdminApiError } from '../../api/client';
-import { hasReviewCondition, toggleReviewCondition } from '../../api/partnersList';
+import {
+    hasReviewCondition,
+    hasUnassignedCondition,
+    toggleReviewCondition,
+    toggleUnassignedCondition,
+} from '../../api/partnersList';
 import { STRUCTURE_ERRORS, operationKey, reviewReasonKey } from '../../api/partnerStructure';
 import {
     fetchPartnerCounterparties,
@@ -74,6 +79,25 @@ describe('partner structure mapping', () => {
         const on = toggleReviewCondition([other]);
         expect(hasReviewCondition(on)).toBe(true);
         expect(toggleReviewCondition(on)).toEqual([other]);
+    });
+});
+
+describe('the no-manager quick view', () => {
+    it('is the Not specified member of the manager filter and toggles off again', () => {
+        const other = { columnKey: 'name', operator: 'contains' as const, value: 'a' };
+        const on = toggleUnassignedCondition([other]);
+        expect(on[1]).toEqual({
+            columnKey: 'responsible',
+            operator: 'in',
+            value: ['<not-specified>'],
+        });
+        expect(hasUnassignedCondition(on)).toBe(true);
+        expect(toggleUnassignedCondition(on)).toEqual([other]);
+    });
+
+    it('does not mistake a picked manager for the quick view', () => {
+        const picked = { columnKey: 'responsible', operator: 'in' as const, value: ['7'] };
+        expect(hasUnassignedCondition([picked])).toBe(false);
     });
 });
 

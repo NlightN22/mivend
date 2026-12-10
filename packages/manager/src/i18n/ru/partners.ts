@@ -10,6 +10,7 @@ export default {
         loadFailedTitle: 'Не удалось загрузить партнёров',
         loadFailedMessage: 'Попробуйте ещё раз через минуту.',
         needsReview: 'Требуют проверки',
+        unassigned: 'Без менеджера',
         create: 'Создать партнёра',
         columns: {
             number: 'Номер',
@@ -27,6 +28,14 @@ export default {
         loadFailed: 'Список не загрузился.',
         taxId: 'ИНН {taxId}',
         summary: 'Партнёров: {partners}, контрагентов: {n}',
+    },
+    responsible: {
+        title: 'Ответственный менеджер',
+        none: 'Не назначен',
+        choose: 'Выберите менеджера',
+        assign: 'Назначить',
+        change: 'Сменить',
+        failed: 'Менеджер не назначен. Попробуйте ещё раз.',
     },
     status: { active: 'Активен', inactive: 'Неактивен' },
     card: {
