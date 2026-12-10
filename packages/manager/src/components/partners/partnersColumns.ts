@@ -59,6 +59,16 @@ export function buildPartnerColumns(): AdvancedDataTableColumn[] {
             filterOperators: ['in', 'notIn'],
         },
         {
+            field: 'reviewReason',
+            header: col('reviewReason'),
+            width: 210,
+            minWidth: 190,
+            priority: 5,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: ['isNull', 'notNull', 'eq', 'notEq'],
+        },
+        {
             field: 'counterparties',
             header: col('counterparties'),
             width: 150,

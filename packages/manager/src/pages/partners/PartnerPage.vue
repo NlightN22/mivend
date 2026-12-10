@@ -2,11 +2,13 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
+import { MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
 import { fetchPartner, type PartnerCardData } from '../../api/partners';
 import { useAuthStore } from '../../stores/auth';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
 import PartnerForm from '../../components/partners/PartnerForm.vue';
+import PartnerStructure from '../../components/partners/PartnerStructure.vue';
+import { reviewReasonKey } from '../../api/partnerStructure';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -17,6 +19,8 @@ const loading = ref(true);
 const failed = ref(false);
 const formKey = ref(0);
 const canEdit = computed(() => authStore.hasPermission('EditPartners'));
+const canStructure = computed(() => authStore.hasPermission('ManagePartnerStructure'));
+const retired = computed(() => !!partner.value && partner.value.id !== id.value);
 
 async function load(): Promise<void> {
     loading.value = true;
@@ -52,7 +56,16 @@ onMounted(load);
             <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
             {{ partner.number }}
         </div>
+        <MvNotice v-if="retired" variant="warning">
+            {{ t('partners.card.retired') }}
+            <RouterLink :to="`/partners/${partner.id}`" class="partner-card__survivor">{{
+                t('partners.card.openSurvivor', { name: partner.name })
+            }}</RouterLink>
+        </MvNotice>
         <h1 class="partner-card__title">{{ partner.name }}</h1>
+        <MvNotice v-if="partner.reviewReason && !retired" variant="warning">
+            {{ t('partners.review.notice', { reason: t(reviewReasonKey(partner.reviewReason)) }) }}
+        </MvNotice>
         <p class="partner-card__number">{{ t('partners.card.number', { n: partner.number }) }}</p>
         <PartnerForm
             :key="formKey"
@@ -61,7 +74,18 @@ onMounted(load);
             @saved="load"
             @cancel="load"
         />
-        <PartnerCounterparties :partner-id="partner.id" :can-edit="canEdit" @changed="load" />
+        <PartnerCounterparties
+            :key="formKey"
+            :partner-id="partner.id"
+            :can-edit="canEdit"
+            @changed="load"
+        />
+        <PartnerStructure
+            v-if="canStructure && !retired"
+            :partner="partner"
+            :counterparty-count="partner.counterpartyCount"
+            @changed="load"
+        />
     </div>
 </template>
 
@@ -82,6 +106,11 @@ onMounted(load);
 .partner-card__breadcrumb a {
     color: inherit;
     text-decoration: none;
+}
+
+.partner-card__survivor {
+    color: inherit;
+    font-weight: 600;
 }
 
 .partner-card__title {

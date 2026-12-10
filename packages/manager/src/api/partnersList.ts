@@ -48,3 +48,15 @@ export async function fetchPartners(
 ): Promise<{ items: PartnerListItem[]; totalItems: number }> {
     return (await adminApi(PartnersPageDocument, { options })).partners;
 }
+
+const REVIEW_COLUMN = 'reviewReason';
+
+export const hasReviewCondition = (conditions: FilterCondition[]): boolean =>
+    conditions.some(c => c.columnKey === REVIEW_COLUMN && c.operator === 'notNull');
+
+// The "needs review" quick view is one condition on the review column, on top of the others.
+export function toggleReviewCondition(conditions: FilterCondition[]): FilterCondition[] {
+    if (hasReviewCondition(conditions))
+        return conditions.filter(c => !(c.columnKey === REVIEW_COLUMN && c.operator === 'notNull'));
+    return [...conditions, { columnKey: REVIEW_COLUMN, operator: 'notNull', value: '' }];
+}

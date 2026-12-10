@@ -1,4 +1,5 @@
 import { AdminApiError, adminApi } from './client';
+import { STRUCTURE_ERRORS } from './partnerStructure';
 import {
     CreatePartnerDocument,
     LinkPartnerCounterpartyDocument,
@@ -28,6 +29,7 @@ const REASONS = new Map<string, string>(
         PARTNER_COUNTERPARTY_NOT_LINKED: 'partners.errors.counterpartyNotLinked',
         PARTNER_LAST_COUNTERPARTY: 'partners.errors.lastCounterparty',
         FORBIDDEN: 'partners.errors.forbidden',
+        ...STRUCTURE_ERRORS,
     }),
 );
 

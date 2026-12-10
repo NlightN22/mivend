@@ -12,7 +12,13 @@ import {
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
-import { BLANK_PARTNERS_FILTERS, type PartnersFilters } from '../../api/partnersList';
+import {
+    BLANK_PARTNERS_FILTERS,
+    hasReviewCondition,
+    toggleReviewCondition,
+    type PartnersFilters,
+} from '../../api/partnersList';
+import { reviewReasonKey } from '../../api/partnerStructure';
 import type { PartnersListState, PartnersSort } from '../../composables/usePartnersList';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { withEntityOptions } from '../../api/entityFilters';
@@ -84,6 +90,7 @@ const rows = computed(() =>
         name: item.name,
         responsible: item.responsibleName ?? '',
         status: item.status,
+        reviewReason: item.reviewReason ?? '',
         counterparties: item.counterpartyCount,
         createdAt: item.createdAt as string,
     })),
@@ -96,6 +103,7 @@ const filtersActive = computed(
 const emptyText = computed(() =>
     t(filtersActive.value ? 'partners.list.noMatch' : 'partners.list.empty'),
 );
+const reviewOnly = computed(() => hasReviewCondition(list.filters.value.conditions));
 const canCreate = computed(() => authStore.hasPermission('EditPartners'));
 const openedWithLink = ['psearch', 'pfilters', 'psortField', 'ppageSize'].some(
     k => k in useRoute().query,
@@ -168,6 +176,14 @@ function applyView(state: TableViewState): void {
             <MvButton v-if="canCreate" @click="router.push('/partners/new')">{{
                 t('partners.list.create')
             }}</MvButton>
+            <MvButton
+                :variant="reviewOnly ? 'primary' : 'secondary'"
+                :aria-pressed="reviewOnly"
+                @click="
+                    update({ conditions: toggleReviewCondition(list.filters.value.conditions) })
+                "
+                >{{ t('partners.list.needsReview') }}</MvButton
+            >
             <TableViewsMenu
                 views-key="partners"
                 :owner-key="administratorId"
@@ -180,6 +196,12 @@ function applyView(state: TableViewState): void {
         <template #cell-responsible="{ data }">{{ (data as Row).responsible || '—' }}</template>
         <template #cell-createdAt="{ data }">
             <MvDateTimeCell :value="(data as Row).createdAt" />
+        </template>
+        <template #cell-reviewReason="{ data }">
+            <MvStatusBadge v-if="(data as Row).reviewReason" variant="warning">{{
+                t(reviewReasonKey((data as Row).reviewReason))
+            }}</MvStatusBadge>
+            <template v-else>—</template>
         </template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="(data as Row).status === 'active' ? 'success' : 'neutral'">{{
