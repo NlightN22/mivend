@@ -18,17 +18,19 @@ Fixed vocabulary for documents and payments, and the UI names of the main entiti
 
 ## UI names of the main entities (ru and en)
 
-One name per entity in every label: columns, filters, pickers, buttons, settings, toasts. In the storefront the buyer's own organization is "Ваша компания" / "Your company"; "Клиент" / "Customer" is how staff and the manager portal name it. The code name
+One name per entity in every label: columns, filters, pickers, buttons, settings, toasts. In the storefront the buyer's own organization is "Ваша компания" / "Your company"; the manager portal names it "Контрагент" / "Counterparty". The code name
 may differ; the UI name does not. A new label is written from this table, never invented.
 
 | Entity (code) | Russian | English | Notes |
 | --- | --- | --- | --- |
-| Counterparty | Клиент | Customer | Never "Компания", "Контрагент", "Company", "Client", "Counterparty" in business screens. ERP exchange and reconciliation screens may name the ERP object "Контрагент" / "Counterparty". |
-| Counterparty group | Группа клиентов | Customer group | A group always means the group and all subgroups (`docs/list-filters-inventory.md`). |
+| Counterparty | Контрагент | Counterparty | Never "Клиент", "Customer", "Client", "Компания", "Company" as its name. |
+| Counterparty group | Группа контрагентов | Counterparty group | A group always means the group and all subgroups (`docs/list-filters-inventory.md`). |
+| Partner | Партнёр | Partner | The unit managing commercial relations. |
+| Portal user | Пользователь портала | Portal user | The person who logs in (Vendure Customer and User of one person). Never "Клиент" / "Customer" / "Client". |
 | Our legal entity (Organization) | Организация | Organization | Not "Юрлицо", "Legal entity". |
 | Department | Подразделение | Department | ERP division; a reporting cut, not an access rule. |
 | Branch | Филиал | Branch | mivend's own entity. |
-| Manager (administrator) | Менеджер | Manager | "Менеджер клиента" / "Customer's manager", "Менеджер заказа" / "Order manager". |
+| Manager (administrator) | Менеджер | Manager | "Менеджер контрагента" / "Counterparty's manager", "Менеджер заказа" / "Order manager". |
 | Territory assignee | Ответственный | Assignee | Territories only. |
 | Trading point | Торговая точка | Trading point | "Point of sale" only for the ERP stream name. |
 | Contract | Договор | Contract | "Контракт" only for an event contract (integration). |
@@ -45,7 +47,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 
 ## Target client model terms
 
-Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossary.md` holds the definitions; ADR-001..003 the rules). Use these terms in new work; the UI names in the table above stay until the migration slices rename them.
+Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossary.md` holds the definitions; ADR-001..003 the rules). Use these terms in new work; the UI names of Counterparty, Counterparty group, Partner and Portal user are in the table above.
 
 | Term | Meaning |
 | --- | --- |
