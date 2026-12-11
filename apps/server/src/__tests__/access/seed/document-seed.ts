@@ -1,5 +1,5 @@
 import { gqlOk } from '../harness/graphql';
-import { postBatch, type ImportTarget } from './erp-import-seed';
+import type { ImportTarget } from './erp-import-seed';
 import { COUNTERPARTIES } from './fixture-plan';
 import type { SeedIds } from './seed-ids';
 
@@ -12,22 +12,6 @@ export async function seedDocuments(
     superadmin: string,
     counterparties: SeedIds['counterparties'],
 ): Promise<void> {
-    await postBatch(
-        target,
-        'organizationRequisites',
-        [
-            {
-                erpId: 'access-org',
-                legalName: 'Access test seller',
-                inn: '000000000010',
-                legalAddress: 'Test address 1',
-                bankName: 'Access test bank',
-                bankBik: '000000001',
-                bankAccount: '00000000000000000001',
-            },
-        ],
-        'access-org-bank',
-    );
     for (const c of COUNTERPARTIES)
         await gqlOk(
             target.baseUrl,

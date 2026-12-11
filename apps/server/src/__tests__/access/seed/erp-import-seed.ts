@@ -71,12 +71,38 @@ export async function seedMasterData(
         { departmentErpId: DEPARTMENTS.b, branchErpId: BRANCHES.b },
         { departmentErpId: DEPARTMENTS.default, branchErpId: DEFAULT_BRANCH_ERP_ID },
     ]);
-    await postBatch(target, 'organizationRequisites', [
+    await deliverToInbox(database, [
         {
-            erpId: 'access-org',
-            legalName: 'Access test seller',
-            inn: '000000000010',
-            legalAddress: 'Test address 1',
+            stream: 'organization',
+            entityId: 'access-org',
+            fields: {
+                name: 'Access test seller',
+                legalName: 'Access test seller',
+                inn: '000000000010',
+                isActive: true,
+                mainBankAccountId: 'access-org-account',
+            },
+        },
+        {
+            stream: 'bank',
+            entityId: 'access-bank',
+            fields: { name: 'Access test bank', bik: '000000001', isActive: true },
+        },
+        {
+            stream: 'bank-account',
+            entityId: 'access-org-account',
+            fields: {
+                accountNumber: '00000000000000000001',
+                bankId: 'access-bank',
+                ownerId: 'access-org',
+                ownerType: 'organization',
+                isActive: true,
+            },
+        },
+        {
+            stream: 'contact-info',
+            entityId: 'access-org',
+            fields: { rows: [{ type: { name: 'Адрес' }, presentation: 'Test address 1' }] },
         },
     ]);
     const counterparties = COUNTERPARTIES.map(c => counterpartyErpId(c.key));
