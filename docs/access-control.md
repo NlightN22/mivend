@@ -296,6 +296,8 @@ Partners across branches (ADR-009): a partner has no branch, so the `partner` sc
 
 `partnerPortalUsers` (`ReadPartners` and `ManageCounterpartyPortalAccess`, #471) is the read-only "Customer portal access" section of the partner card: per open counterparty of a partner the caller can see, the portal logins (active and deactivated) with e-mail, name and role. Counterparties come from the same visible links as `partnerCounterparties`, so a hidden counterparty is neither listed nor counted; the partner link grants nothing. It is bounded (50 counterparties a page, 20 logins each with the full `userCount`) and has no activation controls.
 
+`partnersWithoutManager` (`ReadPartners`, #471) lists active live partners with no responsible manager: the whole-company partner scope sees all, a narrower scope sees one only through a counterparty of an open link that it can see (a partner without an owner never matches the owner-based scope). `portalUsersWithoutPartner` (`ReadPartners` and `ManageCounterpartyPortalAccess`, #471) lists active portal logins whose counterparty has no current partner, inside the caller's counterparty visibility. Both are read-only, paged (50 rows) and pinned by `access/partner/partner-defect-worklists-access.test.ts`; details in `docs/counterparty-ownership.md`.
+
 `customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per customer, read
 only, #446) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
 territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the

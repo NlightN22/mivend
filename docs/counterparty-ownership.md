@@ -156,3 +156,27 @@ Site number authority: the number is not part of the trading point event payload
 site upserted on a branch from a hub event gets a number from the branch's own sequence. Until replication is built the hub
 is meant to be the authority, but nothing enforces it: the same site can carry different numbers on hub and branch, and two
 different sites can share a number across instances. Treat the number as unique per instance only.
+
+## Partner data defect worklists (#471)
+
+The manager portal entry "Partner data defects" (`/partners/defects`, `ReadPartners`) shows three read-only worklists as tabs,
+each with its count: partners without a manager, portal users without a partner, and the counterparties without a valid tax id
+(`counterpartiesWithoutTaxId`, above). The old tax id page address redirects to the third tab. Nothing is written or blocked.
+
+`partnersWithoutManager(filter, take, skip)` (`ReadPartners`) lists live partners (not retired) with status `active` whose
+responsible manager is empty (null or blank; `isUnmanaged`, SQL twin `PARTNER_WITHOUT_MANAGER_SQL`), filtered by the
+shared partner list filter, at most 50 rows a page, ordered by name. Scope: the whole-company partner scope sees every one. A
+narrower scope never matches a partner with no owner (the owner is the scope key), so it sees an unmanaged partner when at
+least one of its open counterparty links points at a counterparty the caller can see (`unmanagedInScope`); a caller with
+no administrator, or a partner whose links are all hidden, closed or absent, sees nothing. `counterpartyCount` counts only the
+visible open counterparties. Today the partner card and edits still follow the owner-based scope, so a head with a limited
+scope sees the row but opens the card only with the whole-company partner scope; widening card access is a separate decision.
+
+`portalUsersWithoutPartner(filter, take, skip)` (`ReadPartners` and `ManageCounterpartyPortalAccess`) lists active portal
+logins (not deactivated) of counterparties without a current partner: no open link to a partner that is not retired, the rule
+of the portal partner gate (`lacksCurrentPartner`, SQL twin `COUNTERPARTY_WITHOUT_PARTNER_SQL`). It reads through the
+counterparties the caller sees, takes the counterparty filter, at most 50 rows a page, and each row links to the counterparty card.
+These logins are grandfathered: they keep working, and the worklist is how they get a partner.
+
+Follow-up, not built: make the responsible manager mandatory on the server once `partnersWithoutManager` is empty in every
+environment; before that, a server-side requirement would reject partners that exist today.
