@@ -9,6 +9,8 @@ import {
 
 const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
+const REFUSED_TYPE_MESSAGE = 'This file type is not allowed. Upload a PDF, PNG or JPEG file.';
+
 let contractId = '';
 
 async function openAmendment(page: Page): Promise<ReturnType<Page['locator']>> {
@@ -59,7 +61,7 @@ test.describe('contract amendment files @on:manager-general-director', () => {
             buffer: Buffer.from('plain text, not a document'),
         });
 
-        await expect(files.getByRole('note')).toBeVisible({ timeout: 15000 });
+        await expect(files.getByRole('note')).toHaveText(REFUSED_TYPE_MESSAGE, { timeout: 15000 });
         await expect(files.getByRole('link', { name })).toHaveCount(0);
         await expect(files.getByRole('link')).toHaveCount(before);
     });
