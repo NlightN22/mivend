@@ -1,12 +1,17 @@
 import { adminApi } from './client';
 import {
     OrdersViewCountsDocument,
+    type OrderCountFilterInput,
     type OrderListFilter,
     type OrdersViewCountsQueryVariables,
 } from './generated/graphql';
 import { withoutManagerCondition } from './orders-filter';
-import { buildOrdersListQuery } from './orders-list';
-import type { OrdersListFilters, OrdersView } from './orders-list';
+import {
+    buildOrdersListQuery,
+    ORDERS_VIEWS,
+    type OrdersListFilters,
+    type OrdersView,
+} from './orders-list';
 
 export type OrdersViewCounts = Record<OrdersView, number>;
 
@@ -25,27 +30,22 @@ export function countsQueryVariables(
     const effective = presetManagerId
         ? { ...filters, conditions: withoutManagerCondition(filters.conditions) }
         : filters;
-    const forView = (view: OrdersView): OrderListFilter | undefined => {
+    const forView = (view: OrdersView): OrderCountFilterInput => {
         const { filter } = buildOrdersListQuery({ ...effective, view }, rejectedCodes, now);
-        return Object.keys(filter).length ? (filter as OrderListFilter) : undefined;
+        return Object.keys(filter).length
+            ? { key: view, filter: filter as OrderListFilter }
+            : { key: view };
     };
     const { search } = buildOrdersListQuery(effective, rejectedCodes, now);
     return {
         customerId,
         managerId: presetManagerId,
         search,
-        all: forView('all'),
-        awaitingConfirmation: forView('awaiting-confirmation'),
-        processing: forView('processing'),
-        awaitingShipment: forView('awaiting-shipment'),
-        rejectedByErp: forView('rejected-by-erp'),
-        reservationFailed: forView('reservation-failed'),
-        erpRequirements: forView('erp-requirements'),
-        overdue: forView('overdue'),
+        filters: ORDERS_VIEWS.map(chip => forView(chip.key)),
     };
 }
 
-// One request: a take:0 COUNT per chip, each filtered by the same builder the list uses.
+// One request: one COUNT per chip over a single scan, each filtered by the same builder the list uses.
 export async function fetchOrdersViewCounts(
     filters: OrdersListFilters,
     customerId: string | undefined,
@@ -57,16 +57,7 @@ export async function fetchOrdersViewCounts(
         OrdersViewCountsDocument,
         countsQueryVariables(filters, customerId, rejectedCodes, now, presetManagerId),
     );
-    return {
-        counts: {
-            all: result.all.totalItems,
-            'awaiting-confirmation': result.awaitingConfirmation.totalItems,
-            processing: result.processing.totalItems,
-            'awaiting-shipment': result.awaitingShipment.totalItems,
-            'rejected-by-erp': result.rejectedByErp.totalItems,
-            'reservation-failed': result.reservationFailed.totalItems,
-            'erp-requirements': result.erpRequirements.totalItems,
-            overdue: result.overdue.totalItems,
-        },
-    };
+    const counts = Object.fromEntries(ORDERS_VIEWS.map(chip => [chip.key, 0])) as OrdersViewCounts;
+    for (const { key, count } of result.visibleOrdersCounts) counts[key as OrdersView] = count;
+    return { counts };
 }

@@ -3,6 +3,7 @@ import type { Order } from '@vendure/core';
 import {
     applyListFilter as applyFilter,
     applyListSort as applySort,
+    listFilterClause,
     normalizeDocumentNumber,
     type FieldSpec,
     type ListFilter,
@@ -96,4 +97,11 @@ export function applyOrderListSort(
     sort: OrderListSort | undefined,
 ): void {
     applySort(CONFIG, qb, sort);
+}
+
+export function orderListFilterClause(
+    filter: OrderListFilter | undefined,
+    prefix: string,
+): { sql: string; params: Record<string, unknown> } | null {
+    return listFilterClause(CONFIG, filter, prefix);
 }

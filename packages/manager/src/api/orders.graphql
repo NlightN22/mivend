@@ -38,81 +38,19 @@ query OrdersPage($list: OrderListInput, $managerId: ID, $customerId: ID, $search
 }
 
 query OrdersViewCounts(
+    $filters: [OrderCountFilterInput!]!
     $customerId: ID
     $managerId: ID
     $search: String
-    $all: OrderListFilter
-    $awaitingConfirmation: OrderListFilter
-    $processing: OrderListFilter
-    $awaitingShipment: OrderListFilter
-    $rejectedByErp: OrderListFilter
-    $reservationFailed: OrderListFilter
-    $erpRequirements: OrderListFilter
-    $overdue: OrderListFilter
 ) {
-    all: visibleOrders(
-        list: { take: 0, filter: $all }
+    visibleOrdersCounts(
+        filters: $filters
         customerId: $customerId
         managerId: $managerId
         search: $search
     ) {
-        totalItems
-    }
-    awaitingConfirmation: visibleOrders(
-        list: { take: 0, filter: $awaitingConfirmation }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
-    }
-    processing: visibleOrders(
-        list: { take: 0, filter: $processing }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
-    }
-    awaitingShipment: visibleOrders(
-        list: { take: 0, filter: $awaitingShipment }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
-    }
-    rejectedByErp: visibleOrders(
-        list: { take: 0, filter: $rejectedByErp }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
-    }
-    reservationFailed: visibleOrders(
-        list: { take: 0, filter: $reservationFailed }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
-    }
-    erpRequirements: visibleOrders(
-        list: { take: 0, filter: $erpRequirements }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
-    }
-    overdue: visibleOrders(
-        list: { take: 0, filter: $overdue }
-        customerId: $customerId
-        managerId: $managerId
-        search: $search
-    ) {
-        totalItems
+        key
+        count
     }
 }
 

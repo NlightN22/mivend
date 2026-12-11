@@ -10,6 +10,13 @@ export const adminApiSchema = gql`
             "Replaces options: shared list engine, same visibility, no Vendure filter/sort."
             list: OrderListInput
         ): OrderList!
+        "One COUNT per filter over a single scan of the caller's visible orders; same scope, customer, manager and search as visibleOrders."
+        visibleOrdersCounts(
+            filters: [OrderCountFilterInput!]!
+            managerId: ID
+            customerId: ID
+            search: String
+        ): [OrderCount!]!
         "Sum of totalWithTax over the caller's visible orders matching options.filter"
         visibleOrdersAmount(options: OrderListOptions): Money!
         "Latest placed-order date per listed counterparty, visible orders only"
@@ -20,6 +27,17 @@ export const adminApiSchema = gql`
     extend type Order {
         "The order's own counterparty, else its customer's"
         counterparty: Counterparty
+    }
+
+    "At most 20 per request; the key is echoed back in OrderCount."
+    input OrderCountFilterInput {
+        key: String!
+        filter: OrderListFilter
+    }
+
+    type OrderCount {
+        key: String!
+        count: Int!
     }
 
     type CounterpartyLastOrder {

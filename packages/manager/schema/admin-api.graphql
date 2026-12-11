@@ -7978,6 +7978,17 @@ type OrderContractOption {
   paymentKind: String
 }
 
+type OrderCount {
+  count: Int!
+  key: String!
+}
+
+"""At most 20 per request; the key is echoed back in OrderCount."""
+input OrderCountFilterInput {
+  filter: OrderListFilter
+  key: String!
+}
+
 type OrderCustomFields {
   actingAdministratorId: String
   actingSessionId: String
@@ -12111,6 +12122,11 @@ type Query {
   Sum of totalWithTax over the caller's visible orders matching options.filter
   """
   visibleOrdersAmount(options: OrderListOptions): Money!
+
+  """
+  One COUNT per filter over a single scan of the caller's visible orders; same scope, customer, manager and search as visibleOrders.
+  """
+  visibleOrdersCounts(customerId: ID, filters: [OrderCountFilterInput!]!, managerId: ID, search: String): [OrderCount!]!
 
   """
   Manager-portal payment list — derived-from-ProformaInvoice scoping, see PaymentVisibilityService.

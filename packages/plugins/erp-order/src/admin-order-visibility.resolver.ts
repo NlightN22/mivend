@@ -10,7 +10,7 @@ import {
 } from '@vendure/core';
 import { OrderListOptions } from '@vendure/common/lib/generated-types';
 
-import { OrderListService } from './order-list.service';
+import { OrderListService, type OrderCountFilter } from './order-list.service';
 import type { OrderListInput } from './order-list-query';
 import { OrderVisibilityService } from './order-visibility.service';
 
@@ -49,6 +49,27 @@ export class AdminOrderVisibilityResolver {
         return this.orderVisibilityService.findVisible(
             ctx,
             args.options,
+            args.managerId,
+            args.customerId,
+            args.search,
+        );
+    }
+
+    @Query()
+    @Allow(Permission.ReadOrder)
+    async visibleOrdersCounts(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            filters: OrderCountFilter[];
+            managerId?: string;
+            customerId?: string;
+            search?: string;
+        },
+    ): Promise<Array<{ key: string; count: number }>> {
+        return this.orderListService.countFilters(
+            ctx,
+            args.filters,
             args.managerId,
             args.customerId,
             args.search,

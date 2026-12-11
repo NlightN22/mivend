@@ -290,16 +290,26 @@ function groupSql(
     return parts.join(' AND ');
 }
 
+// The filter as one SQL condition with bound parameters named from `prefix`; null when it narrows nothing.
+export function listFilterClause(
+    config: ListQueryConfig,
+    filter: ListFilter | undefined,
+    prefix: string = config.paramPrefix,
+): { sql: string; params: Record<string, unknown> } | null {
+    if (!filter) return null;
+    const builder = new ClauseBuilder(prefix, config.limits);
+    const sql = groupSql(config.fields, filter, builder, 0, config.allowOr ?? true);
+    return sql ? { sql, params: builder.params } : null;
+}
+
 // Narrows an already scoped query; every value is a bound parameter.
 export function applyListFilter<E extends ObjectLiteral>(
     config: ListQueryConfig,
     qb: SelectQueryBuilder<E>,
     filter: ListFilter | undefined,
 ): void {
-    if (!filter) return;
-    const builder = new ClauseBuilder(config.paramPrefix, config.limits);
-    const sql = groupSql(config.fields, filter, builder, 0, config.allowOr ?? true);
-    if (sql) qb.andWhere(sql, builder.params);
+    const clause = listFilterClause(config, filter);
+    if (clause) qb.andWhere(clause.sql, clause.params);
 }
 
 // Stable order: the chosen fields, then newest id first.
