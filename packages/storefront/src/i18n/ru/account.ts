@@ -153,6 +153,11 @@ const ru: typeof en = {
         notifications: 'Уведомления',
     },
     notifications: {
+        commitmentShortfall: {
+            title: 'Обязательство по вашему договору отстаёт от плана',
+            message:
+                'Ваше обязательство {commitment} выполнено на {percent}% от плана на сегодня. Оформите заказы, чтобы выйти на согласованный объём, или свяжитесь с вашим менеджером.',
+        },
         reservationReleased: {
             title: 'Резерв снят',
             message: 'Резерв по заказу {order} снят.',

@@ -24,10 +24,12 @@ import {
 // is client-free and needs plain literals and null, so normalize here, not loosen its types.
 const EMAIL_CONFIRMATION_SOURCE = 'email-confirmation';
 const RESERVATION_RELEASED_SOURCE = 'reservation-released';
+const COMMITMENT_SHORTFALL_SOURCE = 'contract-commitment-shortfall-client';
 
 function localizedText(
     sourceType: string,
     sourceId: string,
+    message: string,
 ): { title: string; message: string } | null {
     if (sourceType === EMAIL_CONFIRMATION_SOURCE) {
         return {
@@ -43,11 +45,22 @@ function localizedText(
             message: i18n.global.t('notifications.reservationReleased.message', { order }),
         };
     }
+    if (sourceType === COMMITMENT_SHORTFALL_SOURCE) {
+        // The server stores `<commitment number>|<percent>|<counterparty name>`.
+        const [commitment = '', percent = ''] = message.split('|');
+        return {
+            title: i18n.global.t('notifications.commitmentShortfall.title'),
+            message: i18n.global.t('notifications.commitmentShortfall.message', {
+                commitment,
+                percent,
+            }),
+        };
+    }
     return null;
 }
 
 function toNotificationItem(fragment: NotificationFieldsFragment): NotificationItem {
-    const localized = localizedText(fragment.sourceType, fragment.sourceId ?? '');
+    const localized = localizedText(fragment.sourceType, fragment.sourceId ?? '', fragment.message);
     return {
         id: fragment.id,
         kind: fragment.kind as unknown as NotificationItem['kind'],

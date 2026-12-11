@@ -49,6 +49,21 @@ export default {
             description:
                 'A daily list for the manager of prepaid reservations released long after their end: reserve again or refund.',
         },
+        'contract-commitment-shortfall': {
+            label: 'Contract commitment behind plan',
+            description:
+                'A daily check of each live contract commitment against its linear plan: a reminder to the client manager when it stands below 70% of the plan to date, repeated every 14 days.',
+        },
+        'contract-commitment-shortfall-client': {
+            label: 'Counterparty: commitment behind plan',
+            description:
+                'A message to the counterparty portal users when a commitment stands below 50% of the plan to date.',
+        },
+        'contract-commitment-unreachable': {
+            label: 'Contract commitment unreachable',
+            description:
+                'A message to the client manager when the pace needed to meet a commitment is more than twice the actual pace: a decision on the contract is needed.',
+        },
         'reservation-released': {
             label: 'Counterparty: reservation released',
             description:

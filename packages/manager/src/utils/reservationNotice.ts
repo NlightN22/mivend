@@ -1,6 +1,7 @@
 import type { NotificationItem } from '@mivend/ui-kit';
 
 import { RESERVATION_FAILURE_LABEL } from '../api/orders';
+import { localizeCommitmentNotice } from './commitmentNotice';
 import { te, tr } from './lazyLabels';
 
 const REFUSED = 'reservation-refused';
@@ -31,5 +32,5 @@ export function localizeReservationNotice(item: NotificationItem): NotificationI
             }),
         };
     }
-    return item;
+    return localizeCommitmentNotice(item);
 }

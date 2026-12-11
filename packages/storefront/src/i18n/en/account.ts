@@ -147,6 +147,11 @@ export default {
         notifications: 'Notifications',
     },
     notifications: {
+        commitmentShortfall: {
+            title: 'Your contract commitment is behind plan',
+            message:
+                'Your commitment {commitment} stands at {percent}% of the plan to date. Please place orders to reach the committed volume, or contact your manager.',
+        },
         reservationReleased: {
             title: 'Reservation released',
             message: 'The reservation of order {order} has been released.',
