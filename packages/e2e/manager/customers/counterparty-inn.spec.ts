@@ -1,9 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
+import { ensurePortalPartners } from '../../helpers/portal-partners';
 import { INN_MISSING, INN_TWIN_A, INN_TWIN_B, INN_UNIQUE } from '../../fixtures/seed-inn';
 
 // #225: a counterparty needs a unique inn before portal binding. Twin A is seeded already bound,
 // so the refusals below create nothing and the specs are idempotent.
 test.describe('counterparty INN guard (#225) @on:manager-general-director', () => {
+    // The review checks the partner first; with a partner the INN reasons are reached.
+    test.beforeAll(async () => {
+        await ensurePortalPartners([INN_TWIN_B.erpId, INN_MISSING.erpId]);
+    });
+
     function row(page: Page, shortName: string): ReturnType<Page['locator']> {
         return page.locator('tr', { hasText: shortName });
     }
