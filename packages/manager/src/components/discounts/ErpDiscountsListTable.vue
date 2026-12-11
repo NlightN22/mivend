@@ -201,9 +201,8 @@ const dateLabel = (value: string): string => formatDate(value);
                     @click.stop
                     >{{ (data as ErpDiscountRow).customer.label }}</RouterLink
                 >
-                <template v-else>{{ (data as ErpDiscountRow).customer.label }}</template>{{
-                    (data as ErpDiscountRow).customer.suffix
-                }}
+                <template v-else>{{ (data as ErpDiscountRow).customer.label }}</template
+                >{{ (data as ErpDiscountRow).customer.suffix }}
             </span>
         </template>
 
