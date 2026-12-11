@@ -122,9 +122,22 @@ fragment ContractCommitmentFields on ContractCommitment {
     }
 }
 
+fragment CommitmentFulfilmentFields on CommitmentFulfilment {
+    state
+    unreachable
+    ratio
+    consumed
+    planToDate
+    projected
+    evaluatedAt
+}
+
 query ContractCommitments($contractId: ID!) {
     contractCommitments(contractId: $contractId) {
         ...ContractCommitmentFields
+        fulfilment {
+            ...CommitmentFulfilmentFields
+        }
     }
 }
 

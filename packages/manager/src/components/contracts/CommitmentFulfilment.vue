@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MvStatusBadge } from '@mivend/ui-kit';
+import { formatDate } from '../../i18n/format';
+import type { CommitmentView } from '../../api/contractCommitments';
+import { fulfilmentView } from '../../utils/commitmentFulfilment';
+
+const props = defineProps<{ commitment: CommitmentView }>();
+const { t } = useI18n();
+
+const view = computed(() => fulfilmentView(props.commitment.fulfilment));
+const evaluated = computed(() =>
+    view.value.evaluatedAt ? formatDate(new Date(view.value.evaluatedAt)) : null,
+);
+</script>
+
+<template>
+    <div class="fulfilment" data-testid="fulfilment">
+        <MvStatusBadge :variant="view.variant" data-testid="fulfilment-state">{{
+            t(`contracts.commitments.fulfilment.state.${view.key}`)
+        }}</MvStatusBadge>
+        <MvStatusBadge
+            v-if="view.unreachable"
+            variant="orange"
+            :title="t('contracts.commitments.fulfilment.unreachableHint')"
+            data-testid="fulfilment-unreachable"
+            >{{ t('contracts.commitments.fulfilment.unreachable') }}</MvStatusBadge
+        >
+        <span
+            v-if="view.percent !== null"
+            class="fulfilment__percent"
+            :title="t('contracts.commitments.fulfilment.percentHint')"
+            data-testid="fulfilment-percent"
+            >{{ t('contracts.commitments.fulfilment.percent', { percent: view.percent }) }}</span
+        >
+        <span v-if="evaluated" class="fulfilment__date">{{
+            t('contracts.commitments.fulfilment.evaluated', { date: evaluated })
+        }}</span>
+    </div>
+</template>
+
+<style scoped>
+.fulfilment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.fulfilment__percent {
+    font-weight: 600;
+}
+
+.fulfilment__date {
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+}
+</style>

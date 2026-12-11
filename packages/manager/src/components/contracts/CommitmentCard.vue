@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvProgressBar, MvStatusBadge } from '@mivend/ui-kit';
 import type { CommitmentView } from '../../api/contractCommitments';
+import CommitmentFulfilment from './CommitmentFulfilment.vue';
 import { formatDay, formatDecimal } from './contractFormat';
 
 const props = defineProps<{
@@ -84,6 +85,7 @@ const stateText = computed(() => {
         </dl>
         <MvProgressBar v-if="read" :value="percent" :max="100" :label="`${percent}%`" />
         <p v-else class="commitment__state" data-testid="consumption-state">{{ stateText }}</p>
+        <CommitmentFulfilment v-if="c.isActive" :commitment="c" />
         <footer v-if="canManage && c.isActive" class="commitment__actions">
             <MvButton size="sm" variant="secondary" @click="$emit('edit')">{{
                 t('contracts.commitments.edit')

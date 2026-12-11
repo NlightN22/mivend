@@ -175,6 +175,22 @@ export default {
             NOT_READ: 'Consumption was not read after the save',
             UNAVAILABLE: 'Consumption could not be read now. Try again later.',
         },
+        fulfilment: {
+            state: {
+                NONE: 'Not evaluated yet',
+                NO_DATA: 'No data',
+                GRACE: 'Too early to judge',
+                ON_TRACK: 'On plan',
+                BEHIND: 'Behind plan',
+                CRITICAL: 'Critically behind',
+            },
+            unreachable: 'Target out of reach',
+            unreachableHint: 'At the current pace the target will not be reached by the end date',
+            percent: '{percent}% of plan',
+            percentHint:
+                'Consumed share of the plan to date (the target spread evenly over the period), not of the whole target',
+            evaluated: 'evaluated {date}',
+        },
         form: {
             createTitle: 'New client purchase commitment',
             intro: 'How much the client commits to buy under this contract during its term: for example 5,000,000 on the whole contract or 200 units of brand X.',

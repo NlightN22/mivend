@@ -4,12 +4,15 @@ import {
     CreateContractCommitmentDocument,
     DeactivateContractCommitmentDocument,
     UpdateContractCommitmentDocument,
+    type CommitmentFulfilmentFieldsFragment,
     type ContractCommitmentFieldsFragment,
     type CreateContractCommitmentInput,
     type UpdateContractCommitmentInput,
 } from './generated/graphql';
 
-export type CommitmentView = ContractCommitmentFieldsFragment;
+export type CommitmentView = ContractCommitmentFieldsFragment & {
+    fulfilment?: CommitmentFulfilmentFieldsFragment | null;
+};
 
 export const COMMITMENT_KINDS = ['volume', 'amount'] as const;
 export const COMMITMENT_MODES = ['target', 'enforced'] as const;

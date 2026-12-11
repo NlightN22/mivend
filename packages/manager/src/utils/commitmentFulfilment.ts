@@ -1,0 +1,50 @@
+import type { CommitmentFulfilmentFieldsFragment } from '../api/generated/graphql';
+
+export type FulfilmentBadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+export type FulfilmentKey = 'NONE' | 'NO_DATA' | 'GRACE' | 'ON_TRACK' | 'BEHIND' | 'CRITICAL';
+
+export interface FulfilmentView {
+    key: FulfilmentKey;
+    variant: FulfilmentBadgeVariant;
+    percent: number | null;
+    unreachable: boolean;
+    evaluatedAt: string | null;
+}
+
+const VARIANTS: Record<FulfilmentKey, FulfilmentBadgeVariant> = {
+    NONE: 'neutral',
+    NO_DATA: 'neutral',
+    GRACE: 'info',
+    ON_TRACK: 'success',
+    BEHIND: 'warning',
+    CRITICAL: 'danger',
+};
+
+function keyOf(state: string): FulfilmentKey {
+    if (state === 'UNAVAILABLE' || state === 'STALE') return 'NO_DATA';
+    return state in VARIANTS ? (state as FulfilmentKey) : 'NO_DATA';
+}
+
+// Unread or stale figures are "no data", never 0%; a commitment not judged yet says so.
+export function fulfilmentView(
+    fact: CommitmentFulfilmentFieldsFragment | null | undefined,
+): FulfilmentView {
+    if (!fact) {
+        return {
+            key: 'NONE',
+            variant: 'neutral',
+            percent: null,
+            unreachable: false,
+            evaluatedAt: null,
+        };
+    }
+    const key = keyOf(fact.state);
+    const judged = key !== 'NO_DATA' && fact.ratio !== null;
+    return {
+        key,
+        variant: VARIANTS[key],
+        percent: judged ? Math.round(Number(fact.ratio) * 100) : null,
+        unreachable: key !== 'NO_DATA' && fact.unreachable,
+        evaluatedAt: String(fact.evaluatedAt),
+    };
+}
