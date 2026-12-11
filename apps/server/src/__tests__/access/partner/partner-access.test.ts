@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import type { ActorKey } from '../seed/fixture-plan';
-import { freeFromSeedPartner } from './free-seed-counterparty';
+import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
@@ -49,6 +49,12 @@ beforeAll(async () => {
     await make('team', 'a-free', 'head-a');
     const link = await admin(director, LINK, { p: ids.own, c: seed().counterparties['b-own'] });
     expect(link.errors).toEqual([]);
+});
+
+// The partner of a-free stays: that counterparty has no partner in the seed.
+afterAll(async () => {
+    const director = await staffToken('director');
+    await restoreToSeedPartner(director, [ids.own, ids.foreign].filter(Boolean));
 });
 
 describe('partner visibility by scope', () => {

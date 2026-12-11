@@ -3,11 +3,10 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import type { CounterpartyKey } from '../seed/fixture-plan';
+import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const UPDATE = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }`;
-const FIND = `query($n: String!) { partners(options: { take: 20, filter: { counterpartyName: { contains: $n } } }) { items { id } } }`;
-const UNLINK = `mutation($p: ID!, $c: ID!) { unlinkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
 const UNMANAGED = `{ partnersWithoutManager(take: 50) { totalItems items { id name counterpartyCount } } }`;
 const PORTAL = `{ portalUsersWithoutPartner(take: 50) { totalItems items { userId counterpartyId } } }`;
 
@@ -20,17 +19,13 @@ type Portal = {
 
 const VISIBLE_NAME = 'Defect worklist visible';
 const OTHER_NAME = 'Defect worklist other';
-const made: { key: CounterpartyKey; partner: string }[] = [];
+const made: string[] = [];
 const ids: Record<string, string> = {};
 
-// A counterparty may sit in a partner left by another spec; free it first, then give it an unmanaged partner.
+// Free the counterparty from whichever partner holds it, then give it an unmanaged partner.
 async function unmanagedPartner(token: string, key: CounterpartyKey, name: string): Promise<void> {
     const counterpartyId = seed().counterparties[key];
-    const found = await admin<{ partners: { items: { id: string }[] } }>(token, FIND, {
-        n: `Access client ${key}`,
-    });
-    for (const partner of found.data?.partners.items ?? [])
-        await admin(token, UNLINK, { p: partner.id, c: counterpartyId });
+    await freeFromSeedPartner(token, [key]);
     const created = await admin<{ createPartner: { id: string } }>(token, CREATE, {
         i: { counterpartyId, name },
     });
@@ -41,7 +36,7 @@ async function unmanagedPartner(token: string, key: CounterpartyKey, name: strin
         i: { name, responsibleAdministratorId: null },
     });
     expect(cleared.errors).toEqual([]);
-    made.push({ key, partner: id });
+    made.push(id);
     ids[name] = id;
 }
 
@@ -62,13 +57,7 @@ describe('partners without a manager', () => {
 
     afterAll(async () => {
         const director = await staffToken('director');
-        for (const { key, partner } of made) {
-            await admin(director, UNLINK, { p: partner, c: seed().counterparties[key] });
-            await admin(director, UPDATE, {
-                id: partner,
-                i: { name: `${key} retired`, status: 'inactive' },
-            });
-        }
+        await restoreToSeedPartner(director, made);
     });
 
     it('a role without ReadPartners is refused', async () => {

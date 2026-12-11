@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
-import { freeFromSeedPartner } from './free-seed-counterparty';
+import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
@@ -26,6 +26,10 @@ beforeAll(async () => {
     ids.one = result.data!.createPartner.id;
     const link = await admin(director, LINK, { p: ids.one, c: seed().counterparties.none });
     expect(link.errors).toEqual([]);
+});
+
+afterAll(async () => {
+    if (ids.one) await restoreToSeedPartner(await staffToken('director'), [ids.one]);
 });
 
 describe('structure operations need their own right', () => {
