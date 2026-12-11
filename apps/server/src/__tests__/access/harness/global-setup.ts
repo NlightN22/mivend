@@ -5,8 +5,9 @@ import { startEchoOrderMetricsServer } from '@mivend/plugin-analytics';
 import { createTestObjectBucket, type TestObjectBucket } from 'shared';
 import type { TestProject } from 'vitest/node';
 
-import { runAccessSeed, SUPERADMIN } from '../seed/run-seed';
+import { runAccessSeed } from '../seed/run-seed';
 import type { SeedIds } from '../seed/seed-ids';
+import { accessServerEnv } from './server-env';
 import { startWorkStub } from './work-stub';
 import { createVhost, deleteVhost } from './rabbit-vhost';
 import { startPdfWorker, startServer } from './server-process';
@@ -73,48 +74,17 @@ export default async function setup(project: TestProject): Promise<() => Promise
         const workKey = randomBytes(12).toString('hex');
         const workStub = await startWorkStub(workKey);
         stopWorkStub = workStub.stop;
-        const env = {
-            NODE_ENV: 'test',
-            ONLINE_PAYMENT_STUB_ENABLED: 'true',
-            VENDURE_DISABLE_TELEMETRY: 'true',
-            INSTANCE_TYPE: 'central',
-            INSTANCE_ID: 'access-test',
-            INSTANCE_NUMBER_CODE: '900',
-            BOOTSTRAP_BRANCH_NAMES: 'Default',
-            DB_HOST: db.host,
-            DB_PORT: String(db.port),
-            DB_USERNAME: db.user,
-            DB_PASSWORD: db.password,
-            DB_NAME: name,
-            RABBITMQ_URL: rabbitUrl,
-            SUPERADMIN_USERNAME: SUPERADMIN.username,
-            SUPERADMIN_PASSWORD: SUPERADMIN.password,
-            COOKIE_SECRET: randomBytes(16).toString('hex'),
-            ERP_IMPORT_ENABLED: 'true',
-            ERP_IMPORT_TOKEN: importToken,
-            INTEGRATION_KAFKA_ENABLED: 'false',
-            ERP_CALLBACK_ENABLED: 'false',
-            EMAIL_DEV_MAILBOX_ENABLED: 'false',
-            API_DOCS_ENABLED: 'false',
-            // The external backend connects lazily, so search needs no running service here.
-            SEARCH_BACKEND: 'external',
-            SEARCH_SERVICE_URL: 'http://127.0.0.1:9',
-            SEARCH_SERVICE_API_KEY_PUBLIC: 'access-test',
-            SEARCH_SERVICE_API_KEY_STOREFRONT: 'access-test',
-            SEARCH_SERVICE_API_KEY_MANAGER: 'access-test',
-            ...buckets[0].env,
-            // Only builds the acting hand-off link; no storefront is contacted.
-            STOREFRONT_PUBLIC_URL: 'http://127.0.0.1:9',
-            LEGAL_OPERATOR_NAME: 'Access Operator',
-            LEGAL_CONTACT_EMAIL: 'legal@access.test',
-            GEO_PROVIDERS: 'open',
-            // The analytics service is a test double that echoes what the server asked for.
-            ANALYTICS_GRPC_ADDRESS: analytics.address,
-            ANALYTICS_GRPC_KEY_FILE: analyticsKeyFile,
-            ANALYTICS_GRPC_INSECURE: 'true',
-            EXTERNAL_APPROVALS_BASE_URL: workStub.url,
-            EXTERNAL_APPROVALS_API_KEY: workKey,
-        };
+        const env = accessServerEnv({
+            name,
+            importToken,
+            db,
+            rabbitUrl,
+            objectStoreEnv: buckets[0].env,
+            analyticsAddress: analytics.address,
+            analyticsKeyFile,
+            workUrl: workStub.url,
+            workKey,
+        });
         const server = await startServer(env, resolve(LOG_DIR, 'server.log'));
         stop = server.stop;
         stopWorker = startPdfWorker(env, resolve(LOG_DIR, 'worker.log'));

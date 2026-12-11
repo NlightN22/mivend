@@ -5,3 +5,5 @@ dist/
 *.md
 mockServiceWorker.js
 pnpm-lock.yaml
+packages/manager/schema/
+packages/storefront/schema/

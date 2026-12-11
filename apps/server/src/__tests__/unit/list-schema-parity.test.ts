@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '../../../../..');
 const PLUGINS = join(ROOT, 'packages/plugins');
-// Generated from the running server's schema, so it includes the fields Vendure adds itself.
-const SCHEMA = readFileSync(join(ROOT, 'packages/manager/src/api/generated/graphql.ts'), 'utf8');
+// The committed Admin API snapshot, so it includes the fields Vendure adds itself.
+const SCHEMA = readFileSync(join(ROOT, 'packages/manager/schema/admin-api.graphql'), 'utf8');
 
 function inputFields(type: string): string[] {
-    const body = new RegExp(`^export type ${type} = \\{\\n([\\s\\S]*?)^\\};`, 'm').exec(SCHEMA);
-    if (!body) throw new Error(`No input ${type} in the generated schema`);
-    return [...body[1].matchAll(/^ {4}(\w+)\??:/gm)].map(m => m[1]).filter(f => !f.startsWith('_'));
+    const body = new RegExp(`^input ${type} \\{\\n([\\s\\S]*?)^\\}`, 'm').exec(SCHEMA);
+    if (!body) throw new Error(`No input ${type} in the schema snapshot`);
+    return [...body[1].matchAll(/^ {2}(\w+):/gm)].map(m => m[1]).filter(f => !f.startsWith('_'));
 }
 
 type Module = Record<string, unknown>;

@@ -1,9 +1,9 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
-// Needs the Vendure dev server on localhost:3000; introspects the live Admin API, not a static SDL.
+// Reads the committed Admin API snapshot (make schema-snapshot refreshes it), so no server is needed.
 // avoidOptionals: manager types nullable fields as `T | null` (required key), not optional.
 const config: CodegenConfig = {
-    schema: process.env.CODEGEN_SCHEMA_URL ?? 'http://localhost:3000/admin-api',
+    schema: './schema/admin-api.graphql',
     documents: 'src/**/*.graphql',
     ignoreNoDocuments: true,
     generates: {

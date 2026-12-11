@@ -1,9 +1,8 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
-// Requires the Vendure dev server running on localhost:3000 (see make dev) — introspection
-// happens against the real Shop API schema, not a static SDL file.
+// Reads the committed Shop API snapshot (make schema-snapshot refreshes it), so no server is needed.
 const config: CodegenConfig = {
-    schema: process.env.CODEGEN_SCHEMA_URL ?? 'http://localhost:3000/shop-api',
+    schema: './schema/shop-api.graphql',
     documents: 'src/**/*.graphql',
     ignoreNoDocuments: true,
     generates: {

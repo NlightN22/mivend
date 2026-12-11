@@ -90,6 +90,12 @@ jobs:
                   pnpm --filter @mivend/plugin-documents exec puppeteer browsers install chrome
                   pnpm --filter server test:access
 
+            # A schema change without a refreshed snapshot (make schema-snapshot) fails here (docs/codegen.md).
+            - name: Check the GraphQL schema snapshots
+              run: |
+                  pnpm --filter server schema:snapshot
+                  git diff --exit-code -- packages/manager/schema packages/storefront/schema
+
             # Component tests (docs/testing-strategy.md's "Component" level — a full
             # enqueue->claim->process->persist chain) already ran as part of the step above (same
             # `test:integration` script, same DB/infra, no reason to spin up a second Postgres/

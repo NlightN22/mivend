@@ -9,6 +9,7 @@
         "build": "tsc",
         "test:integration": "vitest run --config vitest.integration.config.ts",
         "test:access": "vitest run --config vitest.access.config.ts",
+        "schema:snapshot": "ts-node --transpile-only src/__tests__/access/harness/schema-snapshot.ts",
         "start": "node dist/main.js",
         "start:worker": "node dist/worker.js",
         "two-factor:reset": "ts-node --transpile-only src/two-factor-reset.cli.ts",

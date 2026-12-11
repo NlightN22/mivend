@@ -17,9 +17,13 @@ export type Scalars = {
     Boolean: { input: boolean; output: boolean };
     Int: { input: number; output: number };
     Float: { input: number; output: number };
+    /** A date-time string at UTC, such as 2007-12-03T10:15:30Z, compliant with the `date-time` format outlined in section 5.6 of the RFC 3339 profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. */
     DateTime: { input: any; output: any };
+    /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
     JSON: { input: any; output: any };
+    /** The `Money` scalar type represents monetary values and supports signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point). */
     Money: { input: any; output: any };
+    /** The `Upload` scalar type represents a file upload. */
     Upload: { input: any; output: any };
 };
 
@@ -2616,11 +2620,6 @@ export type CustomFields = {
     Zone: Array<CustomFieldConfig>;
 };
 
-export type CustomProductMappings = {
-    fullName: Maybe<Scalars['String']['output']>;
-    oemCodes: Maybe<Array<Scalars['String']['output']>>;
-};
-
 export type Customer = Node & {
     /** False once portal access was deactivated (the customer is soft-deleted) */
     active: Scalars['Boolean']['output'];
@@ -4272,6 +4271,8 @@ export type GlobalSettingsCustomFields = {
     deferredOrderMaxAgeDays: Maybe<Scalars['Int']['output']>;
     externalOrderRetentionMonths: Maybe<Scalars['Int']['output']>;
     organizationSplitEnabled: Maybe<Scalars['Boolean']['output']>;
+    partnerSyncGroupErpId: Maybe<Scalars['String']['output']>;
+    partnerSyncIntervalMinutes: Maybe<Scalars['Int']['output']>;
     pickingWorkStages: Maybe<Array<Scalars['String']['output']>>;
     settlementRetentionMonths: Maybe<Scalars['Int']['output']>;
     stockTierLowMax: Maybe<Scalars['Int']['output']>;
@@ -9772,16 +9773,6 @@ export type PriceRange = {
     min: Scalars['Money']['output'];
 };
 
-export type PriceRangeBucket = {
-    count: Scalars['Int']['output'];
-    to: Scalars['Int']['output'];
-};
-
-export type PriceRangeInput = {
-    max: Scalars['Int']['input'];
-    min: Scalars['Int']['input'];
-};
-
 export type PriceType = {
     code: Scalars['String']['output'];
     /** The ERP id contracts and prices refer to */
@@ -13570,10 +13561,6 @@ export type SearchInput = {
     collectionSlugs?: InputMaybe<Array<Scalars['String']['input']>>;
     facetValueFilters?: InputMaybe<Array<FacetValueFilterInput>>;
     groupByProduct?: InputMaybe<Scalars['Boolean']['input']>;
-    groupBySKU?: InputMaybe<Scalars['Boolean']['input']>;
-    inStock?: InputMaybe<Scalars['Boolean']['input']>;
-    priceRange?: InputMaybe<PriceRangeInput>;
-    priceRangeWithTax?: InputMaybe<PriceRangeInput>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     sort?: InputMaybe<SearchResultSortParameter>;
     take?: InputMaybe<Scalars['Int']['input']>;
@@ -13592,16 +13579,8 @@ export type SearchResponse = {
     manufacturerCodeMatches: Maybe<SearchCodeMatches>;
     partNumberMatches: Maybe<SearchCodeMatches>;
     prefixMatches: Maybe<SearchCodeMatches>;
-    prices: SearchResponsePriceData;
     skuMatches: Maybe<SearchCodeMatches>;
     totalItems: Scalars['Int']['output'];
-};
-
-export type SearchResponsePriceData = {
-    buckets: Array<PriceRangeBucket>;
-    bucketsWithTax: Array<PriceRangeBucket>;
-    range: PriceRange;
-    rangeWithTax: PriceRange;
 };
 
 export type SearchResult = {
@@ -13612,14 +13591,10 @@ export type SearchResult = {
     /** An array of ids of the Collections in which this result appears */
     collectionIds: Array<Scalars['ID']['output']>;
     currencyCode: CurrencyCode;
-    /** @deprecated Use customProductMappings or customProductVariantMappings */
-    customMappings: CustomProductMappings;
-    customProductMappings: CustomProductMappings;
     description: Scalars['String']['output'];
     enabled: Scalars['Boolean']['output'];
     facetIds: Array<Scalars['ID']['output']>;
     facetValueIds: Array<Scalars['ID']['output']>;
-    inStock: Maybe<Scalars['Boolean']['output']>;
     price: SearchResultPrice;
     priceWithTax: SearchResultPrice;
     productAsset: Maybe<SearchResultAsset>;
@@ -15484,6 +15459,8 @@ export type UpdateGlobalSettingsCustomFieldsInput = {
     deferredOrderMaxAgeDays?: InputMaybe<Scalars['Int']['input']>;
     externalOrderRetentionMonths?: InputMaybe<Scalars['Int']['input']>;
     organizationSplitEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+    partnerSyncGroupErpId?: InputMaybe<Scalars['String']['input']>;
+    partnerSyncIntervalMinutes?: InputMaybe<Scalars['Int']['input']>;
     pickingWorkStages?: InputMaybe<Array<Scalars['String']['input']>>;
     settlementRetentionMonths?: InputMaybe<Scalars['Int']['input']>;
     stockTierLowMax?: InputMaybe<Scalars['Int']['input']>;
@@ -16466,10 +16443,13 @@ export type UploadAmendmentFileMutationVariables = Exact<{
     amendmentId: Scalars['ID']['input'];
     file: Scalars['Upload']['input'];
 }>;
+
 export type UploadAmendmentFileMutation = { uploadContractFile: { id: string; uuid: string } };
+
 export type ContractAmendmentFilesQueryVariables = Exact<{
     contractId: Scalars['ID']['input'];
 }>;
+
 export type ContractAmendmentFilesQuery = {
     contractAmendments: Array<{
         id: string;

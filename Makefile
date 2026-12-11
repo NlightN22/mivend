@@ -13,7 +13,7 @@ export
 
 .PHONY: test-changed e2e-group e2e-groups e2e-integration-group up up-rebuild down logs ps restart \
         build lint fmt ci \
-        test test-int test-access test-e2e bench-pricing mutation-pilot \
+        test test-int test-access schema-snapshot test-e2e bench-pricing mutation-pilot \
         e2e-dev e2e-stack-build e2e-smoke e2e-cart e2e-ui e2e-integration e2e-report \
         docker-build docker-push \
         preview-build preview-up preview-down \
@@ -293,6 +293,11 @@ bench-pricing: up
 test-access: up
 	pnpm build:plugins
 	$(TEST_LOCK) pnpm --filter server test:access
+
+# Regenerates the committed GraphQL schema snapshots (docs/codegen.md); needs the dev infrastructure like test-access.
+schema-snapshot: up
+	pnpm build:plugins
+	$(TEST_LOCK) pnpm --filter server schema:snapshot
 
 # Mutation testing pilot (docs/testing-strategy.md "Mutation testing") — ad hoc only, not part
 # of CI or `make test`. Scoped in stryker.config.mjs to one small module at a time.
