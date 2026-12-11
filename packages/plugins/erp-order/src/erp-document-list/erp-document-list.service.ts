@@ -17,6 +17,7 @@ import {
     applyErpDocumentSort,
     type ErpDocumentListInput,
 } from './erp-document-list-query';
+import { joinOrderTradingPoint } from '../order-trading-point-join';
 import { ErpDocumentLineSummaryService } from './erp-document-line-summary.service';
 import { ERP_DOCUMENT_KINDS, type ErpDocumentKind } from './erp-document-kinds';
 import type {
@@ -116,6 +117,7 @@ export class ErpDocumentListService {
             .leftJoin('organization_requisites', 'org', '"org"."erpId" = "t"."organizationId"')
             .where('NOT "t"."isDeleted"');
         if (config.hasContract) qb.leftJoin('contract', 'ct', '"ct"."erpId" = "t"."contractId"');
+        joinOrderTradingPoint(qb, 'o');
         const visible = await this.counterparties.visibleErpIdsSql(ctx);
         if (visible) qb.andWhere(`"t"."counterpartyId" IN (${visible.sql})`, visible.params);
         const term = search?.trim();

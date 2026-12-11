@@ -1,35 +1,18 @@
-// Compare the point id as an integer: a text cast on the key defeats the primary-key index and the
-// per-order subquery scans every trading point.
-const POINT_ID_PATTERN = "'^[1-9][0-9]{0,8}$'";
+import { ORDER_TRADING_POINT_ALIAS } from './order-trading-point-join';
 
 type BranchClause = { sql: string; params: Record<string, string | null> };
 
 // Read-time branch (#263): the trading point's servicing branch, else the counterparty's; none means hidden (#286).
-export function readTimeBranchSql(tradingPointIdSql: string, counterpartyAlias: string): string {
-    return `COALESCE((SELECT tp."servicingBranchId" FROM trading_point tp WHERE tp.id = CASE WHEN ${tradingPointIdSql} ~ ${POINT_ID_PATTERN} THEN ${tradingPointIdSql}::int END), ${counterpartyAlias}."branchId")`;
-}
-
-export function readTimeBranchClause(
-    tradingPointIdSql: string,
-    counterpartyAlias: string,
-    branchId: string | null,
-): BranchClause {
-    return {
-        sql: `${readTimeBranchSql(tradingPointIdSql, counterpartyAlias)} = :branchId`,
-        params: { branchId },
-    };
+// The caller left-joins the order's trading point as ORDER_TRADING_POINT_ALIAS (orderTradingPointJoinSql).
+export function readTimeBranchSql(counterpartyAlias: string): string {
+    return `COALESCE("${ORDER_TRADING_POINT_ALIAS}"."servicingBranchId", ${counterpartyAlias}."branchId")`;
 }
 
 export function orderBranchClause(
-    orderAlias: string,
     counterpartyAlias: string,
     branchId: string | null,
 ): BranchClause {
-    return readTimeBranchClause(
-        `"${orderAlias}"."customFieldsTradingpointid"`,
-        counterpartyAlias,
-        branchId,
-    );
+    return { sql: `${readTimeBranchSql(counterpartyAlias)} = :branchId`, params: { branchId } };
 }
 
 // A proforma takes its order's point; a contract proforma (no order) falls through to its counterparty.

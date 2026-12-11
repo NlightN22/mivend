@@ -20,6 +20,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { orderBranchClause } from './order-branch-clause';
 import { orderCounterpartyJoinSql } from './order-counterparty-join';
+import { joinOrderTradingPoint } from './order-trading-point-join';
 
 const MAX_SEARCH_LENGTH = 200;
 
@@ -62,7 +63,7 @@ export class OrderVisibilityService {
         return qb;
     }
 
-    // qb must alias the order table and join `customer` and `counterparty` (orderCounterpartyJoinSql).
+    // qb must alias the order table and join `customer` and `counterparty` (orderCounterpartyJoinSql); a department scope adds the trading point itself.
     async applyVisibility(
         qb: SelectQueryBuilder<Order>,
         ctx: RequestContext,
@@ -106,7 +107,8 @@ export class OrderVisibilityService {
                 break;
             case 'department': {
                 // Never the placement snapshot: external orders have none and counterparties move (#263).
-                const branch = orderBranchClause(qb.alias, 'counterparty', scope.branchId ?? null);
+                joinOrderTradingPoint(qb, qb.alias);
+                const branch = orderBranchClause('counterparty', scope.branchId ?? null);
                 const managers = this.accessScopeService.managerClause(scope, 'counterparty');
                 qb.andWhere(`(${branch.sql}${managers ? ` OR ${managers.sql}` : ''})`, {
                     ...branch.params,

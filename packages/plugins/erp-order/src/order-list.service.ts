@@ -6,6 +6,7 @@ import { Counterparty } from '@mivend/plugin-counterparty';
 
 import { applyOrderListFilter, applyOrderListSort, type OrderListInput } from './order-list-query';
 import { orderCounterpartyJoinSql } from './order-counterparty-join';
+import { joinOrderTradingPoint } from './order-trading-point-join';
 import { OrderVisibilityService } from './order-visibility.service';
 
 @Injectable()
@@ -29,6 +30,7 @@ export class OrderListService {
             .createQueryBuilder('order')
             .leftJoinAndSelect('order.customer', 'customer')
             .leftJoin(Counterparty, 'counterparty', orderCounterpartyJoinSql('order'));
+        joinOrderTradingPoint(qb, 'order');
         await this.orderVisibilityService.applyVisibility(qb, ctx, managerId, customerId, search);
         applyOrderListFilter(qb, list.filter);
 

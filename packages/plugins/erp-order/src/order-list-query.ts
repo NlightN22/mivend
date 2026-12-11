@@ -60,7 +60,7 @@ const FIELDS: Record<string, FieldSpec> = {
     tradingPointId: select('customFieldsTradingpointid'),
     branchId: {
         kind: 'string',
-        sql: readTimeBranchSql(`${O}."customFieldsTradingpointid"`, '"counterparty"'),
+        sql: readTimeBranchSql('"counterparty"'),
         operators: SELECT_OPERATORS,
     },
     placedByAdministratorId: select('customFieldsPlacedbyadministratorid'),

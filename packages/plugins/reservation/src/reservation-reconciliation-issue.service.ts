@@ -5,7 +5,11 @@ import { NotificationSender } from '@mivend/plugin-notification';
 
 import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import { AccessScopeService } from '@mivend/plugin-access-control';
-import { orderBranchClause } from '@mivend/plugin-erp-order';
+import {
+    ORDER_TRADING_POINT_ALIAS,
+    orderBranchClause,
+    orderTradingPointJoinSql,
+} from '@mivend/plugin-erp-order';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { IsNull } from 'typeorm';
 
@@ -93,7 +97,12 @@ export class ReservationReconciliationIssueService {
             if (scope.kind === 'own') {
                 this.accessScopeService.applyOwnCounterpartyFilter(qb, 'counterparty', scope);
             } else {
-                const branch = orderBranchClause('o', 'counterparty', scope.branchId ?? null);
+                qb.leftJoin(
+                    'trading_point',
+                    ORDER_TRADING_POINT_ALIAS,
+                    orderTradingPointJoinSql('o'),
+                );
+                const branch = orderBranchClause('counterparty', scope.branchId ?? null);
                 const managers = this.accessScopeService.managerClause(scope, 'counterparty');
                 qb.andWhere(`(${branch.sql}${managers ? ` OR ${managers.sql}` : ''})`, {
                     ...branch.params,

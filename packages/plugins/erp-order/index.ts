@@ -4,6 +4,10 @@ export { ErpOrderResolver } from './src/erp-order.resolver';
 export { OrderVisibilityService } from './src/order-visibility.service';
 export { orderCounterpartyJoinSql } from './src/order-counterparty-join';
 export { orderBranchClause, proformaBranchClause } from './src/order-branch-clause';
+export {
+    ORDER_TRADING_POINT_ALIAS,
+    orderTradingPointJoinSql,
+} from './src/order-trading-point-join';
 export { OrderReadyForErpEvent, ErpOrderStatusEvent } from './src/erp-order.events';
 export type { ErpStatusUpdatePayload } from './src/types';
 export { OrderStatusDictionary } from './src/order-status-dictionary';
