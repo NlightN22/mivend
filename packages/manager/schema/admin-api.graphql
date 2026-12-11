@@ -8795,6 +8795,34 @@ type PartnerCandidate {
   taxIdDefect: String
 }
 
+type PartnerCommitmentSummary {
+  counterpartiesVisible: Int!
+  counterpartiesWithCommitments: Int!
+  counts: CommitmentShortfallCounts!
+
+  """The oldest evaluation among the visible commitments"""
+  evaluatedAt: DateTime
+
+  """
+  Some open counterparties of the partner are outside the caller's visibility, so the figures are partial
+  """
+  partiallyVisible: Boolean!
+  partnerId: ID!
+
+  """
+  The visible counterparty with the worst state, for the link to its card
+  """
+  worstCounterpartyId: ID!
+
+  """The lowest ratio among the judged commitments"""
+  worstRatio: String
+
+  """
+  CRITICAL > BEHIND > UNKNOWN > ON_TRACK > GRACE; UNKNOWN never looks like ON_TRACK
+  """
+  worstState: String!
+}
+
 """
 A counterparty of a partner, shown by reference: its requisites are read from the counterparty.
 """
@@ -11641,6 +11669,11 @@ type Query {
   Counterparties of the caller's scope by name or tax id, or one by id, at most 20, with the partner that holds them.
   """
   partnerCandidates(counterpartyId: ID, search: String): [PartnerCandidate!]!
+
+  """
+  Commitment lag per partner over its visible open counterparties (ReadPartners and ReadCounterparty); a partner outside the caller's scope or without a live commitment is absent; at most 50 ids.
+  """
+  partnerCommitmentSummaries(partnerIds: [ID!]!): [PartnerCommitmentSummary!]!
 
   """
   Open counterparties of the partner; search matches the short name, legal name or tax id.
