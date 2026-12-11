@@ -21,6 +21,10 @@ Basis: the agreed SPM discussion decisions and the original partner concept inpu
 
 By the source document the ERP owns counterparty activity, credit, deferral, price type, main contract and bank account; the portal edits name, tax id, registration code, addresses, contacts, group label, owner and team. This describes current capabilities, not permission for dual ownership. Check every field, sync direction, conflict and rights; define one authoritative source. Owner decision (2026-12-09): the authoritative source of the counterparty identity and contact fields (name, tax id, registration code, addresses, contacts, group label, owner and team) is the portal; the ERP follows our changes. The ERP stays authoritative for activity, credit, deferral, price type, main contract and bank account. Organizational structure, geography and classifiers: assign owners after auditing existing modules.
 
+## Partner scope and branches
+
+A partner has no branch; its counterparties do, and two counterparties of one partner may sit in different branches. Two scopes apply independently. Who sees the partner (list, card, its sites and counterparties) follows the partner scope: the responsible person and the reporting subtree, or everybody for the whole-company scope, never a branch. What is shown inside a visible partner follows the counterparty scope of the caller: its counterparties, their sites and the counts are only the ones the caller may see, so a branch A reader of a partner spanning branches A and B gets the branch A counterparty only and a count of one, and nothing marks that a hidden one exists. Orders and receivables stay with their own scopes and are not shown at partner level; the partner credit limit and term are explicit figures (ADR-008) read with `ReadCounterpartyCredit` and are never a sum of the counterparties, so they reveal no hidden counterparty. Pinned by `access/partner/partner-branch-span-access.test.ts`; the rule is in `docs/access-control.md`.
+
 ```mermaid
 flowchart TD
     ERP[ERP] --> M[Customer Master]
