@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import type { SyntheticMessage } from '@mivend/plugin-erp-integration';
+import type { SyntheticMessage } from '@mivend/plugin-erp-integration/dist/src/synthetic-inbox';
 
 import { testDbConnection } from '../access/harness/test-database';
 import { deliverMessages, type DbTarget } from './inbox-delivery';

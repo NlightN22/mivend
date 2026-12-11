@@ -5,8 +5,9 @@
 // olga.depthead@mivend.dev and nikolai.director@mivend.dev, dept-sales mapped to branch-central).
 // Creates one counterparty in an unmapped department and cleans its branch override up.
 
+import { postBatch } from './lib/seed-client.mjs';
+
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const ERP_TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const PASSWORD = 'Password123!';
 const SEEDED_BRANCH_ERP_ID = 'cnt-001';
 const VERIFY_ERP_ID = 'cnt-dept-purchasing-verify';
@@ -62,19 +63,6 @@ async function listCounterparties(cookie) {
         cookie,
     );
     return data.counterparties;
-}
-
-async function postBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ERP_TOKEN}` },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    const json = await res.json();
-    if (!res.ok || json.failed > 0) {
-        throw new Error(`erp-import batch failed: ${JSON.stringify(json)}`);
-    }
-    return json;
 }
 
 async function findVerifyCounterpartyId(cookie) {

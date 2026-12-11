@@ -10,9 +10,9 @@
 // Run: make seed-order-edit-states (server running, `make seed-all` done).
 
 import { execSync } from 'node:child_process';
+import { postBatch } from './lib/seed-client.mjs';
 
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const CUSTOMER_EMAIL = 'credit-limited@buyer.example';
 const CUSTOMER_ID_ERP = 'cnt-credit-limited';
 const WAREHOUSE = 'wh-central';
@@ -48,17 +48,6 @@ async function login(api, username, password) {
     );
     if (!authToken) throw new Error(`Login failed for ${username}`);
     return authToken;
-}
-
-async function postBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    const result = await res.json();
-    if (result.failed > 0) throw new Error(`Import failed: ${JSON.stringify(result.errors)}`);
 }
 
 function sql(query) {

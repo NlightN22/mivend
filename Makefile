@@ -1,8 +1,6 @@
 COMPOSE_DEV = docker compose -f infrastructure/docker/docker-compose.dev.yml
 COMPOSE_PROD = docker compose --env-file infrastructure/docker/.env.production -f infrastructure/docker/docker-compose.yml
 GITHUB_REPOSITORY_OWNER ?= nlightn22
-# Local-contour value of the seed targets; the same as in apps/server/.env.central.example.
-DEV_ERP_IMPORT_TOKEN := dev-import-token-change-me-0000
 VERSION = $(shell node -p "require('./package.json').version")
 GIT_SHA = $(shell git rev-parse --short HEAD)
 
@@ -141,7 +139,7 @@ seed:
 	@echo "Waiting for server on :3000..."
 	@until curl -sf http://localhost:3000/health >/dev/null 2>&1; do sleep 2; done
 	@echo "Server ready. Seeding..."
-	ERP_IMPORT_TOKEN=$${ERP_IMPORT_TOKEN:-$(DEV_ERP_IMPORT_TOKEN)} node infrastructure/scripts/seed-erp.mjs
+	node infrastructure/scripts/seed-erp.mjs
 
 # Requires captured online-acquiring payments to already exist (e.g. from checkout flows or
 # e2e runs) — logs a notice and exits cleanly if none are found yet, does not fail seed-all.
@@ -165,18 +163,18 @@ seed-customer-detail:
 # erp.organization-stock on the local contour. Not part of seed-all.
 seed-order-edit-states:
 	@until curl -sf http://localhost:3000/health >/dev/null 2>&1; do sleep 2; done
-	ERP_IMPORT_TOKEN=$${ERP_IMPORT_TOKEN:-$(DEV_ERP_IMPORT_TOKEN)} node infrastructure/scripts/seed-order-edit-states.mjs
+	node infrastructure/scripts/seed-order-edit-states.mjs
 
 # One order showing every flag of the manager order card (#320): stock shortage, failed reserve, price below the
 # floor, discounts, pending approval, missing contract, credit. Needs `make seed-all`; idempotent; not part of seed-all.
 seed-order-flags:
 	@until curl -sf http://localhost:3000/health >/dev/null 2>&1; do sleep 2; done
-	ERP_IMPORT_TOKEN=$${ERP_IMPORT_TOKEN:-$(DEV_ERP_IMPORT_TOKEN)} node infrastructure/scripts/seed-order-flags.mjs
+	node infrastructure/scripts/seed-order-flags.mjs
 
 # Overdue debt and a retro-bonus rule for the demo buyer (#320). Needs `make seed-order-flags`; idempotent.
 seed-order-card-finance:
 	@until curl -sf http://localhost:3000/health >/dev/null 2>&1; do sleep 2; done
-	ERP_IMPORT_TOKEN=$${ERP_IMPORT_TOKEN:-$(DEV_ERP_IMPORT_TOKEN)} node infrastructure/scripts/seed-order-card-finance.mjs
+	node infrastructure/scripts/seed-order-card-finance.mjs
 
 # Orders with an ERP status history, one rejected by the ERP and one awaiting a manual payment (#320). Idempotent.
 seed-order-card-states:

@@ -21,9 +21,9 @@
 // trading points tp-001..003, branch branch-central, organization requisites must exist).
 
 import { execSync } from 'node:child_process';
+import { postBatch } from './lib/seed-client.mjs';
 
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const TARGET_COUNT = 50;
 const CUSTOMER_EMAIL = 'ivan@autoservice-nord.example';
 const CUSTOMER_PASSWORD = 'Password123!';
@@ -338,41 +338,9 @@ async function resolveVendureCustomerId(directorToken) {
     return customer.id;
 }
 
+// The legacy ERP document list is gone with the REST import: documents come from the generated contract and the sales document stream.
 async function topUpDocuments() {
-    const documents = [];
-    for (let i = 1; i <= TARGET_COUNT; i++) {
-        const type = i % 2 === 0 ? 'return' : 'reconciliation';
-        documents.push({
-            erpId: `doc-${COUNTERPARTY_ERP_ID}-${String(i).padStart(3, '0')}`,
-            type,
-            counterpartyErpId: COUNTERPARTY_ERP_ID,
-            number: `${type === 'return' ? 'RET' : 'REC'}-2026-${String(i).padStart(4, '0')}`,
-            issueDate: new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString(),
-            amount: 50000 + i * 12345,
-            currencyCode: 'RUB',
-            fileUrl: '/documents/sample-document.pdf',
-            metadata: { seedIndex: i },
-        });
-    }
-    console.log(
-        `Documents: sending ${documents.length} for ${COUNTERPARTY_ERP_ID} (batch dedup makes reruns a no-op)...`,
-    );
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({
-            // Bump the version suffix whenever the batch's record count/content changes (mirrors
-            // seed-erp.mjs's own 'v1'/'v2' comment) — erp-import's dedup-by-exchangeId returns
-            // the cached prior result outright, so a same-exchangeId rerun with more records
-            // silently processes none of the new ones (real incident: TARGET_COUNT bumped 25->30
-            // here without bumping this, and the batch endpoint reported processed=25 for a
-            // 30-record payload).
-            exchangeId: `seed-customer-detail-documents-${COUNTERPARTY_ERP_ID}-v4`,
-            records: documents.map(data => ({ type: 'document', data })),
-        }),
-    });
-    const json = await res.json();
-    console.log(`  → status=${json.status} processed=${json.processed} failed=${json.failed}`);
+    console.warn('  ! ERP documents not seeded: no product path');
 }
 
 async function topUpHistory(token, tradingPointIds) {
@@ -737,38 +705,11 @@ function spreadOrderPlacedDates(dbContainer, dbName) {
     );
 }
 
-// A manual term is decided by the approvals service, which a dev contour lacks: the import record applies an approved one.
-async function applyApprovedTerm(token, orderId, days) {
-    const found = await adminGql(
-        `query($id: ID!) { order(id: $id) { code } }`,
-        { id: orderId },
-        token,
-    );
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({
-            exchangeId: `seed-customer-detail-term-${orderId}-${Date.now()}`,
-            records: [
-                {
-                    type: 'approvedReservationTerm',
-                    data: { orderCode: found.data.order.code, days },
-                },
-            ],
-        }),
-    });
-    const result = await res.json();
-    if (!res.ok || result.failed > 0) {
-        throw new Error(
-            `reservation of order ${orderId} failed: ${JSON.stringify(result.errors ?? result)}`,
-        );
-    }
+// A manual reservation term is decided by the approvals service, which a dev contour lacks: nothing applies one here.
+async function applyApprovedTerm(_token, orderId, days) {
+    console.warn(`  ! reservation term of ${days} days for order ${orderId} not applied: decided by the approvals service`);
 }
 
-// Gives the Orders tab's Reservation column real variety — RESERVED/RELEASED/EXPIRED/FAILED, not
-// just NOT_REQUIRED (prepaid orders) and AWAITING_CONFIRMATION (the default nobody ever advanced).
-// Reserves through the approvedReservationTerm import record and releases through releaseOrderReservation — no
-// Order.state precondition, reservation.service.ts's reserveOrder only needs order.lines.
 async function topUpReservationVariety(directorToken, customerId, organizationId) {
     // FAILED target kept at 1, not higher: markReservationFailed's write to
     // Order.customFields.reservationState was found live to not reliably stick (same class of
@@ -876,12 +817,7 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
     const failedToCreate = Math.max(0, targets.FAILED - (byState.FAILED ?? 0));
     if (failedToCreate > 0) {
         const FAILED_SKU = 'SEED-RESV-FAILED-01';
-        const importRes = await fetch(`${BASE_URL}/erp/import/batch`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-            body: JSON.stringify({
-                exchangeId: 'seed-customer-detail-reservation-failed-sku-v7',
-                records: [
+        await postBatch('seed-customer-detail-reservation-failed-sku', [
                     {
                         type: 'product',
                         // organizationId required while organizationSplitEnabled is on (real error
@@ -919,15 +855,7 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
                     // pair permanently consumes 1 unit via "order A"'s real reservation, so this
                     // covers many reruns/target increases without going negative.
                     { type: 'stock', data: { sku: FAILED_SKU, stockOnHand: 10 } },
-                ],
-            }),
-        });
-        const importJson = await importRes.json();
-        if (importJson.failed > 0) {
-            console.warn(
-                `  … FAILED-scenario SKU import had errors: ${JSON.stringify(importJson.errors)}`,
-            );
-        }
+                ]);
         const variantRes = await adminGql(
             `query { productVariants(options: { filter: { sku: { eq: "${FAILED_SKU}" } } }) { items { id } } }`,
             undefined,

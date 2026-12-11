@@ -32,6 +32,7 @@ const KEY_PATHS = [
     'infrastructure/fixtures',
     'infrastructure/scripts/price-type-visibility.sql',
     'infrastructure/scripts/seed-erp.mjs',
+    'infrastructure/scripts/lib',
     'infrastructure/scripts/seed-balance-demo.mjs',
     'infrastructure/scripts/seed-statement-kinds.mjs',
     'infrastructure/scripts/seed-tier-showcase.mjs',
@@ -39,7 +40,11 @@ const KEY_PATHS = [
 ];
 
 // Outside the pathspec above because it excludes __tests__: the flags the build server runs with decide the seeded data.
-const KEY_FILES = ['apps/server/src/__tests__/e2e-stack/stack-env.ts'];
+const KEY_FILES = [
+    'apps/server/src/__tests__/e2e-stack/stack-env.ts',
+    'apps/server/src/__tests__/seed-delivery/cli.ts',
+    'apps/server/src/__tests__/seed-delivery/inbox-delivery.ts',
+];
 
 export interface TemplateMeta {
     createdAt: number;

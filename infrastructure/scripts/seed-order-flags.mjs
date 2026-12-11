@@ -5,8 +5,9 @@
 //
 // Run: node infrastructure/scripts/seed-order-flags.mjs (server running, `make seed-all` done; PORT defaults to 3000).
 
+import { postBatch as importBatch } from './lib/seed-client.mjs';
+
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const IMPORT_TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const BUYER_EMAIL = 'ivan@autoservice-nord.example';
 const MANUFACTURER = 'seed-flags-mfr';
 const ORGANIZATION = 'org-seed-flags';
@@ -49,17 +50,6 @@ async function login(username, password) {
 
 async function admin(query, variables, token) {
     return (await gql('admin-api', query, variables, token)).data;
-}
-
-async function importBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${IMPORT_TOKEN}` },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    const result = await res.json();
-    if (result.failed > 0) throw new Error(`Import failed: ${JSON.stringify(result.errors)}`);
 }
 
 async function importOrganization() {

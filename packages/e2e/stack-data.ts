@@ -60,14 +60,10 @@ export async function seedStackData(): Promise<unknown> {
 
     // erp-import never writes servicingBranchId, so e2e trading points start null. Order visibility and
     // stock allocation key on the Branch row id, so patch it through the staff-editing mutation.
-    const branchesResult = await adminGql<{ branches: { id: string; erpId: string }[] }>(
-        `query { branches { id erpId } }`,
-        undefined,
-        adminToken,
-    );
-    const centralBranchId = branchesResult.data.branches.find(
-        b => b.erpId === 'branch-central',
-    )?.id;
+    const branchesResult = await adminGql<{
+        branches: { id: string; erpId: string; name: string }[];
+    }>(`query { branches { id erpId name } }`, undefined, adminToken);
+    const centralBranchId = branchesResult.data.branches.find(b => b.name === 'Central branch')?.id;
     if (!centralBranchId)
         throw new Error(
             'Seeded branch "branch-central" not found; the e2e stack seed (seed-erp.mjs) must provide it',

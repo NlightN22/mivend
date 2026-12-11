@@ -1,4 +1,8 @@
-import { classifySyntheticMessage, type SyntheticMessage } from '@mivend/plugin-erp-integration';
+// The module itself, not the plugin index: the index loads the whole plugin, which the seed callers pay for on every run.
+import {
+    classifySyntheticMessage,
+    type SyntheticMessage,
+} from '@mivend/plugin-erp-integration/dist/src/synthetic-inbox';
 import { Client } from 'pg';
 
 const SETTLE_TIMEOUT_MS = 120_000;

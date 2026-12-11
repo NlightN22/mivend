@@ -1,5 +1,5 @@
-// Seed script via ERP import REST API. Run: node infrastructure/scripts/seed-erp.mjs
-// Requires the server running on localhost:3000 and ERP_IMPORT_TOKEN env variable.
+// Seed script: ERP messages in the inbox, the Admin API and local SQL (lib/seed-gateway.mjs). Run: node infrastructure/scripts/seed-erp.mjs
+// Requires the server and its worker running (default localhost:3000).
 
 import { execSync } from 'child_process';
 import { tierShowcaseRules } from './seed-tier-showcase.mjs';
@@ -8,11 +8,10 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { seedBalanceDemo } from './seed-balance-demo.mjs';
 import { seedStatementKinds } from './seed-statement-kinds.mjs';
-import { withPortalPartners } from './seed-portal-partners.mjs';
+import { createGateway } from './lib/seed-gateway.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const ADMIN_USER = process.env.ADMIN_USER ?? 'superadmin';
 const ADMIN_PASS = process.env.ADMIN_PASS ?? 'superadmin';
 
@@ -314,23 +313,8 @@ function loadFixture(name) {
     return JSON.parse(readFileSync(join(__dirname, `../fixtures/${name}.json`), 'utf8'));
 }
 
-async function rawPostBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${TOKEN}`,
-        },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`HTTP ${res.status}: ${text}`);
-    }
-    return res.json();
-}
-
-const postBatch = withPortalPartners(rawPostBatch, BASE_URL, ADMIN_USER, ADMIN_PASS);
+const gateway = createGateway({ baseUrl: BASE_URL, adminUser: ADMIN_USER, adminPass: ADMIN_PASS });
+const postBatch = gateway.postBatch;
 
 // Resolves erpId -> platform auto-increment id for OrganizationRequisites, so product records
 // can carry a real organizationId. No real ERP export for this exists yet (see docs/payments.md
@@ -694,15 +678,6 @@ async function main() {
         `  → status=${priceResult.status} processed=${priceResult.processed} failed=${priceResult.failed}`,
     );
 
-    console.log(`Sending ${stock.length} stock records...`);
-    const stockResult = await postBatch(
-        `seed-stock-${run}`,
-        stock.map(data => ({ type: 'stock', data })),
-    );
-    console.log(
-        `  → status=${stockResult.status} processed=${stockResult.processed} failed=${stockResult.failed}`,
-    );
-
     const discountValidFrom = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const discountValidTo = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     const discountRules = [
@@ -922,6 +897,16 @@ async function main() {
     if (warehouseResult.errors?.length > 0) {
         for (const e of warehouseResult.errors) console.warn(`    [${e.index}] ${e.message}`);
     }
+
+    // Stock needs its warehouse, which needs its branch.
+    console.log(`Sending ${stock.length} stock records...`);
+    const stockResult = await postBatch(
+        `seed-stock-${run}`,
+        stock.map(data => ({ type: 'stock', data })),
+    );
+    console.log(
+        `  → status=${stockResult.status} processed=${stockResult.processed} failed=${stockResult.failed}`,
+    );
 
     const positions = [
         { erpId: 'pos-operator', name: 'Sales operator', isActive: true },

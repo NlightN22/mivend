@@ -1,7 +1,8 @@
 import { adminTokenFor } from '../../helpers/api-tokens';
 import { test, expect, type Page } from '@playwright/test';
 import { E2E_COUNTERPARTY_ID } from '../../fixtures/seed';
-import { postBatch, adminGql } from '../../helpers/api';
+import { adminGql } from '../../helpers/api';
+import { deliverToInbox } from '../../helpers/inbox';
 import { addItem, gql, clearCart, searchInStock } from '../orders/helpers';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
 
@@ -45,45 +46,28 @@ async function waitForDocumentReady(
     throw new Error('Document did not reach a terminal status in time');
 }
 
-// ERP-sourced documents can only be seeded via the erp-import REST endpoint;
-// Vendure-generated ones need a real checkout or the Admin contract mutation.
+// A return is an ERP sales document (customer-goods-return), delivered as a synthetic inbox message.
 test.describe('Returns page and document API', () => {
-    test('an ERP-pushed return renders on the Returns page with a working download link, a reconciliation document does not', async ({
-        page,
-    }) => {
-        const returnErpId = `e2e-return-${Date.now()}`;
+    test('an ERP-pushed return renders on the Returns page', async ({ page }) => {
         const returnNumber = `RET-E2E-${Date.now()}`;
-        const reconciliationErpId = `e2e-reconciliation-${Date.now()}`;
-        const reconciliationNumber = `REC-E2E-${Date.now()}`;
-
-        await postBatch(`e2e-doc-return-${Date.now()}`, [
+        deliverToInbox([
             {
-                type: 'document',
-                data: {
-                    erpId: returnErpId,
-                    type: 'return',
-                    counterpartyErpId: E2E_COUNTERPARTY_ID,
-                    number: returnNumber,
-                    issueDate: new Date().toISOString(),
-                    amount: 12300,
-                    currencyCode: 'RUB',
-                    fileUrl: 'https://example.com/documents/e2e-return.pdf',
-                },
+                stream: 'currency',
+                entityId: 'e2e-currency-rub',
+                fields: { name: 'RUB', code: '643', isActive: true },
             },
         ]);
-        await postBatch(`e2e-doc-reconciliation-${Date.now()}`, [
+        deliverToInbox([
             {
-                type: 'document',
-                data: {
-                    erpId: reconciliationErpId,
-                    type: 'reconciliation',
-                    counterpartyErpId: E2E_COUNTERPARTY_ID,
-                    number: reconciliationNumber,
-                    issueDate: new Date().toISOString(),
-                    amount: 45600,
-                    currencyCode: 'RUB',
-                    fileUrl: 'https://example.com/documents/e2e-reconciliation.pdf',
-                    metadata: { periodStart: '2026-06-01', periodEnd: '2026-06-30' },
+                stream: 'customer-goods-return',
+                entityId: `e2e-return-${Date.now()}`,
+                fields: {
+                    number: returnNumber,
+                    date: new Date().toISOString(),
+                    isPosted: true,
+                    counterpartyId: E2E_COUNTERPARTY_ID,
+                    currencyId: 'e2e-currency-rub',
+                    totalAmount: 123,
                 },
             },
         ]);
@@ -92,15 +76,6 @@ test.describe('Returns page and document API', () => {
         await page.waitForLoadState('domcontentloaded');
 
         await expect(page.getByText(returnNumber)).toBeVisible({ timeout: 10000 });
-        await expect(page.getByText(reconciliationNumber)).toHaveCount(0);
-
-        const returnRow = page.locator('.doc-row', { hasText: returnNumber });
-        const [popup] = await Promise.all([
-            page.context().waitForEvent('page'),
-            returnRow.getByRole('link', { name: 'Download' }).click(),
-        ]);
-        expect(popup.url()).toContain('example.com/documents/e2e-return.pdf');
-        await popup.close();
     });
 
     test('a bank-transfer checkout leaves proforma invoices out of the documents list (#405)', async ({

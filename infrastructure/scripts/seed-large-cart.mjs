@@ -1,7 +1,8 @@
 // Seeds BULK-* products and times cart mutations on a large cart (#271). Run: node infrastructure/scripts/seed-large-cart.mjs [lines=200]
 // Requires the local contour (`make dev` + `make seed`).
+import { postBatch } from './lib/seed-client.mjs';
+
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const ADMIN_USER = process.env.ADMIN_USER ?? 'superadmin';
 const ADMIN_PASS = process.env.ADMIN_PASS ?? 'superadmin';
 const CUSTOMER = process.env.CUSTOMER_EMAIL ?? 'ivan@autoservice-nord.example';
@@ -12,19 +13,6 @@ if (!['3000', '3020'].includes(process.env.PORT ?? '3000')) {
 const LINES = Number(process.argv[2] ?? 200);
 const sku = i => `BULK-${String(i).padStart(3, '0')}`;
 const brands = ['ladder-only', 'flat-plus-ladder', 'flat-beats-ladder', 'amount-ladder'];
-
-async function postBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    const result = await res.json();
-    if (result.failed > 0)
-        throw new Error(`${exchangeId}: ${JSON.stringify(result.errors.slice(0, 3))}`);
-    return result;
-}
 
 function client(path) {
     let cookie = '';

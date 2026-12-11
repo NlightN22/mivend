@@ -3,8 +3,9 @@
 // Run: node infrastructure/scripts/seed-manager-card-demo.mjs (server up, `make seed` done). Idempotent per run:
 // documents are keyed by erpId, so a re-run moves the relative dates forward.
 
+import { postBatch } from './lib/seed-client.mjs';
+
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const ADMIN_USER = process.env.ADMIN_USER ?? 'superadmin';
 const ADMIN_PASS = process.env.ADMIN_PASS ?? 'superadmin';
 const MANAGER_EMAIL = 'petr.manager@mivend.dev';
@@ -46,16 +47,6 @@ const gql = async (query, variables, token) => {
     if (json.errors) throw new Error(json.errors[0].message);
     return { data: json.data, token: res.headers.get('vendure-auth-token') };
 };
-
-async function postBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    return res.json();
-}
 
 function records(now) {
     const at = days => new Date(now + days * DAY).toISOString();

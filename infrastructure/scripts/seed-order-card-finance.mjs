@@ -3,24 +3,14 @@
 //
 // Run: node infrastructure/scripts/seed-order-card-finance.mjs (server running, seed-order-flags done; PORT defaults to 3000).
 
+import { postBatch as importBatch } from './lib/seed-client.mjs';
+
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
-const IMPORT_TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me-0000';
 const COUNTERPARTY = 'cnt-001';
 const CONTRACT = 'ctr-seed-flags-org-001';
 const ORGANIZATION = 'org-001';
 const DAY = 24 * 60 * 60 * 1000;
 const RETRO_PRODUCTS = ['seed-FLAG-STOCK-01', 'seed-FLAG-LIMIT-01', 'seed-FLAG-PENDING-01'];
-
-async function importBatch(exchangeId, records) {
-    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${IMPORT_TOKEN}` },
-        body: JSON.stringify({ exchangeId, records }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    const result = await res.json();
-    if (result.failed > 0) throw new Error(`Import failed: ${JSON.stringify(result.errors)}`);
-}
 
 function overdueRecords(now) {
     const at = days => new Date(now + days * DAY).toISOString();

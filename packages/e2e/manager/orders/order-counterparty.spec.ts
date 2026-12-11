@@ -59,12 +59,12 @@ async function prepareCustomer(
     adminToken: string,
     counterpartyId: string,
 ): Promise<{ pointId: string }> {
-    const branches = await adminGql<{ branches: { id: string; erpId: string }[] }>(
-        `query { branches { id erpId } }`,
+    const branches = await adminGql<{ branches: { id: string; erpId: string; name: string }[] }>(
+        `query { branches { id erpId name } }`,
         undefined,
         adminToken,
     );
-    const branchId = branches.data.branches.find(b => b.erpId === 'branch-central')?.id;
+    const branchId = branches.data.branches.find(b => b.name === 'Central branch')?.id;
     const points = await adminGql<{
         counterparty: { tradingPoints: { id: string; erpId: string }[] };
     }>(

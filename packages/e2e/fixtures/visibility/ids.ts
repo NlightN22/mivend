@@ -4,7 +4,7 @@ import {
     ACTORS,
     CLIENTS,
     CUSTOMERS,
-    VIS_BRANCHES,
+    VIS_BRANCH_NAMES,
     actorEmail,
     clientErpId,
     customerEmail,
@@ -22,14 +22,14 @@ export interface VisIds {
 }
 
 interface Lists {
-    branches: { id: string; erpId: string }[];
+    branches: { id: string; erpId: string; name: string }[];
     administrators: { items: { id: string; emailAddress: string }[] };
     counterparties: { items: { id: string; erpId: string; tradingPoints: { id: string }[] }[] };
     customers: { items: { id: string; emailAddress: string }[] };
 }
 
 const LISTS = `{
-    branches { id erpId }
+    branches { id erpId name }
     administrators(options: { take: 100, filter: { emailAddress: { contains: "e2e-vis-" } } }) {
         items { id emailAddress } }
     counterparties(options: { take: 100, search: "E2E Vis" }) {
@@ -53,13 +53,13 @@ function pick<K extends string>(
 
 export async function readVisIds(superadmin: string): Promise<VisIds> {
     const { data } = await adminGql<Lists>(LISTS, undefined, superadmin);
-    const branch = (erpId: string): string | undefined =>
-        data.branches.find(b => b.erpId === erpId)?.id;
+    const branch = (name: string): string | undefined =>
+        data.branches.find(b => b.name === name)?.id;
     const client = (key: ClientKey): Lists['counterparties']['items'][number] | undefined =>
         data.counterparties.items.find(c => c.erpId === clientErpId(key));
     const clientKeys = CLIENTS.map(c => c.key);
     return {
-        branches: pick(['a', 'b'], key => branch(VIS_BRANCHES[key])),
+        branches: pick(['a', 'b'], key => branch(VIS_BRANCH_NAMES[key])),
         admins: pick(
             ACTORS.map(a => a.key),
             key => data.administrators.items.find(a => a.emailAddress === actorEmail(key))?.id,

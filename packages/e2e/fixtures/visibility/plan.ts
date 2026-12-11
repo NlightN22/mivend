@@ -5,6 +5,8 @@ export type CustomerKey = 'customer-a' | 'customer-b' | 'customer-a-point';
 export const VIS_PASSWORD = 'E2eTest123!';
 
 export const VIS_BRANCHES = { a: 'e2e-vis-branch-a', b: 'e2e-vis-branch-b' } as const;
+// A branch made through the Admin API gets a generated ERP id, so the specs find it by name.
+export const VIS_BRANCH_NAMES = { a: 'E2E Vis branch A', b: 'E2E Vis branch B' } as const;
 export const VIS_DEPARTMENTS = {
     root: 'e2e-vis-dept-root',
     a: 'e2e-vis-dept-a',
