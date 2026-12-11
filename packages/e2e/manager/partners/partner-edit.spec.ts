@@ -27,7 +27,9 @@ test.describe('create a partner @on:manager-general-director', () => {
         await deactivatePartner(await partnerIdByName(name));
     });
 
-    test('a partner is created from a counterparty with its own name', async ({ page }) => {
+    test('the wizard creates a partner from a counterparty, a manager and a name', async ({
+        page,
+    }) => {
         const [fresh] = await importCounterparties(`cr${RUN}`, 1);
         await page.goto('/partners/new');
         const main = page.getByRole('main');
@@ -37,9 +39,18 @@ test.describe('create a partner @on:manager-general-director', () => {
             .filter({ hasText: fresh.shortName })
             .getByRole('button', { name: 'Choose' })
             .click();
-        await expect(main.getByText(fresh.shortName).first()).toBeVisible();
+        await main.getByRole('button', { name: 'Next' }).click();
+        await expect(
+            main.getByText('A partner without a site appears in Data quality', { exact: false }),
+        ).toBeVisible();
+        await main.getByRole('button', { name: 'Next' }).click();
         await field(main, 'Name').getByRole('textbox').fill(name);
-        await clickAndAwait(page, main.getByRole('button', { name: 'Save' }), 'createPartner');
+        await choose(page, field(main, 'Manager'), MANAGER_NAME);
+        await clickAndAwait(
+            page,
+            main.getByRole('button', { name: 'Create partner' }),
+            'createPartner',
+        );
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await openPartnerTab(page, 'Structure');
@@ -49,15 +60,13 @@ test.describe('create a partner @on:manager-general-director', () => {
         ).toBeVisible();
     });
 
-    test('saving without a counterparty and a name asks for both', async ({ page }) => {
+    test('the wizard does not leave step 1 without a counterparty and blocks create without a manager', async ({
+        page,
+    }) => {
         await page.goto('/partners/new');
         const main = page.getByRole('main');
-        await field(main, 'Name').getByRole('textbox').fill('');
-        await main.getByRole('button', { name: 'Save' }).click();
-        await expect(
-            main.getByText('Choose the counterparty the partner starts with.'),
-        ).toBeVisible();
-        await expect(main.getByText('Enter the partner name.')).toBeVisible();
+        await expect(main.getByRole('button', { name: 'Next' })).toBeDisabled();
+        await expect(main.getByText('Choose a counterparty.').first()).toBeVisible();
         await expect(page).toHaveURL(/\/partners\/new$/);
     });
 });

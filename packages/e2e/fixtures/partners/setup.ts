@@ -43,13 +43,17 @@ export async function createPartner(
     name: string,
     responsibleAdministratorId?: string,
 ): Promise<string> {
+    const me = responsibleAdministratorId
+        ? null
+        : await director<{ activeAdministrator: { id: string } }>('{ activeAdministrator { id } }');
     const data = await director<{ createPartner: { id: string } }>(
         'mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }',
         {
             i: {
                 counterpartyId: await counterpartyId(counterpartyErpId),
                 name,
-                responsibleAdministratorId,
+                responsibleAdministratorId:
+                    responsibleAdministratorId ?? me?.activeAdministrator.id,
             },
         },
     );

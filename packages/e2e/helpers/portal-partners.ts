@@ -20,10 +20,21 @@ export async function ensurePortalPartners(counterpartyErpIds: string[]): Promis
         );
         const id = found.data.counterparties.items[0]?.id;
         if (!id) throw new Error(`Counterparty ${erpId} not found`);
+        const me = await adminGql<{ activeAdministrator: { id: string } }>(
+            '{ activeAdministrator { id } }',
+            {},
+            token,
+        );
         try {
             await adminGql(
                 'mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }',
-                { i: { counterpartyId: id, name: `E2E portal partner ${erpId}` } },
+                {
+                    i: {
+                        counterpartyId: id,
+                        name: `E2E portal partner ${erpId}`,
+                        responsibleAdministratorId: me.data.activeAdministrator.id,
+                    },
+                },
                 token,
             );
         } catch (error) {
