@@ -229,6 +229,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadCounterparty'] },
                 },
                 {
+                    path: 'contracts/:id/commitments/:commitmentId/decision',
+                    name: 'commitment-decision',
+                    component: () => import('../pages/contracts/CommitmentDecisionPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ManageContracts'] },
+                },
+                {
                     path: 'discounts',
                     name: 'discounts',
                     component: () => import('../pages/discounts/DiscountsPage.vue'),

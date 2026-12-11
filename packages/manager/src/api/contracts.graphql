@@ -129,7 +129,12 @@ fragment CommitmentFulfilmentFields on CommitmentFulfilment {
     consumed
     planToDate
     projected
+    paceRequired
+    paceActual
     evaluatedAt
+    decisionResolution
+    decisionReason
+    decidedAt
 }
 
 query ContractCommitments($contractId: ID!) {
@@ -169,5 +174,13 @@ query ContractReferenceLists {
     activeChannel {
         defaultCurrencyCode
         availableCurrencyCodes
+    }
+}
+
+mutation DecideCommitment($commitmentId: ID!, $resolution: String!, $reason: String) {
+    decideCommitment(commitmentId: $commitmentId, resolution: $resolution, reason: $reason) {
+        resolution
+        reason
+        decidedAt
     }
 }

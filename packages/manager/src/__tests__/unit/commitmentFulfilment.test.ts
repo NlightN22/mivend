@@ -12,7 +12,12 @@ const fact = (
     consumed: '105.000',
     planToDate: '100.000',
     projected: '300.000',
+    paceRequired: null,
+    paceActual: null,
     evaluatedAt: '2026-12-11T05:30:00.000Z',
+    decisionResolution: null,
+    decisionReason: null,
+    decidedAt: null,
     ...over,
 });
 

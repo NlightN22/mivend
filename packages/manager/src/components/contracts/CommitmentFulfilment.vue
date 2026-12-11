@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import type { CommitmentView } from '../../api/contractCommitments';
 import { fulfilmentView } from '../../utils/commitmentFulfilment';
 
-const props = defineProps<{ commitment: CommitmentView }>();
+const props = defineProps<{ commitment: CommitmentView; canDecide?: boolean }>();
 const { t } = useI18n();
 
 const view = computed(() => fulfilmentView(props.commitment.fulfilment));
+const decision = computed(() => props.commitment.fulfilment?.decisionResolution ?? null);
 const evaluated = computed(() =>
     view.value.evaluatedAt ? formatDate(new Date(view.value.evaluatedAt)) : null,
 );
@@ -26,6 +28,18 @@ const evaluated = computed(() =>
             :title="t('contracts.commitments.fulfilment.unreachableHint')"
             data-testid="fulfilment-unreachable"
             >{{ t('contracts.commitments.fulfilment.unreachable') }}</MvStatusBadge
+        >
+        <MvStatusBadge v-if="decision" variant="info" data-testid="fulfilment-decided">{{
+            t('commitmentDecision.decided', {
+                resolution: t(`commitmentDecision.form.resolutions.${decision}`),
+            })
+        }}</MvStatusBadge>
+        <RouterLink
+            v-else-if="canDecide && view.unreachable"
+            class="fulfilment__decide"
+            :to="`/contracts/${commitment.contractId}/commitments/${commitment.id}/decision`"
+            data-testid="fulfilment-decide"
+            >{{ t('commitmentDecision.open') }}</RouterLink
         >
         <span
             v-if="view.percent !== null"
@@ -46,6 +60,10 @@ const evaluated = computed(() =>
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+.fulfilment__decide {
+    font-weight: 600;
 }
 
 .fulfilment__percent {

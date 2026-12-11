@@ -3,6 +3,7 @@ import {
     ContractCommitmentsDocument,
     CreateContractCommitmentDocument,
     DeactivateContractCommitmentDocument,
+    DecideCommitmentDocument,
     UpdateContractCommitmentDocument,
     type CommitmentFulfilmentFieldsFragment,
     type ContractCommitmentFieldsFragment,
@@ -37,4 +38,16 @@ export async function updateCommitment(
 export async function deactivateCommitment(id: string, reason: string): Promise<CommitmentView> {
     return (await adminApi(DeactivateContractCommitmentDocument, { id, reason }))
         .deactivateContractCommitment;
+}
+
+export const COMMITMENT_RESOLUTIONS = ['limits-zeroed', 'terminated', 'kept'] as const;
+export type CommitmentResolution = (typeof COMMITMENT_RESOLUTIONS)[number];
+
+export async function decideCommitment(
+    commitmentId: string,
+    resolution: CommitmentResolution,
+    reason: string | null,
+): Promise<{ resolution: string; reason: string | null; decidedAt: string }> {
+    return (await adminApi(DecideCommitmentDocument, { commitmentId, resolution, reason }))
+        .decideCommitment;
 }
