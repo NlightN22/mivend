@@ -69,7 +69,7 @@ export class SalesChannelResolver {
     }
 
     @Query()
-    @Allow(MANAGE)
+    @Allow(MANAGE, CustomPermission.ManagePartnerStructure.Permission)
     counterpartyGroups(
         @Ctx() ctx: RequestContext,
         @Args() args: { search?: string; take?: number },

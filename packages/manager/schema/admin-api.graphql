@@ -4930,8 +4930,6 @@ type GlobalSettingsCustomFields {
   deferredOrderMaxAgeDays: Int
   externalOrderRetentionMonths: Int
   organizationSplitEnabled: Boolean
-  partnerSyncGroupErpId: String
-  partnerSyncIntervalMinutes: Int
   pickingWorkStages: [String!]
   settlementRetentionMonths: Int
   stockTierLowMax: Int
@@ -7128,6 +7126,11 @@ type Mutation {
   """
   setOrderDelivery(method: OrderDeliveryMethod!, orderId: ID!, tradingPointId: ID): Boolean!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
+
+  """
+  A null group turns the creation off; a null interval keeps the stored one (5 to 1440 minutes). Needs ManagePartnerStructure.
+  """
+  setPartnerSyncSettings(groupErpId: String, intervalMinutes: Int): PartnerSyncSettings!
   setPositionRoleRule(input: PositionRoleRuleInput!): Boolean!
   setPreferredTradingPoint(tradingPointId: ID!): Boolean!
 
@@ -9008,6 +9011,41 @@ type PartnerStructureLogPartner {
   id: ID!
   name: String
   number: String
+}
+
+"""
+The counterparty group the continuous partner creation watches, with all its subgroups.
+"""
+type PartnerSyncGroup {
+  erpId: String!
+  name: String!
+
+  """
+  Names of the ancestor groups, root first, joined by a separator; empty for a root group.
+  """
+  path: String!
+}
+
+"""The latest run that created, joined or flagged something."""
+type PartnerSyncRun {
+  at: DateTime!
+
+  """
+  Partners of the run still waiting for review because of conflicting counterparties.
+  """
+  flagged: Int!
+
+  """Counterparties linked to a created or joined partner."""
+  written: Int!
+}
+
+type PartnerSyncSettings {
+  enabled: Boolean!
+
+  """Null while the creation is off."""
+  group: PartnerSyncGroup
+  intervalMinutes: Int!
+  lastRun: PartnerSyncRun
 }
 
 """
@@ -11500,6 +11538,9 @@ type Query {
   History of the structure operations that touched the partner (ManagePartnerStructure).
   """
   partnerStructureLog(partnerId: ID!, skip: Int, take: Int): PartnerStructureLogList!
+
+  """Needs ManagePartnerStructure."""
+  partnerSyncSettings: PartnerSyncSettings!
 
   """
   Tax ids shared by counterparties of different partners, within the caller's visibility; take is capped at 50.
@@ -15463,8 +15504,6 @@ input UpdateGlobalSettingsCustomFieldsInput {
   deferredOrderMaxAgeDays: Int
   externalOrderRetentionMonths: Int
   organizationSplitEnabled: Boolean
-  partnerSyncGroupErpId: String
-  partnerSyncIntervalMinutes: Int
   pickingWorkStages: [String!]
   settlementRetentionMonths: Int
   stockTierLowMax: Int

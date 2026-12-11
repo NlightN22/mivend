@@ -9,6 +9,7 @@ import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
 import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.schema';
+import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
 import { partnersApiExtensions } from './api/partners.schema';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
@@ -45,6 +46,8 @@ import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
 import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
 import { PartnerWriteService } from './partner-write.service';
 import { PartnerCreditResolver } from './partner-credit.resolver';
+import { PartnerSyncSettingsResolver } from './partner-sync-settings.resolver';
+import { PartnerSyncAdminService } from './sync/partner-sync-admin.service';
 import { PartnersResolver } from './partners.resolver';
 import { PortalPartnerSourceService } from './portal-partner-source.service';
 import { PartnerComponentService } from './sync/partner-component.service';
@@ -84,6 +87,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerPopulationApplyService,
         PartnerPopulationRollbackService,
         PartnerSyncSettingsService,
+        PartnerSyncAdminService,
         PartnerComponentService,
         PartnerEnsureService,
         PartnerSyncService,
@@ -120,6 +124,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
             partnerPortalUsersApiExtensions,
+            partnerSyncSettingsApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
@@ -130,6 +135,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             ContractLimitChangeResolver,
             PartnerSiteResolver,
             PartnerTaxIdWorklistResolver,
+            PartnerSyncSettingsResolver,
         ],
     },
     compatibility: '>0.0.0',

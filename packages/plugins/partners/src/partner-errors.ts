@@ -21,6 +21,8 @@ export const PARTNER_ERROR_CODES = {
     siteLinked: 'PARTNER_SITE_ALREADY_LINKED',
     siteNotLinked: 'PARTNER_SITE_NOT_LINKED',
     siteDerived: 'PARTNER_SITE_DERIVED',
+    syncGroupUnknown: 'PARTNER_SYNC_GROUP_UNKNOWN',
+    syncIntervalInvalid: 'PARTNER_SYNC_INTERVAL_INVALID',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -43,6 +45,8 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     siteLinked: 'The site already belongs to this partner',
     siteNotLinked: 'The site does not belong to this partner',
     siteDerived: 'The site belongs to this partner through its counterparty',
+    syncGroupUnknown: 'The counterparty group does not exist or was deleted',
+    syncIntervalInvalid: 'The interval is outside the allowed range of minutes',
 };
 
 export class PartnerRefusalError extends GraphQLError {
