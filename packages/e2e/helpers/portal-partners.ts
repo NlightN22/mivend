@@ -38,11 +38,12 @@ export async function postWithPortalPartners(
     records: ImportRecord[],
 ): Promise<void> {
     const bindings = records.filter(r => r.type === BINDING);
-    await postBatch(
-        exchangeId,
-        records.filter(r => r.type !== BINDING),
-    );
-    await waitForRun(exchangeId);
+    const rest = records.filter(r => r.type !== BINDING);
+    // An empty batch is reported as failed by the import run, so it is never posted.
+    if (rest.length > 0) {
+        await postBatch(exchangeId, rest);
+        await waitForRun(exchangeId);
+    }
     if (bindings.length === 0) return;
     await ensurePortalPartners(bindings.map(r => String(r.data.counterpartyErpId)));
     await postBatch(`${exchangeId}-bind`, bindings);
