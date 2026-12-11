@@ -86,6 +86,12 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
 - Roll-up: `worstState` is `CRITICAL > BEHIND > UNKNOWN > ON_TRACK > GRACE`. `UNAVAILABLE`, `STALE` and a commitment without a fact
   are `UNKNOWN` (never `ON_TRACK`). `unreachable` counts judged commitments (`ON_TRACK`, `BEHIND`, `CRITICAL`) with the flag, on
   top of their own state count. `worstRatio` is the lowest ratio among judged commitments (null if none), `evaluatedAt` the oldest.
+- `partnerCommitmentSummaries(partnerIds)` (partners plugin, needs `ReadPartners` and `ReadCounterparty`, at most 50 ids) rolls the
+  counterparty summaries up per partner over its open, visible counterparties: worst state by the same order, lowest ratio, summed
+  counts, oldest evaluation, the worst counterparty (for the card link), and coverage (`counterpartiesWithCommitments` of
+  `counterpartiesVisible`, `partiallyVisible` when the caller cannot see every open counterparty). A partner outside the caller's
+  scope or without a live commitment is absent. The manager portal shows it as the "Purchase commitments" block on the partner
+  Finance tab and as the "Commitments" column of the partners list, both only with `ReadCounterparty`.
 
 ## Tests
 
