@@ -7,7 +7,7 @@ import { ContractErpMirrorService } from './contract-erp-mirror.service';
 import { Contract } from './entities/contract.entity';
 import { chooseOrderContract } from './order-contract-rule';
 import { loggerCtx } from './types';
-import { ctxQuery, findBounded, withAggregateLock } from 'shared';
+import { findBounded, withAggregateLock } from 'shared';
 import { IsNull, Not } from 'typeorm';
 
 // Fields from the `contract` Kafka stream (ContractChanged, issue #105) — `undefined` means "not
@@ -171,7 +171,6 @@ export class ContractService {
         ctx: RequestContext,
         counterparty: { id: ID; mainContractId: string | null },
         selectedErpId: string | null | undefined,
-        customerId?: ID | null,
     ): Promise<(Contract & { erpId: string }) | null> {
         const [selected, main] = await Promise.all([
             selectedErpId ? this.findByErpId(ctx, selectedErpId) : null,
@@ -181,21 +180,7 @@ export class ContractService {
         const settled = chooseOrderContract(counterpartyId, selected, main);
         if (settled) return settled;
         const candidates = await this.findActiveForCounterparty(ctx, counterparty.id);
-        const priceTypeId = customerId ? await this.customerPriceTypeId(ctx, customerId) : null;
-        return chooseOrderContract(counterpartyId, null, null, candidates, priceTypeId);
-    }
-
-    // Customer-pricing's explicit price type (customer_price_type), as the ERP price type id.
-    private async customerPriceTypeId(ctx: RequestContext, customerId: ID): Promise<string | null> {
-        const rows = await ctxQuery<Array<{ externalId: string | null }>>(
-            this.connection,
-            ctx,
-            `SELECT pt."externalId" FROM customer_price_type cpt
-                 JOIN price_type pt ON pt.id = cpt."priceTypeId"
-                 WHERE cpt."customerId"::text = $1 LIMIT 1`,
-            [String(customerId)],
-        );
-        return rows[0]?.externalId ?? null;
+        return chooseOrderContract(counterpartyId, null, null, candidates);
     }
 
     // A tombstone never carries a counterpartyId either — deactivate by erpId only, never look up

@@ -22,7 +22,7 @@ function build(options: {
         contractOrganizations: new Set(['org-own']),
         contractTerms: new Map(),
         orderDay: '2026-06-15',
-        selectedContractErpId: null,
+        orderContractErpId: null,
         stockByProduct: new Map([
             [
                 'p1',

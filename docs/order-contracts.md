@@ -40,8 +40,8 @@ event builder with the same rule:
 1. The stored selection (`selectedContractId`), if still valid: active, same counterparty, has an
    organization.
 2. The counterparty's main contract, if active.
-3. Any other active contract of the counterparty, chosen deterministically: same price type as the
-   customer's, then the most recently created, then the lowest `erpId`.
+3. Any other active contract of the counterparty, chosen deterministically: the later end date
+   (no end date counts as the latest), then the lowest `erpId`.
 4. Nothing suitable: confirmation is blocked with a clear reason ("no active contract") shown to
    the manager and to the customer.
 
@@ -95,10 +95,11 @@ may differ, but a line with no contract with its organization cannot be distribu
 **Check 3 `erp.order-date-in-contract-term` (#469):** a separate control, not an ERP requirement. For a line with an
 organization O, the contracts of C with O (the same active customer contracts as check 1) are read at the order's
 business day (`orderPlacedAt` in the process zone via `localIsoDay`, today while the order is not placed; term ends
-inclusive, status from `contractStatus`). When the order's stored selection (`selectedContractId`) is one of those
-contracts, only it is judged: flagged when `upcoming` or `expired`, passed when covering or without a term, whatever the
-counterparty's other contracts say. Without a selection, or when it is not among them, the line is flagged when every
-such contract is `upcoming` or `expired`; one covering contract, or one with no term (`unknown-term`, ERP-imported),
+inclusive, status from `contractStatus`). The order's contract is the one resolved by the rule above (`chooseOrderContract`:
+selection, else main, else the fallback). When it is one of those contracts, only it is judged: flagged when `upcoming` or
+`expired`, passed when covering or without a term, whatever the counterparty's other contracts say. Otherwise the line is
+flagged when every such contract is `upcoming` or `expired`; a covering contract, or one with no term (`unknown-term`,
+ERP-imported),
 passes the line. The facts list the contracts that were judged. A missing or inactive contract is
 check 1's finding, never this one's. Facts: `reason` `order-date-outside-contract-term`, `orderDay`, `organization`,
 `contracts[{erpId, validFrom, validTo, status}]`. Default `warn` at every stage (policy rows, editable); the term of a

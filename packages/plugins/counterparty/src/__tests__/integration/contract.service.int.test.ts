@@ -242,7 +242,7 @@ describe('ContractService order contract lookup (real Postgres)', () => {
         await seed('c-alpha', 'cp-1');
         const picked = await service.resolveOrderContract(ctx, counterparty, null);
 
-        expect(['c-alpha', 'c-zeta']).toContain(picked?.erpId);
+        expect(picked?.erpId).toBe('c-alpha');
         expect(await service.resolveOrderContract(ctx, counterparty, null)).toEqual(picked);
     });
 });

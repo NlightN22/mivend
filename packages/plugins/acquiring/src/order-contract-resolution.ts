@@ -16,10 +16,5 @@ export async function resolveOrderContractFor(
     if (!order.customerId) return null;
     const counterparty = await deps.counterparties.getForCustomer(ctx, order.customerId);
     if (!counterparty) return null;
-    return deps.contracts.resolveOrderContract(
-        ctx,
-        counterparty,
-        order.selectedContractId,
-        order.customerId,
-    );
+    return deps.contracts.resolveOrderContract(ctx, counterparty, order.selectedContractId);
 }

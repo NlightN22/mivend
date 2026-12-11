@@ -64,7 +64,6 @@ export async function findErpExportGaps(
                 ctx,
                 counterparty,
                 order.customFields?.selectedContractId,
-                order.customerId,
             );
             missingContract = !contract;
         }

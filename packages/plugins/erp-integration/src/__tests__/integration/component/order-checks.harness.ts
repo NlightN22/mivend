@@ -12,6 +12,7 @@ import {
     UpdateDateColumn,
 } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { chooseOrderContract } from '@mivend/plugin-counterparty';
 import {
     CheckPolicyService,
     CheckRegistry,
@@ -338,6 +339,18 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
     const counterparties = {
         getForCustomer: async () => ({ id: BUYER_COUNTERPARTY }),
     };
+    const contractResolver = {
+        resolveOrderContract: async (
+            _ctx: unknown,
+            counterparty: { id: string },
+            selectedErpId: string | null | undefined,
+        ) => {
+            const rows = await dataSource.getRepository(ContractM).find();
+            const id = String(counterparty.id);
+            const selected = rows.find(r => r.erpId === selectedErpId) ?? null;
+            return chooseOrderContract(id, selected, null, rows);
+        },
+    };
     const availability = {
         findBranchStockLocationIds: async () => ['1'],
     };
@@ -366,6 +379,8 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
     const data = new OrderCheckDataService(
         connection,
         new StockOrganizationReadService(connection),
+        counterparties as never,
+        contractResolver as never,
     );
     new OrderCheckProvidersRegistrar(registry, data).onModuleInit();
 

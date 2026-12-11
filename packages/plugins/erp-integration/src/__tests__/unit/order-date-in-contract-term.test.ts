@@ -37,13 +37,13 @@ const term = (over: Partial<ContractTerm> = {}): ContractTerm => ({
 const data = (
     terms: ContractTerm[],
     orderDay = '2026-06-15',
-    selectedContractErpId: string | null = null,
+    orderContractErpId: string | null = null,
 ): OrderCheckData => ({
     storageOrganizations: new Map([['p-1', ['org-1']]]),
     contractOrganizations: new Set(terms.length ? ['org-1'] : []),
     contractTerms: new Map(terms.length ? [['org-1', terms]] : []),
     orderDay,
-    selectedContractErpId,
+    orderContractErpId,
     stockByProduct: new Map(),
     organizationNames: new Map([['org-1', 'Organization One']]),
     storageUnitRatios: new Map(),

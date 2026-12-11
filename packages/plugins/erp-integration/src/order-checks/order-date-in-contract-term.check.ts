@@ -7,7 +7,7 @@ import type { OrderCheckData } from './order-check-data';
 
 export const ORDER_DATE_IN_CONTRACT_TERM = 'erp.order-date-in-contract-term';
 
-// The order's selected contract is judged alone when it is among the line's contracts, else all of them.
+// The order's contract is judged alone when it is among the line's contracts, else all of them.
 // A contract with no term never triggers; a missing or inactive contract is the neighbour check's finding.
 export function evaluateOrderDateInContractTerm(
     subject: OrderCheckSubject,
@@ -21,9 +21,11 @@ export function evaluateOrderDateInContractTerm(
             .map(term => ({ ...term, status: contractStatus(term, data.orderDay, 0) }))
             .filter(c => c.status !== 'terminated');
         if (contracts.length === 0) continue;
-        const selectedId = data.selectedContractErpId;
-        const selected = selectedId ? contracts.filter(c => c.erpId === selectedId) : [];
-        const judged = selected.length > 0 ? selected : contracts;
+        const orderContractId = data.orderContractErpId;
+        const ownContract = orderContractId
+            ? contracts.filter(c => c.erpId === orderContractId)
+            : [];
+        const judged = ownContract.length > 0 ? ownContract : contracts;
         if (judged.some(c => c.status !== 'upcoming' && c.status !== 'expired')) continue;
         findings.push({
             severity: 'warning',

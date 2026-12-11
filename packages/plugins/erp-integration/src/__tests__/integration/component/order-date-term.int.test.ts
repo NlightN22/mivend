@@ -18,7 +18,7 @@ beforeEach(async () => {
 
 const seed = async (
     placedAt: Date,
-    term: { validFrom: string | null; validTo: string | null },
+    term: { erpId?: string; validFrom: string | null; validTo: string | null },
 ): Promise<string> => {
     const orderId = await w.seedOrder(
         [{ sku: 'A', productErpId: 'p-1', organizationErpId: 'org-1', quantity: 5 }],
@@ -70,6 +70,26 @@ describe('erp.order-date-in-contract-term on real order data', () => {
         const noTerm = await seed(new Date(2026, 5, 15, 12), { validFrom: null, validTo: null });
         await w.orderChecks.run(w.ctx, noTerm, 'on-edit');
         expect(await codes(noTerm)).toEqual([]);
+    });
+
+    it('judges the fallback contract alone: the one with the later end date, not any valid one', async () => {
+        const orderId = await seed(new Date(2026, 5, 15, 12), {
+            erpId: 'c-valid',
+            validFrom: '2026-01-01',
+            validTo: '2026-06-30',
+        });
+        await w.seedContract('org-1', {
+            erpId: 'c-later',
+            validFrom: '2026-07-01',
+            validTo: '2026-12-31',
+        });
+
+        await w.orderChecks.run(w.ctx, orderId, 'on-edit');
+
+        expect(await codes(orderId)).toEqual([CODE]);
+        expect((await w.results(orderId))[0]['facts']).toMatchObject({
+            contracts: [{ erpId: 'c-later', status: 'upcoming' }],
+        });
     });
 
     it('warns by default, so the order is not held; the policy can hold it and be reset', async () => {

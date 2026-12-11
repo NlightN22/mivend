@@ -111,12 +111,7 @@ export class OrderContractService {
         if (!counterparty) return [];
         const [contracts, current] = await Promise.all([
             this.contractService.findActiveForCounterparty(ctx, counterparty.id),
-            this.contractService.resolveOrderContract(
-                ctx,
-                counterparty,
-                selectedContractId,
-                customerId,
-            ),
+            this.contractService.resolveOrderContract(ctx, counterparty, selectedContractId),
         ]);
         const names = await this.organizationNames(ctx, contracts);
         return contracts

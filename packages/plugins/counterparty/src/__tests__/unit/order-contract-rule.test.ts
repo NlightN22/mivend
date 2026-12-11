@@ -6,8 +6,7 @@ interface ContractResult {
     counterpartyId: string;
     organizationId: string;
     isActive: boolean;
-    priceTypeId?: string;
-    createdAt?: Date;
+    validTo?: string | null;
 }
 
 const contract = (
@@ -52,19 +51,9 @@ describe('chooseOrderContract', () => {
     });
 
     describe('fallback to another active contract', () => {
-        const old = new Date('2020-01-01');
-        const recent = new Date('2025-01-01');
-        const pick = (
-            candidates: ReturnType<typeof contract>[],
-            priceType?: string,
-        ): string | undefined =>
-            chooseOrderContract(
-                'cp-1',
-                null,
-                contract('main', { isActive: false }),
-                candidates,
-                priceType,
-            )?.erpId;
+        const pick = (candidates: ReturnType<typeof contract>[]): string | undefined =>
+            chooseOrderContract('cp-1', null, contract('main', { isActive: false }), candidates)
+                ?.erpId;
 
         it('keeps the main contract when it is active', () => {
             expect(
@@ -72,27 +61,30 @@ describe('chooseOrderContract', () => {
             ).toBe('main');
         });
 
-        it('prefers the contract with the customer price type', () => {
-            const candidates = [
-                contract('a', { priceTypeId: 'pt-x', createdAt: recent }),
-                contract('b', { priceTypeId: 'pt-wanted', createdAt: old }),
-            ];
-            expect(pick(candidates, 'pt-wanted')).toBe('b');
-        });
-
-        it('takes the newest, then the lowest erpId, when the price type does not decide', () => {
+        it('takes the later end date, a contract with no end date being the latest', () => {
             expect(
                 pick([
-                    contract('a', { createdAt: old }),
-                    contract('b', { createdAt: recent }),
-                    contract('c', { createdAt: recent }),
+                    contract('a', { validTo: '2026-01-01' }),
+                    contract('b', { validTo: '2027-01-01' }),
+                ]),
+            ).toBe('b');
+            expect(
+                pick([contract('a', { validTo: '2027-01-01' }), contract('b', { validTo: null })]),
+            ).toBe('b');
+        });
+
+        it('breaks an end-date tie by the lowest erpId', () => {
+            expect(
+                pick([
+                    contract('c', { validTo: '2027-01-01' }),
+                    contract('b', { validTo: '2027-01-01' }),
                 ]),
             ).toBe('b');
         });
 
         it('is independent of the order of the candidates', () => {
-            const a = contract('a', { createdAt: recent });
-            const b = contract('b', { createdAt: recent });
+            const a = contract('a', { validTo: '2027-01-01' });
+            const b = contract('b', { validTo: '2027-01-01' });
             expect(pick([a, b])).toBe(pick([b, a]));
         });
 

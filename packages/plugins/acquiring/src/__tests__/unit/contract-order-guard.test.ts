@@ -52,7 +52,6 @@ describe('contractOrderGuard', () => {
             expect.anything(),
             { id: 5, mainContractId: 'main' },
             'picked',
-            1,
         );
         expect(query).toHaveBeenCalledTimes(1);
         expect(query.mock.calls[0][0]).toContain('FOR UPDATE');

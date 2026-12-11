@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
-import { Contract, localIsoDay } from '@mivend/plugin-counterparty';
+import {
+    Contract,
+    ContractService,
+    CounterpartyService,
+    localIsoDay,
+} from '@mivend/plugin-counterparty';
 import { OrganizationRequisites } from '@mivend/plugin-documents';
 import { ctxQuery, findBounded } from 'shared';
 import type { OrderCheckSubject } from '@mivend/plugin-reservation';
@@ -21,6 +26,8 @@ export class OrderCheckDataService {
     constructor(
         private connection: TransactionalConnection,
         private stockRead: StockOrganizationReadService,
+        private counterparties: CounterpartyService,
+        private contracts: ContractService,
     ) {}
 
     async load(ctx: RequestContext, subject: OrderCheckSubject): Promise<OrderCheckData> {
@@ -104,17 +111,33 @@ export class OrderCheckDataService {
         return contracts.filter(c => c.organizationId.length > 0);
     }
 
+    // The contract the order is registered under: its selection, else the shared fallback rule.
     private async orderFacts(
         ctx: RequestContext,
         orderId: string,
-    ): Promise<Pick<OrderCheckData, 'orderDay' | 'selectedContractErpId'>> {
+    ): Promise<Pick<OrderCheckData, 'orderDay' | 'orderContractErpId'>> {
         const order = await this.connection.getRepository(ctx, Order).findOne({
             where: { id: orderId },
-            select: { id: true, orderPlacedAt: true, customFields: { selectedContractId: true } },
+            select: {
+                id: true,
+                customerId: true,
+                orderPlacedAt: true,
+                customFields: { selectedContractId: true },
+            },
         });
+        const counterparty = order?.customerId
+            ? await this.counterparties.getForCustomer(ctx, order.customerId)
+            : null;
+        const contract = counterparty
+            ? await this.contracts.resolveOrderContract(
+                  ctx,
+                  counterparty,
+                  order?.customFields?.selectedContractId,
+              )
+            : null;
         return {
             orderDay: localIsoDay(order?.orderPlacedAt ?? new Date()),
-            selectedContractErpId: order?.customFields?.selectedContractId ?? null,
+            orderContractErpId: contract?.erpId ?? null,
         };
     }
 
