@@ -83,7 +83,16 @@ export class CommitmentShortfallService {
         }
         for (const [index, candidate] of batch.entries()) {
             const own = read.figures.get(Number(candidate.commitment.id));
-            if (!own) continue;
+            if (!own) {
+                await this.facts.markUnread(
+                    ctx,
+                    [Number(candidate.commitment.id)],
+                    'UNAVAILABLE',
+                    now,
+                );
+                result.unread += 1;
+                continue;
+            }
             const period = periodOf(subjects[index]);
             const evaluation = evaluate({
                 target: Number(candidate.commitment.target),

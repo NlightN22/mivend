@@ -7,6 +7,6 @@ export default {
     unreachable: {
         title: 'Contract commitment looks unreachable',
         message:
-            'Commitment {commitment} of {counterparty} ({percent}% of the plan to date) cannot be met at the current pace. Decide its fate through an approval request: limits to zero or termination.',
+            'Commitment {commitment} of {counterparty} ({percent}% of the plan to date) cannot be met at the current pace. Decide the fate of the contract: set its limits to zero through a limit change request, or terminate it.',
     },
 };
