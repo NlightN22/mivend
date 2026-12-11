@@ -7,17 +7,20 @@ const row = (page: Page, name: string): Locator =>
     page.getByRole('main').getByRole('row').filter({ hasText: name });
 
 async function search(page: Page, term: string): Promise<void> {
-    await page.goto('/partners/tax-id-defects');
+    await page.goto('/partners/defects?tab=tax-id');
     await page.getByRole('main').getByPlaceholder('Search by name').fill(term);
 }
 
-test.describe('tax id defects worklist @on:manager-general-director @read-only', () => {
+test.describe('tax id defects tab @on:manager-general-director @read-only', () => {
     test('each invalid tax id is listed with its reason, as stored', async ({ page }) => {
         await search(page, 'E2E Taxdefect');
         const main = page.getByRole('main');
         await expect(
-            main.getByRole('heading', { level: 1, name: 'Counterparties without a valid tax id' }),
+            main.getByRole('heading', { level: 1, name: 'Partner data defects' }),
         ).toBeVisible();
+        await expect(
+            main.getByRole('link', { name: /^Counterparties without a tax id/ }),
+        ).toHaveAttribute('aria-current', 'page');
         await expect(row(page, TAX_DEFECT_SHORT.shortName)).toContainText('Wrong length');
         await expect(row(page, TAX_DEFECT_SHORT.shortName)).toContainText(TAX_DEFECT_SHORT.inn!);
         await expect(row(page, TAX_DEFECT_REPEAT.shortName)).toContainText('Repeated digit');
@@ -29,6 +32,14 @@ test.describe('tax id defects worklist @on:manager-general-director @read-only',
         const missing = row(page, INN_MISSING.shortName);
         await expect(missing).toContainText('Empty');
         await expect(missing).toContainText('—');
+    });
+
+    test('the old tax id address opens the tax id tab', async ({ page }) => {
+        await page.goto('/partners/tax-id-defects');
+        await expect(page).toHaveURL(/\/partners\/defects\?tab=tax-id/);
+        await expect(
+            page.getByRole('main').getByRole('link', { name: /^Counterparties without a tax id/ }),
+        ).toHaveAttribute('aria-current', 'page');
     });
 
     test('a counterparty with a valid tax id is not listed', async ({ page }) => {
