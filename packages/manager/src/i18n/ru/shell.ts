@@ -18,6 +18,7 @@ const shell: typeof en = {
         partners: 'Партнёры',
         siteDefects: 'Дефекты площадок',
         taxIdDefects: 'Контрагенты без ИНН',
+        partnerSync: 'Синхронизация партнёров',
         territories: 'Территории',
         territoryCoverage: 'Покрытие и контроль',
         territoryProductCoverage: 'Товарное покрытие',

@@ -147,6 +147,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
                 {
+                    path: 'partners/sync',
+                    name: 'partner-sync',
+                    component: () => import('../pages/partners/PartnerSyncPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ManagePartnerStructure'] },
+                },
+                {
                     path: 'partners/:id',
                     name: 'partner-detail',
                     component: () => import('../pages/partners/PartnerPage.vue'),

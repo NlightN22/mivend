@@ -16,6 +16,7 @@ export default {
         partners: 'Partners',
         siteDefects: 'Site defects',
         taxIdDefects: 'Counterparties without a tax id',
+        partnerSync: 'Partner sync',
         territories: 'Territories',
         territoryCoverage: 'Coverage and control',
         territoryProductCoverage: 'Product coverage',

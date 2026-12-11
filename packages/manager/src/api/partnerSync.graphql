@@ -1,0 +1,26 @@
+fragment PartnerSyncFields on PartnerSyncSettings {
+    enabled
+    intervalMinutes
+    group {
+        erpId
+        name
+        path
+    }
+    lastRun {
+        at
+        written
+        flagged
+    }
+}
+
+query PartnerSyncSettings {
+    partnerSyncSettings {
+        ...PartnerSyncFields
+    }
+}
+
+mutation SetPartnerSyncSettings($groupErpId: String, $intervalMinutes: Int) {
+    setPartnerSyncSettings(groupErpId: $groupErpId, intervalMinutes: $intervalMinutes) {
+        ...PartnerSyncFields
+    }
+}
