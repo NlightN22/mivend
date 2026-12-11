@@ -26,7 +26,7 @@ async function run(work: () => Promise<void>): Promise<void> {
         await work();
         emit('changed');
     } catch (e) {
-        error.value = contractFileErrorMessage(e, key => t(key));
+        error.value = contractFileErrorMessage(e, (key, params) => t(key, params));
     } finally {
         busy.value = false;
     }

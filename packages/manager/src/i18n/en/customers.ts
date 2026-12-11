@@ -282,7 +282,7 @@ export default {
             unknownKind: 'This file kind is not supported.',
             amendmentKindMismatch: 'An amendment file must be attached to an amendment.',
             notReceived: 'No file was received. Choose the file again.',
-            tooLarge: 'The file is too large. The limit is 20 MB.',
+            tooLarge: 'The file is too large. The limit is {limitMb} MB.',
             empty: 'The file is empty.',
             typeNotAllowed: 'This file type is not allowed. Upload a PDF, PNG or JPEG file.',
             contractNotFound: 'The contract was not found or is not available to you.',

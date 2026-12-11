@@ -24,9 +24,25 @@ describe('contractFileErrorMessage', () => {
 
     it('translates a known code', () => {
         const e = new AdminApiError('The file is too large', { code: 'CONTRACT_FILE_TOO_LARGE' });
-        expect(contractFileErrorMessage(e, key => `t:${key}`)).toBe(
-            't:customers.contracts.errors.tooLarge',
+        expect(contractFileErrorMessage(e, (key, params) => `t:${key}:${params.limitMb}`)).toBe(
+            't:customers.contracts.errors.tooLarge:0',
         );
+    });
+
+    it('passes the server limit in megabytes to the text', () => {
+        const e = new AdminApiError('x', {
+            code: 'CONTRACT_FILE_TOO_LARGE',
+            maxBytes: 5 * 1024 * 1024,
+        });
+        expect(contractFileErrorMessage(e, (_key, params) => String(params.limitMb))).toBe('5');
+    });
+
+    it('does not hand-write the size limit in the texts', () => {
+        for (const tree of [en, ru]) {
+            const text = String(lookup(tree, 'customers.contracts.errors.tooLarge'));
+            expect(text).toContain('{limitMb}');
+            expect(text).not.toMatch(/\d+\s*(MB|МБ)/);
+        }
     });
 
     it('keeps the server text for an unknown code', () => {

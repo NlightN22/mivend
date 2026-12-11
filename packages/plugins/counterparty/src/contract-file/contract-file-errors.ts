@@ -1,5 +1,7 @@
 import { I18nError } from '@vendure/core';
 
+import { MAX_CONTRACT_FILE_BYTES } from './contract-file.constants';
+
 // Stable codes of the upload refusals; the manager translates them, the English text is the fallback.
 export const CONTRACT_FILE_ERRORS = {
     unknownKind: ['CONTRACT_FILE_UNKNOWN_KIND', 'Unknown contract file kind'],
@@ -26,5 +28,6 @@ export class ContractFileRefusalError extends I18nError {
     constructor(reason: ContractFileRefusal, detail?: string) {
         const [code, message] = CONTRACT_FILE_ERRORS[reason];
         super(detail ? `${message}: ${detail}` : message, {}, code);
+        if (reason === 'tooLarge') this.extensions.maxBytes = MAX_CONTRACT_FILE_BYTES;
     }
 }

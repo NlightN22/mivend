@@ -1,5 +1,7 @@
 import { AdminApiError } from './client';
 
+const BYTES_IN_MB = 1024 * 1024;
+
 const ERROR_KEYS: Record<string, string> = {
     CONTRACT_FILE_UNKNOWN_KIND: 'customers.contracts.errors.unknownKind',
     CONTRACT_FILE_AMENDMENT_KIND_MISMATCH: 'customers.contracts.errors.amendmentKindMismatch',
@@ -15,8 +17,13 @@ const ERROR_KEYS: Record<string, string> = {
 export const CONTRACT_FILE_ERROR_KEYS = Object.values(ERROR_KEYS);
 
 // An unknown code keeps the server's own text.
-export function contractFileErrorMessage(e: unknown, translate: (key: string) => string): string {
+export function contractFileErrorMessage(
+    e: unknown,
+    translate: (key: string, params: { limitMb: number }) => string,
+): string {
     const key = e instanceof AdminApiError && e.code ? ERROR_KEYS[e.code] : undefined;
-    if (key) return translate(key);
+    const maxBytes = e instanceof AdminApiError ? e.extensions?.maxBytes : undefined;
+    const limitMb = typeof maxBytes === 'number' ? Math.round(maxBytes / BYTES_IN_MB) : 0;
+    if (key) return translate(key, { limitMb });
     return e instanceof Error ? e.message : String(e);
 }

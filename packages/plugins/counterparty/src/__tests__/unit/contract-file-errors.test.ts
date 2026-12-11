@@ -6,6 +6,7 @@ import {
     ContractFileRefusalError,
     type ContractFileRefusal,
 } from '../../contract-file/contract-file-errors';
+import { MAX_CONTRACT_FILE_BYTES } from '../../contract-file/contract-file.constants';
 
 describe('ContractFileRefusalError', () => {
     const reasons = Object.keys(CONTRACT_FILE_ERRORS) as ContractFileRefusal[];
@@ -29,5 +30,12 @@ describe('ContractFileRefusalError', () => {
         const error = new ContractFileRefusalError('unknownKind', 'x');
         expect(error.message).toBe('Unknown contract file kind: x');
         expect(error.extensions.code).toBe('CONTRACT_FILE_UNKNOWN_KIND');
+    });
+
+    it('carries the size limit constant in the too-large refusal only', () => {
+        expect(new ContractFileRefusalError('tooLarge').extensions.maxBytes).toBe(
+            MAX_CONTRACT_FILE_BYTES,
+        );
+        expect(new ContractFileRefusalError('empty').extensions.maxBytes).toBeUndefined();
     });
 });
