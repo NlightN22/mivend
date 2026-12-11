@@ -116,6 +116,7 @@ function clearFilters(): void {
         >
             <template #empty>
                 <MvErrorState
+                    :retry-label="t('common.retry')"
                     v-if="list.failed.value"
                     :title="t('changeJournal.history.loadFailedTitle')"
                     :message="t('changeJournal.history.loadFailedMessage')"

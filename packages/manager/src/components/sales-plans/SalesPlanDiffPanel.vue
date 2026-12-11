@@ -37,6 +37,7 @@ const delta = (row: SalesPlanDiffRow): string =>
             }}</MvButton>
         </template>
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-if="failed"
             :title="t('salesPlans.diff.loadFailedTitle')"
             :message="t('salesPlans.diff.loadFailedMessage')"

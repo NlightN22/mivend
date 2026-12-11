@@ -41,6 +41,7 @@ const {
 
         <div v-if="loading" class="oc-state">{{ $t('orderCreated.loading') }}</div>
         <MvErrorState
+            :retry-label="$t('common.retry')"
             v-else-if="error"
             :title="error.title"
             :message="error.message"

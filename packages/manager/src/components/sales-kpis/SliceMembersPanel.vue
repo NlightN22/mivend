@@ -180,6 +180,7 @@ async function confirmEnd(month: string): Promise<void> {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="card.membersFailed.value"
                 :title="t('salesKpis.members.loadFailedTitle')"
                 :message="t('salesKpis.members.loadFailedMessage')"

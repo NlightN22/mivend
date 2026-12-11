@@ -124,6 +124,7 @@ function applyView(view: TableViewState): void {
         </template>
         <template #empty>
             <MvErrorState
+                :retry-label="$t('common.retry')"
                 v-if="s.failed.value"
                 :title="$t('salesPlanFrozen.loadFailedTitle')"
                 :message="$t('salesPlanFrozen.loadFailedMessage')"

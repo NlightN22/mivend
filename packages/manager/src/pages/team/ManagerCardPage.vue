@@ -58,7 +58,11 @@ watch([administratorId, lostAfterDays], load, { immediate: true });
         <div v-if="loading" class="manager-card-page__skeleton">
             <MvSkeleton v-for="i in 4" :key="i" height="84px" radius="12px" />
         </div>
-        <MvErrorState v-else-if="failed" :title="t('managerCard.page.loadFailed')" />
+        <MvErrorState
+            :retry-label="t('common.retry')"
+            v-else-if="failed"
+            :title="t('managerCard.page.loadFailed')"
+        />
         <MvNotice v-else-if="!card" variant="info">{{ t('managerCard.page.notFound') }}</MvNotice>
         <template v-else>
             <ManagerCardTabs

@@ -187,6 +187,7 @@ function onCreated(code: string): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.failed.value"
                 :title="t('salesKpis.sets.loadFailedTitle')"
                 :message="t('salesKpis.sets.loadFailedMessage')"

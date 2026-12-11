@@ -77,6 +77,7 @@ function open(event: AdvancedDataTableRowClickPayload<Row>): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="state.failed.value"
                 :title="t('territories.plans.loadFailedTitle')"
                 :message="t('territories.plans.loadFailedMessage')"

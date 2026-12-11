@@ -25,6 +25,7 @@ const trail = computed(() => state.level.value?.path ?? []);
         </div>
         <PlanTotalsToolbar :state="state" />
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-if="state.failed.value"
             :title="t('planTotals.failedTitle')"
             :message="t('planTotals.failedMessage')"

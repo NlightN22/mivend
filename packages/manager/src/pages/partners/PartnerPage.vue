@@ -47,6 +47,7 @@ onMounted(load);
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="failed"
         :title="t('partners.card.loadFailedTitle')"
         :message="t('partners.card.loadFailedMessage')"

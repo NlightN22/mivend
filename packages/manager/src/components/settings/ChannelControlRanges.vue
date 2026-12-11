@@ -24,6 +24,7 @@ onMounted(async () => {
         <h2 class="channel-control__title">{{ t('territoryProduct.control.title') }}</h2>
         <p class="channel-control__hint">{{ t('territoryProduct.control.hint') }}</p>
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-if="failed"
             :title="t('salesChannels.loadFailedTitle')"
             :message="t('salesChannels.loadFailedMessage')"

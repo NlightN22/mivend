@@ -54,6 +54,7 @@ function transferred(): void {
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="card.failed.value"
         :title="t('territories.card.loadFailedTitle')"
         :message="t('territories.card.loadFailedMessage')"

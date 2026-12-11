@@ -223,6 +223,7 @@ const dimensionOptions = DIMENSIONS.map(value => ({
         >
             <template #empty>
                 <MvErrorState
+                    :retry-label="t('common.retry')"
                     v-if="report.failed.value"
                     :title="t('analytics.orders.loadFailedTitle')"
                     :message="t('analytics.orders.loadFailedMessage')"

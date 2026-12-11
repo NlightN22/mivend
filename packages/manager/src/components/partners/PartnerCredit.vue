@@ -33,6 +33,7 @@ onMounted(load);
         <h2 class="partner-credit__title">{{ t('partners.credit.title') }}</h2>
         <MvSkeleton v-if="loading" />
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-else-if="failed || !figures"
             :title="t('partners.credit.loadFailedTitle')"
             :message="t('partners.credit.loadFailedMessage')"

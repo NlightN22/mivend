@@ -48,6 +48,7 @@ async function saveRename(): Promise<void> {
         <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
     </div>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-else-if="card.failed.value"
         :title="t('salesKpis.sets.card.loadFailedTitle')"
         :message="t('salesKpis.sets.card.loadFailedMessage')"

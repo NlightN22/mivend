@@ -45,6 +45,7 @@ const options = computed(() => [
             }}</MvButton>
         </div>
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-if="state.failed.value"
             :title="t('territories.assignees.loadFailedTitle')"
             :message="t('territories.assignees.loadFailedMessage')"

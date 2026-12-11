@@ -21,6 +21,7 @@ const report = computed(() => reports.value.find(r => r.key === key) ?? null);
         }}</RouterLink>
         <MvSkeleton v-if="loading" height="64px" />
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-else-if="failed"
             :title="t('analytics.catalog.loadFailedTitle')"
             :message="t('analytics.catalog.loadFailedMessage')"

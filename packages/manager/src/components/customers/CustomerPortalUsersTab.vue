@@ -170,6 +170,7 @@ async function handleDeactivate(): Promise<void> {
         >
             <template #empty>
                 <MvErrorState
+                    :retry-label="t('common.retry')"
                     v-if="loadFailed"
                     :title="t('customers.portalUsers.loadFailed')"
                     :message="t('customers.portalUsers.loadFailedMessage')"

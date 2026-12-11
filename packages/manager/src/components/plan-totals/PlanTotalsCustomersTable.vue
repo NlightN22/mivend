@@ -103,6 +103,7 @@ function clear(): void {
         </template>
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.failed.value"
                 :title="t('planTotals.failedTitle')"
                 :message="t('planTotals.failedMessage')"

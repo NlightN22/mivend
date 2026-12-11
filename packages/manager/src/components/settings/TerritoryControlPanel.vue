@@ -12,6 +12,7 @@ const control = useTerritoryControl();
         <h2 class="territory-control__title">{{ t('salesChannels.territoryControl.title') }}</h2>
         <p class="territory-control__hint">{{ t('salesChannels.territoryControl.hint') }}</p>
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-if="control.failed.value"
             :title="t('salesChannels.territoryControl.loadFailedTitle')"
             :message="t('salesChannels.territoryControl.loadFailedMessage')"

@@ -17,6 +17,7 @@ const { payment, loading, failed, reload } = usePaymentCard(id);
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="failed"
         :title="t('payments.card.loadFailedTitle')"
         :message="t('payments.card.loadFailedMessage')"

@@ -10,6 +10,7 @@ const { t, n } = useI18n();
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="failed"
         :title="t('territoryProduct.uncovered.failedTitle')"
         :message="t('territoryProduct.uncovered.failedMessage')"

@@ -11,7 +11,11 @@ export default meta;
 type Story = StoryObj<typeof MvErrorState>;
 
 export const WithMessage: Story = {
-    args: { title: 'Could not load products', message: 'Check your connection and try again.' },
+    args: {
+        title: 'Could not load products',
+        message: 'Check your connection and try again.',
+        retryLabel: 'Retry',
+    },
 };
 
 export const TitleOnly: Story = {

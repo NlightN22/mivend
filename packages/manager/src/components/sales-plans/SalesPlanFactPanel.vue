@@ -64,6 +64,7 @@ const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
             })
         }}</MvNotice>
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-else-if="fact.failed.value"
             :title="t('salesPlans.fact.loadFailedTitle')"
             :message="t('salesPlans.fact.loadFailedMessage')"

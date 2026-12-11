@@ -54,6 +54,7 @@ async function save(): Promise<void> {
         @close="emit('close')"
     >
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-if="editor.loadFailed.value"
             :title="t('salesPlans.editor.loadFailedTitle')"
             :message="t('salesPlans.editor.loadFailedMessage')"

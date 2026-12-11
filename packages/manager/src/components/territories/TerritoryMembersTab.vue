@@ -101,6 +101,7 @@ watch(
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="state.failed.value"
                 :title="t('territories.members.loadFailedTitle')"
                 :message="t('territories.members.loadFailedMessage')"

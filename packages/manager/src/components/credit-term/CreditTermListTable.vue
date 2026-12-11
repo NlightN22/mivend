@@ -163,6 +163,7 @@ const row = (data: unknown): CreditTermTableRow => data as CreditTermTableRow;
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="failed"
                 :title="t('creditTerm.list.loadFailedTitle')"
                 :message="t('creditTerm.list.loadFailedMessage')"

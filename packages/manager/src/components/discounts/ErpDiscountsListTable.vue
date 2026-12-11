@@ -158,6 +158,7 @@ const dateLabel = (value: string): string => formatDate(value);
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="failed"
                 :title="t('discounts.erp.list.loadFailedTitle')"
                 :message="t('discounts.list.loadFailedMessage')"
@@ -200,8 +201,9 @@ const dateLabel = (value: string): string => formatDate(value);
                     @click.stop
                     >{{ (data as ErpDiscountRow).customer.label }}</RouterLink
                 >
-                <template v-else>{{ (data as ErpDiscountRow).customer.label }}</template
-                >{{ (data as ErpDiscountRow).customer.suffix }}
+                <template v-else>{{ (data as ErpDiscountRow).customer.label }}</template>{{
+                    (data as ErpDiscountRow).customer.suffix
+                }}
             </span>
         </template>
 

@@ -115,6 +115,7 @@ const typeLabel = (type: string): string =>
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="c.failed.value"
                 :title="t('territoryProduct.productCoverage.loadFailedTitle')"
                 :message="t('territoryProduct.productCoverage.loadFailedMessage')"

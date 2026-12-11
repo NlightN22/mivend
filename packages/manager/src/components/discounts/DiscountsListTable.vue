@@ -191,6 +191,7 @@ const dateLabel = (value: string): string => formatDate(value);
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="failed"
                 :title="t('discounts.list.loadFailedTitle')"
                 :message="t('discounts.list.loadFailedMessage')"

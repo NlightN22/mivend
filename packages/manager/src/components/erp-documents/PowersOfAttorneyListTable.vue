@@ -153,6 +153,7 @@ const row = (data: unknown): PowerOfAttorneyTableRow => data as PowerOfAttorneyT
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="failed"
                 :title="t('erpDocuments.powerOfAttorney.list.loadFailedTitle')"
                 :message="t('erpDocuments.list.loadFailedMessage')"

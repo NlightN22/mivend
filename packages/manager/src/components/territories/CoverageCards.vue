@@ -12,6 +12,7 @@ const title = (card: CoverageCard): string => `${card.groupName} · ${card.chann
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="failed"
         :title="t('territories.coverage.cardsFailedTitle')"
         :message="t('territories.coverage.cardsFailedMessage')"

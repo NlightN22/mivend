@@ -74,6 +74,7 @@ async function apply(): Promise<void> {
                 {{ t('territoryProduct.range.namePartShort', { n: 3 }) }}
             </p>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.error.value"
                 :title="t('territoryProduct.range.list.failedTitle')"
                 :message="list.error.value"

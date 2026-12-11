@@ -28,6 +28,7 @@ onMounted(load);
     <h2 class="product-size__title">{{ t('territoryProduct.size.title') }}</h2>
     <p class="product-size__hint">{{ t('territoryProduct.size.hint') }}</p>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="failed"
         :title="t('territoryProduct.size.failedTitle')"
         :message="t('territoryProduct.uncovered.failedMessage')"

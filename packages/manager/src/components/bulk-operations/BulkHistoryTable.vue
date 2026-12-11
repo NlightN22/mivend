@@ -172,6 +172,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="history.failed.value"
                 :title="t('bulkOperations.history.loadFailedTitle')"
                 :message="t('bulkOperations.history.loadFailedMessage')"

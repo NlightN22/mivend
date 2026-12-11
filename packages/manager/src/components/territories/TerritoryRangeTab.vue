@@ -49,6 +49,7 @@ async function startEdit(): Promise<void> {
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="editor.loadFailed.value"
         :title="t('territoryProduct.range.loadFailedTitle')"
         :message="t('territoryProduct.range.loadFailedMessage')"

@@ -27,6 +27,7 @@ const text = (key: string): string => t(`${props.i18nBase}.catalog.${key}`);
         <MvInput v-if="searchable(operations)" v-model="query" :placeholder="text('search')" />
         <MvSkeleton v-if="loading" height="64px" />
         <MvErrorState
+            :retry-label="t('common.retry')"
             v-else-if="failed"
             :title="text('loadFailedTitle')"
             :message="text('loadFailedMessage')"

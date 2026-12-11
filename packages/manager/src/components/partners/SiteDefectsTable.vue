@@ -78,6 +78,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.failed.value"
                 :title="t('partners.sites.defects.loadFailedTitle')"
                 :message="t('partners.sites.defects.loadFailedMessage')"

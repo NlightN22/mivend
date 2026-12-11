@@ -182,6 +182,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<ProformaInvoiceRow>)
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="failed"
                 :title="t('proformaInvoices.list.loadFailedTitle')"
                 :message="t('proformaInvoices.list.loadFailedMessage')"

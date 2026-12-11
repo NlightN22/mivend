@@ -169,6 +169,7 @@ function applyView(state: TableViewState): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.failed.value"
                 :title="t('territories.list.loadFailedTitle')"
                 :message="t('territories.list.loadFailedMessage')"

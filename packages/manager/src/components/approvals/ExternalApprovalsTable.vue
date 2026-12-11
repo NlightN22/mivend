@@ -149,6 +149,7 @@ const sendError = (item: ExternalApprovalItem): string =>
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.failed.value"
                 :title="t('externalApprovals.list.loadFailedTitle')"
                 :message="t('externalApprovals.list.loadFailedMessage')"

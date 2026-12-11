@@ -5,12 +5,9 @@ withDefaults(
     defineProps<{
         title: string;
         message?: string;
-        retryLabel?: string;
+        retryLabel: string;
     }>(),
-    {
-        message: undefined,
-        retryLabel: 'Try again',
-    },
+    { message: undefined },
 );
 
 const emit = defineEmits<{ retry: [] }>();

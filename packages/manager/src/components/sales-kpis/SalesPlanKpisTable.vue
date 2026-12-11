@@ -217,6 +217,7 @@ function saved(): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('common.retry')"
                 v-if="list.failed.value"
                 :title="t('salesKpis.kpis.loadFailedTitle')"
                 :message="t('salesKpis.kpis.loadFailedMessage')"

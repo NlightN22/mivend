@@ -71,6 +71,7 @@ watch(
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="tree.failed.value"
         :title="t('salesPlans.lines.loadFailedTitle')"
         :message="t('salesPlans.lines.loadFailedMessage')"

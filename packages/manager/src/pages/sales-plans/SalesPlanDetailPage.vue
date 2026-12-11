@@ -105,6 +105,7 @@ const part = computed(() => {
 
 <template>
     <MvErrorState
+        :retry-label="t('common.retry')"
         v-if="state.failed.value"
         :title="t('salesPlans.card.loadFailedTitle')"
         :message="t('salesPlans.card.loadFailedMessage')"
