@@ -69,7 +69,7 @@ export class ContractCommitmentConsumptionService {
     }
 }
 
-function requestOf({
+export function requestOf({
     commitment,
     contract,
     counterpartyErpId,

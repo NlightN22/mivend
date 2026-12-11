@@ -1,0 +1,44 @@
+import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
+import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
+
+import { COMMITMENT_NOTIFICATION_TYPES } from './commitment-notices';
+import { CommitmentFactStore } from './commitment-fact.store';
+import { CommitmentFiguresService } from './commitment-figures.service';
+import { CommitmentRecipientsService } from './commitment-recipients.service';
+import { CommitmentShortfallService } from './commitment-shortfall.service';
+import {
+    createCommitmentShortfallTask,
+    type CommitmentTrackingOptions,
+} from './commitment-shortfall.scheduled-task';
+import { ContractCommitmentFact } from './contract-commitment-fact.entity';
+
+@VendurePlugin({
+    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NotificationPlugin],
+    entities: [ContractCommitmentFact],
+    providers: [
+        registerNotificationTypes(Object.values(COMMITMENT_NOTIFICATION_TYPES)),
+        CommitmentFactStore,
+        CommitmentFiguresService,
+        CommitmentRecipientsService,
+        CommitmentShortfallService,
+    ],
+    configuration: (config: RuntimeVendureConfig) => {
+        const options = CommitmentTrackingPlugin.options;
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createCommitmentShortfallTask(options),
+        ];
+        return config;
+    },
+    compatibility: '>0.0.0',
+})
+export class CommitmentTrackingPlugin {
+    static options: CommitmentTrackingOptions = { instanceType: 'branch' };
+
+    static init(options: CommitmentTrackingOptions): typeof CommitmentTrackingPlugin {
+        this.options = options;
+        return CommitmentTrackingPlugin;
+    }
+}

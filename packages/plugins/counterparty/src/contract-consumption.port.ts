@@ -27,6 +27,8 @@ export interface ConsumptionSource {
         ctx: RequestContext,
         requests: readonly ConsumptionRequest[],
     ): Promise<Map<string, ConsumptionFigure[]>>;
+    // When the figures were last refreshed; a source that does not know it omits the method.
+    snapshotAt?(ctx: RequestContext): Promise<Date | null>;
 }
 
 export class ContractConsumptionUnavailableError extends InternalServerError {
@@ -52,5 +54,9 @@ export class ContractConsumptionPort implements ConsumptionSource {
             throw new ContractConsumptionUnavailableError('the analytics service is not connected');
         }
         return this.source.fetch(ctx, requests);
+    }
+
+    async snapshotAt(ctx: RequestContext): Promise<Date | null> {
+        return (await this.source?.snapshotAt?.(ctx)) ?? null;
     }
 }

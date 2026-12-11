@@ -30,6 +30,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { RetroBonusPlugin } from '@mivend/plugin-retro-bonus';
+import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 import { ErpImportPlugin } from '@mivend/plugin-erp-import';
 import { CrossReferencePlugin } from '@mivend/plugin-cross-reference';
@@ -696,6 +697,7 @@ export const config: VendureConfig = {
         // Issue #102: Admin-API-only, runs on every instance like PriceEntryPlugin/CounterpartyPlugin
         // — only erp-integration's handler (central-only) ever writes to it.
         RetroBonusPlugin,
+        CommitmentTrackingPlugin.init({ instanceType }),
         SettlementPlugin,
         // Before DocumentsPlugin: its schema extends ProformaInvoice, and Vendure applies extensions in plugin order.
         ...instancePlugins,

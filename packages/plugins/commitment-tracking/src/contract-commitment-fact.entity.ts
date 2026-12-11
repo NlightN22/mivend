@@ -1,0 +1,49 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+// The latest evaluation of one commitment, rewritten by the daily worker; the figures stay null until the first judgement.
+@Entity('contract_commitment_fact')
+export class ContractCommitmentFact extends UuidEntity {
+    constructor(input?: DeepPartial<ContractCommitmentFact>) {
+        super(input);
+    }
+
+    @Index('IDX_contract_commitment_fact_commitment', { unique: true })
+    @Column({ type: 'int' })
+    commitmentId!: number;
+
+    // GRACE | ON_TRACK | BEHIND | CRITICAL, or UNAVAILABLE | STALE when the source could not be read.
+    @Column({ type: 'varchar' })
+    state!: string;
+
+    @Column({ type: 'boolean', default: false })
+    unreachable!: boolean;
+
+    @Column({ type: 'numeric', precision: 12, scale: 4, nullable: true })
+    ratio!: string | null;
+
+    @Column({ type: 'numeric', precision: 18, scale: 3, nullable: true })
+    consumed!: string | null;
+
+    @Column({ type: 'numeric', precision: 18, scale: 3, nullable: true })
+    planToDate!: string | null;
+
+    @Column({ type: 'numeric', precision: 18, scale: 3, nullable: true })
+    projected!: string | null;
+
+    @Column({ type: 'numeric', precision: 18, scale: 6, nullable: true })
+    paceRequired!: string | null;
+
+    @Column({ type: 'numeric', precision: 18, scale: 6, nullable: true })
+    paceActual!: string | null;
+
+    @Column({ type: 'timestamp' })
+    evaluatedAt!: Date;
+
+    @Column({ type: 'timestamp', nullable: true })
+    lastReminderAt!: Date | null;
+
+    @Column({ type: 'timestamp', nullable: true })
+    lastDecisionNoticeAt!: Date | null;
+}

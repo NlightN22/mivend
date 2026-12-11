@@ -10,6 +10,7 @@
         { "path": "./popular-products" },
         { "path": "./price-entry" },
         { "path": "./retro-bonus" },
+        { "path": "./commitment-tracking" },
         { "path": "./settlement" },
         { "path": "./bulk-operations" },
         { "path": "./analytics" },
