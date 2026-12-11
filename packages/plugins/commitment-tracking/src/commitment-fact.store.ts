@@ -24,12 +24,11 @@ export class CommitmentFactStore {
              VALUES (gen_random_uuid(), $1, 'UNAVAILABLE', now()) ON CONFLICT ("commitmentId") DO NOTHING`,
             [commitmentId],
         );
-        // unbounded-ok: unique commitmentId, at most one row
         const [row] = await ctxQuery<FactStamps[]>(
             this.connection,
             ctx,
             `SELECT "lastReminderAt", "lastDecisionNoticeAt" FROM contract_commitment_fact
-              WHERE "commitmentId" = $1 FOR UPDATE`,
+              WHERE "commitmentId" = $1 LIMIT 1 FOR UPDATE`,
             [commitmentId],
         );
         return row;
