@@ -12,7 +12,7 @@ export class CommitmentDecision1791805000000 implements MigrationInterface {
             `CREATE TABLE "external_commitment_decision_task" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "commitmentUuid" uuid NOT NULL, "commitmentId" integer NOT NULL, "ownerErpId" character varying NOT NULL, "businessKey" character varying NOT NULL, "status" character varying NOT NULL DEFAULT 'open', "closedOutcome" character varying, "revision" integer NOT NULL DEFAULT '0', "sendStatus" character varying NOT NULL DEFAULT 'idle', "pendingBody" jsonb, "pendingHash" character varying, "pendingCloses" boolean NOT NULL DEFAULT false, "idempotencyKey" character varying, "httpStatus" integer, "lastError" text, "retryCount" integer NOT NULL DEFAULT '0', "plannerRequeues" integer NOT NULL DEFAULT '0', "nextRetryAt" TIMESTAMP WITH TIME ZONE, "firstFailedAt" TIMESTAMP WITH TIME ZONE, "lastSentAt" TIMESTAMP WITH TIME ZONE, CONSTRAINT "PK_external_commitment_decision_task" PRIMARY KEY ("id"))`,
         );
         await queryRunner.query(
-            `CREATE UNIQUE INDEX "IDX_external_commitment_decision_task_uuid" ON "external_commitment_decision_task" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_da924133cea876316245cb2c02" ON "external_commitment_decision_task" ("uuid")`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_external_commitment_decision_task_key" ON "external_commitment_decision_task" ("businessKey")`,
