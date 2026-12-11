@@ -110,6 +110,11 @@ beforeAll(async () => {
     await dataSource.query(`INSERT INTO "order" (code, "customFieldsCounterpartyid", "customFieldsTradingpointid")
         SELECT 'O' || i, ((i * 7) % 2000 + 1)::text, CASE WHEN i % 10 = 0 THEN '1' END
         FROM generate_series(1, ${BIG}) i`);
+    await dataSource.query(`CREATE TABLE note (id serial PRIMARY KEY, "orderId" varchar)`);
+    await dataSource.query(`INSERT INTO note ("orderId")
+        SELECT i::text FROM generate_series(1, 300) i
+        UNION ALL SELECT x FROM unnest(ARRAY['99999', '100001', 'x', '0001', '']) x
+        UNION ALL SELECT NULL`);
     await dataSource.query('ANALYZE "order"; ANALYZE counterparty');
 });
 
@@ -180,5 +185,40 @@ describe('visibleIdsAmong (real Postgres)', () => {
             /"Node Type":"(Parallel )?Seq Scan","[^}]*"Relation Name":"order"/,
         );
         expect(text).toContain('"Index Name"');
+    });
+});
+
+describe('visibleOrderPredicate (real Postgres)', () => {
+    const noteIdsWhere = async (
+        sql: string,
+        params: Record<string, unknown>,
+    ): Promise<string[]> => {
+        const rows = await dataSource
+            .createQueryBuilder()
+            .select('n."orderId"', 'orderId')
+            .from('note', 'n')
+            .where(`n."orderId" IS NOT NULL AND ${sql}`, params)
+            .getRawMany<{ orderId: string }>();
+        return rows.map(row => row.orderId).sort();
+    };
+
+    it('keeps exactly the rows whose order the scoped list sees, never a malformed id', async () => {
+        scope = {
+            kind: 'department',
+            branchId: 'branch-1',
+            administratorId: '7',
+            teamManagerIds: ['10', '11', '12'],
+        } as AccessScope;
+        const predicate = await service.visibleOrderPredicate(ctx, 'n."orderId"');
+        const viaList = (await service.visibleIds(ctx, candidates)) as Set<string>;
+        const kept = await noteIdsWhere(predicate!.sql, predicate!.params);
+        expect(kept).toEqual([...viaList].filter(id => Number(id) <= 300 || id === '99999').sort());
+        expect(kept.length).toBeGreaterThan(0);
+        expect(kept).not.toContain('x');
+    });
+
+    it('is null for the company-wide scope', async () => {
+        scope = { kind: 'all' } as AccessScope;
+        expect(await service.visibleOrderPredicate(ctx, 'n."orderId"')).toBeNull();
     });
 });

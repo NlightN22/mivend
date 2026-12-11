@@ -119,14 +119,17 @@ export class OrderVisibilityService {
         }
     }
 
-    // The caller's visible order ids as SQL for another plugin's own filter; null for scope 'all'.
-    async visibleIdsSql(
+    // SQL predicate "the order whose id is in orderIdSql (a text column) is visible", checked per row, not over every order; null for scope 'all'.
+    async visibleOrderPredicate(
         ctx: RequestContext,
+        orderIdSql: string,
     ): Promise<{ sql: string; params: Record<string, unknown> } | null> {
         const qb = await this.buildVisibleIdsQuery(ctx);
         if (!qb) return null;
-        qb.select(`CAST("${qb.alias}"."id" AS TEXT)`);
-        return { sql: qb.getQuery(), params: qb.getParameters() };
+        qb.select('1').andWhere(
+            `"${qb.alias}"."id" = CASE WHEN ${orderIdSql} ~ '^[1-9][0-9]{0,8}$' THEN ${orderIdSql}::int END`,
+        );
+        return { sql: `EXISTS (${qb.getQuery()})`, params: qb.getParameters() };
     }
 
     // Which of the given order ids the caller sees, checked per candidate and not over every order; null for scope 'all'.

@@ -36,7 +36,7 @@ export interface FindForRecipientOptions {
     skip?: number;
 }
 
-export interface VisibleOrdersSql {
+export interface OrderScopePredicate {
     sql: string;
     params: Record<string, unknown>;
 }
@@ -149,8 +149,8 @@ export class NotificationService {
         recipientType: NotificationRecipientType,
         recipientId: string,
         opts: FindForRecipientOptions = {},
-        // SQL of the order ids the caller sees; null means every order (scope 'all').
-        visibleOrders: VisibleOrdersSql | null = null,
+        // Whether the row's order is visible to the caller; null means every order (scope 'all').
+        visibleOrders: OrderScopePredicate | null = null,
     ): Promise<PaginatedList<Notification>> {
         // Clamp negative client input: a raw LIMIT -1 reaches Postgres and surfaces as a GraphQL 500.
         // Also cap at MAX_LIST_TAKE.
@@ -195,7 +195,7 @@ export class NotificationService {
                                 if (visibleOrders) {
                                     assertNoParamClash(visibleOrders.params);
                                     broadcastQb.andWhere(
-                                        `(notification.orderId IS NULL OR notification.orderId IN (${visibleOrders.sql}))`,
+                                        `(notification.orderId IS NULL OR ${visibleOrders.sql})`,
                                         visibleOrders.params,
                                     );
                                 }
