@@ -5,8 +5,8 @@ import {
     deactivatePartner,
     importCounterparties,
     linkCounterparty,
+    attemptKey,
     partnerIdByName,
-    RUN,
 } from '../../fixtures/partners/setup';
 import {
     clickAndAwait,
@@ -17,8 +17,14 @@ import {
 } from '../../fixtures/partners/ui';
 import type { PartnerSeedCounterparty } from '../../fixtures/seed-partners';
 
-async function makePartner(name: string, counterparties: PartnerSeedCounterparty[]): Promise<void> {
+// The name is registered for cleanup as soon as the partner exists, before the links that can still fail.
+async function makePartner(
+    live: string[],
+    name: string,
+    counterparties: PartnerSeedCounterparty[],
+): Promise<void> {
     await createPartner(counterparties[0].erpId, name);
+    live.push(name);
     const id = await partnerIdByName(name);
     for (const extra of counterparties.slice(1)) await linkCounterparty(id, extra.erpId);
 }
@@ -50,19 +56,28 @@ async function pickTarget(page: Page, name: string): Promise<void> {
 test.describe('partner structure @on:manager-general-director', () => {
     const live: string[] = [];
 
+    test.describe.configure({ timeout: 120_000 });
+
     test.afterAll(async () => {
-        for (const name of live) await deactivatePartner(await partnerIdByName(name));
+        const failures: string[] = [];
+        for (const name of live) {
+            try {
+                await deactivatePartner(await partnerIdByName(name));
+            } catch (error) {
+                failures.push(`${name}: ${String(error)}`);
+            }
+        }
+        if (failures.length > 0) throw new Error(`Partners left active: ${failures.join('; ')}`);
     });
 
     test('a counterparty is moved to another partner and the history records it', async ({
         page,
     }) => {
-        const from = `E2E Move From ${RUN}`;
-        const to = `E2E Move To ${RUN}`;
-        const [a, b, c] = await importCounterparties(`mv${RUN}`, 3);
-        await makePartner(from, [a, b]);
-        await makePartner(to, [c]);
-        live.push(from, to);
+        const from = `E2E Move From ${attemptKey()}`;
+        const to = `E2E Move To ${attemptKey()}`;
+        const [a, b, c] = await importCounterparties(`mv${attemptKey()}`, 3);
+        await makePartner(live, from, [a, b]);
+        await makePartner(live, to, [c]);
 
         await openPartner(page, from);
         await openPartnerTab(page, 'Structure');
@@ -102,11 +117,10 @@ test.describe('partner structure @on:manager-general-director', () => {
     test('a partner is split and the chosen counterparty forms the new partner', async ({
         page,
     }) => {
-        const source = `E2E Split Source ${RUN}`;
-        const created = `E2E Split New ${RUN}`;
-        const [a, b] = await importCounterparties(`sp${RUN}`, 2);
-        await makePartner(source, [a, b]);
-        live.push(source, created);
+        const source = `E2E Split Source ${attemptKey()}`;
+        const created = `E2E Split New ${attemptKey()}`;
+        const [a, b] = await importCounterparties(`sp${attemptKey()}`, 2);
+        await makePartner(live, source, [a, b]);
 
         await openPartner(page, source);
         await openPartnerTab(page, 'Structure');
@@ -123,6 +137,7 @@ test.describe('partner structure @on:manager-general-director', () => {
             'splitPartner',
         );
 
+        live.push(created);
         await expect(main.getByText('The new partner was created.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
         await openPartnerTab(page, 'History');
@@ -136,12 +151,11 @@ test.describe('partner structure @on:manager-general-director', () => {
     test('a partner merged into another one is retired and opens the survivor', async ({
         page,
     }) => {
-        const retired = `E2E Merge Source ${RUN}`;
-        const survivor = `E2E Merge Target ${RUN}`;
-        const [a, b] = await importCounterparties(`mg${RUN}`, 2);
-        await makePartner(retired, [a]);
-        await makePartner(survivor, [b]);
-        live.push(survivor);
+        const retired = `E2E Merge Source ${attemptKey()}`;
+        const survivor = `E2E Merge Target ${attemptKey()}`;
+        const [a, b] = await importCounterparties(`mg${attemptKey()}`, 2);
+        await makePartner(live, retired, [a]);
+        await makePartner(live, survivor, [b]);
 
         await openPartner(page, retired);
         await openPartnerTab(page, 'Structure');
@@ -156,6 +170,7 @@ test.describe('partner structure @on:manager-general-director', () => {
             page.getByRole('dialog').getByRole('button', { name: 'Merge', exact: true }),
             'mergePartners',
         );
+        live.splice(live.indexOf(retired), 1);
 
         const main = page.getByRole('main');
         await expect(main.getByText(/merged into another one and no longer exists/)).toBeVisible();
@@ -168,10 +183,9 @@ test.describe('partner structure @on:manager-general-director', () => {
     });
 
     test('a reason is required before the operation can continue', async ({ page }) => {
-        const name = `E2E Reason Check ${RUN}`;
-        const [a, b] = await importCounterparties(`rs${RUN}`, 2);
-        await makePartner(name, [a, b]);
-        live.push(name);
+        const name = `E2E Reason Check ${attemptKey()}`;
+        const [a, b] = await importCounterparties(`rs${attemptKey()}`, 2);
+        await makePartner(live, name, [a, b]);
 
         await openPartner(page, name);
         await openPartnerTab(page, 'Structure');

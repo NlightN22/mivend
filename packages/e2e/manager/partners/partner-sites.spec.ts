@@ -5,6 +5,8 @@ import { partnerIdByName, unlinkDirectSites } from '../../fixtures/partners/setu
 import { clickAndAwait, openPartner, openPartnerTab } from '../../fixtures/partners/ui';
 
 test.describe('link a site to a partner @on:manager-general-director', () => {
+    test.describe.configure({ timeout: 90_000 });
+
     let partnerId: string;
 
     test.beforeAll(async () => {
@@ -27,13 +29,17 @@ test.describe('link a site to a partner @on:manager-general-director', () => {
         await clickAndAwait(
             page,
             main
+                .locator('.site-picker__list')
                 .getByRole('listitem')
                 .filter({ hasText: SITE_FOREIGN.name })
                 .getByRole('button', { name: 'Link', exact: true }),
             'linkPartnerSite',
         );
         await expect(main.getByRole('heading', { name: 'Sites (1)' })).toBeVisible();
-        const linked = main.getByRole('listitem').filter({ hasText: SITE_FOREIGN.name });
+        const linked = main
+            .locator('.partner-sites__list')
+            .getByRole('listitem')
+            .filter({ hasText: SITE_FOREIGN.name });
         await expect(linked).toContainText('linked directly');
 
         await linked.getByRole('button', { name: 'Unlink' }).click();

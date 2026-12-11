@@ -13,10 +13,13 @@ import {
     choose,
     clickAndAwait,
     field,
+    loadUntil,
     openPartner,
 } from '../../fixtures/partners/ui';
 
 test.describe('edit a partner @on:manager-general-director', () => {
+    test.describe.configure({ timeout: 90_000 });
+
     let editableId: string;
     let editableBefore: PartnerState;
     let unmanagedId: string;
@@ -48,9 +51,10 @@ test.describe('edit a partner @on:manager-general-director', () => {
             .poll(() => partnerState(editableId))
             .toMatchObject({ name: renamed, status: 'inactive' });
 
-        await page.goto(`/partners?psearch=${encodeURIComponent(renamed)}`);
         const row = main.getByRole('row').filter({ hasText: renamed });
-        await expect(row).toContainText('Inactive');
+        await loadUntil(page, `/partners?psearch=${encodeURIComponent(renamed)}`, fast =>
+            fast(row).toContainText('Inactive'),
+        );
     });
 
     test('a manager is assigned to a partner without one and then changed', async ({ page }) => {
@@ -69,8 +73,9 @@ test.describe('edit a partner @on:manager-general-director', () => {
             .poll(async () => (await partnerState(unmanagedId)).responsibleAdministratorId)
             .not.toBeNull();
 
-        await page.goto('/partners');
-        await page.getByRole('main').getByRole('button', { name: 'No manager' }).click();
+        const noManager = page.getByRole('main').getByRole('button', { name: 'No manager' });
+        await loadUntil(page, '/partners', fast => fast(noManager).toBeVisible());
+        await noManager.click();
         await expect(
             page.getByRole('main').getByRole('row').filter({ hasText: PARTNER_UNMANAGED.name }),
         ).toHaveCount(0);

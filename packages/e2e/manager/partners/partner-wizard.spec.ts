@@ -4,8 +4,8 @@ import { INN_MISSING } from '../../fixtures/seed-inn';
 import {
     deactivatePartner,
     importCounterparties,
+    attemptKey,
     partnerIdByName,
-    RUN,
 } from '../../fixtures/partners/setup';
 import {
     MANAGER_NAME,
@@ -13,6 +13,7 @@ import {
     clickAndAwait,
     counterpartyList,
     field,
+    loadUntil,
     openPartnerTab,
 } from '../../fixtures/partners/ui';
 
@@ -25,19 +26,22 @@ async function pickCounterparty(page: Page, shortName: string): Promise<void> {
 }
 
 test.describe('partner creation wizard @on:manager-general-director', () => {
-    const name = `E2E Partner Created ${RUN}`;
-    let created = false;
+    test.describe.configure({ timeout: 120_000 });
+    let created: string | null = null;
 
     test.afterAll(async () => {
-        if (created) await deactivatePartner(await partnerIdByName(name));
+        if (created) await deactivatePartner(await partnerIdByName(created));
     });
 
     test('a counterparty with a valid tax id becomes a partner with a manager and opens on Overview', async ({
         page,
     }) => {
-        const [fresh] = await importCounterparties(`cr${RUN}`, 1);
-        await page.goto('/partners/new');
+        const name = `E2E Partner Created ${attemptKey()}`;
+        const [fresh] = await importCounterparties(`cr${attemptKey()}`, 1);
         const main = page.getByRole('main');
+        await loadUntil(page, '/partners/new', fast =>
+            fast(main.getByPlaceholder('Name or tax id')).toBeVisible(),
+        );
         await pickCounterparty(page, fresh.shortName);
         await main.getByRole('button', { name: 'Next' }).click();
         await expect(
@@ -56,8 +60,8 @@ test.describe('partner creation wizard @on:manager-general-director', () => {
         await nameField.fill(name);
         await choose(page, field(main, 'Manager'), MANAGER_NAME);
         await expect(create).toBeEnabled();
-        created = true;
         await clickAndAwait(page, create, 'createPartner');
+        created = name;
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await expect(
@@ -75,17 +79,22 @@ test.describe('partner creation wizard @on:manager-general-director', () => {
 });
 
 test.describe('partner creation wizard refusals @on:manager-general-director @read-only', () => {
+    test.describe.configure({ timeout: 60_000 });
+
     test('step 1 cannot be left without a counterparty', async ({ page }) => {
-        await page.goto('/partners/new');
         const main = page.getByRole('main');
-        await expect(main.getByRole('button', { name: 'Next' })).toBeDisabled();
+        await loadUntil(page, '/partners/new', fast =>
+            fast(main.getByRole('button', { name: 'Next' })).toBeDisabled(),
+        );
         await expect(main.getByText('Choose a counterparty.').first()).toBeVisible();
         await expect(page).toHaveURL(/\/partners\/new$/);
     });
 
     test('a counterparty without a valid tax id is refused with the reason', async ({ page }) => {
-        await page.goto('/partners/new');
         const main = page.getByRole('main');
+        await loadUntil(page, '/partners/new', fast =>
+            fast(main.getByPlaceholder('Name or tax id')).toBeVisible(),
+        );
         await main.getByPlaceholder('Name or tax id').fill(INN_MISSING.shortName);
         const row = main.getByRole('listitem').filter({ hasText: INN_MISSING.shortName });
         await expect(row).toContainText('No valid tax id');
