@@ -122,7 +122,10 @@ export class CommitmentShortfallService {
             const next: FactStamps = { ...stamps };
             const remind =
                 needsManagerReminder(evaluation.level) && repeatDue(stamps.lastReminderAt, now);
-            const decide = evaluation.unreachable && repeatDue(stamps.lastDecisionNoticeAt, now);
+            const decide =
+                evaluation.unreachable &&
+                !stamps.decisionResolution &&
+                repeatDue(stamps.lastDecisionNoticeAt, now);
             let reminded = 0;
             let decision = 0;
             if (remind || decide) {

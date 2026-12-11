@@ -23,6 +23,7 @@ export interface CommitmentFactView {
 export interface FactStamps {
     lastReminderAt: Date | null;
     lastDecisionNoticeAt: Date | null;
+    decisionResolution: string | null;
 }
 
 const fixed = (value: number, digits: number): string => value.toFixed(digits);
@@ -43,7 +44,7 @@ export class CommitmentFactStore {
         const [row] = await ctxQuery<FactStamps[]>(
             this.connection,
             ctx,
-            `SELECT "lastReminderAt", "lastDecisionNoticeAt" FROM contract_commitment_fact
+            `SELECT "lastReminderAt", "lastDecisionNoticeAt", "decisionResolution" FROM contract_commitment_fact
               WHERE "commitmentId" = $1 LIMIT 1 FOR UPDATE`,
             [commitmentId],
         );

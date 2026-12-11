@@ -49,7 +49,7 @@ const TABLES = [
     `customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     `contract_commitment_fact (id serial primary key, uuid uuid, "commitmentId" int unique, state varchar, unreachable boolean default false,
         ratio numeric, consumed numeric, "planToDate" numeric, projected numeric, "paceRequired" numeric, "paceActual" numeric,
-        "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "updatedAt" timestamp default now())`,
+        "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "decisionResolution" varchar, "updatedAt" timestamp default now())`,
 ];
 
 beforeAll(async () => {
@@ -225,6 +225,15 @@ describe('commitment shortfall worker', () => {
         const decisions = sent.filter(n => n.sourceType === 'contract-commitment-unreachable');
         expect(decisions).toHaveLength(1);
         expect(await fact()).toMatchObject({ unreachable: true });
+    });
+
+    it('stops the decision notice once the manager has recorded a decision', async () => {
+        consumed[await commitment()] = 80;
+        await service.run(ctx, MARCH_20);
+        await db.query(`UPDATE contract_commitment_fact SET "decisionResolution" = 'kept'`);
+        await service.run(ctx, at(4, 10));
+        const decisions = sent.filter(n => n.sourceType === 'contract-commitment-unreachable');
+        expect(decisions).toHaveLength(1);
     });
 
     it('falls up the reporting hierarchy when the counterparty has no manager', async () => {

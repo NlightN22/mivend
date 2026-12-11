@@ -7,7 +7,7 @@ import { parseClosed, type TaskCloseOutcome } from '../territory-task/territory-
 import { loggerCtx } from '../types';
 import { COMMITMENT_DECISION_KIND, commitmentDecisionLockKey } from './commitment-decision-body';
 
-// Work closing the task (the manager in Work, or the plan.review period passing) marks the row closed; it is not reopened for the same manager.
+// Work closing the task (the manager in Work, or Work's own closing) marks the row closed; it is not reopened for the same manager.
 @Injectable()
 export class CommitmentDecisionCloseHandler {
     constructor(private readonly connection: TransactionalConnection) {}
