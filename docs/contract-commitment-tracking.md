@@ -1,9 +1,9 @@
-# Tracking commitment fulfilment (#469, design note, not implemented)
+# Tracking commitment fulfilment (#469)
 
 A commitment is a minimum: the client signs up to buy a volume or an amount by a fixed end date, and exceeding it is good. The risk
-is a shortfall. Orders are never judged against a commitment, there is no order check and no hold. Today `mode` is stored and shown
-only; nothing watches progress. Nothing in this note is built. Both modes are tracked the same way (`target` and `enforced` differ
-only in how hard the follow-up is, an open decision below).
+is a shortfall. Orders are never judged against a commitment, there is no order check and no hold. A daily worker judges every live
+commitment (package `packages/plugins/commitment-tracking`, central instance only). `target` and `enforced` are followed up
+identically: the mode is stored and shown, it changes nothing here.
 
 ## What is judged
 
@@ -20,26 +20,55 @@ The result is a fact (`ratio`, `consumed`, `planToDate`, `projected`, `paceRequi
 - Grace: no judgement before `min(30 days, a quarter of the period)` has passed, so a 40-day commitment is judged from day 10.
 - Manager reminder: `ratio < 0.7`. Client and manager reminder: `ratio < 0.5`.
 - Unreachable: the pace needed over the remaining time exceeds the actual pace by more than a factor of 2. Actual pace is the last 3
-  months for periods over 90 days, the whole elapsed time otherwise. It creates a task for the client manager to decide the contract's
-  fate through the external approvals service (limits to zero or termination); nothing is cancelled automatically.
+  months for periods over 90 days, the whole elapsed time otherwise. It asks the client manager to decide the contract's fate through
+  the external approvals service (limits to zero or termination); nothing is cancelled automatically.
 - A reminder repeats at most every 14 days until the ratio recovers.
 
 Projection is the actual pace carried to the end date; a seasonal forecast is a request to the analytics service later.
 
 ## Worker
 
-A daily scheduled job selects active commitments in their period, reads consumption (daily slices for periods under 90 days, monthly
-otherwise), stores the latest fact on the commitment and sends the notifications through the existing channels; the manager task
-goes through Work, like the other tasks. Analytics unavailable or consumption stale: no finding and no reminder, an explicit info
-record, never zeros (same fail-open rule as the contract card).
+The scheduled task `commitment-shortfall` runs daily at 05:30 on the central instance. It selects active commitments of
+non-terminated contracts and active counterparties whose effective period contains today (local business day), reads consumption
+through the existing `ContractCommitmentConsumptionService` and `ContractConsumptionPort` (analytics behind the port), judges each
+commitment with the pure module `commitment-evaluation.ts` and stores the latest fact in `contract_commitment_fact` (one row per
+commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projected`, `paceRequired`, `paceActual`, `evaluatedAt`,
+`lastReminderAt`, `lastDecisionNoticeAt`).
+
+- States: `GRACE`, `ON_TRACK`, `BEHIND` (ratio below 0.7), `CRITICAL` (below 0.5); `UNAVAILABLE` and `STALE` are the fail-open
+  records below. `unreachable` is a separate flag.
+- Pace: for periods over 90 days the actual pace is read over a trailing 90-day window (a second port call per commitment, clipped
+  to the period start); for shorter periods it is consumed over elapsed days. The analytics adapter reads with granularity `NONE`, so
+  the "daily or monthly slices" of the first design are these two windows.
+- Reminders (notification system, one row per recipient, source id `<commitment number>:<day>`):
+  `contract-commitment-shortfall` to the manager when `BEHIND` or `CRITICAL`; `contract-commitment-shortfall-client` to the
+  counterparty's live portal logins when `CRITICAL` only, as a storefront notification, no email. The manager is the counterparty's
+  assigned administrator, else the nearest heads of its ERP manager (`ReportingHierarchyService.heads`). Both share `lastReminderAt`
+  and repeat at most every 14 days while the ratio stays below the thresholds.
+- Unreachable (required pace above twice the actual pace, target not yet met, past the grace): the manager gets the notification
+  `contract-commitment-unreachable` (decision needed: limits to zero or termination through the external approvals service),
+  at most every 14 days (`lastDecisionNoticeAt`). Nothing is cancelled, limited or approved automatically.
+- OPEN ITEM for Work, not implemented: a Work task for that decision. The pinned Work contract has no action-task kind for it (`territory.unassigned` and
+  `plan.review` only), so the decision goes out as a manager notification only (no task, no approval request is created) until Work publishes a new action-task kind; this is not implied behaviour.
+- Concurrency: the stamps are read and written under the advisory lock `commitment-fact:<commitment id>`; the notifications are
+  written in the same transaction, so two parallel runs or a retry after a failed delivery never send twice or stamp an unsent reminder.
+- Fail open: analytics unavailable (`ContractConsumptionUnavailableError`) or a consumption snapshot older than 6 hours sets the
+  fact state `UNAVAILABLE` / `STALE` and logs a warning, keeps the last figures, sends no reminder and no notice, never zeros. The
+  port reports the snapshot time through the optional `snapshotAt` of `ConsumptionSource`; the analytics adapter has no such time
+  in its answer yet and reports none, so today `STALE` is never produced against real analytics; only `UNAVAILABLE` is. The check is enforced as soon as the source reports a time (a request to the analytics service).
+- Notification types are registered at start and enabled by the migration `ContractCommitmentFact1791804900000`; the manager and
+  storefront portals word the notices in ru and en from the stored `<number>|<percent>|<counterparty>` message.
 
 ## Tests
 
-Unit: ratio and grace for a 40-day and a 12-month period, year and leap-day boundaries, pace rule. Integration on real Postgres: the
-worker is idempotent within the repeat interval, a stale snapshot sends nothing, scope isolation by counterparty.
+Unit (`commitment-evaluation.test.ts`): ratio and grace for a 40-day and a 12-month period, year and leap-day boundaries, trailing
+window, pace and unreachable rule, repeat interval, snapshot age. Integration on real Postgres (`commitment-shortfall.int.test.ts`):
+levels and recipients, client reminder only below 0.5, scope isolation by counterparty, manager fallback up the hierarchy,
+idempotence within 14 days and the repeat after, parallel runs, failed delivery not stamped, stale snapshot, analytics failure,
+terminated contract, inactive commitment and out-of-period skipped. Analytics and the notification store are the doubles.
 
-## Open owner decisions
+## Owner decisions (2026-12-11)
 
-1. Does `enforced` differ from `target` for follow-up (for example only `enforced` creates the manager task), or are both the same?
-2. Freshness bound of the consumption snapshot (6 hours proposed).
-3. Does the client reminder go to the storefront notifications only, or also by email?
+1. `enforced` does not differ from `target`: both modes are followed up identically.
+2. The consumption snapshot is fresh for 6 hours; older, or analytics unavailable, produces no reminder and no task, only the info record.
+3. The client reminder goes only as a storefront notification, no email.
