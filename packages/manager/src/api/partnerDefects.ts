@@ -1,0 +1,63 @@
+import { adminApi } from './client';
+import { fetchTaxIdDefects } from './taxIdDefects';
+import {
+    PortalUsersWithoutPartnerPageDocument,
+    UnmanagedPartnersPageDocument,
+    type PortalUsersWithoutPartnerPageQuery,
+    type UnmanagedPartnersPageQuery,
+} from './generated/graphql';
+
+export type UnmanagedPartnerItem =
+    UnmanagedPartnersPageQuery['partnersWithoutManager']['items'][number];
+export type PortalUserWithoutPartnerItem =
+    PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']['items'][number];
+export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id';
+
+export const DEFECT_TABS: readonly DefectTab[] = ['unmanaged', 'portal-users', 'tax-id'];
+
+// Each tab needs the rights of the query behind it; ReadPartners is the entry right of the page.
+export function visibleDefectTabs(has: (permission: string) => boolean): DefectTab[] {
+    return DEFECT_TABS.filter(tab => {
+        if (tab === 'portal-users') return has('ManageCounterpartyPortalAccess');
+        if (tab === 'tax-id') return has('ReadCounterparty');
+        return true;
+    });
+}
+
+export function tabFromQuery(value: unknown, allowed: readonly DefectTab[]): DefectTab {
+    const tab = Array.isArray(value) ? value[0] : value;
+    return allowed.find(t => t === tab) ?? allowed[0] ?? 'unmanaged';
+}
+
+const KNOWN_ROLES = new Set(['client_admin', 'buyer', 'accountant', 'observer']);
+
+export function portalRoleKey(role: string | null): string | null {
+    return role && KNOWN_ROLES.has(role) ? `customers.portalUsers.roles.${role}` : null;
+}
+
+export async function fetchUnmanagedPartners(
+    take: number,
+    skip: number,
+): Promise<UnmanagedPartnersPageQuery['partnersWithoutManager']> {
+    return (await adminApi(UnmanagedPartnersPageDocument, { take, skip })).partnersWithoutManager;
+}
+
+export async function fetchPortalUsersWithoutPartner(
+    take: number,
+    skip: number,
+): Promise<PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']> {
+    return (await adminApi(PortalUsersWithoutPartnerPageDocument, { take, skip }))
+        .portalUsersWithoutPartner;
+}
+
+// A count is a page of zero rows; a tab whose count failed shows no number.
+export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
+    try {
+        if (tab === 'unmanaged') return (await fetchUnmanagedPartners(0, 0)).totalItems;
+        if (tab === 'portal-users') return (await fetchPortalUsersWithoutPartner(0, 0)).totalItems;
+        return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
+    } catch (e) {
+        console.warn('[partners] could not count the defects:', tab, e);
+        return null;
+    }
+}

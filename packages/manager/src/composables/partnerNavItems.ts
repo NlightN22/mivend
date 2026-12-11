@@ -17,9 +17,9 @@ export function partnerNavItems(
         { key: 'partners', label: t('shell.nav.partners'), path: '/partners' },
         { key: 'siteDefects', label: t('shell.nav.siteDefects'), path: '/partners/site-defects' },
         {
-            key: 'taxIdDefects',
-            label: t('shell.nav.taxIdDefects'),
-            path: '/partners/tax-id-defects',
+            key: 'partnerDefects',
+            label: t('shell.nav.partnerDefects'),
+            path: '/partners/defects',
         },
         ...sync,
     ];

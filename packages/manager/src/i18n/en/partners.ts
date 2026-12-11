@@ -1,3 +1,4 @@
+import defects from './partnerDefects';
 import portalUsers from './partnerPortalUsers';
 import sites from './partnerSites';
 import taxIdDefects from './partnerTaxIdDefects';
@@ -83,6 +84,7 @@ export default {
     },
     sites,
     taxIdDefects,
+    defects,
     portalUsers,
     errors: {
         siteLinked: 'This site is already linked to this partner.',

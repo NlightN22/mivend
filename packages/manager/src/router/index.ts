@@ -141,9 +141,9 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
                 {
-                    path: 'partners/tax-id-defects',
-                    name: 'tax-id-defects',
-                    component: () => import('../pages/partners/TaxIdDefectsPage.vue'),
+                    path: 'partners/defects',
+                    name: 'partner-defects',
+                    component: () => import('../pages/partners/PartnerDefectsPage.vue'),
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
                 {
@@ -151,6 +151,10 @@ export const router = createRouter({
                     name: 'partner-sync',
                     component: () => import('../pages/partners/PartnerSyncPage.vue'),
                     meta: { requiresAuth: true, requiresAnyPermission: ['ManagePartnerStructure'] },
+                },
+                {
+                    path: 'partners/tax-id-defects',
+                    redirect: { path: '/partners/defects', query: { tab: 'tax-id' } },
                 },
                 {
                     path: 'partners/:id',

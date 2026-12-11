@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { watch } from 'vue';
+import { useRouter } from 'vue-router';
+import {
+    MvAdvancedDataTable,
+    MvErrorState,
+    useDataTableState,
+    type AdvancedDataTableColumn,
+    type AdvancedDataTableRowClickPayload,
+} from '@mivend/ui-kit';
+import type { PagedWorklistState } from '../../composables/usePagedWorklist';
+
+interface DefectRow {
+    id: string;
+    href: string;
+    [field: string]: unknown;
+}
+
+const props = defineProps<{
+    list: PagedWorklistState<unknown>;
+    columns: AdvancedDataTableColumn[];
+    rows: DefectRow[];
+    linkField: string;
+    storageKey: string;
+    emptyText: string;
+    failedTitle: string;
+    failedMessage: string;
+}>();
+const list = props.list;
+const router = useRouter();
+
+const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
+    props.storageKey,
+    {
+        columnOrder: props.columns.map(c => c.field),
+        columnWidths: Object.fromEntries(props.columns.map(c => [c.field, c.width])),
+        hiddenColumns: [],
+        sort: [],
+        filters: {},
+        pageSize: list.pageSize.value,
+    },
+    {
+        columns: props.columns,
+        allowedFilterKeys: [],
+        externallyOwned: { pageSize: true, filterKeys: [] },
+    },
+);
+watch(
+    () => tableState.value.pageSize,
+    size => {
+        list.pageSize.value = size;
+    },
+);
+
+function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
+    const target = event.originalEvent.target;
+    if (target instanceof Element && target.closest('a, button')) return;
+    const href = router.resolve(event.row.href).href;
+    const mouse = event.originalEvent as MouseEvent;
+    if (mouse.ctrlKey || mouse.metaKey) window.open(href, '_blank', 'noopener');
+    else void router.push(href);
+}
+</script>
+
+<template>
+    <MvAdvancedDataTable
+        v-model:table-state="tableState"
+        :columns="columns"
+        :rows="rows"
+        :loading="list.loading.value"
+        :total-items="list.totalItems.value"
+        :page="list.page.value"
+        data-key="id"
+        :row-height-px="56"
+        :header-height-px="65"
+        :default-filters="{}"
+        :empty-message="emptyText"
+        @update:page="list.page.value = $event"
+        @reset-page="list.page.value = 1"
+        @row-click="onRowClick"
+    >
+        <template #empty>
+            <MvErrorState
+                v-if="list.failed.value"
+                :title="failedTitle"
+                :message="failedMessage"
+                @retry="list.reload"
+            />
+            <div v-else-if="!list.loading.value">{{ emptyText }}</div>
+        </template>
+        <template #[`cell-${linkField}`]="{ data }">
+            <RouterLink :to="(data as DefectRow).href">{{
+                (data as DefectRow)[linkField]
+            }}</RouterLink>
+        </template>
+    </MvAdvancedDataTable>
+</template>
+
+<style scoped>
+a {
+    color: var(--el-color-primary);
+    text-decoration: none;
+}
+
+a:hover,
+a:focus-visible {
+    text-decoration: underline;
+}
+</style>

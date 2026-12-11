@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { portalRoleKey, tabFromQuery, visibleDefectTabs } from '../../api/partnerDefects';
+
+describe('visibleDefectTabs', () => {
+    it('shows only the tabs whose query the caller may run', () => {
+        expect(visibleDefectTabs(() => false)).toEqual(['unmanaged']);
+        expect(visibleDefectTabs(p => p === 'ManageCounterpartyPortalAccess')).toEqual([
+            'unmanaged',
+            'portal-users',
+        ]);
+        expect(visibleDefectTabs(() => true)).toEqual(['unmanaged', 'portal-users', 'tax-id']);
+    });
+});
+
+describe('tabFromQuery', () => {
+    const allowed = ['unmanaged', 'tax-id'] as const;
+
+    it('takes a known tab and falls back to the first allowed one', () => {
+        expect(tabFromQuery('tax-id', allowed)).toBe('tax-id');
+        expect(tabFromQuery(['tax-id'], allowed)).toBe('tax-id');
+        expect(tabFromQuery('portal-users', allowed)).toBe('unmanaged');
+        expect(tabFromQuery(undefined, allowed)).toBe('unmanaged');
+    });
+});
+
+describe('portalRoleKey', () => {
+    it('maps known roles and leaves unknown ones to the raw fallback', () => {
+        expect(portalRoleKey('buyer')).toBe('customers.portalUsers.roles.buyer');
+        expect(portalRoleKey('new_role')).toBeNull();
+        expect(portalRoleKey(null)).toBeNull();
+    });
+});

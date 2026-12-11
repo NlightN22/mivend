@@ -1,0 +1,27 @@
+query UnmanagedPartnersPage($filter: PartnerFilterParameter, $take: Int, $skip: Int) {
+    partnersWithoutManager(filter: $filter, take: $take, skip: $skip) {
+        items {
+            id
+            number
+            name
+            counterpartyCount
+            createdAt
+        }
+        totalItems
+    }
+}
+
+query PortalUsersWithoutPartnerPage($filter: CounterpartyFilterParameter, $take: Int, $skip: Int) {
+    portalUsersWithoutPartner(filter: $filter, take: $take, skip: $skip) {
+        items {
+            userId
+            emailAddress
+            firstName
+            lastName
+            portalRole
+            counterpartyId
+            counterpartyName
+        }
+        totalItems
+    }
+}
