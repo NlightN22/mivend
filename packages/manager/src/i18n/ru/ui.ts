@@ -108,6 +108,7 @@ const ui: typeof en = {
     nullableAllCustomers: 'Все контрагенты',
     entityFilter_customer: 'Контрагент',
     entityFilter_tradingPoint: 'Площадка',
+    entityFilter_partner: 'Партнёр',
     entityFilter_administrator: 'Сотрудник',
     entityFilter_customerGroup: 'Группа контрагентов',
     entityFilter_customerManager: 'Менеджер контрагента',

@@ -1,5 +1,6 @@
 import { adminApi } from './client';
 import { fetchTaxIdDefects } from './taxIdDefects';
+import { fetchSiteDefects } from './partnerSites';
 import {
     PortalUsersWithoutPartnerPageDocument,
     UnmanagedPartnersPageDocument,
@@ -11,9 +12,9 @@ export type UnmanagedPartnerItem =
     UnmanagedPartnersPageQuery['partnersWithoutManager']['items'][number];
 export type PortalUserWithoutPartnerItem =
     PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']['items'][number];
-export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id';
+export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id' | 'sites';
 
-export const DEFECT_TABS: readonly DefectTab[] = ['unmanaged', 'portal-users', 'tax-id'];
+export const DEFECT_TABS: readonly DefectTab[] = ['unmanaged', 'portal-users', 'tax-id', 'sites'];
 
 // Each tab needs the rights of the query behind it; ReadPartners is the entry right of the page.
 export function visibleDefectTabs(has: (permission: string) => boolean): DefectTab[] {
@@ -55,6 +56,7 @@ export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
     try {
         if (tab === 'unmanaged') return (await fetchUnmanagedPartners(0, 0)).totalItems;
         if (tab === 'portal-users') return (await fetchPortalUsersWithoutPartner(0, 0)).totalItems;
+        if (tab === 'sites') return (await fetchSiteDefects(0, 0)).totalItems;
         return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
     } catch (e) {
         console.warn('[partners] could not count the defects:', tab, e);

@@ -32,6 +32,12 @@ describe('systemSettingsPath', () => {
         );
     });
 
+    it('opens Partner sync with only ManagePartnerStructure', () => {
+        expect(systemSettingsPath(granted('ManagePartnerStructure'))).toBe(
+            '/settings/partner-sync',
+        );
+    });
+
     it('returns null with neither permission', () => {
         expect(systemSettingsPath(granted('ReadOrder'))).toBeNull();
     });

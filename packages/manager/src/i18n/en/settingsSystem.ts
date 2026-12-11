@@ -24,6 +24,7 @@ export default {
         inboxIssues: 'Inbox issues',
         integrationHealth: 'Integration health',
         outboundProblems: 'Outbound problems',
+        partnerSync: 'Partner sync',
     },
     breadcrumb: 'Workspace / System settings',
     notAuthorized: 'Not authorized',

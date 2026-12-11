@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { partnerNavItems } from '../../composables/partnerNavItems';
+import { buildSettingsNav } from '../../components/settings/settingsNav';
+import { systemSettingsPath } from '../../components/layout/userMenuItems';
 import { parseInterval } from '../../composables/usePartnerSync';
 import { AdminApiError } from '../../api/client';
 import { syncErrorKey } from '../../api/partnerSync';
@@ -12,15 +13,15 @@ const keys = (value: unknown, prefix = ''): string[] =>
     );
 
 describe('partner sync page', () => {
-    const t = (key: string): string => key;
+    const settingsPaths = (...granted: string[]): string[] =>
+        buildSettingsNav(p => granted.includes(p)).flatMap(g => g.items.map(i => i.to));
 
-    it('shows the sync entry only with ManagePartnerStructure', () => {
-        const only = (...granted: string[]): string[] =>
-            partnerNavItems(p => granted.includes(p), t).map(i => i.key);
-        expect(only()).toEqual([]);
-        expect(only('ReadPartners')).not.toContain('partnerSync');
-        expect(only('ReadPartners', 'ManagePartnerStructure')).toContain('partnerSync');
-        expect(only('ManagePartnerStructure')).toEqual(['partnerSync']);
+    it('puts the sync entry in the system settings, only with ManagePartnerStructure', () => {
+        expect(settingsPaths('ReadPartners')).not.toContain('/settings/partner-sync');
+        expect(settingsPaths('ManagePartnerStructure')).toEqual(['/settings/partner-sync']);
+        expect(systemSettingsPath(p => p === 'ManagePartnerStructure')).toBe(
+            '/settings/partner-sync',
+        );
     });
 
     it.each([

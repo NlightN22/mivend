@@ -1,0 +1,22 @@
+query SiteRegistryPage($options: SiteListOptions) {
+    siteList(options: $options) {
+        items {
+            siteId
+            number
+            name
+            counterpartyId
+            counterpartyName
+            address
+            locationConfirmed
+            lastCheckedAt
+            isActive
+            defects
+            partners {
+                id
+                number
+                name
+            }
+        }
+        totalItems
+    }
+}

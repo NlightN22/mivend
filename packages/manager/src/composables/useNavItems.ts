@@ -7,7 +7,7 @@ import {
     POWER_OF_ATTORNEY_PATH,
 } from '../api/erpDocumentKinds';
 import { documentNavItems } from './documentNavItems';
-import { partnerNavItems } from './partnerNavItems';
+import { clientBaseNavItems } from './clientBaseNavItems';
 import { useAuthStore } from '../stores/auth';
 import { CHANGE_JOURNAL_LABELS } from '../components/change-journal/changeJournalLabels';
 import { canOpenBulkOperations } from '../components/bulk-operations/operationUi';
@@ -29,6 +29,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         // Proforma invoices are gated on the same permissions as their visible* queries.
         const sales = authStore.hasPermission('ReadOrder');
         const documents = documentNavItems(authStore.hasPermission, t);
+        const clientBase = clientBaseNavItems(authStore.hasPermission, t);
         // Settlements are gated like their visibleSettlementDocuments query.
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
             ? [{ label: t('shell.nav.settlements'), path: '/settlements', icon: 'settlements' }]
@@ -92,14 +93,19 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         ];
         const items: AppSidebarItem[] = [
             { label: t('shell.nav.dashboard'), path: '/', icon: 'dashboard' },
-            ...(authStore.hasPermission('ReadCustomer')
-                ? [{ label: t('shell.nav.customers'), path: '/customers', icon: 'customers' }]
+            ...(clientBase.length
+                ? [
+                      {
+                          label: t('shell.nav.clientBase'),
+                          icon: 'clientBase',
+                          children: clientBase.map(({ label, path, icon }) => ({
+                              label,
+                              path,
+                              icon,
+                          })),
+                      },
+                  ]
                 : []),
-            ...partnerNavItems(authStore.hasPermission, t).map(({ label, path }) => ({
-                label,
-                path,
-                icon: 'partners',
-            })),
             ...(documents.length
                 ? [{ label: t('shell.nav.documents'), icon: 'documents', children: documents }]
                 : []),
@@ -250,7 +256,11 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 label: t('shell.nav.territoryProductCoverage'),
                 path: '/territory-product-coverage',
             });
-        items.push(...partnerNavItems(authStore.hasPermission, t));
+        items.push(
+            ...clientBaseNavItems(authStore.hasPermission, t)
+                .filter(item => item.key !== 'customers')
+                .map(({ key, label, path }) => ({ key, label, path })),
+        );
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });
         if (authStore.hasPermission('ReadAnalytics'))

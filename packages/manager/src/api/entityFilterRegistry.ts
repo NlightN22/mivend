@@ -18,12 +18,14 @@ import {
     useTerritoryHeadFilterOptions,
 } from '../composables/useTerritoryFilterPeople';
 import { customerGroupSuggest, customerSuggest } from './customersSuggest';
+import { partnerSuggest } from './partnerSuggest';
 import { tradingPointSuggest } from './tradingPointSuggest';
 
 export type EntityKey =
     | 'customer'
     | 'customerGroup'
     | 'tradingPoint'
+    | 'partner'
     | 'administrator'
     | 'customerManager'
     | 'organization'
@@ -117,6 +119,13 @@ export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
         { kind: 'lookup', lookup: tradingPointSuggest, tokenValues: true },
         'tradingPointId',
         ['tradingPoint', 'pointOfSale'],
+        true,
+    ),
+    partner: spec(
+        'partner',
+        { kind: 'lookup', lookup: partnerSuggest, tokenValues: true },
+        'partnerId',
+        ['partner'],
         true,
     ),
     administrator: spec(

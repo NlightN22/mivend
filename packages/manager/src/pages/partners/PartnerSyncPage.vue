@@ -9,8 +9,7 @@ const { t } = useI18n();
     <div>
         <div class="partner-sync-page__header">
             <div class="partner-sync-page__breadcrumb">
-                <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
-                {{ t('partnerSync.breadcrumb') }}
+                {{ t('settingsSystem.breadcrumb') }} / {{ t('partnerSync.breadcrumb') }}
             </div>
             <h1 class="partner-sync-page__title">{{ t('partnerSync.title') }}</h1>
             <p class="partner-sync-page__hint">{{ t('partnerSync.hint') }}</p>

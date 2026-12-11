@@ -1,12 +1,13 @@
 export default {
-    breadcrumb: 'Data defects',
-    title: 'Partner data defects',
+    breadcrumb: 'Data quality',
+    title: 'Data quality',
     loadFailedTitle: 'The list could not load',
     loadFailedMessage: 'Try again in a moment.',
     tabs: {
         unmanaged: 'Partners without a manager',
         portalUsers: 'Portal users without a partner',
         taxId: 'Counterparties without a tax id',
+        sites: 'Sites without an address or coordinates',
     },
     unmanaged: {
         hint: 'Active partners with no responsible manager. A manager with a limited scope sees the partners that have a counterparty in their scope. Open a partner to assign a manager.',

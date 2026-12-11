@@ -109,6 +109,11 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
                 visible: has => has('ReadSettings'),
             },
             {
+                label: 'partnerSync',
+                to: '/settings/partner-sync',
+                visible: has => has('ManagePartnerStructure'),
+            },
+            {
                 label: 'systemHealth',
                 to: '/settings/system-health',
                 visible: has => has('ManageAccessControl') || has('ManageErpIntegration'),

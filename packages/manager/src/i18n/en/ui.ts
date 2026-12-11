@@ -106,6 +106,7 @@ export default {
     nullableAllCustomers: 'All counterparties',
     entityFilter_customer: 'Counterparty',
     entityFilter_tradingPoint: 'Site',
+    entityFilter_partner: 'Partner',
     entityFilter_administrator: 'Administrator',
     entityFilter_customerGroup: 'Counterparty group',
     entityFilter_customerManager: "Counterparty's manager",

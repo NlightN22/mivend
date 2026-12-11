@@ -135,22 +135,15 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['EditPartners'] },
                 },
                 {
-                    path: 'partners/site-defects',
-                    name: 'site-defects',
-                    component: () => import('../pages/partners/SiteDefectsPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
-                },
-                {
                     path: 'partners/defects',
                     name: 'partner-defects',
                     component: () => import('../pages/partners/PartnerDefectsPage.vue'),
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
+                { path: 'partners/sync', redirect: '/settings/partner-sync' },
                 {
-                    path: 'partners/sync',
-                    name: 'partner-sync',
-                    component: () => import('../pages/partners/PartnerSyncPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ManagePartnerStructure'] },
+                    path: 'partners/site-defects',
+                    redirect: { path: '/partners/defects', query: { tab: 'sites' } },
                 },
                 {
                     path: 'partners/tax-id-defects',
@@ -203,6 +196,12 @@ export const router = createRouter({
                     name: 'approvals',
                     component: () => import('../pages/approvals/ApprovalsInboxPage.vue'),
                     meta: { requiresAuth: true },
+                },
+                {
+                    path: 'sites',
+                    name: 'sites',
+                    component: () => import('../pages/sites/SitesPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
                 {
                     path: 'customers',
@@ -405,6 +404,15 @@ export const router = createRouter({
                             name: 'settings-outbound-problems',
                             component: () => import('../pages/settings/OutboundProblemsPage.vue'),
                             meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'partner-sync',
+                            name: 'partner-sync',
+                            component: () => import('../pages/partners/PartnerSyncPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManagePartnerStructure'],
+                            },
                         },
                         {
                             path: 'check-policies',

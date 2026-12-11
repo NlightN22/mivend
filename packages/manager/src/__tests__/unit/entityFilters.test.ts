@@ -34,6 +34,7 @@ describe('entity filter registry', () => {
                 'organization',
                 'organizationByErpId',
                 'organizationByName',
+                'partner',
                 'product',
                 'salesChannel',
                 'territoryAssignee',

@@ -1,0 +1,26 @@
+export default {
+    page: { breadcrumb: 'Площадки', title: 'Площадки' },
+    searchPlaceholder: 'Поиск по названию или адресу',
+    empty: 'Площадок пока нет.',
+    noMatch: 'Нет площадок, подходящих под фильтры.',
+    loadFailedTitle: 'Не удалось загрузить площадки',
+    loadFailedMessage: 'Попробуйте ещё раз через минуту.',
+    noPartner: 'Без партнёра',
+    columns: {
+        name: 'Название',
+        number: 'Номер',
+        address: 'Адрес',
+        counterparty: 'Контрагент',
+        partners: 'Партнёры',
+        check: 'Проверка',
+        lastCheckedAt: 'Последняя проверка',
+    },
+    check: {
+        ok: 'Проверена',
+        NO_ADDRESS: 'Нет адреса',
+        NO_LOCATION: 'Нет координат',
+        INACTIVE: 'Неактивна',
+        UNCONFIRMED: 'Местоположение не подтверждено',
+        unknown: 'Другое',
+    },
+};

@@ -1,0 +1,26 @@
+export default {
+    page: { breadcrumb: 'Sites', title: 'Sites' },
+    searchPlaceholder: 'Search by name or address',
+    empty: 'No sites yet.',
+    noMatch: 'No sites match the filters.',
+    loadFailedTitle: 'The sites could not load',
+    loadFailedMessage: 'Try again in a moment.',
+    noPartner: 'No partner',
+    columns: {
+        name: 'Name',
+        number: 'Number',
+        address: 'Address',
+        counterparty: 'Counterparty',
+        partners: 'Partners',
+        check: 'Check',
+        lastCheckedAt: 'Last checked',
+    },
+    check: {
+        ok: 'Checked',
+        NO_ADDRESS: 'No address',
+        NO_LOCATION: 'No coordinates',
+        INACTIVE: 'Inactive',
+        UNCONFIRMED: 'Location not confirmed',
+        unknown: 'Other',
+    },
+};

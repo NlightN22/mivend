@@ -7,6 +7,7 @@ import { tabFromQuery, visibleDefectTabs, type DefectTab } from '../../api/partn
 import { usePartnerDefectCounts } from '../../composables/usePartnerDefectCounts';
 import UnmanagedPartnersTab from '../../components/partners/UnmanagedPartnersTab.vue';
 import PortalUsersWithoutPartnerTab from '../../components/partners/PortalUsersWithoutPartnerTab.vue';
+import SiteDefectsTab from '../../components/partners/SiteDefectsTab.vue';
 import TaxIdDefectsTab from '../../components/partners/TaxIdDefectsTab.vue';
 
 const { t } = useI18n();
@@ -20,11 +21,13 @@ const KEYS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.tabs.unmanaged',
     'portal-users': 'partners.defects.tabs.portalUsers',
     'tax-id': 'partners.defects.tabs.taxId',
+    sites: 'partners.defects.tabs.sites',
 };
 const HINTS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.unmanaged.hint',
     'portal-users': 'partners.defects.portalUsers.hint',
     'tax-id': 'partners.taxIdDefects.hint',
+    sites: 'partners.sites.defects.hint',
 };
 </script>
 
@@ -32,8 +35,7 @@ const HINTS: Record<DefectTab, string> = {
     <div>
         <div class="partner-defects__header">
             <div class="partner-defects__breadcrumb">
-                <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
-                {{ t('partners.defects.breadcrumb') }}
+                {{ t('shell.nav.clientBase') }} / {{ t('partners.defects.breadcrumb') }}
             </div>
             <h1 class="partner-defects__title">{{ t('partners.defects.title') }}</h1>
         </div>
@@ -58,6 +60,7 @@ const HINTS: Record<DefectTab, string> = {
             v-else-if="active === 'portal-users'"
             :administrator-id="administratorId"
         />
+        <SiteDefectsTab v-else-if="active === 'sites'" :administrator-id="administratorId" />
         <TaxIdDefectsTab v-else :administrator-id="administratorId" />
     </div>
 </template>

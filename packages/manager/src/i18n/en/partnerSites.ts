@@ -29,8 +29,6 @@ export default {
         unknown: 'Other problem',
     },
     defects: {
-        breadcrumb: 'Site defects',
-        title: 'Site defects',
         hint: 'Sites without an address or usable coordinates: the queue to fix. Open the owner counterparty to correct them.',
         empty: 'No site defects.',
         loadFailedTitle: 'The site defects could not load',

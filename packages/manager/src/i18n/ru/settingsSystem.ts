@@ -26,6 +26,7 @@ const settingsSystem: typeof en = {
         inboxIssues: 'Проблемы входящих',
         integrationHealth: 'Состояние интеграции',
         outboundProblems: 'Проблемы исходящих',
+        partnerSync: 'Синхронизация партнёров',
     },
     breadcrumb: 'Рабочее пространство / Настройки системы',
     notAuthorized: 'Нет доступа',

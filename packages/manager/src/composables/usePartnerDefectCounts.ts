@@ -5,7 +5,12 @@ export type DefectCounts = Record<DefectTab, number | null>;
 
 // One count per allowed tab, each independent: a failed one stays null and the tab shows no number.
 export function usePartnerDefectCounts(tabs: readonly DefectTab[]): Ref<DefectCounts> {
-    const counts = ref<DefectCounts>({ unmanaged: null, 'portal-users': null, 'tax-id': null });
+    const counts = ref<DefectCounts>({
+        unmanaged: null,
+        'portal-users': null,
+        'tax-id': null,
+        sites: null,
+    });
     onMounted(() => {
         for (const tab of tabs)
             void fetchDefectCount(tab).then(count => {
