@@ -29,6 +29,7 @@ const groupLabel = computed(() => {
         v-if="store.loadFailed"
         :title="t('partnerSync.loadFailedTitle')"
         :message="t('partnerSync.loadFailedMessage')"
+        :retry-label="t('common.retry')"
     />
     <div v-else class="partner-sync">
         <MvPanel :title="t('partnerSync.state.title')">

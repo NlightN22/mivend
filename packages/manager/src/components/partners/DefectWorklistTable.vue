@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
     MvAdvancedDataTable,
@@ -28,6 +29,7 @@ const props = defineProps<{
 }>();
 const list = props.list;
 const router = useRouter();
+const { t } = useI18n();
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
     props.storageKey,
@@ -84,6 +86,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
                 v-if="list.failed.value"
                 :title="failedTitle"
                 :message="failedMessage"
+                :retry-label="t('common.retry')"
                 @retry="list.reload"
             />
             <div v-else-if="!list.loading.value">{{ emptyText }}</div>
