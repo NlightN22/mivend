@@ -36,7 +36,7 @@ test.describe('partner sync settings @on:manager-general-director', () => {
         await expect(main.getByRole('button', { name: 'Turn off' })).toBeDisabled();
 
         await choose(page, field(main, 'Counterparty group'), OPTION);
-        await field(main, 'Interval between runs').getByRole('textbox').fill('30');
+        await field(main, 'Interval between runs').getByRole('spinbutton').fill('30');
         await clickAndAwait(
             page,
             main.getByRole('button', { name: 'Save and turn on' }),
@@ -46,7 +46,9 @@ test.describe('partner sync settings @on:manager-general-director', () => {
 
         await page.reload();
         await expect(state(page)).toContainText(`On for the group ${SYNC_EMPTY_GROUP.name}`);
-        await expect(field(main, 'Interval between runs').getByRole('textbox')).toHaveValue('30');
+        await expect(field(main, 'Interval between runs').getByRole('spinbutton')).toHaveValue(
+            '30',
+        );
 
         await clickAndAwait(
             page,

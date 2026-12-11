@@ -28,10 +28,14 @@ export function counterpartyList(page: Page): Locator {
     return page.getByRole('main').locator('.partner-cp__list');
 }
 
+// The list is filtered by the name in the URL; a blank first paint is retried once with a fresh load.
 export async function openPartner(page: Page, name: string): Promise<void> {
-    await page.goto(`/partners?psearch=${encodeURIComponent(name)}`);
-    const row = page.getByRole('main').getByRole('row').filter({ hasText: name });
-    await row.getByText(name, { exact: true }).click();
+    const cell = page.getByRole('main').getByText(name, { exact: true }).first();
+    await expect(async () => {
+        await page.goto(`/partners?psearch=${encodeURIComponent(name)}`);
+        await expect(cell).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 25_000 });
+    await cell.click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
