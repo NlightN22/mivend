@@ -118,13 +118,13 @@ describe('client-writable custom fields (#266)', () => {
         expect(guarded?.find(f => f.name === 'pickingWorkStages')?.readonly).not.toBe(true);
     });
 
-    it('keeps the partner sync settings writable, guarded by their own permission (#471)', () => {
+    it('keeps the partner sync settings out of the client API: only the settings mutation writes them (#471)', () => {
         const guarded = applyCustomFieldWritePolicy(customFields).GlobalSettings;
         for (const name of ['partnerSyncGroupErpId', 'partnerSyncIntervalMinutes']) {
-            const field = guarded?.find(f => f.name === name);
-            expect(CLIENT_WRITABLE_CUSTOM_FIELDS.GlobalSettings).toContain(name);
-            expect(field?.readonly).not.toBe(true);
-            expect(field?.requiresPermission).toBeDefined();
+            const field = customFields.GlobalSettings?.find(f => f.name === name);
+            expect(CLIENT_WRITABLE_CUSTOM_FIELDS.GlobalSettings).not.toContain(name);
+            expect(field?.internal).toBe(true);
+            expect(guarded).toContainEqual(expect.objectContaining({ name, readonly: true }));
         }
     });
 });
