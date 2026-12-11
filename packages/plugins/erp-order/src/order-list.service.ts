@@ -32,7 +32,9 @@ export class OrderListService {
         await this.orderVisibilityService.applyVisibility(qb, ctx, managerId, customerId, search);
         applyOrderListFilter(qb, list.filter);
 
-        const totalItems = await qb.getCount();
+        // Joins are to-one: COUNT(*) is exact, and unlike getCount()'s COUNT(DISTINCT id) needs no sort.
+        const counted = await qb.clone().select('COUNT(*)', 'total').getRawOne<{ total: string }>();
+        const totalItems = Number(counted?.total ?? 0);
         if (take === 0) return { items: [], totalItems };
         applyOrderListSort(qb, list.sort);
         // Joins are to-one, so offset/limit is exact; the to-many relations load in a second query.
