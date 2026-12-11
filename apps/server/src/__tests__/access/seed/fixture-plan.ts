@@ -13,7 +13,7 @@ export type CustomerKey = 'customer-a' | 'customer-b';
 export const STAFF_PASSWORD = 'access-test-password';
 export const CUSTOMER_PASSWORD = 'access-test-password';
 
-export const BRANCHES = { a: 'access-branch-a', b: 'access-branch-b' } as const;
+export const BRANCH_NAMES = { a: 'Access branch A', b: 'Access branch B' } as const;
 export const DEPARTMENTS = {
     a: 'access-dept-a',
     b: 'access-dept-b',
@@ -63,6 +63,16 @@ export const COUNTERPARTIES: CounterpartyPlan[] = [
     { key: 'none', department: DEPARTMENTS.root, manager: null },
 ];
 
+// A client without a manager has no branch of its own in the ERP exchange, so staff place it by an override.
+export const placedBranch = (c: CounterpartyPlan): 'a' | 'b' | null =>
+    c.manager
+        ? null
+        : c.department === DEPARTMENTS.a
+          ? 'a'
+          : c.department === DEPARTMENTS.b
+            ? 'b'
+            : null;
+
 export const counterpartyErpId = (key: CounterpartyKey): string => `access-cp-${key}`;
 export const counterpartyName = (key: CounterpartyKey): string => `Access client ${key}`;
 
@@ -73,7 +83,7 @@ export const BRANCH_TEAMS: { counterparty: CounterpartyKey; actor: ActorKey }[] 
     { counterparty: 'b-own', actor: 'head-b' },
 ];
 export const STANDING_GRANT = { grantee: 'operator-a', manager: 'manager-b' } as const;
-export const POINT_OVERRIDE = { counterparty: 'a-point', branch: BRANCHES.b } as const;
+export const POINT_OVERRIDE = { counterparty: 'a-point', branch: 'b' } as const;
 
 export const CUSTOMERS: { key: CustomerKey; counterparty: CounterpartyKey }[] = [
     { key: 'customer-a', counterparty: 'a-own' },
@@ -168,7 +178,11 @@ export const PRODUCT = {
     purchasePrice: 600,
     stock: 1000,
 } as const;
-export const WAREHOUSE_PREFIX = 'access-wh-';
+export const WAREHOUSES = {
+    a: 'access-wh-a',
+    b: 'access-wh-b',
+    default: 'access-wh-default',
+} as const;
 
 export interface OrderPlan {
     key: OrderKey;

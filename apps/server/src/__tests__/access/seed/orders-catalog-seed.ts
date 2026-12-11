@@ -1,13 +1,14 @@
 import { gqlOk } from '../harness/graphql';
-import { postBatch, type ImportTarget } from './erp-import-seed';
+import { readBranches } from './branch-seed';
+import { seedPortalCustomers } from './customer-seed';
+import type { ImportTarget } from './erp-import-seed';
 import { deliverToInbox, runSql } from './inbox-seed';
 import {
     CUSTOMER_CONTRACTS,
-    CUSTOMER_PASSWORD,
     ORDER_CUSTOMERS,
+    PORTAL_CUSTOMERS,
     PRODUCT,
-    WAREHOUSE_PREFIX,
-    BRANCHES,
+    WAREHOUSES,
     counterpartyErpId,
     orderCustomerEmail,
     saleContractName,
@@ -56,13 +57,17 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
         gqlOk(target.baseUrl, 'admin-api', query, variables, superadmin);
     await ensureTax(call);
     // Every branch an order can resolve to needs its own stock location to allocate from.
-    const branches = await call<{ branches: { erpId: string }[] }>(`{ branches { erpId } }`);
+    const branches = await readBranches(target, superadmin);
     await deliverToInbox(
         target.database,
-        branches.branches.map(b => ({
+        (['a', 'b', 'default'] as const).map(key => ({
             stream: 'warehouse' as const,
-            entityId: `${WAREHOUSE_PREFIX}${b.erpId}`,
-            fields: { name: `Access warehouse ${b.erpId}`, departmentId: b.erpId, isActive: true },
+            entityId: WAREHOUSES[key],
+            fields: {
+                name: `Access warehouse ${key}`,
+                departmentId: branches[key].erpId,
+                isActive: true,
+            },
         })),
     );
     // The purchase type exists before the first order: a line with no known floor would be held for approval.
@@ -78,14 +83,17 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
             },
         },
     ]);
-    // The default price type exists from bootstrap without an ERP id; the price stream finds a type by it.
-    const bound = await runSql(
+    await deliverToInbox(target.database, [
+        { stream: 'price-type', entityId: 'RETAIL', fields: { name: 'Retail', isActive: true } },
+    ]);
+    // The configured default price type code is upper case, a generated code is not.
+    const renamed = await runSql(
         target.database,
-        `UPDATE price_type SET "externalId" = 'RETAIL' WHERE code = 'RETAIL'`,
+        `UPDATE price_type SET code = 'RETAIL' WHERE "externalId" = 'RETAIL'`,
     );
-    if (bound !== 1) throw new Error('The default price type is missing');
+    if (renamed !== 1) throw new Error('The default price type was not created');
     const productId = `ext-${PRODUCT.sku}`;
-    const stockWarehouse = `${WAREHOUSE_PREFIX}${BRANCHES.a}`;
+    const stockWarehouse = WAREHOUSES.a;
     await deliverToInbox(target.database, [
         {
             stream: 'product',
@@ -118,39 +126,32 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
             fields: { productId, priceTypeId, value: String(value), isActive: true },
         })),
     ]);
-    await postBatch(
-        target,
-        'contract',
+    await deliverToInbox(
+        target.database,
         Object.entries(CUSTOMER_CONTRACTS).map(([cp, erpId]) => ({
-            erpId,
-            counterpartyErpId: counterpartyErpId(cp as CounterpartyKey),
-            name: saleContractName(cp as CounterpartyKey),
-            organizationId: 'access-org',
-            priceTypeId: 'RETAIL',
-            isActive: true,
-            isCustomerContract: true,
+            stream: 'contract' as const,
+            entityId: erpId,
+            fields: {
+                name: saleContractName(cp as CounterpartyKey),
+                counterpartyId: counterpartyErpId(cp as CounterpartyKey),
+                organizationId: 'access-org',
+                priceTypeId: 'RETAIL',
+                isActive: true,
+                isCustomerContract: true,
+            },
         })),
-        'sale-contract',
     );
-    await postBatch(
+    await seedPortalCustomers(
         target,
-        'customer',
-        ORDER_CUSTOMERS.map(c => ({
+        superadmin,
+        ORDER_CUSTOMERS.filter(
+            // customer-branchless is also a portal customer, already created and bound.
+            c => !PORTAL_CUSTOMERS.some(p => p.email === orderCustomerEmail(c.key)),
+        ).map(c => ({
             email: orderCustomerEmail(c.key),
-            firstName: 'Access',
             lastName: c.key,
-            password: CUSTOMER_PASSWORD,
-        })),
-        'order-customer',
-    );
-    await postBatch(
-        target,
-        'customerCounterparty',
-        ORDER_CUSTOMERS.map(c => ({
-            customerEmail: orderCustomerEmail(c.key),
             counterpartyErpId: counterpartyErpId(c.counterparty),
         })),
-        'order-customer-counterparty',
     );
     const variants = await call<{ productVariants: { items: { id: string }[] } }>(
         `query($s: String!) { productVariants(options: { filter: { sku: { eq: $s } } }) { items { id } } }`,

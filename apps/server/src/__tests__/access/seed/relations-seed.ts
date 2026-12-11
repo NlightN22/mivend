@@ -6,7 +6,7 @@ import {
     STANDING_GRANT,
     TEAM_OBSERVER,
 } from './fixture-plan';
-import type { BaseSeedIds } from './seed-ids';
+import type { BaseSeedIds, PointedSeedIds } from './seed-ids';
 
 // Manager, team, grant and servicing branch are staff decisions, made through the real Admin API.
 export async function seedRelations(
@@ -32,6 +32,15 @@ export async function seedRelations(
         `mutation($g: ID!, $m: ID!) { grantManagerVisibility(granteeAdministratorId: $g, managerAdministratorId: $m, reason: "access seed") { id } }`,
         { g: ids.admins[STANDING_GRANT.grantee], m: ids.admins[STANDING_GRANT.manager] },
     );
+}
+
+export async function seedPointOverride(
+    baseUrl: string,
+    superadmin: string,
+    ids: PointedSeedIds,
+): Promise<void> {
+    const call = (query: string, variables: Record<string, unknown>): Promise<unknown> =>
+        gqlOk(baseUrl, 'admin-api', query, variables, superadmin);
     await call(
         `mutation($id: ID!, $b: String) { updateTradingPointDetails(id: $id, input: { servicingBranchId: $b }) { id } }`,
         { id: ids.points[POINT_OVERRIDE.counterparty], b: ids.branches.b },

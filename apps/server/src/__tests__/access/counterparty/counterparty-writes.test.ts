@@ -59,7 +59,8 @@ describe('counterparty writes', () => {
         },
     );
 
-    it('a branch override moves a counterparty between the branch views and clearing it moves it back', async () => {
+    // b-team has no manager, so its branch is the staff override seeded on it: clearing leaves it unplaced, restoring puts it back.
+    it('a branch override moves a counterparty between the branch views, clearing leaves it unplaced and restoring moves it back', async () => {
         const superadmin = await staffToken('superadmin');
         const [viewA, viewB] = [await staffToken('head-a'), await staffToken('head-b')];
         const cp: CounterpartyKey = 'b-team';
@@ -70,8 +71,13 @@ describe('counterparty writes', () => {
             expect(moved.errors).toEqual([]);
             expect(await visibleById(viewA, cp), 'now in the branch-a view').toBe(true);
             expect(await visibleById(viewB, cp), 'gone from the branch-b view').toBe(false);
+            const cleared = await admin(superadmin, OVERRIDE, { c: idOf(cp), b: null });
+            expect(cleared.errors).toEqual([]);
+            expect((await stateOf(cp)).branchId, 'no manager, so no automatic branch').toBeNull();
+            expect(await visibleById(viewA, cp)).toBe(false);
+            expect(await visibleById(viewB, cp)).toBe(false);
         } finally {
-            await admin(superadmin, OVERRIDE, { c: idOf(cp), b: null });
+            await admin(superadmin, OVERRIDE, { c: idOf(cp), b: seed().branches.b });
         }
         expect((await stateOf(cp)).branchId).toBe(seed().branches.b);
         expect(await visibleById(viewB, cp)).toBe(true);

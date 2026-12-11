@@ -3,7 +3,7 @@ import type { SyntheticMessage } from '@mivend/plugin-erp-integration';
 import { gqlOk } from '../harness/graphql';
 import type { ImportTarget } from './erp-import-seed';
 import { deliverToInbox } from './inbox-seed';
-import { BRANCHES, WAREHOUSE_PREFIX } from './fixture-plan';
+import { WAREHOUSES } from './fixture-plan';
 import {
     CATEGORY_PLAN,
     PLACEHOLDER_CATEGORY,
@@ -55,7 +55,7 @@ async function waitForRootContents(baseUrl: string, superadmin: string): Promise
 export async function seedCategories(target: ImportTarget, superadmin: string): Promise<void> {
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(target.baseUrl, 'admin-api', query, variables, superadmin);
-    const warehouse = `${WAREHOUSE_PREFIX}${BRANCHES.a}`;
+    const warehouse = WAREHOUSES.a;
     const messages: SyntheticMessage[] = [
         ...CATEGORY_PLAN.map(plan => ({
             stream: 'category' as const,
@@ -67,7 +67,7 @@ export async function seedCategories(target: ImportTarget, superadmin: string): 
                 isDeleted: plan.isDeleted ?? false,
             },
         })),
-        ...CATEGORY_PLAN.flatMap(plan => {
+        ...CATEGORY_PLAN.flatMap((plan): SyntheticMessage[] => {
             const productId = `ext-${categorySku(plan.erpId)}`;
             return [
                 {

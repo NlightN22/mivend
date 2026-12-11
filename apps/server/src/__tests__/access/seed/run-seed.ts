@@ -1,4 +1,5 @@
 import { login } from '../harness/graphql';
+import { COUNTERPARTIES, PORTAL_CUSTOMERS, counterpartyErpId } from './fixture-plan';
 import { seedApprovals } from './approval-seed';
 import { seedExternalApprovals } from './external-approval-seed';
 import { seedCategories } from './category-seed';
@@ -11,12 +12,13 @@ import { seedHistory } from './history-seed';
 import { seedContractReferences } from './contract-reference-seed';
 import { seedNotifications } from './notification-seed';
 import { seedMasterData } from './erp-import-seed';
-import { seedPortalCustomers } from './portal-customer-seed';
+import { seedPortalCustomers } from './customer-seed';
 import { seedPriceTypes } from './price-type-seed';
 import { restorePlacementPolicy, seedOrders } from './orders-seed';
-import { seedRelations } from './relations-seed';
+import { seedPointOverride, seedRelations } from './relations-seed';
 import { seedSettlements } from './settlement-seed';
-import { readSeedIds, type SeedIds } from './seed-ids';
+import { readPoints, readSeedIds, type SeedIds } from './seed-ids';
+import { seedClientPoints } from './client-seed';
 import { seedHierarchy } from './hierarchy-seed';
 import { seedStaff } from './staff-seed';
 
@@ -34,10 +36,24 @@ export async function runAccessSeed(
     await seedDiscountSetups(target);
     await seedStaff(target, superadmin);
     await seedHierarchy(database);
-    const ids = await readSeedIds(baseUrl, superadmin);
-    await seedRelations(baseUrl, superadmin, ids);
+    const base = await readSeedIds(baseUrl, superadmin);
+    await seedRelations(baseUrl, superadmin, base);
+    await seedClientPoints(
+        target,
+        COUNTERPARTIES.map(c => counterpartyErpId(c.key)),
+    );
+    const ids = { ...base, points: await readPoints(baseUrl, superadmin) };
+    await seedPointOverride(baseUrl, superadmin, ids);
     await seedHistory(baseUrl, superadmin, ids);
-    await seedPortalCustomers(target);
+    await seedPortalCustomers(
+        target,
+        superadmin,
+        PORTAL_CUSTOMERS.map(c => ({
+            email: c.email,
+            lastName: c.counterparty,
+            counterpartyErpId: counterpartyErpId(c.counterparty),
+        })),
+    );
     const ordering = await seedOrders(target, superadmin, ids.points);
     await restorePlacementPolicy(baseUrl, superadmin);
     await seedPriceTypes(target, superadmin);

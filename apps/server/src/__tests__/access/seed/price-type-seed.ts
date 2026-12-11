@@ -1,8 +1,8 @@
 import { gqlOk } from '../harness/graphql';
+import { readBranches } from './branch-seed';
 import type { ImportTarget } from './erp-import-seed';
 import { deliverToInbox, runSql } from './inbox-seed';
 import {
-    BRANCHES,
     BRANCH_PRICE_TYPE,
     GRANTS,
     PRICED_PRODUCT,
@@ -98,16 +98,10 @@ async function seedPrices(target: ImportTarget, superadmin: string): Promise<voi
         undefined,
         superadmin,
     );
-    const branches = await gqlOk<{ branches: { id: string; erpId: string }[] }>(
-        target.baseUrl,
-        'admin-api',
-        `{ branches { id erpId } }`,
-        undefined,
-        superadmin,
-    );
+    const branches = await readBranches(target, superadmin);
     for (const key of ['a', 'b'] as const) {
         const typeId = types.priceTypes.find(t => t.code === BRANCH_PRICE_TYPE[key])?.id;
-        const branchId = branches.branches.find(b => b.erpId === BRANCHES[key])?.id;
+        const branchId = branches[key].id;
         if (!typeId || !branchId) throw new Error(`Branch ${key} or its price type is missing`);
         await gqlOk(
             target.baseUrl,

@@ -1,17 +1,17 @@
+import { seedBranches } from './branch-seed';
+import { contractErpId, seedClients } from './client-seed';
+import { seedPortalCustomers } from './customer-seed';
 import {
-    BRANCHES,
     COUNTERPARTIES,
-    CUSTOMER_PASSWORD,
     CUSTOMERS,
-    DEFAULT_BRANCH_ERP_ID,
     DEPARTMENTS,
     counterpartyErpId,
     counterpartyName,
+    placedBranch,
     customerEmail,
     SEED_PARTNER_MEMBERS,
 } from './fixture-plan';
 import { deliverToInbox } from './inbox-seed';
-import { addToSeedPartner } from './partner-seed';
 
 export interface ImportTarget {
     baseUrl: string;
@@ -38,8 +38,6 @@ export async function postBatch(
         throw new Error(`erp-import ${type} failed: ${JSON.stringify(body)}`);
 }
 
-const contractErpId = (erpId: string): string => `${erpId}-contract`;
-
 const DEPARTMENT_NAMES = {
     a: 'Access department A',
     b: 'Access department B',
@@ -62,15 +60,6 @@ export async function seedMasterData(
             entityId: DEPARTMENTS[key],
             fields: { name: DEPARTMENT_NAMES[key], parentId: DEPARTMENTS.root, isActive: true },
         })),
-    ]);
-    await postBatch(target, 'branch', [
-        { erpId: BRANCHES.a, name: 'Access branch A' },
-        { erpId: BRANCHES.b, name: 'Access branch B' },
-    ]);
-    await postBatch(target, 'departmentBranch', [
-        { departmentErpId: DEPARTMENTS.a, branchErpId: BRANCHES.a },
-        { departmentErpId: DEPARTMENTS.b, branchErpId: BRANCHES.b },
-        { departmentErpId: DEPARTMENTS.default, branchErpId: DEFAULT_BRANCH_ERP_ID },
     ]);
     await deliverToInbox(database, [
         {
@@ -106,49 +95,21 @@ export async function seedMasterData(
             fields: { rows: [{ type: { name: 'Адрес' }, presentation: 'Test address 1' }] },
         },
     ]);
-    const counterparties = COUNTERPARTIES.map(c => counterpartyErpId(c.key));
-    await postBatch(
+    const branches = await seedBranches(target, adminToken);
+    // A client with a manager takes the manager's branch; the others are placed by a staff override.
+    await seedClients(
         target,
-        'counterparty',
+        adminToken,
         COUNTERPARTIES.map((c, index) => ({
             erpId: counterpartyErpId(c.key),
+            name: counterpartyName(c.key),
             inn: `00000000${index + 10}`,
-            legalName: `${counterpartyName(c.key)} LLC`,
-            shortName: counterpartyName(c.key),
-            creditLimit: 100000,
-            creditBalance: 0,
-            paymentDelayDays: 0,
-            priceType: 'RETAIL',
-            isActive: true,
-            departmentId: c.department,
-            mainContractErpId: contractErpId(counterpartyErpId(c.key)),
+            mainContractId: contractErpId(counterpartyErpId(c.key)),
+            contract: { priceTypeId: 'RETAIL', isActive: true, creditLimit: null },
+            branchId: placedBranch(c) ? branches[placedBranch(c)!].id : null,
         })),
     );
-    await postBatch(
-        target,
-        'contract',
-        counterparties.map(erpId => ({
-            erpId: contractErpId(erpId),
-            counterpartyErpId: erpId,
-            name: `Main contract ${erpId}`,
-            organizationId: 'access-org',
-            priceTypeId: 'RETAIL',
-            isActive: true,
-        })),
-    );
-    await postBatch(
-        target,
-        'tradingPoint',
-        counterparties.map(erpId => ({
-            erpId: `${erpId}-point`,
-            counterpartyErpId: erpId,
-            name: `Point of ${erpId}`,
-            address: 'Test street 1',
-            latitude: 10,
-            longitude: 10,
-            isActive: true,
-        })),
-    );
+    const counterparties = COUNTERPARTIES.map(c => counterpartyErpId(c.key));
     await postBatch(
         target,
         'document',
@@ -162,23 +123,14 @@ export async function seedMasterData(
             currencyCode: 'RUB',
         })),
     );
-    await postBatch(
+    await seedPortalCustomers(
         target,
-        'customer',
+        adminToken,
         CUSTOMERS.map(c => ({
             email: customerEmail(c.key),
-            firstName: 'Access',
             lastName: c.key,
-            password: CUSTOMER_PASSWORD,
-        })),
-    );
-    await addToSeedPartner(target, adminToken, SEED_PARTNER_MEMBERS.map(counterpartyErpId));
-    await postBatch(
-        target,
-        'customerCounterparty',
-        CUSTOMERS.map(c => ({
-            customerEmail: customerEmail(c.key),
             counterpartyErpId: counterpartyErpId(c.counterparty),
         })),
+        SEED_PARTNER_MEMBERS.map(counterpartyErpId),
     );
 }
