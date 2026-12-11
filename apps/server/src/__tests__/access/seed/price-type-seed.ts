@@ -1,9 +1,6 @@
 import { gqlOk } from '../harness/graphql';
-import { Client } from 'pg';
-
-import { testDbConnection } from '../harness/test-database';
-import { postBatch, type ImportTarget } from './erp-import-seed';
-import { deliverToInbox } from './inbox-seed';
+import type { ImportTarget } from './erp-import-seed';
+import { deliverToInbox, runSql } from './inbox-seed';
 import {
     BRANCHES,
     BRANCH_PRICE_TYPE,
@@ -49,17 +46,12 @@ async function ensureTaxZone(call: Call): Promise<void> {
 }
 
 async function makeCustomerVisible(database: string, codes: string[]): Promise<void> {
-    const client = new Client({ ...testDbConnection(), database });
-    await client.connect();
-    try {
-        const result = await client.query(
-            `UPDATE price_type SET visibility = 'customer' WHERE code = ANY($1::varchar[])`,
-            [codes],
-        );
-        if (result.rowCount !== codes.length) throw new Error('Price types were not created');
-    } finally {
-        await client.end();
-    }
+    const updated = await runSql(
+        database,
+        `UPDATE price_type SET visibility = 'customer' WHERE code = ANY($1::varchar[])`,
+        [codes],
+    );
+    if (updated !== codes.length) throw new Error('Price types were not created');
 }
 
 async function seedPrices(target: ImportTarget, superadmin: string): Promise<void> {
@@ -76,41 +68,29 @@ async function seedPrices(target: ImportTarget, superadmin: string): Promise<voi
         })),
     );
     await makeCustomerVisible(target.database, [PRICE_TYPES.a, PRICE_TYPES.b]);
-    const orgs = await gqlOk<{ organizationRequisites: { id: string; erpId: string }[] }>(
-        target.baseUrl,
-        'admin-api',
-        `{ organizationRequisites { id erpId } }`,
-        undefined,
-        superadmin,
-    );
-    const org = orgs.organizationRequisites.find(o => o.erpId === 'access-org');
-    if (!org) throw new Error('Organization access-org is missing');
-    await postBatch(
-        target,
-        'product',
-        [
-            {
-                externalId: `ext-${PRICED_PRODUCT.sku}`,
-                sku: PRICED_PRODUCT.sku,
-                name: 'Access priced product',
-                slug: 'access-priced-product',
-                price: PRICED_PRODUCT.prices.a,
-                stockOnHand: 0,
-                organizationId: Number(org.id),
+    const productId = `ext-${PRICED_PRODUCT.sku}`;
+    await deliverToInbox(target.database, [
+        {
+            stream: 'product',
+            entityId: productId,
+            fields: { sku: PRICED_PRODUCT.sku, name: 'Access priced product', isActive: true },
+        },
+        {
+            stream: 'storage-location',
+            entityId: `access-sl-${PRICED_PRODUCT.sku}`,
+            fields: { productId, organizationId: 'access-org' },
+        },
+        ...(Object.keys(PRICE_TYPES) as (keyof typeof PRICE_TYPES)[]).map(key => ({
+            stream: 'price' as const,
+            entityId: `${productId}:${PRICE_TYPES[key]}`,
+            fields: {
+                productId,
+                priceTypeId: PRICE_TYPES[key],
+                value: String(PRICED_PRODUCT.prices[key]),
+                isActive: true,
             },
-        ],
-        'access-pt-product',
-    );
-    await postBatch(
-        target,
-        'price',
-        (Object.keys(PRICE_TYPES) as (keyof typeof PRICE_TYPES)[]).map(key => ({
-            productExternalId: `ext-${PRICED_PRODUCT.sku}`,
-            priceTypeCode: PRICE_TYPES[key],
-            price: PRICED_PRODUCT.prices[key],
         })),
-        'access-pt-prices',
-    );
+    ]);
     const types = await gqlOk<{ priceTypes: { id: string; code: string }[] }>(
         target.baseUrl,
         'admin-api',

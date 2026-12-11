@@ -1,6 +1,6 @@
 import { gqlOk } from '../harness/graphql';
 import { postBatch, type ImportTarget } from './erp-import-seed';
-import { deliverToInbox } from './inbox-seed';
+import { deliverToInbox, runSql } from './inbox-seed';
 import {
     CUSTOMER_CONTRACTS,
     CUSTOMER_PASSWORD,
@@ -57,23 +57,14 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
     await ensureTax(call);
     // Every branch an order can resolve to needs its own stock location to allocate from.
     const branches = await call<{ branches: { erpId: string }[] }>(`{ branches { erpId } }`);
-    await postBatch(
-        target,
-        'warehouse',
+    await deliverToInbox(
+        target.database,
         branches.branches.map(b => ({
-            erpId: `${WAREHOUSE_PREFIX}${b.erpId}`,
-            name: `Access warehouse ${b.erpId}`,
-            branchErpId: b.erpId,
-            isActive: true,
-            ...(b.erpId === BRANCHES.a ? { stockLocationName: 'Default Stock Location' } : {}),
+            stream: 'warehouse' as const,
+            entityId: `${WAREHOUSE_PREFIX}${b.erpId}`,
+            fields: { name: `Access warehouse ${b.erpId}`, departmentId: b.erpId, isActive: true },
         })),
-        'order-warehouse',
     );
-    const orgs = await call<{ organizationRequisites: { id: string; erpId: string }[] }>(
-        `{ organizationRequisites { id erpId } }`,
-    );
-    const org = orgs.organizationRequisites.find(o => o.erpId === 'access-org');
-    if (!org) throw new Error('Organization access-org is missing');
     // The purchase type exists before the first order: a line with no known floor would be held for approval.
     await deliverToInbox(target.database, [
         {
@@ -87,45 +78,46 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
             },
         },
     ]);
-    await postBatch(
-        target,
-        'product',
-        [
-            {
-                externalId: `ext-${PRODUCT.sku}`,
-                sku: PRODUCT.sku,
-                name: 'Access product',
-                slug: 'access-product',
-                price: PRODUCT.price,
-                stockOnHand: PRODUCT.stock,
-                organizationId: Number(org.id),
-            },
-        ],
-        'order-product',
+    // The default price type exists from bootstrap without an ERP id; the price stream finds a type by it.
+    const bound = await runSql(
+        target.database,
+        `UPDATE price_type SET "externalId" = 'RETAIL' WHERE code = 'RETAIL'`,
     );
-    await postBatch(
-        target,
-        'price',
-        [
-            {
-                productExternalId: `ext-${PRODUCT.sku}`,
-                priceTypeCode: 'RETAIL',
-                price: PRODUCT.price,
+    if (bound !== 1) throw new Error('The default price type is missing');
+    const productId = `ext-${PRODUCT.sku}`;
+    const stockWarehouse = `${WAREHOUSE_PREFIX}${BRANCHES.a}`;
+    await deliverToInbox(target.database, [
+        {
+            stream: 'product',
+            entityId: productId,
+            fields: { sku: PRODUCT.sku, name: 'Access product', isActive: true },
+        },
+        {
+            stream: 'storage-location',
+            entityId: `access-sl-${PRODUCT.sku}`,
+            fields: { productId, organizationId: 'access-org', warehouseId: stockWarehouse },
+        },
+        {
+            stream: 'stock',
+            entityId: `access-stock-${PRODUCT.sku}`,
+            fields: {
+                productId,
+                warehouseId: stockWarehouse,
+                quantity: PRODUCT.stock,
+                availableQuantity: PRODUCT.stock,
             },
-            {
-                productExternalId: `ext-${PRODUCT.sku}`,
-                priceTypeCode: PRICE_TYPES.purchase,
-                price: PRODUCT.purchasePrice,
-            },
-        ],
-        'order-price',
-    );
-    await postBatch(
-        target,
-        'stock',
-        [{ sku: PRODUCT.sku, stockOnHand: PRODUCT.stock }],
-        'order-stock',
-    );
+        },
+        ...(
+            [
+                ['RETAIL', PRODUCT.price],
+                [PRICE_TYPES.purchase, PRODUCT.purchasePrice],
+            ] as const
+        ).map(([priceTypeId, value]) => ({
+            stream: 'price' as const,
+            entityId: `${productId}:${priceTypeId}`,
+            fields: { productId, priceTypeId, value: String(value), isActive: true },
+        })),
+    ]);
     await postBatch(
         target,
         'contract',

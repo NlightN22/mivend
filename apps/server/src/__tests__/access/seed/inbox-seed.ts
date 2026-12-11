@@ -64,3 +64,17 @@ async function waitForSettled(client: Client, ids: string[]): Promise<void> {
         await new Promise(resolve => setTimeout(resolve, POLL_MS));
     }
 }
+
+export async function runSql(
+    database: string,
+    sql: string,
+    params: unknown[] = [],
+): Promise<number> {
+    const client = new Client({ ...testDbConnection(), database });
+    await client.connect();
+    try {
+        return (await client.query(sql, params)).rowCount ?? 0;
+    } finally {
+        await client.end();
+    }
+}
