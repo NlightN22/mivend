@@ -38,11 +38,28 @@ export function usePartnerSync(choose: string): PartnerSyncForm & {
     const intervalValid = computed(() => parseInterval(interval.value) !== null);
     const canSave = computed(() => !saving.value && groupId.value !== '' && intervalValid.value);
 
-    watch(settings, value => {
+    let applying = false;
+    let groupTouched = false;
+    let intervalTouched = false;
+    watch(groupId, () => (groupTouched ||= !applying), { flush: 'sync' });
+    watch(interval, () => (intervalTouched ||= !applying), { flush: 'sync' });
+
+    function applyStored(): void {
+        const value = settings.value;
         if (!value) return;
-        groupId.value = value.group?.erpId ?? '';
-        interval.value = String(value.intervalMinutes);
-    });
+        applying = true;
+        if (!groupTouched) groupId.value = value.group?.erpId ?? '';
+        if (!intervalTouched) interval.value = String(value.intervalMinutes);
+        applying = false;
+    }
+
+    watch(settings, applyStored);
+
+    function releaseDraft(): void {
+        groupTouched = false;
+        intervalTouched = false;
+        applyStored();
+    }
 
     async function loadGroups(): Promise<void> {
         try {
@@ -60,11 +77,12 @@ export function usePartnerSync(choose: string): PartnerSyncForm & {
     }
 
     async function submit(): Promise<void> {
-        if (canSave.value) await store.save(groupId.value, parseInterval(interval.value));
+        if (!canSave.value) return;
+        if (await store.save(groupId.value, parseInterval(interval.value))) releaseDraft();
     }
 
     async function turnOff(): Promise<void> {
-        await store.save(null, null);
+        if (await store.save(null, null)) releaseDraft();
     }
 
     onMounted(() => {
