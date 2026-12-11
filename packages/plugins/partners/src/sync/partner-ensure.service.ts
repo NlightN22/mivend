@@ -19,6 +19,7 @@ import {
     decideAction,
     eligibility,
     responsibleInScope,
+    SYNC_NO_MANAGER,
     SYNC_REVIEW,
     SYNC_TOO_LARGE,
     type EnsureResult,
@@ -151,13 +152,12 @@ export class PartnerEnsureService {
         const scope = options.asSystem
             ? { all: true, administratorIds: [] }
             : await this.scopes.resolve(tx, true);
+        const responsible = responsibleInScope(plan.partner.responsibleAdministratorId, scope);
+        if (responsible === null) return this.noManager(tx, selfId, plan.counterpartyIds);
         const partner = await this.connection.getRepository(tx, Partner).save(
             new Partner({
                 ...plan.partner,
-                responsibleAdministratorId: responsibleInScope(
-                    plan.partner.responsibleAdministratorId,
-                    scope,
-                ),
+                responsibleAdministratorId: responsible,
                 number: await this.numbering.next(tx, 'partner'),
             }),
         );
@@ -191,6 +191,30 @@ export class PartnerEnsureService {
             partnerIds: [partnerId],
             counterpartyIds,
         });
+    }
+
+    // No partner is created without a responsible manager; the scan retries the members after an hour.
+    private async noManager(
+        tx: RequestContext,
+        selfId: number,
+        counterpartyIds: number[],
+    ): Promise<EnsureResult> {
+        const [recent] = await ctxQuery<Array<{ found: number }>>(
+            this.connection,
+            tx,
+            `SELECT 1 AS found FROM partner_structure_log
+             WHERE operation = 'populate-sync' AND reason = $1
+               AND "counterpartyIds" @> ARRAY[$2::int] AND "createdAt" > now() - interval '1 hour' LIMIT 1`,
+            [SYNC_NO_MANAGER, selfId],
+        );
+        if (!recent)
+            await this.log.record(tx, {
+                operation: 'populate-sync',
+                reason: SYNC_NO_MANAGER,
+                partnerIds: [],
+                counterpartyIds,
+            });
+        return { status: 'not-eligible', reason: 'no-manager' };
     }
 
     // The scan skips the counterparty for a day, so a huge component cannot starve the others.

@@ -38,3 +38,21 @@ describe('responsibleInScope', () => {
         expect(responsibleInScope(null, { all: true, administratorIds: [] })).toBeNull();
     });
 });
+
+describe('creation needs a manager', () => {
+    const all = { all: true, administratorIds: [] };
+
+    it('a component with a manager in scope creates, without or outside the scope it does not', () => {
+        expect(responsibleInScope('5', all)).not.toBeNull();
+        expect(responsibleInScope(null, all)).toBeNull();
+        expect(responsibleInScope('9', { all: false, administratorIds: ['5'] })).toBeNull();
+    });
+
+    it('joining an existing partner is decided without a manager', () => {
+        expect(decideAction([4])).toBe('join');
+    });
+
+    it('two partners still go to review', () => {
+        expect(decideAction([4, 9])).toBe('review');
+    });
+});

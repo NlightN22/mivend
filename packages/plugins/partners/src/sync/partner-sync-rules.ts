@@ -4,13 +4,15 @@ import type { PartnerScope } from '../types';
 
 export const SYNC_REVIEW = 'sync-conflict';
 export const SYNC_TOO_LARGE = 'sync-too-large';
+export const SYNC_NO_MANAGER = 'sync-no-manager';
 export const COMPONENT_CAP = 1000;
 
 export type NotEligibleReason =
     | 'not-found'
     | 'sync-not-configured'
     | 'outside-group'
-    | 'no-valid-tax-id';
+    | 'no-valid-tax-id'
+    | 'no-manager';
 
 export type EnsureResult =
     | { status: 'existing'; partnerId: number }

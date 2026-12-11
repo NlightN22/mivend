@@ -18,6 +18,7 @@ export interface SyncRunResult {
     created: number;
     joined: number;
     flagged: number;
+    skippedNoManager: number;
     failed: number;
     changed: number;
 }
@@ -28,6 +29,7 @@ const empty = (ran: boolean): SyncRunResult => ({
     created: 0,
     joined: 0,
     flagged: 0,
+    skippedNoManager: 0,
     failed: 0,
     changed: 0,
 });
@@ -76,7 +78,9 @@ export class PartnerSyncService {
                     result.flagged += 1;
                     if (outcome.newlyFlagged) result.changed += 1;
                     outcome.partnerIds.forEach(id => partnerIds.add(id));
-                } else if (outcome.status === 'failed') result.failed += 1;
+                } else if (outcome.status === 'not-eligible' && outcome.reason === 'no-manager')
+                    result.skippedNoManager += 1;
+                else if (outcome.status === 'failed') result.failed += 1;
             }
         }
         if (result.changed > 0)
@@ -120,7 +124,8 @@ export class PartnerSyncService {
                      AND ((g.reason = 'sync-conflict' AND EXISTS (
                               SELECT 1 FROM partner p WHERE p.id = ANY(g."partnerIds")
                                 AND p."reviewReason" = 'sync-conflict'))
-                          OR (g.reason = 'sync-too-large' AND g."createdAt" > now() - interval '1 day')))
+                          OR (g.reason = 'sync-too-large' AND g."createdAt" > now() - interval '1 day')
+                          OR (g.reason = 'sync-no-manager' AND g."createdAt" > now() - interval '1 hour')))
                AND NOT EXISTS (SELECT 1 FROM partner_counterparty l
                                WHERE l."counterpartyId" = c.id AND l."validTo" IS NULL)
              ORDER BY c.id LIMIT $3`,

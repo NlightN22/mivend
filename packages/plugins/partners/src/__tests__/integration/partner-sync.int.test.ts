@@ -44,8 +44,13 @@ afterAll(async () => {
 
 const sql = <T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> =>
     f.dataSource.query(text, params);
+const managed = async (name: string): Promise<number> => {
+    const id = await f.counterparty(name);
+    await sql(`UPDATE counterparty SET "assignedManagerId" = '1' WHERE id = $1`, [id]);
+    return id;
+};
 const placed = async (group: string, inn?: string | null): Promise<number> => {
-    const id = await f.counterparty(`Org ${group}`);
+    const id = await managed(`Org ${group}`);
     await sql('UPDATE counterparty SET "erpGroupLabel" = $2 WHERE id = $1', [id, group]);
     if (inn !== undefined) await sql('UPDATE counterparty SET inn = $2 WHERE id = $1', [id, inn]);
     return id;
@@ -157,5 +162,32 @@ describe('incremental partner sync', () => {
         expect(result).toMatchObject({ scanned: 1, created: 1 });
         expect(await linked()).toContain(fresh);
         expect(await linked()).toContain(a);
+    });
+
+    it('creates nothing for a counterparty without a manager, counts it and does not starve the scan', async () => {
+        const orphan = await f.counterparty('Orphan');
+        await sql('UPDATE counterparty SET "erpGroupLabel" = $2 WHERE id = $1', [orphan, 'leaf']);
+        const owned = await placed('leaf', '7700003001');
+        const first = await sync.run(f.ctx, { scan: 1, write: 100 });
+        expect(first).toMatchObject({ scanned: 1, created: 0, skippedNoManager: 1 });
+        await aged();
+        const second = await sync.run(f.ctx, { scan: 1, write: 100 });
+        expect(second).toMatchObject({ scanned: 1, created: 1, skippedNoManager: 0 });
+        expect(await linked()).toEqual([owned]);
+        expect((await sql('SELECT id FROM partner')).length).toBe(1);
+    });
+
+    it('retries a counterparty without a manager after an hour and creates once it has an owner', async () => {
+        const orphan = await f.counterparty('Orphan');
+        await sql('UPDATE counterparty SET "erpGroupLabel" = $2 WHERE id = $1', [orphan, 'leaf']);
+        await sync.run(f.ctx);
+        await sql(`UPDATE counterparty SET "assignedManagerId" = '1' WHERE id = $1`, [orphan]);
+        await aged();
+        expect(await sync.run(f.ctx)).toMatchObject({ created: 0, scanned: 0 });
+        await sql(
+            `UPDATE partner_structure_log SET "createdAt" = "createdAt" - interval '2 hours'`,
+        );
+        expect(await sync.run(f.ctx)).toMatchObject({ created: 1 });
+        expect(await linked()).toEqual([orphan]);
     });
 });
