@@ -6,11 +6,10 @@ import {
     importCounterparties,
     linkCounterparty,
     partnerIdByName,
+    RUN,
 } from '../../fixtures/partners/setup';
-import { clickAndAwait, field, openPartner } from '../../fixtures/partners/ui';
+import { clickAndAwait, counterpartyList, field, openPartner } from '../../fixtures/partners/ui';
 import type { PartnerSeedCounterparty } from '../../fixtures/seed-partners';
-
-const RUN = Date.now();
 
 async function makePartner(name: string, counterparties: PartnerSeedCounterparty[]): Promise<void> {
     await createPartner(counterparties[0].erpId, name);
@@ -78,7 +77,9 @@ test.describe('partner structure @on:manager-general-director', () => {
 
         await expect(main.getByText('The counterparty was moved.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
-        await expect(main.getByRole('link', { name: b.shortName })).toHaveCount(0);
+        await expect(counterpartyList(page).getByRole('link', { name: b.shortName })).toHaveCount(
+            0,
+        );
         await expect(history(page).getByText('Counterparty moved')).toBeVisible();
         await expect(history(page).getByText('e2e move', { exact: true })).toBeVisible();
 
@@ -86,7 +87,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         await expect(
             page.getByRole('main').getByRole('heading', { name: 'Counterparties (2)' }),
         ).toBeVisible();
-        await expect(page.getByRole('main').getByRole('link', { name: b.shortName })).toBeVisible();
+        await expect(counterpartyList(page).getByRole('link', { name: b.shortName })).toBeVisible();
     });
 
     test('a partner is split and the chosen counterparty forms the new partner', async ({
@@ -117,7 +118,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         await expect(history(page).getByText('Partner split', { exact: true })).toBeVisible();
 
         await openPartner(page, created);
-        await expect(page.getByRole('main').getByRole('link', { name: b.shortName })).toBeVisible();
+        await expect(counterpartyList(page).getByRole('link', { name: b.shortName })).toBeVisible();
     });
 
     test('a partner merged into another one is retired and opens the survivor', async ({

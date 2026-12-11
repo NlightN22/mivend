@@ -6,6 +6,7 @@ import {
     importCounterparties,
     partnerIdByName,
     partnerState,
+    RUN,
     setPartner,
     type PartnerState,
 } from '../../fixtures/partners/setup';
@@ -13,11 +14,10 @@ import {
     MANAGER_NAME,
     choose,
     clickAndAwait,
+    counterpartyList,
     field,
     openPartner,
 } from '../../fixtures/partners/ui';
-
-const RUN = Date.now();
 
 test.describe('create a partner @on:manager-general-director', () => {
     const name = `E2E Partner Created ${RUN}`;
@@ -42,7 +42,9 @@ test.describe('create a partner @on:manager-general-director', () => {
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
-        await expect(main.getByRole('link', { name: fresh.shortName })).toBeVisible();
+        await expect(
+            counterpartyList(page).getByRole('link', { name: fresh.shortName }),
+        ).toBeVisible();
     });
 
     test('saving without a counterparty and a name asks for both', async ({ page }) => {

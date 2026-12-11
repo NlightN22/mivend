@@ -23,6 +23,11 @@ export async function choose(page: Page, scope: Locator, optionLabel: string): P
     await page.getByTestId('search-select-option').filter({ hasText: optionLabel }).click();
 }
 
+// The portal access section repeats the counterparty names, so counterparty links are looked up here only.
+export function counterpartyList(page: Page): Locator {
+    return page.getByRole('main').locator('.partner-cp__list');
+}
+
 export async function openPartner(page: Page, name: string): Promise<void> {
     await page.goto(`/partners?psearch=${encodeURIComponent(name)}`);
     const row = page.getByRole('main').getByRole('row').filter({ hasText: name });

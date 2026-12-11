@@ -3,6 +3,9 @@ import { adminTokenFor } from '../../helpers/api-tokens';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from '../accounts';
 import { partnerCounterpartyRecord, type PartnerSeedCounterparty } from '../seed-partners';
 
+// A worker restarted after a failure reloads the specs, so the run token must not change with it.
+export const RUN = process.env.E2E_DB_NAME?.replace(/\D/g, '') || String(Date.now());
+
 export const directorToken = (): Promise<string> =>
     adminTokenFor(
         MANAGER_ACCOUNTS.generalDirector.username,
