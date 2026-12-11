@@ -44,6 +44,7 @@ const KEY_FILES = [
     'apps/server/src/__tests__/e2e-stack/stack-env.ts',
     'apps/server/src/__tests__/seed-delivery/cli.ts',
     'apps/server/src/__tests__/seed-delivery/inbox-delivery.ts',
+    'apps/server/src/__tests__/seed-delivery/approval-cli.ts',
 ];
 
 export interface TemplateMeta {

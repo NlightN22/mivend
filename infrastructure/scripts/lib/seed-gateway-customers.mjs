@@ -4,6 +4,17 @@ import { branchErpIdOf } from './seed-gateway-catalog.mjs';
 const entries = (stream, items) => items.map(([entityId, fields]) => ({ stream, entityId, fields }));
 const PASSWORD_FALLBACK = 'Password123!';
 
+// Saving a department's mapping again re-runs the branch assignment of its administrators and counterparties.
+async function reassignBranches({ admin }) {
+    const overview = await admin('{ departmentBranchOverview { departmentErpId ownBranchId } }');
+    for (const m of overview.departmentBranchOverview)
+        if (m.ownBranchId)
+            await admin('mutation($d: String!, $b: String!) { setDepartmentBranch(departmentErpId: $d, branchId: $b) }', {
+                d: m.departmentErpId,
+                b: m.ownBranchId,
+            });
+}
+
 export const customerHandlers = {
     async customer(records, { admin }) {
         for (const r of records) {
@@ -55,6 +66,7 @@ export const customerHandlers = {
                     g: r.erpGroupLabel ?? null,
                 },
             );
+        await reassignBranches(ctx);
         const { branches } = await ctx.admin('{ branches { id erpId } }');
         for (const r of records.filter(x => x.branchId && !x.departmentId)) {
             const erpId = await branchErpIdOf(ctx, r.branchId);
@@ -144,9 +156,7 @@ export const customerHandlers = {
                 if (id) await admin('mutation($a: ID!, $r: [ID!]!) { setAdministratorRoles(administratorId: $a, roleIds: $r) { id } }', { a: id, r: [role.id] });
             }
         }
-        const mappings = await admin('{ departmentBranchOverview { departmentErpId ownBranchId } }').catch(() => null);
-        for (const m of mappings?.departmentBranchOverview ?? [])
-            if (m.ownBranchId) await admin('mutation($d: String!, $b: String!) { setDepartmentBranch(departmentErpId: $d, branchId: $b) }', { d: m.departmentErpId, b: m.ownBranchId });
+        await reassignBranches({ admin });
     },
 
     // Links the ERP user to the administrator with the same e-mail (the link is made by the contact-info stream).

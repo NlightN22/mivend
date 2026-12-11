@@ -76,7 +76,18 @@ export function createGateway({ baseUrl, adminUser, adminPass }) {
         if (result.status !== 0) throw new Error(`Inbox delivery failed: ${result.stderr || result.stdout}`);
     }
 
-    const context = { admin, sql, deliver, baseUrl, state: { branchErpIds: new Map() } };
+    // Settles filed grant requests through the approvals service's own result handler (a process with the server's modules, so it is slow).
+    function applyApprovals(grants) {
+        if (grants.length === 0) return;
+        const result = spawnSync(
+            'pnpm',
+            ['--filter', 'server', 'exec', 'ts-node', '--transpile-only', 'src/__tests__/seed-delivery/approval-cli.ts'],
+            { cwd: REPO_ROOT, input: JSON.stringify({ database, grants }), encoding: 'utf8' },
+        );
+        if (result.status !== 0) throw new Error(`Approval results failed: ${result.stderr || result.stdout}`);
+    }
+
+    const context = { admin, sql, deliver, applyApprovals, cookie: () => cookie, repoRoot: REPO_ROOT, baseUrl, state: { branchErpIds: new Map() } };
     const handlers = {
         ...catalogHandlers,
         ...customerHandlers,

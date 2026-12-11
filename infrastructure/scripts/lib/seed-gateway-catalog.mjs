@@ -1,4 +1,7 @@
 // Catalog and master data: categories, organizations, manufacturers, products, prices, stock, warehouses, branches.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 
 const asEntries = (stream, items) => items.map(([entityId, fields]) => ({ stream, entityId, fields }));
 const slugOf = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -34,6 +37,9 @@ async function enrichProducts(records, { admin, sql }) {
                 },
             },
         );
+        // No product write path for the on-sale flag and the variant weight (read-only custom fields); throwaway e2e DB.
+        if (r.onSale != null) sql(`UPDATE product SET "customFieldsOnsale" = ${r.onSale ? 'true' : 'false'} WHERE id = ${found.productId}`);
+        if (r.weight != null) sql(`UPDATE product_variant SET "customFieldsWeight" = ${Number(r.weight)} WHERE id = ${found.variantId}`);
         const variant = await admin('query($id: ID!) { productVariant(id: $id) { facetValues { id } } }', { id: found.variantId });
         const own = variant.productVariant.facetValues.map(v => v.id);
         const brand = r.brandCode ? facetValueIds.get(r.brandCode) : undefined;
@@ -42,6 +48,29 @@ async function enrichProducts(records, { admin, sql }) {
                 i: [{ id: found.variantId, facetValueIds: [...new Set([...own, brand])] }],
             });
     }
+}
+
+// The icon is uploaded and set as the category's featured asset through the Admin API.
+async function attachIcon({ admin, baseUrl, cookie, repoRoot }, record) {
+    const ICON_DIR = join(repoRoot, 'infrastructure/fixtures/category-icons');
+    const name = record.iconFile;
+    const { collection } = await admin('query($s: String!) { collection(slug: $s) { id featuredAsset { id } } }', { s: `cat-${record.erpId}` });
+    if (!collection || collection.featuredAsset) return;
+    const file = new Blob([readFileSync(join(ICON_DIR, name))], { type: 'image/svg+xml' });
+    const form = new FormData();
+    form.set('operations', JSON.stringify({
+        query: 'mutation($f: [Upload!]!) { createAssets(input: $f) { ... on Asset { id } ... on ErrorResult { message } } }',
+        variables: { f: [null] },
+    }));
+    form.set('map', JSON.stringify({ 0: ['variables.f.0'] }));
+    form.set('0', file, name);
+    const res = await fetch(`${baseUrl}/admin-api`, { method: 'POST', headers: { Cookie: cookie(), 'Apollo-Require-Preflight': 'true' }, body: form });
+    const json = await res.json();
+    const asset = json.data?.createAssets?.[0];
+    if (!asset?.id) throw new Error(`Icon ${name} was rejected: ${JSON.stringify(json.errors ?? json.data)}`);
+    await admin('mutation($i: UpdateCollectionInput!) { updateCollection(input: $i) { id } }', {
+        i: { id: collection.id, featuredAssetId: asset.id, assetIds: [asset.id] },
+    });
 }
 
 async function ensureBrandValues(admin, brands) {
@@ -84,7 +113,8 @@ async function organizationErpIds({ admin }) {
 }
 
 export const catalogHandlers = {
-    async category(records, { deliver }) {
+    async category(records, ctx) {
+        const { deliver } = ctx;
         deliver(
             asEntries(
                 'category',
@@ -99,6 +129,7 @@ export const catalogHandlers = {
                 ]),
             ),
         );
+        for (const r of records.filter(x => x.iconFile)) await attachIcon(ctx, r);
     },
 
     async organizationRequisites(records, { deliver }) {
@@ -160,7 +191,19 @@ export const catalogHandlers = {
         await enrichProducts(records, ctx);
     },
 
-    crossReference: gap('cross-references'),
+    // No product write path for OEM cross-references; throwaway e2e DB.
+    async crossReference(records, { sql }) {
+        const quote = v => `'${String(v).replace(/'/g, "''")}'`;
+        for (const r of records) {
+            const productId = sql(`SELECT id FROM product WHERE "customFieldsExternalid" = ${quote(r.externalId)}`);
+            if (!productId) throw new Error(`crossReference: product ${r.externalId} is missing`);
+            sql(`DELETE FROM product_cross_reference WHERE "productId" = ${productId}`);
+            for (const ref of r.refs)
+                sql(
+                    `INSERT INTO product_cross_reference ("productId", "oemCode", "oemBrand") VALUES (${productId}, ${quote(ref.oemCode)}, ${quote(ref.oemBrand)})`,
+                );
+        }
+    },
 
     async priceType(records, { deliver, sql }) {
         for (const r of records) {

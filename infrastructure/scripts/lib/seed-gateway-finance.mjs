@@ -23,17 +23,15 @@ export const financeHandlers = {
         );
     },
 
-    // A grant is requested by an administrator with an ERP id; the decision belongs to the approvals service, so only pending grants can be filed.
-    async discountGrant(records, { admin, sql }) {
-        const pending = records.filter(r => (r.decision ?? 'pending') === 'pending');
-        const decided = records.length - pending.length;
-        if (decided > 0) console.warn(`  ! ${decided} decided discount grants not seeded: the decision belongs to the approvals service`);
-        if (pending.length === 0) return;
+    // A grant is requested by an administrator with an ERP id, then settled as the approvals service's result handler settles it:
+    // the approval.completed event is fed to that handler, since a local contour has no broker.
+    async discountGrant(records, { admin, sql, applyApprovals }) {
+        if (records.length === 0) return;
         sql(`UPDATE administrator SET "customFieldsErpid" = 'seed-emp-grants' WHERE "emailAddress" = 'superadmin'`);
         try {
             const counterparties = await admin('{ counterparties(options: { take: 500 }) { items { id erpId } } }');
             const idOf = erpId => counterparties.counterparties.items.find(c => c.erpId === erpId)?.id;
-            for (const r of pending)
+            for (const r of records)
                 await admin('mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { __typename } }', {
                     i: {
                         priceTypeCode: r.priceTypeCode,
@@ -47,6 +45,8 @@ export const financeHandlers = {
         } finally {
             sql(`UPDATE administrator SET "customFieldsErpid" = NULL WHERE "emailAddress" = 'superadmin'`);
         }
+        const decided = records.filter(r => (r.decision ?? 'pending') !== 'pending');
+        applyApprovals(decided.map(r => ({ justification: r.justification, percent: r.percent, outcome: r.decision })));
     },
 
     // A document without recipients is stored inactive by the exchange, so only then is a noop outcome accepted.

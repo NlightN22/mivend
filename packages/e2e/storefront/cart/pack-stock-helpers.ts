@@ -41,6 +41,10 @@ export function setupPackStock(onHand: number): { restore: () => void } {
     const levels = rows(
         `SELECT id, "stockOnHand", COALESCE("customFieldsErpavailablequantity"::text, '') FROM stock_level WHERE "productVariantId" = ${VARIANT} ORDER BY "stockOnHand" DESC, id`,
     );
+    // The best location is the warehouse's: the default stock location belongs to no warehouse and no branch.
+    const [best] = rows(
+        `SELECT sl.id FROM stock_level sl JOIN stock_location l ON l.id = sl."stockLocationId" WHERE sl."productVariantId" = ${VARIANT} AND l."customFieldsWarehouseerpid" IS NOT NULL ORDER BY sl."stockOnHand" DESC, sl.id`,
+    );
     const [unit] = rows(
         `SELECT COALESCE("customFieldsUnitname", ''), COALESCE("customFieldsUnitratiotobase"::text, '') FROM product_variant WHERE sku = '${PACK_STOCK_SKU}'`,
     );
@@ -53,7 +57,7 @@ export function setupPackStock(onHand: number): { restore: () => void } {
     psql(
         `UPDATE stock_level SET "stockOnHand" = 0, "stockAllocated" = 0, "customFieldsErpavailablequantity" = NULL WHERE "productVariantId" = ${VARIANT}`,
     );
-    psql(`UPDATE stock_level SET "stockOnHand" = ${onHand} WHERE id = ${levels[0][0]}`);
+    psql(`UPDATE stock_level SET "stockOnHand" = ${onHand} WHERE id = ${best[0]}`);
 
     return {
         restore: () => {
