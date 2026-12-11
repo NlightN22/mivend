@@ -99,7 +99,7 @@ describe('site registry', () => {
         expect(await names({ defects: { in: ['NO_ADDRESS'] } })).toEqual(['No address']);
         expect(await names({ defects: { in: ['UNCONFIRMED'] } })).toEqual(['No coordinates']);
         const all = await f.siteRegistry.list(f.ctx, { sort: { name: 'ASC' } });
-        expect(all.items.map(i => i.defects)).toEqual([['NO_ADDRESS'], [], ['NO_LOCATION']]);
+        expect(all.items.map(i => i.defects)).toEqual([[], ['NO_ADDRESS'], ['NO_LOCATION']]);
     });
 
     it('rejects a field outside the whitelist and pages with a total', async () => {
