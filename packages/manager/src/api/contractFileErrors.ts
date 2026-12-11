@@ -14,7 +14,9 @@ const ERROR_KEYS: Record<string, string> = {
     CONTRACT_FILE_NOT_FOUND: 'customers.contracts.errors.fileNotFound',
 };
 
-export const CONTRACT_FILE_ERROR_KEYS = Object.values(ERROR_KEYS);
+const TOO_LARGE_NO_LIMIT_KEY = 'customers.contracts.errors.tooLargeNoLimit';
+
+export const CONTRACT_FILE_ERROR_KEYS = [...Object.values(ERROR_KEYS), TOO_LARGE_NO_LIMIT_KEY];
 
 // An unknown code keeps the server's own text.
 export function contractFileErrorMessage(
@@ -24,6 +26,8 @@ export function contractFileErrorMessage(
     const key = e instanceof AdminApiError && e.code ? ERROR_KEYS[e.code] : undefined;
     const maxBytes = e instanceof AdminApiError ? e.extensions?.maxBytes : undefined;
     const limitMb = typeof maxBytes === 'number' ? Math.round(maxBytes / BYTES_IN_MB) : 0;
+    if (key === ERROR_KEYS.CONTRACT_FILE_TOO_LARGE && limitMb < 1)
+        return translate(TOO_LARGE_NO_LIMIT_KEY, { limitMb });
     if (key) return translate(key, { limitMb });
     return e instanceof Error ? e.message : String(e);
 }

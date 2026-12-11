@@ -23,9 +23,16 @@ describe('contractFileErrorMessage', () => {
     });
 
     it('translates a known code', () => {
-        const e = new AdminApiError('The file is too large', { code: 'CONTRACT_FILE_TOO_LARGE' });
+        const e = new AdminApiError('Not found', { code: 'CONTRACT_FILE_NOT_FOUND' });
         expect(contractFileErrorMessage(e, (key, params) => `t:${key}:${params.limitMb}`)).toBe(
-            't:customers.contracts.errors.tooLarge:0',
+            't:customers.contracts.errors.fileNotFound:0',
+        );
+    });
+
+    it('uses the text without a number when the limit is missing', () => {
+        const e = new AdminApiError('x', { code: 'CONTRACT_FILE_TOO_LARGE' });
+        expect(contractFileErrorMessage(e, key => key)).toBe(
+            'customers.contracts.errors.tooLargeNoLimit',
         );
     });
 
