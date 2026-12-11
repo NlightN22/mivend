@@ -1,16 +1,12 @@
-query MyDocuments($options: DocumentListOptions) {
-    myDocuments(options: $options) {
+query MyReturns($options: ClientReturnListOptions) {
+    myReturns(options: $options) {
         items {
             id
-            type
             number
             issueDate
             amount
             currencyCode
-            status
-            orderId
-            fileUrl
-            pdfUrl
+            orderCode
         }
         totalItems
     }

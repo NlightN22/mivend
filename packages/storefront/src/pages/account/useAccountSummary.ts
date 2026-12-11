@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, type Ref } from 'vue';
-import { useDocuments, type DocumentSummary } from '../documents/useDocuments';
+import { useReturns, type ReturnSummary } from '../returns/useReturns';
 import { useOrders } from '../orders/useOrders';
 import { useOrderStatusesStore } from '../../stores/orderStatuses';
 import { countIssuedThisMonth, monthCountLabel } from './dashboardCounts';
@@ -8,7 +8,7 @@ const DOCUMENTS_SCAN = 10;
 const IN_PROCESSING_GROUP = 'pending';
 
 export interface AccountSummary {
-    documents: Ref<DocumentSummary[]>;
+    documents: Ref<ReturnSummary[]>;
     documentsLoading: Ref<boolean>;
     documentsError: Ref<unknown>;
     documentsThisMonth: ComputedRef<{ n: number; label: string } | null>;
@@ -20,7 +20,7 @@ export interface AccountSummary {
 
 // One documents fetch and two order counts shared by the dashboard cards, quick actions and documents block.
 export function useAccountSummary(): AccountSummary {
-    const docs = useDocuments();
+    const docs = useReturns();
     const active = useOrders();
     const inProcessing = useOrders();
     const statuses = useOrderStatusesStore();
@@ -28,7 +28,7 @@ export function useAccountSummary(): AccountSummary {
     const documentsThisMonth = computed(() => {
         if (docs.loading.value || docs.error.value) return null;
         const value = countIssuedThisMonth(
-            docs.documents.value.map(d => String(d.issueDate)),
+            docs.returns.value.map(d => String(d.issueDate)),
             docs.totalItems.value,
             new Date(),
         );
@@ -43,7 +43,7 @@ export function useAccountSummary(): AccountSummary {
         );
 
     function loadDocuments(): Promise<void> {
-        return docs.load({ take: DOCUMENTS_SCAN, skip: 0, type: 'return' });
+        return docs.load({ take: DOCUMENTS_SCAN, skip: 0 });
     }
 
     async function loadOrders(): Promise<void> {
@@ -65,7 +65,7 @@ export function useAccountSummary(): AccountSummary {
     }
 
     return {
-        documents: docs.documents,
+        documents: docs.returns,
         documentsLoading: docs.loading,
         documentsError: docs.error,
         documentsThisMonth,

@@ -2,18 +2,7 @@ import type en from '../en/documents';
 
 const ru: typeof en = {
     documents: {
-        type: {
-            'proforma-invoice': 'Счёт на оплату',
-            contract: 'Договор',
-            return: 'Возврат',
-            reconciliation: 'Акт сверки',
-        },
-        status: {
-            pending: 'Готовится',
-            generating: 'Формируется',
-            ready: 'Готов',
-            failed: 'Ошибка',
-        },
+        type: { return: 'Возврат' },
         row: {
             date: 'Дата',
             amount: 'Сумма',
@@ -25,6 +14,7 @@ const ru: typeof en = {
         },
     },
     returns: {
+        status: { posted: 'Проведён' },
         title: 'Возвраты',
         subtitle: 'Документы возвратов по вашей учётной записи.',
         empty: 'Возвраты не найдены.',

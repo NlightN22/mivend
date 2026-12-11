@@ -2,12 +2,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
-import { toDocData, type DocumentSummary } from '../documents/useDocuments';
+import { toDocData, type ReturnSummary } from '../returns/useReturns';
 import { describeLoadError } from '../../api/describeLoadError';
 
 const LATEST_COUNT = 3;
 
-const props = defineProps<{ documents: DocumentSummary[]; loading: boolean; error: unknown }>();
+const props = defineProps<{ documents: ReturnSummary[]; loading: boolean; error: unknown }>();
 defineEmits<{ retry: [] }>();
 
 const { t } = useI18n();

@@ -4,20 +4,20 @@ import { useI18n } from 'vue-i18n';
 import { MvPagination, useUrlState } from '@mivend/ui-kit';
 import AccountSidebar from '../account/AccountSidebar.vue';
 import DocumentRow from '../documents/DocumentRow.vue';
-import { useDocuments, toDocData } from '../documents/useDocuments';
+import { useReturns, toDocData } from './useReturns';
 import { usePaginationLabels } from '../../composables/usePaginationLabels';
 
 const { t } = useI18n();
 const paginationLabels = usePaginationLabels();
 
-const { documents, totalItems, loading, load } = useDocuments();
+const { returns, totalItems, loading, load } = useReturns();
 
 const PAGE_SIZE = 20;
 
 const { page } = useUrlState({});
 
 function reload(): void {
-    void load({ take: PAGE_SIZE, skip: (page.value - 1) * PAGE_SIZE, type: 'return' });
+    void load({ take: PAGE_SIZE, skip: (page.value - 1) * PAGE_SIZE });
 }
 
 watch(page, reload);
@@ -39,7 +39,7 @@ onMounted(reload);
 
             <div class="returns-page__main">
                 <div v-if="loading" class="returns-page__state">{{ t('common.loading') }}</div>
-                <div v-else-if="!documents.length" class="returns-page__state">
+                <div v-else-if="!returns.length" class="returns-page__state">
                     {{ t('returns.empty') }}
                 </div>
                 <template v-else>
@@ -51,7 +51,11 @@ onMounted(reload);
                         @update:page="page = $event"
                     />
                     <div class="returns-page__list">
-                        <DocumentRow v-for="doc in documents" :key="doc.id" :doc="toDocData(doc)" />
+                        <DocumentRow
+                            v-for="item in returns"
+                            :key="item.id"
+                            :doc="toDocData(item)"
+                        />
                     </div>
                     <MvPagination
                         v-bind="paginationLabels"

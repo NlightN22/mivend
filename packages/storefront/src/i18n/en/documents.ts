@@ -1,17 +1,6 @@
 export default {
     documents: {
-        type: {
-            'proforma-invoice': 'Proforma invoice',
-            contract: 'Contract',
-            return: 'Return',
-            reconciliation: 'Reconciliation report',
-        },
-        status: {
-            pending: 'Preparing',
-            generating: 'Generating',
-            ready: 'Ready',
-            failed: 'Failed',
-        },
+        type: { return: 'Return' },
         row: {
             date: 'Date',
             amount: 'Amount',
@@ -23,6 +12,7 @@ export default {
         },
     },
     returns: {
+        status: { posted: 'Posted' },
         title: 'Returns',
         subtitle: 'Return documents linked to your account.',
         empty: 'No returns found.',

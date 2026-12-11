@@ -17,20 +17,16 @@ export const Default: Story = {
     loaders: [
         async () => {
             registerDefaultMocks();
-            registerMock('MyDocuments', () => ({
-                myDocuments: {
+            registerMock('MyReturns', () => ({
+                myReturns: {
                     items: [
                         {
                             id: '1',
-                            type: 'return',
                             number: 'RET-0001',
                             issueDate: new Date().toISOString(),
                             amount: 460000,
                             currencyCode: 'RUB',
-                            status: 'ready',
-                            orderId: '1',
-                            fileUrl: '#',
-                            pdfUrl: null,
+                            orderCode: '1001',
                         },
                     ],
                     totalItems: 1,
@@ -49,7 +45,7 @@ export const Empty: Story = {
     loaders: [
         async () => {
             registerDefaultMocks();
-            registerMock('MyDocuments', () => ({ myDocuments: { items: [], totalItems: 0 } }));
+            registerMock('MyReturns', () => ({ myReturns: { items: [], totalItems: 0 } }));
             await router.push('/returns');
         },
     ],
