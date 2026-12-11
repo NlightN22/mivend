@@ -76,6 +76,12 @@ describe('partner sync settings need the partner structure right', () => {
         expect(read.data?.partnerSyncSettings.intervalMinutes).toBe(10);
     });
 
+    it('serves the group picker to the partner structure right and not to a plain editor', async () => {
+        const GROUPS = `query { counterpartyGroups(take: 5) { erpId name path } }`;
+        expect((await admin(owner, GROUPS)).errors).toEqual([]);
+        expect((await admin(plain, GROUPS)).errors.join(' ')).toMatch(DENIED);
+    });
+
     it('answers an unknown group with the refusal, not a silent write', async () => {
         const write = await admin(owner, SET, { g: 'access-no-such-group' });
         expect(write.errors.join(' ')).toMatch(/does not exist or was deleted/);
