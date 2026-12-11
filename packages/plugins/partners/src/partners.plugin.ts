@@ -27,6 +27,7 @@ import { PartnerLinkService } from './partner-link.service';
 import { PartnerSiteLinkService } from './partner-site-link.service';
 import { PartnerSiteMoveService } from './partner-site-move.service';
 import { PartnerSiteReadService } from './partner-site-read.service';
+import { PartnerSiteRegistryService } from './partner-site-registry.service';
 import { PartnerSiteResolver } from './partner-site.resolver';
 import { PartnerPopulationApplyService } from './partner-population-apply.service';
 import { PartnerPopulationPreviewService } from './partner-population-preview.service';
@@ -86,6 +87,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerSiteLinkService,
         PartnerSiteMoveService,
         PartnerSiteReadService,
+        PartnerSiteRegistryService,
         PartnerStructureService,
         PartnerStructureLogService,
         PartnerPopulationReaderService,

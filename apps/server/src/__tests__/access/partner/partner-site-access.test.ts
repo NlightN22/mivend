@@ -4,6 +4,7 @@ import { DENIED, admin, seed, staffToken } from '../harness/actors';
 
 const SITES = `query($p: ID!) { partnerSites(partnerId: $p) { totalItems items { siteId } } }`;
 const DEFECTS = `{ siteDefects(take: 200) { totalItems items { siteId defects } } }`;
+const REGISTRY = `{ siteList(options: { take: 200 }) { totalItems items { siteId partners { id } } } }`;
 const LINK = `mutation($p: ID!, $s: ID!) { linkPartnerSite(partnerId: $p, siteId: $s) { totalItems } }`;
 const UNLINK = `mutation($p: ID!, $s: ID!) { unlinkPartnerSite(partnerId: $p, siteId: $s) { totalItems } }`;
 
@@ -16,6 +17,7 @@ describe('partner site permissions', () => {
         const calls = [
             [SITES, { p: UNKNOWN_PARTNER }],
             [DEFECTS, undefined],
+            [REGISTRY, undefined],
             [LINK, { p: UNKNOWN_PARTNER, s: seed().points['a-own'] }],
             [UNLINK, { p: UNKNOWN_PARTNER, s: seed().points['a-own'] }],
         ] as const;
@@ -60,6 +62,25 @@ describe('site defect queue scope', () => {
         const [a, b, all] = [await ids('manager-a'), await ids('manager-b'), await ids('director')];
         expect(b.has(seed().points['a-own'])).toBe(false);
         expect(a.has(seed().points['b-own'])).toBe(false);
+        for (const id of [...a, ...b]) expect(all.has(id)).toBe(true);
+    });
+});
+
+describe('site registry scope', () => {
+    const ids = async (key: 'manager-a' | 'manager-b' | 'director'): Promise<Set<string>> => {
+        const result = await admin<{ siteList: { items: { siteId: string }[] } }>(
+            await staffToken(key),
+            REGISTRY,
+        );
+        expect(result.errors).toEqual([]);
+        return new Set(result.data!.siteList.items.map(i => i.siteId));
+    };
+
+    it('never lists a site of a counterparty outside the caller scope', async () => {
+        const [a, b, all] = [await ids('manager-a'), await ids('manager-b'), await ids('director')];
+        expect(b.has(seed().points['a-own'])).toBe(false);
+        expect(a.has(seed().points['b-own'])).toBe(false);
+        expect(a.has(seed().points['a-own'])).toBe(true);
         for (const id of [...a, ...b]) expect(all.has(id)).toBe(true);
     });
 });

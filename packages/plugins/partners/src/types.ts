@@ -110,3 +110,17 @@ export interface PartnerSiteDto {
     origin: 'counterparty' | 'direct' | null;
     directlyLinked: boolean;
 }
+
+export interface SiteListOptions {
+    take?: number | null;
+    skip?: number | null;
+    filter?: ListFilter | null;
+    sort?: ListSort | null;
+}
+
+export interface SiteRegistryItemDto extends Omit<
+    PartnerSiteDto,
+    'validFrom' | 'origin' | 'directlyLinked'
+> {
+    partners: Array<{ id: number; number: string; name: string }>;
+}

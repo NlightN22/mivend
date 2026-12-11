@@ -35,7 +35,69 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
         totalItems: Int!
     }
 
+    "A partner a site belongs to, by reference."
+    type SiteRegistryPartner {
+        id: ID!
+        number: String!
+        name: String!
+    }
+
+    "A row of the site registry: the site and the partners it belongs to inside the caller's partner scope."
+    type SiteRegistryItem {
+        siteId: ID!
+        uuid: String!
+        number: String
+        name: String!
+        counterpartyId: ID!
+        counterpartyName: String!
+        address: String!
+        latitude: Float
+        longitude: Float
+        addressSource: String!
+        locationConfirmed: Boolean!
+        lastCheckedAt: DateTime
+        isActive: Boolean!
+        "NO_ADDRESS, NO_LOCATION or INACTIVE."
+        defects: [String!]!
+        partners: [SiteRegistryPartner!]!
+    }
+
+    type SiteRegistryList {
+        items: [SiteRegistryItem!]!
+        totalItems: Int!
+    }
+
+    input SiteListOptions {
+        take: Int
+        skip: Int
+        filter: SiteFilterParameter
+        sort: SiteSortParameter
+    }
+
+    "partnerId and defects (NO_ADDRESS, NO_LOCATION, INACTIVE, UNCONFIRMED) take in/notIn; counterpartyName also takes the group operators."
+    input SiteFilterParameter {
+        number: StringOperators
+        name: StringOperators
+        address: StringOperators
+        counterpartyName: StringOperators
+        partnerId: StringOperators
+        defects: StringOperators
+        lastCheckedAt: DateOperators
+        _and: [SiteFilterParameter!]
+        _or: [SiteFilterParameter!]
+    }
+
+    input SiteSortParameter {
+        number: SortOrder
+        name: SortOrder
+        address: SortOrder
+        counterpartyName: SortOrder
+        lastCheckedAt: SortOrder
+    }
+
     extend type Query {
+        "All sites of the counterparties the caller sees, filterable by partner, counterparty and defect."
+        siteList(options: SiteListOptions): SiteRegistryList!
         "The sites of the partner's current counterparties plus the sites linked directly, one row per site."
         partnerSites(partnerId: ID!, take: Int, skip: Int): PartnerSiteList!
         "Link picker: sites by address or name among the caller's visible counterparties, at most 20; excludePartnerId leaves out that partner's sites."

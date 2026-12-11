@@ -1,0 +1,78 @@
+import type { SelectQueryBuilder } from 'typeorm';
+import {
+    applyListFilter as applyFilter,
+    applyListSort as applySort,
+    type FieldSpec,
+    type ListFilter,
+    type ListQueryConfig,
+    type ListSort,
+} from 'shared';
+import { noLocationSql } from '@mivend/plugin-counterparty';
+
+import type { PartnerScope } from './types';
+
+const TP = '"tp"';
+const SCOPE_PARAM = 'siteScopeAdministratorIds';
+
+// UNCONFIRMED is a filter value only: the row's defects stay the customer-use ones.
+const DEFECTS_SQL = `array_remove(ARRAY[
+    CASE WHEN btrim(${TP}."address") = '' THEN 'NO_ADDRESS' END,
+    CASE WHEN ${noLocationSql(`${TP}.`)} THEN 'NO_LOCATION' END,
+    CASE WHEN NOT ${TP}."isActive" THEN 'INACTIVE' END,
+    CASE WHEN NOT ${TP}."locationConfirmed" THEN 'UNCONFIRMED' END
+]::text[], NULL)`;
+
+// The partners a site belongs to through its counterparty or a direct link, inside the caller's partner scope.
+function sitePartnersSql(scope: PartnerScope, select: string): string {
+    const owned = scope.all ? '' : ` AND "pp"."responsibleAdministratorId" = ANY(:${SCOPE_PARAM})`;
+    return `SELECT ${select} FROM "partner" "pp" WHERE "pp"."retiredIntoPartnerId" IS NULL${owned}
+        AND (EXISTS (SELECT 1 FROM "partner_counterparty" "pc" WHERE "pc"."partnerId" = "pp"."id"
+                AND "pc"."counterpartyId" = "c"."id" AND "pc"."validTo" IS NULL)
+          OR EXISTS (SELECT 1 FROM "partner_site" "ps" WHERE "ps"."partnerId" = "pp"."id"
+                AND "ps"."siteId" = ${TP}."id" AND "ps"."validTo" IS NULL))`;
+}
+
+const fields = (scope: PartnerScope): Record<string, FieldSpec> => ({
+    number: { kind: 'string', sql: `${TP}."number"` },
+    name: { kind: 'string', sql: `${TP}."name"` },
+    address: { kind: 'string', sql: `${TP}."address"` },
+    counterpartyName: {
+        kind: 'string',
+        sql: '"c"."shortName"',
+        operators: ['contains', 'notContains', 'eq', 'notEq', 'in', 'notIn'],
+        group: { sql: `NULLIF("c"."erpGroupLabel", '')` },
+    },
+    partnerId: {
+        kind: 'string',
+        sql: `ARRAY(${sitePartnersSql(scope, '"pp"."id"::text')})`,
+        array: true,
+        operators: ['in', 'notIn'],
+    },
+    defects: { kind: 'string', sql: DEFECTS_SQL, array: true, operators: ['in', 'notIn'] },
+    lastCheckedAt: { kind: 'date', sql: `${TP}."lastCheckedAt"` },
+});
+
+const configOf = (scope: PartnerScope): ListQueryConfig => ({
+    fields: fields(scope),
+    sortable: ['number', 'name', 'address', 'counterpartyName', 'lastCheckedAt'],
+    paramPrefix: 'siteFilter',
+    defaultSql: `${TP}."name"`,
+    tiebreakerSql: `${TP}."id"`,
+});
+
+export function applySiteFilter<E extends object>(
+    qb: SelectQueryBuilder<E>,
+    filter: ListFilter | undefined,
+    scope: PartnerScope,
+): void {
+    qb.setParameter(SCOPE_PARAM, scope.administratorIds);
+    applyFilter(configOf(scope), qb, filter);
+}
+
+export function applySiteSort<E extends object>(
+    qb: SelectQueryBuilder<E>,
+    sort: ListSort | undefined,
+    scope: PartnerScope,
+): void {
+    applySort(configOf(scope), qb, sort);
+}

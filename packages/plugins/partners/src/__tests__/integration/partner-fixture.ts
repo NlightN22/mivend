@@ -34,6 +34,7 @@ import { PartnerSite } from '../../entities/partner-site.entity';
 import { PartnerSiteLinkService } from '../../partner-site-link.service';
 import { PartnerSiteMoveService } from '../../partner-site-move.service';
 import { PartnerSiteReadService } from '../../partner-site-read.service';
+import { PartnerSiteRegistryService } from '../../partner-site-registry.service';
 import { PartnerReadService } from '../../partner-read.service';
 import { PartnerStructureLog } from '../../entities/partner-structure-log.entity';
 import { PartnerStructureLogService } from '../../partner-structure-log.service';
@@ -103,6 +104,7 @@ export interface PartnerFixture {
     links: PartnerLinkService;
     siteLinks: PartnerSiteLinkService;
     siteRead: PartnerSiteReadService;
+    siteRegistry: PartnerSiteRegistryService;
     site: (counterpartyId: number, over?: Partial<TradingPoint>) => Promise<TradingPoint>;
     structure: PartnerStructureService;
     log: PartnerStructureLogService;
@@ -192,6 +194,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const read = new PartnerReadService(connection, scopes, counterparties);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
     const siteRead = new PartnerSiteReadService(read, counterparties);
+    const siteRegistry = new PartnerSiteRegistryService(connection, siteRead, scopes);
     return {
         schema,
         dataSource,
@@ -201,6 +204,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         counterpartyService: counterparties,
         siteLinks,
         siteRead,
+        siteRegistry,
         site: (counterpartyId, over = {}) =>
             dataSource.getRepository(TradingPoint).save(
                 new TradingPoint({

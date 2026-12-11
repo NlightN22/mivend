@@ -4,7 +4,8 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { PartnerSiteLinkService } from './partner-site-link.service';
 import { PartnerSiteReadService } from './partner-site-read.service';
-import type { PartnerSiteDto } from './types';
+import { PartnerSiteRegistryService } from './partner-site-registry.service';
+import type { PartnerSiteDto, SiteListOptions, SiteRegistryItemDto } from './types';
 
 const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
@@ -22,6 +23,7 @@ export class PartnerSiteResolver {
     constructor(
         private readonly read: PartnerSiteReadService,
         private readonly links: PartnerSiteLinkService,
+        private readonly registry: PartnerSiteRegistryService,
     ) {}
 
     @Query()
@@ -31,6 +33,15 @@ export class PartnerSiteResolver {
         @Args() args: { partnerId: ID; take?: number; skip?: number },
     ): Promise<SiteList> {
         return this.read.sitesOfPartner(ctx, entityId(args.partnerId), args);
+    }
+
+    @Query()
+    @Allow(READ)
+    siteList(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { options?: SiteListOptions },
+    ): Promise<{ items: SiteRegistryItemDto[]; totalItems: number }> {
+        return this.registry.list(ctx, args.options);
     }
 
     @Query()

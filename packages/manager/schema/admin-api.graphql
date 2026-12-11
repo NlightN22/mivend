@@ -11953,6 +11953,11 @@ type Query {
   siteDefects(skip: Int, take: Int): PartnerSiteList!
 
   """
+  All sites of the counterparties the caller sees, filterable by partner, counterparty and defect.
+  """
+  siteList(options: SiteListOptions): SiteRegistryList!
+
+  """
   Link picker: sites by address or name among the caller's visible counterparties, at most 20; excludePartnerId leaves out that partner's sites.
   """
   siteSearch(excludePartnerId: ID, term: String!): [PartnerSite!]!
@@ -13942,6 +13947,71 @@ type SignInSettings {
 """The price value where the result has a single price"""
 type SinglePrice {
   value: Money!
+}
+
+"""
+partnerId and defects (NO_ADDRESS, NO_LOCATION, INACTIVE, UNCONFIRMED) take in/notIn; counterpartyName also takes the group operators.
+"""
+input SiteFilterParameter {
+  _and: [SiteFilterParameter!]
+  _or: [SiteFilterParameter!]
+  address: StringOperators
+  counterpartyName: StringOperators
+  defects: StringOperators
+  lastCheckedAt: DateOperators
+  name: StringOperators
+  number: StringOperators
+  partnerId: StringOperators
+}
+
+input SiteListOptions {
+  filter: SiteFilterParameter
+  skip: Int
+  sort: SiteSortParameter
+  take: Int
+}
+
+"""
+A row of the site registry: the site and the partners it belongs to inside the caller's partner scope.
+"""
+type SiteRegistryItem {
+  address: String!
+  addressSource: String!
+  counterpartyId: ID!
+  counterpartyName: String!
+
+  """NO_ADDRESS, NO_LOCATION or INACTIVE."""
+  defects: [String!]!
+  isActive: Boolean!
+  lastCheckedAt: DateTime
+  latitude: Float
+  locationConfirmed: Boolean!
+  longitude: Float
+  name: String!
+  number: String
+  partners: [SiteRegistryPartner!]!
+  siteId: ID!
+  uuid: String!
+}
+
+type SiteRegistryList {
+  items: [SiteRegistryItem!]!
+  totalItems: Int!
+}
+
+"""A partner a site belongs to, by reference."""
+type SiteRegistryPartner {
+  id: ID!
+  name: String!
+  number: String!
+}
+
+input SiteSortParameter {
+  address: SortOrder
+  counterpartyName: SortOrder
+  lastCheckedAt: SortOrder
+  name: SortOrder
+  number: SortOrder
 }
 
 input SlugForEntityInput {

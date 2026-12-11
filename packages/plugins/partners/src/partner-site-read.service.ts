@@ -18,8 +18,8 @@ import type { PartnerSiteDto } from './types';
 const PAGE_CEILING = 200;
 const SEARCH_LIMIT = 20;
 
-type SiteRow = Omit<PartnerSiteDto, 'defects'>;
-type SiteQb = SelectQueryBuilder<Counterparty>;
+export type SiteRow = Omit<PartnerSiteDto, 'defects'>;
+export type SiteQb = SelectQueryBuilder<Counterparty>;
 type PageOptions = { take?: number | null; skip?: number | null } | null | undefined;
 
 const OUTSIDE_PARTNER = { validFrom: 'NULL', origin: 'NULL', directlyLinked: 'false' };
@@ -86,7 +86,7 @@ export class PartnerSiteReadService {
             .addOrderBy('"tp"."id"', 'ASC')
             .limit(SEARCH_LIMIT)
             .getRawMany<SiteRow>();
-        return rows.map(toDto);
+        return rows.map(toSiteDto);
     }
 
     // At most one open row of each kind per site and partner, so the joins never multiply a site.
@@ -110,7 +110,7 @@ export class PartnerSiteReadService {
         return qb;
     }
 
-    private async siteQuery(ctx: RequestContext): Promise<SiteQb> {
+    async siteQuery(ctx: RequestContext): Promise<SiteQb> {
         return (await this.counterparties.visibleFilteredQb(ctx, {}))
             .innerJoin(TradingPoint, 'tp', '"tp"."counterpartyId" = "c"."id"')
             .select('"tp"."id"', 'siteId')
@@ -147,13 +147,13 @@ export class PartnerSiteReadService {
             .limit(take)
             .getRawMany<SiteRow>();
         return {
-            items: rows.map(toDto),
+            items: rows.map(toSiteDto),
             totalItems,
         };
     }
 }
 
-function toDto(row: SiteRow): PartnerSiteDto {
+export function toSiteDto(row: SiteRow): PartnerSiteDto {
     return {
         ...row,
         siteId: Number(row.siteId),
