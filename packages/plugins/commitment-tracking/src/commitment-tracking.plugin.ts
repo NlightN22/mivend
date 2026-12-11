@@ -1,3 +1,4 @@
+import gql from 'graphql-tag';
 import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
@@ -6,7 +7,10 @@ import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-no
 import { COMMITMENT_NOTIFICATION_TYPES } from './commitment-notices';
 import { CommitmentFactStore } from './commitment-fact.store';
 import { CommitmentFiguresService } from './commitment-figures.service';
+import { CommitmentFulfilmentResolver } from './commitment-fulfilment.resolver';
+import { commitmentFulfilmentSchema } from './commitment-fulfilment.schema';
 import { CommitmentRecipientsService } from './commitment-recipients.service';
+import { CommitmentShortfallSummaryService } from './commitment-shortfall-summary.service';
 import { CommitmentShortfallService } from './commitment-shortfall.service';
 import {
     createCommitmentShortfallTask,
@@ -23,7 +27,15 @@ import { ContractCommitmentFact } from './contract-commitment-fact.entity';
         CommitmentFiguresService,
         CommitmentRecipientsService,
         CommitmentShortfallService,
+        CommitmentShortfallSummaryService,
     ],
+    exports: [CommitmentShortfallSummaryService],
+    adminApiExtensions: {
+        schema: gql`
+            ${commitmentFulfilmentSchema}
+        `,
+        resolvers: [CommitmentFulfilmentResolver],
+    },
     configuration: (config: RuntimeVendureConfig) => {
         const options = CommitmentTrackingPlugin.options;
         config.schedulerOptions.tasks = [

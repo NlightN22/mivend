@@ -1051,6 +1051,48 @@ type CommitmentConsumption {
   state: String!
 }
 
+"""
+The latest daily judgement of a commitment (#469); the figures stay from the last read when the state is UNAVAILABLE or STALE
+"""
+type CommitmentFulfilment {
+  consumed: String
+  evaluatedAt: DateTime!
+  planToDate: String
+  projected: String
+
+  """consumed / planToDate; null inside the grace period"""
+  ratio: String
+
+  """GRACE | ON_TRACK | BEHIND | CRITICAL | UNAVAILABLE | STALE"""
+  state: String!
+  unreachable: Boolean!
+}
+
+type CommitmentShortfallCounts {
+  behind: Int!
+  critical: Int!
+  grace: Int!
+  onTrack: Int!
+
+  """Unread, stale or not yet evaluated commitments"""
+  unknown: Int!
+  unreachable: Int!
+}
+
+type CommitmentShortfallSummary {
+  counterpartyId: ID!
+  counts: CommitmentShortfallCounts!
+
+  """The oldest evaluation among the counterparty's commitments"""
+  evaluatedAt: DateTime
+  worstRatio: String
+
+  """
+  CRITICAL > BEHIND > UNKNOWN > ON_TRACK > GRACE; UNKNOWN never looks like ON_TRACK
+  """
+  worstState: String!
+}
+
 type CommitmentTotal {
   commitmentCount: Int!
   consumed: String!
@@ -1288,6 +1330,11 @@ type ContractCommitment {
   currency: String
   effectiveFrom: String
   effectiveTo: String
+
+  """
+  Null until the worker has judged the commitment; needs ReadCounterparty
+  """
+  fulfilment: CommitmentFulfilment
   id: ID!
   isActive: Boolean!
 
@@ -11179,6 +11226,11 @@ type Query {
   collection(id: ID, slug: String): Collection
   collectionFilters: [ConfigurableOperationDefinition!]!
   collections(options: CollectionListOptions): CollectionList!
+
+  """
+  A counterparty the caller cannot see, or without a live commitment, is absent; at most 200 ids
+  """
+  commitmentShortfallSummary(counterpartyIds: [ID!]!): [CommitmentShortfallSummary!]!
 
   """
   Typeahead for the report filters: distinct source, type or entityType values, language-forgiving prefix.

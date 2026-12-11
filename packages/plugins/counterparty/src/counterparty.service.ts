@@ -214,6 +214,17 @@ export class CounterpartyService {
         return { sql: qb.getQuery(), params: qb.getParameters() };
     }
 
+    // The asked ids (numeric text) that the caller may see, in one query; hidden and unknown ids are absent.
+    async visibleIdsAmong(ctx: RequestContext, ids: readonly string[]): Promise<string[]> {
+        const numeric = ids.filter(id => /^\d+$/.test(id)).map(Number);
+        if (numeric.length === 0) return [];
+        const qb = (await this.visibleFilteredQb(ctx, {}))
+            .select('CAST(c.id AS text)', 'id')
+            .orderBy()
+            .andWhere('c.id IN (:...askedIds)', { askedIds: numeric });
+        return (await getRawManyBounded<{ id: string }>(qb, numeric.length)).map(r => r.id);
+    }
+
     // Returns null, not ForbiddenError, for out-of-scope ids: don't leak that the id exists
     async findOneVisible(ctx: RequestContext, id: ID): Promise<Counterparty | null> {
         let qb = this.baseVisibleQb(ctx).andWhere('c.id = :id', { id: String(id) });

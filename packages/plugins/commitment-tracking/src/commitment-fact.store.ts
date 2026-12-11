@@ -1,8 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { Evaluation } from './commitment-evaluation';
+
+export interface CommitmentFactView {
+    commitmentId: number;
+    state: string;
+    unreachable: boolean;
+    ratio: string | null;
+    consumed: string | null;
+    planToDate: string | null;
+    projected: string | null;
+    evaluatedAt: Date;
+}
 
 export interface FactStamps {
     lastReminderAt: Date | null;
@@ -32,6 +43,19 @@ export class CommitmentFactStore {
             [commitmentId],
         );
         return row;
+    }
+
+    async findViews(ctx: RequestContext, commitmentIds: number[]): Promise<CommitmentFactView[]> {
+        if (commitmentIds.length === 0) return [];
+        return ctxQueryBounded<CommitmentFactView>(
+            this.connection,
+            ctx,
+            `SELECT "commitmentId", state, unreachable, ratio::text, consumed::text, "planToDate"::text,
+                    projected::text, "evaluatedAt"
+               FROM contract_commitment_fact WHERE "commitmentId" = ANY($1::int[])`,
+            [commitmentIds],
+            commitmentIds.length,
+        );
     }
 
     async write(
