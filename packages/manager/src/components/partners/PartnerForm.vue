@@ -3,10 +3,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
 import { usePartnerForm } from '../../composables/usePartnerForm';
-import CounterpartyPicker from './CounterpartyPicker.vue';
 import { PARTNER_STATUSES, type PartnerCardData } from '../../api/partners';
 
-const props = defineProps<{ partner: PartnerCardData | null; canEdit: boolean }>();
+const props = defineProps<{ partner: PartnerCardData; canEdit: boolean }>();
 const emit = defineEmits<{ saved: [id: string]; cancel: [] }>();
 const { t } = useI18n();
 const form = usePartnerForm(props.partner);
@@ -24,48 +23,12 @@ async function submit(): Promise<void> {
 <template>
     <MvPanel>
         <form class="partner-form" novalidate @submit.prevent="submit">
-            <template v-if="!partner">
-                <MvFormField
-                    v-if="form.counterparty.value"
-                    :label="t('partners.form.counterparty')"
-                    required
-                >
-                    <p class="partner-form__picked">
-                        <strong>{{ form.counterparty.value.shortName }}</strong>
-                        <span>
-                            {{ t('partners.counterparties.inn') }}
-                            {{ form.counterparty.value.inn || '—' }}
-                        </span>
-                    </p>
-                </MvFormField>
-                <CounterpartyPicker
-                    :label="
-                        form.counterparty.value
-                            ? t('partners.form.changeCounterparty')
-                            : t('partners.form.counterparty')
-                    "
-                    :action-label="t('partners.form.choose')"
-                    :error="
-                        form.counterpartyMissing.value
-                            ? t('partners.errors.counterpartyRequired')
-                            : undefined
-                    "
-                    @pick="form.pickCounterparty"
-                />
-            </template>
             <MvFormField
                 :label="t('partners.list.columns.name')"
                 required
                 :error="form.nameMissing.value ? t('partners.errors.nameRequired') : undefined"
             >
                 <MvInput v-model="form.name.value" :disabled="!canEdit" />
-            </MvFormField>
-            <MvFormField v-if="!partner" :label="t('partners.list.columns.responsible')">
-                <MvSelect
-                    v-model="form.responsibleId.value"
-                    :options="form.people.value"
-                    :disabled="!canEdit"
-                />
             </MvFormField>
             <MvFormField :label="t('partners.list.columns.status')">
                 <MvSelect
@@ -74,9 +37,7 @@ async function submit(): Promise<void> {
                     :disabled="!canEdit"
                 />
             </MvFormField>
-            <MvNotice v-if="partner" variant="info">{{
-                t('partners.form.requisitesHint')
-            }}</MvNotice>
+            <MvNotice variant="info">{{ t('partners.form.requisitesHint') }}</MvNotice>
             <MvNotice v-if="form.submitError.value" variant="warning">{{
                 t(form.submitError.value)
             }}</MvNotice>

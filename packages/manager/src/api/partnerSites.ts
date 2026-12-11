@@ -57,7 +57,7 @@ export async function fetchSiteDefects(
 // The server leaves out the sites the partner already shows, derived or linked directly.
 export async function searchSites(
     term: string,
-    excludePartnerId: string,
+    excludePartnerId?: string,
 ): Promise<PartnerSiteItem[]> {
     return (await adminApi(SiteSearchDocument, { term, excludePartnerId })).siteSearch;
 }

@@ -1,6 +1,7 @@
 import defects from './partnerDefects';
 import portalUsers from './partnerPortalUsers';
 import sites from './partnerSites';
+import wizard from './partnerWizard';
 import taxIdDefects from './partnerTaxIdDefects';
 
 export default {
@@ -104,6 +105,7 @@ export default {
         changeFailed: 'The change was not saved. Try again.',
     },
     sites,
+    wizard,
     taxIdDefects,
     defects,
     portalUsers,

@@ -4,13 +4,13 @@ import { MvButton, MvFormField, MvInput } from '@mivend/ui-kit';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
 import { searchSites, type PartnerSiteItem } from '../../api/partnerSites';
 
-const props = defineProps<{ partnerId: string }>();
+const props = defineProps<{ partnerId?: string; exclude?: (site: PartnerSiteItem) => boolean }>();
 const emit = defineEmits<{ pick: [site: PartnerSiteItem] }>();
 const { t } = useI18n();
-const search = useDebouncedSearch<PartnerSiteItem[]>(
-    term => searchSites(term, props.partnerId),
-    [],
-);
+const search = useDebouncedSearch<PartnerSiteItem[]>(async term => {
+    const found = await searchSites(term, props.partnerId);
+    return props.exclude ? found.filter(site => !props.exclude?.(site)) : found;
+}, []);
 
 function pick(site: PartnerSiteItem): void {
     emit('pick', site);

@@ -1,0 +1,19 @@
+query PartnerCandidates($search: String, $counterpartyId: ID) {
+    partnerCandidates(search: $search, counterpartyId: $counterpartyId) {
+        counterpartyId
+        erpId
+        name
+        inn
+        taxIdDefect
+        linked
+        partnerId
+        partnerNumber
+        partnerName
+    }
+}
+
+query CounterpartySites($counterpartyId: ID!) {
+    counterpartySites(counterpartyId: $counterpartyId) {
+        ...PartnerSiteFields
+    }
+}

@@ -1,81 +1,33 @@
-import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
-import { useAuthStore } from '../stores/auth';
-import {
-    createPartner,
-    fetchResponsibleCandidates,
-    partnerErrorKey,
-    updatePartner,
-    type PartnerCardData,
-} from '../api/partners';
-
-export interface PickedCounterparty {
-    id: string;
-    shortName: string;
-    inn?: string | null;
-}
+import { computed, ref, type ComputedRef, type Ref } from 'vue';
+import { partnerErrorKey, updatePartner, type PartnerCardData } from '../api/partners';
 
 export interface PartnerFormState {
     name: Ref<string>;
-    responsibleId: Ref<string>;
     status: Ref<string>;
-    counterparty: Ref<PickedCounterparty | null>;
-    counterpartyMissing: ComputedRef<boolean>;
-    pickCounterparty: (c: PickedCounterparty) => void;
-    people: Ref<Array<{ value: string; label: string }>>;
     nameMissing: ComputedRef<boolean>;
     submitting: Ref<boolean>;
     submitError: Ref<string>;
     submit: () => Promise<string | null>;
 }
 
-// One form for create and edit; the id of the saved partner is returned so the page can move on.
-export function usePartnerForm(existing: PartnerCardData | null): PartnerFormState {
-    const own = useAuthStore().administrator;
-    const name = ref(existing?.name ?? '');
-    const responsibleId = ref(existing ? '' : (own?.id ?? ''));
-    const status = ref(existing?.status ?? 'active');
-    const counterparty = ref<PickedCounterparty | null>(null);
-    const people = ref<Array<{ value: string; label: string }>>([]);
+// Edit only; a partner is created by the wizard. The id of the saved partner is returned so the page can move on.
+export function usePartnerForm(existing: PartnerCardData): PartnerFormState {
+    const name = ref(existing.name);
+    const status = ref(existing.status);
     const attempted = ref(false);
     const submitting = ref(false);
     const submitError = ref('');
-
-    onMounted(() => {
-        fetchResponsibleCandidates()
-            .then(list => {
-                people.value = list;
-            })
-            .catch(e => console.warn('[partners] could not load the managers:', e));
-    });
-
-    const counterpartyMissing = computed(
-        () => attempted.value && !existing && counterparty.value === null,
-    );
-
-    function pickCounterparty(picked: PickedCounterparty): void {
-        const previous = counterparty.value?.shortName;
-        if (name.value.trim() === '' || name.value === previous) name.value = picked.shortName;
-        counterparty.value = picked;
-    }
 
     const nameMissing = computed(() => attempted.value && name.value.trim() === '');
 
     async function submit(): Promise<string | null> {
         attempted.value = true;
         submitError.value = '';
-        if (name.value.trim() === '' || (!existing && !counterparty.value)) return null;
+        if (name.value.trim() === '') return null;
         submitting.value = true;
-        const input = {
-            name: name.value.trim(),
-            responsibleAdministratorId: responsibleId.value || undefined,
-            status: status.value,
-        };
         try {
-            if (existing) {
-                await updatePartner(existing.id, input);
-                return existing.id;
-            }
-            return await createPartner({ ...input, counterpartyId: counterparty.value?.id ?? '' });
+            await updatePartner(existing.id, { name: name.value.trim(), status: status.value });
+            return existing.id;
         } catch (e) {
             console.warn('[partners] could not save the partner:', e);
             submitError.value = partnerErrorKey(e, 'partners.form.submitFailed');
@@ -85,17 +37,5 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
         }
     }
 
-    return {
-        name,
-        responsibleId,
-        status,
-        counterparty,
-        counterpartyMissing,
-        pickCounterparty,
-        people,
-        nameMissing,
-        submitting,
-        submitError,
-        submit,
-    };
+    return { name, status, nameMissing, submitting, submitError, submit };
 }
