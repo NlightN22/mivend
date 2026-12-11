@@ -1,26 +1,27 @@
-import { postBatch, type ImportTarget } from './erp-import-seed';
+import { gqlOk } from '../harness/graphql';
+import type { ImportTarget } from './erp-import-seed';
 
 const DAY = 24 * 3600 * 1000;
 
-// The registry row of a company-wide grant as the approvals service reports it.
+// A company-wide grant is requested through the product mutation, as a manager would; the approvals service decides it.
 export async function seedGrantPair(
     target: ImportTarget,
+    token: string,
     grant: { key: string; priceTypeCode: string; justification: string },
 ): Promise<void> {
-    await postBatch(
-        target,
-        'discountGrant',
-        [
-            {
-                erpId: `access-grant-${grant.key}`,
-                counterpartyErpIds: [],
+    await gqlOk(
+        target.baseUrl,
+        'admin-api',
+        `mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { __typename } }`,
+        {
+            i: {
                 priceTypeCode: grant.priceTypeCode,
                 percent: 1,
+                validFrom: new Date().toISOString(),
                 validTo: new Date(Date.now() + 30 * DAY).toISOString(),
                 justification: grant.justification,
-                decision: 'pending',
             },
-        ],
-        `grant-${grant.key}`,
+        },
+        token,
     );
 }

@@ -114,16 +114,28 @@ async function seedPrices(target: ImportTarget, superadmin: string): Promise<voi
     }
 }
 
-async function seedGrants(target: ImportTarget): Promise<void> {
-    for (const key of Object.keys(GRANTS) as GrantKey[])
-        await seedGrantPair(target, {
-            key,
-            priceTypeCode: GRANTS[key].code,
-            justification: grantJustification(key),
-        });
+// A grant is filed by an administrator with an ERP id; the superadmin, who may use every price type, has one only while filing.
+async function seedGrants(target: ImportTarget, superadmin: string): Promise<void> {
+    const setErpId = (value: string | null): Promise<number> =>
+        runSql(
+            target.database,
+            `UPDATE administrator SET "customFieldsErpid" = $1 WHERE "emailAddress" = 'superadmin'`,
+            [value],
+        );
+    await setErpId('access-emp-superadmin');
+    try {
+        for (const key of Object.keys(GRANTS) as GrantKey[])
+            await seedGrantPair(target, superadmin, {
+                key,
+                priceTypeCode: GRANTS[key].code,
+                justification: grantJustification(key),
+            });
+    } finally {
+        await setErpId(null);
+    }
 }
 
 export async function seedPriceTypes(target: ImportTarget, superadmin: string): Promise<void> {
     await seedPrices(target, superadmin);
-    await seedGrants(target);
+    await seedGrants(target, superadmin);
 }

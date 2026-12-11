@@ -1,6 +1,12 @@
-import { gqlOk } from '../harness/graphql';
-import { postBatch, type ImportTarget } from './erp-import-seed';
-import { APPROVAL_REQUESTERS, counterpartyErpId, type ApprovalKey } from './fixture-plan';
+import { gqlOk, login } from '../harness/graphql';
+import type { ImportTarget } from './erp-import-seed';
+import {
+    APPROVAL_REQUESTERS,
+    STAFF_PASSWORD,
+    counterpartyErpId,
+    staffEmail,
+    type ApprovalKey,
+} from './fixture-plan';
 
 export interface ApprovalSeedIds {
     creditTerms: Record<ApprovalKey, string>;
@@ -14,18 +20,28 @@ export async function seedApprovals(
     superadmin: string,
 ): Promise<ApprovalSeedIds> {
     const out = { creditTerms: {} } as ApprovalSeedIds;
-    // Term extensions are decided by the approvals service, so the seed files them already pending, no request is sent.
-    await postBatch(
-        target,
-        'creditTermExtension',
-        Object.keys(APPROVAL_REQUESTERS).map(key => ({
-            erpId: `access-credit-term-${key}`,
-            counterpartyErpId: counterpartyErpId(key as ApprovalKey),
-            requestedExtraDays: 5,
-            justification: 'access scope probe',
-            decision: 'pending',
-        })),
-    );
+    // Each branch client's manager files a term extension through the product mutation; the approvals service decides it.
+    for (const key of Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[]) {
+        const requester = await login(
+            baseUrl,
+            'admin-api',
+            staffEmail(APPROVAL_REQUESTERS[key]),
+            STAFF_PASSWORD,
+        );
+        await gqlOk(
+            baseUrl,
+            'admin-api',
+            `mutation($i: CreditTermRequestInput!) { requestCreditTermExtension(input: $i) { id } }`,
+            {
+                i: {
+                    counterpartyErpId: counterpartyErpId(key),
+                    requestedExtraDays: 5,
+                    justification: 'access scope probe',
+                },
+            },
+            requester,
+        );
+    }
     for (const key of Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[]) {
         const found = await gqlOk<{ creditTermExtensionRequests: { id: string }[] }>(
             baseUrl,

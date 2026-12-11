@@ -17,9 +17,11 @@ interface RowState {
 }
 
 // Writes synthetic ERP messages into the throwaway database's inbox; the running server's own inbox sweep applies them.
+// `allowNoop` is for documents the ERP exchange stores but reports as not applied (an inactive discount setup).
 export async function deliverToInbox(
     database: string,
     messages: SyntheticMessage[],
+    allowNoop = false,
 ): Promise<void> {
     const client = new Client({ ...testDbConnection(), database });
     await client.connect();
@@ -37,13 +39,13 @@ export async function deliverToInbox(
             );
             ids.push(result.rows[0].id);
         }
-        await waitForSettled(client, ids);
+        await waitForSettled(client, ids, allowNoop);
     } finally {
         await client.end();
     }
 }
 
-async function waitForSettled(client: Client, ids: string[]): Promise<void> {
+async function waitForSettled(client: Client, ids: string[], allowNoop: boolean): Promise<void> {
     const deadline = Date.now() + SETTLE_TIMEOUT_MS;
     for (;;) {
         const { rows } = await client.query<RowState>(
@@ -52,7 +54,10 @@ async function waitForSettled(client: Client, ids: string[]): Promise<void> {
             [ids],
         );
         const bad = rows.find(
-            r => r.status === 'failed' || r.status === 'dependency_missing' || r.outcome === 'noop',
+            r =>
+                r.status === 'failed' ||
+                r.status === 'dependency_missing' ||
+                (r.outcome === 'noop' && !allowNoop),
         );
         if (bad)
             throw new Error(
