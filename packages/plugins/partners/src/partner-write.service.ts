@@ -5,6 +5,7 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
+import { entityId } from './entity-id';
 import { hasValidTaxId, taxIdDefect } from './partner-population';
 import { PartnerRefusalError } from './partner-errors';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
@@ -31,7 +32,7 @@ export class PartnerWriteService {
     }
 
     async create(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
-        const counterpartyId = Number(input.counterpartyId);
+        const counterpartyId = entityId(input.counterpartyId);
         const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
         await this.scopes.assertCounterpartyWritable(ctx, counterparty);

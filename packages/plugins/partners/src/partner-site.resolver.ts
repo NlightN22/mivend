@@ -1,7 +1,8 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
+import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { entityId } from './entity-id';
 import { PartnerSiteLinkService } from './partner-site-link.service';
 import { PartnerSiteReadService } from './partner-site-read.service';
 import { PartnerSiteRegistryService } from './partner-site-registry.service';
@@ -11,12 +12,6 @@ const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
 
 type SiteList = { items: PartnerSiteDto[]; totalItems: number };
-
-function entityId(value: ID): number {
-    const id = Number(value);
-    if (!Number.isInteger(id) || id <= 0) throw new UserInputError('Invalid id');
-    return id;
-}
 
 @Resolver()
 export class PartnerSiteResolver {

@@ -8,6 +8,7 @@ import { todayIso } from './date-today';
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
+import { entityId } from './entity-id';
 import { PartnerRefusalError } from './partner-errors';
 import { PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { PartnerScopeService } from './partner-scope.service';
@@ -68,7 +69,7 @@ export class PartnerSiteLinkService {
         siteIds: string[],
         counterpartyId: number,
     ): Promise<number[]> {
-        const unique = [...new Set(siteIds.map(Number))];
+        const unique = [...new Set(siteIds.map(entityId))];
         if (!unique.length) return [];
         const sites = await this.connection.getRepository(ctx, TradingPoint).find({
             where: { id: In(unique.map(String)) },

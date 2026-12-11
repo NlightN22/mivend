@@ -1,7 +1,8 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
+import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { entityId } from './entity-id';
 import { PartnerCandidateService } from './partner-candidate.service';
 import { PartnerLinkService } from './partner-link.service';
 import {
@@ -23,12 +24,6 @@ import type {
 
 const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
-
-function entityId(value: ID): number {
-    const id = Number(value);
-    if (!Number.isInteger(id) || id <= 0) throw new UserInputError('Invalid id');
-    return id;
-}
 
 @Resolver()
 export class PartnersResolver {
