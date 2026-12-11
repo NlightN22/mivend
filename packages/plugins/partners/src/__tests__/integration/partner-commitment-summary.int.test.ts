@@ -9,6 +9,7 @@ import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 let f: PartnerFixture;
 let service: PartnerCommitmentSummaryService;
 let withCommitments: Set<string>;
+let stateOf: Map<string, 'UNKNOWN' | 'ON_TRACK'>;
 
 beforeAll(async () => {
     f = await createPartnerFixture('partners_commitments');
@@ -16,26 +17,31 @@ beforeAll(async () => {
         summarize: async (_ctx: unknown, ids: string[]): Promise<CommitmentShortfallSummary[]> =>
             ids
                 .filter(id => withCommitments.has(id))
-                .map(id => ({
-                    counterpartyId: id,
-                    worstState: 'BEHIND',
-                    worstRatio: '0.6',
-                    counts: {
+                .map(id => {
+                    const state = stateOf.get(id);
+                    const counts = {
                         grace: 0,
-                        onTrack: 0,
-                        behind: 1,
+                        onTrack: state === 'ON_TRACK' ? 1 : 0,
+                        behind: state ? 0 : 1,
                         critical: 0,
                         unreachable: 0,
-                        unknown: 0,
-                    },
-                    evaluatedAt: new Date('2026-12-10T05:30:00Z'),
-                })),
+                        unknown: state === 'UNKNOWN' ? 1 : 0,
+                    };
+                    return {
+                        counterpartyId: id,
+                        worstState: state ?? 'BEHIND',
+                        worstRatio: state ? null : '0.6',
+                        counts,
+                        evaluatedAt: new Date('2026-12-10T05:30:00Z'),
+                    };
+                }),
     };
     service = new PartnerCommitmentSummaryService(f.connection, f.read, summaries as never);
 });
 beforeEach(async () => {
     await f.reset();
     withCommitments = new Set();
+    stateOf = new Map();
     f.state.scope = { kind: 'all' };
     f.state.hiddenCounterparties = [];
 });
@@ -95,6 +101,50 @@ describe('PartnerCommitmentSummaryService on real Postgres', () => {
         withCommitments = new Set(a.counterparties.map(String));
         f.state.scope = { kind: 'own', administratorId: 99 };
         expect(await service.summarize(f.ctx, [a.id])).toEqual([]);
+    });
+
+    it('keeps a commitment without a fact as UNKNOWN and never lets it read as ON_TRACK', async () => {
+        const gap = await partnerOf('Gap');
+        const mixed = await partnerOf('Mixed', 1);
+        withCommitments = new Set([...gap.counterparties, ...mixed.counterparties].map(String));
+        stateOf.set(String(gap.counterparties[0]), 'UNKNOWN');
+        stateOf.set(String(mixed.counterparties[0]), 'UNKNOWN');
+        stateOf.set(String(mixed.counterparties[1]), 'ON_TRACK');
+        const rows = await service.summarize(f.ctx, [gap.id, mixed.id]);
+        const byPartner = new Map(rows.map(r => [r.partnerId, r]));
+        expect(byPartner.get(gap.id)).toMatchObject({ worstState: 'UNKNOWN' });
+        expect(byPartner.get(gap.id)!.counts).toMatchObject({ unknown: 1, onTrack: 0 });
+        expect(byPartner.get(mixed.id)).toMatchObject({ worstState: 'UNKNOWN' });
+        expect(byPartner.get(mixed.id)!.counts).toMatchObject({ unknown: 1, onTrack: 1 });
+    });
+
+    it('answers only the partner with a visible live commitment among visible, empty and hidden-only partners', async () => {
+        const live = await partnerOf('Live', 1);
+        const empty = await partnerOf('Empty');
+        const hiddenOnly = await partnerOf('Hidden only', 1);
+        withCommitments = new Set([
+            String(live.counterparties[1]),
+            String(hiddenOnly.counterparties[1]),
+        ]);
+        f.state.hiddenCounterparties = [hiddenOnly.counterparties[1]];
+        const rows = await service.summarize(f.ctx, [live.id, empty.id, hiddenOnly.id]);
+        expect(rows.map(r => r.partnerId)).toEqual([live.id]);
+        expect(rows[0]).toMatchObject({
+            worstCounterpartyId: String(live.counterparties[1]),
+            counterpartiesWithCommitments: 1,
+            counterpartiesVisible: 2,
+            partiallyVisible: false,
+        });
+    });
+
+    it('gives a partially visible partner only the figures of the visible counterparties and no hidden count', async () => {
+        const a = await partnerOf('A', 1);
+        withCommitments = new Set(a.counterparties.map(String));
+        f.state.hiddenCounterparties = [a.counterparties[1]];
+        const [row] = await service.summarize(f.ctx, [a.id]);
+        expect(row.counts).toMatchObject({ behind: 1, unknown: 0 });
+        expect(row.worstCounterpartyId).toBe(String(a.counterparties[0]));
+        expect(Object.keys(row).filter(k => /hidden/i.test(k))).toEqual([]);
     });
 
     it('refuses more than 50 partners', async () => {
