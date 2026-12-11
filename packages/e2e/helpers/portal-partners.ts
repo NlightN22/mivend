@@ -4,7 +4,7 @@ import { adminTokenFor } from './api-tokens';
 
 export interface ImportRecord {
     type: string;
-    data: Record<string, unknown>;
+    data: object;
 }
 
 const BINDING = 'customerCounterparty';
@@ -45,7 +45,9 @@ export async function postWithPortalPartners(
         await waitForRun(exchangeId);
     }
     if (bindings.length === 0) return;
-    await ensurePortalPartners(bindings.map(r => String(r.data.counterpartyErpId)));
+    await ensurePortalPartners(
+        bindings.map(r => String((r.data as { counterpartyErpId?: unknown }).counterpartyErpId)),
+    );
     await postBatch(`${exchangeId}-bind`, bindings);
     await waitForRun(`${exchangeId}-bind`);
 }
