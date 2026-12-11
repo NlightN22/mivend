@@ -1,5 +1,9 @@
 import { gqlOk } from '../harness/graphql';
+import { Client } from 'pg';
+
+import { testDbConnection } from '../harness/test-database';
 import { postBatch, type ImportTarget } from './erp-import-seed';
+import { deliverToInbox } from './inbox-seed';
 import {
     BRANCHES,
     BRANCH_PRICE_TYPE,
@@ -44,19 +48,34 @@ async function ensureTaxZone(call: Call): Promise<void> {
     );
 }
 
+async function makeCustomerVisible(database: string, codes: string[]): Promise<void> {
+    const client = new Client({ ...testDbConnection(), database });
+    await client.connect();
+    try {
+        const result = await client.query(
+            `UPDATE price_type SET visibility = 'customer' WHERE code = ANY($1::varchar[])`,
+            [codes],
+        );
+        if (result.rowCount !== codes.length) throw new Error('Price types were not created');
+    } finally {
+        await client.end();
+    }
+}
+
 async function seedPrices(target: ImportTarget, superadmin: string): Promise<void> {
     await ensureTaxZone((query, variables) =>
         gqlOk(target.baseUrl, 'admin-api', query, variables, superadmin),
     );
-    await postBatch(
-        target,
-        'priceType',
-        [
-            { code: PRICE_TYPES.a, name: 'Access type A', visibility: 'customer' },
-            { code: PRICE_TYPES.b, name: 'Access type B', visibility: 'customer' },
-        ],
-        'access-pt-types',
+    // The ERP stream names the type and the code follows from the name; visibility has no product path, so the throwaway database is updated.
+    await deliverToInbox(
+        target.database,
+        [PRICE_TYPES.a, PRICE_TYPES.b].map(code => ({
+            stream: 'price-type' as const,
+            entityId: code,
+            fields: { name: code, isActive: true },
+        })),
     );
+    await makeCustomerVisible(target.database, [PRICE_TYPES.a, PRICE_TYPES.b]);
     const orgs = await gqlOk<{ organizationRequisites: { id: string; erpId: string }[] }>(
         target.baseUrl,
         'admin-api',

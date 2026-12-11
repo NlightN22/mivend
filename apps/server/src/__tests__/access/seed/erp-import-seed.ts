@@ -16,6 +16,7 @@ import { addToSeedPartner } from './partner-seed';
 export interface ImportTarget {
     baseUrl: string;
     token: string;
+    database: string;
 }
 
 export async function postBatch(

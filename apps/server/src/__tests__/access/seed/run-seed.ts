@@ -28,7 +28,7 @@ export async function runAccessSeed(
     database: string,
 ): Promise<SeedIds> {
     const superadmin = await login(baseUrl, 'admin-api', SUPERADMIN.username, SUPERADMIN.password);
-    const target = { baseUrl, token: importToken };
+    const target = { baseUrl, token: importToken, database };
     await seedMasterData(target, superadmin, database);
     await seedGapClients(target, superadmin);
     await seedDiscountSetups(target);

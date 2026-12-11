@@ -1,5 +1,6 @@
 import { gqlOk } from '../harness/graphql';
 import { postBatch, type ImportTarget } from './erp-import-seed';
+import { deliverToInbox } from './inbox-seed';
 import {
     CUSTOMER_CONTRACTS,
     CUSTOMER_PASSWORD,
@@ -74,20 +75,18 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
     const org = orgs.organizationRequisites.find(o => o.erpId === 'access-org');
     if (!org) throw new Error('Organization access-org is missing');
     // The purchase type exists before the first order: a line with no known floor would be held for approval.
-    await postBatch(
-        target,
-        'priceType',
-        [
-            {
-                code: PRICE_TYPES.purchase,
-                name: 'Access purchase',
-                visibility: 'confidential',
-                isPurchase: true,
-                ceilingMultiplier: PRICED_PRODUCT.floorMultiplier,
+    await deliverToInbox(target.database, [
+        {
+            stream: 'price-type',
+            entityId: PRICE_TYPES.purchase,
+            fields: {
+                name: PRICE_TYPES.purchase,
+                isActive: true,
+                isPurchasePriceType: true,
+                ceilingPriceMultiplier: PRICED_PRODUCT.floorMultiplier,
             },
-        ],
-        'order-purchase-type',
-    );
+        },
+    ]);
     await postBatch(
         target,
         'product',
