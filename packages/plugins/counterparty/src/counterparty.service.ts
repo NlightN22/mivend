@@ -216,7 +216,7 @@ export class CounterpartyService {
 
     // The asked ids (numeric text) that the caller may see, in one query; hidden and unknown ids are absent.
     async visibleIdsAmong(ctx: RequestContext, ids: readonly string[]): Promise<string[]> {
-        const numeric = ids.filter(id => /^\d+$/.test(id)).map(Number);
+        const numeric = ids.filter(id => /^[1-9]\d{0,8}$/.test(id)).map(Number);
         if (numeric.length === 0) return [];
         const qb = (await this.visibleFilteredQb(ctx, {}))
             .select('CAST(c.id AS text)', 'id')

@@ -101,6 +101,18 @@ describe('commitment fulfilment and shortfall summary', () => {
         );
     });
 
+    it('ignores an id outside the integer range instead of failing', async () => {
+        const result = await admin<{
+            commitmentShortfallSummary: Array<{ counterpartyId: string }>;
+        }>(await staffToken('director'), SUMMARY, {
+            ids: ['99999999999999999999', ownCounterparty],
+        });
+        expect(result.errors).toEqual([]);
+        expect(result.data!.commitmentShortfallSummary.map(r => r.counterpartyId)).toEqual([
+            ownCounterparty,
+        ]);
+    });
+
     it('refuses more than 200 ids as too large', async () => {
         const ids = Array.from({ length: 201 }, (_, i) => String(i + 1));
         const result = await admin(await staffToken('director'), SUMMARY, { ids });
