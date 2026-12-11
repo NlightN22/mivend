@@ -90,7 +90,7 @@ replacement for reading the real skill):
 Read the **`storefront-rules`** skill in full before implementing. Highlights:
 
 - Pages are thin — logic goes in composables/stores, never in `pages/`.
-- Never edit `src/api/generated/` — run codegen after changing `.graphql` files.
+- Never edit `src/api/generated/` (not committed) — run codegen after changing `.graphql` files; `make schema-snapshot` after a server schema change.
 - All GraphQL operations typed via codegen, no raw string queries.
 - No hardcoded UI strings — `$t('key')` from vue-i18n, strings in `src/i18n/{en,ru}/*.ts`
   (Step 6 audits it).

@@ -12,8 +12,8 @@ Read the **`frontend-rules`** skill first (common ui-kit conventions shared with
 1. **Pages are thin.** No business logic in `pages/` — all logic goes to composables or stores.
    A page component should only compose: layout + components + store calls.
 
-2. **Never edit `src/api/generated/`** — it is overwritten by codegen on every run.
-   Run `pnpm --filter @mivend/storefront codegen` after changing `.graphql` operation files.
+2. **Never edit `src/api/generated/`** — it is not committed; dev, build, test and lint regenerate it from the committed schema snapshot.
+   Run `pnpm --filter @mivend/storefront codegen` after changing `.graphql` operation files, and `make schema-snapshot` after a server schema change (docs/codegen.md).
 
 3. **All GraphQL operations must be typed via codegen.** Raw string queries with hand-written
    types are forbidden. Every query/mutation lives in a `.graphql` file next to the page or

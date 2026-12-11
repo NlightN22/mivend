@@ -7,3 +7,4 @@ mockServiceWorker.js
 pnpm-lock.yaml
 packages/manager/schema/
 packages/storefront/schema/
+src/api/generated/

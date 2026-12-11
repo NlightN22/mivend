@@ -36,7 +36,7 @@ Docs: `docs/contract-ownership.md` (fields, term, amendments), `docs/contract-co
 - Term check `erp.order-date-in-contract-term` judges the order's selected contract first (`selectedContractId`, ERP id), else scans all non-terminated contracts of the organization.
 - Commitments (owner decision 2026-12-10): a purchase commitment is a minimum; no order checks or holds against it. A daily shortfall worker is design only, NOT built; limits are in the design note; nothing is cancelled automatically, a manager decision task goes through Work/approvals. Waiting for three owner answers: `enforced` versus `target` in follow-up, freshness bound of the consumption snapshot (6 h proposed), client reminder channel.
 - E2E: group `manager-customers` gets `contract-amendment-files` and `contract-limit-change` specs (branch `test/469-contracts-e2e`, not in this tree); limit decisions and the stale display are untestable in e2e (the approvals service is not in the stack), covered by integration and access tests.
-- OPEN: codegen schema-snapshot proposal (owner has not decided), partner credit fields backfill, partner-level approvals line.
+- OPEN: partner credit fields backfill, partner-level approvals line.
 
 ## #446 product territories and plans (releases 1.1.92-1.1.113, closure audit 2026-12-05)
 - Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.
@@ -50,7 +50,7 @@ Docs: `docs/contract-ownership.md` (fields, term, amendments), `docs/contract-co
 ## Sessions 315/320 (2026-11-14, compressed; full text: `.backup/PROJECT_CONTEXT-2026-12-10-320-315-sessions-full.md`)
 - Versioning: minor per release package, patch only for an emergency hotfix; release owner is the release session, audits go to `mivend.audit`. CI runs `pnpm format:check` (not in `make lint`): run `pnpm prettier --check <files>` before handing a sha over.
 - #350 bounded reads closed (`packages/shared/src/bounded-read.ts`, `QueryTooLargeError`, ratchet `eslint-rules/unbounded-ok-baseline.json` = 3); manager i18n (#354) complete (`packages/manager/src/i18n/{en,ru}/<area>.ts`, parity tests); #353 reading check policies writes nothing; OIDC callback returns OK | FAILED | EMAIL_NOT_VERIFIED.
-- Regenerate GraphQL codegen with the real tool whenever a `.graphql` document changes. Left from #320: #361-#366. GitHub labels `priority:high|medium|low`.
+- GraphQL types are generated, not committed (docs/codegen.md): a server schema change needs `make schema-snapshot`; a `.graphql` document change needs nothing committed. Left from #320: #361-#366. GitHub labels `priority:high|medium|low`.
 
 ## Releases 0.0.60-0.0.78 and #343 (compressed, all on prod; full text: `.backup/PROJECT_CONTEXT-2026-11-14-releases-0060-0078.md`)
 - Frozen audit-signed packages cherry-picked onto origin/main; 0.0.60 `take: 0` hang fix (`getPageAndCount`), 0.0.65 contacts + TOTP, 0.0.66 orders list on the shared list engine, 0.0.67 journal UI, 0.0.69 inbox expiry (#343, prod DB 12 GB -> 3.5 GB) + nightly pg-maintenance, 0.0.76 bounded-queries lint rule, 0.0.77/0.0.78 balance and turnover rules. Rest: archive `.backup/PROJECT_CONTEXT-2026-12-10-compressed-sections-full.md`.

@@ -11,7 +11,7 @@ Storefront for B2B clients. Located at `packages/storefront/`.
 | UI         | Element Plus                              | Virtual-scroll tables (`ElTableV2`), B2B components |
 | State      | Pinia                                     | One store per domain                                |
 | Routing    | vue-router 4                              | History mode, auth guard                            |
-| GraphQL    | graphql-codegen                           | Types generated from Vendure Shop API schema        |
+| GraphQL    | graphql-codegen                           | Types generated from the committed Shop API snapshot       |
 | i18n       | vue-i18n 9                                | Russian only for now; structured for expansion      |
 | Type check | vue-tsc                                   |                                                     |
 
@@ -74,9 +74,9 @@ packages/storefront/
 ## Key rules
 
 - **Pages are thin.** No business logic in page components — delegate to composables and stores.
-- **Never edit `src/api/generated/`** — it is overwritten by codegen on every run.
+- **Never edit `src/api/generated/`** — it is not committed; `dev`, `build`, `test`, `type-check` and `pnpm lint` regenerate it.
 - **All GraphQL operations are typed.** Raw string queries with manual types are forbidden.
-  Run `pnpm --filter @mivend/storefront codegen` after changing `.graphql` operation files.
+  Run `pnpm --filter @mivend/storefront codegen` after changing `.graphql` operation files; after a server schema change run `make schema-snapshot` (docs/codegen.md).
 - **One Pinia store per domain.** Stores do not import each other — use composables for
   cross-domain logic.
 - **i18n from the start.** No hardcoded Russian strings in templates — use `$t('key')`.

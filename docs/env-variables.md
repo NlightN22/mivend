@@ -207,7 +207,7 @@ Closed by default; rules: environments.md "REST/dev-surface flags".
 
 ## Frontend development and build
 
-Vite dev servers and codegen; the production images are configured by container variables.
+Vite dev servers; the production images are configured by container variables.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -216,7 +216,6 @@ Vite dev servers and codegen; the production images are configured by container 
 | `VITE_HOST` | `127.0.0.1` | Dev server listen address. |
 | `VITE_ALLOWED_HOSTS` | unset | Host names the dev server accepts. |
 | `VITE_MANAGER_URL` | unset | Manager link in a storefront dev server; production uses `MANAGER_PUBLIC_URL`. |
-| `CODEGEN_SCHEMA_URL` | local API | Schema source of GraphQL codegen. |
 
 
 ## Compose and containers only

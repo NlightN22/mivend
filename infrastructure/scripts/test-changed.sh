@@ -61,6 +61,7 @@ echo "  integration: ${int_pkgs[*]:-none}"
 echo "  access matrix: $run_access$([ "$run_access" = no ] && echo " (slow, 3-5 min; ACCESS=1 adds it, the full make test-access stays required)")"
 [ "${DRY:-}" = 1 ] && exit 0
 
+pnpm codegen
 flock "$LOCK" pnpm exec vitest run "${unit_args[@]}" --passWithNoTests
 if [ "${#int_pkgs[@]}" -gt 0 ]; then
     pnpm build:plugins

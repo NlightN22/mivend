@@ -39,5 +39,6 @@ done
 
 # The e2e server loads plugins from dist/; the portals run as Vite dev servers and need no build.
 pnpm --filter '!@mivend/manager' --filter '!@mivend/storefront' -r build
+pnpm codegen
 
 make e2e-smoke

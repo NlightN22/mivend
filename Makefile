@@ -410,6 +410,7 @@ E2E_STACK = $(E2E_LOCK) pnpm --filter server exec ts-node --transpile-only src/_
 
 e2e-stack-build: up
 	pnpm build:plugins
+	pnpm codegen
 
 # Subset: make e2e-dev E2E_ARGS="--project=storefront manager/catalog" (one stack).
 # The full suite runs as E2E_SHARDS shards, each on its own fresh stack, so no run hits the 30-min cap.

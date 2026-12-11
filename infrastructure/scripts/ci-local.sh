@@ -15,6 +15,7 @@ git -C "$root" worktree add --detach "$tmp/wt" HEAD
 cd "$tmp/wt"
 
 pnpm install --frozen-lockfile --store-dir "$tmp/store"
+pnpm codegen
 pnpm lint
 make check-event-contracts
 pnpm format:check

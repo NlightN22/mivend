@@ -333,7 +333,7 @@ needs.
   facet value picker (`packages/manager/src/components/pickers/FacetValuePicker.vue`); a guard test refuses nested values.
 - **Do not add to `eslint-rules/lint-exceptions.json` or silence a checked lint rule on your own.** Exceptions need the owner's agreement in the chat; see the `lint-warnings` skill.
 - **Do not put business logic in page components.** Pages are thin — use composables and stores.
-- **Do not write raw GraphQL strings with manual types.** Use codegen.
+- **Do not write raw GraphQL strings with manual types.** Use codegen. Generated types are not committed; a server schema change commits a refreshed snapshot (`make schema-snapshot`, `docs/codegen.md`).
 - **Do not write a color outside `packages/ui-kit/src/styles/`** (palette, light and dark roles; enforced by stylelint in `packages/storefront`, `packages/ui-kit` and `packages/manager`): no hex, `rgb()`, `oklch()`, named color or `--palette-*` in components. If a task seems to need it, ask the user twice first; see the `frontend-rules` skill.
 
 ## Project context maintenance

@@ -5,15 +5,15 @@
     "license": "GPL-3.0-or-later",
     "type": "module",
     "scripts": {
-        "dev": "vite",
-        "storybook": "storybook dev -p 6018",
-        "storybook:host": "storybook dev -p 6018 --host 127.0.0.1",
-        "build-storybook": "storybook build",
-        "build": "vue-tsc && vite build",
+        "dev": "graphql-codegen && vite",
+        "storybook": "graphql-codegen && storybook dev -p 6018",
+        "storybook:host": "graphql-codegen && storybook dev -p 6018 --host 127.0.0.1",
+        "build-storybook": "graphql-codegen && storybook build",
+        "build": "graphql-codegen && vue-tsc && vite build",
         "preview": "vite preview",
         "codegen": "graphql-codegen",
-        "type-check": "vue-tsc --noEmit",
-        "test": "vitest run",
+        "type-check": "graphql-codegen && vue-tsc --noEmit",
+        "test": "graphql-codegen && vitest run",
         "test:watch": "vitest"
     },
     "dependencies": {

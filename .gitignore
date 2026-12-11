@@ -32,7 +32,7 @@ storybook-static/
 Thumbs.db
 
 # GraphQL codegen output
-src/api/generated/
+**/src/api/generated/
 packages/dashboard/gql/
 
 # Claude Code local state — but NOT .claude/skills/ or the shared settings.json: skills are the
