@@ -8,9 +8,9 @@ test.describe('site defects page @on:manager-general-director @read-only', () =>
     test('sites without an address or coordinates are queued with their owner counterparty', async ({
         page,
     }) => {
-        await page.goto('/partners/site-defects');
+        await page.goto('/partners/defects?tab=sites');
         const main = page.getByRole('main');
-        await expect(main.getByRole('heading', { level: 1, name: 'Site defects' })).toBeVisible();
+        await expect(main.getByRole('heading', { level: 1, name: 'Data quality' })).toBeVisible();
         const noAddress = main.getByRole('row').filter({ hasText: ALPHA_ONE.shortName });
         await expect(noAddress).toContainText('No address');
         await expect(noAddress).toContainText('No coordinates');
@@ -21,7 +21,7 @@ test.describe('site defects page @on:manager-general-director @read-only', () =>
     });
 
     test('a site with an address and coordinates is not queued', async ({ page }) => {
-        await page.goto('/partners/site-defects');
+        await page.goto('/partners/defects?tab=sites');
         await expect(page.getByRole('main').getByRole('row').nth(1)).toBeVisible();
         await expect(
             page.getByRole('main').getByRole('row').filter({ hasText: SITE_OWNER.shortName }),
@@ -29,7 +29,7 @@ test.describe('site defects page @on:manager-general-director @read-only', () =>
     });
 
     test('the owner link opens the counterparty to fix', async ({ page }) => {
-        await page.goto('/partners/site-defects');
+        await page.goto('/partners/defects?tab=sites');
         await page
             .getByRole('main')
             .getByRole('row')

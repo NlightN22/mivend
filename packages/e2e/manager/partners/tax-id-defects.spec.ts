@@ -15,9 +15,7 @@ test.describe('tax id defects tab @on:manager-general-director @read-only', () =
     test('each invalid tax id is listed with its reason, as stored', async ({ page }) => {
         await search(page, 'E2E Taxdefect');
         const main = page.getByRole('main');
-        await expect(
-            main.getByRole('heading', { level: 1, name: 'Partner data defects' }),
-        ).toBeVisible();
+        await expect(main.getByRole('heading', { level: 1, name: 'Data quality' })).toBeVisible();
         await expect(
             main.getByRole('link', { name: /^Counterparties without a tax id/ }),
         ).toHaveAttribute('aria-current', 'page');
