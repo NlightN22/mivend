@@ -81,7 +81,7 @@ Nothing is configured inside a container by hand.
 - **Nightly maintenance** (service `pg-maintenance`, script `pg-maintenance.sh`, copy both next to the compose file): busybox `crond` in a `postgres:16-alpine` container runs `vacuumdb --analyze` (plain `VACUUM (ANALYZE)` of every table) at `MAINTENANCE_CRON` (five-field cron in the host's time zone, `/etc/localtime` is mounted; default `0 1 * * *`, 01:00). Plain VACUUM takes no lock that blocks the app or the workers, so nothing is stopped; the worker scheduled tasks are interval based (the only fixed one is the 03:00 daily task), so the 01:00 default does not coincide with it. It does not shrink files, it makes dead space reusable and refreshes planner statistics; autovacuum stays on. Space is returned to the OS only by a rewrite: list tables in `MAINTENANCE_FULL_TABLES` (comma separated, empty by default) to also run `VACUUM FULL` on them after the plain pass, each under `lock_timeout` `MAINTENANCE_LOCK_TIMEOUT` (default 10s, so a busy table fails fast instead of queueing every query behind its ACCESS EXCLUSIVE request) with up to 3 attempts a minute apart; a table that cannot be locked is skipped until the next night. `lock_timeout` bounds only the wait for the lock: once it is granted, `VACUUM FULL` holds ACCESS EXCLUSIVE on the table for the whole rewrite (minutes for a multi-GB table), unattended and with the workers running, so the app waits on that table meanwhile. It needs free disk of about the table plus its indexes: take `make prod-backup` and check `df` first, set the list for one night knowingly, then empty it again. A nightly full rewrite is not a routine measure. Logs: `docker compose logs pg-maintenance`. After changing the variables: `docker compose up -d pg-maintenance`.
 - **Backups** (volume `postgres-data`; the object store cluster is backed up by its own project; document PDFs and contract scans are objects in the bucket, #442):
     - postgres: `make prod-backup` nightly (dump into `./backups`, copy it off the host), `make prod-restore-check` loads the latest dump into a scratch database;
-    - files bucket (document PDFs, contract scans): scans cannot be regenerated, so this backup matters. A tar of the live `garage-data` is **not** a consistent snapshot (Garage 1.1 keeps its metadata in sqlite), so it is not the backup. The real one is an S3-level mirror of the private files bucket: `make prod-backup` runs `infrastructure/scripts/sync-files-bucket.mjs backup` in the server image and writes every object as a file under `backups/files-bucket/<key>` (incremental, sha256 verified, never removes anything). Copy `./backups` off the host. Restore into an empty or damaged bucket: `docker compose run --rm --no-deps -T -v "$PWD/backups/files-bucket:/backup" -w /app/apps/server server node /app/infrastructure/scripts/sync-files-bucket.mjs restore /backup`, then check a scan. The photo bucket is re-creatable and a plain copy of the stopped `garage-data` volume is enough for it;
+    - files bucket (document PDFs, contract scans): scans cannot be regenerated, so this backup matters. The files bucket lives on the shared storage cluster, whose own project backs up the cluster; the stack's own backup is an S3-level mirror of the private files bucket: `make prod-backup` runs `infrastructure/scripts/sync-files-bucket.mjs backup` in the server image and writes every object as a file under `backups/files-bucket/<key>` (incremental, sha256 verified, never removes anything). Copy `./backups` off the host. Restore into an empty or damaged bucket: `docker compose run --rm --no-deps -T -v "$PWD/backups/files-bucket:/backup" -w /app/apps/server server node /app/infrastructure/scripts/sync-files-bucket.mjs restore /backup`, then check a scan. The photo bucket is re-creatable from the ERP photo events;
     - while the old `contract-files` volume is kept, `make prod-backup` also archives it with `infrastructure/scripts/backup-contract-files.sh`; that script, its test and the Makefile line go away together with the volume, only after the owner confirms and a restorable files-bucket backup exists;
     - Restore is tested by loading the dump into a scratch postgres before it is trusted.
 - **Scheduled off-host backup** (`infrastructure/backup/`, copy it to `<stack dir>/backup`): borgmatic in Docker
@@ -340,6 +340,8 @@ multi-variant product lose their entry. The ERP models one variant per product, 
 
 ## Release step: files into the object store (#442)
 
+Historical: this step ran once, on the old per-stack object store. The commands below are kept as the record of how it was done; today the buckets live on the shared storage cluster.
+
 Document PDFs and contract scans moved from the volumes `document-pdfs` and `contract-files` into the bucket
 into the private bucket `<S3_BUCKET>-files` (keys `document-pdfs/<uuid>.pdf` and `contract-files/<uuid>`; the script uses `S3_ENDPOINT`, `S3_BUCKET` and the existing key). The new server reads only that bucket, so copy first.
 `infrastructure/scripts/migrate-files-to-object-store.mjs` (inside the server image) is idempotent, copies a file only
@@ -351,7 +353,7 @@ project name, `S3_*` come from the env file the compose project really uses; on 
 
 ```sh
 docker run --rm --network <project>_default --env-file /opt/mv/.env \
-  -e S3_ENDPOINT=http://garage:3900 -w /app/apps/server \
+  -e S3_ENDPOINT=<object store endpoint> -w /app/apps/server \
   -v <project>_document-pdfs:/old/documents:ro -v <project>_contract-files:/old/contracts:ro \
   ghcr.io/<owner>/mivend-server:<new tag> \
   node /app/infrastructure/scripts/migrate-files-to-object-store.mjs [--dry-run] \
@@ -360,14 +362,7 @@ docker run --rm --network <project>_default --env-file /opt/mv/.env \
 
 Order, so that no file is unreadable at any moment:
 
-0. No env change at all. Only create the private bucket `<S3_BUCKET>-files` and grant the existing key on it (idempotent). From a checkout, `make prod-init-storage` does it with `infrastructure/docker/.env.production`. On the production host the compose project keeps its env file as `/opt/mv/.env`, so run the equivalent by hand there:
-
-   ```sh
-   cd /opt/mv && set -a && . ./.env && set +a
-   G="docker compose exec -T garage /garage"
-   $G bucket info "$S3_BUCKET-files" >/dev/null 2>&1 || $G bucket create "$S3_BUCKET-files"
-   $G bucket allow --read --write --owner "$S3_BUCKET-files" --key "$S3_ACCESS_KEY_ID"
-   ```
+0. No env change at all. Only create the private bucket `<S3_BUCKET>-files` and grant the existing key on it (idempotent), with the object store's own tooling.
 1. Dry-run, then the real run, while the old release still serves traffic (it keeps writing to the volumes).
 2. Stop the old server and workers, run the script once more (it copies only what the old release wrote since), then start the new release.
 3. Check the summary shows `failed: 0`, open one contract scan and one document PDF.
