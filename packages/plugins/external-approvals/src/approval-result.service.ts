@@ -11,6 +11,7 @@ import { decideResult, lastDecisionComment } from './result-decision';
 import { PlanCancelResultHandler } from './plan-cancel/plan-cancel-result.handler';
 import { SliceSetResultHandler } from './slice-set/slice-set-result.handler';
 import { PlanResultHandler } from './plan/plan-result.handler';
+import { CommitmentDecisionCloseHandler } from './commitment-decision/commitment-decision-close.handler';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { GrantResultHandler } from './grant/grant-result.handler';
@@ -61,6 +62,7 @@ export class ApprovalResultService {
         private readonly reservationTermResults: ReservationTermResultHandler,
         private readonly taskCloses: TerritoryTaskCloseHandler,
         private readonly reviewCloses: PlanReviewCloseHandler,
+        private readonly decisionCloses: CommitmentDecisionCloseHandler,
     ) {}
 
     async handle(message: ResultMessage, txCtx?: RequestContext): Promise<HandleOutcome> {
@@ -69,6 +71,8 @@ export class ApprovalResultService {
         if (closed) return closed;
         const reviewClosed = await this.reviewCloses.tryHandle(ctx, message.value);
         if (reviewClosed) return reviewClosed;
+        const decisionClosed = await this.decisionCloses.tryHandle(ctx, message.value);
+        if (decisionClosed) return decisionClosed;
         const plan = await this.planResults.tryHandle(ctx, message.value);
         if (plan) return plan;
         const cancel = await this.planCancels.tryHandle(ctx, message.value);

@@ -778,7 +778,9 @@
             "additionalProperties": false,
             "properties": {
                 "source": { "$ref": "#/$defs/t64" },
-                "kind": { "enum": ["territory.unassigned", "plan.review"] },
+                "kind": {
+                    "enum": ["territory.unassigned", "plan.review", "contract.commitment-decision"]
+                },
                 "businessKey": { "$ref": "#/$defs/t128" },
                 "revision": { "type": "integer", "minimum": 0 },
                 "department": { "$ref": "#/$defs/idName" },
@@ -808,7 +810,17 @@
                 "documentUrl": { "$ref": "#/$defs/link" },
                 "closed": { "type": "boolean" },
                 "planReview": { "$ref": "#/$defs/planReview" },
-                "resolution": { "enum": ["revised", "not-affected", "reassigned"] },
+                "commitmentDecision": { "$ref": "#/$defs/commitmentDecision" },
+                "resolution": {
+                    "enum": [
+                        "revised",
+                        "not-affected",
+                        "reassigned",
+                        "limits-zeroed",
+                        "terminated",
+                        "kept"
+                    ]
+                },
                 "reason": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
             },
             "dependencies": { "reason": ["resolution"] },
@@ -818,16 +830,33 @@
                     "if": { "required": ["resolution"] },
                     "then": {
                         "required": ["closed"],
-                        "properties": {
-                            "kind": { "const": "plan.review" },
-                            "closed": { "const": true }
-                        }
+                        "properties": { "closed": { "const": true } }
                     }
                 },
                 {
                     "if": {
                         "required": ["resolution"],
-                        "properties": { "resolution": { "const": "not-affected" } }
+                        "properties": {
+                            "resolution": { "enum": ["revised", "not-affected", "reassigned"] }
+                        }
+                    },
+                    "then": { "properties": { "kind": { "const": "plan.review" } } }
+                },
+                {
+                    "if": {
+                        "required": ["resolution"],
+                        "properties": {
+                            "resolution": { "enum": ["limits-zeroed", "terminated", "kept"] }
+                        }
+                    },
+                    "then": {
+                        "properties": { "kind": { "const": "contract.commitment-decision" } }
+                    }
+                },
+                {
+                    "if": {
+                        "required": ["resolution"],
+                        "properties": { "resolution": { "enum": ["not-affected", "kept"] } }
                     },
                     "then": { "required": ["reason"] }
                 },
@@ -836,13 +865,33 @@
                     "then": {
                         "required": ["items"],
                         "not": {
-                            "anyOf": [{ "required": ["planReview"] }, { "required": ["closed"] }]
+                            "anyOf": [
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["closed"] }
+                            ]
                         }
+                    }
+                },
+                {
+                    "if": { "properties": { "kind": { "const": "contract.commitment-decision" } } },
+                    "then": {
+                        "required": ["assignee"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": { "required": ["planReview"] },
+                        "anyOf": [
+                            { "required": ["commitmentDecision"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
                     }
                 },
                 {
                     "if": { "properties": { "kind": { "const": "plan.review" } } },
                     "then": {
+                        "not": { "required": ["commitmentDecision"] },
                         "required": ["assignee"],
                         "properties": { "items": { "maxItems": 0 } },
                         "anyOf": [
@@ -855,6 +904,81 @@
                     }
                 }
             ]
+        },
+        "decimal2": {
+            "oneOf": [
+                { "type": "string", "pattern": "^\\d+(\\.\\d{1,2})?$" },
+                { "type": "number", "minimum": 0 }
+            ]
+        },
+        "localized": {
+            "type": "object",
+            "required": ["ru", "en"],
+            "additionalProperties": false,
+            "properties": {
+                "ru": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
+                "en": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
+            }
+        },
+        "commitmentDecision": {
+            "description": "Work bounds: title 200 per language, unit 20 per language, periodEnd not before periodStart (the builder keeps it); 64 for the numbers is mivend's own clip.",
+            "type": "object",
+            "required": [
+                "contractNumber",
+                "commitmentNumber",
+                "counterpartyName",
+                "counterpartyId",
+                "contractId",
+                "commitmentId",
+                "fulfilmentPercent",
+                "planToDate",
+                "consumed",
+                "target",
+                "requiredPace",
+                "actualPace",
+                "periodStart",
+                "periodEnd",
+                "title",
+                "summary",
+                "decisionFormUrl"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "contractNumber": { "$ref": "#/$defs/t64" },
+                "commitmentNumber": { "$ref": "#/$defs/t64" },
+                "counterpartyName": { "$ref": "#/$defs/t200" },
+                "counterpartyId": { "$ref": "#/$defs/uuid" },
+                "contractId": { "$ref": "#/$defs/uuid" },
+                "commitmentId": { "$ref": "#/$defs/uuid" },
+                "fulfilmentPercent": { "$ref": "#/$defs/decimal2" },
+                "planToDate": { "$ref": "#/$defs/decimal2" },
+                "consumed": { "$ref": "#/$defs/decimal2" },
+                "target": { "$ref": "#/$defs/decimal2" },
+                "requiredPace": { "$ref": "#/$defs/decimal2" },
+                "actualPace": { "$ref": "#/$defs/decimal2" },
+                "periodStart": { "$ref": "#/$defs/date" },
+                "periodEnd": { "$ref": "#/$defs/date" },
+                "title": {
+                    "type": "object",
+                    "required": ["ru", "en"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "ru": { "$ref": "#/$defs/t200" },
+                        "en": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "summary": { "$ref": "#/$defs/localized" },
+                "unit": {
+                    "type": "object",
+                    "required": ["ru", "en"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "ru": { "type": "string", "maxLength": 20, "pattern": "\\S" },
+                        "en": { "type": "string", "maxLength": 20, "pattern": "\\S" }
+                    }
+                },
+                "decisionFormUrl": { "$ref": "#/$defs/link" }
+            }
         },
         "planReview": {
             "description": "Work documents only rangeSummary (2000); the 100 and 200 character bounds of planNumber and the names are mivend's own clip, not Work's.",

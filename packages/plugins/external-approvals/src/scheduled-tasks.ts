@@ -14,6 +14,8 @@ import { CreditTermRequestSenderService } from './credit-term/credit-term-reques
 import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
+import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
+import { CommitmentDecisionSenderService } from './commitment-decision/commitment-decision-sender.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
 import { RangeGainTaskPlannerService } from './territory-task/range-gain-planner.service';
@@ -192,6 +194,34 @@ export function createPlanReviewSenderTask(options: ExternalApprovalsOptions): S
     });
 }
 
+export function createCommitmentDecisionPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-commitment-decision-plan',
+        description:
+            'Queues decision tasks for managers of unreachable commitments and closes the decided ones (central only).',
+        schedule: cronEveryMs(PLAN_REVIEW_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(CommitmentDecisionPlannerService).planAll();
+        },
+    });
+}
+
+export function createCommitmentDecisionSenderTask(
+    options: ExternalApprovalsOptions,
+): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-commitment-decision-sender',
+        description:
+            'Sends queued commitment decision tasks to the external task service (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(CommitmentDecisionSenderService).processDue();
+        },
+    });
+}
+
 export function createTerritoryTaskPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-territory-task-plan',
@@ -263,6 +293,8 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createApprovedReleaseSweepTask(options),
         createPlanReviewPlanTask(options),
         createPlanReviewSenderTask(options),
+        createCommitmentDecisionPlanTask(options),
+        createCommitmentDecisionSenderTask(options),
         createTerritoryTaskPlanTask(options),
         createTerritoryTaskSenderTask(options),
     ];

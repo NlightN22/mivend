@@ -8,6 +8,7 @@ const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) {
 const ADD = `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id } }`;
 const ADD_WITH_FULFILMENT = `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id fulfilment { state } } }`;
 const LIST = `query($c: ID!) { contractCommitments(contractId: $c) { id fulfilment { state unreachable ratio evaluatedAt } } }`;
+const DECIDE = `mutation($id: ID!, $r: String!, $reason: String) { decideCommitment(commitmentId: $id, resolution: $r, reason: $reason) { resolution } }`;
 const SUMMARY = `query($ids: [ID!]!) { commitmentShortfallSummary(counterpartyIds: $ids) { counterpartyId worstState worstRatio counts { unknown onTrack } evaluatedAt } }`;
 
 const day = (offset: number): string => {
@@ -166,6 +167,61 @@ describe('commitment fulfilment and shortfall summary', () => {
             DENIED,
         );
         expect((await admin(token, ADD, { i: commitment(own) })).errors).toEqual([]);
+    });
+
+    it('decides only visible commitments, with ManageContracts; nothing to decide without a fact', async () => {
+        const list = await admin<{ contractCommitments: Array<{ id: string }> }>(
+            await staffToken('director'),
+            LIST,
+            { c: own },
+        );
+        const id = list.data!.contractCommitments[0].id;
+        const owner = await admin(await staffToken('manager-a'), DECIDE, { id, r: 'terminated' });
+        expect(owner.errors[0]).toMatch(/not judged unreachable/i);
+        const stranger = await admin(await staffToken('manager-b'), DECIDE, {
+            id,
+            r: 'terminated',
+        });
+        expect(stranger.errors[0]).toMatch(/not found/i);
+        const kept = await admin(await staffToken('director'), DECIDE, { id, r: 'kept' });
+        expect(kept.errors[0]).toMatch(/needs a reason/i);
+
+        const base = inject('accessBaseUrl');
+        const root = await staffToken('superadmin');
+        const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
+            gqlOk<T>(base, 'admin-api', query, variables, root);
+        const role = await call<{ createRole: { id: string } }>(
+            `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
+            { i: { code: 'decide-reader', description: 'r', permissions: ['ReadCounterparty'] } },
+        );
+        roles.push(role.createRole.id);
+        await call(
+            `mutation($r: String!, $c: String!) { setRoleAccessScopeConfig(roleCode: $r, accessScopeConfig: $c) }`,
+            {
+                r: 'decide-reader',
+                c: JSON.stringify({ counterparty: 'all', order: 'all', proformaInvoice: 'all' }),
+            },
+        );
+        const made = await call<{ createAdministrator: { id: string } }>(
+            `mutation($i: CreateAdministratorInput!) { createAdministrator(input: $i) { id } }`,
+            {
+                i: {
+                    firstName: 'Decide',
+                    lastName: 'Reader',
+                    emailAddress: 'decide-reader@access.test',
+                    password: 'access-test-password',
+                    roleIds: [role.createRole.id],
+                },
+            },
+        );
+        admins.push(made.createAdministrator.id);
+        const token = await login(
+            base,
+            'admin-api',
+            'decide-reader@access.test',
+            'access-test-password',
+        );
+        expect((await admin(token, DECIDE, { id, r: 'terminated' })).errors[0]).toMatch(DENIED);
     });
 
     afterAll(async () => {

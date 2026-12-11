@@ -12,7 +12,20 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         consumed: String
         planToDate: String
         projected: String
+        "Needed and actual consumption per day"
+        paceRequired: String
+        paceActual: String
         evaluatedAt: DateTime!
+        "limits-zeroed | terminated | kept: what the manager decided for an unreachable commitment, null while open"
+        decisionResolution: String
+        decisionReason: String
+        decidedAt: DateTime
+    }
+
+    type CommitmentDecision {
+        resolution: String!
+        reason: String
+        decidedAt: DateTime!
     }
 
     type CommitmentShortfallCounts {
@@ -38,6 +51,15 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
     extend type ContractCommitment {
         "Null until the worker has judged the commitment; needs ReadCounterparty"
         fulfilment: CommitmentFulfilment
+    }
+
+    extend type Mutation {
+        "Records the decision on an unreachable commitment (needs ManageContracts); the same decision twice is idempotent, another one is refused. Zeroing limits and terminating go through their own flows"
+        decideCommitment(
+            commitmentId: ID!
+            resolution: String!
+            reason: String
+        ): CommitmentDecision!
     }
 
     extend type Query {

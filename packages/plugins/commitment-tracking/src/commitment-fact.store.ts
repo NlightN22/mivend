@@ -12,7 +12,12 @@ export interface CommitmentFactView {
     consumed: string | null;
     planToDate: string | null;
     projected: string | null;
+    paceRequired: string | null;
+    paceActual: string | null;
     evaluatedAt: Date;
+    decisionResolution: string | null;
+    decisionReason: string | null;
+    decidedAt: Date | null;
 }
 
 export interface FactStamps {
@@ -51,7 +56,8 @@ export class CommitmentFactStore {
             this.connection,
             ctx,
             `SELECT "commitmentId", state, unreachable, ratio::text, consumed::text, "planToDate"::text,
-                    projected::text, "evaluatedAt"
+                    projected::text, "paceRequired"::text, "paceActual"::text, "evaluatedAt",
+                    "decisionResolution", "decisionReason", "decidedAt"
                FROM contract_commitment_fact WHERE "commitmentId" = ANY($1::int[])`,
             [commitmentIds],
             commitmentIds.length,

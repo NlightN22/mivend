@@ -45,11 +45,24 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
   counterparty's live portal logins when `CRITICAL` only, as a storefront notification, no email. The manager is the counterparty's
   assigned administrator, else the nearest heads of its ERP manager (`ReportingHierarchyService.heads`). Both share `lastReminderAt`
   and repeat at most every 14 days while the ratio stays below the thresholds.
-- Unreachable (required pace above twice the actual pace, target not yet met, past the grace): the manager gets the notification
+- Unreachable (required pace above twice the actual pace, target not yet met, past the grace): the manager gets the notification (kept next to the Work task)
   `contract-commitment-unreachable` (decision needed: limits to zero or termination through the external approvals service),
   at most every 14 days (`lastDecisionNoticeAt`). Nothing is cancelled, limited or approved automatically.
-- OPEN ITEM for Work, not implemented: a Work task for that decision. The pinned Work contract has no action-task kind for it (`territory.unassigned` and
-  `plan.review` only), so the decision goes out as a manager notification only (no task, no approval request is created) until Work publishes a new action-task kind; this is not implied behaviour.
+- Decision task: the unreachable commitment also gets a Work action task of the kind `contract.commitment-decision` (Work contract
+  6.13.0) for the client manager, published by `packages/plugins/external-approvals/src/commitment-decision` (planner every minute,
+  sender every 15 s, the plan review outbox pattern: table `external_commitment_decision_task`, claim, HTTP call without a lock, record).
+  `businessKey` is the commitment uuid (a later manager gets `<uuid>:<n>`), the assignee is the counterparty's assigned administrator's
+  ERP id, else its `managerErpId`; the payload carries the fact figures, ru and en title and summary, and `decisionFormUrl`
+  (`/contracts/<contract id>/commitments/<commitment id>/decision` of the manager portal). One task per commitment and manager:
+  publishing twice has one external effect (the idempotency key is the business key and revision); a failed send stays queued and is
+  retried, then re-queued by the planner, and the failed count shows in the approvals health. Escalation after the plan review period is Work's job.
+- The decision: the manager portal page records one of `limits-zeroed`, `terminated`, `kept` (kept needs a reason) with the mutation
+  `decideCommitment` (`ManageContracts`, visible counterparties only, under the lock `commitment-fact:<id>`) in
+  `contract_commitment_fact.decisionResolution/decisionReason/decidedAt/decidedByUserId`. The same decision twice is idempotent, another
+  one is refused, only an `unreachable` fact can be decided. The planner then closes the task (higher revision, `closed: true`, the
+  resolution and reason); a commitment that stops being unreachable (or whose contract ends) closes its task without a resolution and
+  is not reopened for the same manager. mivend zeroes no limit and terminates no contract itself: the page links the existing
+  "Request limit change" and the termination goes through the ERP. The `action-task.closed` event marks the row closed (done in Work).
 - Concurrency: the stamps are read and written under the advisory lock `commitment-fact:<commitment id>`; the notifications are
   written in the same transaction, so two parallel runs or a retry after a failed delivery never send twice or stamp an unsent reminder.
 - Fail open: analytics unavailable (`ContractConsumptionUnavailableError`) or a consumption snapshot older than 6 hours sets the

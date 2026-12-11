@@ -1051,12 +1051,29 @@ type CommitmentConsumption {
   state: String!
 }
 
+type CommitmentDecision {
+  decidedAt: DateTime!
+  reason: String
+  resolution: String!
+}
+
 """
 The latest daily judgement of a commitment (#469); the figures stay from the last read when the state is UNAVAILABLE or STALE
 """
 type CommitmentFulfilment {
   consumed: String
+  decidedAt: DateTime
+  decisionReason: String
+
+  """
+  limits-zeroed | terminated | kept: what the manager decided for an unreachable commitment, null while open
+  """
+  decisionResolution: String
   evaluatedAt: DateTime!
+  paceActual: String
+
+  """Needed and actual consumption per day"""
+  paceRequired: String
   planToDate: String
   projected: String
 
@@ -6694,6 +6711,11 @@ type Mutation {
   createZone(input: CreateZoneInput!): Zone!
   deactivateContractCommitment(id: ID!, reason: String): ContractCommitment!
   deactivateCounterpartyPortalAccess(customerId: ID!): Customer!
+
+  """
+  Records the decision on an unreachable commitment (needs ManageContracts); the same decision twice is idempotent, another one is refused. Zeroing limits and terminating go through their own flows
+  """
+  decideCommitment(commitmentId: ID!, reason: String, resolution: String!): CommitmentDecision!
 
   """Delete an Administrator"""
   deleteAdministrator(id: ID!): DeletionResponse!

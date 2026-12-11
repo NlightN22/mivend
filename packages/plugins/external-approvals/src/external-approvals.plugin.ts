@@ -44,6 +44,11 @@ import { TransferApprovalRequestService } from './transfer/transfer-approval-req
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
+import { ExternalCommitmentDecisionTask } from './entities/external-commitment-decision-task.entity';
+import { CommitmentDecisionCloseHandler } from './commitment-decision/commitment-decision-close.handler';
+import { CommitmentDecisionFactsService } from './commitment-decision/commitment-decision-facts.service';
+import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
+import { CommitmentDecisionSenderService } from './commitment-decision/commitment-decision-sender.service';
 import { ExternalPlanReviewTask } from './entities/external-plan-review-task.entity';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { PlanReviewFactsService } from './plan-review/plan-review-facts.service';
@@ -157,6 +162,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalReservationApprovalRequest,
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
+        ExternalCommitmentDecisionTask,
     ],
     exports: [
         OrderFloorGuardService,
@@ -250,6 +256,10 @@ import type { ExternalApprovalsOptions } from './types';
         PlanReviewResolutionService,
         PlanReviewSenderService,
         PlanReviewCloseHandler,
+        CommitmentDecisionFactsService,
+        CommitmentDecisionPlannerService,
+        CommitmentDecisionSenderService,
+        CommitmentDecisionCloseHandler,
     ],
     adminApiExtensions: {
         schema: concatAST([

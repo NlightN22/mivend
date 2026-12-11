@@ -5,6 +5,8 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 
 import { COMMITMENT_NOTIFICATION_TYPES } from './commitment-notices';
+import { CommitmentDecisionResolver } from './commitment-decision.resolver';
+import { CommitmentDecisionService } from './commitment-decision.service';
 import { CommitmentFactStore } from './commitment-fact.store';
 import { CommitmentFiguresService } from './commitment-figures.service';
 import { CommitmentFulfilmentResolver } from './commitment-fulfilment.resolver';
@@ -23,6 +25,7 @@ import { ContractCommitmentFact } from './contract-commitment-fact.entity';
     entities: [ContractCommitmentFact],
     providers: [
         registerNotificationTypes(Object.values(COMMITMENT_NOTIFICATION_TYPES)),
+        CommitmentDecisionService,
         CommitmentFactStore,
         CommitmentFiguresService,
         CommitmentRecipientsService,
@@ -34,7 +37,7 @@ import { ContractCommitmentFact } from './contract-commitment-fact.entity';
         schema: gql`
             ${commitmentFulfilmentSchema}
         `,
-        resolvers: [CommitmentFulfilmentResolver],
+        resolvers: [CommitmentFulfilmentResolver, CommitmentDecisionResolver],
     },
     configuration: (config: RuntimeVendureConfig) => {
         const options = CommitmentTrackingPlugin.options;
