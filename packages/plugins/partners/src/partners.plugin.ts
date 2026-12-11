@@ -41,6 +41,10 @@ import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
 import { PartnerStructureResolver } from './partner-structure.resolver';
 import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
+import { PartnerDefectWorklistsResolver } from './partner-defect-worklists.resolver';
+import { PartnerPortalUsersWorklistService } from './partner-portal-users-worklist.service';
+import { PartnerUnmanagedWorklistService } from './partner-unmanaged-worklist.service';
+import { partnerDefectWorklistsApiExtensions } from './api/partner-defect-worklists.schema';
 import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver';
 import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
 import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
@@ -75,6 +79,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerPortalUsersService,
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
+        PartnerUnmanagedWorklistService,
+        PartnerPortalUsersWorklistService,
         PartnerWriteService,
         PartnerLinkService,
         PartnerSiteLinkService,
@@ -123,6 +129,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             contractLimitChangeApiExtensions,
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
+            partnerDefectWorklistsApiExtensions,
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
         ]),
@@ -136,6 +143,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerSiteResolver,
             PartnerTaxIdWorklistResolver,
             PartnerSyncSettingsResolver,
+            PartnerDefectWorklistsResolver,
         ],
     },
     compatibility: '>0.0.0',

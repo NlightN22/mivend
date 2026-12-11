@@ -9954,6 +9954,22 @@ enum PortalUserStatus {
   inactive
 }
 
+"""An active portal login of a counterparty that has no current partner."""
+type PortalUserWithoutPartner {
+  counterpartyId: ID!
+  counterpartyName: String!
+  emailAddress: String!
+  firstName: String!
+  lastName: String!
+  portalRole: String
+  userId: ID!
+}
+
+type PortalUserWithoutPartnerList {
+  items: [PortalUserWithoutPartner!]!
+  totalItems: Int!
+}
+
 type PositionRoleConflict {
   holderCount: Int!
   name: String!
@@ -11549,6 +11565,11 @@ type Query {
   partners(options: PartnerListOptions): PartnerList!
 
   """
+  Active, live partners with no responsible manager, at most 50 per page. The whole-company partner scope sees all of them; a narrower one sees those with an open counterparty it can see.
+  """
+  partnersWithoutManager(filter: PartnerFilterParameter, skip: Int, take: Int): UnmanagedPartnerList!
+
+  """
   One payment card by id, scoped like visiblePayments; a foreign, unknown or malformed id is null.
   """
   payment(id: ID!): PaymentCard
@@ -11581,6 +11602,11 @@ type Query {
     options: AdministratorListOptions
     statuses: [PortalUserStatus!]
   ): AdministratorList!
+
+  """
+  Active portal logins whose counterparty has no current partner, inside the caller's counterparty scope (ReadPartners and ManageCounterpartyPortalAccess), at most 50 per page.
+  """
+  portalUsersWithoutPartner(filter: CounterpartyFilterParameter, skip: Int, take: Int): PortalUserWithoutPartnerList!
   positionRoleProposal: PositionRoleProposal!
   positionRoleRules: [PositionRoleRule!]!
   positionRoleSuggestionForName(name: String!): PositionRoleSuggestion!
@@ -15265,6 +15291,21 @@ input UnassignedCounterpartySortParameter {
   daysWithout: SortOrder
   groupName: SortOrder
   name: SortOrder
+}
+
+"""An active partner with no responsible manager."""
+type UnmanagedPartner {
+  """Open counterparties of the partner that the caller can see."""
+  counterpartyCount: Int!
+  createdAt: DateTime!
+  id: ID!
+  name: String!
+  number: String!
+}
+
+type UnmanagedPartnerList {
+  items: [UnmanagedPartner!]!
+  totalItems: Int!
 }
 
 type UnsortedAdministrator {
