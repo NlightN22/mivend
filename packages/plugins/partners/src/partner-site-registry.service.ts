@@ -71,13 +71,17 @@ export class PartnerSiteRegistryService {
                   ctx,
                   `SELECT s."siteId", "pp"."id", "pp"."number", "pp"."name"
                 FROM unnest($1::int[], $2::int[]) AS s("siteId", "counterpartyId")
-                JOIN "partner" "pp" ON "pp"."retiredIntoPartnerId" IS NULL
+                JOIN "partner_counterparty" "pc" ON "pc"."counterpartyId" = s."counterpartyId"
+                  AND "pc"."counterpartyId" = ANY($2::int[]) AND "pc"."validTo" IS NULL
+                JOIN "partner" "pp" ON "pp"."id" = "pc"."partnerId" AND "pp"."retiredIntoPartnerId" IS NULL
                   AND ($3::text[] IS NULL OR "pp"."responsibleAdministratorId" = ANY($3::text[]))
-                WHERE EXISTS (SELECT 1 FROM "partner_counterparty" "pc" WHERE "pc"."partnerId" = "pp"."id"
-                        AND "pc"."counterpartyId" = s."counterpartyId" AND "pc"."validTo" IS NULL)
-                   OR EXISTS (SELECT 1 FROM "partner_site" "ps" WHERE "ps"."partnerId" = "pp"."id"
-                        AND "ps"."siteId" = s."siteId" AND "ps"."validTo" IS NULL)
-                ORDER BY "pp"."name", "pp"."id"`,
+                UNION
+                SELECT "ps"."siteId", "pp"."id", "pp"."number", "pp"."name"
+                FROM "partner_site" "ps"
+                JOIN "partner" "pp" ON "pp"."id" = "ps"."partnerId" AND "pp"."retiredIntoPartnerId" IS NULL
+                  AND ($3::text[] IS NULL OR "pp"."responsibleAdministratorId" = ANY($3::text[]))
+                WHERE "ps"."siteId" = ANY($1::int[]) AND "ps"."validTo" IS NULL
+                ORDER BY "name", "id"`,
                   [
                       rows.map(r => Number(r.siteId)),
                       rows.map(r => Number(r.counterpartyId)),
