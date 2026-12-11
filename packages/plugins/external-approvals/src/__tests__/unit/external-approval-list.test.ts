@@ -68,16 +68,23 @@ function service(
     orders: unknown,
 ) {
     const where: Array<[string, Record<string, unknown>]> = [];
+    const candidateQb = {
+        select: () => candidateQb,
+        andWhere: () => candidateQb,
+        limit: () => candidateQb,
+        getRawMany: async () => [{ documentId: '5' }, { documentId: '6' }],
+        getRawOne: async () => ({ total: '0' }),
+    };
     const qb = {
         from: () => qb,
         andWhere: (sql: string, params: Record<string, unknown>) => (where.push([sql, params]), qb),
-        clone: () => qb,
+        clone: () => candidateQb,
         select: () => qb,
         getRawOne: async () => ({ total: '0' }),
     };
     const svc = new ExternalApprovalListService(
         { getRepository: () => ({ manager: { createQueryBuilder: () => qb } }) } as never,
-        { visibleIdsSql: async () => orders } as never,
+        { visibleIdsAmong: async () => orders } as never,
         { visibleParts: async () => plans } as never,
         { instanceType: 'central' },
     );
@@ -92,17 +99,14 @@ describe('ExternalApprovalListService scope', () => {
         const { svc, ctx, where } = service(
             ['ReadOrder', 'ReadSalesPlans'],
             { wholePlanIds: [7], anchorLineIds: [31] },
-            {
-                sql: 'SELECT 1',
-                params: { ownScopeAdminId: '5' },
-            },
+            new Set(['5']),
         );
         await svc.list(ctx, { take: 0 });
-        expect(where[0][0]).toContain('IN (SELECT 1)');
+        expect(where[0][0]).toContain('"r"."documentId" = ANY(:scopeOrderIds)');
         expect(where[0][0]).toContain('scopePlanIds');
         expect(where[0][0]).toContain('scopeAnchorIds');
         expect(where[0][1]).toMatchObject({
-            ownScopeAdminId: '5',
+            scopeOrderIds: ['5'],
             scopePlanIds: ['7'],
             scopeAnchorIds: [31],
         });
@@ -118,13 +122,19 @@ describe('ExternalApprovalListService scope', () => {
         expect(all.where[0][0]).toBe(
             `("r"."type" IN ('order', 'reservation') OR "r"."type" IN ('plan', 'plan-cancel'))`,
         );
-        const none = service(
-            [],
-            { wholePlanIds: [1], anchorLineIds: [] },
-            { sql: 'SELECT 1', params: {} },
-        );
+        const none = service([], { wholePlanIds: [1], anchorLineIds: [] }, new Set(['5']));
         await none.svc.list(none.ctx, { take: 0 });
         expect(none.where[0][0]).toBe('1 = 0');
+    });
+
+    it('shows no order rows when none of the candidates is visible', async () => {
+        const { svc, ctx, where } = service(
+            ['ReadOrder'],
+            { wholePlanIds: null, anchorLineIds: [] },
+            new Set(),
+        );
+        await svc.list(ctx, { take: 0 });
+        expect(where[0][0]).toBe('1 = 0');
     });
 
     it('shows only the plan parts whose anchor line is visible when no whole plan is', async () => {

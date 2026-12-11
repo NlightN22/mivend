@@ -3,7 +3,7 @@ import { Permission, RequestContext, TransactionalConnection } from '@vendure/co
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 import { SalesPlanPartVisibilityService } from '@mivend/plugin-sales-planning';
-import { clampSkip, clampTake } from 'shared';
+import { clampSkip, clampTake, getRawManyBounded, KEYSET_CEILING } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { ExternalApprovalRequest } from '../entities/external-approval-request.entity';
@@ -64,8 +64,8 @@ export class ExternalApprovalListService {
             .getRepository(ctx, ExternalApprovalRequest)
             .manager.createQueryBuilder()
             .from(APPROVAL_UNION_SQL, 'r');
-        await this.applyScope(ctx, qb);
         applyListFilter(qb, options?.filter ?? undefined);
+        await this.applyScope(ctx, qb);
         const take = clampTake(options?.take ?? undefined);
         const count = await qb.clone().select('COUNT(*)', 'total').getRawOne<{ total: string }>();
         const totalItems = Number(count?.total ?? 0);
@@ -108,13 +108,14 @@ export class ExternalApprovalListService {
         const parts: string[] = [];
         const params: Record<string, unknown> = {};
         if (ctx.userHasPermissions([Permission.ReadOrder])) {
-            const visible = await this.orders.visibleIdsSql(ctx);
-            parts.push(
-                visible
-                    ? `("r"."type" IN ('order', 'reservation') AND "r"."documentId" IN (${visible.sql}))`
-                    : `"r"."type" IN ('order', 'reservation')`,
-            );
-            Object.assign(params, visible?.params);
+            const allowed = await this.visibleDocumentIds(ctx, qb);
+            if (allowed === null) parts.push(`"r"."type" IN ('order', 'reservation')`);
+            else if (allowed.length > 0) {
+                parts.push(
+                    `("r"."type" IN ('order', 'reservation') AND "r"."documentId" = ANY(:scopeOrderIds))`,
+                );
+                params.scopeOrderIds = allowed;
+            }
         }
         if (ctx.userHasPermissions([CustomPermission.ReadSalesPlans.Permission])) {
             const visible = await this.plans.visibleParts(ctx);
@@ -137,5 +138,24 @@ export class ExternalApprovalListService {
             parts.push(`"r"."type" = 'slice-set'`);
         }
         qb.andWhere(parts.length ? `(${parts.join(' OR ')})` : '1 = 0', params);
+    }
+
+    // The scope is checked once per request over the few candidate documents, not over every order.
+    private async visibleDocumentIds(
+        ctx: RequestContext,
+        qb: SelectQueryBuilder<object>,
+    ): Promise<string[] | null> {
+        const candidates = await getRawManyBounded<{ documentId: string }>(
+            qb
+                .clone()
+                .select('DISTINCT r."documentId"', 'documentId')
+                .andWhere(`"r"."type" IN ('order', 'reservation')`),
+            KEYSET_CEILING,
+        );
+        const visible = await this.orders.visibleIdsAmong(
+            ctx,
+            candidates.map(row => row.documentId),
+        );
+        return visible === null ? null : [...visible];
     }
 }

@@ -45,7 +45,7 @@ export const APPROVAL_UNION_SQL = `(
         t."number", q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus", NULL::int, NULL::jsonb
     FROM "external_reservation_approval_request" q
     JOIN "reservation_term_request" t ON t."id" = q."termRequestId"
-    JOIN "order" o ON o."id"::text = t."orderId"
+    JOIN "order" o ON o."id" = CASE WHEN t."orderId" ~ '^[1-9][0-9]{0,8}$' THEN t."orderId"::int END
     LEFT JOIN "customer" customer ON customer."id" = o."customerId"
     LEFT JOIN "counterparty" counterparty ON ${orderCounterpartyJoinSql('o')}
 )`;

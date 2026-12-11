@@ -9,7 +9,13 @@ import {
 } from '@vendure/core';
 import { OrderListOptions } from '@vendure/common/lib/generated-types';
 import { Brackets, SelectQueryBuilder, WhereExpressionBuilder } from 'typeorm';
-import { getManyBounded, getPageAndCount, likeTerm, normalizeDocumentNumber } from 'shared';
+import {
+    getManyBounded,
+    getPageAndCount,
+    getRawManyBounded,
+    likeTerm,
+    normalizeDocumentNumber,
+} from 'shared';
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { orderBranchClause } from './order-branch-clause';
@@ -117,10 +123,42 @@ export class OrderVisibilityService {
     async visibleIdsSql(
         ctx: RequestContext,
     ): Promise<{ sql: string; params: Record<string, unknown> } | null> {
-        if ((await this.accessScopeService.resolveOrderScope(ctx)).kind === 'all') return null;
-        const qb = await this.buildVisibleOrdersQuery(ctx);
-        qb.select(`CAST("${qb.alias}"."id" AS TEXT)`).orderBy();
+        const qb = await this.buildVisibleIdsQuery(ctx);
+        if (!qb) return null;
+        qb.select(`CAST("${qb.alias}"."id" AS TEXT)`);
         return { sql: qb.getQuery(), params: qb.getParameters() };
+    }
+
+    // Which of the given order ids the caller sees, checked per candidate and not over every order; null for scope 'all'.
+    async visibleIdsAmong(ctx: RequestContext, orderIds: string[]): Promise<Set<string> | null> {
+        const qb = await this.buildVisibleIdsQuery(ctx);
+        if (!qb) return null;
+        if (orderIds.length === 0) return new Set();
+        const ids = [...new Set(orderIds.filter(id => /^[1-9][0-9]{0,8}$/.test(id)))];
+        const rows = await getRawManyBounded<{ id: string }>(
+            qb
+                .select(`CAST("${qb.alias}"."id" AS TEXT)`, 'id')
+                .andWhere(`"${qb.alias}"."id" = ANY(CAST(:scopeCandidateIds AS int[]))`, {
+                    scopeCandidateIds: ids,
+                }),
+            Math.max(ids.length, 1),
+        );
+        return new Set(rows.map(row => row.id));
+    }
+
+    // Without the lines and fulfillments joins: they only multiply rows when just ids are read.
+    private async buildVisibleIdsQuery(
+        ctx: RequestContext,
+    ): Promise<SelectQueryBuilder<Order> | null> {
+        if ((await this.accessScopeService.resolveOrderScope(ctx)).kind === 'all') return null;
+        const qb = this.listQueryBuilder.build(Order, undefined, { ctx, relations: [] });
+        qb.leftJoin(`${qb.alias}.customer`, 'customer').leftJoin(
+            Counterparty,
+            'counterparty',
+            orderCounterpartyJoinSql(qb.alias),
+        );
+        await this.applyVisibility(qb, ctx);
+        return qb.orderBy();
     }
 
     async visibleIds(ctx: RequestContext, orderIds: ID[]): Promise<Set<string>> {

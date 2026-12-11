@@ -13,7 +13,7 @@ import { ExternalApprovalListService } from '../../list/external-approval-list.s
 
 const { schema, extra } = testSchemaOptions('external_approvals_list');
 let dataSource: DataSource;
-let visibleOrders: { sql: string; params: Record<string, unknown> } | null = null;
+let visibleOrders: Set<string> | null = null;
 let visibleParts: { wholePlanIds: number[] | null; anchorLineIds: number[] } = {
     wholePlanIds: null,
     anchorLineIds: [],
@@ -23,7 +23,10 @@ const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
 function service(): ExternalApprovalListService {
     return new ExternalApprovalListService(
         { getRepository: () => ({ manager: dataSource.manager }) } as never,
-        { visibleIdsSql: async () => visibleOrders } as never,
+        {
+            visibleIdsAmong: async (_ctx: unknown, ids: string[]) =>
+                visibleOrders && new Set(ids.filter(id => visibleOrders?.has(id))),
+        } as never,
         { visibleParts: async () => visibleParts } as never,
         { instanceType: 'central', baseUrl: 'https://approvals.example.com' },
     );
@@ -170,10 +173,7 @@ describe('ExternalApprovalListService on Postgres', () => {
                 [randomUUID(), id],
             );
         }
-        visibleOrders = {
-            sql: 'SELECT CAST(:ownerOrderId AS TEXT)',
-            params: { ownerOrderId: mine },
-        };
+        visibleOrders = new Set([String(mine)]);
         visibleParts = { wholePlanIds: [], anchorLineIds: [] };
 
         const page = await service().list(ctx, { filter: { type: { eq: 'reservation' } } });
@@ -200,16 +200,34 @@ describe('ExternalApprovalListService on Postgres', () => {
         await orderRequest('11', 'accepted');
         const plan = await planRequest('20', 'accepted');
         await planRequest('21', 'accepted');
-        visibleOrders = {
-            sql: 'SELECT CAST(:ownerOrderId AS TEXT)',
-            params: { ownerOrderId: mine },
-        };
+        visibleOrders = new Set([String(mine)]);
         visibleParts = { wholePlanIds: [plan], anchorLineIds: [] };
         const page = await service().list(ctx, { sort: { documentNumber: 'ASC' } });
         expect(page.items.map(i => i.documentNumber)).toEqual(['10', '20']);
         expect(page.totalItems).toBe(2);
         visibleParts = { wholePlanIds: [], anchorLineIds: [] };
         expect((await service().list(ctx, {})).items.map(i => i.documentNumber)).toEqual(['10']);
+    });
+
+    it('counts exactly the visible rows and pages over them', async () => {
+        const ids: number[] = [];
+        for (let i = 0; i < 6; i++) ids.push(await orderRequest(String(500 + i), 'accepted'));
+        visibleOrders = new Set([ids[0], ids[2], ids[4]].map(String));
+        visibleParts = { wholePlanIds: [], anchorLineIds: [] };
+        const first = await service().list(ctx, { take: 2, sort: { documentNumber: 'ASC' } });
+        const second = await service().list(ctx, {
+            take: 2,
+            skip: 2,
+            sort: { documentNumber: 'ASC' },
+        });
+        expect(first.totalItems).toBe(3);
+        expect([...first.items, ...second.items].map(i => i.documentNumber)).toEqual([
+            '500',
+            '502',
+            '504',
+        ]);
+        visibleOrders = new Set();
+        expect(await service().list(ctx, {})).toEqual({ items: [], totalItems: 0 });
     });
 
     it('shows a part request by its anchor line, the own one and not the head one', async () => {
@@ -234,7 +252,7 @@ describe('ExternalApprovalListService on Postgres', () => {
             `INSERT INTO external_plan_cancel_request (uuid, "cancellationId", status) VALUES ($1, $2, 'accepted')`,
             [randomUUID(), cancellation],
         );
-        visibleOrders = { sql: 'SELECT NULL WHERE false', params: {} };
+        visibleOrders = new Set();
         visibleParts = { wholePlanIds: [], anchorLineIds: [Number(top) + 100] };
         expect((await service().list(ctx, {})).totalItems).toBe(0);
         visibleParts = { wholePlanIds: [], anchorLineIds: [top] };
