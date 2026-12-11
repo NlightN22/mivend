@@ -1,27 +1,41 @@
-import {
-    DefaultSchedulerPlugin,
-    bootstrapWorker,
-    type SchedulerStrategy,
-    type TaskReport,
-} from '@vendure/core';
+import { VendurePlugin, bootstrapWorker, type SchedulerStrategy } from '@vendure/core';
 
 import { config } from '../../../vendure-config';
 
-// Renders document PDFs and applies collection filters only: scheduled tasks would change seeded rows under the specs.
-const idleScheduler: SchedulerStrategy = {
-    executeTask: () => () => undefined,
-    getTasks: async () => [],
-    getTask: async () => undefined,
-    triggerTask: async () => undefined,
-    updateTask: async (): Promise<TaskReport> => {
-        throw new Error('The access PDF worker runs no scheduled tasks');
+const INBOX_TASKS = new Set([
+    'erp-integration-inbox-critical',
+    'erp-integration-inbox-user',
+    'erp-integration-inbox-bulk',
+    'erp-integration-inbox-contacts',
+    'erp-integration-inbox-sales-documents',
+    'erp-integration-inbox-properties',
+]);
+
+// Other scheduled tasks would change seeded rows under the specs; only the inbox sweep applies synthetic ERP messages.
+function inboxOnly(inner: SchedulerStrategy): SchedulerStrategy {
+    return {
+        init: injector => inner.init?.(injector),
+        destroy: () => inner.destroy?.(),
+        registerTask: task => inner.registerTask?.(task),
+        executeTask: task => (INBOX_TASKS.has(task.id) ? inner.executeTask(task) : () => undefined),
+        getTasks: () => inner.getTasks(),
+        getTask: id => inner.getTask(id),
+        updateTask: input => inner.updateTask(input),
+        triggerTask: task => inner.triggerTask(task),
+    };
+}
+
+@VendurePlugin({
+    configuration: c => {
+        c.schedulerOptions.schedulerStrategy = inboxOnly(c.schedulerOptions.schedulerStrategy);
+        return c;
     },
-};
+})
+class InboxOnlySchedulerPlugin {}
 
 bootstrapWorker({
     ...config,
-    plugins: (config.plugins ?? []).filter(plugin => plugin !== DefaultSchedulerPlugin),
-    schedulerOptions: { ...config.schedulerOptions, schedulerStrategy: idleScheduler },
+    plugins: [...(config.plugins ?? []), InboxOnlySchedulerPlugin],
     jobQueueOptions: {
         ...config.jobQueueOptions,
         activeQueues: ['generate-document', 'apply-collection-filters'],

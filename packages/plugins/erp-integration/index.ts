@@ -25,6 +25,7 @@ export type {
     ConsistencySourceId,
 } from './src/consistency/consistency-types';
 export {
+    classifySyntheticMessage,
     deliverSyntheticMessages,
     drainInbox,
     enqueueSyntheticMessages,

@@ -10,6 +10,7 @@ import {
     customerEmail,
     SEED_PARTNER_MEMBERS,
 } from './fixture-plan';
+import { deliverToInbox } from './inbox-seed';
 import { addToSeedPartner } from './partner-seed';
 
 export interface ImportTarget {
@@ -38,16 +39,28 @@ export async function postBatch(
 
 const contractErpId = (erpId: string): string => `${erpId}-contract`;
 
-export async function seedMasterData(target: ImportTarget, adminToken: string): Promise<void> {
-    await postBatch(target, 'department', [
-        { erpId: DEPARTMENTS.root, name: 'Access root department' },
-        { erpId: DEPARTMENTS.a, name: 'Access department A', parentErpId: DEPARTMENTS.root },
-        { erpId: DEPARTMENTS.b, name: 'Access department B', parentErpId: DEPARTMENTS.root },
+const DEPARTMENT_NAMES = {
+    a: 'Access department A',
+    b: 'Access department B',
+    default: 'Access default department',
+};
+
+export async function seedMasterData(
+    target: ImportTarget,
+    adminToken: string,
+    database: string,
+): Promise<void> {
+    await deliverToInbox(database, [
         {
-            erpId: DEPARTMENTS.default,
-            name: 'Access default department',
-            parentErpId: DEPARTMENTS.root,
+            stream: 'department',
+            entityId: DEPARTMENTS.root,
+            fields: { name: 'Access root department', isActive: true },
         },
+        ...(['a', 'b', 'default'] as const).map(key => ({
+            stream: 'department' as const,
+            entityId: DEPARTMENTS[key],
+            fields: { name: DEPARTMENT_NAMES[key], parentId: DEPARTMENTS.root, isActive: true },
+        })),
     ]);
     await postBatch(target, 'branch', [
         { erpId: BRANCHES.a, name: 'Access branch A' },
