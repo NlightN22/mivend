@@ -118,7 +118,10 @@ describe('rollUpPartner', () => {
 describe('PartnerCommitmentSummaryService', () => {
     const ctx = {} as RequestContext;
 
-    function build(counterparties: number, partners = [1]) {
+    function build(
+        counterparties: number,
+        partners = [1],
+    ): { service: PartnerCommitmentSummaryService; summarize: ReturnType<typeof vi.fn> } {
         const links = Array.from({ length: counterparties }, (_, i) => ({
             partnerId: 1,
             counterpartyId: i + 1,

@@ -8,7 +8,10 @@ function lowerRatio(a: CommitmentShortfallSummary, b: CommitmentShortfallSummary
     return Number(b.worstRatio ?? Infinity) < Number(a.worstRatio ?? Infinity);
 }
 
-function worseOf(a: CommitmentShortfallSummary, b: CommitmentShortfallSummary) {
+function worseOf(
+    a: CommitmentShortfallSummary,
+    b: CommitmentShortfallSummary,
+): CommitmentShortfallSummary {
     const gap = SEVERITY.indexOf(b.worstState) - SEVERITY.indexOf(a.worstState);
     return gap > 0 || (gap === 0 && lowerRatio(a, b)) ? b : a;
 }
