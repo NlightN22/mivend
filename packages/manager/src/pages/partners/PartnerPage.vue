@@ -2,17 +2,22 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
+import { MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { fetchPartner, type PartnerCardData } from '../../api/partners';
+import type { StructureKind } from '../../api/partnerStructure';
 import { useAuthStore } from '../../stores/auth';
-import PartnerCredit from '../../components/partners/PartnerCredit.vue';
+import { usePartnerCardCounts } from '../../composables/usePartnerCardCounts';
+import { usePartnerCardTabs } from '../../composables/usePartnerCardTabs';
+import PartnerCardHeader from '../../components/partners/PartnerCardHeader.vue';
+import PartnerCardTabs from '../../components/partners/PartnerCardTabs.vue';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
+import PartnerCredit from '../../components/partners/PartnerCredit.vue';
+import PartnerOverview from '../../components/partners/PartnerOverview.vue';
 import PartnerPortalUsers from '../../components/partners/PartnerPortalUsers.vue';
-import PartnerResponsible from '../../components/partners/PartnerResponsible.vue';
-import PartnerForm from '../../components/partners/PartnerForm.vue';
 import PartnerSites from '../../components/partners/PartnerSites.vue';
 import PartnerStructure from '../../components/partners/PartnerStructure.vue';
-import { reviewReasonKey } from '../../api/partnerStructure';
+import PartnerStructureDialog from '../../components/partners/PartnerStructureDialog.vue';
+import PartnerStructureLog from '../../components/partners/PartnerStructureLog.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -22,11 +27,13 @@ const partner = ref<PartnerCardData | null>(null);
 const loading = ref(true);
 const failed = ref(false);
 const formKey = ref(0);
+const operation = ref<StructureKind | null>(null);
+const doneOperation = ref<StructureKind | null>(null);
 const canEdit = computed(() => authStore.hasPermission('EditPartners'));
-const canSeeCredit = computed(() => authStore.hasPermission('ReadCounterpartyCredit'));
-const canPortalUsers = computed(() => authStore.hasPermission('ManageCounterpartyPortalAccess'));
 const canStructure = computed(() => authStore.hasPermission('ManagePartnerStructure'));
 const retired = computed(() => !!partner.value && partner.value.id !== id.value);
+const { tabs, active, linkFor } = usePartnerCardTabs(p => authStore.hasPermission(p));
+const counts = usePartnerCardCounts(id, tabs.value.includes('portal'));
 
 async function load(): Promise<void> {
     loading.value = true;
@@ -41,6 +48,18 @@ async function load(): Promise<void> {
         loading.value = false;
     }
 }
+
+async function changed(): Promise<void> {
+    await load();
+    void counts.reload();
+}
+
+function finished(kind: StructureKind): void {
+    operation.value = null;
+    doneOperation.value = kind;
+    void changed();
+}
+
 watch(id, load);
 onMounted(load);
 </script>
@@ -70,41 +89,58 @@ onMounted(load);
         </MvNotice>
     </div>
     <div v-else class="partner-card">
-        <div class="partner-card__breadcrumb">
-            <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
-            {{ partner.number }}
-        </div>
-        <h1 class="partner-card__title">{{ partner.name }}</h1>
-        <MvNotice v-if="partner.reviewReason" variant="warning">
-            {{ t('partners.review.notice', { reason: t(reviewReasonKey(partner.reviewReason)) }) }}
-        </MvNotice>
-        <p class="partner-card__number">{{ t('partners.card.number', { n: partner.number }) }}</p>
-        <PartnerResponsible :partner="partner" :can-edit="canEdit" @saved="load" />
-        <PartnerForm
+        <PartnerCardHeader
+            :partner="partner"
+            :can-structure="canStructure"
+            @operation="operation = $event"
+        />
+        <MvNotice v-if="doneOperation" variant="success">{{
+            t(`partners.structure.done.${doneOperation}`)
+        }}</MvNotice>
+        <PartnerCardTabs :tabs="tabs" :active="active" :link-for="linkFor" />
+        <PartnerOverview
+            v-if="active === 'overview'"
             :key="formKey"
             :partner="partner"
             :can-edit="canEdit"
-            @saved="load"
-            @cancel="load"
+            :tabs="tabs"
+            :link-for="linkFor"
+            :sites="counts.sites.value"
+            :portal-users="counts.portalUsers.value"
+            :portal-users-partial="counts.portalUsersPartial.value"
+            @saved="changed"
         />
-        <PartnerCredit v-if="canSeeCredit" :key="`credit-${formKey}`" :partner-id="partner.id" />
-        <PartnerCounterparties
-            :key="formKey"
+        <template v-else-if="active === 'structure'">
+            <PartnerCounterparties
+                :key="formKey"
+                :partner-id="partner.id"
+                :can-edit="canEdit"
+                @changed="changed"
+            />
+            <PartnerStructure
+                v-if="canStructure"
+                :partner="partner"
+                :counterparty-count="partner.counterpartyCount"
+                @open="operation = $event"
+            />
+        </template>
+        <PartnerSites
+            v-else-if="active === 'sites'"
+            :key="`sites-${formKey}`"
             :partner-id="partner.id"
             :can-edit="canEdit"
-            @changed="load"
         />
-        <PartnerPortalUsers
-            v-if="canPortalUsers"
-            :key="`portal-${formKey}`"
-            :partner-id="partner.id"
-        />
-        <PartnerSites :key="`sites-${formKey}`" :partner-id="partner.id" :can-edit="canEdit" />
-        <PartnerStructure
-            v-if="canStructure"
-            :partner="partner"
-            :counterparty-count="partner.counterpartyCount"
-            @changed="load"
+        <PartnerCredit v-else-if="active === 'finance'" :partner-id="partner.id" />
+        <PartnerPortalUsers v-else-if="active === 'portal'" :partner-id="partner.id" />
+        <MvPanel v-else-if="active === 'history'">
+            <PartnerStructureLog :key="formKey" :partner-id="partner.id" />
+        </MvPanel>
+        <PartnerStructureDialog
+            v-if="operation"
+            :kind="operation"
+            :partner="{ id: partner.id, name: partner.name }"
+            @close="operation = null"
+            @done="finished"
         />
     </div>
 </template>
@@ -116,11 +152,9 @@ onMounted(load);
     gap: 16px;
 }
 
-.partner-card__breadcrumb,
-.partner-card__number {
+.partner-card__breadcrumb {
     color: var(--app-text-grey);
     font-size: 13px;
-    margin: 0;
 }
 
 .partner-card__breadcrumb a {
@@ -131,11 +165,5 @@ onMounted(load);
 .partner-card__survivor {
     color: inherit;
     font-weight: 600;
-}
-
-.partner-card__title {
-    margin: 0;
-    font-size: 28px;
-    letter-spacing: -0.03em;
 }
 </style>

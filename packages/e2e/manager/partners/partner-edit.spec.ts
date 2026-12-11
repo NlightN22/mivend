@@ -17,6 +17,7 @@ import {
     counterpartyList,
     field,
     openPartner,
+    openPartnerTab,
 } from '../../fixtures/partners/ui';
 
 test.describe('create a partner @on:manager-general-director', () => {
@@ -41,6 +42,7 @@ test.describe('create a partner @on:manager-general-director', () => {
         await clickAndAwait(page, main.getByRole('button', { name: 'Save' }), 'createPartner');
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        await openPartnerTab(page, 'Structure');
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
         await expect(
             counterpartyList(page).getByRole('link', { name: fresh.shortName }),

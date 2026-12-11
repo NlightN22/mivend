@@ -42,6 +42,17 @@ export default {
     },
     status: { active: 'Активен', inactive: 'Неактивен' },
     card: {
+        tabs: {
+            label: 'Разделы партнёра',
+            overview: 'Обзор',
+            structure: 'Структура',
+            sites: 'Площадки',
+            finance: 'Финансы',
+            portal: 'Доступ к порталу',
+            history: 'История',
+        },
+        manager: 'Менеджер',
+        structureMenu: 'Операции со структурой',
         retired: 'Этот партнёр объединён с другим и больше не существует отдельно.',
         openSurvivor: 'Открыть {name}',
         number: 'Номер партнёра {n}',
@@ -49,6 +60,16 @@ export default {
         back: 'К списку партнёров',
         loadFailedTitle: 'Не удалось загрузить партнёра',
         loadFailedMessage: 'Попробуйте ещё раз через минуту.',
+    },
+    overview: {
+        attention: 'Требует внимания',
+        summary: 'Сводка',
+        counts: { structure: 'Контрагенты', sites: 'Площадки', portal: 'Пользователи портала' },
+        issues: {
+            review: 'Требует проверки: {reason}.',
+            noManager: 'Не назначен ответственный менеджер.',
+            noSites: 'У партнёра нет площадок.',
+        },
     },
     credit: {
         title: 'Кредит',

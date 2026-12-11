@@ -7,27 +7,68 @@ import {
     SITE_NO_LOCATION,
     SITE_OK,
 } from '../../fixtures/seed-partners';
-import { MANAGER_NAME, openPartner } from '../../fixtures/partners/ui';
+import { MANAGER_NAME, openPartner, openPartnerTab } from '../../fixtures/partners/ui';
 
 test.describe('partner card @on:manager-general-director @read-only', () => {
     test('the header shows the name, the number and the responsible manager', async ({ page }) => {
         await openPartner(page, PARTNER_ALPHA.name);
-        const main = page.getByRole('main');
-        await expect(main.getByText(/^Partner number \d+$/)).toBeVisible();
-        await expect(main.getByRole('heading', { name: 'Responsible manager' })).toBeVisible();
-        await expect(main.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
+        const header = page.getByTestId('partner-header');
+        await expect(header.getByText(/^Partner number \d+$/)).toBeVisible();
+        await expect(header.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
+        const responsible = page.getByRole('main').locator('.partner-responsible');
+        await expect(
+            responsible.getByRole('heading', { name: 'Responsible manager' }),
+        ).toBeVisible();
+        await expect(responsible.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
+    });
+
+    test('the tabs are links, the open one is marked and survives a reload', async ({ page }) => {
+        await openPartner(page, PARTNER_ALPHA.name);
+        const nav = page.getByRole('main').getByRole('navigation', { name: 'Partner sections' });
+        await expect(nav.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+        await openPartnerTab(page, 'Sites');
+        await expect(page).toHaveURL(/\?tab=sites$/);
+        await page.reload();
+        await expect(nav.getByRole('link', { name: 'Sites', exact: true })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+        await page.goBack();
+        await expect(nav.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+    });
+
+    test('the overview counts link to their tabs', async ({ page }) => {
+        await openPartner(page, PARTNER_ALPHA.name);
+        await page
+            .getByRole('main')
+            .getByRole('link', { name: /Sites$/ })
+            .filter({ hasText: '3' })
+            .click();
+        await expect(page).toHaveURL(/\?tab=sites$/);
     });
 
     test('a partner without a manager shows "Not assigned"', async ({ page }) => {
         await openPartner(page, PARTNER_UNMANAGED.name);
-        await expect(page.getByRole('main').getByText('Not assigned')).toBeVisible();
-        await expect(page.getByRole('main').getByRole('button', { name: 'Assign' })).toBeDisabled();
+        await expect(page.getByTestId('partner-header').getByText('Not assigned')).toBeVisible();
+        const main = page.getByRole('main');
+        await expect(main.locator('.partner-responsible').getByText('Not assigned')).toBeVisible();
+        await expect(main.getByRole('button', { name: 'Assign' })).toBeDisabled();
+        await expect(page.getByTestId('partner-attention')).toContainText(
+            'No responsible manager is assigned.',
+        );
     });
 
     test('the credit block is read-only and says the figures change only by approval', async ({
         page,
     }) => {
         await openPartner(page, PARTNER_ALPHA.name);
+        await openPartnerTab(page, 'Finance');
         const credit = page.getByTestId('partner-credit');
         await expect(credit.getByRole('heading', { name: 'Credit' })).toBeVisible();
         await expect(credit.getByText('Credit limit of the partner')).toBeVisible();
@@ -40,6 +81,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
 
     test('the counterparties section lists each counterparty with its tax id', async ({ page }) => {
         await openPartner(page, PARTNER_ALPHA.name);
+        await openPartnerTab(page, 'Structure');
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Counterparties (2)' })).toBeVisible();
         for (const c of PARTNER_ALPHA.counterparties) {
@@ -56,6 +98,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         page,
     }) => {
         await openPartner(page, PARTNER_ALPHA.name);
+        await openPartnerTab(page, 'Sites');
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Sites (3)' })).toBeVisible();
         const ok = main.getByRole('listitem').filter({ hasText: SITE_OK.name });
@@ -70,8 +113,11 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         await expect(noLocation).toContainText('No coordinates');
     });
 
-    test('the structure section offers its operations and an empty history', async ({ page }) => {
+    test('the structure tab offers its operations and the history tab is empty', async ({
+        page,
+    }) => {
         await openPartner(page, PARTNER_ALPHA.name);
+        await openPartnerTab(page, 'Structure');
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Structure', exact: true })).toBeVisible();
         for (const name of [
@@ -80,6 +126,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
             'Merge into another partner',
         ])
             await expect(main.getByRole('button', { name })).toBeEnabled();
+        await openPartnerTab(page, 'History');
         await expect(main.getByText('No structure changes yet.')).toBeVisible();
     });
 });

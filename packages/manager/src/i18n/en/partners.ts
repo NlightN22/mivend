@@ -42,6 +42,17 @@ export default {
     },
     status: { active: 'Active', inactive: 'Inactive' },
     card: {
+        tabs: {
+            label: 'Partner sections',
+            overview: 'Overview',
+            structure: 'Structure',
+            sites: 'Sites',
+            finance: 'Finance',
+            portal: 'Portal access',
+            history: 'History',
+        },
+        manager: 'Manager',
+        structureMenu: 'Structure operations',
         retired: 'This partner was merged into another one and no longer exists on its own.',
         openSurvivor: 'Open {name}',
         number: 'Partner number {n}',
@@ -49,6 +60,16 @@ export default {
         back: 'Back to partners',
         loadFailedTitle: 'The partner could not load',
         loadFailedMessage: 'Try again in a moment.',
+    },
+    overview: {
+        attention: 'Needs attention',
+        summary: 'Summary',
+        counts: { structure: 'Counterparties', sites: 'Sites', portal: 'Portal users' },
+        issues: {
+            review: 'Needs review: {reason}.',
+            noManager: 'No responsible manager is assigned.',
+            noSites: 'The partner has no sites.',
+        },
     },
     credit: {
         title: 'Credit',

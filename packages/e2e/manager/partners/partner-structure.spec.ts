@@ -8,7 +8,13 @@ import {
     partnerIdByName,
     RUN,
 } from '../../fixtures/partners/setup';
-import { clickAndAwait, counterpartyList, field, openPartner } from '../../fixtures/partners/ui';
+import {
+    clickAndAwait,
+    counterpartyList,
+    field,
+    openPartner,
+    openPartnerTab,
+} from '../../fixtures/partners/ui';
 import type { PartnerSeedCounterparty } from '../../fixtures/seed-partners';
 
 async function makePartner(name: string, counterparties: PartnerSeedCounterparty[]): Promise<void> {
@@ -59,6 +65,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         live.push(from, to);
 
         await openPartner(page, from);
+        await openPartnerTab(page, 'Structure');
         const main = page.getByRole('main');
         await main.getByRole('button', { name: 'Move a counterparty' }).click();
         const dialog = page.getByRole('dialog');
@@ -80,10 +87,12 @@ test.describe('partner structure @on:manager-general-director', () => {
         await expect(counterpartyList(page).getByRole('link', { name: b.shortName })).toHaveCount(
             0,
         );
+        await openPartnerTab(page, 'History');
         await expect(history(page).getByText('Counterparty moved')).toBeVisible();
         await expect(history(page).getByText('e2e move', { exact: true })).toBeVisible();
 
         await openPartner(page, to);
+        await openPartnerTab(page, 'Structure');
         await expect(
             page.getByRole('main').getByRole('heading', { name: 'Counterparties (2)' }),
         ).toBeVisible();
@@ -100,6 +109,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         live.push(source, created);
 
         await openPartner(page, source);
+        await openPartnerTab(page, 'Structure');
         const main = page.getByRole('main');
         await main.getByRole('button', { name: 'Split the partner' }).click();
         const dialog = page.getByRole('dialog');
@@ -115,9 +125,11 @@ test.describe('partner structure @on:manager-general-director', () => {
 
         await expect(main.getByText('The new partner was created.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
+        await openPartnerTab(page, 'History');
         await expect(history(page).getByText('Partner split', { exact: true })).toBeVisible();
 
         await openPartner(page, created);
+        await openPartnerTab(page, 'Structure');
         await expect(counterpartyList(page).getByRole('link', { name: b.shortName })).toBeVisible();
     });
 
@@ -132,6 +144,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         live.push(survivor);
 
         await openPartner(page, retired);
+        await openPartnerTab(page, 'Structure');
         await page
             .getByRole('main')
             .getByRole('button', { name: 'Merge into another partner' })
@@ -148,7 +161,9 @@ test.describe('partner structure @on:manager-general-director', () => {
         await expect(main.getByText(/merged into another one and no longer exists/)).toBeVisible();
         await main.getByRole('link', { name: `Open ${survivor}` }).click();
         await expect(page.getByRole('heading', { level: 1, name: survivor })).toBeVisible();
+        await openPartnerTab(page, 'Structure');
         await expect(main.getByRole('heading', { name: 'Counterparties (2)' })).toBeVisible();
+        await openPartnerTab(page, 'History');
         await expect(history(page).getByText('Partners merged', { exact: true })).toBeVisible();
     });
 
@@ -159,6 +174,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         live.push(name);
 
         await openPartner(page, name);
+        await openPartnerTab(page, 'Structure');
         await page
             .getByRole('main')
             .getByRole('button', { name: 'Merge into another partner' })

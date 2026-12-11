@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { PARTNER_EDITABLE, SITE_FOREIGN } from '../../fixtures/seed-partners';
 import { partnerIdByName, unlinkDirectSites } from '../../fixtures/partners/setup';
-import { clickAndAwait, openPartner } from '../../fixtures/partners/ui';
+import { clickAndAwait, openPartner, openPartnerTab } from '../../fixtures/partners/ui';
 
 test.describe('link a site to a partner @on:manager-general-director', () => {
     let partnerId: string;
@@ -19,6 +19,7 @@ test.describe('link a site to a partner @on:manager-general-director', () => {
         page,
     }) => {
         await openPartner(page, PARTNER_EDITABLE.name);
+        await openPartnerTab(page, 'Sites');
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Sites (0)' })).toBeVisible();
 

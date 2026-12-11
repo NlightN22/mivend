@@ -23,9 +23,26 @@ export async function choose(page: Page, scope: Locator, optionLabel: string): P
     await page.getByTestId('search-select-option').filter({ hasText: optionLabel }).click();
 }
 
-// The portal access section repeats the counterparty names, so counterparty links are looked up here only.
+// The portal access tab repeats the counterparty names, so counterparty links are looked up here only.
 export function counterpartyList(page: Page): Locator {
     return page.getByRole('main').locator('.partner-cp__list');
+}
+
+export type PartnerTabName =
+    | 'Overview'
+    | 'Structure'
+    | 'Sites'
+    | 'Finance'
+    | 'Portal access'
+    | 'History';
+
+export async function openPartnerTab(page: Page, tab: PartnerTabName): Promise<void> {
+    const link = page
+        .getByRole('main')
+        .getByRole('navigation', { name: 'Partner sections' })
+        .getByRole('link', { name: tab, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
 }
 
 // The list is filtered by the name in the URL; a blank first paint is retried once with a fresh load.
