@@ -234,7 +234,6 @@ Vite dev servers and codegen; the production images are configured by container 
 | `TZ` | `UTC` | yes | Process time zone. |
 | `COMPOSE_PROFILES` | unset | no | `internal-search` starts Elasticsearch. |
 | `ES_HEAP` | `512m` | yes | Elasticsearch heap. |
-| `GARAGE_RPC_SECRET` | none, required | yes | Object store cluster secret (secret). |
 | `SERVER_BIND_ADDRESS` | `127.0.0.1` | yes | Host address of the API port. |
 | `STOREFRONT_BIND_ADDRESS` | `127.0.0.1` | yes | Host address of the storefront. |
 | `MANAGER_BIND_ADDRESS` | `127.0.0.1` | yes | Host address of the manager portal. |
