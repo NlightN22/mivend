@@ -1,0 +1,20 @@
+query PartnerCommitmentSummaries($partnerIds: [ID!]!) {
+    partnerCommitmentSummaries(partnerIds: $partnerIds) {
+        partnerId
+        worstCounterpartyId
+        worstState
+        worstRatio
+        counts {
+            grace
+            onTrack
+            behind
+            critical
+            unreachable
+            unknown
+        }
+        evaluatedAt
+        counterpartiesWithCommitments
+        counterpartiesVisible
+        partiallyVisible
+    }
+}

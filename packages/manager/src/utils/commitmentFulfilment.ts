@@ -11,7 +11,7 @@ export interface FulfilmentView {
     evaluatedAt: string | null;
 }
 
-const VARIANTS: Record<FulfilmentKey, FulfilmentBadgeVariant> = {
+export const FULFILMENT_VARIANTS: Record<FulfilmentKey, FulfilmentBadgeVariant> = {
     NONE: 'neutral',
     NO_DATA: 'neutral',
     GRACE: 'info',
@@ -22,7 +22,7 @@ const VARIANTS: Record<FulfilmentKey, FulfilmentBadgeVariant> = {
 
 function keyOf(state: string): FulfilmentKey {
     if (state === 'UNAVAILABLE' || state === 'STALE') return 'NO_DATA';
-    return state in VARIANTS ? (state as FulfilmentKey) : 'NO_DATA';
+    return state in FULFILMENT_VARIANTS ? (state as FulfilmentKey) : 'NO_DATA';
 }
 
 // Unread or stale figures are "no data", never 0%; a commitment not judged yet says so.
@@ -42,7 +42,7 @@ export function fulfilmentView(
     const judged = key !== 'NO_DATA' && fact.ratio !== null;
     return {
         key,
-        variant: VARIANTS[key],
+        variant: FULFILMENT_VARIANTS[key],
         percent: judged ? Math.round(Number(fact.ratio) * 100) : null,
         unreachable: key !== 'NO_DATA' && fact.unreachable,
         evaluatedAt: String(fact.evaluatedAt),

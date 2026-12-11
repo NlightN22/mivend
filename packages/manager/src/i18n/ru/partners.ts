@@ -1,4 +1,5 @@
 import defects from './partnerDefects';
+import commitments from './partnerCommitments';
 import portalUsers from './partnerPortalUsers';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
@@ -22,6 +23,7 @@ export default {
             responsible: 'Менеджер',
             status: 'Статус',
             counterparties: 'Контрагенты',
+            commitments: 'Обязательства',
             reviewReason: 'Проверка',
             createdAt: 'Создан',
         },
@@ -108,6 +110,7 @@ export default {
     wizard,
     taxIdDefects,
     defects,
+    commitments,
     portalUsers,
     errors: {
         siteLinked: 'Эта площадка уже привязана к этому партнёру.',

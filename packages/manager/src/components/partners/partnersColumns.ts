@@ -11,8 +11,8 @@ const statusOptions = (): { value: string; label: string }[] =>
     PARTNER_STATUSES.map(value => ({ value, label: tr(`partners.status.${value}`) }));
 
 // Number first, then the name; the counterparties column only counts the linked ones.
-export function buildPartnerColumns(): AdvancedDataTableColumn[] {
-    return [
+export function buildPartnerColumns(withCommitments = true): AdvancedDataTableColumn[] {
+    const columns: AdvancedDataTableColumn[] = [
         {
             field: 'number',
             header: col('number'),
@@ -77,6 +77,14 @@ export function buildPartnerColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
         },
         {
+            field: 'commitments',
+            header: col('commitments'),
+            width: 170,
+            minWidth: 150,
+            priority: 4,
+            filterConfig: NOT_FILTERED,
+        },
+        {
             field: 'createdAt',
             header: col('createdAt'),
             sortField: 'createdAt',
@@ -87,4 +95,5 @@ export function buildPartnerColumns(): AdvancedDataTableColumn[] {
             filterType: 'date',
         },
     ];
+    return withCommitments ? columns : columns.filter(c => c.field !== 'commitments');
 }

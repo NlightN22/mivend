@@ -26,6 +26,8 @@ import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { withEntityOptions } from '../../api/entityFilters';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { usePartnerCommitments } from '../../composables/usePartnerCommitments';
+import { partnerCommitmentView } from '../../utils/partnerCommitmentView';
 import { buildPartnerColumns } from './partnersColumns';
 
 const props = defineProps<{ list: PartnersListState; administratorId: string }>();
@@ -34,7 +36,8 @@ const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 
-const baseColumns = buildPartnerColumns();
+const canReadCommitments = authStore.hasPermission('ReadCounterparty');
+const baseColumns = buildPartnerColumns(canReadCommitments);
 const defaultSort: PartnersSort = { field: 'name', dir: 'ASC' };
 const columns = computed(() => withEntityOptions(baseColumns));
 
@@ -85,6 +88,11 @@ watch(
     },
 );
 
+const commitments = usePartnerCommitments(
+    computed(() => list.items.value.map(item => String(item.id))),
+    () => canReadCommitments,
+);
+
 const rows = computed(() =>
     list.items.value.map(item => ({
         id: item.id,
@@ -94,6 +102,7 @@ const rows = computed(() =>
         status: item.status,
         reviewReason: item.reviewReason ?? '',
         counterparties: item.counterpartyCount,
+        commitments: commitments.byPartner.value.get(String(item.id)) ?? null,
         createdAt: item.createdAt as string,
     })),
 );
@@ -216,6 +225,21 @@ function applyView(state: TableViewState): void {
                 t(reviewReasonKey((data as Row).reviewReason))
             }}</MvStatusBadge>
             <template v-else>—</template>
+        </template>
+        <template #cell-commitments="{ data }">
+            <template v-if="(data as Row).commitments">
+                <MvStatusBadge
+                    :variant="partnerCommitmentView((data as Row).commitments!).variant"
+                    >{{
+                        t(
+                            `contracts.commitments.fulfilment.state.${partnerCommitmentView((data as Row).commitments!).key}`,
+                        )
+                    }}</MvStatusBadge
+                >
+            </template>
+            <MvStatusBadge v-else-if="commitments.failed.value" variant="neutral">{{
+                t('contracts.commitments.fulfilment.state.NO_DATA')
+            }}</MvStatusBadge>
         </template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="(data as Row).status === 'active' ? 'success' : 'neutral'">{{

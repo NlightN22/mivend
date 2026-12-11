@@ -11,6 +11,7 @@ import { usePartnerCardTabs } from '../../composables/usePartnerCardTabs';
 import PartnerCardHeader from '../../components/partners/PartnerCardHeader.vue';
 import PartnerCardTabs from '../../components/partners/PartnerCardTabs.vue';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
+import PartnerCommitments from '../../components/partners/PartnerCommitments.vue';
 import PartnerCredit from '../../components/partners/PartnerCredit.vue';
 import PartnerOverview from '../../components/partners/PartnerOverview.vue';
 import PartnerPortalUsers from '../../components/partners/PartnerPortalUsers.vue';
@@ -29,6 +30,7 @@ const failed = ref(false);
 const formKey = ref(0);
 const operation = ref<StructureKind | null>(null);
 const doneOperation = ref<StructureKind | null>(null);
+const canReadCommitments = computed(() => authStore.hasPermission('ReadCounterparty'));
 const canEdit = computed(() => authStore.hasPermission('EditPartners'));
 const canStructure = computed(() => authStore.hasPermission('ManagePartnerStructure'));
 const retired = computed(() => !!partner.value && partner.value.id !== id.value);
@@ -130,7 +132,10 @@ onMounted(load);
             :partner-id="partner.id"
             :can-edit="canEdit"
         />
-        <PartnerCredit v-else-if="active === 'finance'" :partner-id="partner.id" />
+        <template v-else-if="active === 'finance'">
+            <PartnerCredit :partner-id="partner.id" />
+            <PartnerCommitments v-if="canReadCommitments" :partner-id="partner.id" />
+        </template>
         <PartnerPortalUsers v-else-if="active === 'portal'" :partner-id="partner.id" />
         <MvPanel v-else-if="active === 'history'">
             <PartnerStructureLog :key="formKey" :partner-id="partner.id" />

@@ -1,4 +1,5 @@
 import defects from './partnerDefects';
+import commitments from './partnerCommitments';
 import portalUsers from './partnerPortalUsers';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
@@ -22,6 +23,7 @@ export default {
             responsible: 'Manager',
             status: 'Status',
             counterparties: 'Counterparties',
+            commitments: 'Commitments',
             reviewReason: 'Review',
             createdAt: 'Created',
         },
@@ -108,6 +110,7 @@ export default {
     wizard,
     taxIdDefects,
     defects,
+    commitments,
     portalUsers,
     errors: {
         siteLinked: 'This site is already linked to this partner.',
