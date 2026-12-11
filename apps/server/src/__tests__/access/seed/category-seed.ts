@@ -1,7 +1,7 @@
 import type { SyntheticMessage } from '@mivend/plugin-erp-integration';
 
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { deliverToInbox } from './inbox-seed';
 import { WAREHOUSES } from './fixture-plan';
 import {
@@ -52,7 +52,7 @@ async function waitForRootContents(baseUrl: string, superadmin: string): Promise
     }
 }
 
-export async function seedCategories(target: ImportTarget, superadmin: string): Promise<void> {
+export async function seedCategories(target: SeedTarget, superadmin: string): Promise<void> {
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(target.baseUrl, 'admin-api', query, variables, superadmin);
     const warehouse = WAREHOUSES.a;

@@ -1,11 +1,11 @@
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 
 export const SEED_PARTNER_NAME = 'Access seed base';
 
 // A portal login needs its counterparty to have a partner; one base partner holds every counterparty that gets one.
 export async function addToSeedPartner(
-    target: ImportTarget,
+    target: SeedTarget,
     token: string,
     erpIds: string[],
 ): Promise<void> {

@@ -38,7 +38,7 @@ export async function samples(): Promise<SampleDocument[]> {
         const page = await documents(superadmin, { cp: seed().counterparties[key] });
         const contract = page.items.find(d => d.type === 'contract' && d.pdfUrl);
         expect(contract, `contract PDF of ${key}`).toBeTruthy();
-        expect(page.totalItems, `documents of ${key}`).toBeGreaterThanOrEqual(2);
+        expect(page.totalItems, `documents of ${key}`).toBeGreaterThanOrEqual(1);
         out.push({
             counterparty: key,
             ...contract!,

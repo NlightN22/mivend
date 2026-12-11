@@ -1,5 +1,5 @@
 import { gqlOk, login } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import {
     APPROVAL_REQUESTERS,
     CUSTOMER_PASSWORD,
@@ -96,7 +96,7 @@ async function issued(shop: Shop, code: string): Promise<Proforma> {
 const pick = ({ id, number }: Proforma): SeedProforma => ({ id, number });
 
 export async function seedOrders(
-    target: ImportTarget,
+    target: SeedTarget,
     superadmin: string,
     points: Record<OrderPlan['counterparty'], string>,
 ): Promise<OrderSeedIds> {

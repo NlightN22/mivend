@@ -1,4 +1,4 @@
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { deliverToInbox } from './inbox-seed';
 import {
     CUSTOMER_CONTRACTS,
@@ -12,7 +12,7 @@ import {
 const CATEGORIES: SettlementCategory[] = ['sale', 'payment'];
 
 // A sale and a payment document plus a balance on each customer's sale contract.
-export async function seedSettlements(target: ImportTarget): Promise<void> {
+export async function seedSettlements(target: SeedTarget): Promise<void> {
     const accounts = CUSTOMERS.map(c => ({
         customer: c.key,
         counterpartyErpId: counterpartyErpId(c.counterparty),

@@ -1,4 +1,4 @@
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { deliverToInbox } from './inbox-seed';
 import { counterpartyErpId, type ActorKey, type CounterpartyKey } from './fixture-plan';
 
@@ -50,7 +50,7 @@ export const VISIBLE_SETUPS: Record<ActorKey, SetupKey[]> = {
 };
 
 // The product names nothing in the catalog, so these setups never change a price in another test.
-export async function seedDiscountSetups(target: ImportTarget): Promise<void> {
+export async function seedDiscountSetups(target: SeedTarget): Promise<void> {
     const effectiveFrom = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
     await deliverToInbox(
         target.database,

@@ -1,13 +1,13 @@
 import { readBranches } from './branch-seed';
 import { contractErpId, seedClients } from './client-seed';
 import { seedPortalCustomers } from './customer-seed';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { GAP_CLIENTS, gapClientName } from './fixture-plan';
 
 export const gapCustomerEmail = (erpId: string): string => `${erpId}@access.test`;
 
 // Each reason in price-type-gap.service.ts, built from ERP messages only; each client has a portal customer.
-export async function seedGapClients(target: ImportTarget, adminToken: string): Promise<void> {
+export async function seedGapClients(target: SeedTarget, adminToken: string): Promise<void> {
     const branches = await readBranches(target, adminToken);
     await seedClients(
         target,

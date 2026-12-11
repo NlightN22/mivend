@@ -13,29 +13,9 @@ import {
 } from './fixture-plan';
 import { deliverToInbox } from './inbox-seed';
 
-export interface ImportTarget {
+export interface SeedTarget {
     baseUrl: string;
-    token: string;
     database: string;
-}
-
-export async function postBatch(
-    target: ImportTarget,
-    type: string,
-    records: object[],
-    exchange = type,
-): Promise<void> {
-    const response = await fetch(`${target.baseUrl}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${target.token}` },
-        body: JSON.stringify({
-            exchangeId: `access-seed-${exchange}`,
-            records: records.map(data => ({ type, data })),
-        }),
-    });
-    const body = (await response.json()) as { failed?: number };
-    if (!response.ok || (body.failed ?? 0) > 0)
-        throw new Error(`erp-import ${type} failed: ${JSON.stringify(body)}`);
 }
 
 const DEPARTMENT_NAMES = {
@@ -45,7 +25,7 @@ const DEPARTMENT_NAMES = {
 };
 
 export async function seedMasterData(
-    target: ImportTarget,
+    target: SeedTarget,
     adminToken: string,
     database: string,
 ): Promise<void> {
@@ -107,20 +87,6 @@ export async function seedMasterData(
             mainContractId: contractErpId(counterpartyErpId(c.key)),
             contract: { priceTypeId: 'RETAIL', isActive: true, creditLimit: null },
             branchId: placedBranch(c) ? branches[placedBranch(c)!].id : null,
-        })),
-    );
-    const counterparties = COUNTERPARTIES.map(c => counterpartyErpId(c.key));
-    await postBatch(
-        target,
-        'document',
-        counterparties.map((erpId, index) => ({
-            erpId: `${erpId}-document`,
-            type: 'reconciliation',
-            counterpartyErpId: erpId,
-            number: `90${index + 1}`,
-            issueDate: '2026-01-15T00:00:00.000Z',
-            amount: 1000,
-            currencyCode: 'RUB',
         })),
     );
     await seedPortalCustomers(

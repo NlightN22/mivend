@@ -11,7 +11,7 @@ import { seedGapClients } from './gap-seed';
 import { seedHistory } from './history-seed';
 import { seedContractReferences } from './contract-reference-seed';
 import { seedNotifications } from './notification-seed';
-import { seedMasterData } from './erp-import-seed';
+import { seedMasterData } from './master-data-seed';
 import { seedPortalCustomers } from './customer-seed';
 import { seedPriceTypes } from './price-type-seed';
 import { restorePlacementPolicy, seedOrders } from './orders-seed';
@@ -25,13 +25,9 @@ import { seedStaff } from './staff-seed';
 
 export const SUPERADMIN = { username: 'superadmin', password: 'access-superadmin' };
 
-export async function runAccessSeed(
-    baseUrl: string,
-    importToken: string,
-    database: string,
-): Promise<SeedIds> {
+export async function runAccessSeed(baseUrl: string, database: string): Promise<SeedIds> {
     const superadmin = await login(baseUrl, 'admin-api', SUPERADMIN.username, SUPERADMIN.password);
-    const target = { baseUrl, token: importToken, database };
+    const target = { baseUrl, database };
     await seedMasterData(target, superadmin, database);
     await seedGapClients(target, superadmin);
     await seedDiscountSetups(target);

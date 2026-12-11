@@ -70,7 +70,6 @@ async function main(): Promise<void> {
         const env = {
             ...accessServerEnv({
                 name,
-                importToken: randomBytes(24).toString('hex'),
                 db,
                 rabbitUrl,
                 objectStoreEnv: bucket.env,

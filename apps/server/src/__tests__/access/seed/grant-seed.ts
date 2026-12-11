@@ -1,11 +1,11 @@
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 
 const DAY = 24 * 3600 * 1000;
 
 // A company-wide grant is requested through the product mutation, as a manager would; the approvals service decides it.
 export async function seedGrantPair(
-    target: ImportTarget,
+    target: SeedTarget,
     token: string,
     grant: { key: string; priceTypeCode: string; justification: string },
 ): Promise<void> {

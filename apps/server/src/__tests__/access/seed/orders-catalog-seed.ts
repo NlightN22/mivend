@@ -1,7 +1,7 @@
 import { gqlOk } from '../harness/graphql';
 import { readBranches } from './branch-seed';
 import { seedPortalCustomers } from './customer-seed';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { deliverToInbox, runSql } from './inbox-seed';
 import {
     CUSTOMER_CONTRACTS,
@@ -52,7 +52,7 @@ async function ensureTax(call: Call): Promise<void> {
 }
 
 // Returns the id of the one orderable variant.
-export async function seedCatalog(target: ImportTarget, superadmin: string): Promise<string> {
+export async function seedCatalog(target: SeedTarget, superadmin: string): Promise<string> {
     const call: Call = (query, variables) =>
         gqlOk(target.baseUrl, 'admin-api', query, variables, superadmin);
     await ensureTax(call);

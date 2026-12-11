@@ -1,5 +1,5 @@
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { CUSTOMER_PASSWORD } from './fixture-plan';
 import { addToSeedPartner } from './partner-seed';
 
@@ -15,7 +15,7 @@ const ASSIGN = `mutation($c: ID!, $e: String!) { assignCustomerToCounterparty(cu
 
 // A portal login needs its counterparty to have a partner, so `partnerMembers` join the seed partner before the customers are bound.
 export async function seedPortalCustomers(
-    target: ImportTarget,
+    target: SeedTarget,
     token: string,
     customers: PortalCustomer[],
     partnerMembers: string[] = [],

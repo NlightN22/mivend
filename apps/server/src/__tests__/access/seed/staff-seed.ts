@@ -1,8 +1,8 @@
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { STAFF, STAFF_PASSWORD, staffEmail } from './fixture-plan';
 
-export async function seedStaff(target: ImportTarget, superadmin: string): Promise<void> {
+export async function seedStaff(target: SeedTarget, superadmin: string): Promise<void> {
     const roles = await gqlOk<{ roles: { items: { id: string; code: string }[] } }>(
         target.baseUrl,
         'admin-api',

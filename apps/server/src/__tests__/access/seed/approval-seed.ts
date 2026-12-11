@@ -1,5 +1,5 @@
 import { gqlOk, login } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import {
     APPROVAL_REQUESTERS,
     STAFF_PASSWORD,
@@ -15,7 +15,7 @@ export interface ApprovalSeedIds {
 const CREDIT = `query($e: String!) { creditTermExtensionRequests(counterpartyErpId: $e) { id } }`;
 
 export async function seedApprovals(
-    target: ImportTarget,
+    target: SeedTarget,
     baseUrl: string,
     superadmin: string,
 ): Promise<ApprovalSeedIds> {

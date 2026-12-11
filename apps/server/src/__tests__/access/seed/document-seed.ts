@@ -1,5 +1,5 @@
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { COUNTERPARTIES } from './fixture-plan';
 import type { SeedIds } from './seed-ids';
 
@@ -8,7 +8,7 @@ const READY = `{ documents(options: { take: 100 }) { items { type pdfUrl } } }`;
 
 // A contract PDF per counterparty, rendered by the harness PDF worker from the real generateContract.
 export async function seedDocuments(
-    target: ImportTarget,
+    target: SeedTarget,
     superadmin: string,
     counterparties: SeedIds['counterparties'],
 ): Promise<void> {

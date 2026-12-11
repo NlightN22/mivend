@@ -1,5 +1,5 @@
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { BRANCH_NAMES, DEFAULT_BRANCH_ERP_ID, DEPARTMENTS } from './fixture-plan';
 
 export interface SeededBranch {
@@ -11,11 +11,11 @@ export type SeededBranches = Record<'a' | 'b' | 'default', SeededBranch>;
 type Call = <T>(query: string, variables?: Record<string, unknown>) => Promise<T>;
 
 const callOf =
-    (target: ImportTarget, token: string): Call =>
+    (target: SeedTarget, token: string): Call =>
     (query, variables) =>
         gqlOk(target.baseUrl, 'admin-api', query, variables, token);
 
-export async function readBranches(target: ImportTarget, token: string): Promise<SeededBranches> {
+export async function readBranches(target: SeedTarget, token: string): Promise<SeededBranches> {
     const { branches } = await callOf(
         target,
         token,
@@ -35,7 +35,7 @@ export async function readBranches(target: ImportTarget, token: string): Promise
 }
 
 // Branches and their departments are staff decisions, made through the Admin API.
-export async function seedBranches(target: ImportTarget, token: string): Promise<SeededBranches> {
+export async function seedBranches(target: SeedTarget, token: string): Promise<SeededBranches> {
     const call = callOf(target, token);
     for (const name of [BRANCH_NAMES.a, BRANCH_NAMES.b])
         await call(`mutation($n: String!) { createBranch(name: $n) { id } }`, { n: name });
@@ -46,7 +46,7 @@ export async function seedBranches(target: ImportTarget, token: string): Promise
 
 // Saving a mapping re-runs the branch assignment of its departments' administrators and clients.
 export async function mapDepartments(
-    target: ImportTarget,
+    target: SeedTarget,
     token: string,
     branches: SeededBranches,
 ): Promise<void> {

@@ -1,7 +1,7 @@
 import type { SyntheticMessage } from '@mivend/plugin-erp-integration';
 
 import { gqlOk } from '../harness/graphql';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { deliverToInbox } from './inbox-seed';
 
 export interface ClientSpec {
@@ -18,7 +18,7 @@ export const pointErpId = (erpId: string): string => `${erpId}-point`;
 
 // Counterparties arrive before the contracts and points that name them.
 export async function seedClients(
-    target: ImportTarget,
+    target: SeedTarget,
     token: string,
     clients: ClientSpec[],
 ): Promise<void> {
@@ -80,7 +80,7 @@ export async function seedClients(
 
 // A point is created serviced by its counterparty's branch, so it arrives once the counterparty has one.
 export async function seedClientPoints(
-    target: ImportTarget,
+    target: SeedTarget,
     counterpartyErpIds: string[],
 ): Promise<void> {
     await deliverToInbox(

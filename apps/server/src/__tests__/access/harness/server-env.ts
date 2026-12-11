@@ -5,7 +5,6 @@ import type { TestDbConnection } from './test-database';
 
 export interface AccessServerEnvParams {
     name: string;
-    importToken: string;
     db: TestDbConnection;
     rabbitUrl: string;
     objectStoreEnv: Record<string, string>;
@@ -33,8 +32,6 @@ export function accessServerEnv(p: AccessServerEnvParams): Record<string, string
         SUPERADMIN_USERNAME: SUPERADMIN.username,
         SUPERADMIN_PASSWORD: SUPERADMIN.password,
         COOKIE_SECRET: randomBytes(16).toString('hex'),
-        ERP_IMPORT_ENABLED: 'true',
-        ERP_IMPORT_TOKEN: p.importToken,
         INTEGRATION_KAFKA_ENABLED: 'false',
         ERP_CALLBACK_ENABLED: 'false',
         EMAIL_DEV_MAILBOX_ENABLED: 'false',

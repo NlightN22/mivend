@@ -1,6 +1,6 @@
 import { gqlOk } from '../harness/graphql';
 import { readBranches } from './branch-seed';
-import type { ImportTarget } from './erp-import-seed';
+import type { SeedTarget } from './master-data-seed';
 import { deliverToInbox, runSql } from './inbox-seed';
 import {
     BRANCH_PRICE_TYPE,
@@ -54,7 +54,7 @@ async function makeCustomerVisible(database: string, codes: string[]): Promise<v
     if (updated !== codes.length) throw new Error('Price types were not created');
 }
 
-async function seedPrices(target: ImportTarget, superadmin: string): Promise<void> {
+async function seedPrices(target: SeedTarget, superadmin: string): Promise<void> {
     await ensureTaxZone((query, variables) =>
         gqlOk(target.baseUrl, 'admin-api', query, variables, superadmin),
     );
@@ -115,7 +115,7 @@ async function seedPrices(target: ImportTarget, superadmin: string): Promise<voi
 }
 
 // A grant is filed by an administrator with an ERP id; the superadmin, who may use every price type, has one only while filing.
-async function seedGrants(target: ImportTarget, superadmin: string): Promise<void> {
+async function seedGrants(target: SeedTarget, superadmin: string): Promise<void> {
     const setErpId = (value: string | null): Promise<number> =>
         runSql(
             target.database,
@@ -135,7 +135,7 @@ async function seedGrants(target: ImportTarget, superadmin: string): Promise<voi
     }
 }
 
-export async function seedPriceTypes(target: ImportTarget, superadmin: string): Promise<void> {
+export async function seedPriceTypes(target: SeedTarget, superadmin: string): Promise<void> {
     await seedPrices(target, superadmin);
     await seedGrants(target, superadmin);
 }

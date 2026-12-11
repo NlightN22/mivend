@@ -29,7 +29,6 @@ const LOG_DIR = resolve(__dirname, '../../../../.access-test');
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
     await sweepStaleRuns();
     const name = `${ACCESS_PREFIX}${Date.now()}_${process.pid}`;
-    const importToken = randomBytes(24).toString('hex');
     const db = testDbConnection();
     mkdirSync(LOG_DIR, { recursive: true });
     await createDatabase(name);
@@ -76,7 +75,6 @@ export default async function setup(project: TestProject): Promise<() => Promise
         stopWorkStub = workStub.stop;
         const env = accessServerEnv({
             name,
-            importToken,
             db,
             rabbitUrl,
             objectStoreEnv: buckets[0].env,
@@ -92,7 +90,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
         project.provide('accessServerEnv', env);
         project.provide('accessDatabase', name);
         project.provide('workStubUrl', workStub.url);
-        project.provide('accessSeed', await runAccessSeed(server.baseUrl, importToken, name));
+        project.provide('accessSeed', await runAccessSeed(server.baseUrl, name));
     } catch (error) {
         await teardown();
         throw error;
