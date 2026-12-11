@@ -298,6 +298,8 @@ access to the new bucket), then put the values into that contour's `.env`. Movin
 values. `make test-int`, `make test-access` and `make e2e-dev` need the dev Garage (`make up`): they create and remove
 throwaway buckets through `createTestObjectBucket`.
 
+The production compose reads `S3_ENDPOINT` from the environment (default `http://garage:3900`) and attaches the server services to the external network `storage_default`, so a shared object store cluster on the same host is reachable as `http://storage-garage:3900`.
+
 ## Testing must stay within the local contour
 
 **`make test`/`make test-int`/`make e2e-dev` run exclusively against seeded, synthetic data
