@@ -59,13 +59,30 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
 - Notification types are registered at start and enabled by the migration `ContractCommitmentFact1791804900000`; the manager and
   storefront portals word the notices in ru and en from the stored `<number>|<percent>|<counterparty>` message.
 
+## Reading the facts
+
+- `ContractCommitment.fulfilment` (admin API, needs `ReadCounterparty`): `state`, `unreachable`, `ratio`, `consumed`, `planToDate`,
+  `projected`, `evaluatedAt` of the latest fact, batched per request; null until the worker has judged the commitment. The manager
+  contract card shows the state badge, the percent of the plan to date and the evaluation date; `UNAVAILABLE` and `STALE` read as
+  "no data" and never as 0%, a commitment without a fact as "not evaluated yet".
+- `commitmentShortfallSummary(counterpartyIds)` and the exported `CommitmentShortfallSummaryService.summarize(ctx, counterpartyIds)`
+  (`commitment-shortfall-summary.service.ts`) return one row per visible counterparty that has a live commitment:
+  `{ counterpartyId, worstState, worstRatio, counts: { grace, onTrack, behind, critical, unreachable, unknown }, evaluatedAt }`.
+  Live means an active commitment of a non-terminated contract and an active counterparty, whose period contains today. One SQL
+  aggregate, at most 200 ids (`QUERY_TOO_LARGE` above), a counterparty outside the caller's scope is absent.
+- Roll-up: `worstState` is `CRITICAL > BEHIND > UNKNOWN > ON_TRACK > GRACE`. `UNAVAILABLE`, `STALE` and a commitment without a fact
+  are `UNKNOWN` (never `ON_TRACK`). `unreachable` counts judged commitments (`ON_TRACK`, `BEHIND`, `CRITICAL`) with the flag, on
+  top of their own state count. `worstRatio` is the lowest ratio among judged commitments (null if none), `evaluatedAt` the oldest.
+
 ## Tests
 
 Unit (`commitment-evaluation.test.ts`): ratio and grace for a 40-day and a 12-month period, year and leap-day boundaries, trailing
 window, pace and unreachable rule, repeat interval, snapshot age. Integration on real Postgres (`commitment-shortfall.int.test.ts`):
 levels and recipients, client reminder only below 0.5, scope isolation by counterparty, manager fallback up the hierarchy,
 idempotence within 14 days and the repeat after, parallel runs, failed delivery not stamped, stale snapshot, analytics failure,
-terminated contract, inactive commitment and out-of-period skipped. Analytics and the notification store are the doubles.
+terminated contract, inactive commitment and out-of-period skipped. The summary has its own unit test of the roll-up
+(`commitment-rollup.test.ts`) and an integration test (`commitment-summary.int.test.ts`: many counterparties, scope absence, UNKNOWN, oldest
+evaluation, ignored rows, the 200-id bound); the field and query masking is in `make test-access`. Analytics and the notification store are the doubles.
 
 ## Owner decisions (2026-12-11)
 
