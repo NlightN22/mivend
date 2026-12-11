@@ -125,7 +125,7 @@ export class PartnerSyncService {
                               SELECT 1 FROM partner p WHERE p.id = ANY(g."partnerIds")
                                 AND p."reviewReason" = 'sync-conflict'))
                           OR (g.reason = 'sync-too-large' AND g."createdAt" > now() - interval '1 day')
-                          OR (g.reason = 'sync-no-manager' AND g."createdAt" > now() - interval '1 hour')))
+                          OR (g.reason = 'sync-no-manager' AND g."createdAt" > now() - interval '1 day')))
                AND NOT EXISTS (SELECT 1 FROM partner_counterparty l
                                WHERE l."counterpartyId" = c.id AND l."validTo" IS NULL)
              ORDER BY c.id LIMIT $3`,

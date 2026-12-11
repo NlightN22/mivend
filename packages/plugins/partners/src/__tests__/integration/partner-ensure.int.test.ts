@@ -255,6 +255,21 @@ describe('ensure partner for a counterparty', () => {
 });
 
 describe('concurrent callers', () => {
+    it('one no-manager row when many callers refuse one ownerless component', async () => {
+        const [a, b] = [await f.counterparty('A'), await f.counterparty('B')];
+        await setTax(
+            b,
+            await sql<{ inn: string }>('SELECT inn FROM counterparty WHERE id = $1', [a]).then(
+                r => r[0].inn,
+            ),
+        );
+        await Promise.all(
+            [a, b, a, b, a, b].map(id => ensure.ensurePartnerForCounterparty(f.ctx, id)),
+        );
+        expect((await logs()).filter(l => l.reason === 'sync-no-manager')).toHaveLength(1);
+        expect(await partners()).toHaveLength(0);
+    });
+
     it('one partner and one link when many callers ask for one counterparty', async () => {
         const id = await managed('Alpha');
         const results = await Promise.all(

@@ -153,7 +153,7 @@ export class PartnerEnsureService {
             ? { all: true, administratorIds: [] }
             : await this.scopes.resolve(tx, true);
         const responsible = responsibleInScope(plan.partner.responsibleAdministratorId, scope);
-        if (responsible === null) return this.noManager(tx, selfId, plan.counterpartyIds);
+        if (responsible === null) return this.noManager(tx, plan.counterpartyIds);
         const partner = await this.connection.getRepository(tx, Partner).save(
             new Partner({
                 ...plan.partner,
@@ -193,21 +193,26 @@ export class PartnerEnsureService {
         });
     }
 
-    // No partner is created without a responsible manager; the scan retries the members after an hour.
-    private async noManager(
-        tx: RequestContext,
-        selfId: number,
-        counterpartyIds: number[],
-    ): Promise<EnsureResult> {
-        const [recent] = await ctxQuery<Array<{ found: number }>>(
+    // One row per ownerless component, refreshed in place; the component's link locks are held, so writers serialize.
+    private async noManager(tx: RequestContext, counterpartyIds: number[]): Promise<EnsureResult> {
+        const refreshed = await ctxQuery<Array<{ id: number }>>(
             this.connection,
             tx,
-            `SELECT 1 AS found FROM partner_structure_log
-             WHERE operation = 'populate-sync' AND reason = $1
-               AND "counterpartyIds" @> ARRAY[$2::int] AND "createdAt" > now() - interval '1 hour' LIMIT 1`,
-            [SYNC_NO_MANAGER, selfId],
+            `WITH hit AS (
+                 SELECT id FROM partner_structure_log
+                 WHERE operation = 'populate-sync' AND reason = $1 AND "counterpartyIds" && $2::int[]
+                 ORDER BY id FOR UPDATE),
+             gone AS (
+                 DELETE FROM partner_structure_log
+                 WHERE id IN (SELECT id FROM hit) AND id <> (SELECT min(id) FROM hit)),
+             upd AS (
+                 UPDATE partner_structure_log
+                 SET "createdAt" = now(), "updatedAt" = now(), "counterpartyIds" = $2::int[]
+                 WHERE id = (SELECT min(id) FROM hit) RETURNING id)
+             SELECT id FROM upd`,
+            [SYNC_NO_MANAGER, counterpartyIds],
         );
-        if (!recent)
+        if (refreshed.length === 0)
             await this.log.record(tx, {
                 operation: 'populate-sync',
                 reason: SYNC_NO_MANAGER,

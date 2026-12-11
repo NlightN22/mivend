@@ -177,17 +177,52 @@ describe('incremental partner sync', () => {
         expect((await sql('SELECT id FROM partner')).length).toBe(1);
     });
 
-    it('retries a counterparty without a manager after an hour and creates once it has an owner', async () => {
+    it('retries a counterparty without a manager after a day and creates once it has an owner', async () => {
         const orphan = await f.counterparty('Orphan');
         await sql('UPDATE counterparty SET "erpGroupLabel" = $2 WHERE id = $1', [orphan, 'leaf']);
         await sync.run(f.ctx);
         await sql(`UPDATE counterparty SET "assignedManagerId" = '1' WHERE id = $1`, [orphan]);
         await aged();
         expect(await sync.run(f.ctx)).toMatchObject({ created: 0, scanned: 0 });
-        await sql(
-            `UPDATE partner_structure_log SET "createdAt" = "createdAt" - interval '2 hours'`,
-        );
+        await sql(`UPDATE partner_structure_log SET "createdAt" = "createdAt" - interval '2 days'`);
         expect(await sync.run(f.ctx)).toMatchObject({ created: 1 });
         expect(await linked()).toEqual([orphan]);
+    });
+
+    it('keeps one no-manager row per ownerless component, refreshed in place across passes', async () => {
+        const ids: number[] = [];
+        for (const tax of ['7700004001', '7700004002', '7700004003']) {
+            const id = await f.counterparty(`Orphan ${tax}`);
+            await sql('UPDATE counterparty SET "erpGroupLabel" = $2, inn = $3 WHERE id = $1', [
+                id,
+                'leaf',
+                tax,
+            ]);
+            ids.push(id);
+        }
+        const rows = (): Promise<Array<{ id: number; createdAt: Date }>> =>
+            sql(
+                `SELECT id, "createdAt" FROM partner_structure_log
+                 WHERE reason = 'sync-no-manager' ORDER BY id`,
+            );
+        expect(await sync.run(f.ctx)).toMatchObject({ skippedNoManager: 3, created: 0 });
+        const first = await rows();
+        expect(first).toHaveLength(3);
+        await aged();
+        expect(await sync.run(f.ctx)).toMatchObject({ scanned: 0 });
+        await sql(`UPDATE partner_structure_log SET "createdAt" = "createdAt" - interval '2 days'`);
+        expect(await sync.run(f.ctx)).toMatchObject({ skippedNoManager: 3 });
+        const second = await rows();
+        expect(second.map(r => r.id)).toEqual(first.map(r => r.id));
+        expect(
+            await sql(
+                `SELECT id FROM partner_structure_log
+                 WHERE reason = 'sync-no-manager' AND "createdAt" > now() - interval '1 minute'`,
+            ),
+        ).toHaveLength(3);
+        await sql(`UPDATE counterparty SET "assignedManagerId" = '1' WHERE id = $1`, [ids[0]]);
+        await sql(`UPDATE partner_structure_log SET "createdAt" = "createdAt" - interval '2 days'`);
+        expect(await sync.run(f.ctx)).toMatchObject({ created: 1, skippedNoManager: 2 });
+        expect(await rows()).toHaveLength(3);
     });
 });
