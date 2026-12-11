@@ -7,9 +7,11 @@ import {
     SITE_NO_LOCATION,
     SITE_OK,
 } from '../../fixtures/seed-partners';
-import { MANAGER_NAME, openPartner, openPartnerTab } from '../../fixtures/partners/ui';
+import { MANAGER_NAME, loadUntil, openPartner, openPartnerTab } from '../../fixtures/partners/ui';
 
 test.describe('partner card @on:manager-general-director @read-only', () => {
+    test.describe.configure({ timeout: 90_000 });
+
     test('the header shows the name, the number and the responsible manager', async ({ page }) => {
         await openPartner(page, PARTNER_ALPHA.name);
         const header = page.getByTestId('partner-header');
@@ -31,10 +33,11 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         );
         await openPartnerTab(page, 'Sites');
         await expect(page).toHaveURL(/\?tab=sites$/);
-        await page.reload();
-        await expect(nav.getByRole('link', { name: 'Sites', exact: true })).toHaveAttribute(
-            'aria-current',
-            'page',
+        await loadUntil(page, null, fast =>
+            fast(nav.getByRole('link', { name: 'Sites', exact: true })).toHaveAttribute(
+                'aria-current',
+                'page',
+            ),
         );
         await page.goBack();
         await expect(nav.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute(

@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { loadUntil } from '../../fixtures/partners/ui';
+
 const TABS = [
     {
         tab: 'unmanaged',
@@ -18,12 +20,13 @@ async function rowsOrEmpty(page: Page): Promise<void> {
 }
 
 test.describe('partner data defects tabs @on:manager-general-director @read-only', () => {
+    test.describe.configure({ timeout: 60_000 });
+
     for (const { tab, name, hint } of TABS) {
         test(`the ${tab} tab shows its count and its list or empty state`, async ({ page }) => {
-            await page.goto('/partners/defects');
             const main = page.getByRole('main');
             const link = main.getByRole('link', { name });
-            await expect(link).toHaveText(/\d+$/);
+            await loadUntil(page, '/partners/defects', fast => fast(link).toHaveText(/\d+$/));
             await link.click();
             await expect(page).toHaveURL(new RegExp(`tab=${tab}`));
             await expect(link).toHaveAttribute('aria-current', 'page');

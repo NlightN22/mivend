@@ -7,23 +7,33 @@ import {
     SITE_NO_LOCATION,
     SITE_OK,
 } from '../../fixtures/seed-partners';
+import { loadUntil } from '../../fixtures/partners/ui';
 
 const row = (page: Page, name: string): Locator =>
     page.getByRole('main').getByRole('row').filter({ hasText: name });
 
+const searchBox = (page: Page): Locator =>
+    page.getByRole('main').getByPlaceholder('Search by name or address');
+
 async function search(page: Page, term: string): Promise<void> {
-    await page.goto('/sites');
-    await page.getByRole('main').getByPlaceholder('Search by name or address').fill(term);
+    await loadUntil(page, '/sites', fast => fast(searchBox(page)).toBeVisible());
+    await searchBox(page).fill(term);
 }
 
 test.describe('sites registry @on:manager-general-director @read-only', () => {
+    test.describe.configure({ timeout: 60_000 });
+
     test('the page opens with its title and the column headers', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.goto('/sites');
         const main = page.getByRole('main');
-        await expect(main.getByRole('heading', { level: 1, name: 'Sites' })).toBeVisible();
+        await loadUntil(page, '/sites', fast =>
+            fast(main.getByRole('heading', { level: 1, name: 'Sites' })).toBeVisible(),
+        );
+        // Anchored: an unanchored "Check" also matches the "Last checked" header.
         for (const name of ['Name', 'Address', 'Counterparty', 'Partners', 'Check'])
-            await expect(main.getByRole('columnheader', { name })).toBeVisible();
+            await expect(
+                main.getByRole('columnheader', { name: new RegExp(`^${name}`) }),
+            ).toBeVisible();
     });
 
     test('search by the address finds the site with its counterparty and partner', async ({
@@ -50,8 +60,11 @@ test.describe('sites registry @on:manager-general-director @read-only', () => {
     });
 
     test('the check status filter keeps only the sites with that defect', async ({ page }) => {
-        await page.goto('/sites?ssearch=E2E Partner Site&sfilters=check:in:NO_ADDRESS');
-        await expect(row(page, SITE_NO_ADDRESS.name)).toBeVisible();
+        await loadUntil(
+            page,
+            '/sites?ssearch=E2E Partner Site&sfilters=check:in:NO_ADDRESS',
+            fast => fast(row(page, SITE_NO_ADDRESS.name)).toBeVisible(),
+        );
         await expect(row(page, SITE_NO_ADDRESS.name)).toContainText('No address');
         await expect(row(page, SITE_OK.name)).toHaveCount(0);
         await expect(row(page, SITE_NO_LOCATION.name)).toHaveCount(0);

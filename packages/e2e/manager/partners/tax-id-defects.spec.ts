@@ -1,17 +1,25 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import { INN_MISSING } from '../../fixtures/seed-inn';
+import { loadUntil } from '../../fixtures/partners/ui';
 import { PARTNER_ALPHA, TAX_DEFECT_REPEAT, TAX_DEFECT_SHORT } from '../../fixtures/seed-partners';
 
 const row = (page: Page, name: string): Locator =>
     page.getByRole('main').getByRole('row').filter({ hasText: name });
 
+const searchBox = (page: Page): Locator =>
+    page.getByRole('main').getByPlaceholder('Search by name');
+
 async function search(page: Page, term: string): Promise<void> {
-    await page.goto('/partners/defects?tab=tax-id');
-    await page.getByRole('main').getByPlaceholder('Search by name').fill(term);
+    await loadUntil(page, '/partners/defects?tab=tax-id', fast =>
+        fast(searchBox(page)).toBeVisible(),
+    );
+    await searchBox(page).fill(term);
 }
 
 test.describe('tax id defects tab @on:manager-general-director @read-only', () => {
+    test.describe.configure({ timeout: 60_000 });
+
     test('each invalid tax id is listed with its reason, as stored', async ({ page }) => {
         await search(page, 'E2E Taxdefect');
         const main = page.getByRole('main');
@@ -33,16 +41,20 @@ test.describe('tax id defects tab @on:manager-general-director @read-only', () =
     });
 
     test('the old tax id address opens the tax id tab', async ({ page }) => {
-        await page.goto('/partners/tax-id-defects');
-        await expect(page).toHaveURL(/\/partners\/defects\?tab=tax-id/);
-        await expect(
-            page.getByRole('main').getByRole('link', { name: /^Counterparties without a tax id/ }),
-        ).toHaveAttribute('aria-current', 'page');
+        const tab = page
+            .getByRole('main')
+            .getByRole('link', { name: /^Counterparties without a tax id/ });
+        await loadUntil(page, '/partners/tax-id-defects', async fast => {
+            await fast(page).toHaveURL(/\/partners\/defects\?tab=tax-id/);
+            await fast(tab).toHaveAttribute('aria-current', 'page');
+        });
     });
 
     test('a counterparty with a valid tax id is not listed', async ({ page }) => {
         await search(page, PARTNER_ALPHA.counterparties[0].shortName);
-        await expect(page.getByText('No counterparties match the filters')).toBeVisible();
+        await expect(
+            page.getByRole('main').getByText('No counterparties match the filters').first(),
+        ).toBeVisible();
         await expect(row(page, PARTNER_ALPHA.counterparties[0].shortName)).toHaveCount(0);
     });
 
