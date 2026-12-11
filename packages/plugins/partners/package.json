@@ -15,6 +15,7 @@
     },
     "dependencies": {
         "@mivend/plugin-access-control": "workspace:*",
+        "@mivend/plugin-commitment-tracking": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
         "graphql-tag": "^2.12.6",

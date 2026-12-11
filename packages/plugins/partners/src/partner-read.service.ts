@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService, type Counterparty } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake, ctxQueryBounded } from 'shared';
+import { clampSkip, clampTake, ctxQueryBounded, getRawManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
@@ -14,6 +14,7 @@ const PAGE_CEILING = 200;
 const CANDIDATE_CEILING = 5_000;
 const RETIRED_HOPS_MAX = 50;
 const SEARCH_MAX = 100;
+const LINKS_CEILING = 10_000;
 
 // Reads inside the caller's partner scope; an invisible partner answers like a missing one.
 @Injectable()
@@ -89,6 +90,36 @@ export class PartnerReadService {
             .limit(take)
             .getRawMany<PartnerCounterpartyDto>();
         return { items: rows, totalItems };
+    }
+
+    async visibleIds(ctx: RequestContext, ids: readonly number[]): Promise<number[]> {
+        if (ids.length === 0) return [];
+        const qb = this.baseQuery(ctx, await this.scopes.resolve(ctx))
+            .select('"p"."id"', 'id')
+            .andWhere('"p"."id" IN (:...askedIds)', { askedIds: ids });
+        const rows = await getRawManyBounded<{ id: number }>(qb, ids.length);
+        return rows.map(row => Number(row.id));
+    }
+
+    // Open links of the given partners to the counterparties the caller may see, bounded and never truncated.
+    async visibleLinks(
+        ctx: RequestContext,
+        partnerIds: readonly number[],
+    ): Promise<Array<{ partnerId: number; counterpartyId: number }>> {
+        if (partnerIds.length === 0) return [];
+        const qb = (await this.openLinks(ctx))
+            .andWhere('"l"."partnerId" IN (:...linkPartnerIds)', { linkPartnerIds: partnerIds })
+            .select('"l"."partnerId"', 'partnerId')
+            .addSelect('c.id', 'counterpartyId')
+            .orderBy();
+        const rows = await getRawManyBounded<{ partnerId: number; counterpartyId: number }>(
+            qb,
+            LINKS_CEILING,
+        );
+        return rows.map(row => ({
+            partnerId: Number(row.partnerId),
+            counterpartyId: Number(row.counterpartyId),
+        }));
     }
 
     // Links are joined to the counterparties the caller may see; a count shows visible ones only.

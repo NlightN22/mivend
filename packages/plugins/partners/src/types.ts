@@ -1,3 +1,4 @@
+import type { StateCounts, SummaryState } from '@mivend/plugin-commitment-tracking';
 import type { ListFilter, ListSort } from 'shared';
 
 export interface PartnerScope {
@@ -136,4 +137,16 @@ export interface PartnerCandidateDto {
     partnerId: number | null;
     partnerNumber: string | null;
     partnerName: string | null;
+}
+
+export interface PartnerCommitmentSummaryDto {
+    partnerId: number;
+    worstState: SummaryState;
+    worstCounterpartyId: string;
+    worstRatio: string | null;
+    counts: StateCounts;
+    evaluatedAt: Date | null;
+    counterpartiesWithCommitments: number;
+    counterpartiesVisible: number;
+    partiallyVisible: boolean;
 }

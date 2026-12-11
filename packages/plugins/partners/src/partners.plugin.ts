@@ -1,16 +1,20 @@
 import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 
 import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
+import { PartnerCommitmentSummaryResolver } from './partner-commitment-summary.resolver';
+import { PartnerCommitmentSummaryService } from './partner-commitment-summary.service';
 import { PartnerCandidateService } from './partner-candidate.service';
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
 import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.schema';
 import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
+import { partnerCommitmentSummaryApiExtensions } from './api/partner-commitment-summary.schema';
 import { partnersApiExtensions } from './api/partners.schema';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
@@ -66,7 +70,13 @@ import { createPartnerSyncTask } from './sync/partner-sync.scheduled-task';
 import { PartnerSyncService } from './sync/partner-sync.service';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NumberingPlugin],
+    imports: [
+        PluginCommonModule,
+        AccessControlPlugin,
+        CommitmentTrackingPlugin,
+        CounterpartyPlugin,
+        NumberingPlugin,
+    ],
     entities: [
         Partner,
         PartnerCounterparty,
@@ -78,6 +88,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
     providers: [
         PartnerScopeService,
         PartnerReadService,
+        PartnerCommitmentSummaryService,
         PartnerPortalUsersService,
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
@@ -136,6 +147,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerDefectWorklistsApiExtensions,
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
+            partnerCommitmentSummaryApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
@@ -148,6 +160,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerTaxIdWorklistResolver,
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
+            PartnerCommitmentSummaryResolver,
         ],
     },
     compatibility: '>0.0.0',
