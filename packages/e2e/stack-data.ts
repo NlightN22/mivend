@@ -15,6 +15,7 @@ import { ensureCountry, ensureShippingMethod } from './fixtures/shop-basics';
 import { SEED_LOCATION } from './fixtures/seed-location';
 import { seedPicker } from './fixtures/seed-picker-run';
 import { seedPartners } from './fixtures/partners/seed-partners-run';
+import { seedSyncEmptyGroup } from './fixtures/partners/seed-sync-group';
 
 let markedAt = Date.now();
 function mark(label: string): void {
@@ -208,6 +209,7 @@ export async function seedStackData(): Promise<unknown> {
     });
     await seedPendingGrantRequests(E2E_OTHER_COUNTERPARTY_ID);
     await seedPartners();
+    seedSyncEmptyGroup();
     mark('partners');
     await seedCompanyWidePendingGrant();
     mark('discount grants');

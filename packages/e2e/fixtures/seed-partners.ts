@@ -120,3 +120,6 @@ export const partnerSeedRecords = [
     site(PARTNER_ALPHA.counterparties[1], SITE_NO_LOCATION, false),
     site(SITE_OWNER, SITE_FOREIGN, true),
 ];
+
+// A group with no counterparties, so turning the sync on for it can never create a partner.
+export const SYNC_EMPTY_GROUP = { erpId: 'e2e-grp-sync-empty', name: 'E2E Sync Group Empty' };
