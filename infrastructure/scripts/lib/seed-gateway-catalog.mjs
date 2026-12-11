@@ -59,10 +59,10 @@ async function attachIcon({ admin, baseUrl, cookie, repoRoot }, record) {
     const file = new Blob([readFileSync(join(ICON_DIR, name))], { type: 'image/svg+xml' });
     const form = new FormData();
     form.set('operations', JSON.stringify({
-        query: 'mutation($f: [Upload!]!) { createAssets(input: $f) { ... on Asset { id } ... on ErrorResult { message } } }',
-        variables: { f: [null] },
+        query: 'mutation($f: [CreateAssetInput!]!) { createAssets(input: $f) { ... on Asset { id } ... on ErrorResult { message } } }',
+        variables: { f: [{ file: null }] },
     }));
-    form.set('map', JSON.stringify({ 0: ['variables.f.0'] }));
+    form.set('map', JSON.stringify({ 0: ['variables.f.0.file'] }));
     form.set('0', file, name);
     const res = await fetch(`${baseUrl}/admin-api`, { method: 'POST', headers: { Cookie: cookie(), 'Apollo-Require-Preflight': 'true' }, body: form });
     const json = await res.json();

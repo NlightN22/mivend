@@ -81,11 +81,17 @@ export const customerHandlers = {
         }
     },
 
-    async contract(records, { deliver }) {
+    // The ERP needs the buyer's contract with each organization that stores a line's product, so a contract per other organization is delivered too.
+    async contract(records, { deliver, admin }) {
+        const { organizationRequisites } = await admin('{ organizationRequisites { erpId } }');
+        const others = r => organizationRequisites.map(o => o.erpId).filter(id => id !== r.organizationId);
+        const extra = records.flatMap(r =>
+            others(r).map(orgId => ({ ...r, erpId: `${r.erpId}-${orgId}`, name: `${r.name} (${orgId})`, organizationId: orgId, creditLimit: undefined, debtDaysLimit: undefined })),
+        );
         deliver(
             entries(
                 'contract',
-                records.map(r => [
+                [...records, ...extra].map(r => [
                     r.erpId,
                     {
                         name: r.name,
@@ -95,7 +101,7 @@ export const customerHandlers = {
                         isActive: r.isActive ?? true,
                         ...(r.creditLimit != null ? { creditLimit: String(r.creditLimit) } : {}),
                         ...(r.debtDaysLimit != null ? { debtDaysLimit: r.debtDaysLimit, paymentDelayDays: r.debtDaysLimit } : {}),
-                        ...(r.isCustomerContract ? { isCustomerContract: true } : {}),
+                        isCustomerContract: r.isCustomerContract ?? true,
                     },
                 ]),
             ),
