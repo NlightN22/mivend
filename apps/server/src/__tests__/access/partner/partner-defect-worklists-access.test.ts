@@ -27,7 +27,7 @@ async function unmanagedPartner(token: string, key: CounterpartyKey, name: strin
     const counterpartyId = seed().counterparties[key];
     await freeFromSeedPartner(token, [key]);
     const created = await admin<{ createPartner: { id: string } }>(token, CREATE, {
-        i: { counterpartyId, name },
+        i: { counterpartyId, name, responsibleAdministratorId: seed().admins['manager-a'] },
     });
     expect(created.errors).toEqual([]);
     const id = created.data!.createPartner.id;

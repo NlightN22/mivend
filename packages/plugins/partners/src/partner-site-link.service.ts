@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService, TradingPoint } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
-import { IsNull } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 
 import { todayIso } from './date-today';
 import { Partner } from './entities/partner.entity';
@@ -59,6 +59,60 @@ export class PartnerSiteLinkService {
                     });
                 },
             ),
+        );
+    }
+
+    // Sites of the first counterparty are derived already; the others need a direct link. Visibility is the caller's own.
+    async directIdsForCreate(
+        ctx: RequestContext,
+        siteIds: string[],
+        counterpartyId: number,
+    ): Promise<number[]> {
+        const unique = [...new Set(siteIds.map(Number))];
+        if (!unique.length) return [];
+        const sites = await this.connection.getRepository(ctx, TradingPoint).find({
+            where: { id: In(unique.map(String)) },
+            select: { id: true, counterpartyId: true },
+            take: unique.length,
+        });
+        const owners = new Map<
+            number,
+            Awaited<ReturnType<CounterpartyService['findOneVisible']>>
+        >();
+        for (const id of unique) {
+            const site = sites.find(row => Number(row.id) === id);
+            if (!site) throw new EntityNotFoundError('Site', id);
+            const ownerId = Number(site.counterpartyId);
+            if (!owners.has(ownerId)) {
+                owners.set(ownerId, await this.counterparties.findOneVisible(ctx, ownerId));
+            }
+            const owner = owners.get(ownerId);
+            if (!owner) throw new EntityNotFoundError('Site', id);
+            if (ownerId !== counterpartyId)
+                await this.scopes.assertCounterpartyWritable(ctx, owner);
+        }
+        return unique.filter(
+            id =>
+                Number(sites.find(row => Number(row.id) === id)?.counterpartyId) !== counterpartyId,
+        );
+    }
+
+    // The partner is new and invisible to others until commit, so no site lock is needed.
+    async insertForCreate(
+        ctx: RequestContext,
+        partnerId: number,
+        siteIds: number[],
+        administratorId: string | null,
+    ): Promise<void> {
+        if (!siteIds.length) return;
+        await this.connection.getRepository(ctx, PartnerSite).insert(
+            siteIds.map(siteId => ({
+                partnerId,
+                siteId,
+                validFrom: todayIso(),
+                validTo: null,
+                createdByAdministratorId: administratorId,
+            })),
         );
     }
 

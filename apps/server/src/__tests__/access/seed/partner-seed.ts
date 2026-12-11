@@ -27,9 +27,18 @@ export async function addToSeedPartner(
     let partnerId = existing.partners.items[0]?.id;
     const rest = partnerId ? erpIds : erpIds.slice(1);
     if (!partnerId) {
+        const me = await call<{ activeAdministrator: { id: string } }>(
+            '{ activeAdministrator { id } }',
+        );
         const created = await call<{ createPartner: { id: string } }>(
             'mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }',
-            { i: { counterpartyId: idOf(erpIds[0]), name: SEED_PARTNER_NAME } },
+            {
+                i: {
+                    counterpartyId: idOf(erpIds[0]),
+                    name: SEED_PARTNER_NAME,
+                    responsibleAdministratorId: me.activeAdministrator.id,
+                },
+            },
         );
         partnerId = created.createPartner.id;
     }

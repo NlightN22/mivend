@@ -23,6 +23,9 @@ export const PARTNER_ERROR_CODES = {
     siteDerived: 'PARTNER_SITE_DERIVED',
     syncGroupUnknown: 'PARTNER_SYNC_GROUP_UNKNOWN',
     syncIntervalInvalid: 'PARTNER_SYNC_INTERVAL_INVALID',
+    taxIdInvalid: 'PARTNER_COUNTERPARTY_TAX_ID_INVALID',
+    responsibleRequired: 'PARTNER_RESPONSIBLE_REQUIRED',
+    tooManySites: 'PARTNER_TOO_MANY_SITES',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -47,10 +50,13 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     siteDerived: 'The site belongs to this partner through its counterparty',
     syncGroupUnknown: 'The counterparty group does not exist or was deleted',
     syncIntervalInvalid: 'The interval is outside the allowed range of minutes',
+    taxIdInvalid: 'The counterparty has no valid tax id, fix it in the ERP first',
+    responsibleRequired: 'The responsible manager is required',
+    tooManySites: 'Too many sites for one partner creation',
 };
 
 export class PartnerRefusalError extends GraphQLError {
-    constructor(reason: keyof typeof PARTNER_ERROR_CODES) {
-        super(MESSAGES[reason], { extensions: { code: PARTNER_ERROR_CODES[reason] } });
+    constructor(reason: keyof typeof PARTNER_ERROR_CODES, facts?: Record<string, unknown>) {
+        super(MESSAGES[reason], { extensions: { code: PARTNER_ERROR_CODES[reason], ...facts } });
     }
 }

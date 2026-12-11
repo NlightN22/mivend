@@ -91,9 +91,11 @@ export const partnersApiExtensions: DocumentNode = gql`
         counterpartyId: ID!
         "Defaults to the counterparty name."
         name: String
-        "Defaults to the creator."
+        "Required by createPartner; the sync paths set it themselves."
         responsibleAdministratorId: ID
         status: String
+        "Existing sites to link at creation, in the same transaction; sites of the counterparty are linked anyway."
+        siteIds: [ID!]
     }
 
     "Warn control: one valid tax id under several partners; staff may merge them, nothing is merged automatically."
@@ -186,7 +188,25 @@ export const partnersApiExtensions: DocumentNode = gql`
         largest: PartnerPopulationLargestList!
     }
 
+    "A counterparty offered when a partner is created by hand."
+    type PartnerCandidate {
+        counterpartyId: ID!
+        erpId: String!
+        name: String!
+        inn: String
+        "EMPTY, WRONG_LENGTH or REPEATED_DIGIT; null when the tax id is valid."
+        taxIdDefect: String
+        "The counterparty already belongs to a partner."
+        linked: Boolean!
+        "That partner, when the caller may see it."
+        partnerId: ID
+        partnerNumber: String
+        partnerName: String
+    }
+
     extend type Query {
+        "Counterparties of the caller's scope by name or tax id, or one by id, at most 20, with the partner that holds them."
+        partnerCandidates(search: String, counterpartyId: ID): [PartnerCandidate!]!
         "Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included."
         partnerPopulationPreview(
             groupErpId: String!

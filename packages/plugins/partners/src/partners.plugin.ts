@@ -7,6 +7,7 @@ import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
+import { PartnerCandidateService } from './partner-candidate.service';
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
 import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.schema';
 import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
@@ -83,6 +84,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerUnmanagedWorklistService,
         PartnerPortalUsersWorklistService,
         PartnerWriteService,
+        PartnerCandidateService,
         PartnerLinkService,
         PartnerSiteLinkService,
         PartnerSiteMoveService,

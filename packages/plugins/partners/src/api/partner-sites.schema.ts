@@ -102,6 +102,8 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
         partnerSites(partnerId: ID!, take: Int, skip: Int): PartnerSiteList!
         "Link picker: sites by address or name among the caller's visible counterparties, at most 20; excludePartnerId leaves out that partner's sites."
         siteSearch(term: String!, excludePartnerId: ID): [PartnerSite!]!
+        "The sites of one counterparty inside the caller's scope, at most 200."
+        counterpartySites(counterpartyId: ID!): [PartnerSite!]!
         "Sites without a usable address or coordinates inside the caller's counterparty scope."
         siteDefects(take: Int, skip: Int): PartnerSiteList!
     }

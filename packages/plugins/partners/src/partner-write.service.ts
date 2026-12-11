@@ -5,10 +5,12 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
+import { hasValidTaxId, taxIdDefect } from './partner-population';
 import { PartnerRefusalError } from './partner-errors';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
-import { cleanInput, mergeInput } from './partner-rules';
+import { assertManualCreate, cleanInput, mergeInput } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
+import { PartnerSiteLinkService } from './partner-site-link.service';
 import type { PartnerCreateInput, PartnerInput } from './types';
 
 @Injectable()
@@ -19,13 +21,30 @@ export class PartnerWriteService {
         private readonly scopes: PartnerScopeService,
         private readonly links: PartnerLinkService,
         private readonly counterparties: CounterpartyService,
+        private readonly siteLinks: PartnerSiteLinkService,
     ) {}
+
+    // The manual path: the responsible manager is mandatory; the sync and population write their own rows.
+    async createManual(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
+        assertManualCreate(input);
+        return this.create(ctx, input);
+    }
 
     async create(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
         const counterpartyId = Number(input.counterpartyId);
         const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
         await this.scopes.assertCounterpartyWritable(ctx, counterparty);
+        if (!hasValidTaxId(counterparty.inn)) {
+            throw new PartnerRefusalError('taxIdInvalid', {
+                defect: taxIdDefect(counterparty.inn),
+            });
+        }
+        const directSites = await this.siteLinks.directIdsForCreate(
+            ctx,
+            input.siteIds ?? [],
+            counterpartyId,
+        );
         const creatorId = await this.scopes.currentAdministratorId(ctx);
         const values = cleanInput({
             ...input,
@@ -40,6 +59,7 @@ export class PartnerWriteService {
                 .getRepository(tx, Partner)
                 .save(new Partner({ ...values, number }));
             await this.links.insertOpen(tx, Number(saved.id), counterpartyId, creatorId);
+            await this.siteLinks.insertForCreate(tx, Number(saved.id), directSites, creatorId);
             return saved;
         });
     }

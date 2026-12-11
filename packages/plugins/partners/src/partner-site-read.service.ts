@@ -89,6 +89,18 @@ export class PartnerSiteReadService {
         return rows.map(toSiteDto);
     }
 
+    async ofCounterparty(ctx: RequestContext, counterpartyId: number): Promise<PartnerSiteDto[]> {
+        const qb = (await this.siteQuery(ctx)).andWhere('"c"."id" = :counterpartyId', {
+            counterpartyId,
+        });
+        const rows = await this.outsidePartner(qb)
+            .orderBy('"tp"."name"', 'ASC')
+            .addOrderBy('"tp"."id"', 'ASC')
+            .limit(PAGE_CEILING)
+            .getRawMany<SiteRow>();
+        return rows.map(toSiteDto);
+    }
+
     // At most one open row of each kind per site and partner, so the joins never multiply a site.
     private membership(qb: SiteQb, partnerId: number): SiteQb {
         return qb

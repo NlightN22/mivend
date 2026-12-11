@@ -105,3 +105,14 @@ export function assertMergeAllowed(input: {
     if (input.sourceId === input.targetId) throw new PartnerRefusalError('samePartner');
     if (input.retiredIds.length) throw new PartnerRefusalError('partnerRetired');
 }
+
+export const CREATE_SITES_MAX = 100;
+
+export function assertManualCreate(input: {
+    responsibleAdministratorId?: string | null;
+    siteIds?: string[] | null;
+}): void {
+    if (!input.responsibleAdministratorId) throw new PartnerRefusalError('responsibleRequired');
+    if ((input.siteIds?.length ?? 0) > CREATE_SITES_MAX)
+        throw new PartnerRefusalError('tooManySites');
+}

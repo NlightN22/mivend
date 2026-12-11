@@ -8776,6 +8776,25 @@ type Partner {
   uuid: String!
 }
 
+"""A counterparty offered when a partner is created by hand."""
+type PartnerCandidate {
+  counterpartyId: ID!
+  erpId: String!
+  inn: String
+
+  """The counterparty already belongs to a partner."""
+  linked: Boolean!
+  name: String!
+
+  """That partner, when the caller may see it."""
+  partnerId: ID
+  partnerName: String
+  partnerNumber: String
+
+  """EMPTY, WRONG_LENGTH or REPEATED_DIGIT; null when the tax id is valid."""
+  taxIdDefect: String
+}
+
 """
 A counterparty of a partner, shown by reference: its requisites are read from the counterparty.
 """
@@ -8804,8 +8823,13 @@ input PartnerCreateInput {
   """Defaults to the counterparty name."""
   name: String
 
-  """Defaults to the creator."""
+  """Required by createPartner; the sync paths set it themselves."""
   responsibleAdministratorId: ID
+
+  """
+  Existing sites to link at creation, in the same transaction; sites of the counterparty are linked anyway.
+  """
+  siteIds: [ID!]
   status: String
 }
 
@@ -11343,6 +11367,9 @@ type Query {
   """
   counterpartyMetrics(counterpartyId: ID!): CounterpartyMetrics
   counterpartyOverdue(counterpartyId: ID!): CounterpartyOverdue
+
+  """The sites of one counterparty inside the caller's scope, at most 200."""
+  counterpartySites(counterpartyId: ID!): [PartnerSite!]!
   counterpartySummary: CounterpartySummary!
   countries(options: CountryListOptions): CountryList!
   country(id: ID!): Country
@@ -11609,6 +11636,11 @@ type Query {
   orders(options: OrderListOptions): OrderList!
   organizationRequisites: [OrganizationRequisites!]!
   partner(id: ID!): Partner
+
+  """
+  Counterparties of the caller's scope by name or tax id, or one by id, at most 20, with the partner that holds them.
+  """
+  partnerCandidates(counterpartyId: ID, search: String): [PartnerCandidate!]!
 
   """
   Open counterparties of the partner; search matches the short name, legal name or tax id.

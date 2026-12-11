@@ -14,6 +14,7 @@ export interface PartnerInput {
 export interface PartnerCreateInput extends Omit<PartnerInput, 'name'> {
     counterpartyId: string;
     name?: string | null;
+    siteIds?: string[] | null;
 }
 
 export interface PartnerListOptions {
@@ -123,4 +124,16 @@ export interface SiteRegistryItemDto extends Omit<
     'validFrom' | 'origin' | 'directlyLinked'
 > {
     partners: Array<{ id: number; number: string; name: string }>;
+}
+
+export interface PartnerCandidateDto {
+    counterpartyId: number;
+    erpId: string;
+    name: string;
+    inn: string | null;
+    taxIdDefect: string | null;
+    linked: boolean;
+    partnerId: number | null;
+    partnerNumber: string | null;
+    partnerName: string | null;
 }

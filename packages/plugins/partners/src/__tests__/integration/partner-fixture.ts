@@ -40,6 +40,7 @@ import { PartnerStructureLog } from '../../entities/partner-structure-log.entity
 import { PartnerStructureLogService } from '../../partner-structure-log.service';
 import { PartnerStructureService } from '../../partner-structure.service';
 import { PartnerScopeService } from '../../partner-scope.service';
+import { PartnerCandidateService } from '../../partner-candidate.service';
 import { PartnerWriteService } from '../../partner-write.service';
 
 const ENTITIES = [
@@ -101,6 +102,7 @@ export interface PartnerFixture {
     read: PartnerReadService;
     counterpartyService: CounterpartyService;
     write: PartnerWriteService;
+    candidates: PartnerCandidateService;
     links: PartnerLinkService;
     siteLinks: PartnerSiteLinkService;
     siteRead: PartnerSiteReadService;
@@ -217,7 +219,17 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
                     ...over,
                 } as never),
             ),
-        write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
+        write: new PartnerWriteService(
+            connection,
+            numbering,
+            scopes,
+            links,
+            counterparties,
+            siteLinks,
+        ),
+        candidates: new PartnerCandidateService(scopes, {
+            visibleFilteredQb: async () => visibleQb(),
+        } as unknown as CounterpartyService),
         links,
         log,
         structure: new PartnerStructureService(

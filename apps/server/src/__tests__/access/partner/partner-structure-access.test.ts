@@ -20,7 +20,11 @@ beforeAll(async () => {
     const director = await staffToken('director');
     await freeFromSeedPartner(director, ['a-point', 'none']);
     const result = await admin<{ createPartner: { id: string } }>(director, CREATE, {
-        i: { counterpartyId: seed().counterparties['a-point'], name: 'Structure access one' },
+        i: {
+            counterpartyId: seed().counterparties['a-point'],
+            name: 'Structure access one',
+            responsibleAdministratorId: seed().admins['manager-a'],
+        },
     });
     expect(result.errors).toEqual([]);
     ids.one = result.data!.createPartner.id;

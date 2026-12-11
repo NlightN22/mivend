@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import { PartnerRefusalError } from '../../partner-errors';
 import {
+    assertManualCreate,
+    CREATE_SITES_MAX,
     assertMergeAllowed,
     assertMoveAllowed,
     canSeePartner,
@@ -151,5 +153,26 @@ describe('structure permissions', () => {
                 ),
             ).toEqual([manage]);
         }
+    });
+});
+
+describe('manual creation rules', () => {
+    it('requires the responsible manager', () => {
+        for (const responsibleAdministratorId of [undefined, null, ''] as const) {
+            expect(() => assertManualCreate({ responsibleAdministratorId })).toThrow(
+                PartnerRefusalError,
+            );
+        }
+        expect(() => assertManualCreate({ responsibleAdministratorId: '7' })).not.toThrow();
+    });
+
+    it('bounds the sites linked at creation', () => {
+        const siteIds = Array.from({ length: CREATE_SITES_MAX + 1 }, (_, i) => String(i));
+        expect(() => assertManualCreate({ responsibleAdministratorId: '7', siteIds })).toThrow(
+            PartnerRefusalError,
+        );
+        expect(() =>
+            assertManualCreate({ responsibleAdministratorId: '7', siteIds: siteIds.slice(1) }),
+        ).not.toThrow();
     });
 });

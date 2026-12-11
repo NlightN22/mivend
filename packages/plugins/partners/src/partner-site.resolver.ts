@@ -54,6 +54,15 @@ export class PartnerSiteResolver {
     }
 
     @Query()
+    @Allow(EDIT)
+    counterpartySites(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: ID },
+    ): Promise<PartnerSiteDto[]> {
+        return this.read.ofCounterparty(ctx, entityId(args.counterpartyId));
+    }
+
+    @Query()
     @Allow(READ)
     siteSearch(
         @Ctx() ctx: RequestContext,

@@ -2,6 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { PartnerCandidateService } from './partner-candidate.service';
 import { PartnerLinkService } from './partner-link.service';
 import {
     PartnerPopulationPreviewService,
@@ -11,6 +12,7 @@ import { PartnerReadService } from './partner-read.service';
 import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
 import { PartnerWriteService } from './partner-write.service';
 import type {
+    PartnerCandidateDto,
     PartnerCounterpartyDto,
     PartnerDto,
     PartnerCreateInput,
@@ -36,6 +38,7 @@ export class PartnersResolver {
         private readonly links: PartnerLinkService,
         private readonly population: PartnerPopulationPreviewService,
         private readonly overlaps: PartnerTaxIdOverlapService,
+        private readonly candidates: PartnerCandidateService,
     ) {}
 
     @Query()
@@ -45,6 +48,18 @@ export class PartnersResolver {
         @Args() args: { options?: PartnerListOptions },
     ): Promise<{ items: PartnerDto[]; totalItems: number }> {
         return this.read.list(ctx, args.options);
+    }
+
+    @Query()
+    @Allow(EDIT)
+    partnerCandidates(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { search?: string | null; counterpartyId?: ID | null },
+    ): Promise<PartnerCandidateDto[]> {
+        return this.candidates.search(ctx, {
+            search: args.search,
+            counterpartyId: args.counterpartyId == null ? null : entityId(args.counterpartyId),
+        });
     }
 
     @Query()
@@ -95,7 +110,7 @@ export class PartnersResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { input: PartnerCreateInput },
     ): Promise<PartnerDto | null> {
-        const created = await this.write.create(ctx, args.input);
+        const created = await this.write.createManual(ctx, args.input);
         return this.read.get(ctx, Number(created.id));
     }
 
