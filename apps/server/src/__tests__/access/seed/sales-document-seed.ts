@@ -2,6 +2,9 @@ import { Client } from 'pg';
 
 import { testDbConnection } from '../harness/test-database';
 import {
+    counterpartyErpId,
+    type CounterpartyKey,
+    RETURN_AMOUNT_MINOR,
     SALES_DOC_EMPLOYEE_ID,
     SALES_DOC_NUMBERS as N,
     SALES_DOC_ORDER_ERP_ID,
@@ -15,6 +18,8 @@ interface Doc {
     number: string;
     part: string;
     dealId?: string;
+    counterparty?: CounterpartyKey;
+    amountMinor?: number;
     basis?: string;
     posted?: boolean;
     marked?: boolean;
@@ -56,13 +61,16 @@ export async function seedSalesDocuments(
             {
                 kind: 'customer-goods-return',
                 erpId: 'sd-r1',
+                counterparty: 'a-own',
                 number: N.returnPosted,
+                amountMinor: RETURN_AMOUNT_MINOR,
                 part: 'goods',
                 dealId: a,
             },
             {
                 kind: 'customer-goods-return',
                 erpId: 'sd-r2',
+                counterparty: 'a-own',
                 number: N.returnUnposted,
                 part: 'goods',
                 dealId: a,
@@ -71,6 +79,7 @@ export async function seedSalesDocuments(
             {
                 kind: 'customer-goods-return',
                 erpId: 'sd-r3',
+                counterparty: 'a-own',
                 number: N.returnMarked,
                 part: 'goods',
                 dealId: a,
@@ -79,6 +88,7 @@ export async function seedSalesDocuments(
             {
                 kind: 'customer-goods-return',
                 erpId: 'sd-r4',
+                counterparty: 'a-own',
                 number: N.returnDeleted,
                 part: 'goods',
                 dealId: a,
@@ -88,6 +98,13 @@ export async function seedSalesDocuments(
                 kind: 'customer-goods-return',
                 erpId: 'sd-r5',
                 number: N.returnUnlinked,
+                part: 'goods',
+            },
+            {
+                kind: 'customer-goods-return',
+                erpId: 'sd-r6',
+                counterparty: 'b-own',
+                number: N.returnOtherClient,
                 part: 'goods',
             },
             {
@@ -108,8 +125,8 @@ async function insert(client: Client, d: Doc, productErpId: string): Promise<voi
     const {
         rows: [{ id }],
     } = await client.query(
-        `INSERT INTO erp_sales_document (kind, "erpId", "sourceVersion", number, date, posted, "deletionMarked", "isDeleted", "dealId", "basisDocumentId", attributes)
-         VALUES ($1, $2, '1', $3, '2026-01-02', $4, $5, $6, $7, $8, $9) RETURNING id`,
+        `INSERT INTO erp_sales_document (kind, "erpId", "sourceVersion", number, date, posted, "deletionMarked", "isDeleted", "dealId", "basisDocumentId", attributes, "counterpartyId", "totalAmountMinor", currency)
+         VALUES ($1, $2, '1', $3, '2026-01-02', $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
         [
             d.kind,
             d.erpId,
@@ -120,6 +137,9 @@ async function insert(client: Client, d: Doc, productErpId: string): Promise<voi
             d.dealId ?? null,
             d.basis ?? null,
             JSON.stringify(d.headerAttributes ?? {}),
+            d.counterparty ? counterpartyErpId(d.counterparty) : null,
+            d.amountMinor ?? null,
+            d.amountMinor === undefined ? null : 'RUB',
         ],
     );
     await client.query(

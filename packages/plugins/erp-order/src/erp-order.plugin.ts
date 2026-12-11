@@ -78,6 +78,8 @@ import {
 } from './order-line-changes/order-line-changes.resolver';
 import { OrderLineChangesService } from './order-line-changes/order-line-changes.service';
 import { ClientProductPurchasesService } from './erp-documents/client-product-purchases.service';
+import { ClientReturnsService } from './erp-documents/client-returns.service';
+import { ClientReturnsResolver } from './erp-documents/client-returns.resolver';
 import { SalesDocumentSourcesService } from './order-line-changes/sales-document-sources.service';
 import { orderListSchema } from './api/order-list.schema';
 import { OrderListService } from './order-list.service';
@@ -104,6 +106,7 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         OrderLineChangesService,
         SalesDocumentSourcesService,
         ClientProductPurchasesService,
+        ClientReturnsService,
         OrderStatusReferenceService,
         OrderStatusProvisioningService,
         OrderVisibilityService,
@@ -138,6 +141,7 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         resolvers: [
             ShopOrderLineChangesResolver,
             ErpOrderResolver,
+            ClientReturnsResolver,
             OrderStatusHistoryResolver,
             OrderStatusReferenceResolver,
             ShopOrderStatusDictionaryResolver,

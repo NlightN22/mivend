@@ -5,6 +5,27 @@ export const shopApiExtensions = gql`
     extend type Query {
         myOrders(options: OrderListOptions, search: String): OrderList!
         orderStatuses: [OrderStatusInfo!]!
+        myReturns(options: ClientReturnListOptions): ClientReturnList!
+    }
+
+    input ClientReturnListOptions {
+        take: Int
+        skip: Int
+    }
+
+    "A posted customer return from the ERP sales-document stream."
+    type ClientReturn {
+        id: ID!
+        number: String!
+        issueDate: DateTime
+        amount: Int
+        currencyCode: String
+        orderCode: String
+    }
+
+    type ClientReturnList {
+        items: [ClientReturn!]!
+        totalItems: Int!
     }
 
     type OrderStatusHistoryEntry {

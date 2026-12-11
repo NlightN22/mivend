@@ -337,6 +337,7 @@ export const SALES_DOC_ORDER_ERP_ID: Record<'a-own' | 'b-own', string> = {
 };
 export const SALES_DOC_PRODUCT_ERP_ID = 'access-erp-product';
 export const SALES_DOC_EMPLOYEE_ID = 'access-employee-secret';
+export const RETURN_AMOUNT_MINOR = 123456;
 export const SALES_DOC_NUMBERS = {
     picking: '8101',
     picked: '8102',
@@ -346,4 +347,5 @@ export const SALES_DOC_NUMBERS = {
     returnDeleted: '8106',
     returnUnlinked: '8107',
     foreignPicking: '8108',
+    returnOtherClient: '8109',
 } as const;
