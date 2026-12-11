@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     groupBadgeCount,
+    isChildActive,
     isGroupActive,
     isPathActive,
     type AppSidebarItem,
@@ -30,5 +31,19 @@ describe('sidebar items', () => {
 
     it('sums child badges for the collapsed group', () => {
         expect(groupBadgeCount(documents)).toBe(5);
+    });
+
+    it('prefers the more specific sibling when two children match the path', () => {
+        const base: AppSidebarItem = {
+            label: 'Client base',
+            children: [
+                { label: 'Partners', path: '/partners' },
+                { label: 'Data quality', path: '/partners/defects' },
+            ],
+        };
+        const [partners, quality] = base.children!;
+        expect(isChildActive('/partners/defects', partners, base.children!)).toBe(false);
+        expect(isChildActive('/partners/defects', quality, base.children!)).toBe(true);
+        expect(isChildActive('/partners/12', partners, base.children!)).toBe(true);
     });
 });

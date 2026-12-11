@@ -29,6 +29,9 @@ const KEYS = [
     'analytics',
     'changeJournal',
     'settings',
+    'clientBase',
+    'sites',
+    'dataQuality',
 ];
 
 describe('sidebar icons', () => {

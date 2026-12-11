@@ -7,7 +7,7 @@ import {
     IconLayoutSidebarLeftExpand,
 } from '@tabler/icons-vue';
 import MvCountBadge from '../MvCountBadge/MvCountBadge.vue';
-import { groupBadgeCount, isGroupActive, isPathActive } from './sidebar-items';
+import { groupBadgeCount, isChildActive, isGroupActive, isPathActive } from './sidebar-items';
 import type { AppSidebarItem } from './sidebar-items';
 import { sidebarIcon } from './sidebar-icons';
 
@@ -101,9 +101,10 @@ function toggle(group: AppSidebarItem, collapsed: boolean): void {
                             <RouterLink
                                 class="mv-app-sidebar__link"
                                 :class="{
-                                    'mv-app-sidebar__link--active': isPathActive(
+                                    'mv-app-sidebar__link--active': isChildActive(
                                         route.path,
-                                        child.path ?? '',
+                                        child,
+                                        item.children ?? [],
                                     ),
                                 }"
                                 :to="child.path ?? ''"

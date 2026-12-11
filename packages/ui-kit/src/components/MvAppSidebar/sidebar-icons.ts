@@ -1,6 +1,9 @@
 import type { Component } from 'vue';
 import {
+    IconAddressBook,
     IconApps,
+    IconBuildingEstate,
+    IconDatabaseExclamation,
     IconBox,
     IconBuildingStore,
     IconCategory2,
@@ -53,6 +56,9 @@ const ICONS: Record<string, Component> = {
     approvals: IconChecklist,
     team: IconUsersGroup,
     partners: IconUsersGroup,
+    clientBase: IconAddressBook,
+    sites: IconBuildingEstate,
+    dataQuality: IconDatabaseExclamation,
     bulkOperations: IconStack2,
     analytics: IconChartBar,
     changeJournal: IconHistory,
