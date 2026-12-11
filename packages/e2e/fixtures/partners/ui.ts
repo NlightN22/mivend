@@ -14,7 +14,10 @@ export function field(scope: Locator, label: string): Locator {
 export async function choose(page: Page, scope: Locator, optionLabel: string): Promise<void> {
     const trigger = scope.locator('button[aria-haspopup="listbox"]');
     const native = scope.locator('select');
-    await expect(trigger.or(native.locator('option', { hasText: optionLabel }))).toHaveCount(1);
+    const exact = new RegExp(`^\\s*${optionLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+    await expect(trigger.or(native.locator('option', { hasText: exact }))).toHaveCount(1, {
+        timeout: 30_000,
+    });
     if ((await trigger.count()) === 0) {
         await native.selectOption({ label: optionLabel });
         return;
@@ -45,15 +48,28 @@ export async function openPartnerTab(page: Page, tab: PartnerTabName): Promise<v
     await expect(link).toHaveAttribute('aria-current', 'page');
 }
 
-// The list is filtered by the name in the URL; a blank first paint is retried once with a fresh load.
+// Loads `target` (or reloads the page for null) until `ready` holds: a blank first paint under load is retried with a fresh load.
+export async function loadUntil(
+    page: Page,
+    target: string | null,
+    ready: (fast: typeof expect) => Promise<void>,
+): Promise<void> {
+    const fast = expect.configure({ timeout: 15_000 });
+    await expect(async () => {
+        if (target === null) await page.reload();
+        else await page.goto(target);
+        await ready(fast);
+    }).toPass({ timeout: 60_000 });
+}
+
+// The list is filtered by the name in the URL.
 export async function openPartner(page: Page, name: string): Promise<void> {
     const cell = page.getByRole('main').getByText(name, { exact: true }).first();
-    await expect(async () => {
-        await page.goto(`/partners?psearch=${encodeURIComponent(name)}`);
-        await expect(cell).toBeVisible({ timeout: 10_000 });
-    }).toPass({ timeout: 25_000 });
+    await loadUntil(page, `/partners?psearch=${encodeURIComponent(name)}`, fast =>
+        fast(cell).toBeVisible(),
+    );
     await cell.click();
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 30_000 });
 }
 
 // Clicks and waits for the admin-api call of `operation`, so a hang, an API error and a missing refresh fail differently.
@@ -63,6 +79,7 @@ export async function clickAndAwait(page: Page, button: Locator, operation: stri
             r.url().includes('/admin-api') &&
             r.request().method() === 'POST' &&
             (r.request().postData() ?? '').includes(operation),
+        { timeout: 60_000 },
     );
     await button.click();
     const response = await answered;

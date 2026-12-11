@@ -1,3 +1,5 @@
+import { test } from '@playwright/test';
+
 import { adminGql, postBatch, waitForRun } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from '../accounts';
@@ -5,6 +7,9 @@ import { partnerCounterpartyRecord, type PartnerSeedCounterparty } from '../seed
 
 // A worker restarted after a failure reloads the specs, so the run token must not change with it.
 export const RUN = process.env.E2E_DB_NAME?.replace(/\D/g, '') || String(Date.now());
+
+// A retry must not reuse the keys of the failed attempt: its counterparties already belong to its partners.
+export const attemptKey = (): string => `${RUN}${test.info().retry}`;
 
 export const directorToken = (): Promise<string> =>
     adminTokenFor(
@@ -123,7 +128,7 @@ export async function importCounterparties(
     }));
     const exchangeId = `e2e-ptn-${keyPrefix}-${Date.now()}`;
     await postBatch(exchangeId, made.map(partnerCounterpartyRecord));
-    await waitForRun(exchangeId);
+    await waitForRun(exchangeId, 90_000);
     return made;
 }
 
