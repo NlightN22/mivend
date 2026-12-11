@@ -2,29 +2,31 @@
 
 Updated: 2026-12-11
 
-## Partner model, SPM target architecture and epic #471 (2026-12-10)
+## Partner model, SPM target architecture and epic #471 (2026-12-11)
 
-Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Status legend: SHIPPED = on origin/main at or before the 1.1.157 release commit; QUEUE = signed, not on origin/main, in release queue (packages 1.1.158 and 1.1.159); OPEN = not done.
+Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Status legend: SHIPPED = in the release package cand-161 (1.1.161) or earlier; PENDING = written and audited, not in a release yet; OPEN = not done.
 
-Shipped (plugin `packages/plugins/partners`, manager portal pages):
-- Partner entity with uuid and number, dated `partner_counterparty` links, list/create/card; a partner is created with its first counterparty and never loses the last one; edits journaled (#470; rights granted from 1.1.146).
-- Structure operations move, split, merge and review resolve with `partner_structure_log` and a review queue; right `ManagePartnerStructure` (general director, from 1.1.149), a merged id resolves to the survivor (#474).
-- Population `partnerPopulationPreview` / `applyPartnerPopulation` / `rollbackPartnerPopulation`: one counterparty group subtree, valid tax ids only, confirmed batches, components above 1000 counterparties never written (#473).
-- Sites: A = identity fields on `trading_point` (number, address source, location confirmed); B = derived partner sites (owner counterparty's sites plus direct `partner_site` links), site defects page, "Site" is the UI name of the trading point (#472, #476).
-- Warn control `partnerTaxIdOverlaps` (one valid tax id under several partners, scope-aware, merges nothing); no-manager quick view and in-place manager assignment on the card (#474, #471).
-QUEUE (not on origin/main; verify against the release before calling it shipped):
-- Partner items of release package 1.1.158: tax id defects worklist and read-only partner credit block (each with its access test).
-- Release package 1.1.159 (signed): portal login requires a current partner with grandfathered existing users; continuous partner creation job (off until a population group is configured). E2E group `manager-partners` is not in a package yet (branch test/e2e-manager-partners, release runs it once on the 1.1.158 candidate).
+SHIPPED (plugin `packages/plugins/partners`, manager portal pages):
+- Partner entity with uuid and number, dated `partner_counterparty` links, list/create/card; never loses its last counterparty; edits journaled (#470).
+- Structure operations (move, split, merge, review resolve) with `partner_structure_log` and a review queue, right `ManagePartnerStructure`, a merged id resolves to the survivor (#474).
+- Population `partnerPopulationPreview` / `applyPartnerPopulation` / `rollbackPartnerPopulation`: one counterparty group subtree, valid tax ids only, confirmed batches, components above 1000 counterparties never written (#473); continuous creation job; portal login requires a current partner (existing users grandfathered).
+- Partner sync page: the group is picked by name on the page (`partnerSyncSettings` / `setPartnerSyncSettings`); the two Global Settings custom fields are internal; needs `ManagePartnerStructure`.
+- Data quality worklists (`partnersWithoutManager`, `portalUsersWithoutPartner`, tax id list) on one page `/partners/defects` with tabs; read-only partner credit block.
+- Sites: identity fields on `trading_point`, derived partner sites (owner counterparty's sites plus direct `partner_site` links), site defects; "Site" is the UI name of the trading point (#472, #476). Warn control `partnerTaxIdOverlaps` (merges nothing); in-place manager assignment on the card.
+- Branch-scope rule (ADR-009, `docs/access-control.md`): a partner has no branch; the partner scope alone decides who sees it, the counterparty scope filters counterparties, sites, counts and portal logins inside it; no partner scope with a matching counterparty scope shows an empty partner, not an error. Test `access/partner/partner-branch-span-access.test.ts`.
+- Access tests use the test-only seed helper `restoreToSeedPartner` (`access/partner/free-seed-counterparty.ts`, restore by merge), so they pass in any order.
+
+PENDING release (verify against the release before calling it shipped): Client base menu group (Partners, Counterparties, Sites, Data quality); Sites registry `/sites` (`siteList`); partner card as header plus tabs; 3-step creation wizard (server rules: valid tax id, manager mandatory on manual create, optional `siteIds`, atomic); per-partner purchase commitments on the Finance tab and a list column (`partnerCommitmentSummaries`, `CommitmentShortfallSummaryService` of commitment-tracking; partners depends on commitment-tracking).
 
 Owner decisions that bind future work:
-- A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (the ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
+- A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
 - Counterparties without a valid tax id and outside the wholesale group get no automatic partners; doubles are not merged by us (warn control, staff merge); the portal is authoritative for counterparty identity fields.
 - ADR-008: partner credit limit and term are explicit mandatory figures, changed only through approval (never a sum, never hand-edited); caps partner >= counterparty >= contract; the shared counterparty pool stays until a separate credit spec.
-- Enabling the partner sync on prod and any population apply need the owner's explicit word in the chat.
+- Enabling the partner sync on prod and any population apply need the owner's explicit word in the chat; the prod sync group is the wholesale buyers group, enabling waits for the word after the page ships. 14 prod portal logins without a partner are listed on the defects page; no manual creation for them.
 - Order site: free choice of any partner site in an order is agreed; the other order-site points are only proposed (ADR-001/002).
 
-OPEN: order site selection waits for the ERP answer via the Integration Service; partner responsible manager is not yet mandatory on the server; 15 prod partners have no manager (worklist exists); review queue questions (decided-separate marker, sync-conflict label, too-large list); credit spec; manager portal navigation size; "a partner has at least one site" is enforced later with the trading point migration.
-Checks: `make check-event-contracts`, the partner access tests (`make test-access`, `make test-int` for the partners plugin), `make e2e-group G=manager-partners` once it ships; population apply is never run on prod without the owner.
+OPEN: owner decisions pending: may limited-scope heads open an unmanaged partner and assign a manager; make the manager mandatory on the server once unmanaged partners are filled. Also: order site selection waits for the ERP answer via the Integration Service; review queue questions (decided-separate marker, sync-conflict label, too-large list); credit spec; "a partner has at least one site" is enforced with the trading point migration.
+Checks: `make check-event-contracts`, partner access tests (`make test-access`, `make test-int` for the partners plugin), `make e2e-group G=manager-partners`; population apply is never run on prod without the owner.
 
 ## #469 counterparty contracts, commitments, limit change (2026-12-11)
 
