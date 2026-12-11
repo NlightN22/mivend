@@ -14,6 +14,12 @@ export async function seedHierarchy(database: string): Promise<void> {
     const client = new Client({ ...testDbConnection(), database });
     await client.connect();
     try {
+        // The department custom field has no Admin API input (it is read-only there) and no ERP stream carries it now.
+        for (const staff of STAFF)
+            await client.query(
+                `UPDATE administrator SET "customFieldsDepartmentid" = $1 WHERE "emailAddress" = $2`,
+                [staff.department, staffEmail(staff.key)],
+            );
         for (const staff of STAFF.filter(({ key }) =>
             REPORTS_TO.some(pair => pair.includes(key)),
         )) {

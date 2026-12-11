@@ -40,6 +40,17 @@ export async function seedBranches(target: ImportTarget, token: string): Promise
     for (const name of [BRANCH_NAMES.a, BRANCH_NAMES.b])
         await call(`mutation($n: String!) { createBranch(name: $n) { id } }`, { n: name });
     const branches = await readBranches(target, token);
+    await mapDepartments(target, token, branches);
+    return branches;
+}
+
+// Saving a mapping re-runs the branch assignment of its departments' administrators and clients.
+export async function mapDepartments(
+    target: ImportTarget,
+    token: string,
+    branches: SeededBranches,
+): Promise<void> {
+    const call = callOf(target, token);
     const mapping: [string, SeededBranch][] = [
         [DEPARTMENTS.a, branches.a],
         [DEPARTMENTS.b, branches.b],
@@ -50,5 +61,4 @@ export async function seedBranches(target: ImportTarget, token: string): Promise
             `mutation($d: String!, $b: String!) { setDepartmentBranch(departmentErpId: $d, branchId: $b) }`,
             { d: department, b: branch.id },
         );
-    return branches;
 }

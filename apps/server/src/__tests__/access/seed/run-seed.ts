@@ -19,6 +19,7 @@ import { seedPointOverride, seedRelations } from './relations-seed';
 import { seedSettlements } from './settlement-seed';
 import { readPoints, readSeedIds, type SeedIds } from './seed-ids';
 import { seedClientPoints } from './client-seed';
+import { mapDepartments, readBranches } from './branch-seed';
 import { seedHierarchy } from './hierarchy-seed';
 import { seedStaff } from './staff-seed';
 
@@ -36,6 +37,7 @@ export async function runAccessSeed(
     await seedDiscountSetups(target);
     await seedStaff(target, superadmin);
     await seedHierarchy(database);
+    await mapDepartments(target, superadmin, await readBranches(target, superadmin));
     const base = await readSeedIds(baseUrl, superadmin);
     await seedRelations(baseUrl, superadmin, base);
     await seedClientPoints(

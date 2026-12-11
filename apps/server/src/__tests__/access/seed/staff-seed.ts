@@ -2,7 +2,6 @@ import { gqlOk } from '../harness/graphql';
 import type { ImportTarget } from './erp-import-seed';
 import { STAFF, STAFF_PASSWORD, staffEmail } from './fixture-plan';
 
-// Administrator logins cannot be expressed as an import record (same exception as seed-erp.mjs).
 export async function seedStaff(target: ImportTarget, superadmin: string): Promise<void> {
     const roles = await gqlOk<{ roles: { items: { id: string; code: string }[] } }>(
         target.baseUrl,
@@ -51,23 +50,4 @@ export async function seedStaff(target: ImportTarget, superadmin: string): Promi
             superadmin,
         );
     }
-    const response = await fetch(`${target.baseUrl}/erp/import/batch`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${target.token}` },
-        body: JSON.stringify({
-            exchangeId: 'access-seed-employee',
-            records: STAFF.map(staff => ({
-                type: 'employee',
-                data: {
-                    erpId: `access-emp-${staff.key}`,
-                    email: staffEmail(staff.key),
-                    departmentErpId: staff.department,
-                    roleCode: staff.role,
-                },
-            })),
-        }),
-    });
-    const body = (await response.json()) as { failed?: number };
-    if (!response.ok || (body.failed ?? 0) > 0)
-        throw new Error(`erp-import employee failed: ${JSON.stringify(body)}`);
 }
