@@ -108,7 +108,7 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 
 | Variable | Default | Production compose | Meaning |
 | --- | --- | --- | --- |
-| `S3_ENDPOINT` | none, required | yes | Object store endpoint; compose sets the bundled store. |
+| `S3_ENDPOINT` | none, required (production compose: `http://storage-garage:3900`) | yes | Object store endpoint; production uses the shared storage cluster. |
 | `S3_REGION` | `garage` | no | Object store region. |
 | `S3_BUCKET` | none, required | yes | Public asset bucket; private files use `<bucket>-files`. |
 | `S3_ACCESS_KEY_ID` | none, required | yes | Object store key id. |
