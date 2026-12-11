@@ -1,11 +1,14 @@
+import type { SyntheticMessage } from '@mivend/plugin-erp-integration';
+
 import { gqlOk } from '../harness/graphql';
-import { postBatch, type ImportTarget } from './erp-import-seed';
+import type { ImportTarget } from './erp-import-seed';
+import { deliverToInbox } from './inbox-seed';
+import { BRANCHES, WAREHOUSE_PREFIX } from './fixture-plan';
 import {
     CATEGORY_PLAN,
     PLACEHOLDER_CATEGORY,
     categoryName,
     categoryRootOf,
-    categoryProductSlug,
     categorySku,
     categorySlug,
 } from './category-plan';
@@ -52,38 +55,55 @@ async function waitForRootContents(baseUrl: string, superadmin: string): Promise
 export async function seedCategories(target: ImportTarget, superadmin: string): Promise<void> {
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(target.baseUrl, 'admin-api', query, variables, superadmin);
-    const orgs = await call<{ organizationRequisites: { id: string; erpId: string }[] }>(
-        `{ organizationRequisites { id erpId } }`,
-    );
-    const org = orgs.organizationRequisites.find(o => o.erpId === 'access-org');
-    if (!org) throw new Error('Organization access-org is missing');
-    await postBatch(
-        target,
-        'category',
-        CATEGORY_PLAN.map(c => ({
-            erpId: c.erpId,
-            name: categoryName(c.erpId),
-            parentErpId: c.parent,
-            isActive: c.isActive,
-            isDeleted: c.isDeleted,
+    const warehouse = `${WAREHOUSE_PREFIX}${BRANCHES.a}`;
+    const messages: SyntheticMessage[] = [
+        ...CATEGORY_PLAN.map(plan => ({
+            stream: 'category' as const,
+            entityId: plan.erpId,
+            fields: {
+                name: categoryName(plan.erpId),
+                ...(plan.parent ? { parentId: plan.parent } : {}),
+                isActive: plan.isActive ?? true,
+                isDeleted: plan.isDeleted ?? false,
+            },
         })),
-        'categories',
-    );
-    await postBatch(
-        target,
-        'product',
-        CATEGORY_PLAN.map(c => ({
-            externalId: `ext-${categorySku(c.erpId)}`,
-            sku: categorySku(c.erpId),
-            name: `Product of ${c.erpId}`,
-            slug: categoryProductSlug(c.erpId),
-            price: 100,
-            stockOnHand: 10,
-            categoryCode: c.erpId,
-            organizationId: Number(org.id),
-        })),
-        'category-products',
-    );
+        ...CATEGORY_PLAN.flatMap(plan => {
+            const productId = `ext-${categorySku(plan.erpId)}`;
+            return [
+                {
+                    stream: 'product' as const,
+                    entityId: productId,
+                    fields: {
+                        sku: categorySku(plan.erpId),
+                        name: `Product of ${plan.erpId}`,
+                        categoryId: plan.erpId,
+                        isActive: true,
+                    },
+                },
+                {
+                    stream: 'storage-location' as const,
+                    entityId: `access-sl-${categorySku(plan.erpId)}`,
+                    fields: { productId, organizationId: 'access-org', warehouseId: warehouse },
+                },
+                {
+                    stream: 'stock' as const,
+                    entityId: `access-stock-${categorySku(plan.erpId)}`,
+                    fields: {
+                        productId,
+                        warehouseId: warehouse,
+                        quantity: 10,
+                        availableQuantity: 10,
+                    },
+                },
+                {
+                    stream: 'price' as const,
+                    entityId: `${productId}:RETAIL`,
+                    fields: { productId, priceTypeId: 'RETAIL', value: '100', isActive: true },
+                },
+            ];
+        }),
+    ];
+    await deliverToInbox(target.database, messages);
     const all = await call<{ collections: { items: { id: string; slug: string }[] } }>(LIST);
     for (const plan of CATEGORY_PLAN.filter(c => c.override)) {
         const target = all.collections.items.find(c => c.slug === categorySlug(plan.erpId));

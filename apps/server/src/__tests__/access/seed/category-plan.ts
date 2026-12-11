@@ -27,7 +27,8 @@ export const CATEGORY_PLAN: CategoryPlan[] = [
 export const PLACEHOLDER_CATEGORY = 'vis-missing';
 export const categorySlug = (erpId: string): string => `cat-${erpId}`;
 export const categorySku = (erpId: string): string => `VIS-SKU-${erpId}`;
-export const categoryProductSlug = (erpId: string): string => `vis-product-${erpId}`;
+// The product stream sets the slug to the lower-cased sku.
+export const categoryProductSlug = (erpId: string): string => categorySku(erpId).toLowerCase();
 export const categoryName = (erpId: string): string => `Visibility ${erpId}`;
 
 export function categoryRootOf(erpId: string): string {
