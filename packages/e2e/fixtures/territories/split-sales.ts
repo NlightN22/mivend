@@ -3,11 +3,10 @@ import { resolve } from 'node:path';
 
 import { adminGql, postBatch, waitForRun } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
-import { MANAGER_ACCOUNTS } from '../accounts';
+import { DIRECTOR_ERP_ID, MANAGER_ACCOUNTS } from '../accounts';
 import { directorToken } from './setup';
 
 const DIRECTOR_EMAIL = 'nikolai.director@mivend.dev';
-const DIRECTOR_ERP_ID = 'e2e-split-director';
 const STACK_DIR = resolve(__dirname, '../../../../apps/server/.e2e-stack');
 
 export interface SaleLine {

@@ -1,3 +1,4 @@
+import { contractsSeedRecords } from './seed-contracts';
 import { innSeedRecords } from './seed-inn';
 import { partnerSeedRecords } from './seed-partners';
 import { longFieldsSeedRecords } from './seed-long-fields';
@@ -424,4 +425,5 @@ export const seedRecords = [
     ...partnerSeedRecords,
     ...longFieldsSeedRecords,
     ...markupSeedRecords,
+    ...contractsSeedRecords,
 ];

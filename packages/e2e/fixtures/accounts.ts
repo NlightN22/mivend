@@ -13,3 +13,6 @@ export const MANAGER_ACCOUNTS = {
     superadmin: { username: SUPERADMIN.identifier, password: SUPERADMIN.password },
     generalDirector: { username: 'nikolai.director@mivend.dev', password: 'Password123!' },
 } as const;
+
+// The ERP user import links this id to the director's login, so the account can file ERP-anchored requests.
+export const DIRECTOR_ERP_ID = 'e2e-split-director';
