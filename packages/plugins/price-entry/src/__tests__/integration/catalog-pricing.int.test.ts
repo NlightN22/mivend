@@ -9,6 +9,7 @@ import {
 } from 'shared';
 
 import { CatalogPricing, CatalogPricingService } from '../../catalog-pricing.service';
+import { PriceTraceCollector, toLineTrace } from '../../price-trace';
 import { PriceResolutionService } from '../../price-resolution.service';
 import {
     CATALOG_ENTITIES,
@@ -123,5 +124,24 @@ describe('catalog pricing batch (real Postgres)', () => {
         expect(a).toEqual(await Promise.all(ids.map(id => perCard(PLAIN_CTX(1), id))));
         expect(b).toEqual(await Promise.all(ids.map(id => perCard(PLAIN_CTX(3), id))));
         expect(a).not.toEqual(b);
+    });
+
+    it('prices every card the same with the decision trace attached, and the trace winner reproduces the price', async () => {
+        const ids = await seedCatalog(ds, 40);
+        let decided = 0;
+        for (const user of [1, 2, 3, undefined]) {
+            for (const id of ids) {
+                const plain = await resolution.resolve(PLAIN_CTX(user), id);
+                const trace = new PriceTraceCollector();
+                const traced = await resolution.resolve(PLAIN_CTX(user), id, undefined, { trace });
+                expect(traced).toEqual(plain);
+                const line = toLineTrace(trace, traced.customerPrice);
+                if (!line) continue;
+                decided++;
+                const percent = line.winner?.percent ?? 0;
+                expect(Math.round(line.basePrice * (1 - percent / 100))).toBe(line.customerPrice);
+            }
+        }
+        expect(decided).toBeGreaterThan(20);
     });
 });
