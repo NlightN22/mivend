@@ -11,6 +11,7 @@ import { AutoIncrementIdStrategy, ForbiddenError, type RequestContext } from '@v
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     ContactPerson,
+    Contract,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
@@ -29,6 +30,8 @@ import {
 
 import { Partner } from '../../entities/partner.entity';
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
+import { PartnerCreditBackfillService } from '../../partner-credit-backfill.service';
+import { PartnerCreditInitService } from '../../partner-credit-init.service';
 import { PartnerLinkService } from '../../partner-link.service';
 import { PartnerSite } from '../../entities/partner-site.entity';
 import { PartnerSiteLinkService } from '../../partner-site-link.service';
@@ -44,6 +47,7 @@ import { PartnerCandidateService } from '../../partner-candidate.service';
 import { PartnerWriteService } from '../../partner-write.service';
 
 const ENTITIES = [
+    Contract,
     Partner,
     PartnerCounterparty,
     PartnerSite,
@@ -110,6 +114,8 @@ export interface PartnerFixture {
     site: (counterpartyId: number, over?: Partial<TradingPoint>) => Promise<TradingPoint>;
     structure: PartnerStructureService;
     log: PartnerStructureLogService;
+    credit: PartnerCreditInitService;
+    creditBackfill: PartnerCreditBackfillService;
     scopes: PartnerScopeService;
     accessScope: never;
     connection: ReturnType<typeof createTestConnection>;
@@ -194,6 +200,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);
     const read = new PartnerReadService(connection, scopes, counterparties);
+    const credit = new PartnerCreditInitService(connection, log);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
     const siteRead = new PartnerSiteReadService(read, counterparties, scopes);
     const siteRegistry = new PartnerSiteRegistryService(connection, siteRead, scopes);
@@ -226,12 +233,15 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             links,
             counterparties,
             siteLinks,
+            credit,
         ),
         candidates: new PartnerCandidateService(scopes, {
             visibleFilteredQb: async () => visibleQb(),
         } as unknown as CounterpartyService),
         links,
         log,
+        credit,
+        creditBackfill: new PartnerCreditBackfillService(connection, scopes, credit),
         structure: new PartnerStructureService(
             connection,
             numbering,
@@ -284,7 +294,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
+                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,

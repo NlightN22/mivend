@@ -24,6 +24,7 @@ beforeAll(async () => {
         f.log,
         settings,
         new PartnerComponentService(f.connection),
+        f.credit,
     );
 });
 beforeEach(async () => {
