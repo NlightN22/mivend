@@ -40,13 +40,16 @@ export class SliceCatalogService implements OnApplicationBootstrap {
     async sync(ctx: RequestContext): Promise<void> {
         await withAggregateLock(this.connection, ctx, 'commercial-scope:catalog', async txCtx => {
             const repo = this.connection.getRepository(txCtx, 'Channel');
-            // unbounded-ok: one row per code-owned slice definition
-            const stored: Array<{
+            const stored = await ctxQueryBounded<{
                 key: string;
                 definitionHash: string;
                 definitionVersion: number;
-            }> = await repo.query(
+            }>(
+                this.connection,
+                txCtx,
                 `SELECT key, "definitionHash", "definitionVersion" FROM scope_slice`,
+                [],
+                1000,
             );
             const known = new Map(stored.map(row => [row.key, row]));
             const changed = SLICES.map(def => ({ def, hash: hashDefinition(def) })).filter(

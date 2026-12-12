@@ -1,3 +1,5 @@
+import { PRODUCT_MANUFACTURER_COLUMN } from 'shared';
+
 import { NUMBER_OPERATORS, slice, type SliceDefinition } from './slice-definition';
 
 const PARTNER_GROUPS = `ARRAY(SELECT NULLIF(c."erpGroupLabel", '') FROM partner_counterparty l
@@ -45,7 +47,7 @@ export const PRODUCT_SLICES: SliceDefinition[] = [
         subject: 'product',
         context: 'product',
         valueType: 'id',
-        field: { kind: 'id', sql: 'p."customFieldsManufacturerid"' },
+        field: { kind: 'id', sql: `p."${PRODUCT_MANUFACTURER_COLUMN}"` },
     }),
     slice({
         key: 'product.category',

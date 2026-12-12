@@ -6,6 +6,7 @@ import {
     dropTestSchema,
     testDataSourceConnectionOptions,
     testSchemaOptions,
+    PRODUCT_MANUFACTURER_COLUMN,
     type QueryCounter,
     queryCountingLogger,
 } from 'shared';
@@ -30,7 +31,7 @@ CREATE TABLE contract_commitment (id serial primary key, "contractId" int, "isAc
 CREATE TABLE contract_commitment_fact (id serial primary key, "commitmentId" int, unreachable boolean, "updatedAt" timestamp default now());
 CREATE TABLE partner (id serial primary key, name varchar, status varchar default 'active');
 CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validTo" date);
-CREATE TABLE product (id serial primary key, "deletedAt" timestamp, "customFieldsManufacturerid" int);
+CREATE TABLE product (id serial primary key, "deletedAt" timestamp, "${PRODUCT_MANUFACTURER_COLUMN}" int);
 CREATE TABLE product_translation (id serial primary key, "baseId" int, name varchar);
 CREATE TABLE product_variant (id serial primary key, "productId" int, "deletedAt" timestamp);
 CREATE TABLE collection_product_variants_product_variant ("collectionId" int, "productVariantId" int);
@@ -143,7 +144,7 @@ export async function seedBase(db: DataSource): Promise<void> {
     await db.query(`INSERT INTO partner (name) VALUES ('P1'), ('P2')`);
     await db.query(`INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validTo") VALUES
         (1, 1, NULL), (1, 2, NULL), (2, 3, NULL)`);
-    await db.query(`INSERT INTO product ("deletedAt", "customFieldsManufacturerid") VALUES
+    await db.query(`INSERT INTO product ("deletedAt", "${PRODUCT_MANUFACTURER_COLUMN}") VALUES
         (NULL, 5), (NULL, 6), (now(), 5)`);
     await db.query(
         `INSERT INTO product_translation ("baseId", name) VALUES (1, 'Bolt M6'), (2, 'Nut'), (3, 'Old bolt')`,
