@@ -314,6 +314,19 @@ type ApiKeyTranslation implements Node {
   updatedAt: DateTime!
 }
 
+type ApplicabilityScope {
+  frozenAt: DateTime
+  frozenFromVersion: Int
+  mode: String!
+  ownerType: String!
+  ownerUuid: String!
+  purpose: String!
+  subjectType: String!
+  tree: ScopeGroupNode!
+  uuid: String!
+  version: Int!
+}
+
 union ApplyCouponCodeResult = CouponCodeExpiredError | CouponCodeInvalidError | CouponCodeLimitError | Order
 
 type ApprovalRedriveResult {
@@ -6939,6 +6952,7 @@ type Mutation {
   """
   fillTerritoryFromFilters(criteria: TerritoryFillCriteriaInput, expectedCount: Int!, territoryId: ID!): Int!
   flushBufferedJobs(bufferIds: [String!]): Success!
+  freezeApplicabilityScope(uuid: String!): ApplicabilityScope!
   generateContract(counterpartyId: ID!): Boolean!
   grantManagerVisibility(granteeAdministratorId: ID!, managerAdministratorId: ID!, reason: String!, validFrom: DateTime, validTo: DateTime): VisibilityGrant!
   importProducts(csvFile: Upload!): ImportInfo
@@ -7191,6 +7205,7 @@ type Mutation {
   runErpReconciliation: ErpReconciliationRunResult!
   runPendingSearchIndexUpdates: Success!
   runScheduledTask(id: String!): Success!
+  saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
   saveSalesPlanLines(lines: [SalesPlanLineInput!]!, versionId: ID!): SalesPlanVersion!
   saveTableView(filters: String!, name: String!, pageKey: String!, scope: SavedTableViewScope, visibleColumns: [String!]!): SavedTableView!
   setAdministratorActive(administratorId: ID!, isActive: Boolean!): Boolean!
@@ -7328,6 +7343,7 @@ type Mutation {
   """
   triggerPaymentInboxSweep: PaymentInboxSweepResult!
   undoBulkBatch(uuid: String!): BulkBatch!
+  unfreezeApplicabilityScope(uuid: String!): ApplicabilityScope!
   unlinkPartnerCounterparty(counterpartyId: ID!, partnerId: ID!): Partner!
 
   """
@@ -9885,6 +9901,11 @@ enum Permission {
   ManageCheckPolicies
 
   """
+  Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)
+  """
+  ManageCommercialScope
+
+  """
   Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty
   """
   ManageContractFiles
@@ -11410,6 +11431,7 @@ type Query {
   analyticsReports: [AnalyticsReport!]!
   apiKey(id: ID!): ApiKey
   apiKeys(options: ApiKeyListOptions): ApiKeyList!
+  applicabilityScope(ownerType: String, ownerUuid: String, purpose: String, uuid: String): ApplicabilityScope
 
   """Get a single Asset by id"""
   asset(id: ID!): Asset
@@ -11452,9 +11474,11 @@ type Query {
   Characteristic keys usable as filters: kind, product count, number range and sample text values (issue #453).
   """
   characteristicFilterKeys: [CharacteristicFilterKey!]!
+  checkApplicabilityScope(subjectId: ID!, uuid: String!): ScopeCheck!
   checkDefinitions(subjectType: String): [CheckDefinition!]!
   checkPolicies(subjectType: String): [CheckPolicy!]!
   checkResults(subjectId: String!, subjectType: String!): [CheckResult!]!
+  checkScope(subjectId: ID!, subjectType: String!, tree: ScopeGroupInput!): ScopeCheck!
 
   """
   Get a Collection either by id or slug. If neither id nor slug is specified, an error will result.
@@ -11944,6 +11968,7 @@ type Query {
 
   """Counts the products of a draft rule set, nothing saved."""
   previewSalesSliceRules(rules: [TerritoryProductRuleInput!]!, setId: ID!, validFrom: String): SalesSliceRulePreview!
+  previewScope(subjectType: String!, tree: ScopeGroupInput!): ScopePreview!
   previewTerritoryFill(criteria: TerritoryFillCriteriaInput, skip: Int, take: Int, territoryId: ID!): TerritoryFillPreview!
 
   """
@@ -12145,6 +12170,7 @@ type Query {
   """
   salesSliceSubjectOptions(dimension: SalesSliceDimension!, search: String, take: Int): [SalesSliceSubjectOption!]!
   scheduledTasks: [ScheduledTask!]!
+  scopeSlices(context: String): [ScopeSlice!]!
   search(input: SearchInput!): SearchResponse!
   searchAddress(biasLatitude: Float, biasLongitude: Float, provider: String, query: String!): [AddressSuggestion!]!
   seller(id: ID!): Seller
@@ -13720,6 +13746,15 @@ type SalesSliceSubjectOption {
   subjectId: String!
 }
 
+input SaveApplicabilityScopeInput {
+  expectedVersion: Int
+  ownerType: String!
+  ownerUuid: String!
+  purpose: String
+  subjectType: String!
+  tree: ScopeGroupInput!
+}
+
 type SavedTableView {
   createdAt: DateTime!
   filters: String!
@@ -13746,6 +13781,86 @@ type ScheduledTask {
   nextExecutionAt: DateTime
   schedule: String!
   scheduleDescription: String!
+}
+
+type ScopeCheck {
+  dataDate: DateTime!
+  evaluation: ScopeSubjectEvaluation!
+  mode: String
+  result: String!
+  scopeVersion: Int
+  subjectType: String!
+}
+
+input ScopeCriterionInput {
+  exclude: Boolean
+  operator: String!
+  sliceKey: String!
+  value: JSON
+}
+
+type ScopeCriterionNode {
+  exclude: Boolean!
+  operator: String!
+  sliceKey: String!
+  value: JSON
+}
+
+type ScopeCriterionReport {
+  exclude: Boolean!
+  operator: String!
+
+  """A code the client translates"""
+  reason: String!
+
+  """matched | not_matched | unknown"""
+  result: String!
+  sliceKey: String!
+}
+
+input ScopeGroupInput {
+  criteria: [ScopeCriterionInput!]!
+  groups: [ScopeGroupInput!]
+  operator: String!
+}
+
+type ScopeGroupNode {
+  criteria: [ScopeCriterionNode!]!
+  groups: [ScopeGroupNode!]!
+  operator: String!
+}
+
+type ScopePreview {
+  cap: Int!
+  dataDate: DateTime!
+  sample: [ScopeSubjectEvaluation!]!
+  staleSlices: [String!]!
+  subjectType: String!
+  total: Int!
+  totalCapped: Boolean!
+}
+
+type ScopeSlice {
+  access: String
+  context: String!
+  definitionVersion: Int!
+  freshness: String!
+  freshnessMaxAgeHours: Int
+  key: String!
+  missingMeaning: String!
+  nameKey: String!
+  operators: [String!]!
+  source: String!
+  subject: String!
+  unit: String
+  valueType: String!
+}
+
+type ScopeSubjectEvaluation {
+  criteria: [ScopeCriterionReport!]!
+  label: String!
+  result: String!
+  subjectId: ID!
 }
 
 """

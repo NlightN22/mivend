@@ -1,0 +1,110 @@
+# Commercial scope (#480, ADR-010 stage 1a)
+
+One managed catalog of slices (attributes) and one scope component that answers "who, where or what does a commercial
+rule apply to". The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Slice catalog and scope builder").
+Stage 1a delivers the catalog, the scope model, evaluation, preview and the per-criterion check. It changes no pricing
+behaviour and migrates none of the four existing rule shapes (discount rule, ERP setup document, retro-bonus rule,
+discount grant); those move onto it step by step in later slices. There is no builder UI yet: it arrives with the first
+rule that uses a scope, so it is tested on a real consumer.
+
+Code: `packages/plugins/commercial-scope`. Migration: `1791805400000-commercial-scope`.
+
+| Part | Status |
+| --- | --- |
+| Slice catalog, versioned, synced from code at start | implemented |
+| Criterion tree (AND/OR groups, include and exclude, explicit `all`) on the shared list filter engine | implemented |
+| Dynamic and frozen scopes, history of every saved version, freeze and unfreeze | implemented |
+| Preview (bounded counts, sample with reasons, data date) and per-criterion check of one subject | implemented |
+| `evaluate` for rules: a saved scope on a batch of subjects | implemented (`ScopeSavedEvaluationService`) |
+| Builder and preview UI | planned with the first consuming rule |
+| Migration of the four existing rule shapes | planned, one shape at a time |
+| Aggregate slices backed by the analytics service (sales history, finance) | planned, with the first rule that needs one |
+
+## Slices
+
+A slice is code-owned: a key, the subject it selects (`counterparty`, `partner`, `product`, `order`), a context
+(partner, counterparty, contract, territory, channel, product, order, sales history, commitment, finance,
+organization), the value type, the allowed operators, a fixed SQL expression on the subject alias, the permission needed
+to use it, the freshness (`live`, `daily`, `snapshot`) with its allowed age, and the meaning of a missing value.
+The SQL is fixed text in `src/slices/`; a client sends only a slice key, an operator and a value, never SQL.
+
+The table `scope_slice` holds the catalog metadata and `scope_slice_version` keeps what each key meant at each
+definition version (append only). At start the catalog is synced under a lock: a changed definition gets the next
+version, a removed one becomes inactive. A saved criterion stores the version it was written against.
+
+First slices: counterparty (group, branch, price type, manager, region, member, active, credit limit, territory,
+channel, unreachable commitment), partner (member, status, group of its counterparties), product (member, brand,
+category, name), order (total). Add a slice only when a rule needs it.
+
+A counterparty group in any slice means the group and all its subgroups, each member counted once (`subtree`).
+
+## Scope model
+
+`applicability_scope` belongs to one owner (`ownerType`, `ownerUuid`, `purpose`, unique together) and has one
+`subjectType`. The criteria are a tree in `scope_group` (operator AND or OR) and `scope_criterion` (slice key, version,
+operator, value, `exclude`). At most 2 group levels, 30 criteria and 20 groups.
+
+- **Exclusion wins.** A subject is in when the included tree matches and no excluded criterion matches, wherever the
+  excluded criterion sits in the tree.
+- **An empty scope is refused.** At least one included criterion is required; `all` (operator `all`, no value) is the
+  explicit "every participant or the whole assortment". `all` cannot be excluded.
+- **Missing values.** A slice says what an absent value means: `no_match` (the engine's own reading), `match` or
+  `unknown`. Negative operators on an absent value keep the engine's reading under `no_match`.
+- **Stale data.** A slice with a freshness limit whose data is older than allowed (or has no data) is unknown: never
+  included, and counted as excluded in a preview or a freeze, reported as unknown in a check.
+- **Operators and values** are validated against the slice before anything is stored; a value the engine cannot read
+  refuses the save.
+- **Permission.** Saving, previewing and checking need `ManageCommercialScope` (default: general director). A slice that
+  names its own permission (`counterparty.creditLimit` needs `ReadCounterpartyCredit`) is refused to a caller without
+  it. A saved scope is evaluated as the system when a rule runs: authorship was checked at save.
+
+## Versions, dynamic and frozen
+
+Every change of the tree or the mode bumps `version` and appends a `scope_history` row (`saved`, `frozen`,
+`unfrozen`) with a snapshot, unique per scope, version and event. A save carries `expectedVersion`; a stale one is
+refused (`SCOPE_VERSION_CONFLICT`). Saving the same tree again is a no-op: no new version, no history row.
+
+Freezing stores the subjects that match at that moment in `scope_frozen_member` (one `INSERT ... SELECT`, at most
+20 000 members, more is refused). A frozen scope answers from its membership and cannot be edited; the criteria are
+still reported against current data for information. Unfreezing deletes the membership and the scope follows the data
+again. Freezing a frozen scope and unfreezing a dynamic one are no-ops.
+
+Save, freeze and unfreeze take one advisory lock per owner (`commercial-scope:<owner type>:<owner uuid>:<purpose>`) and
+read under it, so a freeze never captures members of one tree under another (concurrent-writer test on real Postgres).
+A save writes the tree in a fixed number of statements however large it is (statement-count test).
+
+## Preview and check
+
+`previewScope(subjectType, tree)` returns the capped count (`cap` 10 000, `totalCapped` when more), a sample of 20
+subjects with the per-criterion result and reason of each, the data date (the oldest data behind the answer, now when
+every slice is live) and the stale slices. `checkScope` and `checkApplicabilityScope` evaluate one subject and report
+every criterion as `matched`, `not_matched` or `unknown` with a reason code the client translates
+(`SCOPE_REASON_*`). The overall answer is three-valued: an unknown never turns into "applies", and a matching
+exclusion ends the question.
+
+All reads run with a statement timeout and bounded row counts; preview and freeze compile with the pessimistic reading
+above, a check shows the three-valued one.
+
+## For rules (what #481 part 2 needs)
+
+`ScopeSavedEvaluationService.evaluate(ctx, scopeUuid, subjectIds)` evaluates a saved scope on up to 1 000 subjects in
+one statement and returns, per subject, `matched | not_matched | unknown` with the reason of every criterion. It also
+returns the scope version, the mode, the data date and the slice definition versions used, so a decision trace can pin
+what it was computed with. Dynamic scopes are one query per call; callers evaluate an order's partner and lines in one
+call. Ownership is by `ownerType` and `ownerUuid`: the rule creates its scope through `ScopeSaveService`.
+
+## API (admin)
+
+Queries: `scopeSlices(context)`, `previewScope`, `checkScope`, `applicabilityScope(uuid | owner)`,
+`checkApplicabilityScope`. Mutations: `saveApplicabilityScope`, `freezeApplicabilityScope`,
+`unfreezeApplicabilityScope`. Errors carry stable codes (`SCOPE_EMPTY`, `SCOPE_FROZEN`, `SCOPE_VERSION_CONFLICT`,
+`SCOPE_TOO_LARGE_TO_FREEZE`, ...); the portal translates them in ru and en when the builder lands.
+
+## Known limits
+
+- The slices read the live tables of the other plugins by fixed SQL; a column rename there needs the same change in
+  `src/slices/` (the integration tests build those tables, so a mismatch is caught there only for the columns used).
+- Product slices are exact ids (brand, category, product) and a name part; the typed-characteristic and
+  property conditions of `shared/product-selection` are not slices yet.
+- Preview does not apply the caller's counterparty visibility: holders of `ManageCommercialScope` author rules for
+  every customer, like the discount rule editors, and the right is not given to managers by default.

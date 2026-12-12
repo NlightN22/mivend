@@ -3569,6 +3569,11 @@ enum Permission {
   ManageCheckPolicies
 
   """
+  Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)
+  """
+  ManageCommercialScope
+
+  """
   Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty
   """
   ManageContractFiles

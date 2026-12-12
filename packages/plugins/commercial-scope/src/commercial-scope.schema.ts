@@ -33,7 +33,7 @@ export const commercialScopeSchema: DocumentNode = gql`
 
     input SaveApplicabilityScopeInput {
         ownerType: String!
-        ownerUuid: ID!
+        ownerUuid: String!
         purpose: String
         subjectType: String!
         tree: ScopeGroupInput!
@@ -54,9 +54,9 @@ export const commercialScopeSchema: DocumentNode = gql`
     }
 
     type ApplicabilityScope {
-        uuid: ID!
+        uuid: String!
         ownerType: String!
-        ownerUuid: ID!
+        ownerUuid: String!
         purpose: String!
         subjectType: String!
         mode: String!
@@ -107,17 +107,17 @@ export const commercialScopeSchema: DocumentNode = gql`
         previewScope(subjectType: String!, tree: ScopeGroupInput!): ScopePreview!
         checkScope(subjectType: String!, tree: ScopeGroupInput!, subjectId: ID!): ScopeCheck!
         applicabilityScope(
-            uuid: ID
+            uuid: String
             ownerType: String
-            ownerUuid: ID
+            ownerUuid: String
             purpose: String
         ): ApplicabilityScope
-        checkApplicabilityScope(uuid: ID!, subjectId: ID!): ScopeCheck!
+        checkApplicabilityScope(uuid: String!, subjectId: ID!): ScopeCheck!
     }
 
     extend type Mutation {
         saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
-        freezeApplicabilityScope(uuid: ID!): ApplicabilityScope!
-        unfreezeApplicabilityScope(uuid: ID!): ApplicabilityScope!
+        freezeApplicabilityScope(uuid: String!): ApplicabilityScope!
+        unfreezeApplicabilityScope(uuid: String!): ApplicabilityScope!
     }
 `;

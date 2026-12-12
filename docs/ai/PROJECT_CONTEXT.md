@@ -50,7 +50,7 @@ Docs: `docs/contract-ownership.md` (fields, term, amendments), `docs/contract-co
 - OPEN: partner credit fields backfill, partner-level approvals line.
 
 ## #446 product territories and plans (releases 1.1.92-1.1.113, closure audit 2026-12-05)
-- Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`. Rest: full text in git history.
+- Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`, `docs/commercial-scope.md` (slice catalog and shared applicability scope, #480, ADR-010 stage 1a, no UI and no rule migrated yet). Rest: full text in git history.
 
 ## #405 contract files (shipped 1.1.50; full text in git history)
 - `ContractFile` (counterparty plugin, table `contract_file`), private object `contract-files/<uuid>` in `${S3_BUCKET}-files`, never sent to the ERP, download only via `GET /contract-file/:uuid`; right `ManageContractFiles`; a scan is required only for an active customer contract. Rest: full text in git history.
