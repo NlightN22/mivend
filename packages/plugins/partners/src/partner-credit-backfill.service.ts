@@ -52,6 +52,7 @@ export class PartnerCreditBackfillService {
         dryRun: boolean,
         batchSize = BACKFILL_BATCH,
         maxBatches = BACKFILL_MAX_BATCHES,
+        lockTimeoutMs = BACKFILL_LOCK_TIMEOUT_MS,
     ): Promise<CreditBackfillResult> {
         await this.scopes.assertWholeCompany(ctx);
         const result: CreditBackfillResult = {
@@ -79,7 +80,7 @@ export class PartnerCreditBackfillService {
             if (dryRun) this.count(result, await this.init.compute(ctx, ids), null);
             else {
                 const done = await this.connection.withTransaction(ctx, tx =>
-                    this.writeBatch(tx, ids),
+                    this.writeBatch(tx, ids, lockTimeoutMs),
                 );
                 this.count(result, done.computed, done.written);
             }
@@ -92,9 +93,10 @@ export class PartnerCreditBackfillService {
     private async writeBatch(
         tx: RequestContext,
         ids: number[],
+        lockTimeoutMs: number,
     ): Promise<{ computed: PartnerInitialCredit[]; written: number[] }> {
         await ctxQuery(this.connection, tx, "select set_config('lock_timeout', $1, true)", [
-            `${BACKFILL_LOCK_TIMEOUT_MS}ms`,
+            `${lockTimeoutMs}ms`,
         ]);
         await lockAggregates(this.connection, tx, ids.map(unlinkLockKey));
         const computed = await this.init.compute(tx, ids);

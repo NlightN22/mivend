@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { Contract } from '@mivend/plugin-counterparty';
 import { dropTestSchema } from 'shared';
 
+import { unlinkLockKey } from '../../partner-link.service';
 import { type CreditBackfillResult } from '../../partner-credit-backfill.service';
 import { Partner } from '../../entities/partner.entity';
 import { PartnerComponentService } from '../../sync/partner-component.service';
@@ -254,6 +255,39 @@ describe('atomicity and restart', () => {
         const second = await f.creditBackfill.run(f.ctx, false, 1, 2);
         expect(second).toMatchObject({ partnersToSet: 1, hasMore: false });
         expect(await initLogs()).toHaveLength(3);
+    });
+});
+
+describe('a batch that cannot get its lock', () => {
+    it('fails on the lock timeout instead of hanging, writes nothing, and a rerun completes', async () => {
+        const p = await bare('A');
+        await contract(p.counterpartyId, { creditLimit: '10' });
+        const holder = f.dataSource.createQueryRunner();
+        await holder.connect();
+        await holder.startTransaction();
+        try {
+            await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
+                unlinkLockKey(p.partnerId),
+            ]);
+            const started = Date.now();
+            const outcome = await Promise.race([
+                f.creditBackfill.run(f.ctx, false, 200, 50, 300).then(
+                    () => 'completed',
+                    (error: Error) => error.message,
+                ),
+                new Promise<string>(resolve => setTimeout(() => resolve('hung'), 2000)),
+            ]);
+            expect(outcome).toMatch(/lock timeout/);
+            expect(Date.now() - started).toBeLessThan(2000);
+            expect(await figures(p.partnerId)).toEqual(EMPTY);
+            expect(await initLogs()).toEqual([]);
+        } finally {
+            await holder.rollbackTransaction();
+            await holder.release();
+        }
+        expect(await f.creditBackfill.run(f.ctx, false)).toMatchObject({ partnersToSet: 1 });
+        expect((await figures(p.partnerId)).creditLimitAmount).toBe('10.00');
+        expect(await initLogs()).toHaveLength(1);
     });
 });
 
