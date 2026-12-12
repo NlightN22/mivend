@@ -92,6 +92,9 @@ commitment: `state`, `unreachable`, `ratio`, `consumed`, `planToDate`, `projecte
   `counterpartiesVisible`, `partiallyVisible` when the caller cannot see every open counterparty). A partner outside the caller's
   scope or without a live commitment is absent. The manager portal shows it as the "Purchase commitments" block on the partner
   Finance tab and as the "Commitments" column of the partners list, both only with `ReadCounterparty`.
+  Bounds: the aggregate reads at most `LINKS_CEILING` = 10,000 open visible links and calls `summarize` in sequential batches of 200
+  counterparties; above the ceiling it fails closed with `QUERY_TOO_LARGE` (the Commitments column then shows "could not load").
+  Inactive counterparties are visible to a caller with the scope and count on both sides of `partiallyVisible`; counterparties are never deleted.
 
 ## Tests
 
