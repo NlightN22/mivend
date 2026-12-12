@@ -7,6 +7,12 @@ import { attentionIssues, type PartnerTab } from '../../api/partnerCardTabs';
 import type { PartnerCardData } from '../../api/partners';
 import { reviewReasonKey } from '../../api/partnerStructure';
 import PartnerForm from './PartnerForm.vue';
+import PartnerOverviewCredit from './PartnerOverviewCredit.vue';
+import PartnerOverviewEvents from './PartnerOverviewEvents.vue';
+import PartnerOverviewPortal from './PartnerOverviewPortal.vue';
+import PartnerOverviewSites from './PartnerOverviewSites.vue';
+import PartnerOverviewStats from './PartnerOverviewStats.vue';
+import PartnerOverviewStructure from './PartnerOverviewStructure.vue';
 import PartnerResponsible from './PartnerResponsible.vue';
 
 const props = defineProps<{
@@ -21,16 +27,6 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
 const issues = computed(() => attentionIssues(props.partner, props.sites));
-const portalValue = computed(() =>
-    props.portalUsers === null ? '—' : `${props.portalUsers}${props.portalUsersPartial ? '+' : ''}`,
-);
-const counts = computed(() => [
-    { tab: 'structure' as const, value: String(props.partner.counterpartyCount) },
-    { tab: 'sites' as const, value: props.sites === null ? '—' : String(props.sites) },
-    ...(props.tabs.includes('portal')
-        ? [{ tab: 'portal' as const, value: portalValue.value }]
-        : []),
-]);
 </script>
 
 <template>
@@ -48,18 +44,40 @@ const counts = computed(() => [
                 </li>
             </ul>
         </MvPanel>
-        <MvPanel>
-            <h2 class="partner-overview__title">{{ t('partners.overview.summary') }}</h2>
-            <ul class="partner-overview__counts">
-                <li v-for="c in counts" :key="c.tab">
-                    <RouterLink :to="linkFor(c.tab)" class="partner-overview__count">
-                        <strong>{{ c.value }}</strong>
-                        <span>{{ t(`partners.overview.counts.${c.tab}`) }}</span>
-                    </RouterLink>
-                </li>
-            </ul>
-        </MvPanel>
-        <PartnerResponsible :partner="partner" :can-edit="canEdit" @saved="emit('saved')" />
+        <PartnerOverviewStats
+            :tabs="tabs"
+            :link-for="linkFor"
+            :counterparties="partner.counterpartyCount"
+            :sites="sites"
+            :portal-users="portalUsers"
+            :portal-users-partial="portalUsersPartial"
+        />
+        <div class="partner-overview__grid">
+            <PartnerResponsible :partner="partner" :can-edit="canEdit" @saved="emit('saved')" />
+            <PartnerOverviewCredit
+                v-if="tabs.includes('finance')"
+                :partner-id="partner.id"
+                :finance-link="linkFor('finance')"
+            />
+            <PartnerOverviewPortal
+                v-if="tabs.includes('portal')"
+                :users="portalUsers"
+                :partial="portalUsersPartial"
+                :portal-link="linkFor('portal')"
+            />
+        </div>
+        <div class="partner-overview__grid">
+            <PartnerOverviewStructure
+                :partner-id="partner.id"
+                :structure-link="linkFor('structure')"
+            />
+            <PartnerOverviewSites :partner-id="partner.id" :sites-link="linkFor('sites')" />
+            <PartnerOverviewEvents
+                v-if="tabs.includes('history')"
+                :partner-id="partner.id"
+                :history-link="linkFor('history')"
+            />
+        </div>
         <PartnerForm
             :partner="partner"
             :can-edit="canEdit"
@@ -76,6 +94,13 @@ const counts = computed(() => [
     gap: 16px;
 }
 
+.partner-overview__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
 .partner-overview__title {
     margin: 0 0 12px;
     font-size: 18px;
@@ -84,40 +109,5 @@ const counts = computed(() => [
 .partner-overview__issues {
     margin: 0;
     padding-left: 20px;
-}
-
-.partner-overview__counts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.partner-overview__count {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 140px;
-    padding: 12px 16px;
-    border: 1px solid var(--app-border);
-    border-radius: var(--app-radius-md, 12px);
-    color: inherit;
-    text-decoration: none;
-}
-
-.partner-overview__count strong {
-    font-size: 22px;
-}
-
-.partner-overview__count span {
-    color: var(--app-text-grey);
-    font-size: 13px;
-}
-
-.partner-overview__count:hover,
-.partner-overview__count:focus-visible {
-    border-color: var(--el-color-primary);
 }
 </style>

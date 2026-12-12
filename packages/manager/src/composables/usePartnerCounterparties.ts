@@ -7,7 +7,7 @@ import {
     type PartnerCounterpartyItem,
 } from '../api/partners';
 
-const PAGE = 20;
+const DEFAULT_PAGE = 20;
 
 export interface PartnerCounterpartiesState {
     items: Ref<PartnerCounterpartyItem[]>;
@@ -23,7 +23,10 @@ export interface PartnerCounterpartiesState {
 }
 
 // The counterparties of one partner, shown by reference; requisites are edited on the counterparty only.
-export function usePartnerCounterparties(partnerId: Ref<string>): PartnerCounterpartiesState {
+export function usePartnerCounterparties(
+    partnerId: Ref<string>,
+    pageSize = DEFAULT_PAGE,
+): PartnerCounterpartiesState {
     const items = ref<PartnerCounterpartyItem[]>([]);
     const totalItems = ref(0);
     const loaded = ref(false);
@@ -36,8 +39,8 @@ export function usePartnerCounterparties(partnerId: Ref<string>): PartnerCounter
         try {
             const result = await fetchPartnerCounterparties(
                 partnerId.value,
-                PAGE,
-                (page.value - 1) * PAGE,
+                pageSize,
+                (page.value - 1) * pageSize,
             );
             items.value = result.items;
             totalItems.value = result.totalItems;
@@ -72,7 +75,7 @@ export function usePartnerCounterparties(partnerId: Ref<string>): PartnerCounter
         totalItems,
         loaded,
         page,
-        pageSize: PAGE,
+        pageSize,
         loading,
         error,
         reload,

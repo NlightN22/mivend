@@ -7,4 +7,5 @@ export default {
     blockLoadFailed: 'This block could not load',
     blockLoadUnknown: 'Unknown error',
     retry: 'Retry',
+    inDevelopment: 'In development',
 };

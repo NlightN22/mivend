@@ -9,6 +9,7 @@ const common: typeof en = {
     blockLoadFailed: 'Не удалось загрузить этот блок',
     blockLoadUnknown: 'Неизвестная ошибка',
     retry: 'Повторить',
+    inDevelopment: 'В разработке',
 };
 
 export default common;

@@ -22,7 +22,15 @@ export const reviewReasonKey = (code: string): string =>
         ? `partners.review.reasons.${code}`
         : 'partners.review.reasons.unknown';
 
-const OPERATIONS = ['move', 'split', 'merge', 'review-resolve'];
+const OPERATIONS = [
+    'move',
+    'split',
+    'merge',
+    'review-resolve',
+    'credit-init',
+    'populate',
+    'populate-rollback',
+];
 
 export const operationKey = (operation: string): string =>
     OPERATIONS.includes(operation)

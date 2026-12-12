@@ -5,7 +5,7 @@ import {
     type StructureLogEntry,
 } from '../api/partnerStructure';
 
-const PAGE = 10;
+const DEFAULT_PAGE = 10;
 
 export interface PartnerStructureLogState {
     items: Ref<StructureLogEntry[]>;
@@ -18,7 +18,10 @@ export interface PartnerStructureLogState {
     reload: () => Promise<void>;
 }
 
-export function usePartnerStructureLog(partnerId: Ref<string>): PartnerStructureLogState {
+export function usePartnerStructureLog(
+    partnerId: Ref<string>,
+    pageSize = DEFAULT_PAGE,
+): PartnerStructureLogState {
     const items = ref<StructureLogEntry[]>([]);
     const actors = ref(new Map<string, string>());
     const totalItems = ref(0);
@@ -30,7 +33,11 @@ export function usePartnerStructureLog(partnerId: Ref<string>): PartnerStructure
         loading.value = true;
         failed.value = false;
         try {
-            const result = await fetchStructureLog(partnerId.value, PAGE, (page.value - 1) * PAGE);
+            const result = await fetchStructureLog(
+                partnerId.value,
+                pageSize,
+                (page.value - 1) * pageSize,
+            );
             const ids = [
                 ...new Set(result.items.map(i => i.actorAdministratorId).filter(Boolean)),
             ] as string[];
@@ -48,5 +55,5 @@ export function usePartnerStructureLog(partnerId: Ref<string>): PartnerStructure
     watch([partnerId, page], () => void reload());
     onMounted(reload);
 
-    return { items, actors, totalItems, page, pageSize: PAGE, loading, failed, reload };
+    return { items, actors, totalItems, page, pageSize, loading, failed, reload };
 }

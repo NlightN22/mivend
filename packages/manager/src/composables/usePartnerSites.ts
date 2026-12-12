@@ -7,7 +7,7 @@ import {
 } from '../api/partnerSites';
 import { partnerErrorKey } from '../api/partners';
 
-const PAGE = 10;
+const DEFAULT_PAGE = 10;
 
 export interface PartnerSitesState {
     items: Ref<PartnerSiteItem[]>;
@@ -21,7 +21,10 @@ export interface PartnerSitesState {
     unlink: (siteId: string) => Promise<boolean>;
 }
 
-export function usePartnerSites(partnerId: Ref<string>): PartnerSitesState {
+export function usePartnerSites(
+    partnerId: Ref<string>,
+    pageSize = DEFAULT_PAGE,
+): PartnerSitesState {
     const items = ref<PartnerSiteItem[]>([]);
     const totalItems = ref(0);
     const loaded = ref(false);
@@ -32,7 +35,11 @@ export function usePartnerSites(partnerId: Ref<string>): PartnerSitesState {
     async function reload(): Promise<void> {
         loading.value = true;
         try {
-            const result = await fetchPartnerSites(partnerId.value, PAGE, (page.value - 1) * PAGE);
+            const result = await fetchPartnerSites(
+                partnerId.value,
+                pageSize,
+                (page.value - 1) * pageSize,
+            );
             items.value = result.items;
             totalItems.value = result.totalItems;
             loaded.value = true;
@@ -67,7 +74,7 @@ export function usePartnerSites(partnerId: Ref<string>): PartnerSitesState {
         totalItems,
         loaded,
         page,
-        pageSize: PAGE,
+        pageSize,
         loading,
         error,
         link: id => change(() => linkPartnerSite(partnerId.value, id)),

@@ -1,6 +1,7 @@
 import defects from './partnerDefects';
 import commitments from './partnerCommitments';
 import portalUsers from './partnerPortalUsers';
+import card from './partnerCard';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
 import taxIdDefects from './partnerTaxIdDefects';
@@ -113,6 +114,7 @@ export default {
     defects,
     commitments,
     portalUsers,
+    view: card,
     errors: {
         siteLinked: 'This site is already linked to this partner.',
         siteNotLinked: 'This site is not linked to this partner.',
@@ -195,6 +197,9 @@ export default {
             split: 'Partner split',
             merge: 'Partners merged',
             'review-resolve': 'Review resolved',
+            'credit-init': 'Credit figures initialised',
+            populate: 'Partner formed from counterparties',
+            'populate-rollback': 'Partner formation rolled back',
             unknown: 'Change',
         },
         log: {
