@@ -12,7 +12,7 @@ import PartnerCardHeader from '../../components/partners/PartnerCardHeader.vue';
 import PartnerCardTabs from '../../components/partners/PartnerCardTabs.vue';
 import PartnerFinanceTab from '../../components/partners/PartnerFinanceTab.vue';
 import PartnerOverview from '../../components/partners/PartnerOverview.vue';
-import PartnerPortalUsers from '../../components/partners/PartnerPortalUsers.vue';
+import PartnerPortalTab from '../../components/partners/PartnerPortalTab.vue';
 import PartnerSitesTab from '../../components/partners/PartnerSitesTab.vue';
 import PartnerStructureTab from '../../components/partners/PartnerStructureTab.vue';
 import PartnerStructureDialog from '../../components/partners/PartnerStructureDialog.vue';
@@ -132,7 +132,11 @@ onMounted(load);
             :partner-id="partner.id"
             :can-read-commitments="canReadCommitments"
         />
-        <PartnerPortalUsers v-else-if="active === 'portal'" :partner-id="partner.id" />
+        <PartnerPortalTab
+            v-else-if="active === 'portal'"
+            :partner-id="partner.id"
+            :partner-name="partner.name"
+        />
         <MvPanel v-else-if="active === 'history'">
             <PartnerStructureLog :key="formKey" :partner-id="partner.id" />
         </MvPanel>

@@ -32,3 +32,35 @@ export function unlistedUserCount(
 ): number {
     return Math.max(0, item.userCount - item.users.length);
 }
+
+export interface PortalUserRow {
+    counterpartyId: string;
+    counterpartyName: string;
+    user: PartnerPortalUser;
+}
+
+export function portalUserRows(items: readonly PartnerPortalCounterparty[]): PortalUserRow[] {
+    return items.flatMap(c =>
+        c.users.map(user => ({ counterpartyId: c.counterpartyId, counterpartyName: c.name, user })),
+    );
+}
+
+export interface PortalSummary {
+    users: number;
+    counterpartiesWithAccess: number;
+    hasActiveAccess: boolean;
+    partial: boolean;
+}
+
+// partial: more counterparties exist than were loaded, so the figures are a lower bound.
+export function portalSummary(
+    items: readonly PartnerPortalCounterparty[],
+    totalCounterparties: number,
+): PortalSummary {
+    return {
+        users: items.reduce((sum, c) => sum + c.userCount, 0),
+        counterpartiesWithAccess: items.filter(c => c.userCount > 0).length,
+        hasActiveAccess: items.some(c => c.users.some(u => u.active) || unlistedUserCount(c) > 0),
+        partial: totalCounterparties > items.length,
+    };
+}

@@ -56,6 +56,38 @@ export default {
         },
         events: { title: 'Recent financial events' },
     },
+    portal: {
+        active: 'Portal access is active',
+        inactive: 'No portal access yet',
+        hint: 'Manage the portal users of the partner and their access to its counterparties.',
+        stats: { users: 'Users', counterparties: 'Counterparties with access' },
+        how: {
+            title: 'How access works',
+            text: 'Portal access is given to users through the counterparties of the partner. A user works only with the counterparties they are assigned to.',
+        },
+        structure: {
+            title: 'Access structure',
+            partner: 'Partner',
+            counterparties: 'Partner counterparties ({n})',
+            users: 'Portal users ({n})',
+        },
+        usersTitle: 'Portal users ({n})',
+        columns: {
+            user: 'User',
+            role: 'Role',
+            email: 'Email',
+            phone: 'Phone',
+            counterparty: 'Counterparty',
+            status: 'Status',
+            lastLogin: 'Last login',
+        },
+        actions: {
+            invite: 'Invite a user',
+            configure: 'Configure access',
+            assign: 'Assign a counterparty',
+            disable: 'Disable',
+        },
+    },
     overview: {
         quality: 'Data quality',
         credit: {

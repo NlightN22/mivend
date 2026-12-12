@@ -1,121 +1,172 @@
 <script setup lang="ts">
-import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
-import { portalRoleKey, portalUserName, unlistedUserCount } from '../../api/partnerPortalUsers';
-import { usePartnerPortalUsers } from '../../composables/usePartnerPortalUsers';
+import { MvButton, MvInDevelopment, MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
+import {
+    portalRoleKey,
+    portalUserName,
+    unlistedUserCount,
+    type PartnerPortalCounterparty,
+    type PortalUserRow,
+} from '../../api/partnerPortalUsers';
 
-const props = defineProps<{ partnerId: string }>();
+defineProps<{
+    rows: readonly PortalUserRow[];
+    counterparties: readonly PartnerPortalCounterparty[];
+    usersTotal: number;
+    failed: boolean;
+    loading: boolean;
+    hasMore: boolean;
+}>();
+const emit = defineEmits<{ reload: []; loadMore: [] }>();
 const { t } = useI18n();
-const state = usePartnerPortalUsers(toRef(props, 'partnerId'));
+const actions = ['invite', 'configure', 'assign', 'disable'] as const;
 </script>
 
 <template>
-    <MvPanel>
-        <h2 class="partner-pu__title">{{ t('partners.portalUsers.title') }}</h2>
-        <p class="partner-pu__hint">{{ t('partners.portalUsers.hint') }}</p>
-        <MvNotice v-if="state.failed.value" variant="warning">
+    <MvPanel data-testid="portal-users">
+        <h2 class="portal-users__title">
+            {{ t('partners.view.portal.usersTitle', { n: usersTotal }) }}
+        </h2>
+        <div class="portal-users__actions">
+            <MvButton
+                v-for="a in actions"
+                :key="a"
+                variant="secondary"
+                native-type="button"
+                disabled
+                >{{ t(`partners.view.portal.actions.${a}`) }}</MvButton
+            >
+            <MvInDevelopment :badge="t('common.inDevelopment')" placeholder="" />
+        </div>
+        <MvNotice v-if="failed" variant="warning">
             {{ t('partners.portalUsers.loadFailed') }}
-            <MvButton variant="secondary" native-type="button" @click="state.reload()">{{
+            <MvButton variant="secondary" native-type="button" @click="emit('reload')">{{
                 t('partners.portalUsers.retry')
             }}</MvButton>
         </MvNotice>
-        <ul class="partner-pu__list">
-            <li v-for="c in state.items.value" :key="c.counterpartyId" class="partner-pu__group">
-                <RouterLink :to="`/customers/${c.counterpartyId}`" class="partner-pu__name">{{
-                    c.name
+        <p v-else-if="!loading && !rows.length" class="portal-users__muted">
+            {{ t('partners.portalUsers.noUsers') }}
+        </p>
+        <div v-else class="portal-users__table">
+            <div class="portal-users__row portal-users__row--head" aria-hidden="true">
+                <span>{{ t('partners.view.portal.columns.user') }}</span>
+                <span>{{ t('partners.view.portal.columns.role') }}</span>
+                <span>{{ t('partners.view.portal.columns.email') }}</span>
+                <span class="portal-users__marked"
+                    >{{ t('partners.view.portal.columns.phone') }}
+                    <MvInDevelopment :badge="t('common.inDevelopment')" placeholder=""
+                /></span>
+                <span>{{ t('partners.view.portal.columns.counterparty') }}</span>
+                <span>{{ t('partners.view.portal.columns.status') }}</span>
+                <span class="portal-users__marked"
+                    >{{ t('partners.view.portal.columns.lastLogin') }}
+                    <MvInDevelopment :badge="t('common.inDevelopment')" placeholder=""
+                /></span>
+            </div>
+            <div
+                v-for="r in rows"
+                :key="r.user.id"
+                class="portal-users__row"
+                data-testid="portal-user"
+            >
+                <span>{{ portalUserName(r.user) || '—' }}</span>
+                <span class="portal-users__muted">{{
+                    portalRoleKey(r.user.portalRole)
+                        ? t(portalRoleKey(r.user.portalRole)!)
+                        : (r.user.portalRole ?? '—')
+                }}</span>
+                <span class="portal-users__email">{{ r.user.emailAddress }}</span>
+                <span class="portal-users__muted">—</span>
+                <RouterLink :to="`/customers/${r.counterpartyId}`" class="portal-users__link">{{
+                    r.counterpartyName
                 }}</RouterLink>
-                <p v-if="!c.users.length" class="partner-pu__empty">
-                    {{ t('partners.portalUsers.noUsers') }}
-                </p>
-                <ul v-else class="partner-pu__users">
-                    <li v-for="u in c.users" :key="u.id" class="partner-pu__user">
-                        <span class="partner-pu__email">{{ u.emailAddress }}</span>
-                        <span class="partner-pu__meta">{{ portalUserName(u) || '—' }}</span>
-                        <span class="partner-pu__meta">{{
-                            portalRoleKey(u.portalRole)
-                                ? t(portalRoleKey(u.portalRole)!)
-                                : (u.portalRole ?? '—')
-                        }}</span>
-                        <MvStatusBadge :variant="u.active ? 'success' : 'danger'">{{
-                            t(
-                                u.active
-                                    ? 'customers.portalUsers.active'
-                                    : 'customers.portalUsers.deactivated',
-                            )
-                        }}</MvStatusBadge>
-                    </li>
-                    <li v-if="unlistedUserCount(c)" class="partner-pu__meta">
-                        {{ t('partners.portalUsers.unlisted', { n: unlistedUserCount(c) }) }}
-                    </li>
-                </ul>
-            </li>
-        </ul>
+                <MvStatusBadge :variant="r.user.active ? 'success' : 'danger'">{{
+                    t(
+                        r.user.active
+                            ? 'customers.portalUsers.active'
+                            : 'customers.portalUsers.deactivated',
+                    )
+                }}</MvStatusBadge>
+                <span class="portal-users__muted">—</span>
+            </div>
+            <p
+                v-for="c in counterparties.filter(x => unlistedUserCount(x))"
+                :key="c.counterpartyId"
+                class="portal-users__muted"
+            >
+                {{ c.name }}: {{ t('partners.portalUsers.unlisted', { n: unlistedUserCount(c) }) }}
+            </p>
+        </div>
         <MvButton
-            v-if="state.items.value.length < state.totalItems.value"
+            v-if="hasMore"
             variant="secondary"
             native-type="button"
-            :disabled="state.loading.value"
-            @click="state.loadMore()"
+            :disabled="loading"
+            @click="emit('loadMore')"
             >{{ t('partners.portalUsers.loadMore') }}</MvButton
         >
     </MvPanel>
 </template>
 
 <style scoped>
-.partner-pu__title {
-    margin: 0 0 4px;
+.portal-users__title {
+    margin: 0 0 12px;
     font-size: 18px;
 }
 
-.partner-pu__hint,
-.partner-pu__meta,
-.partner-pu__empty {
+.portal-users__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.portal-users__row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1.6fr 1fr 1.4fr 0.8fr 1fr;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.portal-users__row--head {
+    padding-top: 0;
+    padding-bottom: 6px;
+    color: var(--app-text-grey);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.portal-users__marked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.portal-users__email {
+    word-break: break-all;
+}
+
+.portal-users__muted {
     color: var(--app-text-grey);
     font-size: 13px;
 }
 
-.partner-pu__hint {
-    margin: 0 0 12px;
-}
-
-.partner-pu__list,
-.partner-pu__users {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.partner-pu__group {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--app-border);
-}
-
-.partner-pu__name {
-    font-weight: 600;
+.portal-users__link {
     color: var(--el-color-primary);
     text-decoration: none;
 }
 
-.partner-pu__name:hover,
-.partner-pu__name:focus-visible {
-    text-decoration: underline;
-}
+@media (max-width: 800px) {
+    .portal-users__row--head {
+        display: none;
+    }
 
-.partner-pu__empty {
-    margin: 4px 0 0;
-}
-
-.partner-pu__user {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 16px;
-    padding: 4px 0;
-}
-
-.partner-pu__email {
-    flex: 1 1 240px;
-    word-break: break-all;
+    .portal-users__row {
+        grid-template-columns: 1fr 1fr;
+    }
 }
 </style>
