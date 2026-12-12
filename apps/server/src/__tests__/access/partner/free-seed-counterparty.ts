@@ -47,3 +47,28 @@ export async function freeFromSeedPartner(token: string, keys: CounterpartyKey[]
             expect(result.errors).toEqual([]);
     }
 }
+
+const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
+
+// Gives the counterparties back to the seed partner wherever a spec left them: merged home, moved home, or linked again when unlinked.
+export async function returnToSeedPartner(
+    token: string,
+    partnerIds: string[],
+    keys: CounterpartyKey[],
+): Promise<void> {
+    expect(await restoreToSeedPartner(token, partnerIds)).toEqual([]);
+    const home = await seedPartnerId(token);
+    const holders = async (key: CounterpartyKey): Promise<string[]> => {
+        const found = await admin<{ partners: { items: { id: string }[] } }>(token, HOLDERS, {
+            n: counterpartyName(key),
+        });
+        expect(found.errors).toEqual([]);
+        return found.data!.partners.items.map(i => i.id);
+    };
+    for (const key of keys) {
+        expect(await restoreToSeedPartner(token, await holders(key))).toEqual([]);
+        if ((await holders(key)).includes(home)) continue;
+        const linked = await admin(token, LINK, { p: home, c: seed().counterparties[key] });
+        expect(linked.errors).toEqual([]);
+    }
+}
