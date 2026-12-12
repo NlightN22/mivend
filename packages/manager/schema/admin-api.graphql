@@ -1564,6 +1564,11 @@ type Counterparty implements Node {
   """
   creditLimit: Int
   creditTermOverrideExtraDays: Int
+
+  """
+  Null when the counterparty has no current partner or is hidden from the viewer
+  """
+  currentPartner: CounterpartyPartnerRef
   departmentId: String
 
   """
@@ -1712,6 +1717,9 @@ input CounterpartyFilterParameter {
   Фактический адрес контрагента (the ERP) — display/completeness only, see issue #120 Decision 1.
   """
   factualAddress: StringOperators
+
+  """Has a current partner: an open link to a partner that is not retired"""
+  hasPartner: BooleanOperators
 
   """
   An active customer contract of the counterparty has no scan file (#405)
@@ -1882,6 +1890,15 @@ type CounterpartyOverdue {
   amount: Money!
   currency: String!
   oldestDays: Int
+}
+
+"""
+The current partner of a counterparty; id, number and name are null when the partner is outside the caller's partner scope.
+"""
+type CounterpartyPartnerRef {
+  id: ID
+  name: String
+  number: String
 }
 
 """

@@ -5,6 +5,13 @@ import type { RequestContext } from '@vendure/core';
 
 import { PortalAccessPreconditionError } from './portal-access-precondition';
 
+// A partner outside the caller's partner scope keeps the object but drops id, number and name.
+export interface CurrentPartnerRef {
+    id: string | null;
+    number: string | null;
+    name: string | null;
+}
+
 export interface PortalPartnerSource {
     // With lock the call takes the partner link lock for the rest of the caller's transaction.
     hasCurrentPartner(
@@ -14,6 +21,11 @@ export interface PortalPartnerSource {
     ): Promise<boolean>;
     // A boolean SQL predicate: the counterparty row `alias` has a current partner.
     currentPartnerSql(alias: string): string;
+    // One entry per counterparty that has a current partner, masked by the caller's partner scope; at most one query.
+    currentPartners(
+        ctx: RequestContext,
+        counterpartyIds: readonly number[],
+    ): Promise<Map<string, CurrentPartnerRef>>;
 }
 
 let sqlSource: PortalPartnerSource | null = null;
@@ -41,6 +53,14 @@ export class PortalPartnerGate {
             'no_partner',
             `Counterparty ${counterpartyId} has no current partner — create a partner for it or add it to one before portal access`,
         );
+    }
+
+    currentPartners(
+        ctx: RequestContext,
+        counterpartyIds: readonly number[],
+    ): Promise<Map<string, CurrentPartnerRef>> {
+        if (!this.source) throw new InternalServerError('The partners source is not connected');
+        return this.source.currentPartners(ctx, counterpartyIds);
     }
 
     hasPartner(ctx: RequestContext, counterpartyId: ID): Promise<boolean> {

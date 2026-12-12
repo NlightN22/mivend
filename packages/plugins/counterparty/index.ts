@@ -67,7 +67,7 @@ export { CounterpartyTeamMember } from './src/entities/counterparty-team-member.
 export type { CounterpartyTeamMemberRole } from './src/entities/counterparty-team-member.entity';
 export { CounterpartyTeamService } from './src/counterparty-team.service';
 export { PortalPartnerGate } from './src/portal-partner.gate';
-export type { PortalPartnerSource } from './src/portal-partner.gate';
+export type { CurrentPartnerRef, PortalPartnerSource } from './src/portal-partner.gate';
 export { CounterpartyPortalAccessService } from './src/counterparty-portal-access.service';
 export type {
     PortalAccessAction,

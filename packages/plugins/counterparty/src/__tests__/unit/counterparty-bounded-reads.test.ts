@@ -55,6 +55,7 @@ describe('getManyBounded site (hidden flag loader)', () => {
             connectionOf({ createQueryBuilder: () => qb }),
             scopeAll as never,
             {} as never,
+            {} as never,
         );
         return { built, qb };
     }
@@ -84,6 +85,7 @@ describe('findBounded site with several rows per id (trading point loader)', () 
         const built = new CounterpartyBatchLoaders(
             connectionOf({ find }),
             scopeAll as never,
+            {} as never,
             {} as never,
         );
         return { built, find };

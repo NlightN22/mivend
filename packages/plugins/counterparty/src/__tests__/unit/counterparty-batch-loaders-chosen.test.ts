@@ -11,6 +11,7 @@ describe('CounterpartyBatchLoaders.chosenContact', () => {
             {
                 chosenContacts,
             } as never,
+            {} as never,
         );
         const empty = { email: null, phone: null };
         expect(await loaders.chosenContact({} as never, undefined as never)).toEqual(empty);

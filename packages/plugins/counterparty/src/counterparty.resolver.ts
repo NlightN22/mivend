@@ -24,6 +24,7 @@ import { CounterpartyVersionService } from './counterparty-version.service';
 import { CounterpartySortParameter } from './types';
 import type { CounterpartyUpsertPayload } from './types';
 import type { CounterpartyFilterParameter } from './counterparty-list-query';
+import type { CurrentPartnerRef } from './portal-partner.gate';
 
 @Resolver('Customer')
 export class CustomerCounterpartyResolver {
@@ -113,6 +114,15 @@ export class CounterpartyCustomerLinkResolver {
         @Parent() counterparty: Counterparty,
     ): Promise<string> {
         return this.loaders.portalReadiness(ctx, counterparty.id);
+    }
+
+    @ResolveField()
+    async currentPartner(
+        @Ctx() ctx: RequestContext,
+        @Parent() counterparty: Counterparty,
+    ): Promise<CurrentPartnerRef | null> {
+        if (await hiddenOnAdmin(this.loaders, ctx, counterparty.id)) return null;
+        return this.loaders.currentPartner(ctx, counterparty.id);
     }
 
     @ResolveField()

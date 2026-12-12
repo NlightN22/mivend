@@ -18,7 +18,7 @@ beforeAll(async () => {
     await f.dataSource.query(`CREATE TABLE customer (id serial PRIMARY KEY,
         "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`);
     gate = new PortalPartnerGate();
-    new PortalPartnerSourceService(f.connection as never, gate).onModuleInit();
+    new PortalPartnerSourceService(f.connection as never, gate, f.scopes).onModuleInit();
     const customerService = {
         create: async (
             ctx: { em: { query: (sql: string, p: unknown[]) => Promise<unknown[]> } },

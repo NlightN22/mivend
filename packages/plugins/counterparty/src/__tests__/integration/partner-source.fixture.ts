@@ -6,7 +6,11 @@ const noRows = async (): Promise<boolean> => false;
 
 // Counterparty cannot import the partners plugin: tests stand in a source over a hand-rolled link table.
 export function registerPartnerSource(predicate: (alias: string) => string): void {
-    new PortalPartnerGate().register({ hasCurrentPartner: noRows, currentPartnerSql: predicate });
+    new PortalPartnerGate().register({
+        hasCurrentPartner: noRows,
+        currentPartnerSql: predicate,
+        currentPartners: async () => new Map(),
+    });
 }
 
 export const allowAllPartners = (): void => registerPartnerSource(() => 'true');

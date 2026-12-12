@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
-import type { ActorKey } from '../seed/fixture-plan';
+import { counterpartyErpId, type ActorKey } from '../seed/fixture-plan';
 import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
@@ -12,6 +12,9 @@ const ONE = `query($id: ID!) { partner(id: $id) { id name counterpartyCount } }`
 const LINKED = `query($id: ID!) { partnerCounterparties(partnerId: $id) { totalItems items { erpId name inn } } }`;
 const OVERLAPS = `{ partnerTaxIdOverlaps(take: 50) { totalItems items { taxId partners { id } } } }`;
 const CREDIT = `query($id: ID!) { partner(id: $id) { id name creditLimitAmount creditTermDays } }`;
+const COLUMN = `query($e: [String!]!, $f: CounterpartyFilterParameter) {
+    counterparties(options: { erpIds: $e, filter: $f }) { items { erpId currentPartner { id name } } }
+}`;
 const RENAME = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id name } }`;
 
 type Key = 'own' | 'foreign' | 'team';
@@ -121,6 +124,44 @@ describe('partner counterparties of a partner', () => {
         }>(await staffToken('manager-a'), LINKED, { id: ids.foreign });
         expect(result.errors).toEqual([]);
         expect(result.data!.partnerCounterparties).toEqual({ totalItems: 0, items: [] });
+    });
+});
+
+describe('current partner column of the counterparties list', () => {
+    type Row = { erpId: string; currentPartner: { id: string | null; name: string | null } | null };
+    const rows = async (
+        who: ActorKey,
+        f?: object,
+    ): Promise<Record<string, Row['currentPartner']>> => {
+        const result = await admin<{ counterparties: { items: Row[] } }>(
+            await staffToken(who),
+            COLUMN,
+            { e: (['a-own', 'b-team'] as const).map(counterpartyErpId), f },
+        );
+        expect(result.errors).toEqual([]);
+        return Object.fromEntries(
+            result.data!.counterparties.items.map(r => [r.erpId, r.currentPartner]),
+        );
+    };
+
+    it('names the partner inside the caller partner scope and masks one outside it, keeping that it exists', async () => {
+        const manager = await rows('manager-a');
+        expect(manager[counterpartyErpId('a-own')]).toEqual({ id: ids.own, name: names.own });
+        expect(manager[counterpartyErpId('b-team')]).toEqual({ id: null, name: null });
+        expect(JSON.stringify(manager)).not.toContain(ids.foreign);
+        const director = await rows('director');
+        expect(director[counterpartyErpId('b-team')]).toEqual({
+            id: ids.foreign,
+            name: names.foreign,
+        });
+    });
+
+    it('finds a masked partner by hasPartner without revealing it', async () => {
+        const found = await rows('manager-a', { hasPartner: { eq: true } });
+        expect(Object.keys(found).sort()).toEqual(
+            ['a-own', 'b-team'].map(k => counterpartyErpId(k as 'a-own')).sort(),
+        );
+        expect(await rows('manager-a', { hasPartner: { eq: false } })).toEqual({});
     });
 });
 

@@ -94,7 +94,7 @@ beforeAll(async () => {
         {} as never,
         { bump: async () => 1 } as never,
     );
-    loaders = new CounterpartyBatchLoaders(connection(), {} as never, {} as never);
+    loaders = new CounterpartyBatchLoaders(connection(), {} as never, {} as never, {} as never);
 });
 
 afterAll(async () => {

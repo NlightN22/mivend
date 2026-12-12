@@ -1,10 +1,20 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { PortalPartnerGate } from '@mivend/plugin-counterparty';
+import { PortalPartnerGate, type CurrentPartnerRef } from '@mivend/plugin-counterparty';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { linkLockKey } from './partner-link.service';
+import { canSeePartner } from './partner-rules';
+import { PartnerScopeService } from './partner-scope.service';
+
+interface PartnerRow {
+    counterpartyId: string;
+    id: string;
+    number: string;
+    name: string;
+    responsible: string | null;
+}
 
 // A current partner is an open link whose partner is not retired.
 const currentPartnerSql = (alias: string): string => `EXISTS (SELECT 1 FROM partner_counterparty pc
@@ -16,11 +26,13 @@ export class PortalPartnerSourceService implements OnModuleInit {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly gate: PortalPartnerGate,
+        private readonly scopes: PartnerScopeService,
     ) {}
 
     onModuleInit(): void {
         this.gate.register({
             currentPartnerSql,
+            currentPartners: (ctx, ids) => this.currentPartners(ctx, ids),
             hasCurrentPartner: (ctx, counterpartyId, options) =>
                 options.lock
                     ? withAggregateLock(
@@ -31,6 +43,33 @@ export class PortalPartnerSourceService implements OnModuleInit {
                       )
                     : this.read(ctx, counterpartyId),
         });
+    }
+
+    private async currentPartners(
+        ctx: RequestContext,
+        counterpartyIds: readonly number[],
+    ): Promise<Map<string, CurrentPartnerRef>> {
+        if (!counterpartyIds.length) return new Map();
+        const rows = await ctxQuery<PartnerRow[]>(
+            this.connection,
+            ctx,
+            `SELECT pc."counterpartyId"::text AS "counterpartyId",
+                    p.id::text AS id, p.number, p.name, p."responsibleAdministratorId"::text AS responsible
+             FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
+             WHERE pc."counterpartyId" = ANY($1::int[]) AND pc."validTo" IS NULL
+               AND p."retiredIntoPartnerId" IS NULL LIMIT $2`,
+            [counterpartyIds, counterpartyIds.length],
+        );
+        if (!rows.length) return new Map();
+        const scope = await this.scopes.resolve(ctx);
+        return new Map(
+            rows.map(r => [
+                r.counterpartyId,
+                canSeePartner(scope, r.responsible)
+                    ? { id: r.id, number: r.number, name: r.name }
+                    : { id: null, number: null, name: null },
+            ]),
+        );
     }
 
     private async read(ctx: RequestContext, counterpartyId: ID): Promise<boolean> {

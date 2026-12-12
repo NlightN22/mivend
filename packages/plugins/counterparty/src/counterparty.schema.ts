@@ -7,6 +7,13 @@ export const adminApiSchema = gql`
     ${tradingPointFields}
 
     # implements Node/PaginatedList: the Dashboard list hook cannot bind items/totalItems without them (#133).
+    "The current partner of a counterparty; id, number and name are null when the partner is outside the caller's partner scope."
+    type CounterpartyPartnerRef {
+        id: ID
+        number: String
+        name: String
+    }
+
     type Counterparty implements Node {
         id: ID!
         erpId: String!
@@ -32,6 +39,8 @@ export const adminApiSchema = gql`
         innStatus: String!
         "ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies"
         portalReadiness: String!
+        "Null when the counterparty has no current partner or is hidden from the viewer"
+        currentPartner: CounterpartyPartnerRef
         "none | invited | verified | active, the state of the portal account (#375); null when the counterparty is hidden from the viewer"
         portalState: String
         "An active customer contract has no scan file (#405); false when the counterparty is hidden from the viewer"
@@ -148,6 +157,8 @@ export const adminApiSchema = gql`
         readiness: StringOperators
         "none | invited | verified | active, the same value as Counterparty.portalState"
         portalState: StringOperators
+        "Has a current partner: an open link to a partner that is not retired"
+        hasPartner: BooleanOperators
         "Needs ReadCounterpartyCredit"
         creditLimit: NumberOperators
         "Needs ReadCounterpartyCredit"

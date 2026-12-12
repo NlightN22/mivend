@@ -14,7 +14,7 @@ let source: Source;
 beforeAll(async () => {
     f = await createPartnerFixture('portal_partner_sql');
     const gate = { register: (s: Source) => (source = s) } as unknown as PortalPartnerGate;
-    new PortalPartnerSourceService(f.connection as never, gate).onModuleInit();
+    new PortalPartnerSourceService(f.connection as never, gate, f.scopes).onModuleInit();
 });
 beforeEach(() => f.reset());
 afterAll(async () => {

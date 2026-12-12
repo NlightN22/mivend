@@ -4,6 +4,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { CtxLoader, ctxQuery, findBounded, getManyBounded } from 'shared';
 import { In, Not } from 'typeorm';
 
+import { PortalPartnerGate, type CurrentPartnerRef } from './portal-partner.gate';
 import { loadUnscannedFlags } from './contract-file/contract-file-flag';
 import { loadLastOrderDates } from './counterparty-last-order.sql';
 import { loadPortalReadiness, type PortalReadiness } from './counterparty-readiness-filter';
@@ -42,6 +43,11 @@ export class CounterpartyBatchLoaders {
         return keys.map(key => found.get(key) ?? null);
     });
 
+    private partners = new CtxLoader<CurrentPartnerRef | null>(async (ctx, keys) => {
+        const found = await this.partnerGate.currentPartners(ctx, keys.filter(isRowId).map(Number));
+        return keys.map(key => found.get(key) ?? null);
+    });
+
     private unscanned = new CtxLoader<boolean>(async (ctx, keys) => {
         const found = await loadUnscannedFlags(this.connection, ctx, keys.filter(isRowId));
         return keys.map(key => found.get(key) ?? false);
@@ -56,7 +62,15 @@ export class CounterpartyBatchLoaders {
         private connection: TransactionalConnection,
         private accessScopeService: AccessScopeService,
         private contactPoints: ContactPointService,
+        private partnerGate: PortalPartnerGate,
     ) {}
+
+    currentPartner(
+        ctx: RequestContext,
+        counterpartyId: string | number,
+    ): Promise<CurrentPartnerRef | null> {
+        return this.partners.load(ctx, counterpartyId);
+    }
 
     chosenContact(ctx: RequestContext, counterpartyId: string | number): Promise<ChosenContact> {
         if (!isRowId(String(counterpartyId))) return Promise.resolve({ email: null, phone: null });

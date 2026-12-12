@@ -13,6 +13,7 @@ beforeEach(() => {
     new PortalPartnerGate().register({
         hasCurrentPartner: async () => true,
         currentPartnerSql: alias => `HAS_PARTNER(${alias})`,
+        currentPartners: async () => new Map(),
     });
 });
 
