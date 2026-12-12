@@ -18,6 +18,7 @@ A common component next to an entity name or an ambiguous field: an info icon, a
 | Counterparty | The party with which documents are issued and settlements are kept |
 | Site | A physical place of activity, delivery, sale or consumption |
 | Portal user | An account with explicitly allowed access to a counterparty |
+| Portal access | The right of a counterparty to sign in to the portal, held by a portal user; it needs a current partner |
 | Commercial territory | Area of responsibility for sales to partners |
 | Coverage territory | Area of responsibility for physical sites |
 | Product territory | A territory with a restricted product scope |

@@ -50,7 +50,7 @@ const applied = (label: string | null): BulkRecordVerdict => ({
 @Injectable()
 export class CounterpartyPortalAccessExecutor implements BulkExecutor, OnModuleInit {
     readonly type = PORTAL_ACCESS_OPERATION;
-    readonly title = 'Activate customers';
+    readonly title = 'Activate portal access';
     readonly description =
         'Grant or revoke customer portal access for many counterparties at once.';
     readonly area = 'customers';

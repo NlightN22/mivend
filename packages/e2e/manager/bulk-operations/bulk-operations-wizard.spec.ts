@@ -6,7 +6,7 @@ import { adminTokenFor } from '../../helpers/api-tokens';
 test.describe('bulk operations wizard (#337) @on:manager-general-director', () => {
     test('the catalog lists the operation and the History tab opens', async ({ page }) => {
         await page.goto('/bulk-operations');
-        await expect(page.getByRole('link', { name: /Activate counterparties/ })).toBeVisible();
+        await expect(page.getByRole('link', { name: /Activate portal access/ })).toBeVisible();
         await page.getByRole('link', { name: 'History', exact: true }).click();
         await expect(page).toHaveURL(/\/bulk-operations\/history/);
         await expect(page.getByPlaceholder('Search batch number…')).toBeVisible();

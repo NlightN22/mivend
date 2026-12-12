@@ -14,7 +14,7 @@ import {
 } from './bulkSelection';
 import CounterpartyActivationDataTable from './CounterpartyActivationDataTable.vue';
 
-// Select step of "Activate customers": the counterparty list with its filters and a row selection.
+// Select step of "Activate portal access": the counterparty list with its filters and a row selection.
 const props = defineProps<{ selection: BulkSelection; maxRecords: number }>();
 const emit = defineEmits<{ 'update:selection': [selection: BulkSelection] }>();
 
