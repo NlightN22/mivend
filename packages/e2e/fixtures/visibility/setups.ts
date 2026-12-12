@@ -36,6 +36,7 @@ export const SETUPS: Record<
         inactiveReason: 'cancelled',
     },
     'wide-a-b': { recipients: ['a-own', 'b-own'], percent: 7, validTo: null },
+    // The inbox stream stores a document with no recipients inactive (no-recipients), so only the director sees it.
     'everyone-no-rows': { recipients: [], percent: 3, validTo: null },
     'everyone-empty': { recipients: [''], percent: -4, validTo: null },
 };
@@ -45,24 +46,17 @@ export const setupNumber = (key: SetupKey): string =>
 
 // Spelled out, not recomputed: visible when active for everyone or naming a visible client; an inactive one only to the director.
 export const VISIBLE_SETUPS: Record<ActorKey, SetupKey[]> = {
-    'manager-a': ['own-a-running', 'wide-a-b', 'everyone-no-rows', 'everyone-empty'],
-    'manager-b': [
-        'own-b-expiring',
-        'own-b-expired',
-        'wide-a-b',
-        'everyone-no-rows',
-        'everyone-empty',
-    ],
-    'head-a': ['own-a-running', 'wide-a-b', 'everyone-no-rows', 'everyone-empty'],
+    'manager-a': ['own-a-running', 'wide-a-b', 'everyone-empty'],
+    'manager-b': ['own-b-expiring', 'own-b-expired', 'wide-a-b', 'everyone-empty'],
+    'head-a': ['own-a-running', 'wide-a-b', 'everyone-empty'],
     'operator-a': [
         'own-a-running',
         'own-b-expiring',
         'own-b-expired',
         'wide-a-b',
-        'everyone-no-rows',
         'everyone-empty',
     ],
-    'head-b': ['own-b-expiring', 'own-b-expired', 'wide-a-b', 'everyone-no-rows', 'everyone-empty'],
+    'head-b': ['own-b-expiring', 'own-b-expired', 'wide-a-b', 'everyone-empty'],
     director: [
         'own-a-running',
         'own-b-expiring',
