@@ -1,10 +1,25 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { admin, customerToken, shop, staff, staffToken } from '../harness/actors';
+import { testDbConnection } from '../harness/test-database';
 import { STAFF, VISIBLE_ORDERS, type ActorKey, type OrderKey } from '../seed/fixture-plan';
 import { ALL_ORDERS, NOT_FOUND, orderOf } from './order-queries';
 
-const TRACE = `query($id: ID!) { orderLineDecisionTrace(orderId: $id) { orderLineId kind ruleId basePrice candidates { ruleId reason } } }`;
+const TRACE = `query($id: ID!) { orderLineDecisionTrace(orderId: $id) { orderLineId confirmationNo isCurrentSet
+    kind ruleId basePrice unitPrice storedUnitPrice captureMismatch matchesCurrentPrice setMatchesCurrentPrices
+    candidates { ruleId reason } } }`;
+
+interface TraceRow {
+    orderLineId: string;
+    confirmationNo: number;
+    isCurrentSet: boolean;
+    unitPrice: number;
+    storedUnitPrice: number;
+    captureMismatch: boolean;
+    matchesCurrentPrice: boolean;
+    setMatchesCurrentPrices: boolean;
+}
 
 describe.each(STAFF.map(s => s.key))('order decision trace for %s', (key: ActorKey) => {
     let token: string;
@@ -37,5 +52,94 @@ describe('order decision trace is not a client surface', () => {
         expect(asCustomer.errors.join(' ')).toMatch(/Cannot query field "orderLineDecisionTrace"/);
         const asGuest = await shop('', TRACE, { id });
         expect(asGuest.errors.join(' ')).toMatch(/Cannot query field "orderLineDecisionTrace"/);
+    });
+});
+
+async function trace(orderId: string): Promise<TraceRow[]> {
+    const result = await admin<{ orderLineDecisionTrace: TraceRow[] }>(
+        await staffToken('superadmin'),
+        TRACE,
+        { id: orderId },
+    );
+    expect(result.errors).toEqual([]);
+    return result.data!.orderLineDecisionTrace;
+}
+
+async function sql(statement: string): Promise<void> {
+    const client = new Client({ ...testDbConnection(), database: inject('accessDatabase') });
+    await client.connect();
+    try {
+        await client.query(statement);
+    } finally {
+        await client.end();
+    }
+}
+
+// The seed placed these orders through the real storefront checkout, so the order state machine ran
+// the registered process; nothing here calls the service.
+describe('the real placement transition writes the decision trace', () => {
+    it('every seeded placed order has set 1 for its lines, matching the line price', async () => {
+        for (const o of ALL_ORDERS) {
+            const rows = await trace(orderOf(o).id);
+            expect(rows.length, `order ${o}`).toBeGreaterThan(0);
+            for (const row of rows) {
+                expect(row.confirmationNo, `order ${o}`).toBe(1);
+                expect(row.isCurrentSet).toBe(true);
+                expect(row.captureMismatch, `order ${o}`).toBe(false);
+            }
+        }
+    });
+
+    it('a failing trace write stops the transition and leaves the cart; the retry confirms', async () => {
+        const customer = await customerToken('customer-a');
+        const placed = orderOf('a-own');
+        const lines = await admin<{ order: { lines: { productVariant: { id: string } }[] } }>(
+            await staffToken('superadmin'),
+            `query($id: ID!) { order(id: $id) { lines { productVariant { id } } } }`,
+            { id: placed.id },
+        );
+        const added = await shop<{ addItemToOrder: { id?: string; __typename: string } }>(
+            customer,
+            `mutation($v: ID!, $p: ID!) {
+                setPreferredTradingPoint(tradingPointId: $p)
+                addItemToOrder(productVariantId: $v, quantity: 1) { __typename ... on Order { id } }
+            }`,
+            { v: lines.data!.order.lines[0].productVariant.id, p: placed.pointId },
+        );
+        expect(added.errors).toEqual([]);
+        const orderId = added.data!.addItemToOrder.id!;
+        const methods = await shop<{ eligibleShippingMethods: { id: string; code: string }[] }>(
+            customer,
+            `{ eligibleShippingMethods { id code } }`,
+        );
+        const pickup = methods.data!.eligibleShippingMethods.find(m => m.code === 'pickup')!;
+        const shipping = await shop(
+            customer,
+            `mutation($id: [ID!]!) { setOrderShippingMethod(shippingMethodId: $id) { __typename } }`,
+            { id: [pickup.id] },
+        );
+        expect(shipping.errors).toEqual([]);
+
+        const TO_PAYMENT = `mutation { transitionOrderToState(state: "ArrangingPayment") { __typename } }`;
+        const STATE = `{ activeOrder { state } }`;
+        await sql(`CREATE OR REPLACE FUNCTION trace_write_refused() RETURNS trigger AS $$
+            BEGIN RAISE EXCEPTION 'trace write refused'; END $$ LANGUAGE plpgsql`);
+        await sql(`CREATE TRIGGER trace_write_refused BEFORE INSERT ON price_decision_trace
+            FOR EACH ROW WHEN (NEW."orderId" = ${Number(orderId)}) EXECUTE FUNCTION trace_write_refused()`);
+        try {
+            const refused = await shop(customer, TO_PAYMENT);
+            expect(refused.errors.join(' ')).toMatch(/trace write refused/);
+            const state = await shop<{ activeOrder: { state: string } }>(customer, STATE);
+            expect(state.data!.activeOrder.state).toBe('AddingItems');
+            expect(await trace(orderId)).toEqual([]);
+        } finally {
+            await sql(`DROP TRIGGER IF EXISTS trace_write_refused ON price_decision_trace`);
+            await sql(`DROP FUNCTION IF EXISTS trace_write_refused()`);
+        }
+
+        const retry = await shop(customer, TO_PAYMENT);
+        expect(retry.errors).toEqual([]);
+        const rows = await trace(orderId);
+        expect(rows.map(r => r.confirmationNo)).toEqual([1]);
     });
 });

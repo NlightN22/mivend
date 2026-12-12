@@ -8375,17 +8375,37 @@ type OrderLineDecisionTrace {
   basePrice: Int!
   candidates: [PriceDecisionCandidate!]!
   candidatesTruncated: Boolean!
+  captureMismatch: Boolean!
+  confirmationNo: Int!
   confirmedAt: DateTime!
+  isCurrentSet: Boolean!
   kind: String!
   lineAmount: Float!
+
+  """True while the line still carries the price it had at confirmation."""
+  matchesCurrentPrice: Boolean!
   orderLineId: ID!
-  orderVersion: String!
   percent: Float
   priceTypeCode: String
   quantity: Int!
+
+  """The rule's ERP id, or manual-price."""
   ruleId: String
   ruleVersion: String
+
+  """
+  True while every line of this set matches and the set covers every line of the order.
+  """
+  setMatchesCurrentPrices: Boolean!
+  setterErpId: String
+
+  """
+  The price the line carried at that moment; differs from unitPrice only when the two disagreed.
+  """
+  storedUnitPrice: Int!
   unitAmount: Int!
+
+  """The price the confirmation pass computed."""
   unitPrice: Int!
 }
 
@@ -11764,7 +11784,9 @@ type Query {
   Stock that applies to each line, per warehouse and per organization (#233). Needs ReadOrder.
   """
   orderLineAvailability(orderId: ID!): [OrderLineAvailability!]!
-  orderLineDecisionTrace(orderId: ID!): [OrderLineDecisionTrace!]!
+
+  """The newest confirmation set of the order, or every set with allSets."""
+  orderLineDecisionTrace(allSets: Boolean, orderId: ID!): [OrderLineDecisionTrace!]!
   orderLineDiscounts(orderId: ID!): [OrderLineDiscount!]!
 
   """

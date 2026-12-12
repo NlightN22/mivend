@@ -454,11 +454,20 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   says if more existed) with why each lost (`lower-percent`) or did not apply (`threshold-not-reached`,
   `trigger-quantity-not-reached`, `condition-not-reached`, `grant-scope`; `have` and `need` where measurable).
 - The rule version of a ladder or promo rule is a hash of its evaluated fields, of a discount setup its `contentHash`.
-- The key is `(orderUuid, orderVersion, orderLineId)`, written with `ON CONFLICT DO NOTHING`. `orderVersion` is a hash of
-  the decision itself (lines, winners, prices), so a repeat is ignored and a re-confirmation that decides differently
-  is stored beside the old rows. A stored row is never updated; a later rule change does not touch it.
-- Read: admin `orderLineDecisionTrace(orderId)`, `ReadOrder` plus the order scope, a hidden order answers as not found.
-  It is not in the Shop API.
+- Sets: the key is `(orderUuid, confirmationNo, orderLineId)`. Each capture compares the hash of its decision (customer,
+  contract, per line the winner, base, price and quantity; kept in `orderHash`) with the NEWEST set of the order only:
+  equal inserts nothing, different writes a new set with the next `confirmationNo`. So A, B, A gives three sets and the
+  third is the current one. A stored row is never updated; a later rule change does not touch it.
+- `unitPrice` is what the pass computed, `storedUnitPrice` what the line carried at that moment (`captureMismatch` when
+  they differ). A manual price is `kind` manual, `ruleId` `manual-price`, the person in `setterErpId`.
+- Read: admin `orderLineDecisionTrace(orderId, allSets)`, `ReadOrder` plus the order scope, a hidden order answers as
+  not found; not in the Shop API. It returns the newest set, or every set with `allSets`; each row has `confirmationNo`,
+  `confirmedAt`, `isCurrentSet`, and staleness flags computed at read time: `matchesCurrentPrice` (the line still carries
+  the stored price) and `setMatchesCurrentPrices` (all lines of the set match and the set covers every line of the
+  order). A manager price change or a discount edit after confirmation turns them false; nothing is re-captured on other
+  transitions, a repeated placement writes a new set only if the decision changed.
+- Retention: the scheduled task `price-decision-trace-cleanup` (daily 04:10) deletes traces older than 90 days of
+  orders that were never placed (`orderPlacedAt` empty) or no longer exist; traces of placed orders are kept.
 - Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
 
 ## Markup rules (negative percent, #283)

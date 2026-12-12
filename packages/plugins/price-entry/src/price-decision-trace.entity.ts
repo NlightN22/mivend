@@ -4,9 +4,9 @@ import { Column, Entity, Index } from 'typeorm';
 
 import type { TraceCandidate } from './price-trace';
 
-// Written once when an order is confirmed and never updated: a later change of a rule leaves it as it was.
+// Written once per confirmation set and never updated: a later change of a rule leaves it as it was.
 @Entity('price_decision_trace')
-@Index('IDX_price_decision_trace_key', ['orderUuid', 'orderVersion', 'orderLineId'], {
+@Index('IDX_price_decision_trace_key', ['orderUuid', 'confirmationNo', 'orderLineId'], {
     unique: true,
 })
 export class PriceDecisionTrace extends UuidEntity {
@@ -21,9 +21,13 @@ export class PriceDecisionTrace extends UuidEntity {
     @Column({ type: 'uuid' })
     orderUuid!: string;
 
-    // Fingerprint of the priced content (lines, quantities, prices, customer, contract): a re-confirmation of a changed order is a new version.
+    // 1, 2, ...: a new set is written only when the decision differs from the newest set of the order.
+    @Column({ type: 'int' })
+    confirmationNo!: number;
+
+    // Hash of the decision: customer, contract and per line the winner, base, price and quantity.
     @Column({ type: 'varchar', length: 64 })
-    orderVersion!: string;
+    orderHash!: string;
 
     @Column({ type: 'int' })
     orderLineId!: number;
@@ -32,11 +36,15 @@ export class PriceDecisionTrace extends UuidEntity {
     @Column({ type: 'varchar' })
     kind!: string;
 
+    // The rule's ERP id, or the fixed code manual-price.
     @Column({ type: 'varchar', nullable: true })
     ruleId!: string | null;
 
     @Column({ type: 'varchar', length: 64, nullable: true })
     ruleVersion!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    setterErpId!: string | null;
 
     @Column({ type: 'varchar', nullable: true })
     priceTypeCode!: string | null;
@@ -47,8 +55,12 @@ export class PriceDecisionTrace extends UuidEntity {
     @Column({ type: 'double precision', nullable: true })
     percent!: number | null;
 
+    // The price this pass computed; storedUnitPrice is what the line carried at that moment.
     @Column({ type: 'int' })
     unitPrice!: number;
+
+    @Column({ type: 'int' })
+    storedUnitPrice!: number;
 
     @Column({ type: 'int' })
     quantity!: number;

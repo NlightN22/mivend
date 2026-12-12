@@ -18,14 +18,25 @@ export const priceDecisionTraceSchema = gql`
     """
     type OrderLineDecisionTrace {
         orderLineId: ID!
-        orderVersion: String!
+        confirmationNo: Int!
+        isCurrentSet: Boolean!
         kind: String!
+        "The rule's ERP id, or manual-price."
         ruleId: String
         ruleVersion: String
+        setterErpId: String
         priceTypeCode: String
         basePrice: Int!
         percent: Float
+        "The price the confirmation pass computed."
         unitPrice: Int!
+        "The price the line carried at that moment; differs from unitPrice only when the two disagreed."
+        storedUnitPrice: Int!
+        captureMismatch: Boolean!
+        "True while the line still carries the price it had at confirmation."
+        matchesCurrentPrice: Boolean!
+        "True while every line of this set matches and the set covers every line of the order."
+        setMatchesCurrentPrices: Boolean!
         quantity: Int!
         unitAmount: Int!
         lineAmount: Float!
@@ -35,6 +46,7 @@ export const priceDecisionTraceSchema = gql`
     }
 
     extend type Query {
-        orderLineDecisionTrace(orderId: ID!): [OrderLineDecisionTrace!]!
+        "The newest confirmation set of the order, or every set with allSets."
+        orderLineDecisionTrace(orderId: ID!, allSets: Boolean): [OrderLineDecisionTrace!]!
     }
 `;

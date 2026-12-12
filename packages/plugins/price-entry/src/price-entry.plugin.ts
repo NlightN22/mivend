@@ -51,6 +51,9 @@ import { priceDecisionTraceProcess } from './price-decision-trace.process';
 import { PriceDecisionTraceResolver } from './price-decision-trace.resolver';
 import { priceDecisionTraceSchema } from './price-decision-trace.schema';
 import { PriceDecisionTraceService } from './price-decision-trace.service';
+import { PriceDecisionTraceReadService } from './price-decision-trace-read.service';
+import { PriceDecisionTraceCleanupService } from './price-decision-trace-cleanup.service';
+import { createPriceDecisionTraceCleanupTask } from './price-decision-trace-cleanup.scheduled-task';
 import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
@@ -163,6 +166,8 @@ import { GrantedDiscountService } from './granted-discount.service';
         LineDiscountService,
         OrderLineDiscountService,
         PriceDecisionTraceService,
+        PriceDecisionTraceReadService,
+        PriceDecisionTraceCleanupService,
     ],
     exports: [
         PriceEntryService,
@@ -190,6 +195,10 @@ import { GrantedDiscountService } from './granted-discount.service';
         config.orderOptions.process = [
             ...(config.orderOptions.process ?? []),
             priceDecisionTraceProcess,
+        ];
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createPriceDecisionTraceCleanupTask(),
         ];
         config.customFields.OrderLine = [
             ...(config.customFields.OrderLine ?? []),
