@@ -32,7 +32,7 @@ const VISIBLE: Record<'manager-a' | 'manager-b' | 'head-a' | 'director', Key[]> 
 // The partner of manager-a also holds b-own, which manager-a cannot see; the foreign partner holds b-team.
 beforeAll(async () => {
     const director = await staffToken('director');
-    await freeFromSeedPartner(director, ['a-own', 'b-team', 'b-own']);
+    await freeFromSeedPartner(director, ['a-own', 'a-free', 'b-team', 'b-own']);
     const make = async (key: Key, counterparty: string, owner: ActorKey): Promise<void> => {
         const result = await admin<{ createPartner: { id: string } }>(director, CREATE, {
             i: {
