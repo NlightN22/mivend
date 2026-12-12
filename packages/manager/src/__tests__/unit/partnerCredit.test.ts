@@ -51,11 +51,25 @@ describe('PartnerCredit', () => {
         expect(wrapper.get('[data-testid=partner-credit-term]').text()).not.toBe('Not set');
     });
 
-    it('offers no control to change the figures', async () => {
+    it('offers no way to edit the figures in place: the change buttons stay disabled', async () => {
         api.fetch.mockResolvedValue({ amount: '10.00', termDays: 5 });
         const wrapper = await render();
-        expect(wrapper.find('button').exists()).toBe(false);
+        const buttons = wrapper.findAll('button');
+        expect(buttons).toHaveLength(3);
+        for (const b of buttons) expect(b.attributes('disabled')).toBeDefined();
         expect(wrapper.find('input').exists()).toBe(false);
+    });
+
+    it('marks a partner without figures as prepayment and the missing aggregates as in development', async () => {
+        api.fetch.mockResolvedValue({ amount: null, termDays: null });
+        const wrapper = await render();
+        expect(wrapper.get('[data-testid=partner-credit-state]').text()).toBe(
+            'No credit (prepayment)',
+        );
+        for (const key of ['used', 'available', 'overdue', 'percent', 'basis'])
+            expect(wrapper.get(`[data-testid=partner-credit-${key}]`).text()).toContain(
+                'In development',
+            );
     });
 
     it('shows a retry state when the figures cannot load', async () => {

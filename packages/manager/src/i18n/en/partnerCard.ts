@@ -36,6 +36,26 @@ export default {
             text: 'Confirmed means the location of the site was confirmed. A site that needs a check has no address or no usable coordinates; correct it on its owner counterparty.',
         },
     },
+    finance: {
+        state: { set: 'Credit set', prepayment: 'No credit (prepayment)' },
+        used: 'Used',
+        available: 'Available',
+        overdue: 'Overdue debt',
+        percent: 'Percent or commission',
+        basis: 'Basis (credit agreement)',
+        changeLimit: 'Change limit',
+        changeTerm: 'Change payment term',
+        createApproval: 'Create an approval',
+        counterparties: {
+            title: 'Counterparty finances ({n})',
+            balance: 'Current balance',
+            limit: 'Credit limit',
+            used: 'Used',
+            debt: 'Debt by age',
+            empty: 'No counterparties.',
+        },
+        events: { title: 'Recent financial events' },
+    },
     overview: {
         quality: 'Data quality',
         credit: {
