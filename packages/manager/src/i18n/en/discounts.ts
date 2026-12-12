@@ -102,6 +102,16 @@ export default {
         appliesToHint: 'Leave empty for a company-wide discount, or select specific counterparties',
         customerSearch: 'Search by counterparty name or INN...',
         justification: 'Justification',
+        contract: 'Contract',
+        noContract: 'No contract',
+        commitment: 'Commitment',
+        noCommitment: 'No commitment',
+        contractsFailed: 'Could not load the contracts',
+        commitmentNeedsCustomers:
+            'A commitment can be linked when 1 to 20 counterparties are selected; otherwise give a reason below.',
+        commitmentException: 'Reason for terms without a commitment',
+        commitmentExceptionHint:
+            'Needed only when the policy lets the terms go without a commitment',
         submit: 'Submit for approval',
         cancel: 'Cancel',
     },

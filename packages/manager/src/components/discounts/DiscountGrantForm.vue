@@ -18,6 +18,7 @@ import {
     type CounterpartyOption,
     type FacetOption,
 } from '../../api/discounts';
+import DiscountGrantCommitmentFields from './DiscountGrantCommitmentFields.vue';
 import type { DiscountRow } from './discountsRows';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
 import { formatDate } from '../../i18n/format';
@@ -48,6 +49,8 @@ const form = reactive({
     validTo: '',
     justification: '',
     counterpartyIds: [] as string[],
+    contractCommitmentId: '',
+    commitmentExceptionReason: '',
 });
 
 const isRenewal = computed(() => !!props.renewFrom);
@@ -127,6 +130,8 @@ async function submit(): Promise<void> {
             justification: form.justification,
             supersedesDiscountRuleId: props.renewFrom?.ruleErpId ?? null,
             counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
+            contractCommitmentId: form.contractCommitmentId || null,
+            commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         });
         emit('submitted');
     } catch (e) {
@@ -219,6 +224,12 @@ async function submit(): Promise<void> {
                 @update:model-value="updateCustomers"
             />
         </label>
+
+        <DiscountGrantCommitmentFields
+            v-model:commitment-id="form.contractCommitmentId"
+            v-model:reason="form.commitmentExceptionReason"
+            :counterparty-ids="form.counterpartyIds"
+        />
 
         <label class="discount-grant-form__justification">
             {{ t('discounts.form.justification') }}

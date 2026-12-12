@@ -514,6 +514,8 @@ pending registry entry and, in the same transaction, one `external_grant_approva
 declares it, external-approvals (which depends on price-entry) registers the handler, and the result handler calls `DiscountGrantApplyService` of price-entry.
 The sender, the retry and the result routing by `approvalId`/`causationId` are the transfer ones; there is no cancel sender because a grant request has no withdraw action.
 
+Special terms (#483): the card carries a title, a below-floor flag and a link to a contract commitment of one of the picked counterparties, or an exception reason instead of the link. The check `manager.special-terms-commitment-required` (stage `file-special-terms`, default `block`) refuses a filing without a link; a softer policy row (`warn`) accepts it with the reason. Deployment condition: with `block`, a company-wide grant or one for more than 20 counterparties cannot be filed (the picker offers a link only for 1 to 20 counterparties), so the release that ships the form decides the policy row for that check; the code never bypasses it.
+
 Body: `approvalType` `discount.grant`, `documentId` the grant request uuid, `documentVersion`, `initiator` the filing staff member's ERP id (a login without
 one cannot file: `UserInputError`), optional https `documentUrl` (`<MANAGER_PUBLIC_URL>/discounts`), no currency, and `discountGrant`: `number` (the registry
 number, digits only), `discountRuleId` (the `erpId` the rule gets, `portal-<uuid>`; the rule does not exist before approval), `percent` (the percent of the
