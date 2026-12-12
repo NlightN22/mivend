@@ -46,7 +46,7 @@ the seed and sessions of the first (`global-setup` writes `.auth/setup-done`). R
 
 ## Seeded template database (#336)
 
-Seeding a stack (the server's own seed, the ERP import, `stack-data.ts` and the search reindex) takes about 6 minutes, so
+Seeding a stack (the server's own seed, the seed gateway, `stack-data.ts` and the search reindex) takes about 6 minutes, so
 `run.ts` does it once and copies the result. The first run for a given code state builds `mivend_e2etpl_<hash>`: a
 stack seeded exactly as before (including the picker data), stopped once its jobs are idle, with its search indices
 write-blocked and its metadata (build time, the shared e2e order) stored as the database comment. Every run then

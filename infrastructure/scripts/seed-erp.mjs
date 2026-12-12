@@ -454,7 +454,7 @@ function seedPurchasePriceType() {
     execSync(PSQL, { input: purchaseSql, stdio: ['pipe', 'inherit', 'inherit'] });
 }
 
-// The erp-import priceType record carries no externalId; only the ERP stream sets it, so contract/validator specs need this row.
+// The seed gateway priceType record carries no externalId; only the ERP stream sets it, so contract/validator specs need this row.
 function seedErpIdPriceType() {
     const sql = `INSERT INTO price_type (code, name, "isActive", visibility, "isPurchase", "externalId")
         VALUES ('E2E-ERP-ID', 'E2E ERP id type', true, 'customer', false, 'e2e-price-type-erp-001')
