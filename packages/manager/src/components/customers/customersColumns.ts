@@ -118,7 +118,6 @@ export function buildCustomersColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'boolean',
             filterField: 'hasPartner',
-            filterOperators: ['eq'],
             mobile: { hidden: true },
         },
         {
@@ -207,7 +206,6 @@ export function buildCustomersColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'boolean',
             filterField: 'hasUnscannedActiveContract',
-            filterOperators: ['eq'],
             mobile: { hidden: true },
         },
     ];
