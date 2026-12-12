@@ -31,6 +31,18 @@ const INVENTORY: Record<string, string> = {
         'AdjustPriceWithinLimit: staff input of reduceOrderLineDiscount, not a read',
     'price-entry/src/discount-setup.schema.ts::priceTypeCode':
         'DiscountSetupListService: setups of a price type outside the allowed codes are neither listed nor counted',
+    'price-entry/src/price-decision-trace.schema.ts::basePrice':
+        'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
+    'price-entry/src/price-decision-trace.schema.ts::matchesCurrentPrice':
+        'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
+    'price-entry/src/price-decision-trace.schema.ts::priceTypeCode':
+        'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
+    'price-entry/src/price-decision-trace.schema.ts::setMatchesCurrentPrices':
+        'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
+    'price-entry/src/price-decision-trace.schema.ts::storedUnitPrice':
+        'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
+    'price-entry/src/price-decision-trace.schema.ts::unitPrice':
+        'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
     'price-entry/src/price-entry.schema.ts::bulkUpsertPriceEntries':
         'PriceEntryAdminResolver: every code asserted',
     'price-entry/src/price-entry.schema.ts::compareAtPrice': 'storefront: own price type',

@@ -9,6 +9,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     LegalAcceptance: 'append-only acceptance log, itself the audit record',
     EmailConfirmation:
         'single-use confirmation token state; the confirmed address is read by the legal gate',
+    PriceDecisionTrace:
+        'append-only record of the price decision of a confirmed order, itself the audit record',
     PartnerStructureLog: 'append-only audit of structure operations, itself the audit record',
     ContractAmendment: HISTORY,
     ContractFile:
