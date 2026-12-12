@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
 import { PortalPartnerGate, type CurrentPartnerRef } from '@mivend/plugin-counterparty';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -61,11 +62,12 @@ export class PortalPartnerSourceService implements OnModuleInit {
             [counterpartyIds, counterpartyIds.length],
         );
         if (!rows.length) return new Map();
+        const mayRead = ctx.userHasPermissions([CustomPermission.ReadPartners.Permission]);
         const scope = await this.scopes.resolve(ctx);
         return new Map(
             rows.map(r => [
                 r.counterpartyId,
-                canSeePartner(scope, r.responsible)
+                mayRead && canSeePartner(scope, r.responsible)
                     ? { id: r.id, number: r.number, name: r.name }
                     : { id: null, number: null, name: null },
             ]),

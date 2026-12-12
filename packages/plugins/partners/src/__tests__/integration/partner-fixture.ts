@@ -195,7 +195,11 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             return { sql: qb.getQuery(), params: qb.getParameters() };
         },
     } as unknown as CounterpartyService;
-    const ctx = { ...testRequestContext, activeUserId: 1 } as RequestContext;
+    const ctx = {
+        ...testRequestContext,
+        activeUserId: 1,
+        userHasPermissions: () => true,
+    } as unknown as RequestContext;
     let sequence = 0;
     const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);

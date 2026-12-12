@@ -302,6 +302,8 @@ Partners across branches (ADR-009): a partner has no branch, so the `partner` sc
 
 `partnerCandidates` masks `partnerId`, `partnerNumber` and `partnerName` of a partner the caller cannot see, while `linked: true` stays: a deliberate disclosure that the counterparty already has a partner.
 
+`Counterparty.currentPartner` (counterparties list column, `hasPartner` filter, #471) shows the partner id, number and name only to a caller who holds `ReadPartners` and whose partner scope covers the partner; any other caller with `ReadCounterparty` gets `{id, number, name}` all null (the counterparty has a partner, which one stays hidden), and the `hasPartner` filter still counts it. Pinned by `access/partner/partner-column-access.test.ts`.
+
 `customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per customer, read
 only, #446) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
 territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the

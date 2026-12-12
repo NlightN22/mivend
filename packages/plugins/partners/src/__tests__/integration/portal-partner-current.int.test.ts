@@ -4,6 +4,7 @@ import {
     Counterparty,
     PortalPartnerGate,
 } from '@mivend/plugin-counterparty';
+import type { RequestContext } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { PortalPartnerSourceService } from '../../portal-partner-source.service';
@@ -93,6 +94,22 @@ describe('current partner of a counterparty', () => {
         ]);
         expect(found.get(String(ownCp[0].counterpartyId))).toMatchObject({ name: 'Own' });
         expect(found.get(String(foreignCp[0].counterpartyId))).toEqual({
+            id: null,
+            number: null,
+            name: null,
+        });
+    });
+
+    it('masks the partner of a caller without ReadPartners even inside its partner scope', async () => {
+        const own = await partnerOf('Own', '2');
+        f.state.scope = { kind: 'department', administratorId: 2, teamManagerIds: [] };
+        const [row] = await f.dataSource.query(
+            'SELECT "counterpartyId" FROM partner_counterparty WHERE "partnerId" = $1',
+            [own],
+        );
+        const noRight = { ...f.ctx, userHasPermissions: () => false } as unknown as RequestContext;
+        const found = await gate.currentPartners(noRight, [row.counterpartyId]);
+        expect(found.get(String(row.counterpartyId))).toEqual({
             id: null,
             number: null,
             name: null,
