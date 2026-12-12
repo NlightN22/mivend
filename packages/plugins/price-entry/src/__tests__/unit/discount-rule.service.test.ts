@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { QueryTooLargeError } from 'shared';
 import { DiscountRuleService } from '../../discount-rule.service';
 import type { DiscountRegistryService } from '../../discount-registry.service';
+import { PriceTraceCollector } from '../../price-trace';
 
 const mockRepo = {
     findOne: vi.fn(),
@@ -160,6 +161,59 @@ describe('DiscountRuleService', () => {
             );
 
             expect(result).toBeNull();
+        });
+
+        it('traces the rule that was not reached (82 of 100 kg) and the one that applies, changing nothing in the result', async () => {
+            mockQb.getMany.mockResolvedValue([
+                rule({ erpId: 'flat', percent: 5 }),
+                rule({ erpId: 'tier', percent: 12, minWeightKg: 100 }),
+            ]);
+            const trace = new PriceTraceCollector();
+
+            const result = await service.getBestPercent(
+                mockCtx,
+                'WHOLESALE',
+                [{ facetCode: 'brand', valueCode: 'lukoil' }],
+                now,
+                new Map([['brand:lukoil', 82]]),
+                new Map(),
+                null,
+                undefined,
+                trace,
+            );
+
+            expect(result).toBe(5);
+            expect(
+                trace.candidates.map(c => [c.ruleId, c.applicable, c.reason, c.have, c.need]),
+            ).toEqual([
+                ['tier', false, 'threshold-not-reached', 82, 100],
+                ['flat', true, '', undefined, undefined],
+            ]);
+        });
+
+        it('traces a grant rule outside the grant scope as dropped', async () => {
+            mockQb.getMany.mockResolvedValue([rule({ id: 7, erpId: 'portal-1', percent: 9 })]);
+            mockRepo.find.mockResolvedValue([
+                { discountRuleId: '7', scopeType: 'selected', counterparties: [{ id: 2 }] },
+            ]);
+            const trace = new PriceTraceCollector();
+
+            const result = await service.getBestPercent(
+                mockCtx,
+                'WHOLESALE',
+                [{ facetCode: 'brand', valueCode: 'lukoil' }],
+                now,
+                new Map(),
+                new Map(),
+                '1',
+                undefined,
+                trace,
+            );
+
+            expect(result).toBeNull();
+            expect(trace.candidates).toMatchObject([
+                { kind: 'grant', ruleId: 'portal-1', applicable: false, reason: 'grant-scope' },
+            ]);
         });
 
         it('returns the percent of a single matching facet rule', async () => {

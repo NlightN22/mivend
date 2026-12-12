@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { bestSetupPercent } from '../../discount-setup-evaluation';
+import { PriceTraceCollector } from '../../price-trace';
 import type { LoadedDiscountSetup, SetupEvaluation } from '../../discount-setup-evaluation';
 
 const rule = (overrides: Partial<LoadedDiscountSetup> = {}): LoadedDiscountSetup => ({
     id: 1,
+    erpId: 'setup-1',
+    contentHash: 'h1',
     percent: 5,
     allProducts: false,
     productMode: 'list',
@@ -91,5 +94,35 @@ describe('bestSetupPercent', () => {
         const percentBySetup = new Map([[1, new Map([['p1', 20]])]]);
         expect(evaluate({ rules, membersBySetup, percentBySetup })).toBe(20);
         expect(evaluate({ rules, membersBySetup, percentBySetup, productErpId: 'p2' })).toBe(5);
+    });
+
+    it('traces a quantity threshold not reached with what is there and what is needed, and the setup that applies', () => {
+        const trace = new PriceTraceCollector();
+        const rules = [
+            rule({
+                id: 1,
+                erpId: 'far',
+                percent: 9,
+                allProducts: true,
+                metric: 'quantity',
+                conditionNumber: 100,
+            }),
+            rule({ id: 2, erpId: 'open', percent: 3, allProducts: true }),
+        ];
+        const quantityByProductErpId = new Map([['p1', 82]]);
+
+        expect(evaluate({ rules, quantityByProductErpId, trace })).toBe(3);
+        expect(trace.candidates).toMatchObject([
+            {
+                kind: 'setup',
+                ruleId: 'far',
+                ruleVersion: 'h1',
+                applicable: false,
+                reason: 'condition-not-reached',
+                have: 82,
+                need: 100,
+            },
+            { kind: 'setup', ruleId: 'open', applicable: true },
+        ]);
     });
 });

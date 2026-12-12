@@ -134,6 +134,7 @@ describe('PriceResolutionService', () => {
             new Map(),
             null,
             undefined,
+            undefined,
         );
     });
 
@@ -153,6 +154,7 @@ describe('PriceResolutionService', () => {
             expect.anything(),
             expect.anything(),
             '7',
+            undefined,
             undefined,
         );
     });
@@ -178,6 +180,7 @@ describe('PriceResolutionService', () => {
             new Map(),
             '7',
             undefined,
+            undefined,
         );
         expect(promoDiscountRuleService.getBestPromoPercent).not.toHaveBeenCalled();
         expect(counterpartyDiscountRuleService.getBestPercent).toHaveBeenCalledWith(
@@ -189,6 +192,7 @@ describe('PriceResolutionService', () => {
             new Map(),
             0,
             expect.any(Date),
+            undefined,
             undefined,
         );
     });
@@ -208,6 +212,7 @@ describe('PriceResolutionService', () => {
             expect.any(Map),
             5000,
             expect.any(Date),
+            undefined,
             undefined,
         );
     });
@@ -350,6 +355,7 @@ describe('PriceResolutionService', () => {
                 expect.anything(),
                 null,
                 undefined,
+                undefined,
             );
             delete (mockCtx as unknown as { activeUserId?: string }).activeUserId;
         });
@@ -400,6 +406,7 @@ describe('PriceResolutionService', () => {
             expect.anything(),
             expect.anything(),
             null,
+            undefined,
             undefined,
         );
     });
@@ -594,6 +601,7 @@ describe('PriceResolutionService', () => {
                 0,
                 expect.any(Date),
                 undefined,
+                undefined,
             );
             expect(result).toEqual({ customerPrice: 1050, compareAtPrice: null });
         });
@@ -665,6 +673,7 @@ describe('PriceResolutionService', () => {
                 expect.any(Date),
                 new Map([['prod-trigger', 4]]),
                 undefined,
+                undefined,
             );
         });
 
@@ -732,6 +741,7 @@ describe('PriceResolutionService', () => {
                 new Map(),
                 0,
                 expect.any(Date),
+                undefined,
                 undefined,
             );
         });

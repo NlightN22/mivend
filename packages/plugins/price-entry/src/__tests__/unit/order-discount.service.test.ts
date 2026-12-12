@@ -4,6 +4,7 @@ import type { Order, RequestContext } from '@vendure/core';
 import { LookupMemo } from '../../lookup-memo';
 import { OrderDiscountService } from '../../order-discount.service';
 import type { PriceResolutionService } from '../../price-resolution.service';
+import type { PriceTraceCollector } from '../../price-trace';
 
 const ctx = {} as RequestContext;
 
@@ -72,6 +73,46 @@ describe('OrderDiscountService', () => {
             orderOf(line('a', 1000, 2), line('b', 1000), line('c', 1000)),
         );
         expect(state).toEqual(new Map([['a', -50]]));
+    });
+
+    it('keeps the trace of each priced line from the same resolution, uncached and without a trace for manual lines', async () => {
+        const resolve = vi.fn(
+            async (
+                _ctx: RequestContext,
+                _variantId: string,
+                _order: unknown,
+                options: { trace?: PriceTraceCollector },
+            ) => {
+                options.trace!.base = { priceTypeCode: 'price-type-wholesale', basePrice: 1000 };
+                options.trace!.add({
+                    kind: 'ladder',
+                    ruleId: 'r1',
+                    ruleVersion: 'v1',
+                    percent: 10,
+                    applicable: true,
+                    reason: '',
+                });
+                return { customerPrice: 900, compareAtPrice: 1000 };
+            },
+        );
+        const service = new OrderDiscountService({
+            resolve,
+            preload: vi.fn(async () => undefined),
+        } as unknown as PriceResolutionService);
+        const manual = line('m', 1000, 1, { customFields: { manualUnitPrice: 1000 } });
+        const order = orderOf(line('a', 1000), manual);
+
+        const traces = await service.traceFor(ctx, order);
+        await service.traceFor(ctx, order);
+
+        expect([...traces.keys()]).toEqual(['a']);
+        expect(traces.get('a')).toMatchObject({
+            basePrice: 1000,
+            customerPrice: 900,
+            percent: 10,
+            winner: { ruleId: 'r1', reason: 'won' },
+        });
+        expect(resolve).toHaveBeenCalledTimes(2);
     });
 
     it('skips lines with a manual unit price', async () => {

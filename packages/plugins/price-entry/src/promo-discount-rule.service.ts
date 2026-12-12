@@ -7,6 +7,8 @@ import { DiscountRule, DiscountRuleOperationKind } from './discount-rule.entity'
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { LookupMemo, memoized } from './lookup-memo';
+import { ladderCandidate } from './ladder-trace';
+import type { PriceTraceCollector } from './price-trace';
 
 const loggerCtx = 'PromoDiscountRuleService';
 
@@ -92,6 +94,7 @@ export class PromoDiscountRuleService {
         now: Date,
         quantityInOrderByProductErpId: Map<string, number>,
         memo?: LookupMemo,
+        trace?: PriceTraceCollector,
     ): Promise<number | null> {
         if (quantityInOrderByProductErpId.size === 0) return null;
         const rules = await memoized(memo, `promo:${productErpId}`, () =>
@@ -111,14 +114,23 @@ export class PromoDiscountRuleService {
         const matching = rules.filter(rule => {
             const triggerQty =
                 quantityInOrderByProductErpId.get(rule.triggerProductErpId ?? '') ?? 0;
-            if (triggerQty < (rule.triggerQuantity ?? 0)) return false;
-            if (rule.giftProductErpId) {
-                // Gift-type: this rule discounts productErpId only when productErpId IS the gift.
-                return rule.giftProductErpId === productErpId;
+            const need = rule.triggerQuantity ?? 0;
+            if (triggerQty < need) {
+                trace?.add(
+                    ladderCandidate(rule, 'promo', false, 'trigger-quantity-not-reached', {
+                        met: false,
+                        have: triggerQty,
+                        need,
+                    }),
+                );
+                return false;
             }
-            // Percent-type: this rule discounts productErpId only when productErpId IS the
-            // trigger product itself.
-            return rule.triggerProductErpId === productErpId;
+            // Gift-type discounts productErpId only when it IS the gift; percent-type only when it IS the trigger.
+            const applies = rule.giftProductErpId
+                ? rule.giftProductErpId === productErpId
+                : rule.triggerProductErpId === productErpId;
+            if (applies) trace?.add(ladderCandidate(rule, 'promo', true, ''));
+            return applies;
         });
 
         if (matching.length === 0) return null;

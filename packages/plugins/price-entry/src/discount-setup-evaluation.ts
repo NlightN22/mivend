@@ -1,7 +1,12 @@
+import type { PriceTraceCollector } from './price-trace';
+
 export type DiscountConditionMetric = 'quantity' | 'amount' | 'unconditional';
 
 export interface LoadedDiscountSetup {
     id: number;
+    // The setup document uuid and the hash of its content: the source and version a decision trace records.
+    erpId: string;
+    contentHash: string;
     percent: number;
     allProducts: boolean;
     // 'filter' = members come from the evaluated filter terms, otherwise from the stored list.
@@ -21,6 +26,7 @@ export interface SetupEvaluation {
     quantityByProductErpId: Map<string, number>;
     // Kopecks; the ERP threshold is in currency units.
     documentAmount: number;
+    trace?: PriceTraceCollector;
 }
 
 // Several matching setups never stack: the highest percent wins, a negative one (markup) competes by max.
@@ -35,30 +41,44 @@ export function bestSetupPercent(input: SetupEvaluation): number | null {
         ) {
             continue;
         }
-        if (!meetsCondition(rule, members, input)) continue;
         const percent =
             (input.productErpId !== null &&
                 input.percentBySetup?.get(rule.id)?.get(input.productErpId)) ||
             rule.percent;
+        const progress = conditionProgress(rule, members, input);
+        input.trace?.add({
+            kind: 'setup',
+            ruleId: rule.erpId,
+            ruleVersion: rule.contentHash,
+            percent,
+            applicable: progress.met,
+            reason: progress.met ? '' : 'condition-not-reached',
+            have: progress.have,
+            need: progress.need,
+        });
+        if (!progress.met) continue;
         if (best === null || percent > best) best = percent;
     }
     return best;
 }
 
-function meetsCondition(
+function conditionProgress(
     rule: LoadedDiscountSetup,
     members: Set<string> | undefined,
     input: SetupEvaluation,
-): boolean {
-    if (rule.metric === null || rule.metric === 'unconditional') return true;
+): { met: boolean; have?: number; need?: number } {
+    if (rule.metric === null || rule.metric === 'unconditional') return { met: true };
     const threshold = rule.conditionNumber ?? 0;
-    if (rule.metric === 'amount') return input.documentAmount >= Math.round(threshold * 100);
-    if (rule.metric === 'quantity') {
-        let quantity = 0;
-        for (const [productErpId, lineQuantity] of input.quantityByProductErpId) {
-            if (rule.allProducts || members?.has(productErpId)) quantity += lineQuantity;
-        }
-        return quantity >= threshold;
+    if (rule.metric === 'amount') {
+        const need = Math.round(threshold * 100);
+        return { met: input.documentAmount >= need, have: input.documentAmount, need };
     }
-    return true;
+    if (rule.metric === 'quantity') {
+        let have = 0;
+        for (const [productErpId, lineQuantity] of input.quantityByProductErpId) {
+            if (rule.allProducts || members?.has(productErpId)) have += lineQuantity;
+        }
+        return { met: have >= threshold, have, need: threshold };
+    }
+    return { met: true };
 }

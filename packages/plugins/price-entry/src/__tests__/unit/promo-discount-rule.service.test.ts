@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { PromoDiscountRuleService } from '../../promo-discount-rule.service';
+import { PriceTraceCollector } from '../../price-trace';
 
 const mockRepo = {
     findOne: vi.fn(),
@@ -105,6 +106,29 @@ describe('PromoDiscountRuleService (issue #107)', () => {
                 service.getBestPromoPercent(mockCtx, 'p', now, new Map([['p', 1]])),
             ).rejects.toMatchObject({ extensions: { code: 'QUERY_TOO_LARGE' } });
             expect(mockQb.take).toHaveBeenCalledWith(1001);
+        });
+
+        it('traces a promo whose trigger quantity is not reached and one that applies', async () => {
+            mockQb.getMany.mockResolvedValue([
+                promoRule({ erpId: 'far', percent: 20, triggerQuantity: 10 }),
+                promoRule({ erpId: 'near', percent: 12 }),
+            ]);
+            const trace = new PriceTraceCollector();
+            const result = await service.getBestPromoPercent(
+                mockCtx,
+                'prod-trigger',
+                now,
+                new Map([['prod-trigger', 4]]),
+                undefined,
+                trace,
+            );
+            expect(result).toBe(12);
+            expect(
+                trace.candidates.map(c => [c.ruleId, c.applicable, c.reason, c.have, c.need]),
+            ).toEqual([
+                ['far', false, 'trigger-quantity-not-reached', 4, 10],
+                ['near', true, '', undefined, undefined],
+            ]);
         });
 
         it('returns null with no order-line quantities (catalog display, never triggers a promo)', async () => {

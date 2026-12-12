@@ -8,6 +8,8 @@ import { LookupMemo, memoized } from './lookup-memo';
 import { DiscountRule } from './discount-rule.entity';
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { ladderCandidate, thresholdProgress } from './ladder-trace';
+import type { PriceTraceCollector } from './price-trace';
 
 const loggerCtx = 'DiscountRulePlugin';
 
@@ -47,10 +49,6 @@ export interface DiscountTierVM {
     // value without a second query.
     facetCode: string;
     facetValueCode: string;
-}
-
-function facetKey(facetCode: string, valueCode: string): string {
-    return `${facetCode}:${valueCode}`;
 }
 
 @Injectable()
@@ -180,6 +178,7 @@ export class DiscountRuleService {
         amountByFacet: Map<string, number> = new Map(),
         counterpartyId: string | null = null,
         memo?: LookupMemo,
+        trace?: PriceTraceCollector,
     ): Promise<number | null> {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
 
@@ -190,17 +189,17 @@ export class DiscountRuleService {
                     fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
                 );
             if (!facetMatches) return false;
-            if (rule.minWeightKg === null && rule.minAmount === null) return true;
-            if (rule.facetCode === null || rule.facetValueCode === null) return false;
-            const key = facetKey(rule.facetCode, rule.facetValueCode);
-            if (rule.minWeightKg !== null) {
-                return (weightByFacet.get(key) ?? 0) >= rule.minWeightKg;
+            const progress = thresholdProgress(rule, weightByFacet, amountByFacet);
+            if (!progress.met) {
+                trace?.add(
+                    ladderCandidate(rule, 'ladder', false, 'threshold-not-reached', progress),
+                );
             }
-            return (amountByFacet.get(key) ?? 0) >= (rule.minAmount ?? 0);
+            return progress.met;
         });
 
         if (matching.length === 0) return null;
-        const scoped = await this.filterByGrantScope(ctx, matching, counterpartyId, memo);
+        const scoped = await this.filterByGrantScope(ctx, matching, counterpartyId, memo, trace);
         if (scoped.length === 0) return null;
         return Math.max(...scoped.map(r => r.percent));
     }
@@ -212,6 +211,7 @@ export class DiscountRuleService {
         rules: DiscountRule[],
         counterpartyId: string | null,
         memo?: LookupMemo,
+        trace?: PriceTraceCollector,
     ): Promise<DiscountRule[]> {
         if (rules.length === 0) return rules;
         const ruleIds = rules.map(r => String(r.id));
@@ -228,9 +228,20 @@ export class DiscountRuleService {
         }
         return rules.filter(rule => {
             const grant = grantByRuleId.get(String(rule.id));
-            if (!grant || grant.scopeType === 'all') return true;
-            if (!counterpartyId) return false;
-            return grant.counterparties.some(c => String(c.id) === counterpartyId);
+            const inScope =
+                !grant ||
+                grant.scopeType === 'all' ||
+                (!!counterpartyId &&
+                    grant.counterparties.some(c => String(c.id) === counterpartyId));
+            trace?.add(
+                ladderCandidate(
+                    rule,
+                    grant ? 'grant' : 'ladder',
+                    inScope,
+                    inScope ? '' : 'grant-scope',
+                ),
+            );
+            return inScope;
         });
     }
 

@@ -1,11 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-    CustomerService,
-    Order,
-    ProductVariant,
-    RequestContext,
-    TransactionalConnection,
-} from '@vendure/core';
+import { CustomerService, Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
 import { BranchSettingsService } from '@mivend/plugin-access-control';
 
@@ -15,12 +9,8 @@ import { PromoDiscountRuleService } from './promo-discount-rule.service';
 import { DiscountSetupRulesService } from './discount-setup-rules.service';
 import { getProductErpId, buildProductErpQuantities } from './promo-product-lookup';
 import { LookupMemo, memoized } from './lookup-memo';
-import {
-    VARIANT_FACET_RELATIONS,
-    VariantFacetsAndWeight,
-    preloadOrderLookups,
-    toFacetsAndWeight,
-} from './order-preload';
+import { VariantFacetsAndWeight, loadFacetsAndWeight, preloadOrderLookups } from './order-preload';
+import type { PriceTraceCollector } from './price-trace';
 import { buildAggregates } from './order-aggregates';
 import { priceAfterBestPercent } from './price-after-percent';
 import './types';
@@ -48,6 +38,8 @@ export interface ResolveOptions {
     orderRules?: boolean;
     // Shared across the lines of one order so sibling lookups run once per order, not once per line.
     memo?: LookupMemo;
+    // Receives every rule considered and why it lost or did not apply (the confirmed order's decision trace).
+    trace?: PriceTraceCollector;
 }
 
 @Injectable()
@@ -156,7 +148,10 @@ export class PriceResolutionService {
             amountByFacet,
             effectiveCounterpartyId,
             memo,
+            options?.trace,
         );
+        if (options?.trace)
+            options.trace.base = { priceTypeCode: priceTypeCodeForDiscount, basePrice };
 
         // Promo rules need real order context; with no line quantities no promo can qualify.
         // Counterparty-scoped rules share this requirement and the same product quantity map.
@@ -178,6 +173,7 @@ export class PriceResolutionService {
                   new Date(),
                   productErpQuantities!,
                   memo,
+                  options?.trace,
               )
             : null;
         // totalWithTax excludes this priced line's own contribution — accepted approximation, same as the tier ladder's aggregates.
@@ -192,6 +188,7 @@ export class PriceResolutionService {
             ruleContext ? (ruleContext.documentAmount ?? ruleContext.order.totalWithTax) : 0,
             new Date(),
             memo,
+            options?.trace,
         );
 
         return priceAfterBestPercent(basePrice, [percent, promoPercent, counterpartyRulePercent]);
@@ -235,18 +232,9 @@ export class PriceResolutionService {
         variantId: string,
         memo?: LookupMemo,
     ): Promise<VariantFacetsAndWeight> {
-        return memoized(memo, `fw:${variantId}`, () => this.loadFacetsAndWeight(ctx, variantId));
-    }
-
-    private async loadFacetsAndWeight(
-        ctx: RequestContext,
-        variantId: string,
-    ): Promise<VariantFacetsAndWeight> {
-        const variant = await this.connection.getRepository(ctx, ProductVariant).findOne({
-            where: { id: variantId },
-            relations: VARIANT_FACET_RELATIONS,
-        });
-        return variant ? toFacetsAndWeight(ctx, variant) : { facetValues: [], weight: 0 };
+        return memoized(memo, `fw:${variantId}`, () =>
+            loadFacetsAndWeight(this.connection, ctx, variantId),
+        );
     }
 
     // No order context here: rungs are informational and must not imply a price not yet earned.

@@ -3,6 +3,7 @@ import { Order, OrderLine, RequestContext } from '@vendure/core';
 
 import { LookupMemo } from './lookup-memo';
 import { PriceResolutionService } from './price-resolution.service';
+import { PriceTraceCollector, toLineTrace, type LineTrace } from './price-trace';
 
 // Signed per unit, in the same tax terms as OrderLine.listPrice: negative is a markup; absent lines get no adjustment.
 export type OrderDiscountState = Map<string, number>;
@@ -36,7 +37,18 @@ export class OrderDiscountService {
         return state;
     }
 
-    private async compute(ctx: RequestContext, order: Order): Promise<OrderDiscountState> {
+    // The same pass the promotion runs, uncached, with the rules considered kept per line (decision trace).
+    async traceFor(ctx: RequestContext, order: Order): Promise<Map<string, LineTrace>> {
+        const traces = new Map<string, LineTrace>();
+        await this.compute(ctx, order, traces);
+        return traces;
+    }
+
+    private async compute(
+        ctx: RequestContext,
+        order: Order,
+        traces?: Map<string, LineTrace>,
+    ): Promise<OrderDiscountState> {
         const state: OrderDiscountState = new Map();
         // Before any promotion of this pass: the persisted total still carries the previous discounts.
         const documentAmount = order.lines.reduce((sum, l) => sum + l.linePriceWithTax, 0);
@@ -44,12 +56,15 @@ export class OrderDiscountService {
         await this.priceResolution.preload(ctx, order, memo);
         for (const line of order.lines) {
             if (hasManualPrice(line)) continue;
+            const collector = traces ? new PriceTraceCollector() : undefined;
             const { customerPrice } = await this.priceResolution.resolve(
                 ctx,
                 String(line.productVariantId),
                 { order, quantity: line.quantity, documentAmount },
-                { memo },
+                { memo, trace: collector },
             );
+            const lineTrace = collector && toLineTrace(collector, customerPrice);
+            if (lineTrace) traces?.set(String(line.id), lineTrace);
             if (customerPrice !== null && customerPrice !== line.listPrice) {
                 state.set(String(line.id), line.listPrice - customerPrice);
             }

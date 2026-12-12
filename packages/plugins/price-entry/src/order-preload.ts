@@ -66,6 +66,18 @@ export function toFacetsAndWeight(
     };
 }
 
+export async function loadFacetsAndWeight(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    variantId: string,
+): Promise<VariantFacetsAndWeight> {
+    const variant = await connection.getRepository(ctx, ProductVariant).findOne({
+        where: { id: variantId },
+        relations: VARIANT_FACET_RELATIONS,
+    });
+    return variant ? toFacetsAndWeight(ctx, variant) : { facetValues: [], weight: 0 };
+}
+
 // One query seeds the facet/weight and ERP id lookups of every variant in the list; returns the ERP id per found variant.
 export async function preloadVariantFacets(
     connection: TransactionalConnection,

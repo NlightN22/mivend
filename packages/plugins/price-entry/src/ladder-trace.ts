@@ -1,0 +1,57 @@
+import type { DiscountRule } from './discount-rule.entity';
+import { facetKey } from './order-aggregates';
+import { ruleVersion, type TraceCandidate, type TraceKind } from './price-trace';
+
+export interface ThresholdProgress {
+    met: boolean;
+    have?: number;
+    need?: number;
+}
+
+// A rule never sets both metrics; a rule with a threshold but no facet cannot be measured and never applies.
+export function thresholdProgress(
+    rule: DiscountRule,
+    weightByFacet: Map<string, number>,
+    amountByFacet: Map<string, number>,
+): ThresholdProgress {
+    if (rule.minWeightKg === null && rule.minAmount === null) return { met: true };
+    if (rule.facetCode === null || rule.facetValueCode === null) return { met: false };
+    const key = facetKey(rule.facetCode, rule.facetValueCode);
+    const [have, need] =
+        rule.minWeightKg !== null
+            ? [weightByFacet.get(key) ?? 0, rule.minWeightKg]
+            : [amountByFacet.get(key) ?? 0, Number(rule.minAmount ?? 0)];
+    return { met: have >= need, have, need };
+}
+
+export function ladderCandidate(
+    rule: DiscountRule,
+    kind: TraceKind,
+    applicable: boolean,
+    reason: string,
+    progress?: ThresholdProgress,
+): TraceCandidate {
+    return {
+        kind,
+        ruleId: rule.erpId,
+        ruleVersion: ruleVersion([
+            rule.percent,
+            rule.facetCode,
+            rule.facetValueCode,
+            rule.minWeightKg,
+            rule.minAmount,
+            rule.validFrom,
+            rule.validTo,
+            rule.triggerProductErpId,
+            rule.triggerQuantity,
+            rule.giftProductErpId,
+            rule.giftQuantity,
+            rule.operationKind,
+        ]),
+        percent: rule.percent,
+        applicable,
+        reason,
+        have: progress?.have,
+        need: progress?.need,
+    };
+}

@@ -15,9 +15,12 @@ import { BatchLoader } from './batch-loader';
 import type { ReadLimits } from './read-batches';
 import { loggerCtx } from './types';
 import { LookupMemo, memoized } from './lookup-memo';
+import type { PriceTraceCollector } from './price-trace';
 
 interface SetupRow {
     id: number;
+    erpId: string;
+    contentHash: string;
     percent: number;
     allProducts: boolean;
     productMode: string;
@@ -43,6 +46,7 @@ export class DiscountSetupRulesService {
         documentAmount: number,
         now: Date,
         memo?: LookupMemo,
+        trace?: PriceTraceCollector,
     ): Promise<number | null> {
         if (!counterparty) return null;
         const contractErpId = order?.customFields.erpContractId ?? '';
@@ -69,6 +73,7 @@ export class DiscountSetupRulesService {
             productErpId,
             quantityByProductErpId,
             documentAmount,
+            trace,
         });
     }
 
@@ -131,7 +136,7 @@ export class DiscountSetupRulesService {
                 ctxQuery<SetupRow[]>(
                     this.connection,
                     ctx,
-                    `SELECT s.id, s.percent, s."allProducts", s."productMode", s."conditionNumber", k.metric
+                    `SELECT s.id, s."erpId", s."contentHash", s.percent, s."allProducts", s."productMode", s."conditionNumber", k.metric
              FROM discount_setup s
              LEFT JOIN discount_condition_kind k ON k."erpName" = s."conditionName"
              WHERE s.active = true
