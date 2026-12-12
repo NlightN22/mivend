@@ -2,12 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, lockAggregates } from 'shared';
 
-import { PartnerCreditInitService, type PartnerInitialCredit } from './partner-credit-init.service';
+import {
+    NOT_INITIALISED_SQL,
+    PartnerCreditInitService,
+    type PartnerInitialCredit,
+} from './partner-credit-init.service';
 import { unlinkLockKey } from './partner-link.service';
 import { PartnerScopeService } from './partner-scope.service';
 
 export const BACKFILL_BATCH = 200;
 export const BACKFILL_MAX_BATCHES = 50;
+export const BACKFILL_LOCK_TIMEOUT_MS = 10_000;
 const SAMPLE = 5;
 
 export interface CreditBackfillSample {
@@ -27,10 +32,11 @@ export interface CreditBackfillResult {
     sample: CreditBackfillSample[];
 }
 
-const NEXT_IDS = `SELECT id FROM partner
-    WHERE status = 'active' AND "retiredIntoPartnerId" IS NULL
-      AND "creditLimitAmount" IS NULL AND "creditTermDays" IS NULL AND id > $1
-    ORDER BY id LIMIT $2`;
+const NEXT_IDS = `SELECT p.id FROM partner p
+    WHERE p.status = 'active' AND p."retiredIntoPartnerId" IS NULL
+      AND p."creditLimitAmount" IS NULL AND p."creditTermDays" IS NULL AND p.id > $1
+      AND ${NOT_INITIALISED_SQL}
+    ORDER BY p.id LIMIT $2`;
 
 // Bounded, restartable: a call handles at most 50 batches of 200 and reports hasMore; reruns only meet partners still without figures.
 @Injectable()
@@ -45,6 +51,7 @@ export class PartnerCreditBackfillService {
         ctx: RequestContext,
         dryRun: boolean,
         batchSize = BACKFILL_BATCH,
+        maxBatches = BACKFILL_MAX_BATCHES,
     ): Promise<CreditBackfillResult> {
         await this.scopes.assertWholeCompany(ctx);
         const result: CreditBackfillResult = {
@@ -58,7 +65,7 @@ export class PartnerCreditBackfillService {
             sample: [],
         };
         let cursor = 0;
-        while (result.batches < BACKFILL_MAX_BATCHES) {
+        while (result.batches < maxBatches) {
             const ids = (
                 await ctxQuery<Array<{ id: number }>>(this.connection, ctx, NEXT_IDS, [
                     cursor,
@@ -86,6 +93,9 @@ export class PartnerCreditBackfillService {
         tx: RequestContext,
         ids: number[],
     ): Promise<{ computed: PartnerInitialCredit[]; written: number[] }> {
+        await ctxQuery(this.connection, tx, "select set_config('lock_timeout', $1, true)", [
+            `${BACKFILL_LOCK_TIMEOUT_MS}ms`,
+        ]);
         await lockAggregates(this.connection, tx, ids.map(unlinkLockKey));
         const computed = await this.init.compute(tx, ids);
         return { computed, written: await this.init.write(tx, computed) };
