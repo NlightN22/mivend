@@ -122,6 +122,7 @@ describe('the real placement transition writes the decision trace', () => {
 
         const TO_PAYMENT = `mutation { transitionOrderToState(state: "ArrangingPayment") { __typename } }`;
         const STATE = `{ activeOrder { state } }`;
+        // The access runner is serial, so a table-wide trigger cannot hit another test's writes.
         await sql(`CREATE OR REPLACE FUNCTION trace_write_refused() RETURNS trigger AS $$
             BEGIN RAISE EXCEPTION 'trace write refused'; END $$ LANGUAGE plpgsql`);
         await sql(`CREATE TRIGGER trace_write_refused BEFORE INSERT ON price_decision_trace
