@@ -128,7 +128,7 @@ export const customerHandlers = {
                 'point-of-sale',
                 records.map(r => [
                     r.erpId,
-                    { name: r.name, code: r.erpId, counterpartyId: r.counterpartyErpId, isActive: r.isActive ?? true, latitude: r.latitude ?? 10, longitude: r.longitude ?? 10 },
+                    { name: r.name, code: r.erpId, counterpartyId: r.counterpartyErpId, isActive: r.isActive ?? true, ...(r.latitude != null ? { latitude: r.latitude } : {}), ...(r.longitude != null ? { longitude: r.longitude } : {}) },
                 ]),
             ),
         );
