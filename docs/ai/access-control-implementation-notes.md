@@ -148,9 +148,9 @@ before starting the app processes at all.
 
 ### 5. Core Vendure services (`AdministratorService`, etc.) enforce RBAC internally — plugin-owned services don't
 
-Every other handler of the former erp-import plugin (counterparty, price, trading point, ...) calls a
+Every other handler of the removed REST import (counterparty, price, trading point, ...) called a
 plugin-owned service touching a plugin-owned entity, and the unauthenticated `RequestContext`
-built by the former `ErpImportController` (`requestContextService.create({ apiType: 'admin', req })`, no
+built by its controller (`requestContextService.create({ apiType: 'admin', req })`, no
 `user`) works fine for those — there's no RBAC check in the way.
 
 `AdministratorService.update()` is different: it's a **core** Vendure service, and it enforces

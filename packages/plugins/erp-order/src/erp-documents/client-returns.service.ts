@@ -27,7 +27,7 @@ interface ReturnRow {
 }
 
 const OWN_POSTED_RETURNS = `d.kind = 'customer-goods-return' AND d.posted AND NOT d."deletionMarked" AND NOT d."isDeleted"
-    AND d."counterpartyId" = (SELECT c."erpId" FROM counterparty c WHERE c.id::text = $1)`;
+    AND d."counterpartyId" = (SELECT c."erpId" FROM counterparty c WHERE c.id = $1::int)`;
 
 // The order is linked by the document header (customer order, deal or basis), the first one that is an order of ours.
 const PAGE_SQL = `
