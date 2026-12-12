@@ -63,7 +63,6 @@ export function testRunEnv(base: Record<string, string>, name: string): Record<s
         SERVER_URL: `http://localhost:${E2E_PORTS.server}`,
         STOREFRONT_URL: `http://localhost:${E2E_PORTS.storefront}`,
         MANAGER_URL: `http://localhost:${E2E_PORTS.manager}`,
-        ERP_IMPORT_TOKEN: base.ERP_IMPORT_TOKEN,
         ERP_CALLBACK_API_KEY: base.ERP_CALLBACK_API_KEY,
         SUPERADMIN_USERNAME: base.SUPERADMIN_USERNAME,
         SUPERADMIN_PASSWORD: base.SUPERADMIN_PASSWORD,

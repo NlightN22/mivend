@@ -23,7 +23,6 @@ const OPEN_WORK = [
     `SELECT count(*) AS open FROM job_record WHERE state IN ('PENDING', 'RUNNING', 'RETRYING')`,
     `SELECT count(*) AS open FROM integration_inbox_event WHERE status = 'pending'`,
     `SELECT count(*) AS open FROM sync_outbox WHERE status = 'pending'`,
-    `SELECT count(*) AS open FROM erp_import_run WHERE status NOT IN ('done', 'failed')`,
 ];
 
 async function waitForIdle(name: string): Promise<void> {
@@ -60,7 +59,6 @@ export async function buildTemplate(
     await waitForServer(backend[0]);
     const seedCode = await runForeground(['node', 'infrastructure/scripts/seed-erp.mjs'], {
         PORT: env.PORT,
-        ERP_IMPORT_TOKEN: base.ERP_IMPORT_TOKEN,
         SEED_DB_NAME: name,
     });
     if (seedCode !== 0) throw new Error(`seed-erp.mjs exited with ${seedCode}`);

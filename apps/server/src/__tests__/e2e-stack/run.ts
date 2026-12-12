@@ -122,7 +122,6 @@ async function bootAndSeed(): Promise<void> {
         const seeded = Date.now();
         const seedCode = await runForeground(['node', 'infrastructure/scripts/seed-erp.mjs'], {
             PORT: String(E2E_PORTS.server),
-            ERP_IMPORT_TOKEN: base.ERP_IMPORT_TOKEN,
             SEED_DB_NAME: name,
         });
         if (seedCode !== 0) throw new Error(`seed-erp.mjs exited with ${seedCode}`);

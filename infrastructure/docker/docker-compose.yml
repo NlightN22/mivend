@@ -136,7 +136,6 @@ x-server-env: &server-env
     EMAIL_DEV_MAILBOX_ENABLED: 'false'
     API_DOCS_ENABLED: 'false'
     ERP_CALLBACK_ENABLED: 'false'
-    ERP_IMPORT_ENABLED: 'false'
 
 x-server: &server
     image: ghcr.io/nlightn22/mivend-server:${IMAGE_TAG:?IMAGE_TAG is required (a published version, e.g. v0.0.1)}
