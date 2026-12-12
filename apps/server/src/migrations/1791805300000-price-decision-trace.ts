@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #481: the price decision of every order line, kept when the order is confirmed; additive.
-export class PriceDecisionTrace1791805100000 implements MigrationInterface {
-    name = 'PriceDecisionTrace1791805100000';
+export class PriceDecisionTrace1791805300000 implements MigrationInterface {
+    name = 'PriceDecisionTrace1791805300000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
