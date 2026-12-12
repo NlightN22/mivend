@@ -469,7 +469,8 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
 - Retention: the scheduled task `price-decision-trace-cleanup` (daily 04:10) deletes traces older than 90 days of
   orders still in the cart (`AddingItems`/`Draft`, never placed) or no longer existing; traces of orders in checkout or placed are kept.
   The cleanup takes no order lock and only removes traces of orders in `AddingItems`/`Draft` or gone, so the only set of an
-  order that reached checkout is never deleted.
+  order is not deleted once the order is in checkout (a cleanup that overlaps the confirming transaction itself can still
+  see the earlier state; practically negligible).
 - Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
 
 ## Markup rules (negative percent, #283)
