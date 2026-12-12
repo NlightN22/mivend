@@ -1,32 +1,36 @@
 # Project Context
 
-Updated: 2026-12-11
+Updated: 2026-12-12
 
-## Partner model, SPM target architecture and epic #471 (2026-12-11)
+## Partner model, SPM target architecture and epic #471 (2026-12-12)
 
-Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Status legend: SHIPPED = in the release package cand-161 (1.1.161) or earlier; PENDING = written and audited, not in a release yet; OPEN = not done.
+Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Legend: SHIPPED = on origin/main and released up to 1.1.166; PENDING = audited, in the gate of 1.1.167 or the next package; OPEN = not done.
 
 SHIPPED (plugin `packages/plugins/partners`, manager portal pages):
-- Partner entity with uuid and number, dated `partner_counterparty` links, list/create/card; never loses its last counterparty; edits journaled (#470).
-- Structure operations (move, split, merge, review resolve) with `partner_structure_log` and a review queue, right `ManagePartnerStructure`, a merged id resolves to the survivor (#474).
+- Partner entity with uuid and number, dated `partner_counterparty` links, list/create/card; never loses its last counterparty; edits journaled (#470). Structure operations (move, split, merge, review resolve) with `partner_structure_log`, review queue, right `ManagePartnerStructure`, a merged id resolves to the survivor (#474).
 - Population `partnerPopulationPreview` / `applyPartnerPopulation` / `rollbackPartnerPopulation`: one counterparty group subtree, valid tax ids only, confirmed batches, components above 1000 counterparties never written (#473); continuous creation job; portal login requires a current partner (existing users grandfathered).
-- Partner sync page: the group is picked by name on the page (`partnerSyncSettings` / `setPartnerSyncSettings`); the two Global Settings custom fields are internal; needs `ManagePartnerStructure`.
-- Data quality worklists (`partnersWithoutManager`, `portalUsersWithoutPartner`, tax id list) on one page `/partners/defects` with tabs; read-only partner credit block.
+- Partner sync page: group picked by name (`partnerSyncSettings` / `setPartnerSyncSettings`, needs `ManagePartnerStructure`; the two Global Settings custom fields are internal). Sync is ON in prod for the wholesale buyers group since 2026-12-12 07:41 UTC and ran clean; 1606 active wholesale counterparties have no tax id in the ERP and get no partner. The sync never creates a partner without a responsible manager: ownerless counterparties are skipped for a day, one refreshed `sync-no-manager` log row per ownerless component.
+- Data quality worklists (`partnersWithoutManager`, `portalUsersWithoutPartner`, tax id list, site defects) on one page `/partners/defects` with tabs, a Group column and group subtree filter, ERP managers on partners without a manager; employees and retail are not hidden. Read-only partner credit block.
+- Client base menu group (Partners, Counterparties, Sites, Data quality); Sites registry `/sites` (`siteList`); partner card as header plus tabs; 3-step creation wizard (server rules: valid tax id, manager mandatory on manual create, optional `siteIds`, atomic).
 - Sites: identity fields on `trading_point`, derived partner sites (owner counterparty's sites plus direct `partner_site` links), site defects; "Site" is the UI name of the trading point (#472, #476). Warn control `partnerTaxIdOverlaps` (merges nothing); in-place manager assignment on the card.
-- Branch-scope rule (ADR-009, `docs/access-control.md`): a partner has no branch; the partner scope alone decides who sees it, the counterparty scope filters counterparties, sites, counts and portal logins inside it; no partner scope with a matching counterparty scope shows an empty partner, not an error. Test `access/partner/partner-branch-span-access.test.ts`.
-- Access tests use the test-only seed helper `restoreToSeedPartner` (`access/partner/free-seed-counterparty.ts`, restore by merge), so they pass in any order.
+- Purchase commitments per partner on the Finance tab and a list column (`partnerCommitmentSummaries`, `CommitmentShortfallSummaryService`; partners depends on commitment-tracking).
+- Portal access: the bulk operation is named "Activate portal access"; readiness counts the current partner (reason `no-partner`, "No partner").
+- Process: the PR template asks "Counterparty or partner?"; the label `partner-centric-review` marks 12 open issues reviewed against ADR-001/008/009.
+- Branch-scope rule (ADR-009, `docs/access-control.md`): a partner has no branch; the partner scope alone decides who sees it, the counterparty scope filters counterparties, sites, counts and portal logins inside it; no partner scope with a matching counterparty scope shows an empty partner, not an error. Access tests use the test-only seed helper `restoreToSeedPartner` (`access/partner/free-seed-counterparty.ts`), so they pass in any order.
 
-PENDING release (verify against the release before calling it shipped): Client base menu group (Partners, Counterparties, Sites, Data quality); Sites registry `/sites` (`siteList`); partner card as header plus tabs; 3-step creation wizard (server rules: valid tax id, manager mandatory on manual create, optional `siteIds`, atomic); per-partner purchase commitments on the Finance tab and a list column (`partnerCommitmentSummaries`, `CommitmentShortfallSummaryService` of commitment-tracking; partners depends on commitment-tracking).
+PENDING (audit-signed, not on origin/main at 1.1.166; verify against the release before calling it shipped):
+- Initial partner credit figures: limit = sum of the contract limits of the active contracts of its open counterparties, excluding controlled-individually; term = max term of the main contracts; NULL when not computable; written once with a `credit-init` log row and the marker rule; backfill mutation `initPartnerCredit(dryRun)` run only with the owner's word after a dry run; migration 1791805200000.
+- Partner column and "Without a partner" view in the counterparties registry; hidden-group access tests. Next package: the Partner column shows partner details only with `ReadPartners` and partner scope.
 
 Owner decisions that bind future work:
 - A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
 - Counterparties without a valid tax id and outside the wholesale group get no automatic partners; doubles are not merged by us (warn control, staff merge); the portal is authoritative for counterparty identity fields.
-- ADR-008: partner credit limit and term are explicit mandatory figures, changed only through approval (never a sum, never hand-edited); caps partner >= counterparty >= contract; the shared counterparty pool stays until a separate credit spec.
-- Enabling the partner sync on prod and any population apply need the owner's explicit word in the chat; the prod sync group is the wholesale buyers group, enabling waits for the word after the page ships. 14 prod portal logins without a partner are listed on the defects page; no manual creation for them.
+- ADR-008: partner credit limit and term are explicit mandatory figures, changed only through approval (never hand-edited); caps partner >= counterparty >= contract; the shared counterparty pool stays until a separate credit spec. The initial figures above are the one-off exception, computed once.
+- Any population apply and the real credit backfill need the owner's explicit word in the chat. 14 prod portal logins without a partner are listed on the defects page; no manual creation for them.
 - Order site: free choice of any partner site in an order is agreed; the other order-site points are only proposed (ADR-001/002).
 
-OPEN: owner decisions pending: may limited-scope heads open an unmanaged partner and assign a manager; make the manager mandatory on the server once unmanaged partners are filled. Also: order site selection waits for the ERP answer via the Integration Service; review queue questions (decided-separate marker, sync-conflict label, too-large list); credit spec; "a partner has at least one site" is enforced with the trading point migration.
-Checks: `make check-event-contracts`, partner access tests (`make test-access`, `make test-int` for the partners plugin), `make e2e-group G=manager-partners`; population apply is never run on prod without the owner.
+OPEN for the owner: the real credit backfill on prod (dry run numbers first); the retail/B2C question (one portal with client types by ERP group, or a second portal: advice given, owner thinking); making the manager mandatory on the server once the unmanaged list is empty (and whether limited-scope heads may assign one). Not built: enforcing "a partner has at least one site" after the trading point to Site migration; standalone sites (`counterpartyId` NOT NULL today); territories and responsible-from-territory (ADR-003 stage 3); planning/performance stages 4-6; order site selection (waits for the ERP answer via the Integration Service); review queue questions (decided-separate marker, sync-conflict label, too-large list).
+Checks: `make check-event-contracts`, partner access tests (`make test-access`, `make test-int` for the partners plugin), `make e2e-group G=manager-partners`.
 
 ## #469 counterparty contracts, commitments, limit change (2026-12-11)
 
