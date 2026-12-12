@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const adminApi = vi.fn();
 vi.mock('../../api/client', () => ({ adminApi: (...a: unknown[]) => adminApi(...a) }));
 
+import type { OrdersViewCountsQueryVariables } from '../../api/generated/graphql';
 import { BLANK_ORDERS_FILTERS, ORDERS_VIEWS } from '../../api/orders-list';
 import { countsQueryVariables, fetchOrdersViewCounts } from '../../api/orders-counts';
 
 const NOW = new Date('2026-11-07T12:00:00Z');
-const filterOf = (vars: { filters: { key: string; filter?: unknown }[] }, key: string): unknown =>
-    vars.filters.find(f => f.key === key)?.filter;
+const filterOf = (vars: OrdersViewCountsQueryVariables, key: string): unknown =>
+    [vars.filters].flat().find(f => f.key === key)?.filter;
 
 describe('fetchOrdersViewCounts', () => {
     beforeEach(() => {
