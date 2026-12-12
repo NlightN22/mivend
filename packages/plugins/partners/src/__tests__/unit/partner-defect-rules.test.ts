@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { isUnmanaged, lacksCurrentPartner, unmanagedInScope } from '../../partner-defect-rules';
+import {
+    isUnmanaged,
+    lacksCurrentPartner,
+    unmanagedInScope,
+    type UnmanagedCandidate,
+} from '../../partner-defect-rules';
 
-const partner = (over: Partial<Parameters<typeof isUnmanaged>[0]> = {}) => ({
+const partner = (over: Partial<UnmanagedCandidate> = {}): UnmanagedCandidate => ({
     status: 'active',
     retiredIntoPartnerId: null,
     responsibleAdministratorId: null,
