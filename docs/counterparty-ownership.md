@@ -192,7 +192,7 @@ lists live active partners whose normalised name is shared with at least one oth
 the shared name so a group is contiguous, at most 50 rows a page. The key is `similarNameKey` (SQL twin `similarNameKeySql`, kept
 equal by an integration test on a table of names): lowercase, every non-letter and non-digit becomes a space, the legal-form
 words (`LEGAL_FORM_TOKENS`: ooo, ao, zao, pao, oao, ip, llc, ltd, inc and the Cyrillic forms) are dropped, the remaining words are
-sorted; a name that normalises to nothing never forms a group. Retired and inactive partners are out, and the group is counted
+sorted; a name that normalises to nothing never forms a group. Adding a legal form to the stop-list is a code change; the key is computed in the query, so a stored key is the step if the partner count grows much beyond a few thousand. Retired and inactive partners are out, and the group is counted
 only over the partners in the caller's partner scope (owner and reporting subtree), before any filter. Rows carry the group size,
 the manager, the visible open counterparties with their tax ids (read through the caller's counterparty visibility, no extra
 right) and the ERP group names; filters are the shared list filter engine (name, manager, tax id, group size, ERP group). The key

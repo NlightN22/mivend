@@ -18,7 +18,7 @@ export const LEGAL_FORM_TOKENS: readonly string[] = [
 ];
 
 // Lowercase, every non-letter/non-digit is a space, legal forms dropped, tokens sorted. The SQL twin is
-// similarNameKeySql in partner-similar-name-sql.ts; an empty key never forms a group.
+// similarNameKeySql in partner-similar-name-sql.ts; this one is the specification the SQL is tested against.
 export function similarNameKey(name: string): string {
     return name
         .toLowerCase()
