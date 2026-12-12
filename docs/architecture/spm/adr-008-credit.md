@@ -20,6 +20,8 @@ Caps run partner >= counterparty >= contract, separately for the amount and for 
 
 Storage: two explicit fields on the partner, the limit amount and the term in days, written only by the credit-change approval, never edited by hand.
 
+One system exception, the initial value: a partner created by the sync or by hand, and every existing partner with both figures empty (one-time backfill, admin mutation `initPartnerCredit`, `ManagePartnerStructure`, whole-company scope), gets the figures once from its contracts. Limit = sum of the credit limits of the active contracts not controlled individually of the partner's open counterparties (numeric values only, in minor units); term = the largest term of the active main contracts of those counterparties. A figure that cannot be computed stays empty (never a zero limit invented); the two are set independently. The write only touches a partner whose two fields are still empty, so an approved figure is never overwritten; every batch leaves one `credit-init` structure log row listing the partners. Afterwards only the credit-change approval changes the figures. The sum of the contract limits satisfies partner >= counterparty >= contract at once.
+
 ## A separate specification is required before extensions
 
 Define the composition of exposure (debt, order reserves, posted shipments, payments), prevention of double counting, currencies, overdue amounts, absence of a limit versus a zero limit, deferral, atomicity of parallel operations, reservation term, idempotency, exception approval, audit and the source of truth. Define the effect of a partner composition change under an active shared limit. Do not change the existing mechanism before checking the ERP and a separate approval of the specification.
