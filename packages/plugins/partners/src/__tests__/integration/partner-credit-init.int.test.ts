@@ -84,7 +84,7 @@ describe('initial figures at creation', () => {
         });
     });
 
-    it('leaves the term null above the ceiling and still sets the limit', async () => {
+    it('writes a term of 180 above the ceiling and sets the limit', async () => {
         const id = await managed('Epsilon');
         await contract(id, { creditLimit: '20', debtDaysLimit: 3000 }, true);
         const created = await f.write.createManual(f.ctx, {
@@ -93,7 +93,7 @@ describe('initial figures at creation', () => {
         });
         expect(await figures(Number(created.id))).toEqual({
             creditLimitAmount: '20.00',
-            creditTermDays: null,
+            creditTermDays: 180,
         });
     });
 

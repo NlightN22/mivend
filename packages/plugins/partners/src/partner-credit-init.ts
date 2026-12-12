@@ -30,7 +30,7 @@ function formatMinor(minor: bigint): string {
 }
 
 // Same sets as the cap check; an uncomputable figure stays null (no zero invented).
-// A largest main term above the ceiling is placeholder data: the term stays null, not the largest smaller one.
+// A largest main term above the ceiling is placeholder data in the ERP: the ceiling is written instead.
 export function initialPartnerCredit(contracts: InitContract[]): InitialCredit {
     const limit = contracts
         .filter(c => c.isActive && c.controlledIndividually !== true)
@@ -40,9 +40,6 @@ export function initialPartnerCredit(contracts: InitContract[]): InitialCredit {
         .map(c => c.debtDaysLimit as number);
     return {
         amount: limit > 0n ? formatMinor(limit) : null,
-        termDays:
-            terms.length && Math.max(...terms) <= INITIAL_TERM_CEILING_DAYS
-                ? Math.max(...terms)
-                : null,
+        termDays: terms.length ? Math.min(Math.max(...terms), INITIAL_TERM_CEILING_DAYS) : null,
     };
 }
