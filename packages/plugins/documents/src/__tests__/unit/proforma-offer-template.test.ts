@@ -84,7 +84,7 @@ describe('offer print form', () => {
         const html = print('offer');
         for (const text of [
             'MOT-5W30-1L',
-            'Всего к оплате:',
+            'Итого:',
             'В том числе НДС 20%:',
             '33,33',
             'Двести рублей 00 копеек',
@@ -94,6 +94,12 @@ describe('offer print form', () => {
         ]) {
             expect(html).toContain(text);
         }
+    });
+
+    it('says nothing is payable: no payment wording anywhere, invoice unchanged', () => {
+        expect(print('offer')).not.toContain('к оплате');
+        expect(print('offer')).not.toContain('Всего к оплате');
+        expect(print('invoice')).toContain('Всего к оплате:');
     });
 
     it('omits the valid-until line without a due date and prints the version above 1', () => {

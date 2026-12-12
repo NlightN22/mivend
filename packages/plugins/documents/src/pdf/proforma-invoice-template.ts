@@ -115,7 +115,7 @@ export function renderItems(rows: ProformaInvoiceRow[], showDiscount: boolean): 
     return `<table class="items">${renderCols(widths)}<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function renderTotalRows(data: ProformaInvoiceTemplateData): string {
+function renderTotalRows(data: ProformaInvoiceTemplateData, payableLabel: string | null): string {
     const t = data.totals;
     const widths = columnWidths(data.showDiscount);
     const labelSpan = widths.length - (data.showDiscount ? 3 : 1);
@@ -130,15 +130,19 @@ function renderTotalRows(data: ProformaInvoiceTemplateData): string {
             ? row('Итого:', [t.subtotal, t.discount, t.payable])
             : span('Итого:', t.payable),
         span(t.vatLabel, t.vat),
-        span('Всего к оплате:', t.payable),
+        ...(payableLabel ? [span(payableLabel, t.payable)] : []),
     ].join('');
 }
 
-export function renderTotals(data: ProformaInvoiceTemplateData): string {
+// A null payableLabel drops the closing payable line (the offer: the Итого line already carries the sum).
+export function renderTotals(
+    data: ProformaInvoiceTemplateData,
+    payableLabel: string | null = 'Всего к оплате:',
+): string {
     const t = data.totals;
     return `
     <div class="keep">
-        <table class="totals">${renderCols(columnWidths(data.showDiscount))}${renderTotalRows(data)}</table>
+        <table class="totals">${renderCols(columnWidths(data.showDiscount))}${renderTotalRows(data, payableLabel)}</table>
         <div class="summary">${esc(t.summary)}</div>
         ${t.inWords ? `<div class="words">${esc(t.inWords)}</div>` : '<div class="words"></div>'}
         ${renderSignatures(data)}

@@ -42,7 +42,7 @@ export function renderProformaOfferHtml(data: ProformaOfferData): string {
         </table>
         ${renderItems(data.rows, data.showDiscount)}
         ${data.standardLines.map(line => `<p class="due">${esc(line)}</p>`).join('')}
-        ${renderTotals(data)}
+        ${renderTotals(data, null)}
     </body>
     </html>`;
 }
