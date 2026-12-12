@@ -470,6 +470,14 @@ function seedPurchasePriceType() {
     execSync(PSQL, { input: purchaseSql, stdio: ['pipe', 'inherit', 'inherit'] });
 }
 
+// The erp-import priceType record carries no externalId; only the ERP stream sets it, so contract/validator specs need this row.
+function seedErpIdPriceType() {
+    const sql = `INSERT INTO price_type (code, name, "isActive", visibility, "isPurchase", "externalId")
+        VALUES ('E2E-ERP-ID', 'E2E ERP id type', true, 'customer', false, 'e2e-price-type-erp-001')
+        ON CONFLICT (code) DO UPDATE SET "externalId" = 'e2e-price-type-erp-001';`;
+    execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
+}
+
 // Synthetic local classification (#235); a real contour applies price-type-visibility.sql to its own codes.
 function seedPriceTypeVisibility() {
     const visibilitySql = readFileSync(join(__dirname, 'price-type-visibility.sql'), 'utf8');
@@ -664,6 +672,7 @@ async function main() {
         price: Math.round(p.price * 0.9 * 100) / 100,
     }));
     seedPurchasePriceType();
+    seedErpIdPriceType();
     seedDemoErpUsers();
     const priceTypeResult = await postBatch(
         `seed-price-types-${run}`,
