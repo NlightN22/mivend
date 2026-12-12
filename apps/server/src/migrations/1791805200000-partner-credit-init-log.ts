@@ -6,7 +6,7 @@ export class PartnerCreditInitLog1791805200000 implements MigrationInterface {
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
-            `ALTER TABLE "partner_structure_log" DROP CONSTRAINT "CHK_partner_structure_log_operation"`,
+            `ALTER TABLE "partner_structure_log" DROP CONSTRAINT IF EXISTS "CHK_partner_structure_log_operation"`,
         );
         await queryRunner.query(
             `ALTER TABLE "partner_structure_log" ADD CONSTRAINT "CHK_partner_structure_log_operation" CHECK ("operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync', 'credit-init'))`,
@@ -18,7 +18,7 @@ export class PartnerCreditInitLog1791805200000 implements MigrationInterface {
             `DELETE FROM "partner_structure_log" WHERE "operation" = 'credit-init'`,
         );
         await queryRunner.query(
-            `ALTER TABLE "partner_structure_log" DROP CONSTRAINT "CHK_partner_structure_log_operation"`,
+            `ALTER TABLE "partner_structure_log" DROP CONSTRAINT IF EXISTS "CHK_partner_structure_log_operation"`,
         );
         await queryRunner.query(
             `ALTER TABLE "partner_structure_log" ADD CONSTRAINT "CHK_partner_structure_log_operation" CHECK ("operation" IN ('move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync'))`,
