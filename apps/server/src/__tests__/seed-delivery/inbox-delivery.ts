@@ -1,9 +1,8 @@
-// The module itself, not the plugin index: the index loads the whole plugin, which the seed callers pay for on every run.
-import {
-    classifySyntheticMessage,
-    type SyntheticMessage,
-} from '@mivend/plugin-erp-integration/dist/src/synthetic-inbox';
+import type { SyntheticMessage } from '@mivend/plugin-erp-integration';
 import { Client } from 'pg';
+
+// The built module, not the plugin index (that loads the whole plugin); a computed path stops a plugin-less type check from resolving it.
+const SYNTHETIC_INBOX_MODULE = '@mivend/plugin-erp-integration/dist/src/synthetic-inbox';
 
 const SETTLE_TIMEOUT_MS = 120_000;
 const POLL_MS = 500;
@@ -33,6 +32,10 @@ export async function deliverMessages(
     messages: SyntheticMessage[],
     allowNoop = false,
 ): Promise<void> {
+    const { classifySyntheticMessage } = (await import(SYNTHETIC_INBOX_MODULE)) as Pick<
+        typeof import('@mivend/plugin-erp-integration'),
+        'classifySyntheticMessage'
+    >;
     const client = new Client(db);
     await client.connect();
     try {

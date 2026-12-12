@@ -38,8 +38,7 @@ async function main(): Promise<void> {
         serverEnv(base, request.database, process.env.RABBITMQ_URL ?? base.RABBITMQ_URL ?? ''),
     );
     const { config } = await import('../../vendure-config');
-    const { ApprovalResultService } =
-        await import('@mivend/plugin-external-approvals/dist/src/approval-result.service');
+    const { ApprovalResultService } = await import('@mivend/plugin-external-approvals');
     const client = new Client({ ...testDbConnection(), database: request.database });
     await client.connect();
     const worker = await bootstrapWorker({
