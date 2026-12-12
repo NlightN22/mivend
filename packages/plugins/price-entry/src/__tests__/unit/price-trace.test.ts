@@ -34,6 +34,34 @@ describe('PriceTraceCollector', () => {
         ]);
     });
 
+    it('picks the largest benefit inside each step and marks the step winners', () => {
+        const trace = new PriceTraceCollector();
+        trace.add(candidate({ ruleId: 'l5', percent: 5 }));
+        trace.add(candidate({ ruleId: 'p10', percent: 10, kind: 'promo' }));
+        trace.add(candidate({ ruleId: 'l10', percent: 10 }));
+        trace.add(candidate({ ruleId: 's3', percent: 3, kind: 'setup' }));
+
+        expect(trace.settle()?.ruleId).toBe('p10');
+        const byId = Object.fromEntries(trace.candidates.map(c => [c.ruleId, c]));
+        expect(byId.l5).toMatchObject({ step: 'operative', stepWinner: false });
+        expect(byId.l10).toMatchObject({
+            step: 'operative',
+            stepWinner: true,
+            reason: 'lower-percent',
+        });
+        expect(byId.p10).toMatchObject({ step: 'marketing', stepWinner: true, reason: 'won' });
+        expect(byId.s3).toMatchObject({ step: 'special-terms', stepWinner: true });
+    });
+
+    it('settles exactly like the global maximum on a tie across steps', () => {
+        const trace = new PriceTraceCollector();
+        trace.add(candidate({ ruleId: 'l5', percent: 5 }));
+        trace.add(candidate({ ruleId: 'p10', percent: 10, kind: 'promo' }));
+        trace.add(candidate({ ruleId: 'l10', percent: 10 }));
+        const globalFirstMax = trace.candidates.find(c => c.percent === 10);
+        expect(trace.settle()).toBe(globalFirstMax);
+    });
+
     it('lets the first of two equal percents win, like the price does', () => {
         const trace = new PriceTraceCollector();
         trace.add(candidate({ ruleId: 'a' }));

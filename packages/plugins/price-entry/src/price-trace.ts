@@ -2,6 +2,20 @@ import { createHash } from 'node:crypto';
 
 export type TraceKind = 'ladder' | 'grant' | 'promo' | 'setup' | 'manual';
 
+// ADR-010 waterfall steps, in order. Today the steps compete by the largest percent; a compatibility policy may stack them later.
+export const WATERFALL_STEPS = ['special-terms', 'marketing', 'operative'] as const;
+export type WaterfallStep = (typeof WATERFALL_STEPS)[number];
+
+const STEP_OF_KIND: Record<TraceKind, WaterfallStep> = {
+    setup: 'special-terms',
+    promo: 'marketing',
+    ladder: 'operative',
+    grant: 'operative',
+    manual: 'operative',
+};
+
+export const stepOf = (kind: TraceKind): WaterfallStep => STEP_OF_KIND[kind];
+
 export interface TraceCandidate {
     kind: TraceKind;
     ruleId: string;
@@ -12,6 +26,9 @@ export interface TraceCandidate {
     reason: string;
     have?: number;
     need?: number;
+    step?: WaterfallStep;
+    // True for the largest benefit inside its step, whether or not that step won overall.
+    stepWinner?: boolean;
 }
 
 export const MAX_TRACE_CANDIDATES = 25;
@@ -35,11 +52,22 @@ export class PriceTraceCollector {
         this.candidates.push(candidate);
     }
 
-    // Same rule as priceAfterBestPercent: the highest percent wins, the first one on a tie.
+    // Largest benefit wins inside each step, then the largest step winner wins; the first of equal percents
+    // wins, so the result equals priceAfterBestPercent over all sources.
     settle(): TraceCandidate | null {
+        const stepWinners = new Map<WaterfallStep, TraceCandidate>();
+        for (const c of this.candidates) {
+            c.step = stepOf(c.kind);
+            c.stepWinner = false;
+            if (!c.applicable) continue;
+            const best = stepWinners.get(c.step);
+            if (best === undefined || c.percent > best.percent) stepWinners.set(c.step, c);
+        }
         let winner: TraceCandidate | null = null;
         for (const c of this.candidates) {
-            if (c.applicable && (winner === null || c.percent > winner.percent)) winner = c;
+            if (!c.applicable || stepWinners.get(c.step!) !== c) continue;
+            c.stepWinner = true;
+            if (winner === null || c.percent > winner.percent) winner = c;
         }
         for (const c of this.candidates) {
             if (c.applicable) c.reason = c === winner ? 'won' : 'lower-percent';
