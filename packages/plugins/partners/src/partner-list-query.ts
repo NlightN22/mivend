@@ -20,7 +20,9 @@ export interface VisibleCounterparties {
 }
 
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
-const fields = (visible: VisibleCounterparties | null): Record<string, FieldSpec> => ({
+export const partnerListFields = (
+    visible: VisibleCounterparties | null,
+): Record<string, FieldSpec> => ({
     number: { kind: 'string', sql: `${P}."number"` },
     name: { kind: 'string', sql: `${P}."name"` },
     status: { kind: 'string', sql: `${P}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
@@ -55,7 +57,7 @@ const seen = (visible: VisibleCounterparties | null): string =>
     visible ? ` AND "c"."id"::text IN (${visible.sql})` : '';
 
 const configOf = (visible: VisibleCounterparties | null): ListQueryConfig => ({
-    fields: fields(visible),
+    fields: partnerListFields(visible),
     sortable: ['number', 'name', 'status', 'createdAt'],
     paramPrefix: 'partnerFilter',
     defaultSql: `${P}."name"`,

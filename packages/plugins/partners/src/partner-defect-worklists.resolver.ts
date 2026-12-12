@@ -9,6 +9,10 @@ import {
     type PortalUserWithoutPartnerDto,
 } from './partner-portal-users-worklist.service';
 import {
+    PartnerSimilarNamesWorklistService,
+    type SimilarNamePartnerDto,
+} from './partner-similar-names-worklist.service';
+import {
     PartnerUnmanagedWorklistService,
     type UnmanagedPartnerDto,
 } from './partner-unmanaged-worklist.service';
@@ -18,7 +22,17 @@ export class PartnerDefectWorklistsResolver {
     constructor(
         private readonly unmanaged: PartnerUnmanagedWorklistService,
         private readonly portalUsers: PartnerPortalUsersWorklistService,
+        private readonly similar: PartnerSimilarNamesWorklistService,
     ) {}
+
+    @Query()
+    @Allow(CustomPermission.ReadPartners.Permission)
+    similarNamePartners(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { filter?: ListFilter; take?: number; skip?: number },
+    ): Promise<{ items: SimilarNamePartnerDto[]; totalItems: number }> {
+        return this.similar.list(ctx, args);
+    }
 
     @Query()
     @Allow(CustomPermission.ReadPartners.Permission)

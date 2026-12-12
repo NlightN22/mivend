@@ -12195,6 +12195,11 @@ type Query {
   shippingMethod(id: ID!): ShippingMethod
   shippingMethods(options: ShippingMethodListOptions): ShippingMethodList!
   signInCaptchaRequirement(login: String!): SignInCaptchaRequirement!
+
+  """
+  Partners that share a normalised name with at least one other active live partner in the caller's partner scope, ordered by the shared name so a group is contiguous, at most 50 per page.
+  """
+  similarNamePartners(filter: SimilarNamePartnerFilterParameter, skip: Int, take: Int): SimilarNamePartnerList!
   siteDefaultLanguage: String
 
   """
@@ -14281,6 +14286,57 @@ type SignInCaptchaRequirement {
 
 type SignInSettings {
   newDeviceEmail: Boolean!
+}
+
+"""
+A live active partner whose normalised name is shared by other partners; a name match is a hint, never proof.
+"""
+type SimilarNamePartner {
+  """Open counterparties of the partner that the caller can see."""
+  counterpartyCount: Int!
+  createdAt: DateTime!
+
+  """
+  The normalised name the group shares: lowercase words without legal forms, sorted.
+  """
+  groupKey: String!
+
+  """
+  Distinct current (direct) ERP group names of those counterparties, at most 5.
+  """
+  groupNames: [String!]!
+  groupSize: Int!
+  id: ID!
+  name: String!
+  number: String!
+  responsibleId: ID
+
+  """Empty when the partner has no responsible manager."""
+  responsibleName: String!
+
+  """Distinct tax ids of those counterparties, at most 10."""
+  taxIds: [String!]!
+}
+
+input SimilarNamePartnerFilterParameter {
+  _and: [SimilarNamePartnerFilterParameter!]
+  _or: [SimilarNamePartnerFilterParameter!]
+
+  """
+  contains by name, inGroup/notInGroup by the group of an open counterparty the caller sees (a group means its subtree)
+  """
+  counterpartyName: GroupStringOperators
+
+  """Number of partners in the group of the row."""
+  groupSize: NumberOperators
+  inn: StringOperators
+  name: StringOperators
+  responsibleId: StringOperators
+}
+
+type SimilarNamePartnerList {
+  items: [SimilarNamePartner!]!
+  totalItems: Int!
 }
 
 """The price value where the result has a single price"""

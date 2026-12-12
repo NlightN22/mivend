@@ -168,7 +168,7 @@ different sites can share a number across instances. Treat the number as unique 
 
 ## Partner data defect worklists (#471)
 
-The manager portal entry "Partner data defects" (`/partners/defects`, `ReadPartners`) shows three read-only worklists as tabs,
+The manager portal entry "Partner data defects" (`/partners/defects`, `ReadPartners`) shows read-only worklists as tabs,
 each with its count: partners without a manager, portal users without a partner, and the counterparties without a valid tax id
 (`counterpartiesWithoutTaxId`, above). The old tax id page address redirects to the third tab. Nothing is written or blocked.
 
@@ -186,6 +186,18 @@ logins (not deactivated) of counterparties without a current partner: no open li
 of the portal partner gate (`lacksCurrentPartner`, SQL twin `COUNTERPARTY_WITHOUT_PARTNER_SQL`). It reads through the
 counterparties the caller sees, takes the counterparty filter, at most 50 rows a page, and each row links to the counterparty card.
 These logins are grandfathered: they keep working, and the worklist is how they get a partner.
+
+`similarNamePartners(filter, take, skip)` (`ReadPartners`, the fifth tab "Partners with similar names") is a hint list for staff: it
+lists live active partners whose normalised name is shared with at least one other such partner, one row per partner, ordered by
+the shared name so a group is contiguous, at most 50 rows a page. The key is `similarNameKey` (SQL twin `similarNameKeySql`, kept
+equal by an integration test on a table of names): lowercase, every non-letter and non-digit becomes a space, the legal-form
+words (`LEGAL_FORM_TOKENS`: ooo, ao, zao, pao, oao, ip, llc, ltd, inc and the Cyrillic forms) are dropped, the remaining words are
+sorted; a name that normalises to nothing never forms a group. Retired and inactive partners are out, and the group is counted
+only over the partners in the caller's partner scope (owner and reporting subtree), before any filter. Rows carry the group size,
+the manager, the visible open counterparties with their tax ids (read through the caller's counterparty visibility, no extra
+right) and the ERP group names; filters are the shared list filter engine (name, manager, tax id, group size, ERP group). The key
+is computed per request in SQL over the partner table (no stored column, so nothing to backfill). A name match is not proof: different
+tax ids are separate legal entities of one client or a duplicate, and staff decide; nothing is merged or hidden here.
 
 Group and manager columns (all four tabs): each row shows the counterparty's current (direct) ERP group name, not a top-level
 ancestor; a partner row shows the distinct direct names of its visible open counterparties (at most 5), a site row the group

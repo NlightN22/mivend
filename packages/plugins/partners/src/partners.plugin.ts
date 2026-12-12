@@ -51,6 +51,7 @@ import { PartnerStructureResolver } from './partner-structure.resolver';
 import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
 import { PartnerDefectWorklistsResolver } from './partner-defect-worklists.resolver';
 import { PartnerPortalUsersWorklistService } from './partner-portal-users-worklist.service';
+import { PartnerSimilarNamesWorklistService } from './partner-similar-names-worklist.service';
 import { PartnerUnmanagedWorklistService } from './partner-unmanaged-worklist.service';
 import { partnerDefectWorklistsApiExtensions } from './api/partner-defect-worklists.schema';
 import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver';
@@ -95,6 +96,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
         PartnerUnmanagedWorklistService,
+        PartnerSimilarNamesWorklistService,
         PartnerPortalUsersWorklistService,
         PartnerWriteService,
         PartnerCandidateService,

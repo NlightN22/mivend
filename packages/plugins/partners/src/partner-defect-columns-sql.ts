@@ -1,5 +1,6 @@
 const NAME_LIMIT = 5;
 const MANAGER_LIMIT = 10;
+const TAX_ID_LIMIT = 10;
 
 const FROM_OPEN_COUNTERPARTIES = `FROM "partner_counterparty" "l" JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId"`;
 
@@ -35,4 +36,10 @@ export function partnerErpManagersSql(open: string): string {
         LEFT JOIN "erp_user" u ON u."erpId" = s."id"
         LEFT JOIN "administrator" a ON a."id"::text = u."administratorId" AND a."deletedAt" IS NULL
         WHERE s."id" IS NOT NULL ORDER BY 1 LIMIT ${MANAGER_LIMIT})`;
+}
+
+// The distinct tax ids of the partner's open counterparties the caller sees, bounded.
+export function partnerTaxIdsSql(open: string): string {
+    return `ARRAY(SELECT DISTINCT btrim("c"."inn") AS "n" ${FROM_OPEN_COUNTERPARTIES}
+        WHERE ${open} AND btrim(coalesce("c"."inn", '')) <> '' ORDER BY 1 LIMIT ${TAX_ID_LIMIT})`;
 }
