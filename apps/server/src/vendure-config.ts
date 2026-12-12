@@ -33,7 +33,6 @@ import { RetroBonusPlugin } from '@mivend/plugin-retro-bonus';
 import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
 import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
-import { ErpImportPlugin } from '@mivend/plugin-erp-import';
 import { CrossReferencePlugin } from '@mivend/plugin-cross-reference';
 import { searchPlugins } from '@mivend/plugin-search';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
@@ -107,9 +106,6 @@ const branchNames = (process.env.BOOTSTRAP_BRANCH_NAMES ?? 'Main')
     .filter(Boolean);
 const integrationKafkaEnabled = process.env.INTEGRATION_KAFKA_ENABLED === 'true';
 const integrationKafka = integrationKafkaEnv(process.env);
-// Issue #68 contour model: the legacy direct-REST ERP intake and the real Kafka/Integration
-// Service path are mutually exclusive per contour. Closed by default: only exactly 'true' mounts it.
-const erpImportEnabled = process.env.ERP_IMPORT_ENABLED === 'true';
 
 // A bare fallback would silently apply the local contour's Kafka identity to other contours
 // Once Kafka is enabled every id must be explicit; only the disabled (local) case may default.
@@ -581,7 +577,7 @@ export const config: VendureConfig = {
         GlobalSettings: [
             {
                 // Once enabled, every variant must carry organizationId and online payment must split per organization.
-                // No silent single-payment fallback: erp-import rejects records without organizationId.
+                // No silent single-payment fallback: a product without organizationId cannot be sold.
                 name: 'organizationSplitEnabled',
                 type: 'boolean',
                 defaultValue: true,
@@ -708,7 +704,6 @@ export const config: VendureConfig = {
         OnlinePaymentPlugin,
         PickupShippingPlugin,
         FreightShippingPlugin,
-        ...(erpImportEnabled ? [ErpImportPlugin] : []),
         CrossReferencePlugin,
         ...searchPlugins,
         ErpOrderPlugin,

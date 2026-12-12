@@ -24,7 +24,6 @@
         { "path": "./search" },
         { "path": "./sync" },
         { "path": "./erp-integration" },
-        { "path": "./erp-import" },
         { "path": "./reservation" },
         { "path": "./order-identity" },
         { "path": "./notification" },

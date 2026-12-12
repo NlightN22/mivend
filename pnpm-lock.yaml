@@ -131,9 +131,6 @@ importers:
       '@mivend/plugin-documents':
         specifier: workspace:*
         version: link:../../packages/plugins/documents
-      '@mivend/plugin-erp-import':
-        specifier: workspace:*
-        version: link:../../packages/plugins/erp-import
       '@mivend/plugin-erp-integration':
         specifier: workspace:*
         version: link:../../packages/plugins/erp-integration
@@ -333,9 +330,6 @@ importers:
       '@mivend/plugin-documents':
         specifier: workspace:*
         version: link:../plugins/documents
-      '@mivend/plugin-erp-import':
-        specifier: workspace:*
-        version: link:../plugins/erp-import
       '@mivend/plugin-erp-integration':
         specifier: workspace:*
         version: link:../plugins/erp-integration
@@ -1138,73 +1132,6 @@ importers:
       '@vendure/common':
         specifier: ^3.7.3
         version: 3.7.3
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
-
-  packages/plugins/erp-import:
-    dependencies:
-      '@mivend/plugin-access-control':
-        specifier: workspace:*
-        version: link:../access-control
-      '@mivend/plugin-counterparty':
-        specifier: workspace:*
-        version: link:../counterparty
-      '@mivend/plugin-cross-reference':
-        specifier: workspace:*
-        version: link:../cross-reference
-      '@mivend/plugin-customer-pricing':
-        specifier: workspace:*
-        version: link:../customer-pricing
-      '@mivend/plugin-documents':
-        specifier: workspace:*
-        version: link:../documents
-      '@mivend/plugin-erp-integration':
-        specifier: workspace:*
-        version: link:../erp-integration
-      '@mivend/plugin-erp-order':
-        specifier: workspace:*
-        version: link:../erp-order
-      '@mivend/plugin-price-entry':
-        specifier: workspace:*
-        version: link:../price-entry
-      '@mivend/plugin-reservation':
-        specifier: workspace:*
-        version: link:../reservation
-      '@mivend/plugin-retro-bonus':
-        specifier: workspace:*
-        version: link:../retro-bonus
-      '@mivend/plugin-settlement':
-        specifier: workspace:*
-        version: link:../settlement
-      '@nestjs/common':
-        specifier: ^11.0.0
-        version: 11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/core':
-        specifier: ^11.0.0
-        version: 11.1.27(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@11.1.27)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/swagger':
-        specifier: ^11.0.0
-        version: 11.4.5(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(reflect-metadata@0.2.2)
-      '@nestjs/typeorm':
-        specifier: ^11.0.0
-        version: 11.0.2(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@0.3.30(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3)))
-      '@vendure/core':
-        specifier: ^3.7.3
-        version: 3.7.3(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))(typescript@5.9.3)
-      typeorm:
-        specifier: ^0.3.20
-        version: 0.3.30(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))
-    devDependencies:
-      '@types/express':
-        specifier: ^4.17.0
-        version: 4.17.25
-      shared:
-        specifier: workspace:*
-        version: link:../../shared
       typescript:
         specifier: ^5.4.0
         version: 5.9.3

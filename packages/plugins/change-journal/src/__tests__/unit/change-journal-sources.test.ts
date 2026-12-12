@@ -4,7 +4,6 @@ import { isIntegrationRoute } from '../../change-journal-sources';
 
 describe('isIntegrationRoute', () => {
     it.each([
-        ['/erp/import/batch', true],
         ['/erp/callback/order-status', true],
         ['/erp/orders/:orderCode/status', true],
         ['/erp', true],

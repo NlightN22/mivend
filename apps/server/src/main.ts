@@ -22,7 +22,6 @@ function mountApiDocs(app: INestApplication): void {
                 'External REST endpoints used by the ERP integration. ' +
                     'Shop/Admin APIs are GraphQL — see /shop-api and /admin-api.',
             )
-            .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'erp-import-token')
             .addApiKey({ type: 'apiKey', in: 'header', name: 'X-Api-Key' }, 'erp-callback-api-key')
             .build(),
     );

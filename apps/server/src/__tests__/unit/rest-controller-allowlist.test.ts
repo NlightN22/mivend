@@ -24,9 +24,6 @@ const ALLOW_LIST: Record<string, { reason: string; session?: true }> = {
     'packages/plugins/erp-integration/src/kafka-status.controller.ts': {
         reason: 'KafkaStatusApiKeyGuard + ERP_CALLBACK_ENABLED gate in erp-integration.plugin.ts',
     },
-    'packages/plugins/erp-import/src/erp-import.controller.ts': {
-        reason: 'ErpAuthGuard + plugin loaded only when ERP_IMPORT_ENABLED=true',
-    },
 };
 
 function walk(dir: string, out: string[]): string[] {

@@ -12,15 +12,13 @@ test.describe('REST API docs (Swagger)', () => {
         expect(response.status()).toBe(200);
 
         const doc = await response.json();
-        expect(doc.paths).toHaveProperty('/erp/import/batch');
-        expect(doc.paths).toHaveProperty('/erp/import/runs/{exchangeId}');
         expect(doc.paths).toHaveProperty('/erp/callback/order-status');
 
         // A correct document doesn't prove the route is served: SwaggerModule mounted at the
         // wrong bootstrap phase yields a 404 with a valid schema.
-        const batchImportSchema = doc.components.schemas.BatchImportRequestDto;
-        expect(Object.keys(batchImportSchema.properties)).toEqual(
-            expect.arrayContaining(['exchangeId', 'records']),
+        const statusUpdateSchema = doc.components.schemas.ErpStatusUpdateDto;
+        expect(Object.keys(statusUpdateSchema.properties)).toEqual(
+            expect.arrayContaining(['orderCode', 'status']),
         );
     });
 
