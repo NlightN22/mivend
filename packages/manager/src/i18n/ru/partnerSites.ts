@@ -38,6 +38,7 @@ export default {
             address: 'Адрес',
             problem: 'Проблема',
             owner: 'Контрагент-владелец',
+            group: 'Группа',
             source: 'Источник',
         },
     },

@@ -4,6 +4,8 @@ import { fetchSiteDefects } from './partnerSites';
 import {
     PortalUsersWithoutPartnerPageDocument,
     UnmanagedPartnersPageDocument,
+    type CounterpartyFilterParameter,
+    type PartnerFilterParameter,
     type PortalUsersWithoutPartnerPageQuery,
     type UnmanagedPartnersPageQuery,
 } from './generated/graphql';
@@ -37,26 +39,40 @@ export function portalRoleKey(role: string | null): string | null {
 }
 
 export async function fetchUnmanagedPartners(
+    filter: Record<string, unknown>,
     take: number,
     skip: number,
 ): Promise<UnmanagedPartnersPageQuery['partnersWithoutManager']> {
-    return (await adminApi(UnmanagedPartnersPageDocument, { take, skip })).partnersWithoutManager;
+    return (
+        await adminApi(UnmanagedPartnersPageDocument, {
+            filter: filter as PartnerFilterParameter,
+            take,
+            skip,
+        })
+    ).partnersWithoutManager;
 }
 
 export async function fetchPortalUsersWithoutPartner(
+    filter: Record<string, unknown>,
     take: number,
     skip: number,
 ): Promise<PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']> {
-    return (await adminApi(PortalUsersWithoutPartnerPageDocument, { take, skip }))
-        .portalUsersWithoutPartner;
+    return (
+        await adminApi(PortalUsersWithoutPartnerPageDocument, {
+            filter: filter as CounterpartyFilterParameter,
+            take,
+            skip,
+        })
+    ).portalUsersWithoutPartner;
 }
 
 // A count is a page of zero rows; a tab whose count failed shows no number.
 export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
     try {
-        if (tab === 'unmanaged') return (await fetchUnmanagedPartners(0, 0)).totalItems;
-        if (tab === 'portal-users') return (await fetchPortalUsersWithoutPartner(0, 0)).totalItems;
-        if (tab === 'sites') return (await fetchSiteDefects(0, 0)).totalItems;
+        if (tab === 'unmanaged') return (await fetchUnmanagedPartners({}, 0, 0)).totalItems;
+        if (tab === 'portal-users')
+            return (await fetchPortalUsersWithoutPartner({}, 0, 0)).totalItems;
+        if (tab === 'sites') return (await fetchSiteDefects({}, 0, 0)).totalItems;
         return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
     } catch (e) {
         console.warn('[partners] could not count the defects:', tab, e);

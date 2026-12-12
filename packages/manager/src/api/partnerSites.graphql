@@ -4,6 +4,7 @@ fragment PartnerSiteFields on PartnerSite {
     name
     counterpartyId
     counterpartyName
+    groupName
     address
     latitude
     longitude
@@ -26,8 +27,8 @@ query PartnerSitesPage($partnerId: ID!, $take: Int, $skip: Int) {
     }
 }
 
-query SiteDefectsPage($take: Int, $skip: Int) {
-    siteDefects(take: $take, skip: $skip) {
+query SiteDefectsPage($filter: SiteFilterParameter, $take: Int, $skip: Int) {
+    siteDefects(filter: $filter, take: $take, skip: $skip) {
         items {
             ...PartnerSiteFields
         }

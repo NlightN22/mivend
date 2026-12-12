@@ -6,6 +6,7 @@ import {
     SiteSearchDocument,
     UnlinkPartnerSiteDocument,
     type PartnerSitesPageQuery,
+    type SiteFilterParameter,
     type SiteDefectsPageQuery,
 } from './generated/graphql';
 
@@ -48,10 +49,17 @@ export async function fetchPartnerSites(
 }
 
 export async function fetchSiteDefects(
+    filter: Record<string, unknown>,
     take: number,
     skip: number,
 ): Promise<SiteDefectsPageQuery['siteDefects']> {
-    return (await adminApi(SiteDefectsPageDocument, { take, skip })).siteDefects;
+    return (
+        await adminApi(SiteDefectsPageDocument, {
+            filter: filter as SiteFilterParameter,
+            take,
+            skip,
+        })
+    ).siteDefects;
 }
 
 // The server leaves out the sites the partner already shows, derived or linked directly.

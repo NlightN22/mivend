@@ -183,5 +183,16 @@ of the portal partner gate (`lacksCurrentPartner`, SQL twin `COUNTERPARTY_WITHOU
 counterparties the caller sees, takes the counterparty filter, at most 50 rows a page, and each row links to the counterparty card.
 These logins are grandfathered: they keep working, and the worklist is how they get a partner.
 
+Group and manager columns (all four tabs): each row shows the counterparty's current (direct) ERP group name, not a top-level
+ancestor; a partner row shows the distinct direct names of its visible open counterparties (at most 5), a site row the group
+of its owner counterparty. Every tab filters by group through the shared list filter engine with the subtree rule (a group
+means the group and all subgroups): `counterpartyName` takes `inGroup`/`notInGroup` on `partnersWithoutManager` and
+`siteDefects`, `shortName` on the counterparty filters; for a partner the group matches when any visible open counterparty
+is in it, so `notInGroup` drops a partner that has one. A group of a counterparty the caller cannot see never matches and is
+never named. `partnersWithoutManager` also returns `erpManagers`: the ERP user ids the stream carries for the visible open
+counterparties (`managerErpId`, the mirror's `managerId` and `managerIds`), distinct, at most 10, named by the linked
+administrator, else the ERP user name, else the stored id, so staff see the candidates before assigning the owner on the
+partner card (nothing is assigned here). Names come from the data, never a hardcoded list.
+
 Follow-up, not built: make the responsible manager mandatory on the server once `partnersWithoutManager` is empty in every
 environment; before that, a server-side requirement would reject partners that exist today.

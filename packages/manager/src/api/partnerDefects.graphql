@@ -5,6 +5,8 @@ query UnmanagedPartnersPage($filter: PartnerFilterParameter, $take: Int, $skip: 
             number
             name
             counterpartyCount
+            groupNames
+            erpManagers
             createdAt
         }
         totalItems
@@ -21,6 +23,7 @@ query PortalUsersWithoutPartnerPage($filter: CounterpartyFilterParameter, $take:
             portalRole
             counterpartyId
             counterpartyName
+            groupName
         }
         totalItems
     }

@@ -38,6 +38,7 @@ export default {
             address: 'Address',
             problem: 'Problem',
             owner: 'Owner counterparty',
+            group: 'Group',
             source: 'Source',
         },
     },

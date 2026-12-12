@@ -24,6 +24,7 @@ const props = defineProps<{
     linkField: string;
     storageKey: string;
     emptyText: string;
+    noMatchText: string;
     failedTitle: string;
     failedMessage: string;
 }>();
@@ -69,6 +70,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
         v-model:table-state="tableState"
         :columns="columns"
         :rows="rows"
+        :conditions="list.conditions.value"
         :loading="list.loading.value"
         :total-items="list.totalItems.value"
         :page="list.page.value"
@@ -77,6 +79,8 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
         :header-height-px="65"
         :default-filters="{}"
         :empty-message="emptyText"
+        @update:conditions="list.conditions.value = $event"
+        @clear-filters="list.conditions.value = []"
         @update:page="list.page.value = $event"
         @reset-page="list.page.value = 1"
         @row-click="onRowClick"
@@ -89,7 +93,9 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
                 :retry-label="t('common.retry')"
                 @retry="list.reload"
             />
-            <div v-else-if="!list.loading.value">{{ emptyText }}</div>
+            <div v-else-if="!list.loading.value">
+                {{ list.conditions.value.length ? noMatchText : emptyText }}
+            </div>
         </template>
         <template #[`cell-${linkField}`]="{ data }">
             <RouterLink :to="(data as DefectRow).href">{{
