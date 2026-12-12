@@ -21,7 +21,11 @@ async function remove(id: string): Promise<void> {
 <template>
     <MvPanel>
         <h2 class="partner-cp__title">
-            {{ t('partners.counterparties.title', { n: state.totalItems.value }) }}
+            {{
+                state.loaded.value
+                    ? t('partners.counterparties.title', { n: state.totalItems.value })
+                    : t('partners.counterparties.titleBare')
+            }}
         </h2>
         <MvNotice v-if="state.error.value" variant="warning">{{ t(state.error.value) }}</MvNotice>
         <p v-if="!state.loading.value && !state.items.value.length" class="partner-cp__empty">

@@ -12,6 +12,7 @@ const PAGE = 20;
 export interface PartnerCounterpartiesState {
     items: Ref<PartnerCounterpartyItem[]>;
     totalItems: Ref<number>;
+    loaded: Ref<boolean>;
     page: Ref<number>;
     pageSize: number;
     loading: Ref<boolean>;
@@ -25,6 +26,7 @@ export interface PartnerCounterpartiesState {
 export function usePartnerCounterparties(partnerId: Ref<string>): PartnerCounterpartiesState {
     const items = ref<PartnerCounterpartyItem[]>([]);
     const totalItems = ref(0);
+    const loaded = ref(false);
     const page = ref(1);
     const loading = ref(false);
     const error = ref('');
@@ -39,6 +41,7 @@ export function usePartnerCounterparties(partnerId: Ref<string>): PartnerCounter
             );
             items.value = result.items;
             totalItems.value = result.totalItems;
+            loaded.value = true;
         } catch (e) {
             console.warn('[partners] could not load the counterparties:', e);
             error.value = 'partners.counterparties.loadFailed';
@@ -60,12 +63,14 @@ export function usePartnerCounterparties(partnerId: Ref<string>): PartnerCounter
         }
     }
 
+    watch(partnerId, () => (loaded.value = false));
     watch([partnerId, page], () => void reload());
     onMounted(reload);
 
     return {
         items,
         totalItems,
+        loaded,
         page,
         pageSize: PAGE,
         loading,

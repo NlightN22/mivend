@@ -1,5 +1,6 @@
 export default {
     title: 'Sites ({n})',
+    titleBare: 'Sites',
     empty: "No sites yet. The sites of the partner's counterparties appear here on their own; find another one below and link it.",
     origin: { counterparty: 'via counterparty', direct: 'linked directly' },
     confirmed: 'Confirmed',

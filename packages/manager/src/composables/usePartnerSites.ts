@@ -12,6 +12,7 @@ const PAGE = 10;
 export interface PartnerSitesState {
     items: Ref<PartnerSiteItem[]>;
     totalItems: Ref<number>;
+    loaded: Ref<boolean>;
     page: Ref<number>;
     pageSize: number;
     loading: Ref<boolean>;
@@ -23,6 +24,7 @@ export interface PartnerSitesState {
 export function usePartnerSites(partnerId: Ref<string>): PartnerSitesState {
     const items = ref<PartnerSiteItem[]>([]);
     const totalItems = ref(0);
+    const loaded = ref(false);
     const page = ref(1);
     const loading = ref(false);
     const error = ref('');
@@ -33,6 +35,7 @@ export function usePartnerSites(partnerId: Ref<string>): PartnerSitesState {
             const result = await fetchPartnerSites(partnerId.value, PAGE, (page.value - 1) * PAGE);
             items.value = result.items;
             totalItems.value = result.totalItems;
+            loaded.value = true;
             if (!result.items.length && page.value > 1) page.value -= 1;
         } catch (e) {
             console.warn('[partners] could not load the sites:', e);
@@ -55,12 +58,14 @@ export function usePartnerSites(partnerId: Ref<string>): PartnerSitesState {
         }
     }
 
+    watch(partnerId, () => (loaded.value = false));
     watch([partnerId, page], () => void reload());
     onMounted(reload);
 
     return {
         items,
         totalItems,
+        loaded,
         page,
         pageSize: PAGE,
         loading,

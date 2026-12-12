@@ -95,6 +95,7 @@ export default {
     },
     counterparties: {
         title: 'Counterparties ({n})',
+        titleBare: 'Counterparties',
         empty: 'No counterparties yet. Find one below and add it.',
         inn: 'Tax id',
         kpp: 'KPP',

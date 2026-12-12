@@ -23,7 +23,11 @@ async function confirmUnlink(): Promise<void> {
 <template>
     <MvPanel>
         <h2 class="partner-sites__title">
-            {{ t('partners.sites.title', { n: state.totalItems.value }) }}
+            {{
+                state.loaded.value
+                    ? t('partners.sites.title', { n: state.totalItems.value })
+                    : t('partners.sites.titleBare')
+            }}
         </h2>
         <MvNotice v-if="state.error.value" variant="warning">{{ t(state.error.value) }}</MvNotice>
         <p v-if="!state.loading.value && !state.items.value.length" class="partner-sites__empty">

@@ -95,6 +95,7 @@ export default {
     },
     counterparties: {
         title: 'Контрагенты ({n})',
+        titleBare: 'Контрагенты',
         empty: 'Контрагентов пока нет. Найдите нужного ниже и добавьте.',
         inn: 'ИНН',
         kpp: 'КПП',
