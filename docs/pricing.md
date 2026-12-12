@@ -442,6 +442,25 @@ Vendure promotion, not part of the line's list price:
 - Progress (`tierProgress`) is derived from the order's quantities, independent of prices.
 - Catalog progress: `ProductVariant.tierProgress` reads the caller's own active order (null for a guest, 0 of N for an empty cart). It considers only the nearest unreached rung, so a rung weaker than the current discount hides a stronger later one; the storefront also hides the ladder in that case (`useTierProgressView`).
 
+## Decision trace (#481, ADR-010)
+
+When an order is confirmed (the move from `AddingItems` or `Draft` to `ArrangingPayment`), `priceDecisionTraceProcess`
+stores one `price_decision_trace` row per priced line, in the same transaction, under the `reserve-order:<id>` lock and
+from the rows re-read under it. The numbers come from the same `PriceResolutionService.resolve` pass the promotion
+uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is no second calculation.
+
+- A row holds the winner (`kind`: ladder, grant, promo, setup or manual; rule id and version), the base price, percent,
+  unit price, signed unit amount, and the candidates considered (at most 25 applicable and 25 not, `candidatesTruncated`
+  says if more existed) with why each lost (`lower-percent`) or did not apply (`threshold-not-reached`,
+  `trigger-quantity-not-reached`, `condition-not-reached`, `grant-scope`; `have` and `need` where measurable).
+- The rule version of a ladder or promo rule is a hash of its evaluated fields, of a discount setup its `contentHash`.
+- The key is `(orderUuid, orderVersion, orderLineId)`, written with `ON CONFLICT DO NOTHING`. `orderVersion` is a hash of
+  the decision itself (lines, winners, prices), so a repeat is ignored and a re-confirmation that decides differently
+  is stored beside the old rows. A stored row is never updated; a later rule change does not touch it.
+- Read: admin `orderLineDecisionTrace(orderId)`, `ReadOrder` plus the order scope, a hidden order answers as not found.
+  It is not in the Shop API.
+- Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
+
 ## Markup rules (negative percent, #283)
 
 - A discount setup with a negative percent raises the price (`price * (1 - percent/100)`) and competes by max with every other rule, so it applies only when nothing better matches. No clamping to the list price.

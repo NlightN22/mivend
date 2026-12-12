@@ -8369,6 +8369,27 @@ input OrderLineCustomFieldsInput {
 }
 
 """
+The price decision of one order line, fixed when the order was confirmed. Staff only; never part of the Shop API.
+"""
+type OrderLineDecisionTrace {
+  basePrice: Int!
+  candidates: [PriceDecisionCandidate!]!
+  candidatesTruncated: Boolean!
+  confirmedAt: DateTime!
+  kind: String!
+  lineAmount: Float!
+  orderLineId: ID!
+  orderVersion: String!
+  percent: Float
+  priceTypeCode: String
+  quantity: Int!
+  ruleId: String
+  ruleVersion: String
+  unitAmount: Int!
+  unitPrice: Int!
+}
+
+"""
 The discount of one order line in percent of the customer's price without any manual or order-dependent discount.
 """
 type OrderLineDiscount {
@@ -10352,6 +10373,20 @@ type PriceAdjustmentResult {
   decision: String!
 }
 
+"""
+A rule considered for one order line and why it won, lost or did not apply.
+"""
+type PriceDecisionCandidate {
+  applicable: Boolean!
+  have: Float
+  kind: String!
+  need: Float
+  percent: Float!
+  reason: String!
+  ruleId: String!
+  ruleVersion: String!
+}
+
 type PriceEntry {
   id: ID!
   price: Int!
@@ -11729,6 +11764,7 @@ type Query {
   Stock that applies to each line, per warehouse and per organization (#233). Needs ReadOrder.
   """
   orderLineAvailability(orderId: ID!): [OrderLineAvailability!]!
+  orderLineDecisionTrace(orderId: ID!): [OrderLineDecisionTrace!]!
   orderLineDiscounts(orderId: ID!): [OrderLineDiscount!]!
 
   """

@@ -46,6 +46,11 @@ import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
 import { orderLineDiscountSchema } from './order-line-discount.schema';
 import { OrderLineDiscountAdminResolver } from './order-line-discount-admin.resolver';
+import { PriceDecisionTrace } from './price-decision-trace.entity';
+import { priceDecisionTraceProcess } from './price-decision-trace.process';
+import { PriceDecisionTraceResolver } from './price-decision-trace.resolver';
+import { priceDecisionTraceSchema } from './price-decision-trace.schema';
+import { PriceDecisionTraceService } from './price-decision-trace.service';
 import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
@@ -99,6 +104,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountRegistryEntry,
         DiscountGrantRequest,
         GrantedDiscount,
+        PriceDecisionTrace,
     ],
     shopApiExtensions: {
         schema: shopApiSchema,
@@ -110,6 +116,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             orderLineDiscountSchema,
             discountSetupSchema,
             discountRegistrySchema,
+            priceDecisionTraceSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -119,6 +126,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             DiscountRegistryResolver,
             OrderLineDiscountAdminResolver,
             DiscountSetupResolver,
+            PriceDecisionTraceResolver,
         ],
     },
     providers: [
@@ -154,6 +162,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         GrantedDiscountService,
         LineDiscountService,
         OrderLineDiscountService,
+        PriceDecisionTraceService,
     ],
     exports: [
         PriceEntryService,
@@ -177,6 +186,10 @@ import { GrantedDiscountService } from './granted-discount.service';
         config.promotionOptions.promotionActions = [
             ...(config.promotionOptions.promotionActions ?? []),
             orderDiscountAction,
+        ];
+        config.orderOptions.process = [
+            ...(config.orderOptions.process ?? []),
+            priceDecisionTraceProcess,
         ];
         config.customFields.OrderLine = [
             ...(config.customFields.OrderLine ?? []),
