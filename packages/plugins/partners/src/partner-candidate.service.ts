@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { getRawManyBounded } from 'shared';
 
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { Partner } from './entities/partner.entity';
@@ -52,8 +51,7 @@ export class PartnerCandidateService {
             .addSelect('"p"."name"', 'partnerName')
             .addSelect('"p"."responsibleAdministratorId"', 'partnerResponsible')
             .orderBy('c.shortName', 'ASC')
-            .addOrderBy('c.id', 'ASC')
-            .limit(CANDIDATE_LIMIT);
+            .addOrderBy('c.id', 'ASC');
         if (args.counterpartyId) {
             qb.andWhere('c.id = :byId', { byId: args.counterpartyId });
         } else {
@@ -66,7 +64,7 @@ export class PartnerCandidateService {
                 },
             );
         }
-        const rows = await getRawManyBounded<Row>(qb, CANDIDATE_LIMIT);
+        const rows = await qb.limit(CANDIDATE_LIMIT).getRawMany<Row>();
         const scope = await this.scopes.resolve(ctx);
         return rows.map(row => {
             const linked = row.partnerId !== null;

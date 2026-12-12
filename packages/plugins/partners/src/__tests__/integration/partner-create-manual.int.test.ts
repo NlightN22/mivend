@@ -134,6 +134,16 @@ describe('creation candidates', () => {
         expect(row).toMatchObject({ linked: true, partnerId: null, partnerName: null });
     });
 
+    it('caps a broad search at 20 rows without an error and returns exactly 20 for 20 matches', async () => {
+        await f.counterparty('Capped one');
+        await f.bulkCounterparties(19, null);
+        const twenty = await f.candidates.search(f.ctx, { search: 'Capped' });
+        expect(twenty).toHaveLength(20);
+        await f.bulkCounterparties(1, null);
+        const twentyOne = await f.candidates.search(f.ctx, { search: 'Capped' });
+        expect(twentyOne).toHaveLength(20);
+    });
+
     it('answers nothing for an empty search', async () => {
         expect(await f.candidates.search(f.ctx, { search: ' ' })).toEqual([]);
     });

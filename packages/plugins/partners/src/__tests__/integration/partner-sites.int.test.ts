@@ -272,3 +272,37 @@ describe('merge and sites', () => {
         else expect(open).toHaveLength(0);
     });
 });
+
+describe('counterparty sites bound', () => {
+    const bulkSites = async (counterpartyId: number, count: number): Promise<void> => {
+        const template = await f.site(counterpartyId);
+        const columns = (
+            await f.dataSource.query(
+                `SELECT column_name AS name FROM information_schema.columns
+                 WHERE table_schema = current_schema() AND table_name = 'trading_point'
+                   AND column_name NOT IN ('id', 'erpId', 'uuid', 'number')`,
+            )
+        ).map((c: { name: string }) => `"${c.name}"`);
+        const list = columns.join(', ');
+        await f.dataSource.query(
+            `INSERT INTO trading_point ("erpId", "uuid", ${list})
+             SELECT 'bulk-' || g, gen_random_uuid(), ${list}
+             FROM trading_point, generate_series(1, $1) g WHERE id = $2`,
+            [count - 1, template.id],
+        );
+    };
+
+    it('returns 200 sites of one counterparty', async () => {
+        const owner = await f.counterparty('Bound own');
+        await bulkSites(owner, 200);
+        expect(await f.siteRead.ofCounterparty(f.ctx, owner)).toHaveLength(200);
+    });
+
+    it('fails closed with QUERY_TOO_LARGE at 201 sites instead of truncating', async () => {
+        const owner = await f.counterparty('Bound own');
+        await bulkSites(owner, 201);
+        await expect(f.siteRead.ofCounterparty(f.ctx, owner)).rejects.toMatchObject({
+            extensions: { code: 'QUERY_TOO_LARGE' },
+        });
+    });
+});

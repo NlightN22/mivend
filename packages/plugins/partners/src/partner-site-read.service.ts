@@ -7,7 +7,7 @@ import {
     tradingPointDefects,
     type Counterparty,
 } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake } from 'shared';
+import { clampSkip, clampTake, getRawManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
@@ -93,11 +93,10 @@ export class PartnerSiteReadService {
         const qb = (await this.siteQuery(ctx)).andWhere('"c"."id" = :counterpartyId', {
             counterpartyId,
         });
-        const rows = await this.outsidePartner(qb)
-            .orderBy('"tp"."name"', 'ASC')
-            .addOrderBy('"tp"."id"', 'ASC')
-            .limit(PAGE_CEILING)
-            .getRawMany<SiteRow>();
+        const rows = await getRawManyBounded<SiteRow>(
+            this.outsidePartner(qb).orderBy('"tp"."name"', 'ASC').addOrderBy('"tp"."id"', 'ASC'),
+            PAGE_CEILING,
+        );
         return rows.map(toSiteDto);
     }
 
