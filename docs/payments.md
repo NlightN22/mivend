@@ -515,7 +515,9 @@ A form is not a document: no row, number or entity of its own.
   and `document-pdfs/<uuid>.offer.pdf` for the offer: no column, no migration. The document job renders every available
   form in one run (also the re-render that adds the superseded note); a file stored before the form existed is rendered on
   its first request without touching the document status.
-- **Access and API:** `GET /document-pdf/<uuid>?form=offer` goes through the same visibility check as the invoice PDF.
+- **Access and API:** the offer is offered in the manager portal only (the storefront never lists it), but the PDF route is
+  shared: `GET /document-pdf/<uuid>?form=offer` opens under exactly the invoice's visibility (a manager's counterparty scope or
+  the customer's own counterparty), with no staff-only check by design: access to the offer equals access to the invoice PDF.
   `ProformaInvoice.printForms` (admin API) returns `[{ code, pdfUrl }]` for the forms available for that status, `pdfUrl`
   null until the document is ready. The manager portal shows one "Print forms" menu (order page proforma panel and the
   proforma invoice card); labels are translated in the client by code.

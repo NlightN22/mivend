@@ -10,7 +10,12 @@ import {
     testDataSourceConnectionOptions,
     testSchemaOptions,
 } from 'shared';
+import { NotFoundException } from '@nestjs/common';
+import type { Response } from 'express';
+import { createMemoryObjectStore } from 'shared';
 import { DocumentPdfAccessService } from '../../document-pdf-access.service';
+import { DocumentPdfController } from '../../document-pdf.controller';
+import { DocumentPdfStorageService } from '../../pdf/document-pdf-storage.service';
 
 @Entity('document')
 class TestDocument {
@@ -122,5 +127,56 @@ describe('DocumentPdfAccessService (integration, real Postgres)', () => {
 
     it('serves only what Document.pdfUrl exposes: a generated document not yet ready is 404', async () => {
         expect(await allowed(staffCtx(Permission.ReadCustomer), docs.pending)).toBe(false);
+    });
+});
+
+describe('DocumentPdfController print forms behind the same access (integration, real Postgres)', () => {
+    const store = createMemoryObjectStore();
+    const storage = new DocumentPdfStorageService(store);
+    const controller = (): DocumentPdfController =>
+        new DocumentPdfController(
+            service,
+            storage,
+            { generateNow: async () => undefined, generateForm: async () => undefined } as never,
+            { isAvailable: async () => true } as never,
+        );
+    const outcome = async (ctx: RequestContext, uuid: string, form?: string): Promise<string> => {
+        const res = { set: () => undefined, send: () => undefined } as unknown as Response;
+        try {
+            await controller().download(ctx, uuid, undefined, form, res);
+            return 'served';
+        } catch (e) {
+            return e instanceof NotFoundException ? 'not-found' : 'error';
+        }
+    };
+
+    beforeAll(async () => {
+        for (const uuid of [docs.a, docs.b]) {
+            await storage.write(uuid, Buffer.from('%PDF-inv'));
+            await storage.write(uuid, Buffer.from('%PDF-off'), 'offer');
+        }
+    });
+
+    it('serves the offer to a manager who sees the counterparty, like the invoice', async () => {
+        const ctx = staffCtx(Permission.ReadCustomer);
+        expect(await outcome(ctx, docs.a)).toBe('served');
+        expect(await outcome(ctx, docs.a, 'offer')).toBe('served');
+    });
+
+    it('refuses the offer of a counterparty outside the manager scope with the same 404 as the invoice', async () => {
+        const ctx = staffCtx(Permission.ReadCustomer);
+        expect(await outcome(ctx, docs.b)).toBe('not-found');
+        expect(await outcome(ctx, docs.b, 'offer')).toBe('not-found');
+    });
+
+    it('applies the customer own-counterparty rule and refuses guests and unready or ERP documents alike', async () => {
+        expect(await outcome(customerCtx('user-a'), docs.a, 'offer')).toBe('served');
+        expect(await outcome(customerCtx('user-a'), docs.b, 'offer')).toBe('not-found');
+        expect(await outcome(customerCtx(undefined), docs.a, 'offer')).toBe('not-found');
+        const ctx = staffCtx(Permission.ReadCustomer);
+        for (const uuid of [docs.pending, docs.erp]) {
+            expect(await outcome(ctx, uuid, 'offer')).toBe(await outcome(ctx, uuid));
+            expect(await outcome(ctx, uuid, 'offer')).toBe('not-found');
+        }
     });
 });
