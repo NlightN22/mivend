@@ -1,137 +1,153 @@
 # ADR-010: Commercial terms management
 
-Date: 2026-12-12. Status: agreed by the owner at the conceptual level; the retro-bonus and marketing activity parameters and forms wait for the owner's detailed concept (marked below). Logical entity names are not the approved physical schema.
+Date: 2026-12-12. Status: agreed by the owner at the conceptual level (the concept of three parts, 2026-12-12). Logical entity names are not the approved physical schema. Examples, figures and mockups in the concept are illustrative, not norms.
 
-Basis: the commercial terms concept of 2026-12-12 and a gap analysis of the current code (`docs/pricing.md`, `docs/contract-commitment-tracking.md`, `docs/sales-planning.md`, ADR-001, ADR-004, ADR-005, ADR-007, ADR-008, ADR-009). This ADR replaces nothing that is already built; where it differs from the current implementation, it wins for new work.
+Basis: the owner's concept (commercial documents, rules and settings, portal interfaces and integrations) and a read of the current code (`docs/pricing.md`, `docs/contract-commitment-tracking.md`, `docs/sales-planning.md`, `docs/checks-and-policies.md`, ADR-001, 004, 005, 007, 008, 009). This ADR replaces nothing already built; where it differs from the implementation, it wins for new work.
 
-## Purpose
+## Purpose and boundaries
 
-Build the sale around the commercial terms of the partner, not around marketing. A marketing activity is one tool of giving a benefit. Terms are split by nature, scale, period and risk into four levels, all through one calculation, one trace of what was applied, one scope component and the existing approval path. There is no separate Promotion Service and no new service: the module lives in the mivend server that serves both portals and reuses partners, counterparties, contracts, territories, products, orders, plans and commitments.
+Build the sale around the commercial terms of the partner, not around marketing. A marketing activity is one tool of giving a benefit.
 
-## The four levels
-
-| Level | Entity | Purpose |
-|---|---|---|
-| 1 | PriceAdjustment | Operative adjustment of one order or line, seconds to minutes |
-| 2 | SpecialCommercialTerms | Individual terms for a period, minutes to hours |
-| 3 | RebateAgreement | Reward for a reached result against a plan and a commitment |
-| 4 | MarketingActivity | A complex initiative with a goal, budget and evaluation |
-
-The base pricing policy (price types, contract prices, floor) stays below them as the foundation. The levels classify decisions; they are not the order of applying discounts. The approval route depends on risk, not on the document type. The manager portal section is called "Commercial terms" (overview, special terms, rebate programs, marketing activities).
+- No separate Promotion Service and no new service: the module lives in the mivend server that serves both portals and reuses partners, counterparties, contracts, territories, products, orders, plans, commitments, approvals and analytics.
+- **The operative discount and the price adjustment in an order already exist** (limits by position, approvals, holds). No new PriceAdjustment entity, registry or approval path is created; the existing calculation is extended only to account for the new benefits, compatibility and the full economics.
+- **Commitments already exist** and are referenced by id; no parallel directory and no copies. An approved version or a snapshot of the essential terms is kept for reproducibility.
+- New working documents: special commercial terms, individual rebate agreement, mass rebate program, marketing activity. The rebate settlement is a derived operational document, mostly automatic.
+- A rebate for a result is preferred to an unconditional concession, as a management policy and not as the technical order of applying discounts.
 
 ## Owner decisions (2026-12-12)
 
-1. **ERP retro-bonuses are finished.** Their documents are not extended; the ERP ones that have ended are marked for deletion, and the portal rebate programs start from 2027-01-01. The portal mechanics cover at least everything the ERP ones did. The ERP is not an obstacle: where the ERP must learn something, we publish it through the Integration Service (`docs/external-approvals.md` boundary: the scope of mivend ends at publishing). The mirror (`retro-bonus` plugin, ERP setup rows and the credited-bonus feed) stays read-only until the last ERP program ends, then it is removed.
-2. **Instant accrual on a sale and reversal on a return** is a mechanic of the rebate, solved by accrual slices (a period of a few days or a week) over shipped sales net of returns, not by tying each bonus to a document. Tying to a document is a later, optional mechanic and does not need an ERP exchange.
-3. **Within the price levels the largest benefit still wins** (special terms, marketing discount, operative discount), but what was considered and what won is recorded every time. A stacking policy is not introduced now. The retro-bonus is not a competitor in that choice: it is a reserve below the sale price.
-4. **The floor price accounts for everything, including the retro-bonus reserve.** The floor check runs on the effective revenue after the reserve, not on the sale price alone.
-5. **The decision trace is mandatory** and is part of the foundation.
-6. **Plans and commitments stay separate planes** (commitment minimums of the counterparty versus our own plan); a rebate references both by id and never duplicates them.
-7. **Stage 0 and stage 1 are merged**: the whole foundation is laid at once, and the rebate and the marketing activity are added on it by the owner's concept.
+1. **ERP retro-bonuses are finished.** Their documents are not extended; ended ones are marked for deletion; portal rebate programs start from 2027-01-01 and cover at least everything the ERP ones did. Where the ERP must learn something it is published through the Integration Service (mivend's scope ends at publishing). The ERP mirror (`retro-bonus` plugin) stays read-only until the last ERP program ends, then it is removed.
+2. **Instant accrual on a sale and reversal on a return** is solved by accrual slices (every few days or weekly) over shipped sales net of returns. Tying a bonus to a document is a later optional mechanic and needs no ERP exchange.
+3. **Within a price step the largest benefit wins**, always with a record of what was considered and what won. Stacking and caps are configurable compatibility policies, off by default. The retro-bonus is a reserve below the sale price, not a competitor in that choice.
+4. **The floor price accounts for everything, including the rebate reserve.**
+5. **The decision trace is mandatory** and part of the foundation.
+6. **Plans and commitments stay separate planes**; a rebate references the commitment (and optionally a plan) by id and never duplicates them. A plan change never changes an approved agreement.
+7. **The foundation is laid at once** (former stages 0 and 1 merged).
 
-## Price waterfall and the resolution rule
+## Components
 
-Per line, in this order (illustrative figures are not norms):
+Logical components, not a table each; existing entities are not duplicated.
 
-| Step | Rule |
+| Component | Defines |
 |---|---|
-| Base price | price type of the contract, as today |
-| Special terms | largest applicable benefit among the special terms |
-| Marketing discount | largest applicable benefit among the activities |
-| Operative discount | within the authority, or approved |
-| Sale price | result of the three steps above |
-| Rebate reserve | expected rebate on this sale |
-| Effective revenue | sale price minus the reserve |
-| Cost and margin | see the open decision on the cost source |
+| ApplicabilityScope | To whom, where and on which products a rule applies |
+| Conditions | When the rule triggers |
+| BenefitRule | What the client gets and how the benefit is calculated |
+| CalculationBase | Which records and amounts the benefit accrues on |
+| Constraints | Limits, budget, margin |
+| CompatibilityPolicy | Compatibility, exclusions, priority, order |
+| MechanismTemplate | A ready configuration with the variables a user may set |
+| CommercialAuthority | The existing authority by position, extended |
 
-The section name, its four tabs, the four levels with their entity names, the two scale models, the three margin scenarios, the usual approval route and the waterfall order are proposals of this ADR until the owner confirms them (the owner confirmed the principles above, not these forms).
+Scope, trigger and the object of the benefit are independent (buy A, discount on B). A user of a document picks a template and values; an administrator maintains the catalog of allowed mechanics.
 
-Resolution: within one step the largest benefit wins; a markup does not compete with a discount. The order of the steps, the base of every discount, rounding and the split of an order-level discount into lines are fixed and deterministic. Mivend computes the facts: the effective revenue after the reserve and three margin scenarios (without the rebate, with the expected rebate, with the maximum possible rebate). It sends them to the approvals service, whose decision tables choose the scenario and decide; mivend holds no threshold and no scenario choice.
+## Slice catalog and scope builder
 
-## Decision trace (BenefitApplication)
+A slice is a managed selection by context, never free SQL. The catalog stores for every attribute: key, name, type, unit, allowed operators, source, contexts, access rules, freshness, meaning of a missing value, definition version; aggregates add period, accounting event, returns rule, currencies and units. Contexts: partner, counterparty and contract, territories, channel (not mixed with the ordering interface), product, order, sales history, commitments, finance, organization.
 
-For every priced line the trace stores: the rule id and its version, the source (special terms, activity, rebate, operative), the base of the calculation, the amount, the share per line, the candidates that were considered with the reason each lost or did not apply, and the financial context (floor, margin scenario). It is written when the order is confirmed (idempotent by order uuid and version, not at every recalculation) and read by the manager portal as "why this price". A client never sees the cost, the margin or internal limits. Pricing itself stays recalculable until confirmation. A rule that changes after confirmation never changes a confirmed trace.
+Builder: simple filters by default; an advanced mode with AND/OR groups, include and exclude, ranges, saved slices. An empty scope never means unlimited: all participants or the whole assortment is chosen explicitly. An exclusion overrides an inclusion by default. Each rule is dynamic or frozen at approval or connection; history of applicability is kept. A preview shows criteria, composition, reasons for inclusion and exclusion, data date, and checks one partner or order. The same order is never counted twice on overlapping territories. It builds on the shared list filter engine and the product selection rules; today's four rule shapes (discount rule, ERP setup document, retro-bonus rule, discount grant) are migrated onto it step by step.
 
-## Applicability scope and the benefit rule
+## Mechanics
 
-One shared component describes who and what a rule applies to; no mechanic gets its own filter builder. It is a managed catalog of attributes and operators (not free SQL): partners (group, segment, status), counterparties and contracts, territories, channels, assortment (SKU, brand, category, supplier, product group), order facts (amount, quantity, weight, basket), sales history, commitments, finance (debt, overdue, payment terms), organization, logistics.
+Discount percent, total discount from the price list, fixed amount, fixed price, volume or threshold discount, Buy X Get Y or gift, bundle, free delivery, rebate. A promo code is an activation condition; personal, territory and segment are scope; a sale is a template.
 
-- AND/OR groups, include and exclude, separate conditions for participation, triggering and the object of the benefit (buy A, discount on B).
-- A preview of the selection (counts and examples) and a check of one partner, product or order with the reason per criterion.
-- Each rule states whether its membership is dynamic or frozen at approval, which long programs need.
-- It builds on the shared list filter engine and the product selection rules; the four current shapes (discount rule, ERP setup document, retro-bonus rule, discount grant) are migrated onto it step by step, never mirrored.
+Rebate parameters: the achievement metric is separate from the payout base (threshold 5 tonnes, 5% of money turnover). Metrics: volume, turnover, commitment fulfilment, growth, assortment, frequency, purchase structure, payment discipline. Accrual: percent of turnover, amount per unit, fixed, steps, combination. Two scale methods: the rate on the whole turnover (with revaluation of earlier accruals) and progressive. Boundaries, rounding, allocation of a money base to steps (an approved algorithm, never the average price), exclusions, returns and adjustments are defined; growth over a zero base needs its own policy.
 
-BenefitRule is the common part of special terms, rebate and activities: conditions, scope, type and size of the benefit, scale, base, compatibility, moment of giving, financial limits. An operative adjustment reuses the same calculation and trace without being a long rule.
+## Templates
 
-## Level 1: PriceAdjustment
+Versioned settings approved by an authorized role; an ordinary manager never sees a DSL. A template stores: id, version, purpose, allowed documents and roles, required, hidden and locked fields, defaults, variable ranges, validation, compatibility, financial control level, test examples, publication status. Changing a template never changes an approved document. Catalog: temporary discount for a commitment, rebate for fulfilment, for volume, for growth, for assortment, for payment discipline, mass bonus program, volume promotion, gift for purchase, combined activity (allowed combinations only). The manager sees a short human description of the resulting terms before sending.
 
-A first-class record of the manual change: type (percent, amount, target price), value, base, a coded reason from a catalog (competitor offer, negotiation, volume, other), the initiator and position, the version of the authority used, the result of the financial check and the approval id. Today `requestPriceAdjustment` runs under the check `manager.price-adjustment-floor` with the consequence require-approval: the price applies at once and the order-level floor approval holds the order (`docs/access-control.md`, `docs/external-approvals.md`); this stays, and the record above is added to that path. After the order is placed staff only reduce a discount (`docs/controls-outside-policies.md`, rows on the line discount); raising goes through `requestPriceAdjustment`. The order editor shows the floor, the margin scenarios and the reserve of the rebate.
+## Documents
 
-## Level 2: SpecialCommercialTerms
+| Document | When | Created by |
+|---|---|---|
+| SpecialCommercialTerms | Individual temporary price or discount | Manager |
+| RebateAgreement | Reward of one partner for a result | Manager |
+| RebateProgram | One program with per-participant accounting | Commercial department, marketer |
+| MarketingActivity | Target initiative, one or more mechanics | Marketer, commercial department |
+| RebateSettlement | Confirmation of a result for a period | System, finance |
 
-Portal-owned, versioned: partner (narrowed by counterparty or contract), scope, benefit and its base, period, reason, a counter-obligation (a link to a ContractCommitment or an explicit exception allowed by policy), responsible person, consequences of non-fulfilment (stop for the future, no renewal, recalculation only when the agreement says so and it is legal), status. The system estimates the cost of the concession and the margin; missing data is shown as missing, never as a made-up forecast. Statuses: draft, review, approval, approved, scheduled or active, ended, with return, rejection, suspension and cancellation per entity. The existing portal discount grant becomes the first form of this entity.
+Common fields: id, number, version (automatic); a name (generated, editable); responsible, initiator, position; a mandatory period; an explicit scope; at least one valid benefit rule; a short basis; financial control; inherited compatibility and limits; approval and audit. A draft may be incomplete; the server checks everything before approval. Every entity has a uuid, a human number from a sequence and a version (`docs/identifiers.md`).
 
-## Level 3: RebateAgreement (parameters and forms: owner's concept pending)
+**Special terms.** Partner; optional counterparties and contracts (checked against the partner); period; scope; benefit (extra discount, total discount from the price list, fixed price); a commitment by link, mandatory by default, with an exception only if the policy allows and a reason; consequences of non-fulfilment from the contract or policy (no renewal, stop for the future, contractual recalculation, none for a pure target); limits; an automatic cost estimate from history, the commitment and the current cost, shown as missing when data is missing. An internal plan is never a contractual commitment; no sanctions that the contract lacks. A new commitment is created in the existing contract interface and returned by link. The existing portal discount grant becomes the first form of this entity.
 
-- Partner, optional counterparty or contract, recipient of the calculation; a reference to the plan and to the commitment; measurement and settlement periods; scope of counted sales; metric, base, thresholds, rates; extra conditions (payment discipline, assortment, brand share); maximum amount; compatibility and the source of funding.
-- Two scale models: a rate on the whole turnover once a threshold is reached (with revaluation of earlier accruals) and a progressive rate per step.
-- Mechanics: volume, turnover, growth, plan execution, assortment, payment discipline, purchase structure, combined.
-- Accrual by slices over shipped sales net of returns, without VAT and services (the recognition already used by commitments); the states are kept apart: expected, accrued, approved, paid. A forecast is never shown as a guaranteed payout.
-- The manager portal shows progress, the missing volume, the economics, the expected reward and the risk; the storefront shows the program, the current and the next level and the counted purchases, without internal margins.
-- ADR-005 says a bonus payment is a separate contour; this ADR gives the rebate its own settlement records and does not put payments into KPI results.
+**Rebate agreement.** The manager picks a template and fills only the permitted variables; period, goods and participants are inherited from the commitment. Full model: participants (partner, counted counterparties, contract, legal recipient), goal (commitment or an allowed measurable criterion, optional plan), period (performance, settlement intervals, settlement term), scope, metric, reward, base (realizations or paid realizations, VAT, returns, exclusions, currencies, units), scale method, extra conditions, limits (maximum or an explicit absence), settlement (term, method, recipient per contract), economics (base, planned and maximum scenario), publication to the client. Economics is automatic; missing data is shown as uncertainty, never as zeros.
 
-## Level 4: MarketingActivity (parameters and forms: owner's concept pending)
+**Rebate program.** A separate registry and scenario on the same rebate model; no copy of an agreement per participant. Required settings: participant rules (fixed or dynamic, exclusions), joining (automatic, client confirmation, manager; contractual acceptance is never replaced by automatic joining), goals (single threshold, individual growth, a commitment, an agreed goal), base period and zero base, limits per participant and program, budget exhaustion policy, early exit. `ProgramParticipation`: partner, program version, fixed base and goal, commitment link, joining date, confirmation, status, progress. A segment change never takes away earned benefit.
 
-Goal, owner and responsible department; period, scope, participants and exclusions; one or more typed benefit mechanics (percent or fixed discount, fixed price, volume steps, order threshold, buy X get Y, bundle, gift, free delivery, rebate); a promo code is only a condition of activation; budget and source of funding, supplier compensation; a baseline without the activity against the forecast with it, extra costs, margin limits; limits, compatibility and priority; client materials; approval, version, status, history, plan against fact. An activity may grant a rebate to a group without creating an agreement by hand, with accrual and settlement kept per recipient.
+**Marketing activity.** A common goal, audience, period and one or more mechanics; not for ordinary operative haggling. Sections: main, participants, mechanics, economics (baseline and target sales, profit, cost of benefits, budget, supplier or own funding), publication, approval, results (plan against fact). A baseline without the activity is an estimate, not proven. If an activity includes a mass rebate it reuses the rebate rules and participation, and one accrual has one source.
 
-## Authority and approval
+**Rebate settlement.** Created automatically at the end of the settlement period and checked by finance by policy: agreement, rule version, participant, commitment, period, actual metric, base, rate, corrections, amount settled earlier, recipient, method, status, ERP id. All source records are open for checking; a repeat run never double-accrues; an approved settlement is not edited, a correction is a linked operation. Potential, expected, reserved, confirmed, due, granted and corrected are distinguishable states, not one linear status. The transfer status to the ERP and the confirmation of settlement are mandatory; a sent request is not a payout.
 
-Thresholds and approvers stay in the approvals service (decision tables in Work); mivend holds no thresholds and no approver list, and sends facts. The facts are extended beyond the percent to the cost of the concession, the margin scenarios, the amount, the brand and category, the channel and the territory, the term and the size of the scope. New approval types (special terms, rebate, activity) need a request body in the shared contract and rows in Work. Self-approval is skipped by the service. Typical route: inside the authority, none; above it, the head; standard rebate, simplified; non-standard, financial plus commercial; a significant change of approved terms is a new version and a new approval. Applied terms stay reproducible.
+**Lifecycle.** Draft, check, approval (or approved within authority), active, suspended, ended; with return and rejection. Approval, validity, client acceptance and settlements are stored separately. Approval is not publication or legal acceptance. A significant change is a new edition and a new authority check; history is never rewritten; suspension or cancellation does not destroy rights already earned.
 
-## Controls
+## Price waterfall, resolution and the trace
 
-Every new control and its consequence is a check with a policy row (subject, trigger, consequence) in the checks framework (`docs/checks-and-policies.md`), never a guard inside the calculation. Named here:
+Per line: base price, special terms, marketing discount, operative discount, sale price, rebate reserve, effective revenue, cost, profit, effective margin (illustrative, not an approved order). Within a step the largest benefit wins; a markup never competes with a discount. The base of every percent, rounding, the allocation of an order-level discount to lines, contract prices, automatic benefits, the existing manual discount and accrued bonuses are fixed and deterministic. Three margin scenarios (without the rebate, expected, maximum); limits use the approved conservative one; the reserve counts in the order economics without changing the invoice amount. The economics is checked at approval and at order calculation with the current cost; a breach follows the policy (block or approval), never an arbitrary refusal of a contractual obligation.
 
-- The existing floor checks (`manager.price-adjustment-floor` and the order-level floor check) change their input to the effective revenue after the rebate reserve; their consequences stay as set by policy.
-- New checks, each with its own policy row: the term of a special terms or activity against the order date, the counter-obligation presence, the budget or limit of an activity, the discount cap if one is introduced later.
-- A floor breach and a credit breach are hard bans decided only by the approvals service (owner rule 2026-11-30): no manager override, mivend fails closed when the service cannot answer.
+Decision trace: for every priced line the rule id and version, the source, the base, the amount, the share per line, the candidates considered and why each lost or did not apply, and the financial context. It is written when the order is confirmed (idempotent by order uuid and version); pricing stays recalculable until then; a confirmed trace never changes. Diagnostics separate non-applicability (partner fits, territory fits, assortment fits, threshold 100 kg not reached: 82 kg, 18 left; conflict, budget exhausted, version not approved, no reliable metric) from data errors. The client never sees the cost, the internal margin, other clients' terms or commercial exclusions.
+
+## Authority, budget and controls
+
+Thresholds and approvers stay in the approvals service (decision tables in Work); mivend holds none and sends facts: the cost of the concession, margin scenarios, amount, brand and category, channel, territory, term, scope size. The existing limits and order approvals are reused; the common authority model is extended by position, area of responsibility, brand, territory, channel, concession amount, term, scale and margin, with no bypass by splitting orders or terms. New approval types need a request body in the shared contract and rows in Work; self-approval is skipped by the service. A significant change is a new version and a new approval.
+
+Limit types: rate cap, benefit cap per order, partner or period, total budget, number of applications, minimum margin; the behavior on exhaustion is chosen explicitly. Earned contractual bonuses are not cancelled by a budget excess (the budget is then a forecast, or the obligation has a contractual cap fixed in advance).
+
+Every new control is a check with a policy row (subject, trigger, consequence) in `docs/checks-and-policies.md`. The existing floor checks (`manager.price-adjustment-floor`, the order-level floor) take the effective revenue after the reserve as input. A floor or credit breach is a hard ban decided only by the approvals service (owner rule 2026-11-30): no override, fail closed. A fill error blocks approval; a financial deviation blocks or goes to approval by policy; a recommendation never blocks; a draft is always saved.
 
 ## Execution and concurrency
 
-Preview of a cart consumes no limits. A limited budget or limit is reserved when needed and fixed at order confirmation under the lock of its row; fixation is idempotent by order uuid and version; concurrent orders, cancellations and returns must not double count or overdraw (a concurrent-writer test on real Postgres per `docs/concurrency.md`). Every entity has a uuid, a human number from a sequence and a version (`docs/identifiers.md`).
+Preview of a cart consumes no limit. A limited budget or limit is reserved when needed and fixed at order confirmation, atomically; fixation and every event are idempotent by order uuid and version; concurrent orders, cancellations and returns never double count or overdraw (a concurrent-writer test on real Postgres, `docs/concurrency.md`). Operations: cart preview, confirmation with a current check, limit reservation, release on cancellation, sale or return accounting, bonus calculation, confirmation and settlement. The recognition moment of turnover depends on the agreement. Stored: the source of the benefit, document or rule version, the base, the amount per line, reasons, the calculation id; for the bonus ledger the source realization, payment or return, the agreement version, period, participant, metric and money base; snapshots of essential inputs and policy versions. A revaluation of an accumulating bonus changes the reserve of past sales; corrections are stored, history is not rewritten.
 
-## What already exists and what changes
+## Interfaces
+
+Navigation: one section "Commercial terms" in the manager portal: overview, special terms, rebates (agreements, programs, settlements, as one page with a registry switch if simpler), marketing activities; settings (templates, slices and metrics, compatibility, financial policy and limits, authority, calculation and publication parameters) for the allowed roles only; reuse the existing menu and do not change unrelated items. No section of operative adjustments (they are in orders). Overview counters and attention items (ending, margin deviations); registers with shared filters (status, period, partner, brand, territory, responsible), search, paging, only the permitted volume.
+
+Creation: a "Create" button by rights; from the partner card the partner is prefilled, mass programs only from the registry (the card connects a partner to an existing program). Simple forms are one page; complex ones are meaningful sections; first the template, then only the needed fields; inherited values shown briefly; draft autosave if the infrastructure allows; changing the template keeps compatible fields and warns about the lost ones. Validation highlights the field, the reason and the fix, a summary with focus on the first error; the server repeats every check.
+
+Partner card: a block in the existing card (no duplicate profile): counts, expected bonus (a forecast, labeled differently from the confirmed one), current terms with the commitment link, rebate progress (current and target step, missing volume), available programs (check, connect), activities, history and settlements. Several commitments are shown independently, never averaged. Editing a contract warns about related active terms and changes none.
+
+Client portal: a visible bonus tool, not hidden reporting: progress, available programs, the nearest term; in the order the applicable promotions and what is missing to a public threshold. It shows the data date, period, progress, rate, expected amount, confirmed bonus and settlement history; never promises a payout before all conditions are met; shows the version and acceptance action where acceptance is required.
+
+Order: the existing price adjustment UX stays; applied automatic benefits, their sources and the estimated bonus effect are shown to authorized managers ("explain the price", "why was another promotion not applied"). The reserve does not reduce the amount to pay until a settlement method is arranged. Both portals get one authoritative server result.
+
+Roles are conditional and bound to the existing positions and authority matrix; access is checked on the server, including detail and aggregates: manager, sales head, marketer, commercial department, finance, settings administrator, client (own published terms only).
+
+## Integrations
+
+Work executes approvals (decision tables choose approvers; the discount calculation stays out of BPMN); an immutable version of the document, the financial snapshot and deviations are passed; return, rejection, approval and repeated events are idempotent. Analytics gives history, plan against fact and forecasts; for mandatory order checks the allowed delay and the authoritative source are defined and an analytics cache never unconditionally allows a limit excess. The ERP supplies realizations, payments, returns and the confirmation of settlement through the Integration Service; accounting documents stay in the ERP. Kafka is used where the event infrastructure fits, ClickHouse is for projections and is not the source of a transactional limit balance. Complex forms, tables and rule editors use the supported libraries of the current stack, no new library without a compatibility check.
+
+## What exists and what changes
 
 | Area | Today | Change |
 |---|---|---|
-| Calculation | one resolution for catalog, cart and order; max wins; one promotion for order-level discounts | keep the single path; add the steps of the waterfall and the trace; no second engine |
-| Retro-bonus | ERP mirror, display only; the counterparty side narrows the rule, the product side is validated and stored, the amount and quantity conditions are not matched against an order | new RebateAgreement; mirror removed after the last ERP program |
-| Special terms | ERP setup documents (read-only) and portal grants for a customer list | one SpecialCommercialTerms entity with period, scope, obligation |
+| Calculation | one resolution for catalog, cart and order; max wins; order-level discounts through Vendure | keep one path; waterfall steps, trace, floor on effective revenue |
+| Retro-bonus | ERP mirror, display only; the counterparty side narrows the rule, the product side is validated and stored, amount and quantity conditions are not matched against an order | RebateAgreement, RebateProgram, RebateSettlement; mirror removed after the last ERP program |
+| Special terms | ERP setup documents (read-only), portal grants for a customer list | one entity with period, scope, commitment |
 | Promotions | ERP promo rows approximated as percent | MarketingActivity with real mechanics, budget, plan against fact |
-| Scope | four separate encodings | one shared scope component |
-| Cost, margin | purchase price type (confidential) and gross profit in analytics | open decision below |
+| Scope | four encodings | the shared scope and slice catalog |
+| Commitments | on the contract; partner only in roll-ups | a partner-level commitment or a partner roll-up as the rebate goal: decide in stage 2 |
 | Authority | in Work, sees the percent | extended facts; Work contract bump |
-| Plans and commitments | separate, unlinked | referenced by id from terms and rebates |
-| Client portal | no programs or progress | programs, level, progress, applied discounts |
-| Manager navigation | discounts registry, approvals | section "Commercial terms" |
+| Client portal | no programs or progress | programs, steps, progress, acceptance |
 
 ## Stages
 
-**Stage 1: foundation, all four levels in the model.** Decision trace; shared scope and BenefitRule with preview and per-criterion check; the waterfall steps with the floor on the effective revenue; PriceAdjustment record with the reason catalog and the extended facts for Work; SpecialCommercialTerms with the link to a commitment; the nav section; the data model of the rebate and of the marketing activity laid down by the owner's concept so that stages 2 and 3 add behavior, not structure.
+1. **Foundation, all in the model.** Slice catalog and the shared scope with preview and per-criterion check; templates and the compatibility settings; the waterfall steps, the trace and the floor on effective revenue in the existing calculation; extended facts to Work; SpecialCommercialTerms with the commitment link; the section and registers skeleton; the data model of the rebate and the marketing activity.
+2. **Individual rebates (priority, live from 2027-01-01).** Agreement by template over a commitment, progress, accrual slices with returns, approval, settlement and ERP reconciliation through the Integration Service, the partner card block, the client progress view, retirement of ERP programs. If time runs short the first programs use the simplest mechanics (volume and turnover, rate on the whole turnover).
+3. **Mass programs.** Participants, joining, goals, base period, limits, the same accounting.
+4. **Marketing activities.** Templates and the mechanics constructor, budgeting, publication, plan against fact, complex combinations.
 
-**Stage 2: rebate programs, live from 2027-01-01.** Agreements, scales, accrual slices with returns, progress, approval, settlement, the client view, retirement of ERP programs. The date is tight: if stage 1 slips, the first programs start with the simplest mechanics (volume and turnover, whole-turnover scale) and the rest follows.
+## Acceptance criteria
 
-**Stage 3: marketing activities.** Templates and the mechanics constructor, mass programs with participants, budgeting, forecast, plan against fact.
+A manager forms a typical rebate without a manual constructor; the commitment is chosen by link; an existing order discount is not duplicated; both portals calculate the same price; a non-applicability reason is explained; bonuses count in the margin check; a mass program needs no copies of documents; a calculation is reproducible and not duplicated by a repeated event; rights and versions are respected. Regression set: discount plus bonus, two overlapping territories, an order changed after approval, a segment change, reaching a threshold, a return after a calculation, budget exhaustion by concurrent orders, a repeated ERP message.
 
-## Open decisions (each needs its own short note before the stage that uses it)
+## Open decisions (a short note before the stage that uses each)
 
-1. Recipient and attribution: rebate on the partner, on a counterparty or on a contract, and how turnover is spread between the counterparties of a partner (ADR-001, ADR-007). Recommendation: the agreement is on the partner, the recipient is chosen at the agreement, turnover follows the dated partner-counterparty link.
-2. Recognition of turnover for the rebate: shipped net of returns without VAT (as commitments) or also payment. Recommendation: shipped net of returns; payment only as a separate condition (discipline).
-3. Cost source and VAT basis for the margin: gross profit from analytics on sales, or a cost kept in mivend. The concept leaves it open.
-4. Cap and compatibility of benefits (discount cap, group-exclusive): deferred by the owner; revisit when stacking is needed.
-5. Revaluation rule for the whole-turnover scale when a threshold is reached late.
-6. Migration of the four rule shapes to the shared scope, and the end of the ERP setup documents.
+1. Recipient and attribution: the agreement on the partner with the recipient chosen per agreement, turnover following the dated partner-counterparty link (recommended); a commitment today sits on the contract.
+2. Recognition of turnover: shipped net of returns without VAT, as commitments (recommended), payment only as a separate discipline condition.
+3. Cost source, VAT basis, margin denominator, supplier funding: the concept forbids a separate cost source; gross profit from analytics on sales, or cost from the ERP pricing, to be chosen.
+4. Progressive allocation of the money base to scale steps; revaluation for the whole-turnover scale.
+5. The MVP template list; the budget policy; freshness of metrics; the client right to see group-of-counterparties data; legal acceptance and settlement rules.
+6. Migration of the four rule shapes onto the shared scope; the end of the ERP setup documents.
 
-## Limits of this ADR
-
-Numeric norms, mockups and examples in the concept are illustrative and are not approved norms. The decision tables in Work were not examined. The physical schema, the GraphQL and the Work contract are specified per stage. No code or migration is changed by this ADR.
+Not verified: the decision tables in Work, the exact DTOs and navigation of the code, the claim that order-level discounts use exactly one Vendure promotion.
