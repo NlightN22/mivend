@@ -11,6 +11,8 @@ const LIST = `query($c: ID!) { contractCommitments(contractId: $c) { id fulfilme
 const DECIDE = `mutation($id: ID!, $r: String!, $reason: String) { decideCommitment(commitmentId: $id, resolution: $r, reason: $reason) { resolution } }`;
 const SUMMARY = `query($ids: [ID!]!) { commitmentShortfallSummary(counterpartyIds: $ids) { counterpartyId worstState worstRatio counts { unknown onTrack } evaluatedAt } }`;
 
+const BRANDS = `query($c: ID!) { counterpartyBrandCommitments(counterpartyId: $c) { scope worstState consumed remaining } }`;
+
 const day = (offset: number): string => {
     const d = new Date();
     d.setDate(d.getDate() + offset);
@@ -102,6 +104,22 @@ describe('commitment fulfilment and shortfall summary', () => {
         );
     });
 
+    it('gives the per-brand roll-up only for a counterparty the caller can see', async () => {
+        type Rows = { counterpartyBrandCommitments: Array<{ scope: string; worstState: string }> };
+        const own1 = await admin<Rows>(await staffToken('manager-a'), BRANDS, {
+            c: ownCounterparty,
+        });
+        expect(own1.errors).toEqual([]);
+        expect(own1.data!.counterpartyBrandCommitments).toEqual([
+            expect.objectContaining({ scope: 'contract', worstState: 'UNKNOWN' }),
+        ]);
+        const stranger = await admin<Rows>(await staffToken('manager-a'), BRANDS, {
+            c: otherCounterparty,
+        });
+        expect(stranger.errors).toEqual([]);
+        expect(stranger.data!.counterpartyBrandCommitments).toEqual([]);
+    });
+
     it('ignores an id outside the integer range instead of failing', async () => {
         const result = await admin<{
             commitmentShortfallSummary: Array<{ counterpartyId: string }>;
@@ -163,6 +181,7 @@ describe('commitment fulfilment and shortfall summary', () => {
             'access-test-password',
         );
         expect((await admin(token, SUMMARY, { ids: [ownCounterparty] })).errors[0]).toMatch(DENIED);
+        expect((await admin(token, BRANDS, { c: ownCounterparty })).errors[0]).toMatch(DENIED);
         expect((await admin(token, ADD_WITH_FULFILMENT, { i: commitment(own) })).errors[0]).toMatch(
             DENIED,
         );

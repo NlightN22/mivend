@@ -1655,6 +1655,33 @@ type Counterparty implements Node {
   tradingPoints: [TradingPoint!]!
 }
 
+type CounterpartyBrandCommitment {
+  brandManufacturerId: String
+  brandName: String
+  commitments: Int!
+
+  """Shipped sales net of returns"""
+  consumed: String!
+  counts: CommitmentShortfallCounts!
+  currency: String!
+  evaluatedAt: DateTime
+
+  """volume | amount; sums are never mixed across kind or currency"""
+  kind: String!
+  productCategoryId: String
+
+  """Sum of what each commitment still lacks"""
+  remaining: String!
+
+  """
+  contract | brand | category: the scope of the commitments rolled up here
+  """
+  scope: String!
+  target: String!
+  worstRatio: String
+  worstState: String!
+}
+
 type CounterpartyCommitments {
   incomplete: Boolean!
   items: [ContractCommitment!]!
@@ -11441,6 +11468,11 @@ type Query {
   """
   counterpartiesWithoutTerritory(channelId: ID!, options: UnassignedCounterpartyListOptions): UnassignedCounterpartyList!
   counterparty(id: ID!): Counterparty
+
+  """
+  Live commitments of all the counterparty's contracts rolled up per brand (needs ReadCounterparty); a counterparty the caller cannot see gives an empty list
+  """
+  counterpartyBrandCommitments(counterpartyId: ID!): [CounterpartyBrandCommitment!]!
   counterpartyCommitments(counterpartyId: ID!): CounterpartyCommitments!
 
   """

@@ -5,6 +5,7 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 
 import { COMMITMENT_NOTIFICATION_TYPES } from './commitment-notices';
+import { CommitmentBrandSummaryService } from './commitment-brand-summary.service';
 import { CommitmentDecisionResolver } from './commitment-decision.resolver';
 import { CommitmentDecisionService } from './commitment-decision.service';
 import { CommitmentFactStore } from './commitment-fact.store';
@@ -25,6 +26,7 @@ import { ContractCommitmentFact } from './contract-commitment-fact.entity';
     entities: [ContractCommitmentFact],
     providers: [
         registerNotificationTypes(Object.values(COMMITMENT_NOTIFICATION_TYPES)),
+        CommitmentBrandSummaryService,
         CommitmentDecisionService,
         CommitmentFactStore,
         CommitmentFiguresService,

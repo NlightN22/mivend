@@ -3,6 +3,8 @@ import { Allow, Ctx, ForbiddenError, RequestContext } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { CtxLoader } from 'shared';
 
+import type { BrandCommitmentSummary } from './commitment-brand-rollup';
+import { CommitmentBrandSummaryService } from './commitment-brand-summary.service';
 import { CommitmentFactStore, type CommitmentFactView } from './commitment-fact.store';
 import {
     CommitmentShortfallSummaryService,
@@ -20,6 +22,7 @@ export class CommitmentFulfilmentResolver {
     constructor(
         private readonly store: CommitmentFactStore,
         private readonly summaries: CommitmentShortfallSummaryService,
+        private readonly brands: CommitmentBrandSummaryService,
     ) {}
 
     // @Allow does not gate a @ResolveField, so the right is checked in the body.
@@ -39,6 +42,15 @@ export class CommitmentFulfilmentResolver {
         @Args() args: { counterpartyIds: string[] },
     ): Promise<CommitmentShortfallSummary[]> {
         return this.summaries.summarize(ctx, args.counterpartyIds);
+    }
+
+    @Query()
+    @Allow(CustomPermission.ReadCounterparty.Permission)
+    counterpartyBrandCommitments(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: string },
+    ): Promise<BrandCommitmentSummary[]> {
+        return this.brands.summarize(ctx, args.counterpartyId);
     }
 }
 

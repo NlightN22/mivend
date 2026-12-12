@@ -48,6 +48,27 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         evaluatedAt: DateTime
     }
 
+    type CounterpartyBrandCommitment {
+        "contract | brand | category: the scope of the commitments rolled up here"
+        scope: String!
+        brandManufacturerId: String
+        brandName: String
+        productCategoryId: String
+        "volume | amount; sums are never mixed across kind or currency"
+        kind: String!
+        currency: String!
+        target: String!
+        "Shipped sales net of returns"
+        consumed: String!
+        "Sum of what each commitment still lacks"
+        remaining: String!
+        worstState: String!
+        worstRatio: String
+        counts: CommitmentShortfallCounts!
+        commitments: Int!
+        evaluatedAt: DateTime
+    }
+
     extend type ContractCommitment {
         "Null until the worker has judged the commitment; needs ReadCounterparty"
         fulfilment: CommitmentFulfilment
@@ -65,5 +86,7 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
     extend type Query {
         "A counterparty the caller cannot see, or without a live commitment, is absent; at most 200 ids"
         commitmentShortfallSummary(counterpartyIds: [ID!]!): [CommitmentShortfallSummary!]!
+        "Live commitments of all the counterparty's contracts rolled up per brand (needs ReadCounterparty); a counterparty the caller cannot see gives an empty list"
+        counterpartyBrandCommitments(counterpartyId: ID!): [CounterpartyBrandCommitment!]!
     }
 `;
