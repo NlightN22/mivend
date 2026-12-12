@@ -13,7 +13,7 @@ export const BRAND_SUMMARY_MAX_COMMITMENTS = 500;
 
 // Only live commitments count, as in the per-counterparty summary; the brand name is the manufacturer directory's.
 const BRAND_SQL = `SELECT cc.scope, cc."brandManufacturerId", m.name AS "brandName", cc."productCategoryId",
-        cc.kind, c.currency, cc.target::text AS target, f.consumed::text AS consumed, f.state,
+        cc.kind, COALESCE(c.currency, '') AS currency, cc.target::text AS target, f.consumed::text AS consumed, f.state,
         COALESCE(f.unreachable, false) AS unreachable, f.ratio::text AS ratio, f."evaluatedAt"
    FROM contract_commitment cc
    JOIN contract c ON c.id = cc."contractId" AND c."isActive"

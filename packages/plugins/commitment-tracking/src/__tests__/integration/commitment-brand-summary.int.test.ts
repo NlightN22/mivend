@@ -61,7 +61,7 @@ async function counterparty(): Promise<string> {
     return String(row.id);
 }
 
-async function contract(counterpartyId: string, currency = 'RUB'): Promise<number> {
+async function contract(counterpartyId: string, currency: string | null = 'RUB'): Promise<number> {
     const [row] = await db.query(
         `INSERT INTO contract ("counterpartyId", currency, "validFrom", "validTo")
          VALUES ($1, $2, '2026-01-01', '2026-12-31') RETURNING id`,
@@ -132,6 +132,15 @@ describe('counterparty brand commitments', () => {
         const rows = await service.summarize(ctx, id, NOW);
 
         expect(rows.map(r => r.currency).sort()).toEqual(['EUR', 'RUB']);
+    });
+
+    it('returns an empty currency for a contract that has none', async () => {
+        const id = await counterparty();
+        await commitment(await contract(id, null), 'brand-a', 100, null);
+
+        const rows = await service.summarize(ctx, id, NOW);
+
+        expect(rows.map(r => r.currency)).toEqual(['']);
     });
 
     it('gives nothing for a counterparty the caller cannot see', async () => {

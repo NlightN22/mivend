@@ -31,7 +31,7 @@ export function formatBrandAmount(
     locale: string,
 ): string {
     const number = Number(value);
-    return kind === 'amount'
+    return kind === 'amount' && currency
         ? new Intl.NumberFormat(locale, { style: 'currency', currency }).format(number)
         : new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(number);
 }

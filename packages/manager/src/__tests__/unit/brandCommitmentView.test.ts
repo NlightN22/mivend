@@ -24,4 +24,8 @@ describe('formatBrandAmount', () => {
         expect(formatBrandAmount('1500.000', 'amount', 'RUB', 'en-US')).toContain('1,500');
         expect(formatBrandAmount('1500.500', 'volume', 'RUB', 'en-US')).toBe('1,500.5');
     });
+
+    it('shows money as a plain number when the contract has no currency', () => {
+        expect(formatBrandAmount('1500.000', 'amount', '', 'en-US')).toBe('1,500');
+    });
 });
