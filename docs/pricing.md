@@ -467,10 +467,9 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   order). A manager price change or a discount edit after confirmation turns them false; nothing is re-captured on other
   transitions, a repeated placement writes a new set only if the decision changed.
 - Retention: the scheduled task `price-decision-trace-cleanup` (daily 04:10) deletes traces older than 90 days of
-  orders that were never placed (`orderPlacedAt` empty) or no longer exist; traces of placed orders are kept.
-  The cleanup takes no order lock. A capture writes a new set only when its decision differs from the newest set, so an order
-  idle for 90+ days that is re-confirmed with the same prices and is still unplaced can lose its only set to a cleanup run
-  and nothing rewrites it; the cleanup will also require an unplaced order state (a follow-up).
+  orders still in the cart (`AddingItems`/`Draft`, never placed) or no longer existing; traces of orders in checkout or placed are kept.
+  The cleanup takes no order lock and only removes traces of orders in `AddingItems`/`Draft` or gone, so the only set of an
+  order that reached checkout is never deleted.
 - Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
 
 ## Markup rules (negative percent, #283)

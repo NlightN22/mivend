@@ -12,7 +12,7 @@ import { PriceDecisionTraceCleanupService } from '../../price-decision-trace-cle
 
 // Replicas of the two tables the cleanup reads (the core order entity needs a bootstrapped Vendure).
 const DDL = `
-CREATE TABLE "order" (id serial PRIMARY KEY, "orderPlacedAt" timestamp);
+CREATE TABLE "order" (id serial PRIMARY KEY, "orderPlacedAt" timestamp, state varchar NOT NULL DEFAULT 'AddingItems');
 CREATE TABLE price_decision_trace (id serial PRIMARY KEY, "orderId" int NOT NULL, "createdAt" timestamp NOT NULL);
 `;
 const NOW = new Date('2026-12-12T00:00:00Z');
@@ -54,7 +54,7 @@ afterAll(async () => {
 describe('PriceDecisionTraceCleanupService (integration, real Postgres)', () => {
     it('deletes old traces of unplaced or missing orders only, in batches, and a repeat deletes nothing', async () => {
         await dataSource.query(
-            `INSERT INTO "order" (id, "orderPlacedAt") VALUES (1, NULL), (2, $1)`,
+            `INSERT INTO "order" (id, "orderPlacedAt", state) VALUES (1, NULL, 'AddingItems'), (2, $1, 'PaymentSettled'), (3, NULL, 'ArrangingPayment')`,
             [daysAgo(200)],
         );
         const trace = (orderId: number, created: Date): Promise<unknown> =>
@@ -68,11 +68,12 @@ describe('PriceDecisionTraceCleanupService (integration, real Postgres)', () => 
         await trace(2, daysAgo(150)); // 4 placed, old: kept
         await trace(99, daysAgo(120)); // 5 order gone, old: deleted
         await trace(99, daysAgo(5)); // 6 order gone, recent: kept
+        await trace(3, daysAgo(200)); // 7 unplaced but in checkout, old: kept (nothing rewrites it)
 
         const deleted = await service.run({} as RequestContext, 90, 2, NOW);
 
         expect(deleted).toBe(3);
-        expect(await remaining()).toEqual([3, 4, 6]);
+        expect(await remaining()).toEqual([3, 4, 6, 7]);
         expect(await service.run({} as RequestContext, 90, 2, NOW)).toBe(0);
     });
 });

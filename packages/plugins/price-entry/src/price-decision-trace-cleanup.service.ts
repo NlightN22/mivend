@@ -9,7 +9,7 @@ const BATCH_SIZE = 1000;
 export class PriceDecisionTraceCleanupService {
     constructor(private connection: TransactionalConnection) {}
 
-    // Traces of orders that never reached a placed state (abandoned checkouts, deleted orders) past the retention.
+    // Traces of orders still in the cart or gone (abandoned carts, deleted orders) past the retention; an order in checkout keeps its set.
     async run(
         ctx: RequestContext,
         retentionDays = UNPLACED_TRACE_RETENTION_DAYS,
@@ -25,7 +25,8 @@ export class PriceDecisionTraceCleanupService {
                 `WITH doomed AS (
                     SELECT t.id FROM price_decision_trace t
                     LEFT JOIN "order" o ON o.id = t."orderId"
-                    WHERE t."createdAt" < $1 AND (o.id IS NULL OR o."orderPlacedAt" IS NULL)
+                    WHERE t."createdAt" < $1
+                      AND (o.id IS NULL OR (o."orderPlacedAt" IS NULL AND o.state IN ('AddingItems', 'Draft')))
                     ORDER BY t.id LIMIT $2
                  ), d AS (
                     DELETE FROM price_decision_trace WHERE id IN (SELECT id FROM doomed) RETURNING 1
