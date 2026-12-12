@@ -16,7 +16,7 @@ Owner decision (2026-12-09): the control level for managers and heads is the par
 | Counterparty | Limit up to the partner level | Term up to the partner level |
 | Contract | Optional narrower limit | Optional narrower term |
 
-Caps run partner >= counterparty >= contract, separately for the amount and for the days; a lower level never exceeds the level above. When a change of contract limits would exceed a higher level, the form says so at once and the approval request carries the change of that higher level too. When an obligation is accepted, all applicable limits are checked; the sum of partial limits may exceed the shared one, the sum of actually accounted obligations may not. Until the partner entity carries the two figures, the counterparty is treated as the top level.
+Caps run partner >= counterparty >= contract, separately for the amount and for the days; a lower level never exceeds the level above, except that the initial partner term clamped to 180 days can sit below a counterparty term (see the known consequence below). When a change of contract limits would exceed a higher level, the form says so at once and the approval request carries the change of that higher level too. When an obligation is accepted, all applicable limits are checked; the sum of partial limits may exceed the shared one, the sum of actually accounted obligations may not. Until the partner entity carries the two figures, the counterparty is treated as the top level.
 
 Storage: two explicit fields on the partner, the limit amount and the term in days, written only by the credit-change approval, never edited by hand.
 
