@@ -7,6 +7,7 @@ import { OrderVisibilityService } from '../../order-visibility.service';
 function mockQueryBuilder(): Record<string, ReturnType<typeof vi.fn>> {
     const qb: Record<string, ReturnType<typeof vi.fn>> = { alias: vi.fn() as unknown as never };
     (qb as unknown as { alias: string }).alias = 'order';
+    (qb as unknown as { expressionMap: unknown }).expressionMap = { joinAttributes: [] };
     qb.leftJoinAndSelect = vi.fn(() => qb);
     qb.leftJoin = vi.fn(() => qb);
     qb.andWhere = vi.fn(() => qb);
@@ -81,8 +82,10 @@ describe('OrderVisibilityService', () => {
         await service.findVisible(mockCtx);
 
         const [sql, params] = qb.andWhere.mock.calls[0];
-        expect(sql).toContain('tp."servicingBranchId"');
+        expect(sql).toContain('"tpj"."servicingBranchId"');
         expect(sql).toContain('counterparty."branchId"');
+        expect(sql).not.toContain('SELECT');
+        expect(qb.leftJoin).toHaveBeenCalledWith('trading_point', 'tpj', expect.any(String));
         expect(sql).not.toContain('customFieldsBranchid');
         expect(sql).not.toContain('IS NULL');
         expect(sql).not.toContain('departmentId');

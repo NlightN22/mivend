@@ -200,7 +200,12 @@ describe('ReservationReconciliationIssueService', () => {
             await service.findOpen(ctx);
 
             const [sql, params] = qb.andWhere.mock.calls[0] as [string, unknown];
-            expect(sql).toContain('"o"."customFieldsTradingpointid"');
+            expect(sql).toContain('"tpj"."servicingBranchId"');
+            expect(qb.leftJoin).toHaveBeenCalledWith(
+                'trading_point',
+                'tpj',
+                expect.stringContaining('"o"."customFieldsTradingpointid"'),
+            );
             expect(sql).not.toContain('customFieldsBranchid');
             expect(sql).not.toContain('IS NULL');
             expect(sql).not.toContain('departmentId');
