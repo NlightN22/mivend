@@ -1,5 +1,5 @@
 import { Client } from 'pg';
-import { beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { admin, customerToken, shop, staff, staffToken } from '../harness/actors';
 import { testDbConnection } from '../harness/test-database';
@@ -78,6 +78,14 @@ async function sql(statement: string): Promise<void> {
 // The seed placed these orders through the real storefront checkout, so the order state machine ran
 // the registered process; nothing here calls the service.
 describe('the real placement transition writes the decision trace', () => {
+    let restore: (() => Promise<void>) | null = null;
+
+    // Later files of the serial runner use the seeded cart of customer-a in AddingItems.
+    afterEach(async () => {
+        await restore?.();
+        restore = null;
+    });
+
     it('every seeded placed order has set 1 for its lines, matching the line price', async () => {
         for (const o of ALL_ORDERS) {
             const rows = await trace(orderOf(o).id);
@@ -98,6 +106,32 @@ describe('the real placement transition writes the decision trace', () => {
             `query($id: ID!) { order(id: $id) { lines { productVariant { id } } } }`,
             { id: placed.id },
         );
+        const CART = `{ activeOrder { id lines { id } } }`;
+        const before = await shop<{ activeOrder: { lines: { id: string }[] } | null }>(
+            customer,
+            CART,
+        );
+        const keep = new Set((before.data!.activeOrder?.lines ?? []).map(l => l.id));
+        restore = async () => {
+            await shop(
+                customer,
+                `mutation { transitionOrderToState(state: "AddingItems") { __typename } }`,
+            );
+            const now = await shop<{ activeOrder: { lines: { id: string }[] } | null }>(
+                customer,
+                CART,
+            );
+            for (const line of now.data!.activeOrder?.lines ?? []) {
+                if (keep.has(line.id)) continue;
+                await shop(
+                    customer,
+                    `mutation($id: ID!) { removeOrderLine(orderLineId: $id) { __typename } }`,
+                    {
+                        id: line.id,
+                    },
+                );
+            }
+        };
         const added = await shop<{ addItemToOrder: { id?: string; __typename: string } }>(
             customer,
             `mutation($v: ID!, $p: ID!) {
