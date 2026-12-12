@@ -11,6 +11,7 @@ Basis: the agreed SPM discussion decisions and the original partner concept inpu
 | Partners, sites, territories, assignments | Domain modules of the Manager Portal |
 | Counterparties, contracts, products | ERP, with explicit field ownership |
 | Credit terms | Partner limit and term: the partner, written only by the credit-change approval. Counterparty and contract credit terms: ERP until the credit specification |
+| Rebates, special terms, marketing activities | The portal (ADR-010); ERP retro-bonus setup rows stay a read-only mirror until the last ERP program ends |
 | Customer | Vendure |
 | User identity | The authentication contour / Vendure per integration |
 | Plans and versions | Planning Core |

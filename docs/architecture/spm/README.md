@@ -25,6 +25,7 @@ Customer Master -> Sales Coverage -> Planning Core -> Performance. Shared dimens
 - [ADR-007: Facts, attribution and history](adr-007-facts-attribution.md)
 - [ADR-008: Credit management](adr-008-credit.md)
 - [ADR-009: Data ownership and integrations](adr-009-data-ownership.md)
+- [ADR-010: Commercial terms management](adr-010-commercial-terms.md)
 - [Implementation plan, checks and acceptance](implementation.md)
 - [UX-001: Common interface standard and glossary](ux-001-glossary.md)
 
