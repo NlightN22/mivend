@@ -3,17 +3,19 @@ import { portalRoleKey, tabFromQuery, visibleDefectTabs } from '../../api/partne
 
 describe('visibleDefectTabs', () => {
     it('shows only the tabs whose query the caller may run', () => {
-        expect(visibleDefectTabs(() => false)).toEqual(['unmanaged', 'sites']);
+        expect(visibleDefectTabs(() => false)).toEqual(['unmanaged', 'sites', 'similar']);
         expect(visibleDefectTabs(p => p === 'ManageCounterpartyPortalAccess')).toEqual([
             'unmanaged',
             'portal-users',
             'sites',
+            'similar',
         ]);
         expect(visibleDefectTabs(() => true)).toEqual([
             'unmanaged',
             'portal-users',
             'tax-id',
             'sites',
+            'similar',
         ]);
     });
 });

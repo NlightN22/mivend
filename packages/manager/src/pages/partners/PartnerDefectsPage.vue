@@ -7,6 +7,7 @@ import { tabFromQuery, visibleDefectTabs, type DefectTab } from '../../api/partn
 import { usePartnerDefectCounts } from '../../composables/usePartnerDefectCounts';
 import UnmanagedPartnersTab from '../../components/partners/UnmanagedPartnersTab.vue';
 import PortalUsersWithoutPartnerTab from '../../components/partners/PortalUsersWithoutPartnerTab.vue';
+import SimilarNamePartnersTab from '../../components/partners/SimilarNamePartnersTab.vue';
 import SiteDefectsTab from '../../components/partners/SiteDefectsTab.vue';
 import TaxIdDefectsTab from '../../components/partners/TaxIdDefectsTab.vue';
 
@@ -22,12 +23,14 @@ const KEYS: Record<DefectTab, string> = {
     'portal-users': 'partners.defects.tabs.portalUsers',
     'tax-id': 'partners.defects.tabs.taxId',
     sites: 'partners.defects.tabs.sites',
+    similar: 'partners.defects.tabs.similar',
 };
 const HINTS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.unmanaged.hint',
     'portal-users': 'partners.defects.portalUsers.hint',
     'tax-id': 'partners.taxIdDefects.hint',
     sites: 'partners.sites.defects.hint',
+    similar: 'partners.defects.similar.hint',
 };
 </script>
 
@@ -58,6 +61,10 @@ const HINTS: Record<DefectTab, string> = {
         <UnmanagedPartnersTab v-if="active === 'unmanaged'" :administrator-id="administratorId" />
         <PortalUsersWithoutPartnerTab
             v-else-if="active === 'portal-users'"
+            :administrator-id="administratorId"
+        />
+        <SimilarNamePartnersTab
+            v-else-if="active === 'similar'"
             :administrator-id="administratorId"
         />
         <SiteDefectsTab v-else-if="active === 'sites'" :administrator-id="administratorId" />

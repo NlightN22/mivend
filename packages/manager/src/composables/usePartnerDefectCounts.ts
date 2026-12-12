@@ -10,6 +10,7 @@ export function usePartnerDefectCounts(tabs: readonly DefectTab[]): Ref<DefectCo
         'portal-users': null,
         'tax-id': null,
         sites: null,
+        similar: null,
     });
     onMounted(() => {
         for (const tab of tabs)

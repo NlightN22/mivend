@@ -9,6 +9,7 @@ export default {
         portalUsers: 'Portal users without a partner',
         taxId: 'Counterparties without a tax id',
         sites: 'Sites without an address or coordinates',
+        similar: 'Partners with similar names',
     },
     unmanaged: {
         hint: 'Active partners with no responsible manager. A manager with a limited scope sees the partners that have a counterparty in their scope. Open a partner to assign a manager; the ERP managers column shows who the ERP lists for its counterparties.',
@@ -31,6 +32,22 @@ export default {
             email: 'E-mail',
             name: 'Name',
             role: 'Role',
+        },
+    },
+    similar: {
+        hint: 'Active partners whose names match once case, punctuation, legal forms (LLC, Ltd, Inc and the like) and word order are ignored; each group sits together. A name match is a hint, not proof: different tax ids mean separate legal entities of one client or a duplicate, and staff decide. Nothing is merged here.',
+        empty: 'No partners in your scope share a name.',
+        noManager: 'None',
+        columns: {
+            name: 'Partner',
+            groupKey: 'Shared name',
+            groupSize: 'In group',
+            number: 'Number',
+            responsible: 'Manager',
+            taxIds: 'Tax ids',
+            counterparties: 'Counterparties',
+            group: 'Group',
+            createdAt: 'Created',
         },
     },
 };

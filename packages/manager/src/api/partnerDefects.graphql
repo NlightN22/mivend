@@ -28,3 +28,22 @@ query PortalUsersWithoutPartnerPage($filter: CounterpartyFilterParameter, $take:
         totalItems
     }
 }
+
+query SimilarNamePartnersPage($filter: SimilarNamePartnerFilterParameter, $take: Int, $skip: Int) {
+    similarNamePartners(filter: $filter, take: $take, skip: $skip) {
+        items {
+            id
+            number
+            name
+            groupKey
+            groupSize
+            responsibleId
+            responsibleName
+            counterpartyCount
+            taxIds
+            groupNames
+            createdAt
+        }
+        totalItems
+    }
+}

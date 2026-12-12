@@ -3,10 +3,13 @@ import { fetchTaxIdDefects } from './taxIdDefects';
 import { fetchSiteDefects } from './partnerSites';
 import {
     PortalUsersWithoutPartnerPageDocument,
+    SimilarNamePartnersPageDocument,
     UnmanagedPartnersPageDocument,
     type CounterpartyFilterParameter,
     type PartnerFilterParameter,
     type PortalUsersWithoutPartnerPageQuery,
+    type SimilarNamePartnerFilterParameter,
+    type SimilarNamePartnersPageQuery,
     type UnmanagedPartnersPageQuery,
 } from './generated/graphql';
 
@@ -14,9 +17,17 @@ export type UnmanagedPartnerItem =
     UnmanagedPartnersPageQuery['partnersWithoutManager']['items'][number];
 export type PortalUserWithoutPartnerItem =
     PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']['items'][number];
-export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id' | 'sites';
+export type SimilarNamePartnerItem =
+    SimilarNamePartnersPageQuery['similarNamePartners']['items'][number];
+export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id' | 'sites' | 'similar';
 
-export const DEFECT_TABS: readonly DefectTab[] = ['unmanaged', 'portal-users', 'tax-id', 'sites'];
+export const DEFECT_TABS: readonly DefectTab[] = [
+    'unmanaged',
+    'portal-users',
+    'tax-id',
+    'sites',
+    'similar',
+];
 
 // Each tab needs the rights of the query behind it; ReadPartners is the entry right of the page.
 export function visibleDefectTabs(has: (permission: string) => boolean): DefectTab[] {
@@ -66,12 +77,27 @@ export async function fetchPortalUsersWithoutPartner(
     ).portalUsersWithoutPartner;
 }
 
+export async function fetchSimilarNamePartners(
+    filter: Record<string, unknown>,
+    take: number,
+    skip: number,
+): Promise<SimilarNamePartnersPageQuery['similarNamePartners']> {
+    return (
+        await adminApi(SimilarNamePartnersPageDocument, {
+            filter: filter as SimilarNamePartnerFilterParameter,
+            take,
+            skip,
+        })
+    ).similarNamePartners;
+}
+
 // A count is a page of zero rows; a tab whose count failed shows no number.
 export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
     try {
         if (tab === 'unmanaged') return (await fetchUnmanagedPartners({}, 0, 0)).totalItems;
         if (tab === 'portal-users')
             return (await fetchPortalUsersWithoutPartner({}, 0, 0)).totalItems;
+        if (tab === 'similar') return (await fetchSimilarNamePartners({}, 0, 0)).totalItems;
         if (tab === 'sites') return (await fetchSiteDefects({}, 0, 0)).totalItems;
         return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
     } catch (e) {

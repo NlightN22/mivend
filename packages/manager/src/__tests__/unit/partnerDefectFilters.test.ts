@@ -4,6 +4,7 @@ import {
     buildSiteDefectColumns,
     buildUnmanagedColumns,
 } from '../../components/partners/defectColumns';
+import { buildSimilarNameColumns } from '../../components/partners/similarNamesColumns';
 import { buildTaxIdDefectColumns } from '../../components/partners/taxIdDefectsColumns';
 import { worklistFilter } from '../../composables/usePagedWorklist';
 import enDefects from '../../i18n/en/partnerDefects';
@@ -14,6 +15,7 @@ const BUILDERS = {
     portalUsers: [buildPortalUserColumns, 'shortName'],
     sites: [buildSiteDefectColumns, 'counterpartyName'],
     taxId: [buildTaxIdDefectColumns, 'shortName'],
+    similar: [buildSimilarNameColumns, 'counterpartyName'],
 } as const;
 
 describe('the group filter of the data quality worklists', () => {
@@ -55,6 +57,31 @@ describe('the unmanaged partners columns', () => {
     it('show the group and the ERP managers next to the partner', () => {
         const fields = buildUnmanagedColumns().map(c => c.field);
         expect(fields).toEqual(['name', 'number', 'group', 'erpManagers', 'counterparties']);
+    });
+});
+
+describe('the similar names columns', () => {
+    it('list the group next to the partner and send the list fields to the server', () => {
+        const columns = buildSimilarNameColumns();
+        expect(columns.map(c => c.field)).toEqual([
+            'name',
+            'groupKey',
+            'groupSize',
+            'number',
+            'responsible',
+            'taxIds',
+            'counterparties',
+            'group',
+            'createdAt',
+        ]);
+        const filter = worklistFilter(
+            [
+                { columnKey: 'groupSize', operator: 'gte', value: '3' },
+                { columnKey: 'taxIds', operator: 'contains', value: '7700' },
+            ],
+            columns,
+        );
+        expect(filter).toEqual({ groupSize: { gte: 3 }, inn: { contains: '7700' } });
     });
 });
 
