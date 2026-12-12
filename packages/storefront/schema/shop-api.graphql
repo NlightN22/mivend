@@ -225,6 +225,26 @@ input ClientNotificationInput {
   title: String
 }
 
+"""A posted customer return from the ERP sales-document stream."""
+type ClientReturn {
+  amount: Int
+  currencyCode: String
+  id: ID!
+  issueDate: DateTime
+  number: String!
+  orderCode: String
+}
+
+type ClientReturnList {
+  items: [ClientReturn!]!
+  totalItems: Int!
+}
+
+input ClientReturnListOptions {
+  skip: Int
+  take: Int
+}
+
 type Collection implements Node {
   assets: [Asset!]!
   breadcrumbs: [CollectionBreadcrumb!]!
@@ -4424,6 +4444,7 @@ type Query {
   myOrders(options: OrderListOptions, search: String): OrderList!
   myPayments(options: PaymentListOptions): PaymentAttemptList!
   myProformaInvoices(options: ProformaInvoiceListOptions): ProformaInvoiceList!
+  myReturns(options: ClientReturnListOptions): ClientReturnList!
   mySessions: [SessionSummary!]!
   mySignInSettings: SignInSettings!
   myTradingPoints: [TradingPoint!]!
