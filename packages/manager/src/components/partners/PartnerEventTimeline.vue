@@ -3,7 +3,11 @@ import { useI18n } from 'vue-i18n';
 import { MvDateTimeCell } from '@mivend/ui-kit';
 import { operationKey, type StructureLogEntry } from '../../api/partnerStructure';
 
-defineProps<{ entries: StructureLogEntry[]; actors: Map<string, string> }>();
+defineProps<{
+    entries: StructureLogEntry[];
+    actors: Map<string, string>;
+    detailed?: boolean;
+}>();
 const { t } = useI18n();
 </script>
 
@@ -12,6 +16,27 @@ const { t } = useI18n();
         <li v-for="e in entries" :key="e.id" class="event-timeline__item">
             <strong class="event-timeline__title">{{ t(operationKey(e.operation)) }}</strong>
             <p v-if="e.reason" class="event-timeline__reason">{{ e.reason }}</p>
+            <p v-if="detailed" class="event-timeline__meta" data-testid="timeline-detail">
+                {{ t('partners.structure.log.from', { date: e.effectiveDate }) }} ·
+                {{
+                    t(
+                        'partners.structure.log.counterparties',
+                        { n: e.counterpartyIds.length },
+                        e.counterpartyIds.length,
+                    )
+                }}
+                <template v-for="p in e.partners" :key="p.id">
+                    ·
+                    <RouterLink :to="`/partners/${p.id}`">{{
+                        p.name
+                            ? t('partners.structure.log.partnerNamed', {
+                                  number: p.number,
+                                  name: p.name,
+                              })
+                            : t('partners.structure.log.partner', { id: p.id })
+                    }}</RouterLink>
+                </template>
+            </p>
             <p class="event-timeline__meta">
                 <MvDateTimeCell :value="e.createdAt as string" />
                 <template v-if="e.actorAdministratorId">
@@ -55,5 +80,9 @@ const { t } = useI18n();
 
 .event-timeline__meta {
     color: var(--app-text-grey);
+}
+
+.event-timeline__meta a {
+    color: inherit;
 }
 </style>

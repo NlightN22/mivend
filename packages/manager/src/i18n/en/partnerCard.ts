@@ -88,6 +88,7 @@ export default {
             disable: 'Disable',
         },
     },
+    history: { other: 'Credit-change and manager-change events are not recorded here yet.' },
     overview: {
         quality: 'Data quality',
         credit: {

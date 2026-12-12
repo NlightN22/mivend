@@ -90,6 +90,7 @@ const partnerCard: typeof en = {
             disable: 'Отключить',
         },
     },
+    history: { other: 'События изменения кредита и смены менеджера здесь пока не фиксируются.' },
     overview: {
         quality: 'Качество данных',
         credit: {
