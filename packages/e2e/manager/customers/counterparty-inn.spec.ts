@@ -5,16 +5,18 @@ import { INN_MISSING, INN_TWIN_A, INN_TWIN_B, INN_UNIQUE } from '../../fixtures/
 // #225: a counterparty needs a unique inn before portal binding. Twin A is seeded already bound,
 // so the refusals below create nothing and the specs are idempotent.
 test.describe('counterparty INN guard (#225) @on:manager-general-director', () => {
-    // The review checks the partner first; with a partner the INN reasons are reached.
+    // The review checks the partner first. Twin B gets one so its INN reason is reached; a counterparty
+    // without a valid tax id cannot have a partner (createPartner refuses it), so the missing INN row
+    // is refused as 'no current partner'.
     test.beforeAll(async () => {
-        await ensurePortalPartners([INN_TWIN_B.erpId, INN_MISSING.erpId]);
+        await ensurePortalPartners([INN_TWIN_B.erpId]);
     });
 
     function row(page: Page, shortName: string): ReturnType<Page['locator']> {
         return page.locator('tr', { hasText: shortName });
     }
 
-    test('bulk activation review skips a duplicate inn and a missing inn with a clear reason', async ({
+    test('bulk activation review skips a duplicate inn and a counterparty without a partner (missing inn) with a clear reason', async ({
         page,
     }) => {
         await page.goto('/bulk-operations/counterparty-portal-access');
@@ -34,7 +36,7 @@ test.describe('counterparty INN guard (#225) @on:manager-general-director', () =
 
         const table = page.locator('.mv-batch-result__table');
         await expect(table).toContainText('INN is used by another counterparty with portal access');
-        await expect(table).toContainText('INN is missing in the ERP');
+        await expect(table).toContainText('The counterparty has no current partner');
         await expect(footer.getByRole('button', { name: 'Run batch' })).toBeDisabled();
     });
 
