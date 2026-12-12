@@ -145,7 +145,7 @@ A manager forms a typical rebate without a manual constructor; the commitment is
 
 ## Open decisions (a short note before the stage that uses each)
 
-1. Recipient and attribution: the agreement on the partner with the recipient chosen per agreement, turnover following the dated partner-counterparty link (recommended); a commitment today sits on the contract.
+1. Decided (owner, 2026-12-12): the contractual commitment stays on the contract and is entered once; there is no separate partner goal record. A rebate agreement belongs to the partner and takes its goal from a linked contract commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales, plans and commitments follow it to the new partner, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.
 2. Recognition of turnover: shipped net of returns without VAT, as commitments (recommended), payment only as a separate discipline condition.
 3. Cost source, VAT basis, margin denominator, supplier funding: the concept forbids a separate cost source; gross profit from analytics on sales, or cost from the ERP pricing, to be chosen.
 4. Progressive allocation of the money base to scale steps; revaluation for the whole-turnover scale.
