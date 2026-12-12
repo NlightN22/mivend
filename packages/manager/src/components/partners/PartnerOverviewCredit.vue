@@ -3,6 +3,7 @@ import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import { MvPanel, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
+import { hasNoCreditFigures } from '../../api/partnerCreditView';
 import { useCurrency } from '../../composables/useCurrency';
 import { usePartnerCredit } from '../../composables/usePartnerCredit';
 import { formatDecimal } from '../contracts/contractFormat';
@@ -48,12 +49,10 @@ const credit = usePartnerCredit(toRef(props, 'partnerId'));
                 </div>
             </dl>
             <MvStatusBadge
-                v-if="
-                    credit.figures.value.amount === null && credit.figures.value.termDays === null
-                "
+                v-if="hasNoCreditFigures(credit.figures.value)"
                 variant="neutral"
                 data-testid="overview-credit-prepayment"
-                >{{ t('partners.view.overview.credit.prepayment') }}</MvStatusBadge
+                >{{ t('partners.view.overview.credit.notSet') }}</MvStatusBadge
             >
         </template>
         <RouterLink :to="financeLink" class="overview-credit__link">{{

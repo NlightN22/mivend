@@ -60,12 +60,10 @@ describe('PartnerCredit', () => {
         expect(wrapper.find('input').exists()).toBe(false);
     });
 
-    it('marks a partner without figures as prepayment and the missing aggregates as in development', async () => {
+    it('marks a partner without figures as limit not set and the missing aggregates as in development', async () => {
         api.fetch.mockResolvedValue({ amount: null, termDays: null });
         const wrapper = await render();
-        expect(wrapper.get('[data-testid=partner-credit-state]').text()).toBe(
-            'No credit (prepayment)',
-        );
+        expect(wrapper.get('[data-testid=partner-credit-state]').text()).toBe('Limit not set');
         for (const key of ['used', 'available', 'overdue', 'percent', 'basis'])
             expect(wrapper.get(`[data-testid=partner-credit-${key}]`).text()).toContain(
                 'In development',
@@ -77,6 +75,16 @@ describe('PartnerCredit', () => {
         const wrapper = await render();
         expect(wrapper.find('[data-testid=partner-credit-limit]').exists()).toBe(false);
         expect(wrapper.text()).toContain('could not load');
+    });
+
+    it('shows no state badge and describes the disabled buttons when only the term is set', async () => {
+        api.fetch.mockResolvedValue({ amount: null, termDays: 14 });
+        const wrapper = await render();
+        expect(wrapper.find('[data-testid=partner-credit-state]').exists()).toBe(false);
+        for (const b of wrapper.findAll('button'))
+            expect(b.attributes('title')).toBe(
+                'Partner-level credit change requests are in development',
+            );
     });
 
     it('has the same credit keys in both languages', () => {

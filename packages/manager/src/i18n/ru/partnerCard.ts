@@ -39,7 +39,8 @@ const partnerCard: typeof en = {
         },
     },
     finance: {
-        state: { set: 'Кредит задан', prepayment: 'Без кредита (предоплата)' },
+        state: { notSet: 'Лимит не задан' },
+        changeHint: 'Запросы на изменение кредита партнёра в разработке',
         used: 'Использовано',
         available: 'Доступно',
         overdue: 'Просроченная задолженность',
@@ -97,7 +98,7 @@ const partnerCard: typeof en = {
             title: 'Кредит и оплата',
             limit: 'Кредитный лимит',
             term: 'Срок оплаты',
-            prepayment: 'Без кредита (предоплата)',
+            notSet: 'Лимит не задан',
             details: 'Подробнее о кредите',
         },
         portal: {

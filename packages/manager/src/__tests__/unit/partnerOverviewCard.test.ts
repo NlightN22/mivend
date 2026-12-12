@@ -37,7 +37,7 @@ describe('partner overview cards', () => {
         expect(wrapper.find('[data-testid=overview-credit-prepayment]').exists()).toBe(false);
     });
 
-    it('marks a partner with no credit figures as prepayment, not as zero', async () => {
+    it('marks a partner with no credit figures as limit not set, not as zero', async () => {
         api.credit.mockResolvedValue({ amount: null, termDays: null });
         const wrapper = mount(PartnerOverviewCredit, {
             props: { partnerId: '7', financeLink: '/finance' },
@@ -45,9 +45,20 @@ describe('partner overview cards', () => {
         });
         await flushPromises();
         expect(wrapper.get('[data-testid=overview-credit-prepayment]').text()).toBe(
-            'No credit (prepayment)',
+            'Limit not set',
         );
         expect(wrapper.get('[data-testid=overview-credit-limit]').text()).toBe('Not set');
+    });
+
+    it('shows a single figure without any badge', async () => {
+        api.credit.mockResolvedValue({ amount: null, termDays: 14 });
+        const wrapper = mount(PartnerOverviewCredit, {
+            props: { partnerId: '7', financeLink: '/finance' },
+            global,
+        });
+        await flushPromises();
+        expect(wrapper.find('[data-testid=overview-credit-prepayment]').exists()).toBe(false);
+        expect(wrapper.get('[data-testid=overview-credit-term]').text()).toContain('14');
     });
 
     it('counts the tiles from real figures and marks the data quality as in development', () => {

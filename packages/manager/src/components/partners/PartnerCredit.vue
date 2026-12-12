@@ -10,6 +10,7 @@ import {
     MvSkeleton,
     MvStatusBadge,
 } from '@mivend/ui-kit';
+import { hasNoCreditFigures } from '../../api/partnerCreditView';
 import { useCurrency } from '../../composables/useCurrency';
 import { usePartnerCredit } from '../../composables/usePartnerCredit';
 import { formatDecimal } from '../contracts/contractFormat';
@@ -34,15 +35,10 @@ const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
         />
         <template v-else>
             <MvStatusBadge
-                :variant="credit.figures.value.amount === null ? 'neutral' : 'success'"
+                v-if="hasNoCreditFigures(credit.figures.value)"
+                variant="neutral"
                 data-testid="partner-credit-state"
-                >{{
-                    t(
-                        credit.figures.value.amount === null
-                            ? 'partners.view.finance.state.prepayment'
-                            : 'partners.view.finance.state.set',
-                    )
-                }}</MvStatusBadge
+                >{{ t('partners.view.finance.state.notSet') }}</MvStatusBadge
             >
             <dl class="partner-credit__grid">
                 <div>
@@ -74,9 +70,14 @@ const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
             </dl>
             <div class="partner-credit__actions">
                 <template v-for="key in ['changeLimit', 'changeTerm', 'createApproval']" :key="key">
-                    <MvButton variant="secondary" native-type="button" disabled>{{
-                        t(`partners.view.finance.${key}`)
-                    }}</MvButton>
+                    <MvButton
+                        variant="secondary"
+                        native-type="button"
+                        disabled
+                        :title="t('partners.view.finance.changeHint')"
+                        :aria-label="`${t(`partners.view.finance.${key}`)}. ${t('partners.view.finance.changeHint')}`"
+                        >{{ t(`partners.view.finance.${key}`) }}</MvButton
+                    >
                 </template>
                 <MvInDevelopment :badge="t('common.inDevelopment')" placeholder="" />
             </div>

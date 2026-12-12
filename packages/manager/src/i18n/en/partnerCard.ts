@@ -37,7 +37,8 @@ export default {
         },
     },
     finance: {
-        state: { set: 'Credit set', prepayment: 'No credit (prepayment)' },
+        state: { notSet: 'Limit not set' },
+        changeHint: 'Partner-level credit change requests are in development',
         used: 'Used',
         available: 'Available',
         overdue: 'Overdue debt',
@@ -95,7 +96,7 @@ export default {
             title: 'Credit and payment',
             limit: 'Credit limit',
             term: 'Payment term',
-            prepayment: 'No credit (prepayment)',
+            notSet: 'Limit not set',
             details: 'Credit details',
         },
         portal: {
