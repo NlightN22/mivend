@@ -140,7 +140,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     });
     await dataSource.initialize();
     await dataSource.query(
-        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '');
+        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp);
          CREATE SEQUENCE "partner_test_number";
          CREATE SEQUENCE "mivend_number_seq_site"`,
     );
@@ -195,7 +195,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const log = new PartnerStructureLogService(connection, scopes);
     const read = new PartnerReadService(connection, scopes, counterparties);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
-    const siteRead = new PartnerSiteReadService(read, counterparties);
+    const siteRead = new PartnerSiteReadService(read, counterparties, scopes);
     const siteRegistry = new PartnerSiteRegistryService(connection, siteRead, scopes);
     return {
         schema,

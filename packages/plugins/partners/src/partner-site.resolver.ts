@@ -1,6 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import type { ListFilter } from 'shared';
 
 import { entityId } from './entity-id';
 import { PartnerSiteLinkService } from './partner-site-link.service';
@@ -43,7 +44,7 @@ export class PartnerSiteResolver {
     @Allow(READ)
     siteDefects(
         @Ctx() ctx: RequestContext,
-        @Args() args: { take?: number; skip?: number },
+        @Args() args: { filter?: ListFilter; take?: number; skip?: number },
     ): Promise<SiteList> {
         return this.read.defects(ctx, args);
     }

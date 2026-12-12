@@ -8,6 +8,7 @@ import {
     type ListSort,
 } from 'shared';
 
+import { partnerGroupIdsSql } from './partner-defect-columns-sql';
 import type { Partner } from './entities/partner.entity';
 
 const P = '"p"';
@@ -44,6 +45,7 @@ const fields = (visible: VisibleCounterparties | null): Record<string, FieldSpec
         sql: `(SELECT string_agg("c"."shortName", ' ') FROM "partner_counterparty" "l"
             JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId" WHERE ${OPEN_LINK}${seen(visible)})`,
         operators: ['contains'],
+        group: { sql: partnerGroupIdsSql(`${OPEN_LINK}${seen(visible)}`), array: true },
     },
     createdAt: { kind: 'date', sql: `${P}."createdAt"` },
 });

@@ -7,7 +7,10 @@ import {
 } from '@mivend/plugin-counterparty';
 import { clampSkip, clampTake } from 'shared';
 
-import { COUNTERPARTY_WITHOUT_PARTNER_SQL } from './partner-defect-sql';
+import {
+    COUNTERPARTY_GROUP_NAME_SQL,
+    COUNTERPARTY_WITHOUT_PARTNER_SQL,
+} from './partner-defect-sql';
 
 const TAKE_CEILING = 50;
 const LOGIN_JOIN = `"cu"."customFieldsCounterpartyid" = CAST("c"."id" AS text) AND "cu"."deletedAt" IS NULL`;
@@ -20,6 +23,7 @@ export interface PortalUserWithoutPartnerDto {
     portalRole: string | null;
     counterpartyId: number;
     counterpartyName: string;
+    groupName: string;
 }
 
 interface Row {
@@ -30,6 +34,7 @@ interface Row {
     portalRole: string | null;
     counterpartyId: string;
     counterpartyName: string;
+    groupName: string;
 }
 
 // Active portal logins of counterparties with no current partner, inside the caller's counterparty scope.
@@ -65,6 +70,7 @@ export class PartnerPortalUsersWorklistService {
             .addSelect('"cu"."customFieldsPortalrole"', 'portalRole')
             .addSelect('"c"."id"', 'counterpartyId')
             .addSelect(`COALESCE(NULLIF("c"."shortName", ''), "c"."legalName")`, 'counterpartyName')
+            .addSelect(COUNTERPARTY_GROUP_NAME_SQL, 'groupName')
             .orderBy('"c"."shortName"', 'ASC')
             .addOrderBy('"cu"."id"', 'ASC')
             .offset(clampSkip(args.skip ?? undefined))
@@ -79,6 +85,7 @@ export class PartnerPortalUsersWorklistService {
                 portalRole: r.portalRole,
                 counterpartyId: Number(r.counterpartyId),
                 counterpartyName: r.counterpartyName,
+                groupName: r.groupName ?? '',
             })),
             totalItems,
         };

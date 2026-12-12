@@ -100,6 +100,7 @@ export interface PartnerSiteDto {
     name: string;
     counterpartyId: number;
     counterpartyName: string;
+    groupName: string;
     address: string;
     latitude: number | null;
     longitude: number | null;

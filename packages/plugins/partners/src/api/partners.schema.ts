@@ -67,7 +67,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         reviewReason: StringOperators
         responsibleId: StringOperators
         inn: StringOperators
-        counterpartyName: StringOperators
+        "contains by name, inGroup/notInGroup by the group of an open counterparty the caller sees (a group means its subtree)"
+        counterpartyName: GroupStringOperators
         createdAt: DateOperators
         _and: [PartnerFilterParameter!]
         _or: [PartnerFilterParameter!]

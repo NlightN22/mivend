@@ -12,6 +12,8 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
         "The primary owner counterparty."
         counterpartyId: ID!
         counterpartyName: String!
+        "Current (direct) ERP group name of the owner counterparty; empty when it has none."
+        groupName: String!
         address: String!
         latitude: Float
         longitude: Float
@@ -74,12 +76,12 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
         sort: SiteSortParameter
     }
 
-    "partnerId and defects (NO_ADDRESS, NO_LOCATION, INACTIVE, UNCONFIRMED) take in/notIn; counterpartyName also takes the group operators."
+    "partnerId and defects (NO_ADDRESS, NO_LOCATION, INACTIVE, UNCONFIRMED) take in/notIn; counterpartyName also takes inGroup/notInGroup (a group means its subtree)."
     input SiteFilterParameter {
         number: StringOperators
         name: StringOperators
         address: StringOperators
-        counterpartyName: StringOperators
+        counterpartyName: GroupStringOperators
         partnerId: StringOperators
         defects: StringOperators
         lastCheckedAt: DateOperators
@@ -104,8 +106,8 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
         siteSearch(term: String!, excludePartnerId: ID): [PartnerSite!]!
         "The sites of one counterparty inside the caller's scope, at most 200."
         counterpartySites(counterpartyId: ID!): [PartnerSite!]!
-        "Sites without a usable address or coordinates inside the caller's counterparty scope."
-        siteDefects(take: Int, skip: Int): PartnerSiteList!
+        "Sites without a usable address or coordinates inside the caller's counterparty scope; filter narrows the queue, at most 200 per page."
+        siteDefects(filter: SiteFilterParameter, take: Int, skip: Int): PartnerSiteList!
     }
 
     extend type Mutation {

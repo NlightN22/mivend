@@ -9,6 +9,10 @@ export const partnerDefectWorklistsApiExtensions: DocumentNode = gql`
         name: String!
         "Open counterparties of the partner that the caller can see."
         counterpartyCount: Int!
+        "Distinct current (direct) ERP group names of those counterparties, at most 5."
+        groupNames: [String!]!
+        "Managers the ERP stream carries for those counterparties (owner and team), by administrator name where one exists, at most 10."
+        erpManagers: [String!]!
         createdAt: DateTime!
     }
 
@@ -26,6 +30,8 @@ export const partnerDefectWorklistsApiExtensions: DocumentNode = gql`
         portalRole: String
         counterpartyId: ID!
         counterpartyName: String!
+        "Current (direct) ERP group name of the counterparty; empty when it has none."
+        groupName: String!
     }
 
     type PortalUserWithoutPartnerList {

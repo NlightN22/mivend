@@ -8,6 +8,7 @@ import {
 import { clampSkip, clampTake } from 'shared';
 
 import { taxIdDefect, type TaxIdDefect } from './partner-population';
+import { COUNTERPARTY_GROUP_NAME_SQL } from './partner-defect-sql';
 import { VALID_TAX_ID_SQL } from './partner-tax-id-sql';
 
 const TAKE_CEILING = 50;
@@ -61,11 +62,7 @@ export class PartnerTaxIdWorklistService {
             .addSelect('"c"."erpId"', 'erpId')
             .addSelect(`COALESCE(NULLIF("c"."shortName", ''), "c"."legalName")`, 'name')
             .addSelect('"c"."inn"', 'taxId')
-            .addSelect(
-                `COALESCE((SELECT NULLIF(g."name", '') FROM counterparty_group_erp g
-                    WHERE g."erpId" = "c"."erpGroupLabel" LIMIT 1), "c"."erpGroupLabel")`,
-                'groupName',
-            )
+            .addSelect(COUNTERPARTY_GROUP_NAME_SQL, 'groupName')
             .addSelect(
                 `COALESCE((SELECT NULLIF(u."fullName", '') FROM erp_user u
                     WHERE u."erpId" = "c"."managerErpId" LIMIT 1), "c"."managerErpId")`,

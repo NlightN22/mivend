@@ -16,7 +16,8 @@ beforeAll(async () => {
     await f.dataSource.query(
         `CREATE TABLE "customer" ("id" serial PRIMARY KEY, "createdAt" timestamp NOT NULL DEFAULT now(),
          "deletedAt" timestamp, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '',
-         "emailAddress" varchar NOT NULL, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar)`,
+         "emailAddress" varchar NOT NULL, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar);
+         CREATE TABLE "erp_user" ("erpId" varchar, "fullName" varchar, "administratorId" varchar)`,
     );
     unmanaged = new PartnerUnmanagedWorklistService(f.connection, f.scopes, f.counterpartyService);
     portalUsers = new PartnerPortalUsersWorklistService(f.counterpartyService);

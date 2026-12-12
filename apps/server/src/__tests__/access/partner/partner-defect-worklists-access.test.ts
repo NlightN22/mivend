@@ -7,8 +7,10 @@ import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterpa
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const UPDATE = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }`;
-const UNMANAGED = `{ partnersWithoutManager(take: 50) { totalItems items { id name counterpartyCount } } }`;
-const PORTAL = `{ portalUsersWithoutPartner(take: 50) { totalItems items { userId counterpartyId } } }`;
+const UNMANAGED = `{ partnersWithoutManager(take: 50) { totalItems items { id name counterpartyCount groupNames erpManagers } } }`;
+const UNMANAGED_IN_GROUP = `query($f: PartnerFilterParameter) { partnersWithoutManager(filter: $f, take: 50) { totalItems items { id } } }`;
+const PORTAL = `{ portalUsersWithoutPartner(take: 50) { totalItems items { userId counterpartyId groupName } } }`;
+const PORTAL_IN_GROUP = `query($f: CounterpartyFilterParameter) { portalUsersWithoutPartner(filter: $f, take: 50) { totalItems items { userId } } }`;
 
 type Unmanaged = {
     partnersWithoutManager: { totalItems: number; items: { id: string; name: string }[] };
@@ -87,6 +89,23 @@ describe('partners without a manager', () => {
         for (const key of ['manager-a', 'manager-b', 'head-a'] as const)
             for (const id of await listed(key)) expect(all.has(id), key).toBe(true);
     });
+
+    it('a group filter only narrows what the caller already sees', async () => {
+        const filter = { counterpartyName: { notInGroup: ['no-such-group'] } };
+        for (const key of ['manager-a', 'manager-b', 'head-a', 'director'] as const) {
+            const seen = await listed(key);
+            const result = await admin<Unmanaged>(await staffToken(key), UNMANAGED_IN_GROUP, {
+                f: filter,
+            });
+            expect(result.errors, key).toEqual([]);
+            for (const item of result.data!.partnersWithoutManager.items)
+                expect(seen.has(item.id), key).toBe(true);
+            const none = await admin<Unmanaged>(await staffToken(key), UNMANAGED_IN_GROUP, {
+                f: { counterpartyName: { inGroup: ['no-such-group'] } },
+            });
+            expect(none.data!.partnersWithoutManager.totalItems, key).toBe(0);
+        }
+    });
 });
 
 describe('portal users without a partner', () => {
@@ -158,6 +177,23 @@ describe('portal users without a partner', () => {
             expect(result.errors, key).toEqual([]);
             for (const item of result.data!.portalUsersWithoutPartner.items)
                 expect(all.has(item.userId), key).toBe(true);
+        }
+    });
+
+    it('a group filter only narrows what the holder already sees', async () => {
+        for (const key of ['manager-a', 'manager-b', 'head-a', 'director'] as const) {
+            const token = await staffToken(key);
+            const seen = new Set(
+                (await admin<Portal>(token, PORTAL)).data!.portalUsersWithoutPartner.items.map(
+                    i => i.userId,
+                ),
+            );
+            const result = await admin<Portal>(token, PORTAL_IN_GROUP, {
+                f: { shortName: { notInGroup: ['no-such-group'] } },
+            });
+            expect(result.errors, key).toEqual([]);
+            for (const item of result.data!.portalUsersWithoutPartner.items)
+                expect(seen.has(item.userId), key).toBe(true);
         }
     });
 

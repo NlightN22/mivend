@@ -7,12 +7,15 @@ import {
     tradingPointDefects,
     type Counterparty,
 } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake, getRawManyBounded } from 'shared';
+import { clampSkip, clampTake, getRawManyBounded, type ListFilter } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
+import { COUNTERPARTY_GROUP_NAME_SQL } from './partner-defect-sql';
+import { applySiteFilter } from './partner-site-list-query';
 import { PartnerReadService } from './partner-read.service';
+import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerSiteDto } from './types';
 
 const PAGE_CEILING = 200;
@@ -30,6 +33,7 @@ export class PartnerSiteReadService {
     constructor(
         private readonly partners: PartnerReadService,
         private readonly counterparties: CounterpartyService,
+        private readonly scopes: PartnerScopeService,
     ) {}
 
     // Derived: the sites of the partner's current counterparties plus its open direct links, one row per site.
@@ -57,11 +61,12 @@ export class PartnerSiteReadService {
     // Sites without a usable address or coordinates, for the fix queue; defects are shown, never hidden.
     async defects(
         ctx: RequestContext,
-        options: PageOptions,
+        options: PageOptions & { filter?: ListFilter | null },
     ): Promise<{ items: PartnerSiteDto[]; totalItems: number }> {
         const qb = (await this.siteQuery(ctx)).andWhere(
             `(btrim("tp"."address") = '' OR ${noLocationSql('"tp".')})`,
         );
+        if (options?.filter) applySiteFilter(qb, options.filter, await this.scopes.resolve(ctx));
         return this.page(this.outsidePartner(qb), options);
     }
 
@@ -130,6 +135,7 @@ export class PartnerSiteReadService {
             .addSelect('"tp"."name"', 'name')
             .addSelect('"tp"."counterpartyId"', 'counterpartyId')
             .addSelect('"c"."shortName"', 'counterpartyName')
+            .addSelect(COUNTERPARTY_GROUP_NAME_SQL, 'groupName')
             .addSelect('"tp"."address"', 'address')
             .addSelect('"tp"."latitude"', 'latitude')
             .addSelect('"tp"."longitude"', 'longitude')

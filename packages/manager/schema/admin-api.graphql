@@ -8864,7 +8864,11 @@ input PartnerCreateInput {
 input PartnerFilterParameter {
   _and: [PartnerFilterParameter!]
   _or: [PartnerFilterParameter!]
-  counterpartyName: StringOperators
+
+  """
+  contains by name, inGroup/notInGroup by the group of an open counterparty the caller sees (a group means its subtree)
+  """
+  counterpartyName: GroupStringOperators
   createdAt: DateOperators
   inn: StringOperators
   name: StringOperators
@@ -9072,6 +9076,11 @@ type PartnerSite {
 
   """An open direct link exists; only a direct link can be removed."""
   directlyLinked: Boolean!
+
+  """
+  Current (direct) ERP group name of the owner counterparty; empty when it has none.
+  """
+  groupName: String!
   isActive: Boolean!
   lastCheckedAt: DateTime
   latitude: Float
@@ -10092,6 +10101,11 @@ type PortalUserWithoutPartner {
   counterpartyName: String!
   emailAddress: String!
   firstName: String!
+
+  """
+  Current (direct) ERP group name of the counterparty; empty when it has none.
+  """
+  groupName: String!
   lastName: String!
   portalRole: String
   userId: ID!
@@ -12013,9 +12027,9 @@ type Query {
   siteDefaultLanguage: String
 
   """
-  Sites without a usable address or coordinates inside the caller's counterparty scope.
+  Sites without a usable address or coordinates inside the caller's counterparty scope; filter narrows the queue, at most 200 per page.
   """
-  siteDefects(skip: Int, take: Int): PartnerSiteList!
+  siteDefects(filter: SiteFilterParameter, skip: Int, take: Int): PartnerSiteList!
 
   """
   All sites of the counterparties the caller sees, filterable by partner, counterparty and defect.
@@ -14015,13 +14029,13 @@ type SinglePrice {
 }
 
 """
-partnerId and defects (NO_ADDRESS, NO_LOCATION, INACTIVE, UNCONFIRMED) take in/notIn; counterpartyName also takes the group operators.
+partnerId and defects (NO_ADDRESS, NO_LOCATION, INACTIVE, UNCONFIRMED) take in/notIn; counterpartyName also takes inGroup/notInGroup (a group means its subtree).
 """
 input SiteFilterParameter {
   _and: [SiteFilterParameter!]
   _or: [SiteFilterParameter!]
   address: StringOperators
-  counterpartyName: StringOperators
+  counterpartyName: GroupStringOperators
   defects: StringOperators
   lastCheckedAt: DateOperators
   name: StringOperators
@@ -15523,6 +15537,16 @@ type UnmanagedPartner {
   """Open counterparties of the partner that the caller can see."""
   counterpartyCount: Int!
   createdAt: DateTime!
+
+  """
+  Managers the ERP stream carries for those counterparties (owner and team), by administrator name where one exists, at most 10.
+  """
+  erpManagers: [String!]!
+
+  """
+  Distinct current (direct) ERP group names of those counterparties, at most 5.
+  """
+  groupNames: [String!]!
   id: ID!
   name: String!
   number: String!
