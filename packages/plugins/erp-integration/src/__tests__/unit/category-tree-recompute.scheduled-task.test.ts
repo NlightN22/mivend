@@ -35,7 +35,7 @@ describe('createCategoryTreeRecomputeTask', () => {
         expect(recompute).not.toHaveBeenCalled();
     });
 
-    it('does nothing when Kafka is disabled (local contour recomputes after the REST import)', async () => {
+    it('does nothing when Kafka is disabled (the local contour recomputes after seeding)', async () => {
         expect(await run({ instanceType: 'central', kafkaEnabled: false })).toEqual({
             skipped: true,
         });

@@ -1,5 +1,7 @@
 # ERP integration: decided direction (upstream / Integration Service)
 
+> Superseded by #465: the `erp-import` plugin was removed; the ERP exchange is the Integration Service inbox only. Mentions of `erp-import` below are historical.
+
 **Status (updated 2026-08-12): decision recorded 2026-07-24, discussed in the upstream
 repo. The upstream side is now real, not hypothetical — `apps/integration-service`
 exists, and the Kafka transport between `integration-service` and `search-service` is deployed

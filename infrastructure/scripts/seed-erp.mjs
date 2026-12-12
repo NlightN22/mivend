@@ -482,22 +482,8 @@ async function main() {
         ...rest,
     }));
     const stock = loadFixture('stock');
-    // Fixed, not Date.now(): exchangeId must stay stable across reruns so the seed gateway's
-    // dedup-by-exchangeId (ImportRunService.findByExchangeId) makes reseeding a no-op
-    // instead of piling up a new erp_import_run row every time. Bump to 'v2' etc. only
-    // when fixture data actually changes and must be reapplied.
-    // v4 (#70): RETAIL/SPECIAL PriceType fixture data (cnt-002/cnt-003's priceType, RETAIL/
-    // SPECIAL PriceEntry rows) — bumping this was required to actually re-run against a DB
-    // already seeded at v3, since the exchangeId dedup above made a bare `make seed` at v3 a
-    // silent no-op (real incident: v3 data reseeded 0 new PriceType rows until this bump).
-    // v5 (2026-09-05, user request): added branch-east to the `branches` fixture.
-    // v6 (#117): employees now carry positionErpId, with a new `positions` fixture.
-    // v7 (#59): category icons (iconFile) in the categories fixture.
-    // v8 (#59): level-3 oil categories now hold products.
-    // v9: warehouse record binding the default stock location to branch-central.
-    // v11: contract records — the scheduled credit-limit job derives limit/days from contracts.
-    // v12: the checkout buyers' contracts carry a seeded organization, so the contract guard passes.
-    // v13 (#231): manufacturer records; products reference one via manufacturerCode.
+    // The gateway ignores exchange ids (each delivery is a new version), so a rerun re-applies;
+    // `run` only labels the batches in the logs.
     const run = 'v16';
 
     // Tax zone is Vendure system config — cannot go through the seed gateway

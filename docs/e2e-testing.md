@@ -319,7 +319,7 @@ the worker process (the `generate-document` job; the e2e stack starts it): on CI
 (`CI` set) a missing worker fails them, locally they skip with a visible reason. Per-test budgets live in
 `packages/e2e/timeouts.ts`. The tests release the buyers'
 reservations and cancel their orders before and after each test; `over-limit` raises the stock of three
-SKUs through an ERP-import stock record and restores the branch setting afterwards.
+SKUs through a seed gateway stock record and restores the branch setting afterwards.
 
 ## Gotchas learned from experience
 

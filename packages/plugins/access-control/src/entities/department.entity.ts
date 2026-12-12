@@ -3,7 +3,7 @@ import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
 
 // Org-structure master data — ERP is the source of truth (see the external-integration-rules skill's "ERP is master for
-// business data"), populated via the former REST import's DepartmentRecord, never edited manually.
+// business data"), populated by the department stream, never edited manually.
 @Entity()
 export class Department extends VendureEntity {
     constructor(input?: DeepPartial<Department>) {
@@ -20,7 +20,7 @@ export class Department extends VendureEntity {
     @Column({ type: 'varchar', nullable: true })
     parentErpId!: string | null;
 
-    // the former REST import's DepartmentRecordDto lacks isActive/isDeleted, so rows it creates default to true.
+    // A department created without an explicit active flag defaults to active.
     @Column({ type: 'boolean', default: true })
     isActive!: boolean;
 }

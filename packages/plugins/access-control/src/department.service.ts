@@ -10,8 +10,7 @@ export interface DepartmentRecordInput {
     erpId: string;
     name: string;
     parentErpId?: string | null;
-    // Optional so the former REST import's own DepartmentRecordDto (which never carried this field) keeps
-    // compiling unchanged — omitted means "assume active", matching this column's own default.
+    // Omitted means "assume active", matching this column's own default.
     isActive?: boolean;
 }
 

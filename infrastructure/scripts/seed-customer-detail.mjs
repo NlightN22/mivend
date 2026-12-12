@@ -338,7 +338,7 @@ async function resolveVendureCustomerId(directorToken) {
     return customer.id;
 }
 
-// The legacy ERP document list is gone with the REST import: documents come from the generated contract and the sales document stream.
+// The ERP document list has no product write path: documents come from the generated contract and the sales document stream.
 async function topUpDocuments() {
     console.warn('  ! ERP documents not seeded: no product path');
 }

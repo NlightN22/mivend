@@ -4,9 +4,8 @@
 // consume everything per the real protobuf contract; don't touch a live broker or the
 // staging-integration test contour to get there").
 //
-// Warehouse has no REST import record type at all — it is Kafka-fed only
-// (WarehouseStreamHandler, see src/handlers/warehouse.handler.ts), so there is no equivalent to
-// infrastructure/scripts/seed-erp.mjs's usual REST-batch approach for it.
+// Warehouse is Kafka-fed only (WarehouseStreamHandler, see src/handlers/warehouse.handler.ts); the seed
+// gateway (infrastructure/scripts/lib) now delivers inbox messages the same way for the full seed.
 //
 // What this script actually does — and does NOT fake:
 //   1. Builds a real `company.catalog.events.v1.WarehouseChanged` protobuf message using this
