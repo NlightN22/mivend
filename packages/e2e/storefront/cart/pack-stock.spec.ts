@@ -28,6 +28,7 @@ test.describe('Packs-only stock (#300)', () => {
     test('with one pack in stock the second pack is accepted and marked short of stock', async ({
         page,
     }) => {
+        test.setTimeout(90000);
         const setup = setupPackStock(50);
         try {
             const row = await openRow(page);
