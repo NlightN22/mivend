@@ -96,6 +96,16 @@ describe('PartnerCommitmentSummaryService on real Postgres', () => {
         });
     });
 
+    it('does not mark a partner partially visible for an inactive linked counterparty the caller may see', async () => {
+        const a = await partnerOf('A', 1);
+        withCommitments = new Set(a.counterparties.map(String));
+        await f.dataSource.query(`UPDATE counterparty SET "isActive" = false WHERE id = $1`, [
+            a.counterparties[1],
+        ]);
+        const [row] = await service.summarize(f.ctx, [a.id]);
+        expect(row).toMatchObject({ counterpartiesVisible: 2, partiallyVisible: false });
+    });
+
     it('answers nothing for a partner outside the caller partner scope', async () => {
         const a = await partnerOf('A');
         withCommitments = new Set(a.counterparties.map(String));
