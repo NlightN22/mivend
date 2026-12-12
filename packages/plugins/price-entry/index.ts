@@ -31,6 +31,7 @@ export type { TierProgressVM } from './src/tier-progress.service';
 export { PriceAdjustmentService } from './src/price-adjustment.service';
 export type { PriceAdjustmentResult } from './src/price-adjustment.service';
 export { FloorPriceService } from './src/floor-price.service';
+export { RebateReserveProvider } from './src/rebate-reserve.provider';
 export { DiscountGrantService } from './src/discount-grant.service';
 export type { DiscountGrantInput } from './src/discount-grant.types';
 export { DiscountGrant } from './src/discount-grant.entity';

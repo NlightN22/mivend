@@ -2,19 +2,37 @@ import { describe, it, expect, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
 import { FloorPriceService } from '../../floor-price.service';
+import { RebateReserveProvider } from '../../rebate-reserve.provider';
 
 const ctx = {} as RequestContext;
 
-function make(type: unknown, purchase: Map<string, number>): FloorPriceService {
+function make(
+    type: unknown,
+    purchase: Map<string, number>,
+    reserve?: RebateReserveProvider,
+): FloorPriceService {
     const connection = { getRepository: () => ({ findOne: vi.fn(async () => type) }) };
     const entries = { getForVariants: vi.fn(async () => purchase) };
-    return new FloorPriceService(connection as never, entries as never);
+    return new FloorPriceService(connection as never, entries as never, reserve);
 }
 
 describe('FloorPriceService.forVariants', () => {
     it('multiplies the purchase price by the multiplier of the purchase type', async () => {
         const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, new Map([['v1', 100]]));
         expect((await svc.forVariants(ctx, ['v1', 'v2'])).get('v1')).toBe(150);
+    });
+
+    it('adds the rebate reserve of the unit to the floor; no reserve means the plain floor', async () => {
+        const reserve = { unitReserves: vi.fn(async () => new Map([['v1', 7]])) };
+        const purchase = new Map([
+            ['v1', 100],
+            ['v2', 100],
+        ]);
+        const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, purchase, reserve);
+        const floors = await svc.forVariants(ctx, ['v1', 'v2']);
+        expect(floors.get('v1')).toBe(157);
+        expect(floors.get('v2')).toBe(150);
+        expect(reserve.unitReserves).toHaveBeenCalledWith(ctx, ['v1', 'v2']);
     });
 
     it('has no floor for a variant without a purchase entry', async () => {

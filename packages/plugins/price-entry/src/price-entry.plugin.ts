@@ -61,6 +61,7 @@ import { DiscountGrantResolver } from './discount-grant.resolver';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
 import { PriceEntryService } from './price-entry.service';
 import { FloorPriceService } from './floor-price.service';
+import { RebateReserveProvider, ZeroRebateReserveProvider } from './rebate-reserve.provider';
 import { OrderFloorFactsService } from './order-floor-facts.service';
 import { OrderManualDiscountFactsService } from './order-manual-discount-facts.service';
 import { DiscountRuleService } from './discount-rule.service';
@@ -138,6 +139,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
         PriceEntryService,
         FloorPriceService,
+        { provide: RebateReserveProvider, useClass: ZeroRebateReserveProvider },
         OrderFloorFactsService,
         OrderManualDiscountFactsService,
         DiscountRuleService,

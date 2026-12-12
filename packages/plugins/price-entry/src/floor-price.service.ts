@@ -4,19 +4,21 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { floorFromPurchase } from './floor-rule';
 import { PriceEntryService } from './price-entry.service';
+import { RebateReserveProvider, ZeroRebateReserveProvider } from './rebate-reserve.provider';
 
 export interface VariantFloorDetails {
     purchasePrice: number;
     floorPrice: number | null;
 }
 
-// The only place the floor is computed (see floor-rule.ts). A variant without a purchase entry has
+// The only place the floor is computed (see floor-rule.ts); it includes the rebate reserve per unit. A variant without a purchase entry has
 // no details; one under a type without a multiplier has a purchase price but no floor.
 @Injectable()
 export class FloorPriceService {
     constructor(
         private connection: TransactionalConnection,
         private priceEntryService: PriceEntryService,
+        private rebateReserve: RebateReserveProvider = new ZeroRebateReserveProvider(),
     ) {}
 
     async detailsForVariants(
@@ -33,11 +35,16 @@ export class FloorPriceService {
             purchaseType.code,
         );
         const multiplier = purchaseType.ceilingMultiplier;
+        const reserves = multiplier
+            ? await this.rebateReserve.unitReserves(ctx, variantIds)
+            : new Map<string, number>();
         const details = new Map<string, VariantFloorDetails>();
         for (const [variantId, purchasePrice] of purchase) {
             details.set(variantId, {
                 purchasePrice,
-                floorPrice: multiplier ? floorFromPurchase(purchasePrice, multiplier) : null,
+                floorPrice: multiplier
+                    ? floorFromPurchase(purchasePrice, multiplier) + (reserves.get(variantId) ?? 0)
+                    : null,
             });
         }
         return details;
