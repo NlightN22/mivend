@@ -10,36 +10,52 @@ export interface ImportRecord {
 const BINDING = 'customerCounterparty';
 
 // A portal login needs its counterparty to have a partner; partners cannot be imported, so they go through the Admin API.
+// One lookup for all ids, one manager lookup, creations in parallel chunks: 50 counterparties take seconds, not minutes.
+const CHUNK = 10;
+const LOOKUP = 50;
+
 export async function ensurePortalPartners(counterpartyErpIds: string[]): Promise<void> {
+    const erpIds = [...new Set(counterpartyErpIds)];
+    if (erpIds.length === 0) return;
     const token = await adminTokenFor(SUPERADMIN.identifier, SUPERADMIN.password);
-    for (const erpId of new Set(counterpartyErpIds)) {
-        const found = await adminGql<{ counterparties: { items: { id: string }[] } }>(
-            'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { id } } }',
-            { ids: [erpId] },
+    const me = await adminGql<{ activeAdministrator: { id: string } }>(
+        '{ activeAdministrator { id } }',
+        {},
+        token,
+    );
+    const idByErp = new Map<string, string>();
+    for (let i = 0; i < erpIds.length; i += LOOKUP) {
+        const slice = erpIds.slice(i, i + LOOKUP);
+        const found = await adminGql<{
+            counterparties: { items: { id: string; erpId: string }[] };
+        }>(
+            'query($ids: [String!], $n: Int) { counterparties(options: { take: $n, erpIds: $ids }) { items { id erpId } } }',
+            { ids: slice, n: slice.length },
             token,
         );
-        const id = found.data.counterparties.items[0]?.id;
-        if (!id) throw new Error(`Counterparty ${erpId} not found`);
-        const me = await adminGql<{ activeAdministrator: { id: string } }>(
-            '{ activeAdministrator { id } }',
-            {},
-            token,
+        for (const item of found.data.counterparties.items) idByErp.set(item.erpId, item.id);
+    }
+    for (const erpId of erpIds) if (!idByErp.has(erpId)) throw new Error(`Counterparty ${erpId} not found`);
+    for (let i = 0; i < erpIds.length; i += CHUNK) {
+        await Promise.all(
+            erpIds.slice(i, i + CHUNK).map(async erpId => {
+                try {
+                    await adminGql(
+                        'mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }',
+                        {
+                            i: {
+                                counterpartyId: idByErp.get(erpId),
+                                name: `E2E portal partner ${erpId}`,
+                                responsibleAdministratorId: me.data.activeAdministrator.id,
+                            },
+                        },
+                        token,
+                    );
+                } catch (error) {
+                    if (!/already belongs to a partner/i.test(String(error))) throw error;
+                }
+            }),
         );
-        try {
-            await adminGql(
-                'mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }',
-                {
-                    i: {
-                        counterpartyId: id,
-                        name: `E2E portal partner ${erpId}`,
-                        responsibleAdministratorId: me.data.activeAdministrator.id,
-                    },
-                },
-                token,
-            );
-        } catch (error) {
-            if (!/already belongs to a partner/i.test(String(error))) throw error;
-        }
     }
 }
 

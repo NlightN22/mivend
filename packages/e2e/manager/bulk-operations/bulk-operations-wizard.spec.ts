@@ -242,7 +242,7 @@ async function activateAllMatching(page: Page, search: string, total: number): P
 }
 
 test.describe('select all matching the filter (#337) @on:manager-general-director', () => {
-    test.describe.configure({ mode: 'serial', timeout: 600000 });
+    test.describe.configure({ mode: 'serial', timeout: 420000 });
 
     for (const [pages, total] of [
         [3, 30],
