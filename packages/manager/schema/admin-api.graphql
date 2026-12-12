@@ -6898,6 +6898,11 @@ type Mutation {
   generateContract(counterpartyId: ID!): Boolean!
   grantManagerVisibility(granteeAdministratorId: ID!, managerAdministratorId: ID!, reason: String!, validFrom: DateTime, validTo: DateTime): VisibilityGrant!
   importProducts(csvFile: Upload!): ImportInfo
+
+  """
+  One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope).
+  """
+  initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
   linkPartnerCounterparty(counterpartyId: ID!, partnerId: ID!): Partner!
 
   """
@@ -8859,6 +8864,39 @@ input PartnerCreateInput {
   """
   siteIds: [ID!]
   status: String
+}
+
+type PartnerCreditInitResult {
+  batches: Int!
+
+  """
+  Partners computed but not written because figures were set meanwhile (real run only).
+  """
+  changedMeanwhile: Int!
+  dryRun: Boolean!
+
+  """
+  True when the call stopped at its batch cap; call again, it only meets partners still without figures.
+  """
+  hasMore: Boolean!
+
+  """
+  Partners left without figures because no contract limit or term is computable.
+  """
+  leftNull: Int!
+
+  """Partners given figures (a dry run: that would be given)."""
+  partnersToSet: Int!
+  sample: [PartnerCreditInitSample!]!
+
+  """Partners without both figures that were looked at."""
+  scanned: Int!
+}
+
+type PartnerCreditInitSample {
+  creditLimitAmount: String
+  creditTermDays: Int
+  partnerId: ID!
 }
 
 input PartnerFilterParameter {

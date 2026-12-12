@@ -2,6 +2,10 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import {
+    PartnerCreditBackfillService,
+    type CreditBackfillResult,
+} from './partner-credit-backfill.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
@@ -21,6 +25,7 @@ export class PartnerStructureResolver {
         private readonly structure: PartnerStructureService,
         private readonly log: PartnerStructureLogService,
         private readonly read: PartnerReadService,
+        private readonly creditBackfill: PartnerCreditBackfillService,
     ) {}
 
     @Query()
@@ -95,5 +100,15 @@ export class PartnerStructureResolver {
         const partnerId = entityId(args.partnerId);
         await this.structure.resolveReview(ctx, partnerId, args.reason);
         return this.read.get(ctx, partnerId);
+    }
+
+    // No @Transaction: each batch commits on its own so an interrupted run keeps what it wrote.
+    @Mutation()
+    @Allow(MANAGE)
+    initPartnerCredit(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { dryRun: boolean },
+    ): Promise<CreditBackfillResult> {
+        return this.creditBackfill.run(ctx, args.dryRun);
     }
 }

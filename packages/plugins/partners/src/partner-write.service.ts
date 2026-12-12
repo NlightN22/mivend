@@ -7,6 +7,7 @@ import { withAggregateLock } from 'shared';
 import { Partner } from './entities/partner.entity';
 import { entityId } from './entity-id';
 import { hasValidTaxId, taxIdDefect } from './partner-population';
+import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerRefusalError } from './partner-errors';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { assertManualCreate, cleanInput, mergeInput } from './partner-rules';
@@ -23,6 +24,7 @@ export class PartnerWriteService {
         private readonly links: PartnerLinkService,
         private readonly counterparties: CounterpartyService,
         private readonly siteLinks: PartnerSiteLinkService,
+        private readonly credit: PartnerCreditInitService,
     ) {}
 
     // The manual path: the responsible manager is mandatory; the sync and population write their own rows.
@@ -61,6 +63,7 @@ export class PartnerWriteService {
                 .save(new Partner({ ...values, number }));
             await this.links.insertOpen(tx, Number(saved.id), counterpartyId, creatorId);
             await this.siteLinks.insertForCreate(tx, Number(saved.id), directSites, creatorId);
+            await this.credit.initNew(tx, Number(saved.id));
             return saved;
         });
     }

@@ -31,6 +31,28 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         totalItems: Int!
     }
 
+    type PartnerCreditInitSample {
+        partnerId: ID!
+        creditLimitAmount: String
+        creditTermDays: Int
+    }
+
+    type PartnerCreditInitResult {
+        dryRun: Boolean!
+        "Partners without both figures that were looked at."
+        scanned: Int!
+        "Partners given figures (a dry run: that would be given)."
+        partnersToSet: Int!
+        "Partners left without figures because no contract limit or term is computable."
+        leftNull: Int!
+        "Partners computed but not written because figures were set meanwhile (real run only)."
+        changedMeanwhile: Int!
+        batches: Int!
+        "True when the call stopped at its batch cap; call again, it only meets partners still without figures."
+        hasMore: Boolean!
+        sample: [PartnerCreditInitSample!]!
+    }
+
     extend type Query {
         "History of the structure operations that touched the partner (ManagePartnerStructure)."
         partnerStructureLog(partnerId: ID!, take: Int, skip: Int): PartnerStructureLogList!
@@ -49,5 +71,7 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         "Moves every counterparty of the source to the target and retires the source; its id then resolves to the target. Returns the target."
         mergePartners(sourcePartnerId: ID!, targetPartnerId: ID!, reason: String!): Partner!
         resolvePartnerReview(partnerId: ID!, reason: String!): Partner!
+        "One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope)."
+        initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
     }
 `;

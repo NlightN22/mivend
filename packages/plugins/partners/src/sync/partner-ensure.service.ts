@@ -8,6 +8,7 @@ import { Partner } from '../entities/partner.entity';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from '../partner-link.service';
 import { buildPopulation, DEFAULT_SIZE_LIMIT } from '../partner-population';
 import { planComponent } from '../partner-population-plan';
+import { PartnerCreditInitService } from '../partner-credit-init.service';
 import { PartnerScopeService } from '../partner-scope.service';
 import { PartnerStructureLogService } from '../partner-structure-log.service';
 import {
@@ -63,6 +64,7 @@ export class PartnerEnsureService {
         private readonly log: PartnerStructureLogService,
         private readonly settings: PartnerSyncSettingsService,
         private readonly components: PartnerComponentService,
+        private readonly credit: PartnerCreditInitService,
     ) {}
 
     async ensurePartnerForCounterparty(
@@ -163,6 +165,7 @@ export class PartnerEnsureService {
         );
         const partnerId = Number(partner.id);
         await this.linkAll(tx, partnerId, plan.counterpartyIds, 'ensure');
+        await this.credit.initNew(tx, partnerId);
         return { status: 'created', partnerId, linkedCounterpartyIds: plan.counterpartyIds };
     }
 

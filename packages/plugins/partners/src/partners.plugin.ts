@@ -28,6 +28,8 @@ import { ContractLimitChangeResolver } from './limit-change/contract-limit-chang
 import { ContractLimitChangeService } from './limit-change/contract-limit-change.service';
 import { ContractLimitRequestPort } from './limit-change/contract-limit-request.port';
 import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
+import { PartnerCreditBackfillService } from './partner-credit-backfill.service';
+import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerLinkService } from './partner-link.service';
 import { PartnerSiteLinkService } from './partner-site-link.service';
 import { PartnerSiteMoveService } from './partner-site-move.service';
@@ -97,6 +99,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerWriteService,
         PartnerCandidateService,
         PartnerLinkService,
+        PartnerCreditInitService,
+        PartnerCreditBackfillService,
         PartnerSiteLinkService,
         PartnerSiteMoveService,
         PartnerSiteReadService,
