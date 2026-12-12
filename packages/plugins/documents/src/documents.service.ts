@@ -10,7 +10,6 @@ import {
 import { SelectQueryBuilder } from 'typeorm';
 import {
     applyMemberFilter,
-    ctxQuery,
     documentNumberSearchTerm,
     findBounded,
     getPageAndCount,
@@ -27,7 +26,6 @@ import {
     CompleteOrganizationRequisites,
 } from './entities/organization-requisites.entity';
 import { missingRequiredRequisites } from './requisites-completeness';
-import { DocumentRecord, OrganizationRequisitesRecord } from './types';
 
 const CUSTOMER_GROUP_SQL = `(SELECT c."erpGroupLabel" FROM counterparty c WHERE CAST(c.id AS TEXT) = CAST("document"."counterpartyId" AS TEXT))`;
 
@@ -157,44 +155,6 @@ export class DocumentsService {
         return rows.map(r => r.type);
     }
 
-    async upsertFromErp(ctx: RequestContext, record: DocumentRecord): Promise<Document> {
-        const counterparty = await this.counterpartyService.findByErpId(
-            ctx,
-            record.counterpartyErpId,
-        );
-        if (!counterparty) {
-            throw new UserInputError(`Counterparty not found: erpId=${record.counterpartyErpId}`);
-        }
-        const orderId = record.orderErpId
-            ? await this.findOrderIdByErpId(ctx, record.orderErpId)
-            : null;
-
-        const repo = this.connection.getRepository(ctx, Document);
-        let entity = await repo.findOne({ where: { erpId: record.erpId } });
-        const input = {
-            erpId: record.erpId,
-            type: record.type,
-            counterpartyId: String(counterparty.id),
-            orderId,
-            number: record.number,
-            issueDate: new Date(record.issueDate),
-            amount: record.amount ?? null,
-            currencyCode: record.currencyCode ?? null,
-            status: 'ready' as const,
-            source: 'erp' as const,
-            fileUrl: record.fileUrl ?? null,
-            metadata: record.metadata ?? null,
-        };
-        if (entity) {
-            Object.assign(entity, input);
-        } else {
-            entity = repo.create(input);
-        }
-        const saved = await repo.save(entity);
-        Logger.verbose(`Upserted document erpId=${record.erpId}`, loggerCtx);
-        return saved;
-    }
-
     // PdfGeneratorService's guard: a partial row (created from the organization stream's name alone)
     // must never produce a document with blank legal fields. Address/kpp/phone are optional.
     assertRequisitesComplete(
@@ -207,20 +167,6 @@ export class DocumentsService {
                     `missing required requisites (${missing.join(', ')}) — awaiting the organization stream.`,
             );
         }
-    }
-
-    async upsertRequisites(
-        ctx: RequestContext,
-        record: OrganizationRequisitesRecord,
-    ): Promise<OrganizationRequisites> {
-        const repo = this.connection.getRepository(ctx, OrganizationRequisites);
-        let entity = await repo.findOne({ where: { erpId: record.erpId } });
-        if (entity) {
-            Object.assign(entity, record);
-        } else {
-            entity = repo.create(record);
-        }
-        return repo.save(entity);
     }
 
     // Logo is admin-set, never ERP-pushed (see entity comment) — a dedicated
@@ -363,20 +309,5 @@ export class DocumentsService {
 
     async findOne(ctx: RequestContext, documentId: ID): Promise<Document | null> {
         return this.connection.getRepository(ctx, Document).findOne({ where: { id: documentId } });
-    }
-
-    // Order.customFields.erpOrderId comes from plugin-erp-order's module augmentation, which this
-    // plugin's tsc build cannot see, so it is read via raw customFields (as in getForCustomer()).
-    private async findOrderIdByErpId(
-        ctx: RequestContext,
-        erpOrderId: string,
-    ): Promise<string | null> {
-        const result = await ctxQuery<Array<{ id: string | number }>>(
-            this.connection,
-            ctx,
-            `SELECT id FROM "order" WHERE "customFieldsErporderid" = $1 LIMIT 1`,
-            [erpOrderId],
-        );
-        return result[0]?.id ? String(result[0].id) : null;
     }
 }

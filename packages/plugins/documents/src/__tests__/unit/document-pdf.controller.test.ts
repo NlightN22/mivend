@@ -100,8 +100,7 @@ describe('Document.pdfUrl', () => {
         expect(field({})).toBe(`/document-pdf/${UUID}`);
     });
 
-    it('is null before the PDF is ready and for ERP documents', () => {
+    it('is null before the PDF is ready', () => {
         expect(field({ status: 'generating' })).toBeNull();
-        expect(field({ source: 'erp' })).toBeNull();
     });
 });

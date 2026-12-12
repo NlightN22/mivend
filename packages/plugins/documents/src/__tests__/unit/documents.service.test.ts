@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { DocumentsService } from '../../documents.service';
 
 const mockQb = {
@@ -56,74 +56,6 @@ describe('DocumentsService', () => {
             mockConnection as unknown as TransactionalConnection,
             mockCounterpartyService as never,
         );
-    });
-
-    describe('upsertFromErp', () => {
-        it('throws if the counterparty is not found', async () => {
-            mockCounterpartyService.findByErpId.mockResolvedValue(null);
-            await expect(
-                service.upsertFromErp(mockCtx, {
-                    erpId: 'doc-1',
-                    type: 'return',
-                    counterpartyErpId: 'missing',
-                    number: 'RET-1',
-                    issueDate: '2026-07-01',
-                }),
-            ).rejects.toThrow(UserInputError);
-        });
-
-        it('creates a new row when no document exists for the erpId (idempotency: create path)', async () => {
-            mockCounterpartyService.findByErpId.mockResolvedValue({ id: '1' });
-            mockRepo.findOne.mockResolvedValue(null);
-            const record = {
-                erpId: 'doc-1',
-                type: 'return',
-                counterpartyErpId: 'cnt-001',
-                number: 'RET-1',
-                issueDate: '2026-07-01',
-                amount: 1000,
-                currencyCode: 'RUB',
-                fileUrl: 'https://example.com/ret-1.pdf',
-            };
-            await service.upsertFromErp(mockCtx, record);
-            expect(mockRepo.create).toHaveBeenCalledOnce();
-            expect(mockRepo.save).toHaveBeenCalledOnce();
-        });
-
-        it('updates the existing row when a document with the same erpId already exists (idempotency: update path)', async () => {
-            mockCounterpartyService.findByErpId.mockResolvedValue({ id: '1' });
-            const existing = { erpId: 'doc-1', number: 'OLD-NUMBER' };
-            mockRepo.findOne.mockResolvedValue(existing);
-            await service.upsertFromErp(mockCtx, {
-                erpId: 'doc-1',
-                type: 'return',
-                counterpartyErpId: 'cnt-001',
-                number: 'RET-1-UPDATED',
-                issueDate: '2026-07-01',
-            });
-            expect(mockRepo.create).not.toHaveBeenCalled();
-            expect(mockRepo.save).toHaveBeenCalledWith(
-                expect.objectContaining({ number: 'RET-1-UPDATED' }),
-            );
-        });
-
-        it('resolves orderId via the raw customFields join when orderErpId is provided', async () => {
-            mockCounterpartyService.findByErpId.mockResolvedValue({ id: '1' });
-            mockRepo.findOne.mockResolvedValue(null);
-            mockRepo.query.mockResolvedValue([{ id: '42' }]);
-            await service.upsertFromErp(mockCtx, {
-                erpId: 'doc-1',
-                type: 'return',
-                counterpartyErpId: 'cnt-001',
-                orderErpId: 'erp-order-1',
-                number: 'RET-1',
-                issueDate: '2026-07-01',
-            });
-            expect(mockRepo.query).toHaveBeenCalledOnce();
-            expect(mockRepo.create).toHaveBeenCalledWith(
-                expect.objectContaining({ orderId: '42' }),
-            );
-        });
     });
 
     describe('findForCounterparty', () => {

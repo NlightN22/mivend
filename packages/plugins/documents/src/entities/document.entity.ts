@@ -45,7 +45,7 @@ export class Document extends UuidEntity {
     status!: 'pending' | 'generating' | 'ready' | 'failed';
 
     @Column({ type: 'varchar' })
-    source!: 'generated' | 'erp';
+    source!: 'generated';
 
     // ERP-hosted file passthrough for return/reconciliation documents — ERP already
     // serves the file, no need to re-upload it into Vendure's asset storage.

@@ -153,47 +153,18 @@ describe('DocumentsService (integration, real Postgres)', () => {
         for (const field of fields) expect(rows[0][field]).toBe(`v-${field}`);
     });
 
-    it('upsertFromErp is idempotent: the same erpId never creates a second row', async () => {
-        mockCounterpartyService.findByErpId.mockResolvedValue({ id: '1' });
-        const record = {
-            erpId: 'doc-1',
-            type: 'return',
-            counterpartyErpId: 'cnt-001',
-            number: 'RET-1',
-            issueDate: '2026-07-01T00:00:00.000Z',
-            amount: 1000,
-            currencyCode: 'RUB',
-        };
-
-        await service.upsertFromErp(mockCtx, record);
-        await service.upsertFromErp(mockCtx, { ...record, number: 'RET-1-UPDATED' });
-
-        const rows = await dataSource
-            .getRepository(TestDocument)
-            .find({ where: { erpId: 'doc-1' } });
-        expect(rows).toHaveLength(1);
-        expect(rows[0].number).toBe('RET-1-UPDATED');
-    });
-
     it('findForCounterparty only returns documents for that counterparty (no cross-tenant leak)', async () => {
-        mockCounterpartyService.findByErpId.mockImplementation(async (_ctx, erpId: string) => ({
-            id: erpId === 'cnt-001' ? '1' : '2',
-        }));
-
-        await service.upsertFromErp(mockCtx, {
-            erpId: 'doc-a',
-            type: 'return',
-            counterpartyErpId: 'cnt-001',
-            number: 'RET-A',
-            issueDate: '2026-07-01T00:00:00.000Z',
-        });
-        await service.upsertFromErp(mockCtx, {
-            erpId: 'doc-b',
-            type: 'return',
-            counterpartyErpId: 'cnt-002',
-            number: 'RET-B',
-            issueDate: '2026-07-01T00:00:00.000Z',
-        });
+        const repo = dataSource.getRepository(TestDocument);
+        const row = (counterpartyId: string, number: string): TestDocument =>
+            repo.create({
+                type: 'proforma-invoice',
+                counterpartyId,
+                number,
+                issueDate: new Date('2026-07-01T00:00:00.000Z'),
+                status: 'ready',
+                source: 'generated',
+            });
+        await repo.save([row('1', 'RET-A'), row('2', 'RET-B')]);
 
         const forCounterparty1 = await service.findForCounterparty(mockCtx, '1');
         expect(forCounterparty1.totalItems).toBe(1);
@@ -202,23 +173,6 @@ describe('DocumentsService (integration, real Postgres)', () => {
         const forCounterparty2 = await service.findForCounterparty(mockCtx, '2');
         expect(forCounterparty2.totalItems).toBe(1);
         expect((forCounterparty2.items[0] as unknown as TestDocument).number).toBe('RET-B');
-    });
-
-    it('upsertRequisites is idempotent by erpId against the real DB', async () => {
-        const record = {
-            erpId: 'org-1',
-            legalName: 'Demo Co',
-            inn: '000000000000',
-            legalAddress: '1 Demo Ave',
-        };
-        await service.upsertRequisites(mockCtx, record);
-        await service.upsertRequisites(mockCtx, { ...record, legalName: 'Demo Co Updated' });
-
-        const rows = await dataSource
-            .getRepository(TestOrganizationRequisites)
-            .find({ where: { erpId: 'org-1' } });
-        expect(rows).toHaveLength(1);
-        expect(rows[0].legalName).toBe('Demo Co Updated');
     });
 
     it('upsertFromEvent merges requisites: empty keeps stored, non-empty overwrites, one row', async () => {
