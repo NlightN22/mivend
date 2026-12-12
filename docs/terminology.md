@@ -11,6 +11,9 @@ Fixed vocabulary for documents and payments, and the UI names of the main entiti
 | **Payment** | Money received: bank payment, cash receipt, card payment. | payer / ERP / acquirer | by origin |
 | **Sales return / credit note** | A return from the customer. | ERP | ERP |
 
+- **Commercial offer** is a print form of the proforma invoice (same number and version, same lines and totals, no
+  payment details), not a document of its own: no entity, no number, no ERP counterpart (`docs/payments.md` "Print forms").
+  Russian UI: "Коммерческое предложение"; the menu that lists the forms: "Печатные формы" / "Print forms".
 - A proforma invoice is not a sales invoice and never becomes one: the sale is the ERP's fact.
 - **Version** of a proforma invoice: a changed order content makes a new document (own number, `version` + 1); the
   older one is `superseded` (kept, still payable; "there is a newer version"). The version is the last part of the number

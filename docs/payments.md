@@ -497,6 +497,29 @@ cells and only rows may break across pages (totals and signatures stay together)
   Dashboard > Settings > "Legal name abbreviations" (`ReadSettings` to list, `UpdateSettings` to change). A
   payload still over 300 after shortening keeps the old behaviour: no QR and a warning.
 
+#### Print forms of a proforma invoice (#478)
+
+A proforma invoice has more than one print form of the same snapshot, listed in a registry in
+`plugin-documents` (`pdf/print-forms.ts`): code `invoice` (the payment request above) and `offer` (commercial offer).
+A form is not a document: no row, number or entity of its own.
+
+- **Offer content:** the invoice data builder feeds it, so lines, organization, buyer, totals, VAT wording, amount in
+  words and signer are the invoice's. Title "Коммерческое предложение № <number> от <date in words>" (the invoice number and
+  version), "Действительно до <date>" from the invoice due date, a version line above 1, the neutral "Есть более новая версия"
+  note for a superseded version. No payment QR, payment notice or bank block. Two fixed lines under the table
+  (`OFFER_STANDARD_LINES`): prices include VAT; delivery time is to be confirmed. Text is Russian like the invoice.
+- **Availability:** a registry entry says for which proforma invoice status it can be printed. `invoice` always; `offer`
+  for every status except `cancelled` (withdrawn, order cancelled, no lines left), and not for a legacy document without a
+  proforma invoice. The PDF route refuses the form with the same 404 as a hidden document.
+- **Storage:** the object keeps the document uuid and gets a per-form suffix, `document-pdfs/<uuid>.pdf` for the invoice
+  and `document-pdfs/<uuid>.offer.pdf` for the offer: no column, no migration. The document job renders every available
+  form in one run (also the re-render that adds the superseded note); a file stored before the form existed is rendered on
+  its first request without touching the document status.
+- **Access and API:** `GET /document-pdf/<uuid>?form=offer` goes through the same visibility check as the invoice PDF.
+  `ProformaInvoice.printForms` (admin API) returns `[{ code, pdfUrl }]` for the forms available for that status, `pdfUrl`
+  null until the document is ready. The manager portal shows one "Print forms" menu (order page proforma panel and the
+  proforma invoice card); labels are translated in the client by code.
+
 `OrganizationRequisites` (`plugin-documents`) already models one of **our own** legal entities
 (the seller side — requisites/bank details for document rendering), sourced from the ERP. Today
 it's used for exactly one purpose: `DocumentsService.getActiveRequisites()` picks "the" single
