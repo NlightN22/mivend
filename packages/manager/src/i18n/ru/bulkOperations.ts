@@ -11,7 +11,7 @@ const bulkOperations: typeof en = {
     areas: { customers: 'Контрагенты' },
     operations: {
         'counterparty-portal-access': {
-            title: 'Активация контрагентов',
+            title: 'Активация доступа в портал',
             description: 'Выдать или отозвать доступ к порталу сразу у многих контрагентов.',
         },
         'counterparty-password-reset': {
@@ -200,7 +200,7 @@ const bulkOperations: typeof en = {
             manager: 'Менеджер',
             branch: 'Филиал',
             officialEmail: 'Официальный e-mail',
-            readiness: 'Активация',
+            readiness: 'Доступ в портал',
             phone: 'Телефон',
             isActive: 'Активен в ERP',
         },
@@ -208,6 +208,7 @@ const bulkOperations: typeof en = {
             all: 'Все',
             ready: 'Готов к активации',
             'missing-data': 'Нет данных',
+            'no-partner': 'Нет партнёра',
             'inn-duplicate': 'Дубликат ИНН',
             'erp-inactive': 'Неактивен в ERP',
             activated: 'Активирован',
@@ -219,6 +220,8 @@ const bulkOperations: typeof en = {
         },
         blocker: {
             'missing-data': 'Активация невозможна, пока в ERP не будут внесены недостающие данные',
+            'no-partner':
+                'Активация невозможна: у контрагента нет действующего партнёра. Сначала создайте для него партнёра или добавьте его в существующего',
             'inn-duplicate':
                 'Активация невозможна: у другого активного контрагента с этим ИНН уже есть вход в портал',
             'erp-inactive': 'Активация невозможна: контрагент неактивен в ERP',

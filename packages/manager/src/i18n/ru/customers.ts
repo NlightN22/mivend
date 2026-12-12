@@ -68,6 +68,7 @@ const customers: typeof en = {
         readiness: {
             ready: 'Готов к активации',
             'missing-data': 'Нет данных',
+            'no-partner': 'Нет партнёра',
             'inn-duplicate': 'Дубликат ИНН',
             'erp-inactive': 'Неактивен в ERP',
             activated: 'Активирован',

@@ -10,7 +10,7 @@ describe('PortalPartnerGate', () => {
     it('passes when the source finds a current partner, asking for the lock', async () => {
         const gate = new PortalPartnerGate();
         const hasCurrentPartner = vi.fn(async () => true);
-        gate.register({ hasCurrentPartner });
+        gate.register({ hasCurrentPartner, currentPartnerSql: () => 'true' });
 
         await expect(gate.assertHasPartner(ctx, '5')).resolves.toBeUndefined();
         expect(hasCurrentPartner).toHaveBeenCalledWith(ctx, '5', { lock: true });
@@ -19,7 +19,7 @@ describe('PortalPartnerGate', () => {
     it('refuses with the no_partner skip code and reads without a lock for a review', async () => {
         const gate = new PortalPartnerGate();
         const hasCurrentPartner = vi.fn(async () => false);
-        gate.register({ hasCurrentPartner });
+        gate.register({ hasCurrentPartner, currentPartnerSql: () => 'true' });
 
         await expect(gate.assertHasPartner(ctx, '5')).rejects.toBeInstanceOf(
             PortalAccessPreconditionError,

@@ -2,6 +2,7 @@ query CounterpartyActivationCounts(
     $all: CounterpartyListOptions
     $ready: CounterpartyListOptions
     $missing: CounterpartyListOptions
+    $noPartner: CounterpartyListOptions
     $duplicate: CounterpartyListOptions
     $inactive: CounterpartyListOptions
     $activated: CounterpartyListOptions
@@ -13,6 +14,9 @@ query CounterpartyActivationCounts(
         totalItems
     }
     missing: counterparties(options: $missing) {
+        totalItems
+    }
+    noPartner: counterparties(options: $noPartner) {
         totalItems
     }
     duplicate: counterparties(options: $duplicate) {

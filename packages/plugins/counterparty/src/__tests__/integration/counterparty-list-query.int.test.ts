@@ -13,6 +13,7 @@ import { createContactTables } from './contact-tables.fixture';
 
 import { CounterpartyService } from '../../counterparty.service';
 import type { CounterpartyFilterParameter } from '../../counterparty-list-query';
+import { allowAllPartners } from './partner-source.fixture';
 
 // Hand-rolled tables with the columns the filter reads stand in for the Vendure entities.
 @Entity('counterparty')
@@ -59,6 +60,7 @@ const accessScope = { resolveCounterpartyScope: scope, managerClause: vi.fn(() =
 const { schema, extra } = testSchemaOptions('counterparty_list_query');
 
 beforeAll(async () => {
+    allowAllPartners();
     await createTestSchema(schema);
     dataSource = new DataSource({
         type: 'postgres',

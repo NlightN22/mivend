@@ -17,6 +17,7 @@ import {
     resolveCounterpartyIds,
 } from '../../counterparty-bulk-matching';
 import { CounterpartyService } from '../../counterparty.service';
+import { allowAllPartners } from './partner-source.fixture';
 
 // Same stand-in tables as counterparty-activation-filter.int.test.ts (VendureEntity cannot run standalone).
 @Entity('counterparty')
@@ -56,6 +57,7 @@ let service: CounterpartyService;
 let scope: { kind: string; branchId?: string } = { kind: 'all' };
 
 beforeAll(async () => {
+    allowAllPartners();
     await createTestSchema(schema);
     dataSource = new DataSource({
         type: 'postgres',

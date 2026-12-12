@@ -18,7 +18,7 @@ import {
 } from './counterparty-last-order.sql';
 import { UNSCANNED_ACTIVE_CONTRACT_SQL } from './contract-file/contract-file-sql';
 import { PORTAL_STATE_CASE_SQL } from './counterparty-portal-state.sql';
-import { READINESS_CASE_SQL } from './counterparty-readiness-filter';
+import { readinessCaseSql } from './counterparty-readiness-filter';
 import type { Counterparty } from './entities/counterparty.entity';
 
 export type CounterpartyFilterParameter = ListFilter;
@@ -80,7 +80,9 @@ const FIELDS: Record<string, FieldSpec> = {
     },
     readiness: {
         kind: 'string',
-        sql: READINESS_CASE_SQL,
+        get sql(): string {
+            return readinessCaseSql();
+        },
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
     portalState: {

@@ -7,6 +7,10 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { linkLockKey } from './partner-link.service';
 
 // A current partner is an open link whose partner is not retired.
+const currentPartnerSql = (alias: string): string => `EXISTS (SELECT 1 FROM partner_counterparty pc
+    JOIN partner p ON p.id = pc."partnerId" WHERE pc."counterpartyId" = ${alias}.id
+    AND pc."validTo" IS NULL AND p."retiredIntoPartnerId" IS NULL)`;
+
 @Injectable()
 export class PortalPartnerSourceService implements OnModuleInit {
     constructor(
@@ -16,6 +20,7 @@ export class PortalPartnerSourceService implements OnModuleInit {
 
     onModuleInit(): void {
         this.gate.register({
+            currentPartnerSql,
             hasCurrentPartner: (ctx, counterpartyId, options) =>
                 options.lock
                     ? withAggregateLock(

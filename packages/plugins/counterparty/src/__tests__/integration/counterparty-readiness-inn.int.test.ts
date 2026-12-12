@@ -10,6 +10,7 @@ import {
 } from 'shared';
 
 import { CounterpartyService } from '../../counterparty.service';
+import { createPartnerLinkTable } from './partner-source.fixture';
 import { loadPortalReadiness, PORTAL_READINESS } from '../../counterparty-readiness-filter';
 
 // Vendure's VendureEntity needs bootstrap(), so hand-rolled tables stand in for the real entities.
@@ -65,6 +66,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await createPartnerLinkTable(dataSource);
     connection = {
         getRepository: () => dataSource.getRepository(TestCounterparty),
     } as unknown as TransactionalConnection;
@@ -87,7 +89,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE counterparty_contact_point, contact_point, customer RESTART IDENTITY',
+        'TRUNCATE counterparty_contact_point, contact_point, customer, test_partner_link RESTART IDENTITY',
     );
     await dataSource.getRepository(TestCounterparty).clear();
 });
@@ -95,7 +97,7 @@ beforeEach(async () => {
 async function add(
     erpId: string,
     inn: string | null,
-    opts: { active?: boolean; live?: boolean; deleted?: boolean } = {},
+    opts: { active?: boolean; live?: boolean; deleted?: boolean; partner?: boolean } = {},
 ): Promise<void> {
     const repo = dataSource.getRepository(TestCounterparty);
     const row = await repo.save({
@@ -107,6 +109,11 @@ async function add(
         officialEmail: 'a@example.test',
         isActive: opts.active ?? true,
     });
+    if (opts.partner !== false) {
+        await dataSource.query('INSERT INTO test_partner_link ("counterpartyId") VALUES ($1)', [
+            row.id,
+        ]);
+    }
     if (opts.live || opts.deleted) {
         await dataSource.getRepository(TestCustomer).save({
             customFieldsCounterpartyid: String(row.id),
@@ -179,6 +186,7 @@ describe('portal readiness covers INN like the activation executor', () => {
         await add('ok', '7700000008');
         await add('no-inn', null);
         await add('off', '7700000009', { active: false });
+        await add('lonely', '7700000010', { partner: false });
         let total = 0;
         for (const readiness of PORTAL_READINESS) {
             const page = await service.findVisiblePage(mockCtx, { readiness, take: 0 });
@@ -187,6 +195,42 @@ describe('portal readiness covers INN like the activation executor', () => {
             for (const erpId of erpIds) expect(await ownStatus(erpId)).toBe(readiness);
             total += page.totalItems;
         }
-        expect(total).toBe(5);
+        expect(total).toBe(6);
+    });
+
+    it('a counterparty without a partner is no-partner, ahead of a missing INN and behind missing contacts', async () => {
+        await add('with-partner', '7700000011');
+        await add('lonely', '7700000012', { partner: false });
+        await add('lonely-no-inn', null, { partner: false });
+        await add('partner-no-inn', null);
+        await dataSource.getRepository(TestCounterparty).save({
+            erpId: 'lonely-no-phone',
+            legalName: 'x',
+            shortName: 'x',
+            inn: '7700000013',
+            phone: '',
+            officialEmail: 'a@example.test',
+        });
+        expect(await byReadiness('ready')).toEqual(['with-partner']);
+        expect(await byReadiness('no-partner')).toEqual(['lonely', 'lonely-no-inn']);
+        expect(await byReadiness('missing-data')).toEqual(['lonely-no-phone', 'partner-no-inn']);
+        expect(await ownStatus('lonely-no-inn')).toBe('no-partner');
+        expect(await ownStatus('lonely')).toBe('no-partner');
+    });
+
+    it('inactive and activated counterparties keep their state without a partner', async () => {
+        await add('old-login', '7700000014', { live: true, partner: false });
+        await add('off', '7700000015', { active: false, partner: false });
+        expect(await byReadiness('activated')).toEqual(['old-login']);
+        expect(await byReadiness('erp-inactive')).toEqual(['off']);
+        expect(await byReadiness('no-partner')).toEqual([]);
+    });
+
+    it('a duplicate INN is only reported once the counterparty has a partner', async () => {
+        await add('holder', '7700000016', { live: true });
+        await add('twin-lonely', '7700000016', { partner: false });
+        await add('twin', '7700000016');
+        expect(await byReadiness('no-partner')).toEqual(['twin-lonely']);
+        expect(await byReadiness('inn-duplicate')).toEqual(['twin']);
     });
 });

@@ -15,6 +15,7 @@ import {
     DEFAULT_HIDDEN_COLUMNS,
 } from '../../components/bulk-operations/activationColumns';
 import {
+    READINESS_BADGE_VARIANT,
     readinessBlocker,
     readinessOf,
     readinessText,
@@ -53,11 +54,12 @@ describe('activation table columns', () => {
 });
 
 describe('activation views', () => {
-    it('are All plus the five readiness states, and only the states reach the server', () => {
+    it('are All plus the six readiness states, and only the states reach the server', () => {
         expect(ACTIVATION_VIEWS.map(v => v.key)).toEqual([
             'all',
             'ready',
             'missing-data',
+            'no-partner',
             'inn-duplicate',
             'erp-inactive',
             'activated',
@@ -145,6 +147,7 @@ describe('readinessText', () => {
             'Cannot be activated: the counterparty is inactive in the ERP',
         );
         expect(readinessBlocker('inn-duplicate')).toContain('already has a portal login');
+        expect(readinessBlocker('no-partner')).toContain('no current partner');
         expect(readinessBlocker('ready')).toBe('');
         expect(readinessBlocker('activated')).toBe('');
     });
@@ -152,6 +155,9 @@ describe('readinessText', () => {
     it('uses the plain label for the other states', () => {
         expect(readinessText('ready', full)).toBe('Ready to activate');
         expect(readinessText('inn-duplicate', full)).toBe('Duplicate INN');
+        expect(readinessText('no-partner', full)).toBe('No partner');
+        expect(readinessOf({ portalReadiness: 'no-partner' })).toBe('no-partner');
+        expect(READINESS_BADGE_VARIANT['no-partner']).toBe('warning');
         expect(readinessText('erp-inactive', { phone: null, officialEmail: null, inn: null })).toBe(
             'Inactive in ERP',
         );

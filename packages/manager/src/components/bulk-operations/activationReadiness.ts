@@ -5,6 +5,7 @@ import type { ActivationCandidate } from '../../api/counterpartyPortalAccess';
 export const READINESS_VALUES = [
     'ready',
     'missing-data',
+    'no-partner',
     'inn-duplicate',
     'erp-inactive',
     'activated',
@@ -22,6 +23,7 @@ export const readinessLabel = (readiness: string): string =>
 export const READINESS_BADGE_VARIANT: Record<Readiness, StatusBadgeVariant> = {
     ready: 'success',
     'missing-data': 'warning',
+    'no-partner': 'warning',
     'inn-duplicate': 'warning',
     'erp-inactive': 'danger',
     activated: 'neutral',

@@ -9,7 +9,7 @@ export default {
     areas: { customers: 'Counterparties' },
     operations: {
         'counterparty-portal-access': {
-            title: 'Activate counterparties',
+            title: 'Activate portal access',
             description: 'Grant or revoke customer portal access for many counterparties at once.',
         },
         'counterparty-password-reset': {
@@ -193,7 +193,7 @@ export default {
             manager: 'Manager',
             branch: 'Branch',
             officialEmail: 'Official email',
-            readiness: 'Activation',
+            readiness: 'Portal access',
             phone: 'Phone',
             isActive: 'Active in ERP',
         },
@@ -201,6 +201,7 @@ export default {
             all: 'All',
             ready: 'Ready to activate',
             'missing-data': 'Missing data',
+            'no-partner': 'No partner',
             'inn-duplicate': 'Duplicate INN',
             'erp-inactive': 'Inactive in ERP',
             activated: 'Activated',
@@ -212,6 +213,8 @@ export default {
         },
         blocker: {
             'missing-data': 'Cannot be activated until the missing data is added in the ERP',
+            'no-partner':
+                'Cannot be activated: the counterparty has no current partner. Create a partner for it or add it to one first',
             'inn-duplicate':
                 'Cannot be activated: another active counterparty with this INN already has a portal login',
             'erp-inactive': 'Cannot be activated: the counterparty is inactive in the ERP',

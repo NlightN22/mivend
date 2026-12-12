@@ -15,6 +15,7 @@ import { createContactTables } from './contact-tables.fixture';
 import { CounterpartyService } from '../../counterparty.service';
 import { CounterpartySuggestService } from '../../counterparty-suggest.service';
 import type { CounterpartyFilterParameter } from '../../counterparty-list-query';
+import { allowAllPartners } from './partner-source.fixture';
 
 @Entity('counterparty_group_erp')
 class TestGroup {
@@ -71,6 +72,7 @@ const accessScope = { resolveCounterpartyScope: scope, managerClause: vi.fn(() =
 const { schema, extra } = testSchemaOptions('counterparty_list_credit_suggest');
 
 beforeAll(async () => {
+    allowAllPartners();
     await createTestSchema(schema);
     dataSource = new DataSource({
         type: 'postgres',

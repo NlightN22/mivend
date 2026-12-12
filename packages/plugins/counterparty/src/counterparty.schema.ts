@@ -30,7 +30,7 @@ export const adminApiSchema = gql`
         linkedCustomerId: ID
         "ok | missing | duplicate (another active counterparty has the same normalized inn) — issue #225"
         innStatus: String!
-        "ready | missing-data | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies"
+        "ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies"
         portalReadiness: String!
         "none | invited | verified | active, the state of the portal account (#375); null when the counterparty is hidden from the viewer"
         portalState: String
@@ -127,7 +127,7 @@ export const adminApiSchema = gql`
         myTeam: Boolean
         "missing | duplicate — counterparties that cannot be bound to the portal until fixed in the ERP (#225)"
         innStatus: String
-        "ready | missing-data | inn-duplicate | erp-inactive | activated — whether portal access can be switched on"
+        "ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated — whether portal access can be switched on"
         readiness: String
         "Filter builder conditions; fixed field whitelist, no regex, applied on top of the visibility scope"
         filter: CounterpartyFilterParameter
@@ -144,7 +144,7 @@ export const adminApiSchema = gql`
         erpGroupLabel: StringOperators
         "ok | missing | duplicate, the same value as Counterparty.innStatus"
         innStatus: StringOperators
-        "ready | missing-data | inn-duplicate | erp-inactive | activated, the same value as Counterparty.portalReadiness"
+        "ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same value as Counterparty.portalReadiness"
         readiness: StringOperators
         "none | invited | verified | active, the same value as Counterparty.portalState"
         portalState: StringOperators

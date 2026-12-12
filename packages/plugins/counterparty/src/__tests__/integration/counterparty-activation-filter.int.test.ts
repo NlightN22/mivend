@@ -10,6 +10,7 @@ import {
 } from 'shared';
 
 import { CounterpartyService } from '../../counterparty.service';
+import { allowAllPartners } from './partner-source.fixture';
 
 // Vendure's VendureEntity needs bootstrap(), so the real Counterparty cannot run on a standalone
 // DataSource; a hand-rolled table with the columns the list filter reads stands in for it.
@@ -64,6 +65,7 @@ const mockAccessScopeService = {
 const { schema, extra } = testSchemaOptions('counterparty_activation_filter');
 
 beforeAll(async () => {
+    allowAllPartners();
     await createTestSchema(schema);
     dataSource = new DataSource({
         type: 'postgres',

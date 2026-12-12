@@ -1623,7 +1623,7 @@ type Counterparty implements Node {
   phone: String
 
   """
-  ready | missing-data | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies
+  ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies
   """
   portalReadiness: String!
 
@@ -1745,7 +1745,7 @@ input CounterpartyFilterParameter {
   phone: StringOperators
 
   """
-  ready | missing-data | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies
+  ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies
   """
   portalReadiness: StringOperators
 
@@ -1760,7 +1760,7 @@ input CounterpartyFilterParameter {
   priceType: StringOperators
 
   """
-  ready | missing-data | inn-duplicate | erp-inactive | activated, the same value as Counterparty.portalReadiness
+  ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same value as Counterparty.portalReadiness
   """
   readiness: StringOperators
   shortName: GroupStringOperators
@@ -1832,7 +1832,7 @@ input CounterpartyListOptions {
   myTeam: Boolean
 
   """
-  ready | missing-data | inn-duplicate | erp-inactive | activated — whether portal access can be switched on
+  ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated — whether portal access can be switched on
   """
   readiness: String
   search: String
@@ -1948,7 +1948,7 @@ input CounterpartySortParameter {
   phone: SortOrder
 
   """
-  ready | missing-data | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies
+  ready | missing-data | no-partner | inn-duplicate | erp-inactive | activated, the same rule the activation executor applies
   """
   portalReadiness: SortOrder
 

@@ -66,6 +66,7 @@ export default {
         readiness: {
             ready: 'Ready to activate',
             'missing-data': 'Data missing',
+            'no-partner': 'No partner',
             'inn-duplicate': 'Duplicate INN',
             'erp-inactive': 'Inactive in ERP',
             activated: 'Activated',

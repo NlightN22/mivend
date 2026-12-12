@@ -3,10 +3,12 @@ import { ctxQuery } from 'shared';
 
 import { hasChosenChannelSql } from './counterparty-chosen-contact.sql';
 import { INN_DIGITS_SQL, innDigitsSql } from './counterparty-inn-guard';
+import { currentPartnerSql } from './portal-partner.gate';
 
 export const PORTAL_READINESS = [
     'ready',
     'missing-data',
+    'no-partner',
     'inn-duplicate',
     'erp-inactive',
     'activated',
@@ -24,23 +26,32 @@ const INN_DUPLICATE = `EXISTS (SELECT 1 FROM counterparty d WHERE d.id <> c.id A
 
 const BINDABLE = `NOT ${LINKED} AND c."isActive" = true`;
 
-// Linked is tested first; for unlinked rows the order (inactive, contacts, INN, duplicate) is the executor's.
-const FRAGMENTS: Record<PortalReadiness, string> = {
-    activated: LINKED,
-    'erp-inactive': `NOT ${LINKED} AND c."isActive" = false`,
-    'missing-data': `${BINDABLE} AND (NOT (${HAS_CONTACTS}) OR NOT (${HAS_INN}))`,
-    'inn-duplicate': `${BINDABLE} AND (${HAS_CONTACTS}) AND ${HAS_INN} AND ${INN_DUPLICATE}`,
-    ready: `${BINDABLE} AND (${HAS_CONTACTS}) AND ${HAS_INN} AND NOT ${INN_DUPLICATE}`,
-};
-
-export function portalReadinessSql(readiness: string): string {
-    if (!Object.prototype.hasOwnProperty.call(FRAGMENTS, readiness)) {
-        throw new UserInputError(`Unknown readiness filter: ${readiness}`);
-    }
-    return FRAGMENTS[readiness as PortalReadiness];
+// Linked is tested first; for unlinked rows the order is the executor's: inactive, contacts, partner, INN, duplicate.
+function fragments(): Record<PortalReadiness, string> {
+    const partner = currentPartnerSql('c');
+    const hasContacts = `(${HAS_CONTACTS})`;
+    return {
+        activated: LINKED,
+        'erp-inactive': `NOT ${LINKED} AND c."isActive" = false`,
+        'missing-data': `${BINDABLE} AND (NOT ${hasContacts} OR (${partner} AND NOT (${HAS_INN})))`,
+        'no-partner': `${BINDABLE} AND ${hasContacts} AND NOT (${partner})`,
+        'inn-duplicate': `${BINDABLE} AND ${hasContacts} AND (${partner}) AND ${HAS_INN} AND ${INN_DUPLICATE}`,
+        ready: `${BINDABLE} AND ${hasContacts} AND (${partner}) AND ${HAS_INN} AND NOT ${INN_DUPLICATE}`,
+    };
 }
 
-export const READINESS_CASE_SQL = `CASE ${PORTAL_READINESS.map(r => `WHEN ${FRAGMENTS[r]} THEN '${r}'`).join(' ')} END`;
+export function portalReadinessSql(readiness: string): string {
+    const all = fragments();
+    if (!Object.prototype.hasOwnProperty.call(all, readiness)) {
+        throw new UserInputError(`Unknown readiness filter: ${readiness}`);
+    }
+    return all[readiness as PortalReadiness];
+}
+
+export function readinessCaseSql(): string {
+    const all = fragments();
+    return `CASE ${PORTAL_READINESS.map(r => `WHEN ${all[r]} THEN '${r}'`).join(' ')} END`;
+}
 
 export async function loadPortalReadiness(
     connection: Pick<TransactionalConnection, 'getRepository'>,
@@ -50,7 +61,7 @@ export async function loadPortalReadiness(
     const rows = await ctxQuery<Array<{ id: string; readiness: PortalReadiness }>>(
         connection,
         ctx,
-        `SELECT c.id::text AS id, ${READINESS_CASE_SQL} AS readiness FROM counterparty c
+        `SELECT c.id::text AS id, ${readinessCaseSql()} AS readiness FROM counterparty c
          WHERE c.id = ANY($1::int[])`,
         [counterpartyIds.map(Number)],
     );
