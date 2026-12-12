@@ -467,7 +467,20 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   The cleanup takes no order lock and only removes traces of orders in `AddingItems`/`Draft` or gone, so the only set of an
   order is not deleted once the order is in checkout (a cleanup that overlaps the confirming transaction itself can still
   see the earlier state; practically negligible).
-- Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
+- Not captured yet: margin scenarios and the rebate reserve amount (stage 2 supplies the reserve).
+
+### Waterfall steps (#481, ADR-010)
+
+- Each candidate carries its `step`, by kind: `setup` is `special-terms`, `promo` is `marketing`, `ladder` and `grant` are
+  `operative`. The largest percent wins inside a step (`stepWinner: true`), then the largest step winner wins overall; the
+  first of equal percents wins, so every price equals the former single maximum. Stacking and caps are not implemented
+  (compatibility policies, off by default, come later); the loser of a step is still recorded with `lower-percent`.
+- A rule that has a scope gets `scope` on its candidate (`PriceTraceScopeService.annotate`): scope uuid and version, the slice
+  definition versions, the overall result and the per-criterion reasons. It evaluates each distinct scope once per call
+  through `ScopeSavedEvaluationService.evaluate`. No existing rule references a scope yet, so no stored trace carries it today.
+- The floor includes the rebate reserve: `FloorPriceService` adds `RebateReserveProvider.unitReserves` (zero until stage 2
+  replaces the provider) to purchase price x multiplier, so the existing floor checks and the `floorPrice` queries compare
+  the sale price against the floor plus the reserve. A floor breach stays a decision of the approvals service.
 
 ## Markup rules (negative percent, #283)
 

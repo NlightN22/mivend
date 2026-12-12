@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { CriterionReport, CriterionResult } from '@mivend/plugin-commercial-scope';
 
 export type TraceKind = 'ladder' | 'grant' | 'promo' | 'setup' | 'manual';
 
@@ -16,6 +17,15 @@ const STEP_OF_KIND: Record<TraceKind, WaterfallStep> = {
 
 export const stepOf = (kind: TraceKind): WaterfallStep => STEP_OF_KIND[kind];
 
+export interface CandidateScope {
+    uuid: string;
+    version: number;
+    // Slice definition versions the answer was computed with, to reproduce it later.
+    definitionVersions: Record<string, number>;
+    result: CriterionResult;
+    criteria: CriterionReport[];
+}
+
 export interface TraceCandidate {
     kind: TraceKind;
     ruleId: string;
@@ -29,6 +39,8 @@ export interface TraceCandidate {
     step?: WaterfallStep;
     // True for the largest benefit inside its step, whether or not that step won overall.
     stepWinner?: boolean;
+    // Only on a rule that has a scope.
+    scope?: CandidateScope;
 }
 
 export const MAX_TRACE_CANDIDATES = 25;

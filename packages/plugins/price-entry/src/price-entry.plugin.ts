@@ -8,6 +8,7 @@ import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { DiscountRegistrySearchProvider } from './discount-registry-search.provider';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChecksPlugin } from '@mivend/plugin-checks';
+import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -60,6 +61,7 @@ import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
 import { PriceEntryService } from './price-entry.service';
+import { PriceTraceScopeService } from './price-trace-scope.service';
 import { FloorPriceService } from './floor-price.service';
 import { RebateReserveProvider, ZeroRebateReserveProvider } from './rebate-reserve.provider';
 import { OrderFloorFactsService } from './order-floor-facts.service';
@@ -90,6 +92,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         PluginCommonModule,
         AccessControlPlugin,
         ChecksPlugin,
+        CommercialScopePlugin,
         CounterpartyPlugin,
         ErpOrderPlugin,
         NumberingPlugin,
@@ -139,6 +142,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
         PriceEntryService,
         FloorPriceService,
+        PriceTraceScopeService,
         { provide: RebateReserveProvider, useClass: ZeroRebateReserveProvider },
         OrderFloorFactsService,
         OrderManualDiscountFactsService,

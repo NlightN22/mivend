@@ -1,6 +1,26 @@
 import gql from 'graphql-tag';
 
 export const priceDecisionTraceSchema = gql`
+    "One criterion of a rule's scope and why it did or did not match the subject."
+    type PriceDecisionCriterion {
+        sliceKey: String!
+        operator: String!
+        exclude: Boolean!
+        "matched, not_matched or unknown."
+        result: String!
+        reason: String!
+    }
+
+    "The saved scope of a rule, pinned at the version and slice definitions it was evaluated with."
+    type PriceDecisionCandidateScope {
+        uuid: String!
+        version: Int!
+        definitionVersions: JSON!
+        "matched, not_matched or unknown."
+        result: String!
+        criteria: [PriceDecisionCriterion!]!
+    }
+
     "A rule considered for one order line and why it won, lost or did not apply."
     type PriceDecisionCandidate {
         kind: String!
@@ -11,6 +31,12 @@ export const priceDecisionTraceSchema = gql`
         reason: String!
         have: Float
         need: Float
+        "Waterfall step: special-terms, marketing or operative."
+        step: String
+        "The largest benefit inside its step, whether or not the step won overall."
+        stepWinner: Boolean
+        "Only on a rule that has a scope."
+        scope: PriceDecisionCandidateScope
     }
 
     """
