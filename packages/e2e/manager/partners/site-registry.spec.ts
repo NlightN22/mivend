@@ -73,10 +73,14 @@ test.describe('sites registry @on:manager-general-director @read-only', () => {
 
     test('the partner link opens the partner card', async ({ page }) => {
         await search(page, SITE_OK.address);
-        await row(page, SITE_OK.name)
-            .getByRole('link', { name: PARTNER_ALPHA.name, exact: true })
-            .click();
-        await expect(page).toHaveURL(/\/partners\/\d+$/);
+        // The debounced search re-renders the list: click only after it has settled.
+        await expect(row(page, SITE_FOREIGN.name)).toHaveCount(0);
+        const link = row(page, SITE_OK.name).getByRole('link', {
+            name: PARTNER_ALPHA.name,
+            exact: true,
+        });
+        await expect(link).toHaveAttribute('href', /\/partners\/\d+$/);
+        await Promise.all([page.waitForURL(/\/partners\/\d+$/), link.click()]);
         await expect(
             page.getByRole('heading', { level: 1, name: PARTNER_ALPHA.name }),
         ).toBeVisible();
