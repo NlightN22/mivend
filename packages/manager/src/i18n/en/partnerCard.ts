@@ -18,6 +18,24 @@ export default {
         status: { active: 'Active', closed: 'Closed' },
         changes: 'Changes in the structure',
     },
+    sites: {
+        title: 'Partner sites',
+        subtitle: 'The sites of the partner, their data and check status.',
+        stats: {
+            total: 'Total sites',
+            confirmed: 'Confirmed',
+            needCheck: 'Need check',
+            unconfirmed: 'Not confirmed',
+        },
+        map: { title: 'Map of sites', onMap: '{n} of {total} sites have coordinates' },
+        addSite: 'Add a site',
+        siteType: 'Site type and activity',
+        countsFailed: 'The site counters could not load.',
+        about: {
+            title: 'About site statuses',
+            text: 'Confirmed means the location of the site was confirmed. A site that needs a check has no address or no usable coordinates; correct it on its owner counterparty.',
+        },
+    },
     overview: {
         quality: 'Data quality',
         credit: {

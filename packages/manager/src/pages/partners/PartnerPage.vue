@@ -14,7 +14,7 @@ import PartnerCommitments from '../../components/partners/PartnerCommitments.vue
 import PartnerCredit from '../../components/partners/PartnerCredit.vue';
 import PartnerOverview from '../../components/partners/PartnerOverview.vue';
 import PartnerPortalUsers from '../../components/partners/PartnerPortalUsers.vue';
-import PartnerSites from '../../components/partners/PartnerSites.vue';
+import PartnerSitesTab from '../../components/partners/PartnerSitesTab.vue';
 import PartnerStructureTab from '../../components/partners/PartnerStructureTab.vue';
 import PartnerStructureDialog from '../../components/partners/PartnerStructureDialog.vue';
 import PartnerStructureLog from '../../components/partners/PartnerStructureLog.vue';
@@ -122,7 +122,7 @@ onMounted(load);
             @changed="changed"
             @open="operation = $event"
         />
-        <PartnerSites
+        <PartnerSitesTab
             v-else-if="active === 'sites'"
             :key="`sites-${formKey}`"
             :partner-id="partner.id"

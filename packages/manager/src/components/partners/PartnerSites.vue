@@ -8,6 +8,7 @@ import PartnerSiteRow from './PartnerSiteRow.vue';
 import SiteLinkPicker from './SiteLinkPicker.vue';
 
 const props = defineProps<{ partnerId: string; canEdit: boolean }>();
+const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const state = usePartnerSites(toRef(props, 'partnerId'));
 const unlinking = ref<PartnerSiteItem | null>(null);
@@ -15,8 +16,12 @@ const unlinking = ref<PartnerSiteItem | null>(null);
 async function confirmUnlink(): Promise<void> {
     const site = unlinking.value;
     if (!site) return;
-    await state.unlink(String(site.siteId));
+    if (await state.unlink(String(site.siteId))) emit('changed');
     unlinking.value = null;
+}
+
+async function link(siteId: string): Promise<void> {
+    if (await state.link(siteId)) emit('changed');
 }
 </script>
 
@@ -52,7 +57,7 @@ async function confirmUnlink(): Promise<void> {
             v-if="canEdit"
             class="partner-sites__add"
             :partner-id="partnerId"
-            @pick="state.link(String($event.siteId))"
+            @pick="link(String($event.siteId))"
         />
         <MvModal
             v-if="unlinking"
