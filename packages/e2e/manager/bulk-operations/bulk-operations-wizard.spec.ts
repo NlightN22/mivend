@@ -2,7 +2,7 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
 import { adminGql, postBatch, waitForRun } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
 
-// Activate customers on the shared wizard; only reviews and skipped rows are asserted, so nothing is granted.
+// Activate portal access on the shared wizard; only reviews and skipped rows are asserted, so nothing is granted.
 test.describe('bulk operations wizard (#337) @on:manager-general-director', () => {
     test('the catalog lists the operation and the History tab opens', async ({ page }) => {
         await page.goto('/bulk-operations');
