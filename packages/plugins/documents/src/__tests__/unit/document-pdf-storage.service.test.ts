@@ -27,6 +27,18 @@ describe('DocumentPdfStorageService', () => {
         expect(await storage.read(UUID)).toBeNull();
     });
 
+    it('keeps the offer next to the invoice file and removes both together', async () => {
+        await storage.write(UUID, Buffer.from('inv'));
+        await storage.write(UUID, Buffer.from('off'), 'offer');
+        expect(store.keys().sort()).toEqual([
+            `document-pdfs/${UUID}.offer.pdf`,
+            `document-pdfs/${UUID}.pdf`,
+        ]);
+        expect((await storage.read(UUID, 'offer'))?.toString()).toBe('off');
+        await storage.remove(UUID);
+        expect(store.keys()).toEqual([]);
+    });
+
     it('rejects anything that is not a uuid, so no key can be crafted', async () => {
         await expect(storage.read('../../etc/passwd')).rejects.toThrow('Invalid document uuid');
         await expect(storage.write('100-01-1', Buffer.from('x'))).rejects.toThrow();

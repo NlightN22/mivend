@@ -60,10 +60,19 @@ export const adminApiExtensions = gql`
         correspondentAccount: String
     }
 
+    "A way to print a proforma invoice, identified by its code (invoice, offer)."
+    type PrintForm {
+        code: String!
+        "Authorized download path of this form's PDF; null until the document is ready."
+        pdfUrl: String
+    }
+
     extend type ProformaInvoice {
         seller: ProformaInvoiceSeller
         "The printable document of this snapshot; null until the document row exists."
         document: Document
+        "Print forms available for this proforma invoice (a cancelled one has no offer)."
+        printForms: [PrintForm!]!
     }
 
     "Shortens a legal-form phrase in the payment QR recipient name only; the printed name stays full."

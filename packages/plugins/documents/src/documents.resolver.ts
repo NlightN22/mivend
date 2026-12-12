@@ -9,6 +9,7 @@ import {
 } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import type { ProformaInvoiceStatus } from '@mivend/plugin-acquiring';
 
 import { Document } from './entities/document.entity';
 import { OrganizationRequisites } from './entities/organization-requisites.entity';
@@ -16,6 +17,7 @@ import { hasRequiredRequisites } from './requisites-completeness';
 import { DocumentsService, DocumentListOptions } from './documents.service';
 import { ProformaDocumentLoaders } from './proforma-document-loaders.service';
 import { PdfGeneratorService } from './pdf/pdf-generator.service';
+import { availablePrintForms } from './pdf/print-forms';
 
 @Resolver()
 export class DocumentsResolver {
@@ -150,5 +152,26 @@ export class ProformaInvoiceDocumentFieldResolver {
         @Parent() proformaInvoice: { id: number | string },
     ): Promise<Document | null> {
         return this.loaders.document(ctx, proformaInvoice.id);
+    }
+}
+
+@Resolver('ProformaInvoice')
+export class ProformaInvoicePrintFormsResolver {
+    constructor(private loaders: ProformaDocumentLoaders) {}
+
+    @ResolveField()
+    async printForms(
+        @Ctx() ctx: RequestContext,
+        @Parent() proformaInvoice: { id: number | string; status: ProformaInvoiceStatus },
+    ): Promise<{ code: string; pdfUrl: string | null }[]> {
+        const document = await this.loaders.document(ctx, proformaInvoice.id);
+        const ready = document?.source === 'generated' && document.status === 'ready';
+        return availablePrintForms(proformaInvoice.status).map(form => ({
+            code: form.code,
+            pdfUrl:
+                ready && document
+                    ? `/document-pdf/${document.uuid}${form.code === 'invoice' ? '' : `?form=${form.code}`}`
+                    : null,
+        }));
     }
 }

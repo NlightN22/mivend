@@ -3,7 +3,7 @@ import { Logger, Order, RequestContext, TaxRate, TransactionalConnection } from 
 import { In } from 'typeorm';
 import { findBounded, getRawManyBounded, isUnconfirmedTaxRateName } from 'shared';
 import { Counterparty } from '@mivend/plugin-counterparty';
-import { ProformaInvoiceService } from '@mivend/plugin-acquiring';
+import { ProformaInvoiceService, type ProformaInvoiceStatus } from '@mivend/plugin-acquiring';
 
 import { loggerCtx } from '../constants';
 import { Document } from '../entities/document.entity';
@@ -16,10 +16,8 @@ import {
     ProformaInvoiceSource,
     printedRowsTotal,
 } from './proforma-invoice-data';
-import {
-    buildProformaInvoiceTemplateData,
-    renderProformaInvoiceHtml,
-} from './proforma-invoice-template';
+import { buildProformaInvoiceTemplateData } from './proforma-invoice-template';
+import { availablePrintForms, type PrintFormCode } from './print-forms';
 import { applyPrintTimeVat } from './proforma-invoice-vat';
 @Injectable()
 export class ProformaInvoiceHtmlBuilder {
@@ -33,11 +31,13 @@ export class ProformaInvoiceHtmlBuilder {
     async build(
         ctx: RequestContext,
         document: Document,
-    ): Promise<{ html: string; noted: boolean }> {
+        only?: PrintFormCode,
+    ): Promise<{ forms: { code: PrintFormCode; html: string }[]; noted: boolean }> {
         // Legacy documents with no proformaInvoiceId predate invoice splitting: they render the whole
         // order against the single active organization.
         let requisites;
         let source: ProformaInvoiceSource;
+        let status: ProformaInvoiceStatus | null = null;
         if (document.proformaInvoiceId) {
             const proformaInvoice = await this.proformaInvoiceService.findOne(
                 ctx,
@@ -48,6 +48,7 @@ export class ProformaInvoiceHtmlBuilder {
                     `ProformaInvoice ${document.proformaInvoiceId} not found for document ${document.id}`,
                 );
             }
+            status = proformaInvoice.status;
             requisites = await this.documentsService.getRequisitesById(
                 ctx,
                 proformaInvoice.organizationId,
@@ -142,7 +143,12 @@ export class ProformaInvoiceHtmlBuilder {
                 loggerCtx,
             );
         }
-        return { html: renderProformaInvoiceHtml(data), noted: source.hasNewerVersion };
+        return {
+            forms: availablePrintForms(status)
+                .filter(form => !only || form.code === only)
+                .map(form => ({ code: form.code, html: form.render(source, data) })),
+            noted: source.hasNewerVersion,
+        };
     }
 
     private async loadOrder(ctx: RequestContext, document: Document): Promise<Order> {

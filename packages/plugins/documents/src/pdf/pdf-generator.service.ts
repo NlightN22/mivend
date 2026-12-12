@@ -18,6 +18,7 @@ import { buildContractTemplateData, renderContractHtml } from './contract-templa
 import { DocumentPdfStorageService } from './document-pdf-storage.service';
 import { PdfBrowserService } from './pdf-browser.service';
 import { ProformaInvoiceHtmlBuilder } from './proforma-invoice-html.builder';
+import type { PrintFormCode } from './print-forms';
 
 interface GenerateDocumentJobData {
     documentId: string;
@@ -53,6 +54,21 @@ export class PdfGeneratorService implements OnModuleInit {
         await this.generate(ctx, documentId);
     }
 
+    // Renders one print form of a ready document without touching its status (lazy path for files stored before the form existed).
+    async generateForm(documentId: ID, code: PrintFormCode): Promise<void> {
+        const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        const document = await this.documentsService.findOne(ctx, documentId);
+        if (!document || document.type === 'contract') return;
+        const { forms } = await this.proformaInvoiceHtml.build(ctx, document, code);
+        for (const form of forms) {
+            await this.storage.write(
+                document.uuid,
+                await this.pdfBrowserService.renderPdf(form.html),
+                form.code,
+            );
+        }
+    }
+
     async enqueue(documentId: ID): Promise<void> {
         await this.queue.add({ documentId: String(documentId) }, { retries: 3 });
     }
@@ -66,13 +82,25 @@ export class PdfGeneratorService implements OnModuleInit {
         try {
             await this.documentsService.markGenerating(ctx, documentId);
 
-            const { html, noted } =
+            const { forms, noted } =
                 document.type === 'contract'
-                    ? { html: await this.buildContractHtml(ctx, document), noted: false }
+                    ? {
+                          forms: [
+                              {
+                                  code: 'invoice' as const,
+                                  html: await this.buildContractHtml(ctx, document),
+                              },
+                          ],
+                          noted: false,
+                      }
                     : await this.proformaInvoiceHtml.build(ctx, document);
-            const pdfBuffer = await this.pdfBrowserService.renderPdf(html);
-
-            await this.storage.write(document.uuid, pdfBuffer);
+            for (const form of forms) {
+                await this.storage.write(
+                    document.uuid,
+                    await this.pdfBrowserService.renderPdf(form.html),
+                    form.code,
+                );
+            }
             await this.documentsService.markReady(ctx, documentId);
             if (await this.supersededRerender.missedNote(ctx, document, noted)) {
                 await this.enqueue(documentId);

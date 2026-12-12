@@ -11,8 +11,14 @@ const ctx = {} as RequestContext;
 const doc = { id: 7, uuid: UUID, number: '100-01-1' } as unknown as Document;
 const access = { findDownloadable: vi.fn() };
 const storage = { read: vi.fn() };
-const generator = { generateNow: vi.fn() };
-const controller = new DocumentPdfController(access as never, storage as never, generator as never);
+const generator = { generateNow: vi.fn(), generateForm: vi.fn() };
+const printForms = { isAvailable: vi.fn() };
+const controller = new DocumentPdfController(
+    access as never,
+    storage as never,
+    generator as never,
+    printForms as never,
+);
 
 function response(): Response & { set: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> } {
     return { set: vi.fn(), send: vi.fn() } as never;
@@ -27,7 +33,7 @@ describe('DocumentPdfController', () => {
         access.findDownloadable.mockResolvedValue(doc);
         storage.read.mockResolvedValue(Buffer.from('%PDF'));
         const res = response();
-        await controller.download(ctx, UUID, undefined, res);
+        await controller.download(ctx, UUID, undefined, undefined, res);
         expect(res.set).toHaveBeenCalledWith(
             expect.objectContaining({
                 'Content-Type': 'application/pdf',
@@ -43,14 +49,14 @@ describe('DocumentPdfController', () => {
         access.findDownloadable.mockResolvedValue(doc);
         storage.read.mockResolvedValue(Buffer.from('%PDF'));
         const forced = response();
-        await controller.download(ctx, UUID, '1', forced);
+        await controller.download(ctx, UUID, '1', undefined, forced);
         expect(forced.set).toHaveBeenCalledWith(
             expect.objectContaining({
                 'Content-Disposition': 'attachment; filename="100-01-1.pdf"',
             }),
         );
         const other = response();
-        await controller.download(ctx, UUID, 'true', other);
+        await controller.download(ctx, UUID, 'true', undefined, other);
         expect(other.set).toHaveBeenCalledWith(
             expect.objectContaining({ 'Content-Disposition': 'inline; filename="100-01-1.pdf"' }),
         );
@@ -58,9 +64,9 @@ describe('DocumentPdfController', () => {
 
     it('answers 404 without touching storage when the document is hidden or missing', async () => {
         access.findDownloadable.mockResolvedValue(null);
-        await expect(controller.download(ctx, UUID, undefined, response())).rejects.toBeInstanceOf(
-            NotFoundException,
-        );
+        await expect(
+            controller.download(ctx, UUID, undefined, undefined, response()),
+        ).rejects.toBeInstanceOf(NotFoundException);
         expect(storage.read).not.toHaveBeenCalled();
     });
 
@@ -68,7 +74,7 @@ describe('DocumentPdfController', () => {
         access.findDownloadable.mockResolvedValue(doc);
         storage.read.mockResolvedValueOnce(null).mockResolvedValueOnce(Buffer.from('%PDF'));
         const res = response();
-        await controller.download(ctx, UUID, undefined, res);
+        await controller.download(ctx, UUID, undefined, undefined, res);
         expect(generator.generateNow).toHaveBeenCalledWith(7);
         expect(res.send).toHaveBeenCalled();
     });
@@ -77,17 +83,68 @@ describe('DocumentPdfController', () => {
         access.findDownloadable.mockResolvedValue(doc);
         storage.read.mockResolvedValue(null);
         generator.generateNow.mockRejectedValue(new Error('browser down'));
-        await expect(controller.download(ctx, UUID, undefined, response())).rejects.toBeInstanceOf(
-            NotFoundException,
-        );
+        await expect(
+            controller.download(ctx, UUID, undefined, undefined, response()),
+        ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('answers 404 when the render fails to produce a file', async () => {
         access.findDownloadable.mockResolvedValue(doc);
         storage.read.mockResolvedValue(null);
-        await expect(controller.download(ctx, UUID, undefined, response())).rejects.toBeInstanceOf(
-            NotFoundException,
+        await expect(
+            controller.download(ctx, UUID, undefined, undefined, response()),
+        ).rejects.toBeInstanceOf(NotFoundException);
+    });
+});
+
+describe('DocumentPdfController print forms', () => {
+    it('serves the offer under the same visibility check, from its own object and name', async () => {
+        access.findDownloadable.mockResolvedValue(doc);
+        printForms.isAvailable.mockResolvedValue(true);
+        storage.read.mockResolvedValue(Buffer.from('%PDF-offer'));
+        const res = response();
+        await controller.download(ctx, UUID, undefined, 'offer', res);
+        expect(access.findDownloadable).toHaveBeenCalledWith(ctx, UUID);
+        expect(storage.read).toHaveBeenCalledWith(UUID, 'offer');
+        expect(res.set).toHaveBeenCalledWith(
+            expect.objectContaining({
+                'Content-Disposition': 'inline; filename="100-01-1.offer.pdf"',
+            }),
         );
+    });
+
+    it('answers 404 for an offer the proforma invoice status refuses, without rendering', async () => {
+        access.findDownloadable.mockResolvedValue(doc);
+        printForms.isAvailable.mockResolvedValue(false);
+        await expect(
+            controller.download(ctx, UUID, undefined, 'offer', response()),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(storage.read).not.toHaveBeenCalled();
+        expect(generator.generateForm).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for an unknown form code', async () => {
+        access.findDownloadable.mockResolvedValue(doc);
+        await expect(
+            controller.download(ctx, UUID, undefined, 'letter', response()),
+        ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('answers 404 for a hidden document whatever the form', async () => {
+        access.findDownloadable.mockResolvedValue(null);
+        await expect(
+            controller.download(ctx, UUID, undefined, 'offer', response()),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(printForms.isAvailable).not.toHaveBeenCalled();
+    });
+
+    it('renders only the offer on first request of a file stored before the form existed', async () => {
+        access.findDownloadable.mockResolvedValue(doc);
+        printForms.isAvailable.mockResolvedValue(true);
+        storage.read.mockResolvedValueOnce(null).mockResolvedValueOnce(Buffer.from('%PDF'));
+        await controller.download(ctx, UUID, undefined, 'offer', response());
+        expect(generator.generateForm).toHaveBeenCalledWith(7, 'offer');
+        expect(generator.generateNow).not.toHaveBeenCalled();
     });
 });
 

@@ -10479,6 +10479,18 @@ type PriceTypeGapPage {
   totalItems: Int!
 }
 
+"""
+A way to print a proforma invoice, identified by its code (invoice, offer).
+"""
+type PrintForm {
+  code: String!
+
+  """
+  Authorized download path of this form's PDF; null until the document is ready.
+  """
+  pdfUrl: String
+}
+
 type Product implements Node {
   assets: [Asset!]!
   channels: [Channel!]!
@@ -11141,6 +11153,11 @@ type ProformaInvoice {
   Payment attempts applied to this version, newest first; scoped like the proforma invoice itself.
   """
   payments: [PaymentAttempt!]!
+
+  """
+  Print forms available for this proforma invoice (a cancelled one has no offer).
+  """
+  printForms: [PrintForm!]!
 
   """
   ERP sales invoice (realization) number; set only on a by-shipment version.

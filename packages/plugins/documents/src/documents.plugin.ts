@@ -35,6 +35,7 @@ import { DocumentsService } from './documents.service';
 import { ProformaInvoiceHtmlBuilder } from './pdf/proforma-invoice-html.builder';
 import { SupersededProformaRerenderService } from './superseded-proforma-rerender.service';
 import { OrganizationEventService } from './organization-event.service';
+import { ProformaPrintFormsService } from './proforma-print-forms.service';
 import { ProformaRequeueService } from './proforma-requeue.service';
 import {
     DocumentsResolver,
@@ -42,6 +43,7 @@ import {
     DocumentsAdminResolver,
     OrganizationFieldResolver,
     ProformaInvoiceDocumentFieldResolver,
+    ProformaInvoicePrintFormsResolver,
 } from './documents.resolver';
 import { shopApiExtensions } from './api/shop.schema';
 import { adminApiExtensions } from './api/admin.schema';
@@ -75,6 +77,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
             DocumentFieldResolver,
             OrganizationFieldResolver,
             ProformaInvoiceDocumentFieldResolver,
+            ProformaInvoicePrintFormsResolver,
         ],
     },
     controllers: [DocumentPdfController],
@@ -91,6 +94,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         PdfGeneratorService,
         ProformaInvoiceHtmlBuilder,
         ProformaRequeueService,
+        ProformaPrintFormsService,
         OrganizationEventService,
     ],
     exports: [

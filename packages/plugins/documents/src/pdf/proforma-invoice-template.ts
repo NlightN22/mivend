@@ -8,7 +8,7 @@ export {
     type ProformaInvoiceTemplateData,
 } from './proforma-invoice-data';
 
-function esc(value: string): string {
+export function esc(value: string): string {
     return value
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -28,7 +28,7 @@ export function renderLogoMarkup(legalName: string, logoDataUri: string | null):
     return `<div class="logo logo--fallback">${logoInitial(legalName)}</div>`;
 }
 
-const STYLES = `
+export const STYLES = `
     @page { size: A4; margin: 10mm; }
     * { box-sizing: border-box; }
     body { font-family: 'DejaVu Sans', Arial, sans-serif; color: #000; margin: 0; font-size: 9.5px; line-height: 1.35; }
@@ -90,7 +90,7 @@ function renderCols(widths: number[]): string {
     return `<colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>`;
 }
 
-function renderItems(rows: ProformaInvoiceRow[], showDiscount: boolean): string {
+export function renderItems(rows: ProformaInvoiceRow[], showDiscount: boolean): string {
     const widths = columnWidths(showDiscount);
     const heads = [
         '№',
@@ -134,7 +134,7 @@ function renderTotalRows(data: ProformaInvoiceTemplateData): string {
     ].join('');
 }
 
-function renderTotals(data: ProformaInvoiceTemplateData): string {
+export function renderTotals(data: ProformaInvoiceTemplateData): string {
     const t = data.totals;
     return `
     <div class="keep">
