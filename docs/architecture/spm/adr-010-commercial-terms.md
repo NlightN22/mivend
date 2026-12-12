@@ -6,7 +6,7 @@ Basis: the commercial terms concept of 2026-12-12 and a gap analysis of the curr
 
 ## Purpose
 
-Build the sale around the commercial terms of the partner, not around marketing. A marketing activity is one tool of giving a benefit. Terms are split by nature, scale, period and risk into four levels, all through one calculation, one trace of what was applied, one scope component and the existing approval path. There is no separate Promotion Service: the module lives in the shared sales service that serves both portals and reuses partners, counterparties, contracts, territories, products, orders, plans and commitments.
+Build the sale around the commercial terms of the partner, not around marketing. A marketing activity is one tool of giving a benefit. Terms are split by nature, scale, period and risk into four levels, all through one calculation, one trace of what was applied, one scope component and the existing approval path. There is no separate Promotion Service and no new service: the module lives in the mivend server that serves both portals and reuses partners, counterparties, contracts, territories, products, orders, plans and commitments.
 
 ## The four levels
 
@@ -44,7 +44,9 @@ Per line, in this order (illustrative figures are not norms):
 | Effective revenue | sale price minus the reserve |
 | Cost and margin | see the open decision on the cost source |
 
-Resolution: within one step the largest benefit wins; a markup does not compete with a discount. The order of the steps, the base of every discount, rounding and the split of an order-level discount into lines are fixed and deterministic. The floor and the authority check run on the effective revenue and on three margin scenarios (without the rebate, with the expected rebate, with the maximum possible rebate); the manager authority uses the conservative one.
+The section name, its four tabs, the four levels with their entity names, the two scale models, the three margin scenarios, the usual approval route and the waterfall order are proposals of this ADR until the owner confirms them (the owner confirmed the principles above, not these forms).
+
+Resolution: within one step the largest benefit wins; a markup does not compete with a discount. The order of the steps, the base of every discount, rounding and the split of an order-level discount into lines are fixed and deterministic. Mivend computes the facts: the effective revenue after the reserve and three margin scenarios (without the rebate, with the expected rebate, with the maximum possible rebate). It sends them to the approvals service, whose decision tables choose the scenario and decide; mivend holds no threshold and no scenario choice.
 
 ## Decision trace (BenefitApplication)
 
@@ -63,7 +65,7 @@ BenefitRule is the common part of special terms, rebate and activities: conditio
 
 ## Level 1: PriceAdjustment
 
-A first-class record of the manual change: type (percent, amount, target price), value, base, a coded reason from a catalog (competitor offer, negotiation, volume, other), the initiator and position, the version of the authority used, the result of the financial check and the approval id. Inside the authority it applies at once; above it goes through the existing approval and holds the order as today. Staff keep reducing, never raising, a discount after the order is placed. The order editor shows the floor, the margin scenarios and the reserve of the rebate.
+A first-class record of the manual change: type (percent, amount, target price), value, base, a coded reason from a catalog (competitor offer, negotiation, volume, other), the initiator and position, the version of the authority used, the result of the financial check and the approval id. Today `requestPriceAdjustment` runs under the check `manager.price-adjustment-floor` with the consequence require-approval: the price applies at once and the order-level floor approval holds the order (`docs/access-control.md`, `docs/external-approvals.md`); this stays, and the record above is added to that path. After the order is placed staff only reduce a discount (`docs/controls-outside-policies.md`, rows on the line discount); raising goes through `requestPriceAdjustment`. The order editor shows the floor, the margin scenarios and the reserve of the rebate.
 
 ## Level 2: SpecialCommercialTerms
 
@@ -86,6 +88,14 @@ Goal, owner and responsible department; period, scope, participants and exclusio
 
 Thresholds and approvers stay in the approvals service (decision tables in Work); mivend holds no thresholds and no approver list, and sends facts. The facts are extended beyond the percent to the cost of the concession, the margin scenarios, the amount, the brand and category, the channel and the territory, the term and the size of the scope. New approval types (special terms, rebate, activity) need a request body in the shared contract and rows in Work. Self-approval is skipped by the service. Typical route: inside the authority, none; above it, the head; standard rebate, simplified; non-standard, financial plus commercial; a significant change of approved terms is a new version and a new approval. Applied terms stay reproducible.
 
+## Controls
+
+Every new control and its consequence is a check with a policy row (subject, trigger, consequence) in the checks framework (`docs/checks-and-policies.md`), never a guard inside the calculation. Named here:
+
+- The existing floor checks (`manager.price-adjustment-floor` and the order-level floor check) change their input to the effective revenue after the rebate reserve; their consequences stay as set by policy.
+- New checks, each with its own policy row: the term of a special terms or activity against the order date, the counter-obligation presence, the budget or limit of an activity, the discount cap if one is introduced later.
+- A floor breach and a credit breach are hard bans decided only by the approvals service (owner rule 2026-11-30): no manager override, mivend fails closed when the service cannot answer.
+
 ## Execution and concurrency
 
 Preview of a cart consumes no limits. A limited budget or limit is reserved when needed and fixed at order confirmation under the lock of its row; fixation is idempotent by order uuid and version; concurrent orders, cancellations and returns must not double count or overdraw (a concurrent-writer test on real Postgres per `docs/concurrency.md`). Every entity has a uuid, a human number from a sequence and a version (`docs/identifiers.md`).
@@ -95,7 +105,7 @@ Preview of a cart consumes no limits. A limited budget or limit is reserved when
 | Area | Today | Change |
 |---|---|---|
 | Calculation | one resolution for catalog, cart and order; max wins; one promotion for order-level discounts | keep the single path; add the steps of the waterfall and the trace; no second engine |
-| Retro-bonus | ERP mirror, display only; condition columns never matched | new RebateAgreement; mirror removed after the last ERP program |
+| Retro-bonus | ERP mirror, display only; the counterparty side narrows the rule, the product side is validated and stored, the amount and quantity conditions are not matched against an order | new RebateAgreement; mirror removed after the last ERP program |
 | Special terms | ERP setup documents (read-only) and portal grants for a customer list | one SpecialCommercialTerms entity with period, scope, obligation |
 | Promotions | ERP promo rows approximated as percent | MarketingActivity with real mechanics, budget, plan against fact |
 | Scope | four separate encodings | one shared scope component |

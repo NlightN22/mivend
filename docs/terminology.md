@@ -67,6 +67,11 @@ Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossar
 is a separate later task. The legacy persisted keys, routes and file names were renamed in #223 (document type `proforma-invoice`,
 `/proforma-invoices` routes, `ReadProformaInvoice` permission, access-scope key `proformaInvoice`).
 
+## Rebate and retro-bonus
+
+- *Rebate*: our own reward program for a reached result (`docs/architecture/spm/adr-010-commercial-terms.md`).
+- *Retro-bonus*: the ERP term and its read-only mirror until the last ERP program ends. The UI shows one program name, never both words for one thing.
+
 ## Mapping from external and legacy names
 
 - The order-changed event's `linkedDocuments[]` kind `proforma_invoice` (event-contracts >= 0.63.0) maps to
