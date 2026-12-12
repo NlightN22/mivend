@@ -115,6 +115,7 @@ whose database is never seeded (`docs/environments.md`).
 a standing visibility grant, branch price type allow-lists, three pending company-wide discount grants and one
 placed, paid order per customer. Run:
 `make e2e-dev E2E_ARGS="visibility --project=visibility-manager --project=visibility-storefront"`.
+`seed-erp.mjs` also seeds one price type with an ERP id (`E2E-ERP-ID`, `externalId` `e2e-price-type-erp-001`, visible to customers): the contract validator compares a contract's price type with `price_type.externalId`, and no import record carries it. It is seeded before the branch allow-lists are filled, so it also lands in every branch allow-list that is still empty: a spec whose branch has no explicit list sees one more price type in its dropdowns.
 
 ## E2E groups registry
 
