@@ -112,6 +112,12 @@ export const adminApiSchema: DocumentNode = gql`
         # Omitted/empty = company-wide grant. Provided = the grant applies only to these
         # counterparties (DiscountGrant.scopeType = 'customer').
         counterpartyIds: [ID!]
+        title: String
+        allowsBelowFloor: Boolean
+        # ContractCommitment.id; its contract must belong to one of the counterparties.
+        contractCommitmentId: ID
+        # Replaces the commitment link when the policy lets the terms go without one.
+        commitmentExceptionReason: String
     }
 
     type DiscountGrantCounterparty {

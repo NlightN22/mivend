@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto';
 import { In } from 'typeorm';
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
-import { ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
+import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
 import { DiscountGrantRequest } from './discount-grant-request.entity';
@@ -78,7 +78,7 @@ export class DiscountGrantWorkRequestService {
             );
         }
         validateSpecialTerms(input, rules);
-        const commitmentId = await this.resolveCommitmentId(ctx, input.contractCommitmentId);
+        const commitmentId = await this.resolveCommitmentId(ctx, input.contractCommitmentId, ids);
         const known = ids.length
             ? await this.connection
                   .getRepository(ctx, Counterparty)
@@ -133,6 +133,7 @@ export class DiscountGrantWorkRequestService {
     private async resolveCommitmentId(
         ctx: RequestContext,
         commitmentId: string | null | undefined,
+        counterpartyIds: string[],
     ): Promise<number | null> {
         if (!commitmentId) return null;
         const commitment = await this.connection
@@ -140,25 +141,14 @@ export class DiscountGrantWorkRequestService {
             .findOne({ where: { id: Number(commitmentId), isActive: true } });
         if (!commitment)
             throw new UserInputError('The commitment of the terms is unknown or inactive');
-        return commitment.id;
-    }
-
-    // Without a commitment link the policy decides: `block` refuses the filing, a softer row accepts it with a reason.
-    private async needsExceptionReason(
-        ctx: RequestContext,
-        input: DiscountGrantInput,
-    ): Promise<boolean> {
-        if (input.contractCommitmentId) return false;
-        const actor = await this.accessScope.getActorIdentity(ctx);
-        const { findings, strongestConsequence } = await this.checks.evaluate(
-            ctx,
-            MANAGER_SUBJECT_TYPE,
-            { ...actor, params: { hasCommitmentLink: false } },
-            MANAGER_STAGES.fileSpecialTerms,
-        );
-        if (strongestConsequence === 'block') {
-            throw new UserInputError('The terms need a link to a contract commitment');
+        const contract = await this.connection
+            .getRepository(ctx, Contract)
+            .findOne({ where: { id: commitment.contractId } });
+        if (!contract || !counterpartyIds.includes(String(contract.counterpartyId))) {
+            throw new UserInputError(
+                'The commitment does not belong to a counterparty of the terms',
+            );
         }
-        return findings.length > 0;
+        return commitment.id;
     }
 }
