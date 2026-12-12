@@ -1,0 +1,158 @@
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { DataSource } from 'typeorm';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testSchemaOptions,
+    type QueryCounter,
+    queryCountingLogger,
+} from 'shared';
+
+import { ScopeEvaluationService } from '../../scope-evaluation.service';
+import { ScopeFreezeService } from '../../scope-freeze.service';
+import { ScopePreviewService } from '../../scope-preview.service';
+import { ScopeSaveService } from '../../scope-save.service';
+import { ScopeSavedEvaluationService } from '../../scope-saved-evaluation.service';
+import { SliceCatalogService } from '../../slice-catalog.service';
+import { SliceFreshnessService } from '../../slice-freshness.service';
+import type { CriterionNode, GroupNode } from '../../types';
+
+const TABLES = `
+CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar);
+CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
+  "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,
+  "isActive" boolean default true, "creditLimit" bigint default 0);
+CREATE TABLE territory_member (id serial primary key, "territoryId" int, "counterpartyId" int, "channelId" int, "validTo" date);
+CREATE TABLE contract (id serial primary key, "counterpartyId" varchar);
+CREATE TABLE contract_commitment (id serial primary key, "contractId" int, "isActive" boolean default true);
+CREATE TABLE contract_commitment_fact (id serial primary key, "commitmentId" int, unreachable boolean, "updatedAt" timestamp default now());
+CREATE TABLE partner (id serial primary key, name varchar, status varchar default 'active');
+CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validTo" date);
+CREATE TABLE product (id serial primary key, "deletedAt" timestamp, "customFieldsManufacturerid" int);
+CREATE TABLE product_translation (id serial primary key, "baseId" int, name varchar);
+CREATE TABLE product_variant (id serial primary key, "productId" int, "deletedAt" timestamp);
+CREATE TABLE collection_product_variants_product_variant ("collectionId" int, "productVariantId" int);
+CREATE TABLE "order" (id serial primary key, code varchar, "subTotalWithTax" bigint);
+CREATE TABLE scope_slice (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  key varchar not null unique, "nameKey" varchar not null, subject varchar not null, context varchar not null,
+  "valueType" varchar not null, unit varchar, operators text[] not null, source varchar not null, access varchar,
+  freshness varchar not null, "freshnessMaxAgeHours" int, "missingMeaning" varchar not null,
+  "definitionVersion" int not null default 1, "definitionHash" varchar not null, "isActive" boolean not null default true);
+CREATE TABLE scope_slice_version (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  "sliceKey" varchar not null, "definitionVersion" int not null, definition jsonb not null, unique ("sliceKey", "definitionVersion"));
+CREATE TABLE applicability_scope (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  uuid uuid not null unique, "ownerType" varchar not null, "ownerUuid" uuid not null, purpose varchar not null default 'main',
+  "subjectType" varchar not null, mode varchar not null default 'dynamic', "frozenAt" timestamp, "frozenFromVersion" int,
+  version int not null default 1, "createdByUserId" int, unique ("ownerType", "ownerUuid", purpose));
+CREATE TABLE scope_group (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  "scopeId" int not null, "parentId" int, operator varchar not null, sort int not null default 0);
+CREATE TABLE scope_criterion (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  "scopeId" int not null, "groupId" int not null, "sliceKey" varchar not null, "sliceVersion" int not null default 1,
+  operator varchar not null, "valueJson" jsonb, exclude boolean not null default false, sort int not null default 0);
+CREATE TABLE scope_frozen_member (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  "scopeId" int not null, "subjectId" int not null, unique ("scopeId", "subjectId"));
+CREATE TABLE scope_history (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+  "scopeId" int not null, version int not null, event varchar not null, snapshot jsonb not null, "byUserId" int,
+  unique ("scopeId", version, event));
+`;
+
+export const crit = (
+    sliceKey: string,
+    operator: string,
+    value: unknown,
+    exclude = false,
+): CriterionNode => ({ sliceKey, operator, value, exclude });
+
+export const tree = (
+    criteria: CriterionNode[],
+    operator: 'AND' | 'OR' = 'AND',
+    groups: GroupNode[] = [],
+): GroupNode => ({ operator, criteria, groups });
+
+export const ctxWith = (permissions: string[] = ['ReadCounterpartyCredit']): RequestContext =>
+    ({
+        activeUserId: 1,
+        userHasPermissions: (wanted: string[]) => wanted.every(p => permissions.includes(p)),
+    }) as unknown as RequestContext;
+
+export interface ScopeDb {
+    db: DataSource;
+    connection: TransactionalConnection;
+    catalog: SliceCatalogService;
+    preview: ScopePreviewService;
+    saver: ScopeSaveService;
+    freezer: ScopeFreezeService;
+    saved: ScopeSavedEvaluationService;
+    close: () => Promise<void>;
+}
+
+export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<ScopeDb> {
+    const { schema, extra } = testSchemaOptions(tag);
+    await createTestSchema(schema);
+    const db = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        ...(counter ? { logger: queryCountingLogger(counter), logging: ['query'] as const } : {}),
+    });
+    await db.initialize();
+    await db.query(TABLES);
+    const connection = createTestConnection(db);
+    const freshness = new SliceFreshnessService(connection);
+    const evaluation = new ScopeEvaluationService(connection);
+    const catalog = new SliceCatalogService(connection);
+    await catalog.sync(ctxWith());
+    return {
+        db,
+        connection,
+        catalog,
+        preview: new ScopePreviewService(connection, freshness, evaluation),
+        saver: new ScopeSaveService(connection, catalog),
+        freezer: new ScopeFreezeService(connection, freshness),
+        saved: new ScopeSavedEvaluationService(connection, evaluation, freshness, catalog),
+        close: async (): Promise<void> => {
+            await db.destroy();
+            await dropTestSchema(schema);
+        },
+    };
+}
+
+// Groups G1 > G2, G3 apart; five counterparties, two partners, three products, two orders.
+export async function seedBase(db: DataSource): Promise<void> {
+    await db.query(`TRUNCATE counterparty_group_erp, counterparty, territory_member, contract, contract_commitment,
+        contract_commitment_fact, partner, partner_counterparty, product, product_translation, product_variant,
+        collection_product_variants_product_variant, "order" RESTART IDENTITY`);
+    await db.query(
+        `INSERT INTO counterparty_group_erp VALUES ('G1', NULL), ('G2', 'G1'), ('G3', NULL)`,
+    );
+    await db.query(`INSERT INTO counterparty ("erpId", "shortName", "erpGroupLabel", "branchId", "priceType", "creditLimit", "isActive") VALUES
+        ('e1', 'Alpha', 'G1', 'b1', 'wholesale', 1000, true),
+        ('e2', 'Beta', 'G2', 'b1', 'retail', 50, true),
+        ('e3', 'Gamma', 'G3', 'b2', 'retail', 0, true),
+        ('e4', 'Delta', NULL, NULL, 'retail', 0, true),
+        ('e5', 'Epsilon', 'G1', 'b3', 'retail', 0, false)`);
+    await db.query(`INSERT INTO territory_member ("territoryId", "counterpartyId", "channelId", "validTo") VALUES
+        (10, 1, 1, NULL), (11, 1, 1, NULL), (10, 2, 1, '2026-01-01')`);
+    await db.query(`INSERT INTO contract ("counterpartyId") VALUES ('1'), ('3')`);
+    await db.query(`INSERT INTO contract_commitment ("contractId") VALUES (1), (2)`);
+    await db.query(`INSERT INTO contract_commitment_fact ("commitmentId", unreachable, "updatedAt") VALUES
+        (1, true, now()), (2, false, now())`);
+    await db.query(`INSERT INTO partner (name) VALUES ('P1'), ('P2')`);
+    await db.query(`INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validTo") VALUES
+        (1, 1, NULL), (1, 2, NULL), (2, 3, NULL)`);
+    await db.query(`INSERT INTO product ("deletedAt", "customFieldsManufacturerid") VALUES
+        (NULL, 5), (NULL, 6), (now(), 5)`);
+    await db.query(
+        `INSERT INTO product_translation ("baseId", name) VALUES (1, 'Bolt M6'), (2, 'Nut'), (3, 'Old bolt')`,
+    );
+    await db.query(`INSERT INTO product_variant ("productId") VALUES (1), (2), (3)`);
+    await db.query(
+        `INSERT INTO collection_product_variants_product_variant VALUES (100, 1), (101, 2), (100, 3)`,
+    );
+    await db.query(
+        `INSERT INTO "order" (code, "subTotalWithTax") VALUES ('o1', 5000), ('o2', 100)`,
+    );
+}

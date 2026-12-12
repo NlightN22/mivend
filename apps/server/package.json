@@ -27,6 +27,7 @@
         "@mivend/plugin-analytics": "workspace:*",
         "@mivend/plugin-bulk-operations": "workspace:*",
         "@mivend/plugin-change-journal": "workspace:*",
+        "@mivend/plugin-commercial-scope": "workspace:*",
         "@mivend/plugin-commitment-tracking": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-cross-reference": "workspace:*",

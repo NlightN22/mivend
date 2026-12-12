@@ -222,6 +222,11 @@ export const CustomPermission = {
         description:
             'Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474)',
     }),
+    ManageCommercialScope: new PermissionDefinition({
+        name: 'ManageCommercialScope',
+        description:
+            'Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

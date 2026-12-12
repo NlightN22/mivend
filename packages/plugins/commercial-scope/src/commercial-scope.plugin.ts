@@ -1,0 +1,51 @@
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import gql from 'graphql-tag';
+
+import { ApplicabilityScope } from './entities/applicability-scope.entity';
+import { ScopeCriterion } from './entities/scope-criterion.entity';
+import { ScopeFrozenMember } from './entities/scope-frozen-member.entity';
+import { ScopeGroup } from './entities/scope-group.entity';
+import { ScopeHistory } from './entities/scope-history.entity';
+import { ScopeSliceVersion } from './entities/scope-slice-version.entity';
+import { ScopeSlice } from './entities/scope-slice.entity';
+import { commercialScopeSchema } from './commercial-scope.schema';
+import { CommercialScopeResolver } from './commercial-scope.resolver';
+import { ScopeEvaluationService } from './scope-evaluation.service';
+import { ScopeFreezeService } from './scope-freeze.service';
+import { ScopePreviewService } from './scope-preview.service';
+import { ScopeSaveService } from './scope-save.service';
+import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
+import { SliceCatalogService } from './slice-catalog.service';
+import { SliceFreshnessService } from './slice-freshness.service';
+
+@VendurePlugin({
+    imports: [PluginCommonModule, AccessControlPlugin],
+    entities: [
+        ApplicabilityScope,
+        ScopeCriterion,
+        ScopeFrozenMember,
+        ScopeGroup,
+        ScopeHistory,
+        ScopeSlice,
+        ScopeSliceVersion,
+    ],
+    providers: [
+        ScopeEvaluationService,
+        ScopeFreezeService,
+        ScopePreviewService,
+        ScopeSaveService,
+        ScopeSavedEvaluationService,
+        SliceCatalogService,
+        SliceFreshnessService,
+    ],
+    exports: [ScopeSavedEvaluationService, ScopeSaveService, ScopeFreezeService],
+    adminApiExtensions: {
+        schema: gql`
+            ${commercialScopeSchema}
+        `,
+        resolvers: [CommercialScopeResolver],
+    },
+    compatibility: '>0.0.0',
+})
+export class CommercialScopePlugin {}

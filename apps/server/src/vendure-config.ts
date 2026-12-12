@@ -30,6 +30,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { RetroBonusPlugin } from '@mivend/plugin-retro-bonus';
+import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
 import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 import { ErpImportPlugin } from '@mivend/plugin-erp-import';
@@ -698,6 +699,7 @@ export const config: VendureConfig = {
         // — only erp-integration's handler (central-only) ever writes to it.
         RetroBonusPlugin,
         CommitmentTrackingPlugin.init({ instanceType }),
+        CommercialScopePlugin,
         SettlementPlugin,
         // Before DocumentsPlugin: its schema extends ProformaInvoice, and Vendure applies extensions in plugin order.
         ...instancePlugins,

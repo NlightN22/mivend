@@ -1,0 +1,123 @@
+import type { DocumentNode } from 'graphql';
+import gql from 'graphql-tag';
+
+export const commercialScopeSchema: DocumentNode = gql`
+    type ScopeSlice {
+        key: String!
+        nameKey: String!
+        subject: String!
+        context: String!
+        valueType: String!
+        unit: String
+        operators: [String!]!
+        source: String!
+        access: String
+        freshness: String!
+        freshnessMaxAgeHours: Int
+        missingMeaning: String!
+        definitionVersion: Int!
+    }
+
+    input ScopeCriterionInput {
+        sliceKey: String!
+        operator: String!
+        value: JSON
+        exclude: Boolean
+    }
+
+    input ScopeGroupInput {
+        operator: String!
+        criteria: [ScopeCriterionInput!]!
+        groups: [ScopeGroupInput!]
+    }
+
+    input SaveApplicabilityScopeInput {
+        ownerType: String!
+        ownerUuid: ID!
+        purpose: String
+        subjectType: String!
+        tree: ScopeGroupInput!
+        expectedVersion: Int
+    }
+
+    type ScopeCriterionNode {
+        sliceKey: String!
+        operator: String!
+        value: JSON
+        exclude: Boolean!
+    }
+
+    type ScopeGroupNode {
+        operator: String!
+        criteria: [ScopeCriterionNode!]!
+        groups: [ScopeGroupNode!]!
+    }
+
+    type ApplicabilityScope {
+        uuid: ID!
+        ownerType: String!
+        ownerUuid: ID!
+        purpose: String!
+        subjectType: String!
+        mode: String!
+        frozenAt: DateTime
+        frozenFromVersion: Int
+        version: Int!
+        tree: ScopeGroupNode!
+    }
+
+    type ScopeCriterionReport {
+        sliceKey: String!
+        operator: String!
+        exclude: Boolean!
+        "matched | not_matched | unknown"
+        result: String!
+        "A code the client translates"
+        reason: String!
+    }
+
+    type ScopeSubjectEvaluation {
+        subjectId: ID!
+        label: String!
+        result: String!
+        criteria: [ScopeCriterionReport!]!
+    }
+
+    type ScopePreview {
+        subjectType: String!
+        total: Int!
+        totalCapped: Boolean!
+        cap: Int!
+        dataDate: DateTime!
+        staleSlices: [String!]!
+        sample: [ScopeSubjectEvaluation!]!
+    }
+
+    type ScopeCheck {
+        subjectType: String!
+        scopeVersion: Int
+        mode: String
+        dataDate: DateTime!
+        result: String!
+        evaluation: ScopeSubjectEvaluation!
+    }
+
+    extend type Query {
+        scopeSlices(context: String): [ScopeSlice!]!
+        previewScope(subjectType: String!, tree: ScopeGroupInput!): ScopePreview!
+        checkScope(subjectType: String!, tree: ScopeGroupInput!, subjectId: ID!): ScopeCheck!
+        applicabilityScope(
+            uuid: ID
+            ownerType: String
+            ownerUuid: ID
+            purpose: String
+        ): ApplicabilityScope
+        checkApplicabilityScope(uuid: ID!, subjectId: ID!): ScopeCheck!
+    }
+
+    extend type Mutation {
+        saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
+        freezeApplicabilityScope(uuid: ID!): ApplicabilityScope!
+        unfreezeApplicabilityScope(uuid: ID!): ApplicabilityScope!
+    }
+`;
