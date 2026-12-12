@@ -84,6 +84,19 @@ describe('initial figures at creation', () => {
         });
     });
 
+    it('leaves the term null above the ceiling and still sets the limit', async () => {
+        const id = await managed('Epsilon');
+        await contract(id, { creditLimit: '20', debtDaysLimit: 3000 }, true);
+        const created = await f.write.createManual(f.ctx, {
+            counterpartyId: String(id),
+            responsibleAdministratorId: '1',
+        });
+        expect(await figures(Number(created.id))).toEqual({
+            creditLimitAmount: '20.00',
+            creditTermDays: null,
+        });
+    });
+
     it('sets the limit alone when no term is computable', async () => {
         const id = await managed('Delta');
         await contract(id, { creditLimit: '12.5' });

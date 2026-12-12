@@ -11,6 +11,8 @@ export interface InitialCredit {
     termDays: number | null;
 }
 
+export const INITIAL_TERM_CEILING_DAYS = 180;
+
 const NUMERIC = /^([0-9]+)(?:\.([0-9]+))?$/;
 
 // Whole minor units without floats; a third decimal rounds half up, like the cap check's cents.
@@ -27,8 +29,8 @@ function formatMinor(minor: bigint): string {
     return `${minor / 100n}.${cents}`;
 }
 
-// Same sets as the cap check: the limit sums active contracts not controlled individually, the term is the main active contract's.
-// A figure that cannot be computed stays null; a zero limit is never invented.
+// Same sets as the cap check; an uncomputable figure stays null (no zero invented).
+// A largest main term above the ceiling is placeholder data: the term stays null, not the largest smaller one.
 export function initialPartnerCredit(contracts: InitContract[]): InitialCredit {
     const limit = contracts
         .filter(c => c.isActive && c.controlledIndividually !== true)
@@ -38,6 +40,9 @@ export function initialPartnerCredit(contracts: InitContract[]): InitialCredit {
         .map(c => c.debtDaysLimit as number);
     return {
         amount: limit > 0n ? formatMinor(limit) : null,
-        termDays: terms.length ? Math.max(...terms) : null,
+        termDays:
+            terms.length && Math.max(...terms) <= INITIAL_TERM_CEILING_DAYS
+                ? Math.max(...terms)
+                : null,
     };
 }

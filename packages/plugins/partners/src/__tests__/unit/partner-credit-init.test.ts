@@ -78,4 +78,28 @@ describe('initialPartnerCredit', () => {
         ]);
         expect(result).toEqual({ amount: null, termDays: 21 });
     });
+
+    it('writes a term of 180 and below, never above the ceiling', () => {
+        const term = (days: number): number | null =>
+            initialPartnerCredit([contract({ isMain: true, debtDaysLimit: days })]).termDays;
+        expect(term(180)).toBe(180);
+        expect(term(181)).toBeNull();
+        expect(term(3000)).toBeNull();
+        expect(term(9999)).toBeNull();
+    });
+
+    it('leaves the term null when any counterparty main term is above the ceiling, the limit is still written', () => {
+        const result = initialPartnerCredit([
+            contract({ isMain: true, debtDaysLimit: 3000 }),
+            contract({ isMain: true, debtDaysLimit: 14 }),
+        ]);
+        expect(result).toEqual({ amount: '200.00', termDays: null });
+    });
+
+    it('sets the limit alone for a partner without a term', () => {
+        expect(initialPartnerCredit([contract({ creditLimit: '30' })])).toEqual({
+            amount: '30.00',
+            termDays: null,
+        });
+    });
 });
