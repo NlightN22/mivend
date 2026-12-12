@@ -13,10 +13,12 @@ import {
 import { buildCustomersColumns } from '../../components/customers/customersColumns';
 
 const modules = import.meta.glob<Record<string, unknown>>(
-    '../../components/**/!(*.stories|*.test).ts',
-    {
-        eager: true,
-    },
+    [
+        '../../components/**/*.ts',
+        '!../../components/**/*.stories.ts',
+        '!../../components/**/*.test.ts',
+    ],
+    { eager: true },
 );
 
 const isColumns = (value: unknown): value is AdvancedDataTableColumn[] =>
