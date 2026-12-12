@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { randomUUID } from 'crypto';
 import { In } from 'typeorm';
 import { AccessScopeService } from '@mivend/plugin-access-control';
+import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
 import { ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
@@ -15,7 +16,6 @@ import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-va
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
 
-const FILING_RULES: SpecialTermsRules = { requireOpenPeriod: true, requireCommitment: false };
 const STORING_RULES: SpecialTermsRules = { requireOpenPeriod: false, requireCommitment: false };
 
 export interface DiscountGrantRequestResult {
@@ -33,6 +33,7 @@ export class DiscountGrantWorkRequestService {
         private readonly numbering: NumberingService,
         private readonly registry: DiscountRegistryService,
         private readonly port: GrantRequestPort,
+        private readonly checks: ChecksService,
     ) {}
 
     async file(
@@ -52,7 +53,10 @@ export class DiscountGrantWorkRequestService {
             counterpartyIds,
             initiatorErpId,
             undefined,
-            FILING_RULES,
+            {
+                requireOpenPeriod: true,
+                requireCommitment: await this.needsExceptionReason(ctx, input),
+            },
         );
         await this.port.enqueue(ctx, Number(request.id));
         return { id: String(entry.id), number: request.number, status: entry.status };
@@ -137,5 +141,24 @@ export class DiscountGrantWorkRequestService {
         if (!commitment)
             throw new UserInputError('The commitment of the terms is unknown or inactive');
         return commitment.id;
+    }
+
+    // Without a commitment link the policy decides: `block` refuses the filing, a softer row accepts it with a reason.
+    private async needsExceptionReason(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+    ): Promise<boolean> {
+        if (input.contractCommitmentId) return false;
+        const actor = await this.accessScope.getActorIdentity(ctx);
+        const { findings, strongestConsequence } = await this.checks.evaluate(
+            ctx,
+            MANAGER_SUBJECT_TYPE,
+            { ...actor, params: { hasCommitmentLink: false } },
+            MANAGER_STAGES.fileSpecialTerms,
+        );
+        if (strongestConsequence === 'block') {
+            throw new UserInputError('The terms need a link to a contract commitment');
+        }
+        return findings.length > 0;
     }
 }

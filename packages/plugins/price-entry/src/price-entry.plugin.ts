@@ -79,6 +79,7 @@ import { OrderDiscountPromotionBootstrapService } from './order-discount-promoti
 import { orderDiscountAction, orderDiscountCondition } from './order-discount.promotion';
 import { OrderFloorPriceCheck } from './order-floor-price.check';
 import { PriceAdjustmentFloorCheck } from './price-adjustment-floor.check';
+import { SpecialTermsCommitmentCheck } from './special-terms-commitment.check';
 import { PriceAdjustmentService } from './price-adjustment.service';
 import { DiscountGrantService } from './discount-grant.service';
 import { DiscountRegistryService } from './discount-registry.service';
@@ -156,6 +157,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         OrderDiscountService,
         OrderDiscountPromotionBootstrapService,
         PriceAdjustmentFloorCheck,
+        SpecialTermsCommitmentCheck,
         OrderFloorPriceCheck,
         PriceAdjustmentService,
         DiscountGrantService,

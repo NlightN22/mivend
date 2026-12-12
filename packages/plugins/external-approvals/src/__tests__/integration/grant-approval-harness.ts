@@ -96,6 +96,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
             numbering,
             registry,
             port,
+            { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
         ),
         results: new GrantResultHandler(connection, apply),
         sender: new GrantRequestSenderService(

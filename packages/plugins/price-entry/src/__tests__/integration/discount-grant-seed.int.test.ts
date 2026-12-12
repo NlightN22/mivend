@@ -83,6 +83,7 @@ beforeAll(async () => {
         numbering,
         registry,
         port,
+        { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
     );
     seeds = new DiscountGrantSeedService(connection, work, apply);
 });
