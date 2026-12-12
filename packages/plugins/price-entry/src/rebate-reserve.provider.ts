@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 
-// The rebate reserve per unit that the floor must cover (ADR-010); stage 2 supplies the real one.
+// Rebate reserve in minor units per unit of the variant, added to a floor in the same units (ADR-010); stage 2 supplies it.
 export abstract class RebateReserveProvider {
     abstract unitReserves(ctx: RequestContext, variantIds: string[]): Promise<Map<string, number>>;
 }

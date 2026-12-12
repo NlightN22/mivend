@@ -467,7 +467,15 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   The cleanup takes no order lock and only removes traces of orders in `AddingItems`/`Draft` or gone, so the only set of an
   order is not deleted once the order is in checkout (a cleanup that overlaps the confirming transaction itself can still
   see the earlier state; practically negligible).
-- Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
+
+### Waterfall steps (#481)
+
+- Every candidate carries a `step` (setup: `special-terms`, promo: `marketing`, ladder and grant: `operative`) and the best
+  of each step is marked `stepWinner`. The overall winner is the largest step winner, the first candidate wins an equal
+  percent, so no price changes; all considered candidates stay in the trace.
+- The floor includes the rebate reserve: `RebateReserveProvider.unitReserves` returns minor units per unit of the variant,
+  added to the floor in the same units. It is zero until stage 2 supplies it; a provider error fails the floor check closed.
+- Not captured yet: margin context (cost source is not decided) and a scope on trace candidates (added with the first rule that has a scope).
 
 ## Markup rules (negative percent, #283)
 
