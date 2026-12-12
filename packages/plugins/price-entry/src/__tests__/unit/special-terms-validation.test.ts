@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+
+import type { DiscountGrantInput } from '../../discount-grant.types';
+import { validateSpecialTerms } from '../../special-terms-validation';
+
+const NOW = new Date('2026-12-12T10:00:00Z');
+const OPEN = { requireOpenPeriod: true, requireCommitment: false };
+const STORED = { requireOpenPeriod: false, requireCommitment: false };
+const STRICT = { requireOpenPeriod: true, requireCommitment: true };
+
+function input(over: Partial<DiscountGrantInput> = {}): DiscountGrantInput {
+    return {
+        priceTypeCode: 'price-type-wholesale',
+        percent: 5,
+        validFrom: '2026-12-01T00:00:00Z',
+        validTo: '2027-03-01T00:00:00Z',
+        justification: 'volume agreement',
+        ...over,
+    };
+}
+
+describe('validateSpecialTerms', () => {
+    it('accepts a plain grant as it is filed today', () => {
+        expect(() => validateSpecialTerms(input(), OPEN, NOW)).not.toThrow();
+    });
+
+    it.each([0, -1, 100.5, Number.NaN])('rejects the percent %s', percent => {
+        expect(() => validateSpecialTerms(input({ percent }), OPEN, NOW)).toThrow(/percent/);
+    });
+
+    it('rejects a period that ends before it starts', () => {
+        expect(() =>
+            validateSpecialTerms(input({ validTo: '2026-11-01T00:00:00Z' }), STORED, NOW),
+        ).toThrow(/ends before/);
+    });
+
+    it('rejects an unparsable date', () => {
+        expect(() => validateSpecialTerms(input({ validTo: 'soon' }), OPEN, NOW)).toThrow(
+            /start and an end/,
+        );
+    });
+
+    it('rejects a filed period that has ended but allows it for the stored seed', () => {
+        const past = input({ validFrom: '2026-01-01T00:00:00Z', validTo: '2026-06-01T00:00:00Z' });
+        expect(() => validateSpecialTerms(past, OPEN, NOW)).toThrow(/already ended/);
+        expect(() => validateSpecialTerms(past, STORED, NOW)).not.toThrow();
+    });
+
+    it('accepts a period that ended earlier today', () => {
+        const ending = input({ validTo: '2026-12-12T08:00:00Z' });
+        expect(() => validateSpecialTerms(ending, OPEN, NOW)).not.toThrow();
+    });
+
+    it('requires a justification', () => {
+        expect(() => validateSpecialTerms(input({ justification: '  ' }), OPEN, NOW)).toThrow(
+            /justification/,
+        );
+    });
+
+    it('bounds the title and the exception reason', () => {
+        expect(() => validateSpecialTerms(input({ title: 'x'.repeat(201) }), OPEN, NOW)).toThrow(
+            /title/,
+        );
+        expect(() =>
+            validateSpecialTerms(input({ commitmentExceptionReason: 'x'.repeat(501) }), OPEN, NOW),
+        ).toThrow(/exception reason/);
+    });
+
+    it('treats a commitment link and an exception reason as exclusive', () => {
+        expect(() =>
+            validateSpecialTerms(
+                input({ contractCommitmentId: '7', commitmentExceptionReason: 'one-off' }),
+                OPEN,
+                NOW,
+            ),
+        ).toThrow(/exclude each other/);
+    });
+
+    it('needs a link or a reason only when the policy requires a commitment', () => {
+        expect(() => validateSpecialTerms(input(), OPEN, NOW)).not.toThrow();
+        expect(() => validateSpecialTerms(input(), STRICT, NOW)).toThrow(/commitment link/);
+        expect(() =>
+            validateSpecialTerms(input({ contractCommitmentId: '7' }), STRICT, NOW),
+        ).not.toThrow();
+        expect(() =>
+            validateSpecialTerms(input({ commitmentExceptionReason: 'one-off' }), STRICT, NOW),
+        ).not.toThrow();
+    });
+});

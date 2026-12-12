@@ -32,6 +32,20 @@ export class DiscountGrantRequest extends UuidEntity {
     @Column({ type: 'jsonb' })
     payload!: DiscountGrantPayload;
 
+    @Column({ type: 'varchar', length: 200, nullable: true })
+    title!: string | null;
+
+    @Column({ type: 'boolean', default: false })
+    allowsBelowFloor!: boolean;
+
+    // The contract commitment the terms are given against (ContractCommitment.id); a missing link needs an exception reason.
+    @Index('IDX_discount_grant_request_commitment')
+    @Column({ type: 'int', nullable: true })
+    contractCommitmentId!: number | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    commitmentExceptionReason!: string | null;
+
     // The erpId the rule gets when the request is approved; the approvals service stores it as discountRuleId.
     @Column({ type: 'varchar' })
     ruleErpId!: string;

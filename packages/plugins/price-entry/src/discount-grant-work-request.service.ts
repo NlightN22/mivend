@@ -3,7 +3,7 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { randomUUID } from 'crypto';
 import { In } from 'typeorm';
 import { AccessScopeService } from '@mivend/plugin-access-control';
-import { Counterparty } from '@mivend/plugin-counterparty';
+import { ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
 import { DiscountGrantRequest } from './discount-grant-request.entity';
@@ -11,8 +11,12 @@ import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { GrantRequestPort } from './grant-request.port';
+import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
+
+const FILING_RULES: SpecialTermsRules = { requireOpenPeriod: true, requireCommitment: false };
+const STORING_RULES: SpecialTermsRules = { requireOpenPeriod: false, requireCommitment: false };
 
 export interface DiscountGrantRequestResult {
     id: string;
@@ -42,7 +46,14 @@ export class DiscountGrantWorkRequestService {
                 'Your account has no ERP id, so a discount grant cannot be sent for approval',
             );
         }
-        const { request, entry } = await this.create(ctx, input, counterpartyIds, initiatorErpId);
+        const { request, entry } = await this.create(
+            ctx,
+            input,
+            counterpartyIds,
+            initiatorErpId,
+            undefined,
+            FILING_RULES,
+        );
         await this.port.enqueue(ctx, Number(request.id));
         return { id: String(entry.id), number: request.number, status: entry.status };
     }
@@ -54,6 +65,7 @@ export class DiscountGrantWorkRequestService {
         counterpartyIds: string[],
         initiatorErpId: string,
         ruleErpId?: string,
+        rules: SpecialTermsRules = STORING_RULES,
     ): Promise<{ request: DiscountGrantRequest; entry: DiscountRegistryEntry }> {
         const ids = [...new Set(counterpartyIds)];
         if (ids.length > MAX_GRANT_COUNTERPARTIES) {
@@ -61,9 +73,8 @@ export class DiscountGrantWorkRequestService {
                 `At most ${MAX_GRANT_COUNTERPARTIES} counterparties per grant`,
             );
         }
-        if (!(input.percent > 0 && input.percent <= 100)) {
-            throw new UserInputError('The percent must be above 0 and at most 100');
-        }
+        validateSpecialTerms(input, rules);
+        const commitmentId = await this.resolveCommitmentId(ctx, input.contractCommitmentId);
         const known = ids.length
             ? await this.connection
                   .getRepository(ctx, Counterparty)
@@ -93,6 +104,10 @@ export class DiscountGrantWorkRequestService {
                 payload,
                 ruleErpId: ruleErpId ?? `portal-${uuid}`,
                 initiatorErpId,
+                title: input.title?.trim() || null,
+                allowsBelowFloor: input.allowsBelowFloor ?? false,
+                contractCommitmentId: commitmentId,
+                commitmentExceptionReason: input.commitmentExceptionReason?.trim() || null,
             }),
         );
         const entry = await this.registry.createFromRequest(ctx, {
@@ -109,5 +124,18 @@ export class DiscountGrantWorkRequestService {
             counterpartyIds: ids,
         });
         return { request, entry };
+    }
+
+    private async resolveCommitmentId(
+        ctx: RequestContext,
+        commitmentId: string | null | undefined,
+    ): Promise<number | null> {
+        if (!commitmentId) return null;
+        const commitment = await this.connection
+            .getRepository(ctx, ContractCommitment)
+            .findOne({ where: { id: Number(commitmentId), isActive: true } });
+        if (!commitment)
+            throw new UserInputError('The commitment of the terms is unknown or inactive');
+        return commitment.id;
     }
 }
