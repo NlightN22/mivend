@@ -15,6 +15,7 @@ import {
     PROFORMA_INVOICE_STATUS_LABEL,
 } from '../../api/proforma-invoices';
 import { proformaPdfHref, type ProformaCard } from '../../api/proformaInvoiceCard';
+import PrintFormsMenu from './PrintFormsMenu.vue';
 
 const props = defineProps<{ card: ProformaCard }>();
 const { t } = useI18n();
@@ -89,6 +90,7 @@ function onMenu(key: string): void {
                 <MvButton v-else variant="secondary" disabled>{{
                     t('proformaInvoices.header.pdfPreparing')
                 }}</MvButton>
+                <PrintFormsMenu :forms="card.printForms" />
                 <MvActionMenu :items="menu" @select="onMenu" />
             </div>
         </div>

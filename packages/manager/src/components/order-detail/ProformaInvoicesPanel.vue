@@ -7,6 +7,7 @@ import {
     PROFORMA_INVOICE_STATUS_BADGE_VARIANT,
     PROFORMA_INVOICE_STATUS_LABEL,
 } from '../../api/proforma-invoices';
+import PrintFormsMenu from '../proforma-detail/PrintFormsMenu.vue';
 import { useOrderProformaInvoices } from '../../composables/useOrderProformaInvoices';
 
 const { t } = useI18n();
@@ -70,6 +71,7 @@ onMounted(() => void load());
                     rel="noopener"
                     >PDF</a
                 >
+                <PrintFormsMenu :forms="proformaInvoice.printForms" />
             </div>
             <div class="pi-meta">
                 {{

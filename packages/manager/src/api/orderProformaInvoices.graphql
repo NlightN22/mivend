@@ -29,6 +29,10 @@ query OrderProformaInvoices($orderId: ID!) {
             status
             pdfUrl
         }
+        printForms {
+            code
+            pdfUrl
+        }
     }
 }
 

@@ -41,6 +41,10 @@ query ProformaInvoiceCard($id: ID!) {
             status
             pdfUrl
         }
+        printForms {
+            code
+            pdfUrl
+        }
         lines {
             unitPriceWithTax
         }

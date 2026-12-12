@@ -57,6 +57,10 @@ const card = (over: Record<string, unknown>): ProformaCard => ({
     order: { id: '1', code: '1000001' },
     seller: { legalName: 'Seller Org', inn: '0000000000', kpp: '000000000' },
     document: { status: 'ready', pdfUrl: '/document-pdf/00000000-0000-4000-8000-000000000000' },
+    printForms: [
+        { code: 'invoice', pdfUrl: '/document-pdf/00000000-0000-4000-8000-000000000000' },
+        { code: 'offer', pdfUrl: '/document-pdf/00000000-0000-4000-8000-000000000000?form=offer' },
+    ],
     lines: v2Lines.map(l => ({ ...l, unitPriceWithTax: l.linePriceWithTax / l.quantity })),
     payments: [
         {
@@ -117,7 +121,13 @@ export const SingleVersionUnpaid: Story = {
 export const Cancelled: Story = { loaders: show({ displayStatus: 'cancelled' }), render };
 
 export const PdfBeingPrepared: Story = {
-    loaders: show({ document: { status: 'pending', pdfUrl: null } }),
+    loaders: show({
+        document: { status: 'pending', pdfUrl: null },
+        printForms: [
+            { code: 'invoice', pdfUrl: null },
+            { code: 'offer', pdfUrl: null },
+        ],
+    }),
     render,
 };
 
