@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { MvProgressBar } from '@mivend/ui-kit';
-import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
 import { usageVariant, type CustomerRow } from './customersRows';
 
-defineProps<{ row: CustomerRow }>();
-
-const { percent: warningPercent } = useCreditWarningPercent();
+defineProps<{ row: CustomerRow; warningPercent: number }>();
 </script>
 
 <template>

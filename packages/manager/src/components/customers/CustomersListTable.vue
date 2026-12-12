@@ -22,6 +22,7 @@ import TableViewsMenu from '../TableViewsMenu.vue';
 import { sortFromState, sortToState } from '../bulk-operations/counterpartySort';
 import { withEntityOptions } from '../../api/entityFilters';
 import { buildCustomersColumns, CUSTOMERS_DEFAULT_HIDDEN } from './customersColumns';
+import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
 import CustomerCreditCell from './CustomerCreditCell.vue';
 import CustomerDiscountsCell from './CustomerDiscountsCell.vue';
 import CustomerPartnerCell from './CustomerPartnerCell.vue';
@@ -53,6 +54,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { percent: warningPercent } = useCreditWarningPercent();
 
 const COLUMNS = buildCustomersColumns({ managerFilter: true });
 const filterColumns = computed(() =>
@@ -270,7 +272,7 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #cell-creditBalance="{ data }">
-            <CustomerCreditCell :row="data as CustomerRow" />
+            <CustomerCreditCell :row="data as CustomerRow" :warning-percent="warningPercent" />
         </template>
 
         <template #cell-discounts="{ data }">
