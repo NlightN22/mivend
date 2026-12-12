@@ -4,6 +4,17 @@ import type { StatusBadgeVariant } from '@mivend/ui-kit';
 import { PORTAL_STATES, type PortalState } from './customersColumns';
 import type { CustomerCredit, CustomerListItem } from '../../api/customers';
 
+export type CustomerPartner =
+    | { state: 'none' }
+    | { state: 'exists' }
+    | { state: 'linked'; id: string; name: string };
+
+export function toCustomerPartner(partner: CustomerListItem['currentPartner']): CustomerPartner {
+    if (!partner) return { state: 'none' };
+    if (partner.id === null || partner.name === null) return { state: 'exists' };
+    return { state: 'linked', id: partner.id, name: partner.name };
+}
+
 export type CustomerRow = {
     id: string;
     shortName: string;
@@ -21,6 +32,7 @@ export type CustomerRow = {
     lastOrder: string;
     isActive: boolean;
     contractScanMissing: boolean;
+    partner: CustomerPartner;
 };
 
 export interface CustomerRowSources {
@@ -55,6 +67,7 @@ export function toCustomerRows(items: CustomerListItem[], src: CustomerRowSource
             lastOrder: c.lastOrderAt ? formatDate(c.lastOrderAt) : '—',
             isActive: c.isActive,
             contractScanMissing: c.hasUnscannedActiveContract ?? false,
+            partner: toCustomerPartner(c.currentPartner),
         };
     });
 }

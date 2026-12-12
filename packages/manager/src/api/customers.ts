@@ -37,6 +37,7 @@ export type CustomerListItem = CustomerListItemFieldsFragment & {
     portalState?: string | null;
     lastOrderAt?: string | null;
     hasUnscannedActiveContract?: boolean;
+    currentPartner?: { id: string | null; name: string | null } | null;
 };
 
 function toCustomerListItem(
@@ -44,6 +45,7 @@ function toCustomerListItem(
         portalState?: string | null;
         lastOrderAt?: string | null;
         hasUnscannedActiveContract?: boolean;
+        currentPartner?: { id: string | null; name: string | null } | null;
     },
 ): CustomerListItem {
     return { ...c, contacts: c.tradingPoints.flatMap(tp => tp.contacts) };

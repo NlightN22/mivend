@@ -69,13 +69,14 @@ describe('customers portal state column', () => {
 });
 
 describe('customers views by portal state', () => {
-    it('lists the five views and rejects the old ERP status ones', () => {
+    it('lists the six views and rejects the old ERP status ones', () => {
         expect(CUSTOMERS_VIEWS.map(v => v.key)).toEqual([
             'all',
             'none',
             'invited',
             'verified',
             'active',
+            'no-partner',
         ]);
         expect(isCustomersView('inactive')).toBe(false);
     });
@@ -86,6 +87,13 @@ describe('customers views by portal state', () => {
         expect(fromCustomersUrlState({ ...url, view: 'inactive' }).filters.view).toBe('all');
         expect(restoreCustomersFilters({ view: 'verified' }).view).toBe('verified');
         expect(restoreCustomersFilters({ view: 'inactive' }).view).toBe('all');
+    });
+
+    it('filters the without-a-partner view by the server hasPartner field, also from the URL', () => {
+        expect(viewFilter('no-partner', undefined)).toEqual({ hasPartner: { eq: false } });
+        const url = { ...CUSTOMERS_URL_DEFAULTS, view: 'no-partner' };
+        expect(fromCustomersUrlState(url).filters.view).toBe('no-partner');
+        expect(restoreCustomersFilters({ view: 'no-partner' }).view).toBe('no-partner');
     });
 
     it('merges the view into the filter without replacing a builder portalState', () => {
@@ -107,6 +115,7 @@ describe('customers view counts request', () => {
             invited: { totalItems: 3 },
             verified: { totalItems: 2 },
             active: { totalItems: 1 },
+            noPartner: { totalItems: 5 },
         });
     });
 
@@ -117,14 +126,32 @@ describe('customers view counts request', () => {
             conditions: [{ columnKey: 'inn', operator: 'in', value: ['1'] }],
         });
         const vars = adminApi.mock.calls[0][1];
-        expect(Object.keys(vars)).toEqual(['all', 'none', 'invited', 'verified', 'active']);
+        expect(Object.keys(vars)).toEqual([
+            'all',
+            'none',
+            'invited',
+            'verified',
+            'active',
+            'noPartner',
+        ]);
         for (const v of Object.values<Record<string, unknown>>(vars)) {
             expect(v.take).toBe(0);
             expect(v.search).toBe('acme');
         }
         expect(vars.all.filter).toEqual({ inn: { in: ['1'] } });
         expect(vars.invited.filter).toEqual({ inn: { in: ['1'] }, portalState: { eq: 'invited' } });
-        expect(counts).toEqual({ all: 10, none: 4, invited: 3, verified: 2, active: 1 });
+        expect(vars.noPartner.filter).toEqual({
+            inn: { in: ['1'] },
+            hasPartner: { eq: false },
+        });
+        expect(counts).toEqual({
+            all: 10,
+            none: 4,
+            invited: 3,
+            verified: 2,
+            active: 1,
+            'no-partner': 5,
+        });
     });
 });
 

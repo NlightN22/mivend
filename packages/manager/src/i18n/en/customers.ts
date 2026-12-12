@@ -37,6 +37,7 @@ export default {
             invited: 'Invited',
             verified: 'Verified',
             active: 'Active',
+            'no-partner': 'Without a partner',
         },
         columns: {
             shortName: 'Counterparty',
@@ -52,9 +53,11 @@ export default {
             discounts: 'Active discounts',
             lastOrder: 'Last order',
             isActive: 'Status in ERP',
+            partner: 'Partner',
             contractScan: 'Contract scan',
         },
         noContractScan: 'No scan',
+        partner: { none: 'No partner', exists: 'Partner exists' },
         status: { active: 'Active in ERP', inactive: 'Inactive in ERP' },
         innStatus: { ok: 'OK', missing: 'Missing', duplicate: 'Duplicate' },
         portalState: {

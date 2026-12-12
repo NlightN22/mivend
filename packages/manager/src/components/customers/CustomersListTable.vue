@@ -6,7 +6,6 @@ import {
     MvAdvancedDataTable,
     MvButton,
     MvErrorState,
-    MvProgressBar,
     MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableRowClickPayload,
@@ -22,9 +21,11 @@ import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { sortFromState, sortToState } from '../bulk-operations/counterpartySort';
 import { withEntityOptions } from '../../api/entityFilters';
-import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
 import { buildCustomersColumns, CUSTOMERS_DEFAULT_HIDDEN } from './customersColumns';
-import { innStatusBadge, portalStateBadge, usageVariant, type CustomerRow } from './customersRows';
+import CustomerCreditCell from './CustomerCreditCell.vue';
+import CustomerDiscountsCell from './CustomerDiscountsCell.vue';
+import CustomerPartnerCell from './CustomerPartnerCell.vue';
+import { innStatusBadge, portalStateBadge, type CustomerRow } from './customersRows';
 
 const props = defineProps<{
     rows: CustomerRow[];
@@ -52,7 +53,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { percent: warningPercent } = useCreditWarningPercent();
 
 const COLUMNS = buildCustomersColumns({ managerFilter: true });
 const filterColumns = computed(() =>
@@ -239,6 +239,10 @@ function applyView(state: TableViewState): void {
             }}</MvStatusBadge>
         </template>
 
+        <template #cell-partner="{ data }">
+            <CustomerPartnerCell :partner="(data as CustomerRow).partner" />
+        </template>
+
         <template #cell-portalState="{ data }">
             <MvStatusBadge
                 v-if="portalStateBadge((data as CustomerRow).portalState)"
@@ -266,38 +270,11 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #cell-creditBalance="{ data }">
-            <div
-                v-if="(data as CustomerRow).creditUsagePercent !== null"
-                class="customers-list-table__usage"
-            >
-                <span class="mv-cell-amount"
-                    >{{ (data as CustomerRow).creditBalance }} ·
-                    {{ Math.round((data as CustomerRow).creditUsagePercent ?? 0) }}%</span
-                >
-                <MvProgressBar
-                    :value="(data as CustomerRow).creditUsagePercent ?? 0"
-                    :max="100"
-                    :variant="
-                        usageVariant((data as CustomerRow).creditUsagePercent ?? 0, warningPercent)
-                    "
-                />
-            </div>
-            <span v-else class="mv-cell-amount">{{ (data as CustomerRow).creditBalance }}</span>
+            <CustomerCreditCell :row="data as CustomerRow" />
         </template>
 
         <template #cell-discounts="{ data }">
-            <RouterLink
-                v-if="(data as CustomerRow).discounts"
-                class="mv-cell-link"
-                :to="{ path: '/discounts', query: { search: (data as CustomerRow).shortName } }"
-            >
-                <MvStatusBadge variant="info">{{
-                    t('customers.list.activeDiscounts', {
-                        count: (data as CustomerRow).discounts,
-                    })
-                }}</MvStatusBadge>
-            </RouterLink>
-            <template v-else>—</template>
+            <CustomerDiscountsCell :row="data as CustomerRow" />
         </template>
 
         <template #cell-lastOrder="{ data }">
@@ -315,12 +292,3 @@ function applyView(state: TableViewState): void {
         </template>
     </MvAdvancedDataTable>
 </template>
-
-<style scoped>
-.customers-list-table__usage {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-}
-</style>

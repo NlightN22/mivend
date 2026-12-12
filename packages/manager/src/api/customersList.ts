@@ -15,13 +15,14 @@ import {
 import { CUSTOMERS_FILTER_COLUMNS, conditionsToCustomersFilter } from './customersFilter';
 import { mergeFilters } from './orders-filter';
 
-export type CustomersView = 'all' | 'none' | 'invited' | 'verified' | 'active';
+export type CustomersView = 'all' | 'none' | 'invited' | 'verified' | 'active' | 'no-partner';
 export const CUSTOMERS_VIEWS: { key: CustomersView; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'none', label: 'Not activated' },
     { key: 'invited', label: 'Invited' },
     { key: 'verified', label: 'Verified' },
     { key: 'active', label: 'Active' },
+    { key: 'no-partner', label: 'Without a partner' },
 ];
 
 export interface CustomersListFilters {
@@ -75,9 +76,9 @@ export function viewFilter(
     filter: CounterpartyFilterParameter | undefined,
 ): CounterpartyFilterParameter | undefined {
     if (view === 'all') return filter;
-    return mergeFilters(filter ?? {}, {
-        portalState: { eq: view },
-    }) as CounterpartyFilterParameter;
+    const own =
+        view === 'no-partner' ? { hasPartner: { eq: false } } : { portalState: { eq: view } };
+    return mergeFilters(filter ?? {}, own) as CounterpartyFilterParameter;
 }
 
 // A fixed filter (the customer card's nested list) narrows beside the builder, never replaces it.
@@ -143,6 +144,7 @@ export async function fetchCustomersViewCounts(
         invited: options('invited'),
         verified: options('verified'),
         active: options('active'),
+        noPartner: options('no-partner'),
     });
     return {
         all: result.all.totalItems,
@@ -150,5 +152,6 @@ export async function fetchCustomersViewCounts(
         invited: result.invited.totalItems,
         verified: result.verified.totalItems,
         active: result.active.totalItems,
+        'no-partner': result.noPartner.totalItems,
     };
 }

@@ -110,6 +110,18 @@ export function buildCustomersColumns(
             mobile: { hidden: true },
         },
         {
+            field: 'partner',
+            header: col('partner'),
+            width: 170,
+            minWidth: 130,
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            filterType: 'boolean',
+            filterField: 'hasPartner',
+            filterOperators: ['eq'],
+            mobile: { hidden: true },
+        },
+        {
             field: 'portalState',
             header: col('portalState'),
             sortField: 'portalState',

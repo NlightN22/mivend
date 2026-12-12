@@ -39,6 +39,7 @@ const customers: typeof en = {
             invited: 'Приглашены',
             verified: 'Подтверждены',
             active: 'Активны',
+            'no-partner': 'Без партнёра',
         },
         columns: {
             shortName: 'Контрагент',
@@ -54,9 +55,11 @@ const customers: typeof en = {
             discounts: 'Активные скидки',
             lastOrder: 'Посл. заказ',
             isActive: 'Статус в ERP',
+            partner: 'Партнёр',
             contractScan: 'Скан договора',
         },
         noContractScan: 'Нет скана',
+        partner: { none: 'Нет партнёра', exists: 'Партнёр есть' },
         status: { active: 'Активен в ERP', inactive: 'Неактивен в ERP' },
         innStatus: { ok: 'В порядке', missing: 'Не указан', duplicate: 'Дубль' },
         portalState: {
