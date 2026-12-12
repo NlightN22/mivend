@@ -10505,43 +10505,6 @@ type PriceDecisionCandidate {
   reason: String!
   ruleId: String!
   ruleVersion: String!
-
-  """Only on a rule that has a scope."""
-  scope: PriceDecisionCandidateScope
-
-  """Waterfall step: special-terms, marketing or operative."""
-  step: String
-
-  """
-  The largest benefit inside its step, whether or not the step won overall.
-  """
-  stepWinner: Boolean
-}
-
-"""
-The saved scope of a rule, pinned at the version and slice definitions it was evaluated with.
-"""
-type PriceDecisionCandidateScope {
-  criteria: [PriceDecisionCriterion!]!
-  definitionVersions: JSON!
-
-  """matched, not_matched or unknown."""
-  result: String!
-  uuid: String!
-  version: Int!
-}
-
-"""
-One criterion of a rule's scope and why it did or did not match the subject.
-"""
-type PriceDecisionCriterion {
-  exclude: Boolean!
-  operator: String!
-  reason: String!
-
-  """matched, not_matched or unknown."""
-  result: String!
-  sliceKey: String!
 }
 
 type PriceEntry {

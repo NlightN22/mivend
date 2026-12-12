@@ -1766,9 +1766,6 @@ importers:
       '@mivend/plugin-checks':
         specifier: workspace:*
         version: link:../checks
-      '@mivend/plugin-commercial-scope':
-        specifier: workspace:*
-        version: link:../commercial-scope
       '@mivend/plugin-counterparty':
         specifier: workspace:*
         version: link:../counterparty

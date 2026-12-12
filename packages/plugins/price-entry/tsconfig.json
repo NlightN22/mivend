@@ -10,7 +10,6 @@
         { "path": "../staff-search" },
         { "path": "../access-control" },
         { "path": "../checks" },
-        { "path": "../commercial-scope" },
         { "path": "../counterparty" },
         { "path": "../customer-pricing" },
         { "path": "../erp-order" },
