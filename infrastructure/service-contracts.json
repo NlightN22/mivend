@@ -9,6 +9,6 @@
         "probe": "json-field",
         "urlEnv": "WORK_CONTRACT_URL",
         "field": "contractVersion",
-        "pinned": "6.14.0"
+        "pinned": "6.17.0"
     }
 }
