@@ -1,6 +1,6 @@
 import { adminGql } from './api';
 
-// erp-import emits no search-index events, so a fresh database needs one rebuild.
+// the seed gateway emits no search-index events, so a fresh database needs one rebuild.
 export async function reindexSearch(token: string): Promise<void> {
     const { data } = await adminGql<{ reindex: { id: string } }>(
         `mutation { reindex { id } }`,

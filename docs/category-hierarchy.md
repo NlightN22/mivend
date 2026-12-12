@@ -102,8 +102,8 @@ Stream status lives in `ai/erp-streams-map.md`; this file is the design record.
 - `category-tree-recompute.scheduled-task.ts` (central hub with Kafka enabled only), default every
   hour (`categoryTreeRecomputeIntervalMs`). It reads all category Collections once, plans subtree
   filters and propagated visibility, and writes only what changed.
-- The REST import path (`erp-import`, local seed) runs the same recompute once after each batch that
-  contains categories, so the local contour shows the same tree.
+- The local seed delivers categories as inbox messages, so the same recompute runs and the local
+  contour shows the same tree.
 - The planning logic is pure and shared (`packages/shared/src/categoryCollectionFilter.ts`); the
   Vendure-facing part is `recomputeCategoryTree.ts` in the same package.
 

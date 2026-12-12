@@ -1,7 +1,7 @@
 // Seeds one unsent order whose lines show every flag of the manager order card (#320): stock shortage and a
 // failed automatic reserve, a price below the floor, a discount that ends below the floor, a discount over the
 // level limit, a pending price approval, a contract the buyer lacks, and a credit finding at the total.
-// Everything goes through erp-import and product mutations; idempotent. Local contour only.
+// Everything goes through the seed gateway and product mutations; idempotent. Local contour only.
 //
 // Run: node infrastructure/scripts/seed-order-flags.mjs (server running, `make seed-all` done; PORT defaults to 3000).
 

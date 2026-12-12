@@ -6,7 +6,7 @@ export interface DiscountGrantSeed {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-// Grants are filed and settled through the production apply code by the erp-import discountGrant record type.
+// Grants are filed and settled through the production apply code by the seed gateway discountGrant record.
 export async function seedDiscountGrants(seed: DiscountGrantSeed): Promise<void> {
     const validTo = new Date(Date.now() + 90 * DAY).toISOString();
     const grant = (

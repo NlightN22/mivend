@@ -58,9 +58,9 @@ describe('DepartmentService', () => {
         );
     });
 
-    // mivend.issue.88 follow-up: erp-import's own DepartmentRecordDto never carried isActive —
+    // mivend.issue.88 follow-up: the former REST import's own DepartmentRecordDto never carried isActive —
     // omitting it must default to active, never leave the column undefined.
-    it('defaults isActive to true when omitted from the input (erp-import path)', async () => {
+    it('defaults isActive to true when omitted from the input (the former REST import path)', async () => {
         repo.findOne.mockResolvedValue(null);
         await service.upsert(ctx, { erpId: 'dept-sales', name: 'Sales' });
         expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ isActive: true }));

@@ -4,7 +4,7 @@
 // consume everything per the real protobuf contract; don't touch a live broker or the
 // staging-integration test contour to get there").
 //
-// Warehouse has no erp-import (REST batch) record type at all — it is Kafka-fed only
+// Warehouse has no REST import record type at all — it is Kafka-fed only
 // (WarehouseStreamHandler, see src/handlers/warehouse.handler.ts), so there is no equivalent to
 // infrastructure/scripts/seed-erp.mjs's usual REST-batch approach for it.
 //

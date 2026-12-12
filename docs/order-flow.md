@@ -61,7 +61,7 @@ Stages 5–6 are also done:
   (`order.consumer.ts`'s `OrderReadyForErpEvent` handler is still a stub); this round only
   fixes it for reservations, as a template.
 - **MOQ** — new `packages/plugins/moq` (`ProductVariant.customFields.multiplicity`, populated
-  from the ERP via `erp-import`'s `product.handler.ts`) enforces pack-size via Vendure's own
+  from the ERP via the product stream handler) enforces pack-size via Vendure's own
   `OrderInterceptor` extension point (`willAddItemToOrder`/`willAdjustOrderLine`) — covers the
   shop API and the admin draft-order flow in one hook. `reserveOrder()` re-validates the same
   rule as defense in depth. The manager portal's Catalog table still shows a hardcoded `1` for
@@ -422,9 +422,7 @@ have no such package unit and sell by piece with no constraint). `multiplicity` 
 exactly this reason: **ERP should only send it for items that actually have this default
 package sales unit set**, as the single resolved coefficient (e.g. `20`), not as the two raw
 ERP fields (default sales UoM + package coefficient) separately — omit the field entirely for
-everything else. See `ProductRecordDto.multiplicity`'s Swagger description
-(`packages/plugins/erp-import/src/dto/records/product-record.dto.ts`) for the exact contract
-given to the ERP's integrators — that description is the source of truth for the ERP side, keep it
+everything else. The contract given to the ERP's integrators is the Integration Service's event schema; keep it
 in sync with this paragraph if either changes.
 
 ### Fractional quantities: sell in a small base unit

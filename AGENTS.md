@@ -113,12 +113,12 @@ E2E. No unjustified duplication across levels.
 **Rule: automated tests run only against the local contour's seeded/synthetic data — never
 against a real external source.** This follows directly from issue #68's contour separation (see
 `docs/environments.md`): `make test`/`make test-int`/`make e2e-dev` all run against `make dev`'s local
-contour (`INTEGRATION_KAFKA_ENABLED=false`, synthetic `erp-import`/`seed-erp.mjs` data), never
+contour (`INTEGRATION_KAFKA_ENABLED=false`, synthetic inbox messages from `seed-erp.mjs`'s seed gateway), never
 against `make dev-staging-integration`'s real Integration Service Kafka connection. Concretely:
 
 - If a test needs data that doesn't exist yet in the local seed set (a new `PriceType`, a
   `Warehouse` with a specific shape, a Kafka message payload to feed a handler test), the fix is
-  to **extend the seed data or the test's own fixtures** (a new `erp-import` record type — see
+  to **extend the seed data or the test's own fixtures** (a new record type in the seed gateway — see
   the `backend-plugin-rules` skill's dev seed rules — or a synthetic protobuf-encoded message the
   test constructs itself) — never
   to point a test at the staging-integration contour to borrow real data from there.

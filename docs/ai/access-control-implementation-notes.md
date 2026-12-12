@@ -148,14 +148,14 @@ before starting the app processes at all.
 
 ### 5. Core Vendure services (`AdministratorService`, etc.) enforce RBAC internally — plugin-owned services don't
 
-Every other erp-import handler (counterparty, price, trading point, ...) calls a
+Every other handler of the former erp-import plugin (counterparty, price, trading point, ...) calls a
 plugin-owned service touching a plugin-owned entity, and the unauthenticated `RequestContext`
-built by `ErpImportController` (`requestContextService.create({ apiType: 'admin', req })`, no
+built by the former `ErpImportController` (`requestContextService.create({ apiType: 'admin', req })`, no
 `user`) works fine for those — there's no RBAC check in the way.
 
 `AdministratorService.update()` is different: it's a **core** Vendure service, and it enforces
 permission checks internally (not just via a resolver's `@Allow()`). Called with the same
-unauthenticated erp-import context, it throws
+unauthenticated context, it throws
 `error.active-user-does-not-have-sufficient-permissions` — confirmed live, this doesn't show up
 in any type system or unit test, only when actually hitting the endpoint.
 
@@ -179,7 +179,7 @@ private async getSystemContext(ctx: RequestContext): Promise<RequestContext> {
 
 See `EmployeeService.getSystemContext()` in `packages/plugins/access-control`. **Rule going
 forward**: before calling any core Vendure service (as opposed to a plugin-owned one) from a
-context that might be unauthenticated (erp-import, background jobs, etc.), check whether that
+context that might be unauthenticated (background jobs, etc.), check whether that
 service enforces its own RBAC — if so, either pass a real authenticated `ctx` through, or build
 a scoped system context for just that call, matching this pattern.
 

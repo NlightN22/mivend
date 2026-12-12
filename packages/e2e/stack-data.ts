@@ -30,7 +30,7 @@ export async function seedStackData(): Promise<unknown> {
     await ensureCountry(adminToken, 'RU', 'Russia');
     await ensureShippingMethod(adminToken);
 
-    // erp-import rejects products without organizationId, which requires organizationSplitEnabled
+    // a product without organizationId cannot be sold, which requires organizationSplitEnabled
     // (turned on by seed-erp.mjs). Query the seeded organizations instead of creating duplicates.
     const organizationsResult = await adminGql<{
         organizationRequisites: { id: string }[];
@@ -58,7 +58,7 @@ export async function seedStackData(): Promise<unknown> {
     if (process.env.E2E_PICKER_SEED !== '0') await seedPicker(adminToken);
     mark('picker');
 
-    // erp-import never writes servicingBranchId, so e2e trading points start null. Order visibility and
+    // the ERP streams never write servicingBranchId, so e2e trading points start null. Order visibility and
     // stock allocation key on the Branch row id, so patch it through the staff-editing mutation.
     const branchesResult = await adminGql<{
         branches: { id: string; erpId: string; name: string }[];

@@ -536,9 +536,9 @@ request is rejected automatically, `above-director-limit`), and the self-approva
 Every grant, customer or company-wide, goes through the approvals service. The internal approval workflow is removed (#437): its tables and the old open
 requests were dropped by migration, with no resolution step.
 
-Dev and test seeds file customer grants with the erp-import record type `discountGrant` (`erpId` as a stable key, `counterpartyErpIds`, `priceTypeCode`,
-`percent`, `validTo`, `justification`, `decision` of `approved`, `rejected` or `pending`). It writes the request and registry rows and settles them through
-`DiscountGrantApplyService`, sends nothing to the approvals service, and importing the same key again does nothing; test contours have no approvals service.
+Dev and test seeds file customer grants with the seed gateway record `discountGrant` (`counterpartyErpIds`, `priceTypeCode`,
+`percent`, `validTo`, `justification`, `decision` of `approved`, `rejected` or `pending`). It files the request through the product mutation `requestDiscountGrant`
+and settles a decided one by feeding the approvals result handler an `approval.completed` message (`apps/server/src/__tests__/seed-delivery/approval-cli.ts`); test contours have no approvals service.
 
 The task "counterparties without a territory" (`docs/territories.md`) carries at most 500 items in its body to Work, oldest first; the full total stays only in our
 episode row (`external_territory_task_episode`), because Work has no field for it.
@@ -561,8 +561,7 @@ There is no not-required level; when the initiator is every approver the service
 and that event may arrive before the HTTP answer is recorded: the request row is found by the request key and the apply runs once under the request lock.
 
 Applying an approved result is `CreditTermApplyService.applyExtension`, it sets `creditTermOverrideExtraDays` and publishes
-`CreditTermApprovedEvent`. Rejected, returned and cancelled change nothing and mark the request. Dev and test seeds use the erp-import record type `creditTermExtension` (`erpId` stable key, `counterpartyErpId`, `requestedExtraDays`, optional `requestedAmount`,
-`justification`, `decision`), which settles through the same apply code and sends nothing.
+`CreditTermApprovedEvent`. Rejected, returned and cancelled change nothing and mark the request. Dev and test seeds do not seed credit term extensions.
 
 ## Contract credit limit change approvals (`contract.credit-change`, #469)
 
@@ -611,8 +610,8 @@ missed one): the document becomes `cancelled`; a row that never left ends locall
 endpoint with its own key, retrying like the order cancels, and the service's `approval.cancelled` for that key changes
 nothing. The requests appear in the External approvals tab (type `reservation`, order scope) and in the health counts.
 
-Filing needs the staff login's ERP user id. Dev and test seeds link the demo operator with the erp-import record type
-`erpUser` (`erpId`, `email`, optional `fullName`; the ERP user stream's own link by email). Test contours have no approvals
+Filing needs the staff login's ERP user id. Dev and test seeds link the demo operator with the seed gateway record
+`erpUser` (`erpId`, `email`, optional `fullName`), delivered as the ERP user stream message. Test contours have no approvals
 service, so their requests stay `submitted`. A seed that needs a reserved order uses the record
 `approvedReservationTerm` (`orderCode`, `days`), which applies what an approval would and sends nothing.
 

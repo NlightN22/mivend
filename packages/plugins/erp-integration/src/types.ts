@@ -103,7 +103,7 @@ export type InboundStream =
     | 'department'
     // Job-position master data (company.customers) — feeds ErpPosition in @mivend/plugin-access-control.
     | 'position'
-    // Partial create only: creditLimit/paymentDelayDays/priceType/branchId are erp-import/REST-only and
+    // Partial create only: creditLimit/paymentDelayDays/priceType/branchId are REST-only and
     // never fabricated here. creditBalance arrives on its own stream (counterparty-credit-balance).
     | 'counterparty'
     // Enrichment only: never creates an Administrator, just matches by email to set erpId/departmentId.

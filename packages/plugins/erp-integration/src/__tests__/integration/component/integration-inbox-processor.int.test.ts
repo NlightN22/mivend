@@ -16,7 +16,7 @@ import { IntegrationInboxService } from '../../../integration-inbox.service';
 import { MissingDependencyError } from '../../../types';
 
 // Handlers are stubbed on purpose: this suite tests inbox lifecycle and dispatch/guard logic only.
-// Real catalog writes are tested in erp-import; these handlers mirror its upsert logic.
+// Real catalog writes are tested in the product handlers; these mirror their upsert logic.
 let dataSource: DataSource;
 let inboxService: IntegrationInboxService;
 const makeProcessor = (apply: ReturnType<typeof vi.fn>): ReturnType<typeof makeInboxProcessor> =>

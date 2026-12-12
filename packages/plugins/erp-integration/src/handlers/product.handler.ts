@@ -54,7 +54,7 @@ const CATEGORY_FACET_CACHE_TTL_MS = 5_000;
 // reads it, never creates a category facet or facet value itself.
 const CATEGORY_FACET_CODE = 'category';
 
-// Same customFieldsExternalid lookup as erp-import's ProductHandler (same ERP id, migration window).
+// customFieldsExternalid is the ERP product id.
 // ProductChanged has no organizationId; customFields.organizationId is set elsewhere, don't touch.
 @Injectable()
 export class ProductStreamHandler implements InboundStreamHandler {

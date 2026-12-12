@@ -24,13 +24,13 @@ type ImportRecord = { type: string; data: Record<string, unknown> };
 
 const ORGANIZATION = 'org-001';
 
-// Each batch is applied on every run: erp-import upserts by business key, so a rerun changes nothing.
+// Each batch is applied on every run: the seed gateway upserts by business key, so a rerun changes nothing.
 async function apply(name: string, records: ImportRecord[]): Promise<void> {
     const exchangeId = `e2e-vis-${name}-${Date.now()}`;
     await postBatch(exchangeId, records);
     const run = await waitForRun(exchangeId);
     if (run.errors.length > 0)
-        throw new Error(`erp-import ${name} failed: ${JSON.stringify(run.errors)}`);
+        throw new Error(`seed ${name} failed: ${JSON.stringify(run.errors)}`);
 }
 
 const many = (type: string, rows: Record<string, unknown>[]): ImportRecord[] =>

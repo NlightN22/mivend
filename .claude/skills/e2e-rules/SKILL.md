@@ -17,7 +17,7 @@ Every `make e2e-*` run boots a throwaway stack on its own fresh database (#274, 
 - A test that fails with "X not found" (counterparty, trading point, SKU, role, warehouse) means
   the seed is missing it. Add it to the seed (below). Do not hardcode ids, do not create the record
   ad hoc in one spec.
-- Data a test needs that no seed provides goes into the seed set (`erp-import` records /
+- Data a test needs that no seed provides goes into the seed set (seed gateway records /
   `seed-erp.mjs`, see `backend-plugin-rules`) or into `global-setup.ts`/`fixtures/`, used by every
   project — never into a single spec.
 - Look records up by stable business keys (`erpId`, SKU, name), never by a database id

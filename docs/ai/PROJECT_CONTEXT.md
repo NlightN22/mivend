@@ -162,7 +162,7 @@ its own local `declare module '@vendure/core'` augmentation, or the standalone b
 
 `price-entry` (DiscountRule now has 3 mutually-exclusive write shapes: facet/priceType-tier,
 #107 promo, #108 counterparty/contract — see "Recent changes") · `customer-pricing` ·
-`counterparty` (incl. `Contract`, #105) · `erp-import` (legacy, test-only) · `search` ·
+`counterparty` (incl. `Contract`, #105) · `search` ·
 `erp-order` · `sync` (RabbitMQ hub↔branch only) · `documents` · `acquiring` (ProformaInvoice, Dispute,
 FiscalReceipt, PaymentAttempt, SettlementEntry, `offline-terms` PaymentMethod bootstrap) ·
 `online-payment` (`online-stub` PaymentMethod bootstrap) · `deferred-payment` (credit-limit exposure

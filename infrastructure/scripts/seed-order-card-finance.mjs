@@ -1,5 +1,5 @@
 // Finance demo for the manager order card (#320): an overdue debt and a retro-bonus rule for the demo buyer cnt-001.
-// Goes through erp-import only; idempotent (fixed exchange ids). Local contour only.
+// Goes through the seed gateway only; idempotent (fixed exchange ids). Local contour only.
 //
 // Run: node infrastructure/scripts/seed-order-card-finance.mjs (server running, seed-order-flags done; PORT defaults to 3000).
 

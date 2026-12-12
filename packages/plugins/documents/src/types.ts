@@ -1,4 +1,4 @@
-// Single source of truth for record shapes pushed by erp-import's document and organizationRequisites handlers.
+// Single source of truth for record shapes pushed by the former REST import's document and organizationRequisites handlers.
 // Those handlers import these types; do not redefine them there.
 
 export interface DocumentRecord {

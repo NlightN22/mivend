@@ -110,7 +110,7 @@ see-own/cannot-see-other browser layer runs in `make e2e-dev` (below). Do not ad
 see-own/cannot-see-other layer that replaces the browser parts of staging groups `05`-`22`.
 Its seed runs only on the throwaway e2e database and must never run against staging-integration,
 whose database is never seeded (`docs/environments.md`).
-`global-setup.ts` seeds its data through erp-import and the Admin API (`fixtures/visibility/`): branches A/B, one actor per role and scope, clients `a-own`, `a-free`,
+`global-setup.ts` seeds its data through synthetic inbox messages and the Admin API (`fixtures/visibility/`): branches A/B, one actor per role and scope, clients `a-own`, `a-free`,
 `a-point` (point serviced by branch B), `b-own`, `b-team` (manager-a observer), `none` (no branch),
 a standing visibility grant, branch price type allow-lists, three pending company-wide discount grants and one
 placed, paid order per customer. Run:
@@ -277,7 +277,7 @@ Decision per spec (R = the operator, manager and department-head projects (the p
 Run time per group drops because a role-independent scenario costs one run instead of four.
 
 Coverage so far: `manager/dashboard/`, `manager/orders/` (list + detail, including reservation
-confirm/release), `manager/customers/` (list, CSV export, row navigation), and `manager/customers/counterparty-inn.spec.ts` (#225 inn guard: seeded twin/missing-inn counterparties from `fixtures/seed-inn.ts` through `erp-import`, `manager-portal-admin` only). All of them read a
+confirm/release), `manager/customers/` (list, CSV export, row navigation), and `manager/customers/counterparty-inn.spec.ts` (#225 inn guard: seeded twin/missing-inn counterparties from `fixtures/seed-inn.ts` through the seed gateway, `manager-portal-admin` only). All of them read a
 single deterministic order created by `global-setup.ts` (`createConfirmedOrder`, see
 `helpers/manager-order.ts`) and written to `.auth/e2e-order.json` (read via
 `helpers/e2e-order.ts`), so specs never depend on orders other specs leave behind in the run.

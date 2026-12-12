@@ -54,7 +54,7 @@ async function importRecords(tag: string, records: unknown[]): Promise<void> {
     await postWithPortalPartners(exchangeId, records as ImportRecord[]);
 }
 
-// erp-import never writes servicingBranchId, which order stock allocation keys on.
+// the ERP streams never write servicingBranchId, which order stock allocation keys on.
 async function prepareCustomer(
     adminToken: string,
     counterpartyId: string,

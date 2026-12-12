@@ -83,7 +83,7 @@ async function ensureTaxSetup() {
     const cookie = session.cookie;
 
     // Country is Vendure system config, same carve-out as tax zone/shipping/payment methods
-    // below — cannot go through erp-import. Checked independently of the tax-zone gate right
+    // below — cannot go through the seed gateway. Checked independently of the tax-zone gate right
     // below (not nested inside it) because a fresh instance can genuinely have zero Country
     // rows even when tax zones were already configured on an earlier run (found live
     // 2026-07-15 on a fresh `make dev-branch` instance: setOrderShippingAddress failed with
@@ -373,7 +373,7 @@ async function ensureOrganizationSplitEnabled() {
 // local dev, not just theoretically wired. Must run after the counterparty/assignment batches
 // above: the RETAIL PriceType row only exists once CustomerPricingService.assignCustomerPriceTypeByCode
 // has processed a counterparty carrying priceType: "RETAIL" (see docs/pricing.md's "How a
-// customer gets a price type" — there is no standalone erp-import record type for PriceType
+// customer gets a price type" — there is no standalone the seed gateway record type for PriceType
 // itself). defaultWarehouseId has no seeded real Warehouse to point at yet (Warehouse rows are
 // Kafka-fed only, see erp-integration's WarehouseStreamHandler — out of #70's scope to seed) —
 // BranchSettings.defaultWarehouseId is a raw, non-FK column (see branch-settings.entity.ts), so
@@ -482,7 +482,7 @@ async function main() {
         ...rest,
     }));
     const stock = loadFixture('stock');
-    // Fixed, not Date.now(): exchangeId must stay stable across reruns so erp-import's
+    // Fixed, not Date.now(): exchangeId must stay stable across reruns so the seed gateway's
     // dedup-by-exchangeId (ImportRunService.findByExchangeId) makes reseeding a no-op
     // instead of piling up a new erp_import_run row every time. Bump to 'v2' etc. only
     // when fixture data actually changes and must be reapplied.
@@ -500,7 +500,7 @@ async function main() {
     // v13 (#231): manufacturer records; products reference one via manufacturerCode.
     const run = 'v16';
 
-    // Tax zone is Vendure system config — cannot go through erp-import plugin
+    // Tax zone is Vendure system config — cannot go through the seed gateway
     console.log('Ensuring tax zone...');
     await ensureTaxSetup();
 
@@ -510,7 +510,7 @@ async function main() {
     // plugin-online-payment).
 
     // Administrator accounts are Vendure system config, same carve-out as tax
-    // zones/shipping/payment methods above — cannot go through erp-import.
+    // zones/shipping/payment methods above — cannot go through the seed gateway.
     console.log('Ensuring demo org-structure administrators...');
     await ensureOrgStructureAdmins();
 
@@ -861,7 +861,7 @@ async function main() {
         // Second branch (user request, 2026-09-05) so branch-scoped UI/flows (Settings >
         // Branches select, warehouse curation, BranchSettings per branch) have more than one
         // real row to exercise locally — see ensureBranchSettingsSeeded below for its own
-        // BranchSettings row. Warehouses come from the erp-import `warehouse` record type
+        // BranchSettings row. Warehouses come from the seed gateway `warehouse` record
         // (see packages/e2e/fixtures/seed.ts for the binding the e2e order flow needs).
         { erpId: 'branch-east', name: 'East branch' },
     ];

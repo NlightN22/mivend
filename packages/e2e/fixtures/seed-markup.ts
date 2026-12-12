@@ -100,7 +100,7 @@ export const markupSeedRecords = [
     rule('e2e-markup-win-rule', null, MARKUP_DISCOUNT_QUANTITY, MARKUP_DISCOUNT_PERCENT),
 ];
 
-// erp-import never writes servicingBranchId, which order stock allocation keys on (see global-setup).
+// the ERP streams never write servicingBranchId, which order stock allocation keys on (see global-setup).
 export async function prepareMarkupCustomer(
     adminToken: string,
     centralBranchId: string,

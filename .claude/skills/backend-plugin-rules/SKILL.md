@@ -84,11 +84,11 @@ export class CounterpartyPlugin {}
 ```typescript
 @VendurePlugin({
     imports: [CounterpartyPlugin],
-    providers: [ErpImportService],
+    providers: [ReservationService],
 })
-export class ErpImportPlugin {}
+export class ReservationPlugin {}
 
-// ErpImportService constructor:
+// ReservationService constructor:
 constructor(private counterpartyService: CounterpartyService) {}
 ```
 
@@ -178,7 +178,7 @@ access check. Details and test expectations: `.claude/skills/object-store-files/
 
 ## REST endpoint documentation (Swagger/OpenAPI)
 
-Shop/Admin APIs are GraphQL and self-documenting via introspection — this section only applies to plain `@Controller()` REST endpoints (currently `plugin-erp-import` and `plugin-sync`, called by the ERP integration). These are documented automatically via `@nestjs/swagger`, mounted at `/api-docs` (UI) and `/api-docs-json` (raw OpenAPI document) — see `apps/server/src/main.ts` and issue #28.
+Shop/Admin APIs are GraphQL and self-documenting via introspection — this section only applies to plain `@Controller()` REST endpoints (currently `plugin-sync` and `plugin-erp-integration`, called by the ERP integration). These are documented automatically via `@nestjs/swagger`, mounted at `/api-docs` (UI) and `/api-docs-json` (raw OpenAPI document) — see `apps/server/src/main.ts` and issue #28.
 
 **Any REST controller's request body, query params, or response shape must be a class, never a plain `interface`.** `@nestjs/swagger`'s `@ApiProperty()` decorators only produce schema metadata on classes — an interface-typed REST payload compiles fine but silently produces an empty/useless schema instead of a build error, so this is easy to violate by accident.
 
@@ -187,12 +187,12 @@ Shop/Admin APIs are GraphQL and self-documenting via introspection — this sect
 - If a REST DTO intentionally mirrors an internal type used elsewhere (e.g. a GraphQL input, or a strict discriminated union used internally), keep the DTO in sync by hand — there is no automatic bridge between plain TypeScript types and Swagger-visible classes.
 - **Mount any new `SwaggerModule.setup()` call via `bootstrap()`'s `onBeforeAppListen` option, never in a `.then()` after `bootstrap()` resolves.** Vendure calls `app.listen()` internally before returning; NestJS finalizes its routing/fallback-handler chain at that point, so routes registered afterward 404 silently even though the OpenAPI document itself builds with correct schemas. This cost real debugging time once — don't repeat it.
 
-**Whenever a REST endpoint's request/response shape changes, the DTO classes must change with it in the same commit — never left for later.** This includes: adding/removing/renaming a field, changing a field's type or nullability, adding a new variant to a discriminated payload (e.g. a new `ImportRecord` type in `erp-import`), or changing a nested object's shape. A DTO drifting out of sync with the real payload is worse than no DTO at all — it actively misleads external integrators (ERP or otherwise) into building a client against a contract that no longer matches reality, and won't be caught by `tsc` since the DTO and the internal type are structurally independent (see "keep the DTO in sync by hand" above).
+**Whenever a REST endpoint's request/response shape changes, the DTO classes must change with it in the same commit — never left for later.** This includes: adding/removing/renaming a field, changing a field's type or nullability, adding a new variant to a discriminated payload (e.g. a new variant of a discriminated payload), or changing a nested object's shape. A DTO drifting out of sync with the real payload is worse than no DTO at all — it actively misleads external integrators (ERP or otherwise) into building a client against a contract that no longer matches reality, and won't be caught by `tsc` since the DTO and the internal type are structurally independent (see "keep the DTO in sync by hand" above).
 
 Checklist for any change that touches a REST payload:
 
 - [ ] Updated (or added) the corresponding field(s) on the DTO class, with `@ApiProperty()`/`@ApiPropertyOptional()` and an explicit `type` for any nullable/union-typed field (plain `nullable: true` without `type` silently renders as `type: object` — reflect-metadata cannot infer a type from a TS union; this is a real bug class, not a hypothetical).
-- [ ] If the payload is a discriminated union (like `ImportRecordDto.data`), added the new variant to both the `oneOf` array and the `discriminator.mapping` in the same place (`packages/plugins/erp-import/src/dto/batch-import.dto.ts`'s `TYPE_TO_SCHEMA`) — one without the other produces a schema that silently omits the new type from the published contract.
+- [ ] If the payload is a discriminated union added the new variant to both the `oneOf` array and the `discriminator.mapping` in the same place — one without the other produces a schema that silently omits the new type from the published contract.
 - [ ] Regenerated/eyeballed `/api-docs-json` after the change (e.g. `curl localhost:3000/api-docs-json | jq '.components.schemas.<Dto>'`) to confirm the new/changed field actually appears with the right type — don't assume the decorator did what you intended.
 - [ ] Scanned the diff for stray non-English text in any new `description`/`example` string (see the Language section) — DTO field descriptions ship in a public-facing document, unlike most internal code comments.
 
@@ -380,18 +380,17 @@ separate session" step), for every `ScheduledTask` touched by the change, not ju
 
 All test/dev data is inserted exclusively via `make seed`, which calls `infrastructure/scripts/seed-erp.mjs`.
 
-The seed script sends data **only through the `erp-import` plugin REST endpoint** (`POST /erp/import/batch`). This means every data type that needs to be seeded must have a corresponding record type in the plugin (`product`, `price`, `stock`, `customer`, etc.).
+The seed script sends data **only through the seed gateway** (`infrastructure/scripts/lib/seed-gateway*.mjs`): synthetic ERP inbox messages that the worker applies like the real stream, and the product's own Admin API for what the streams do not carry. Every data type that needs to be seeded has a record type in the gateway (`product`, `price`, `stock`, `customer`, etc.).
 
 **Never seed via:**
 
-- Admin GraphQL API directly
-- Raw SQL / `psql` exec
-- TypeORM repositories called outside the plugin
-- Any other bypass of `erp-import`
+- Raw SQL / `psql` exec, except in the gateway for a field with no write path in the product, in a throwaway database, with a one-line comment
+- TypeORM repositories called outside the product
+- Any other bypass of the gateway
 
-The only exception: data that structurally cannot be expressed as an import record (e.g. Vendure system configuration, channel setup, tax zones). In that case, document the reason inline in the seed script with a comment explaining why the plugin cannot handle it. Existing exceptions: RBAC roles/scope config (create-only at server boot, never overwritten: edits made in the admin UI survive; created by `RoleProvisioningService` from `packages/plugins/access-control/src/default-roles.ts` — issue #134, no longer a manual seed script), `seed-erp.mjs`'s `ensureOrgStructureAdmins` (demo Administrator logins).
+The only exception: data that structurally cannot be expressed as a gateway record (e.g. Vendure system configuration, channel setup, tax zones). In that case, document the reason inline in the seed script with a comment explaining why the gateway cannot handle it. Existing exceptions: RBAC roles/scope config (create-only at server boot, never overwritten: edits made in the admin UI survive; created by `RoleProvisioningService` from `packages/plugins/access-control/src/default-roles.ts` — issue #134, no longer a manual seed script), `seed-erp.mjs`'s `ensureOrgStructureAdmins` (demo Administrator logins).
 
-If a new data type needs seeding — **add a record type to `erp-import` first**, then use it from the seed script.
+If a new data type needs seeding — **add a record type to the seed gateway first**, then use it from the seed script.
 
 Use **`make seed-all`** to run the full local seeding order in one command: `seed` then the payment and customer-detail seeds — manager-portal roles are not part of this order, they self-provision at server boot. The targets stay separate only for the occasional case of re-running just one without wiping the others.
 
@@ -421,5 +420,5 @@ Full rules: `docs/concurrency.md`. Hard rules for any read-compute-write of shar
 Run the `test-design` skill before writing or changing any test here, per AGENTS.md's Testing
 requirements. Tests run against the local contour's seeded data only — see
 `docs/environments.md`'s "Testing must stay within the local contour". If a scenario needs seed
-data that doesn't exist yet, extend `erp-import`'s seed data (see "Dev seed rules" above) or the
+data that doesn't exist yet, extend the seed gateway's data (see "Dev seed rules" above) or the
 test's own fixtures.

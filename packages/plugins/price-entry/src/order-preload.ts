@@ -22,7 +22,7 @@ export interface VariantFacetsAndWeight {
     weight: number;
 }
 
-// erp-import assigns facet values at the Product level, not the variant, so both levels are loaded.
+// Facet values are assigned at the Product level, not the variant, so both levels are loaded.
 export const VARIANT_FACET_RELATIONS = [
     'facetValues',
     'facetValues.facet',

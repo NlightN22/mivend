@@ -204,7 +204,7 @@ export class DocumentsService {
         if (missing.length > 0) {
             throw new Error(
                 `Cannot generate a document for organization erpId=${requisites.erpId}: ` +
-                    `missing required requisites (${missing.join(', ')}) — awaiting the organization stream or erp-import's full record.`,
+                    `missing required requisites (${missing.join(', ')}) — awaiting the organization stream.`,
             );
         }
     }

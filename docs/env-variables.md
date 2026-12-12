@@ -199,8 +199,6 @@ Closed by default; rules: environments.md "REST/dev-surface flags".
 | `API_DOCS_ENABLED` | `false` | yes | Serves Swagger. |
 | `ERP_CALLBACK_ENABLED` | `false` | yes | Mounts the simulated ERP callbacks. |
 | `ERP_CALLBACK_API_KEY` | unset | no | Key of those routes (secret). |
-| `ERP_IMPORT_ENABLED` | `false` | yes | Mounts the direct REST intake. |
-| `ERP_IMPORT_TOKEN` | unset | no | Its bearer token (secret); the Makefile seed targets fall back to the local value. |
 | `ONLINE_PAYMENT_STUB_ENABLED` | `false` | no | Simulated card payment, refused in production. |
 | `OFFLINE_TERMS_ENABLED` | `true` | no | `false` drops the bank-invoice payment method. |
 

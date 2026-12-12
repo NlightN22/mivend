@@ -42,7 +42,7 @@ Location: `src/__tests__/integration/`. Runner: Vitest, per-plugin `vitest.integ
 The role x entity visibility matrix over the real Admin/Shop API: list, detail, id guess, nested
 field and denied write per role and scope, every hidden claim paired with a superadmin proof that
 the row exists. It boots the real server (`ts-node`) against a throwaway database and RabbitMQ vhost
-on the test infra, seeds a fixed set through erp-import and the Admin API, and drops both at the
+on the test infra, seeds a fixed set through synthetic inbox messages and the Admin API, and drops both at the
 end, so it never touches a contour or needs an external service.
 
 Seed (`apps/server/src/__tests__/access/seed/fixture-plan.ts`): branches A/B plus the default,
@@ -157,10 +157,9 @@ parallel because each owns its own schema.
 
 **Rollout status: complete across every plugin with integration tests** — `documents`,
 `saved-views`, and `session-management` were the last three still on `dropSchema: true` against
-the shared `public` schema; migrated together with `plugin-erp-import`'s already-migrated
-component test verified as the reference. Confirmed by running all of `documents`, `saved-views`,
-`session-management`, `erp-import`, and `acquiring`'s integration suites concurrently
-(`pnpm --filter <these 5> --no-bail test:integration`) — the actual risk this decision exists to
+the shared `public` schema; migrated together, with an already-migrated component test verified as the reference. Confirmed by running the
+`documents`, `saved-views`, `session-management` and `acquiring` integration suites concurrently
+(`pnpm --filter <these 4> --no-bail test:integration`) — the actual risk this decision exists to
 prevent (cross-plugin, not just cross-file, DDL races against one shared `mivend_test` database)
 is what this run exercises, not just each plugin in isolation.
 
@@ -312,8 +311,7 @@ labeled step that re-runs just the contract subset for a distinctly named pass/f
 Actions log. `.github/workflows/integration.yml`'s `integration` job runs the full
 `test:integration` across every plugin (integration + component together — both need the same
 Postgres/RabbitMQ, so there's no isolation reason to split them), with a second, explicitly
-labeled step that re-runs just the two existing component suites (`plugin-erp-import`,
-`plugin-reservation`) the same way. `e2e-smoke` stays a separate `workflow_dispatch`-only job (see
+labeled step that re-runs just the existing component suite (`plugin-reservation`) the same way. `e2e-smoke` stays a separate `workflow_dispatch`-only job (see
 "E2E strategy" above).
 
 **Why not 4-6 fully separate jobs, one per level, matching the target pipeline literally**: as of
@@ -525,17 +523,7 @@ WITH LOGIN` against `/docker-entrypoint-initdb.d/01-create-test-db.sql`'s own `A
   CI section above for the full reasoning and the revisit condition.
 - **Mutation testing is ad hoc only (`make mutation-pilot`), not in CI** — deliberate, see the
   "Mutation testing" section above.
-- **`plugin-erp-import`'s per-record `data` payload shape has no runtime validation** — only the
-  outer envelope (`exchangeId`, `records`, each record's `type`) is checked
-  (`batch-import.contract.test.ts`). The 15 individual record DTOs (`ProductRecordDto`,
-  `StockRecordDto`, etc.) are Swagger-only, same root cause as the `outcome`-enum gaps already
-  fixed elsewhere (no global `ValidationPipe`/`class-validator` in this project). Not fixed here —
-  15 DTOs' worth of real validation logic is a substantially larger, separately-scoped change than
-  the narrow envelope-level fixes made this pass, and each one needs its own risk analysis (what
-  should reject vs. what should tolerate unknown/missing fields) rather than a blanket treatment.
-  Tracked: `tasks/erp-import-record-validation.md`.
-- **Contract-test coverage is 2 boundaries (`plugin-sync`'s RabbitMQ envelope,
-  `plugin-erp-import`'s batch DTO) out of several documented candidates** (GraphQL schema/
+- **Contract-test coverage is one boundary (`plugin-sync`'s RabbitMQ envelope) out of several documented candidates** (GraphQL schema/
   generated operations, `plugin-sync`'s central/branch sync formats beyond the envelope schema
   itself). Extend opportunistically when touching those boundaries, per the `test-design` skill —
   not a backlog to clear in one pass. Tracked: `tasks/contract-tests-expansion.md`.

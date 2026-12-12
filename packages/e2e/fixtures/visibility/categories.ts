@@ -42,7 +42,7 @@ async function apply(name: string, type: string, rows: Record<string, unknown>[]
     );
     const run = await waitForRun(exchangeId);
     if (run.errors.length > 0)
-        throw new Error(`erp-import ${name} failed: ${JSON.stringify(run.errors)}`);
+        throw new Error(`seed ${name} failed: ${JSON.stringify(run.errors)}`);
 }
 
 // Resets every planned override and waits until the planned visibility is what the API reports.

@@ -437,7 +437,7 @@ than requiring a translation layer between two different allocation models.
 
 ## Organizations (our own legal entities) — a payment cannot be captured without this
 
-Field ownership: the `organization` stream and `erp-import` both write `OrganizationRequisites`; the
+Field ownership: the `organization` stream writes `OrganizationRequisites`; the
 stream carries name, active state, inn/kpp/ogrn, legal address, bank details, phone and a signatory list
 (role = ERP enum name, person name, optional position; stored as JSON). An empty value means "not
 provided" and never overwrites a stored one, a non-empty value always does; a non-empty signatory list
@@ -530,7 +530,7 @@ async ERP acknowledgement is not compatible with this.
   data) is imported into the platform as **catalog master data**, the same way `PriceEntry` is
   (the external-integration-rules skill — ERP is master; the platform holds a local read replica so checkout
   doesn't need a synchronous round-trip to the ERP): `ProductVariant.customFields.organizationId`, set
-  by `erp-import`'s product record. `OrderLine.customFields.organizationId` is stamped from it
+  from the product's `storage-location` rows. `OrderLine.customFields.organizationId` is stamped from it
   each time the order enters `ArrangingPayment` (`organizationOrderGuard.onTransitionEnd`); proforma invoice
   split, reservation gate and the `order.submitted` builder read the line, never the variant. The
   `order.submitted` carries the organization of the order's contract instead; the contract is the
@@ -552,8 +552,8 @@ async ERP acknowledgement is not compatible with this.
   integration target for `plugin-acquiring`'s online-acquiring flow.
 - **Bootstrapping without a real ERP export**: don't wait for ERP to actually expose
   `organizationId` per storage location — 3 synthetic organizations are seeded directly
-  (`OrganizationRequisites` via `make seed`) and `erp-import`'s product record carries an
-  `organizationId` field now, so the real split can be built and exercised end-to-end today. Swap
+  (`OrganizationRequisites` via `make seed`) and the `storage-location` stream carries an
+  `organizationId` per product, so the real split can be built and exercised end-to-end today. Swap
   in the real ERP export later without changing the platform-side contract shape.
 - **Several storage locations per product**: each organization-bearing `storage-location` row is
   stored (`storage_location_assignment`) and `ProductVariant.organizationId` is recomputed from all
@@ -580,7 +580,7 @@ async ERP acknowledgement is not compatible with this.
     - Integration health shows how many enabled variants have no organization
       (`variantOrganizationHealth`).
     - `GlobalSettings.customFields.organizationSplitEnabled` (default `true`) still makes
-      `erp-import`'s `ProductHandler` reject a product record without `organizationId` and fails an
+      a product without `organizationId` cannot be sold and fails an
       online payment whose split cannot be computed. `make seed` turns it on; e2e fixtures get
       organizations assigned in `global-setup.ts`.
 

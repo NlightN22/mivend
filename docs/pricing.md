@@ -106,7 +106,7 @@ stream does not carry `priceType`, so it never fires against real data):**
 
 ```
 ERP counterparty record (priceType: "WHOLESALE")
-    → erp-import: CustomerCounterpartyHandler.assign()
+    → ERP partner stream: customer-counterparty assignment
     → CounterpartyService.setCustomerCounterparty()
         → CounterpartyService.assignPriceType()
         → CustomerPricingService.assignCustomerPriceTypeByCode(ctx, customerId, "WHOLESALE")
@@ -247,14 +247,11 @@ variant -> product -> ERP id. Consequences:
 - `getForVariants` pins per-variant index lookups for up to 500 ids (`LATERAL ... OFFSET 0`) and uses a plain join
   above that; see "Pricing benchmark" in `testing-strategy.md` for the plans and numbers.
 
-## ERP import
+## Loading prices and rules
 
-Discount rules are pushed the same way as everything else — via the `erp-import`
-REST batch endpoint (`POST /erp/import/batch`), record `type: "discountRule"`
-(`packages/plugins/erp-import/src/handlers/discount-rule.handler.ts`). Unlike
-`price.handler.ts`, `discount-rule.handler.ts` imports `DiscountRuleService` from
-`@mivend/plugin-price-entry` directly; `price.handler.ts` likewise calls
-`PriceEntryService.upsertByProduct`. A `price` record carries `productExternalId` (the product's
+Discount rules are created through the product API (`bulkUpsertDiscountRules`), not by an ERP
+stream; `minAmount` there is in the smallest currency unit. Prices arrive in the `price` stream and
+reach `PriceEntryService.upsertByProduct`. A `price` message carries `productExternalId` (the product's
 ERP id), not a SKU, and does not need the product to exist yet.
 
 `DiscountRule.erpId` is the natural upsert key (not the facet/period combination) —
@@ -302,7 +299,7 @@ lines.
 - `ProductVariant` has a `weight` (kg) custom field, declared in
   `apps/server/src/vendure-config.ts` (`customFields.ProductVariant`) and typed via
   module augmentation in `packages/plugins/price-entry/src/types.ts`. Populated by
-  `erp-import`'s `ProductRecord.weight` → `product.handler.ts`.
+  the product's weight from the product stream handler.
 - `DiscountRuleService.getBestPercent(ctx, priceTypeCode, facetValues, now, weightByFacet)`
   — `weightByFacet: Map<'facetCode:valueCode', kg>` is empty for catalog display (no
   order/quantity context, so tiered rules never match there) and populated by
@@ -320,7 +317,7 @@ lines.
   while browsing.
 
 **How rules get created — ERP is a data-loading channel, not the only one.** The
-`discountRule` ERP-import record type (`packages/plugins/erp-import/src/handlers/discount-rule.handler.ts`)
+bulk rule mutation `bulkUpsertDiscountRules`
 exists mainly to make **dev/test seeding** convenient (`infrastructure/scripts/seed-erp.mjs`,
 `packages/e2e/fixtures/seed.ts`) — in production, discount rules (flat and weight-tiered
 alike) are **not expected to come from the ERP**. The plan is a manager-facing portal
@@ -339,9 +336,8 @@ per facet across the priced line and every other matching order line, computed i
 same pass as `weightByFacet` (one query per order line, not two).
 `DiscountRuleService.getBestPercent()` takes both maps and picks the highest percent
 among all eligible rules — flat, weight-tiered, and amount-tiered together, still one
-reduction, no special-casing between the two metrics. `erp-import`'s `DiscountRuleRecord.minAmount`
-is a decimal amount (same convention as `PriceRecord.price`), converted to the smallest
-currency unit in `discount-rule.handler.ts`. Verified end-to-end via
+reduction, no special-casing between the two metrics. `DiscountRuleInput.minAmount`
+is in the smallest currency unit (the seed gateway converts a decimal amount). Verified end-to-end via
 `packages/e2e/storefront/orders/amount-discount.spec.ts`.
 
 **Built — UX.** No live "buy N more kg for a better price" calculator, as agreed — just:

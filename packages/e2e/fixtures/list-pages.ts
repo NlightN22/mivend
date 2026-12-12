@@ -42,7 +42,7 @@ export async function seedPaidOrders(seed: PaidOrderSeed): Promise<void> {
     }
 }
 
-// Each pending request is one row on the discounts registry; filed by the erp-import discountGrant record type.
+// Each pending request is one row on the discounts registry; filed by the seed gateway discountGrant record.
 export async function seedPendingGrantRequests(counterpartyErpId: string): Promise<void> {
     const validTo = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
     const exchangeId = 'e2e-pending-grants-v1';

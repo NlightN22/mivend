@@ -3,7 +3,7 @@
 // mock-tagged placeholder.
 //
 // PaymentRefund/Dispute are payment-provider-reported workflow state, not ERP master data — they
-// cannot be expressed as an erp-import record type (see AGENTS.md "Dev seed rules" exception
+// cannot be expressed as a seed gateway record type (see AGENTS.md "Dev seed rules" exception
 // clause). Goes through real Admin GraphQL mutations instead (recordPaymentRefund/
 // recordPaymentDispute).
 //

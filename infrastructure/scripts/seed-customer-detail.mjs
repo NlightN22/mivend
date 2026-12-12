@@ -888,8 +888,8 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
                         (sum, l) => sum + l.stockAllocated,
                         0,
                     ) ?? 0;
-                // erp-import's 'stock' record type is the intended real path for this (matches
-                // AGENTS.md's "seed only via erp-import" rule), but StockHandler.upsert's raw
+                // the seed gateway's 'stock' record is the intended real path for this (matches
+                // AGENTS.md's "seed only via the gateway" rule), but StockHandler.upsert's raw
                 // UPDATE was found live to silently no-op here — the batch endpoint reports
                 // processed=1/failed=0 and stock_level.updatedAt never actually changes, confirmed
                 // by direct SQL before/after with no other writers involved. Filed as a bug

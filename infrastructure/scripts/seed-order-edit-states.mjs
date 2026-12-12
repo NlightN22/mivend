@@ -4,7 +4,7 @@
 //      last-line restriction can be seen;
 //   2. an order whose send to the ERP is held by policy, so the dashboard Outbound tab shows
 //      "Sends held by policy" and the alert integration-outbox-held fires.
-// Organization master data (storage places, organization stock, contracts) goes through the erp-import
+// Organization master data (storage places, organization stock, contracts) goes through the seed gateway
 // record types `storageLocation`, `stockOrganization`, `contract`. Local contour only; idempotent.
 //
 // Run: make seed-order-edit-states (server running, `make seed-all` done).

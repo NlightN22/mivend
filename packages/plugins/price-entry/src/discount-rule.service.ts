@@ -124,7 +124,7 @@ export class DiscountRuleService {
             .execute();
 
         // INSERT ... ON CONFLICT does not return affected rows portably via the query builder, so re-fetch
-        // by erpId to sync the registry; the extra query is cheap at erp-import batch sizes.
+        // by erpId to sync the registry; the extra query is cheap at the former REST import batch sizes.
         const nonPortalErpIds = entries.map(e => e.erpId).filter(erpId => !isPortalOrigin(erpId));
         if (nonPortalErpIds.length > 0) {
             const saved = await repo.find({ where: { erpId: In(nonPortalErpIds) } });

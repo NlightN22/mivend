@@ -345,10 +345,6 @@ same pattern as `reservation-expiry.scheduled-task.ts`/`outbox.scheduled-task.ts
 BullMQ worker). Applies beyond payments: any future webhook/callback surface must follow the
 same shape.
 
-**Known pre-existing violation, not yet fixed**: `plugin-erp-import`'s `POST /erp/import/batch`
-still processes synchronously inline. Flagged, not refactored — don't copy this pattern into new
-code.
-
 ## Cross-entity dependencies — hard dependencies retry, soft references never block, nothing is silently skipped
 
 Real incident (issue #95's investigation): several `plugin-erp-integration` stream handlers
@@ -581,10 +577,10 @@ handler is added or an existing one is touched, since ERP is free to add a simil
 Automated tests (any level) mock the external transport boundary (Kafka broker, Schema Registry
 client, payment provider, fiscal registrar) — never a live connection. See
 `docs/environments.md`'s "Testing must stay within the local contour": `make dev`'s local contour
-runs with `INTEGRATION_KAFKA_ENABLED=false` and synthetic `erp-import` seed data; only a
+runs with `INTEGRATION_KAFKA_ENABLED=false` and synthetic inbox messages from the seed gateway; only a
 deliberately-launched `make dev-staging-integration` talks to the real broker, and that database
 is never seeded. If a test needs data the seed set doesn't have, extend the seed
-(`erp-import` record type) or the test's own fixtures — never borrow real data from
+(a record type in the seed gateway) or the test's own fixtures — never borrow real data from
 staging-integration.
 
 Run the `test-design` skill before writing or changing any test here, per AGENTS.md's Testing

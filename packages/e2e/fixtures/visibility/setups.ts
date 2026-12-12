@@ -99,5 +99,5 @@ export async function seedSetups(): Promise<void> {
     );
     const run = await waitForRun(exchangeId);
     if (run.errors.length > 0)
-        throw new Error(`erp-import discount setups failed: ${JSON.stringify(run.errors)}`);
+        throw new Error(`discount setups seed failed: ${JSON.stringify(run.errors)}`);
 }

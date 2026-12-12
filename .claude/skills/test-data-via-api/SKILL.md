@@ -24,7 +24,7 @@ Applies to every entity of the project (orders, customers, users, counterparties
 ## What stays allowed without asking
 
 - Migrations, schema sync repair and one-off data fixes that repair a failure (for example retyping columns a migration already retypes in prod, creating a sequence the migration creates).
-- Writes by the product's own seed and import tools (`make seed`, `erp-import`, the e2e seed files) on the contours they are meant for; never seed the staging-integration contour (docs/environments.md).
+- Writes by the product's own seed and import tools (`make seed`, the seed gateway, the e2e seed files) on the contours they are meant for; never seed the staging-integration contour (docs/environments.md).
 - Prod: never, except what the release and deploy skills describe; the owner's rules on prod writes stay as they are.
 
 ## Before you act

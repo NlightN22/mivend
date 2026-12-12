@@ -87,7 +87,7 @@ function cleanupSql(): string {
     }).join('\n');
 }
 
-// The ERP document streams are Kafka-only (no erp-import path), so the throwaway e2e database gets the rows directly.
+// The ERP document streams are Kafka-only (no seed gateway path), so the throwaway e2e database gets the rows directly.
 export function seedErpDocuments(orders: Record<OrderOwner, VisOrder>): void {
     const orderLinks = (['customer-a', 'customer-b'] as const).map(
         owner =>

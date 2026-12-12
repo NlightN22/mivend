@@ -3,7 +3,7 @@
 There are **two independent axes** here — this document exists because conflating them is exactly
 what caused the incident in issue #68 (a plain `make dev` connected `KafkaConsumerService` to
 Integration Service's real staging Kafka broker, `integration.example.com`, and wrote real inbound
-events into the same Postgres that `make seed-all`'s synthetic `erp-import` data lives in).
+events into the same Postgres that `make seed-all`'s synthetic data lives in).
 
 Every environment variable, its default and where it is read: [env-variables.md](env-variables.md).
 
@@ -29,7 +29,7 @@ Three contours, always for a **central** instance (branches never touch Integrat
 
 | Contour                                  | Env file                                       | Makefile target                | Database                                 | Real Integration Service Kafka?                                                                            |
 | ---------------------------------------- | ---------------------------------------------- | ------------------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **local** (isolated dev)                 | `apps/server/.env.central`                     | `make dev`                     | `mivend_central`                         | Never — `INTEGRATION_KAFKA_ENABLED=false`. Only synthetic data via `make seed-all` (`erp-import`).         |
+| **local** (isolated dev)                 | `apps/server/.env.central`                     | `make dev`                     | `mivend_central`                         | Never — `INTEGRATION_KAFKA_ENABLED=false`. Only synthetic data via `make seed-all`.         |
 | **e2e** (throwaway, #274)                | `apps/server/.env.central` + overrides         | `make e2e-dev`/`e2e-cart`/`e2e-smoke` | `mivend_e2e_<timestamp>`, dropped after the run | Never — same settings as local, own database, vhost and search index prefix. |
 | **staging-integration** (external Kafka) | `apps/server/.env.central.staging-integration` | `make dev-staging-integration` | `mivend_central_staging_integration`     | Yes, deliberately — validates the real Kafka contract against Integration Service's actual staging broker. |
 | **production**                           | `infrastructure/docker/.env.production`        | `make prod-up`                 | `postgres` service, `docker-compose.yml` | Yes, real prod Integration Service.                                                                        |
@@ -309,13 +309,13 @@ seeded/synthetic data") for the full rule. In short: local is seed-only (no exte
 `INTEGRATION_KAFKA_ENABLED=false`); staging-integration is real-source-only (no manual seeding,
 ever) — each contour has exactly one of "seeded" or "real external data," never both, and
 automated tests only ever run against the seeded one. If a test needs data the local seed set
-doesn't have yet, extend the seed (`erp-import` record type, `seed-erp.mjs`) or the test's own
+doesn't have yet, extend the seed (a seed gateway record type, `seed-erp.mjs`) or the test's own
 fixtures — don't borrow real data from staging-integration to make a test pass.
 Sole exception: `make e2e-integration` (#255, `docs/e2e-testing.md`), run by hand against a running
 staging-integration contour; it seeds nothing, reads the contour DB with SELECTs only, cancels its own orders as
 superadmin and restarts the shared contour (once with a broken schema registry), which interrupts anyone else using it.
 
-**Balance page demo (local only).** `make seed` also imports, through the `erp-import` record types
+**Balance page demo (local only).** `make seed` also delivers, through the seed gateway record types
 `contract` (with `isCustomerContract`), `settlementDocumentType`, `settlementDocument` and `settlementBalance`,
 a customer that no e2e spec uses: `balance-demo@test.example` / `BalanceDemo123!` (counterparty
 `cnt-balance-demo`, contract `ctr-balance-demo`). It has one paid, one partly paid and overdue, and one not yet
@@ -332,8 +332,8 @@ server running, idempotent) creates, for the demo customer `credit-limited@buyer
 order with three lines whose middle line is short on its own organization's stock (exercises "Cut lines to
 available stock", "Remove? Yes/No" on a non-last line and the last-line restriction), and a reserved order
 whose `order.confirmed` send is held by policy (dashboard Outbound tab "Sends held by policy" and the alert
-`integration-outbox-held`). It imports storage places, organization stock and contracts through the
-`erp-import` record types `storageLocation`, `stockOrganization`, `contract`, and leaves the policy
+`integration-outbox-held`). It delivers storage places, organization stock and contracts through the
+seed gateway record types `storageLocation`, `stockOrganization`, `contract`, and leaves the policy
 `erp.organization-stock` at `pre-send-to-erp` set to `hold` on the local contour (that hold queues every automatic
 reserve of an order short on organization stock, so e2e checkout specs expecting `RESERVED` fail until the
 policy is set back to `warn` in Controls and policies). The held row is marked by
@@ -612,8 +612,7 @@ Indexes only a migration can express (partial, expression, custom-field indexes)
 ## REST/dev-surface flags
 
 Policy: every non-GraphQL REST endpoint and dev surface is **closed by default** behind an explicit
-enabling flag, and even when enabled requires an API key header (`X-Api-Key`, or
-`Authorization: Bearer` for erp-import). A flag on with a missing/short (<16 chars) key still
+enabling flag, and even when enabled requires an API key header (`X-Api-Key`). A flag on with a missing/short (<16 chars) key still
 refuses every call (401) and logs a startup error. Payment-provider webhooks would use provider
 signatures instead. Shared guard: `packages/shared/src/api-key.ts`; the controller allow-list test
 is `apps/server/src/__tests__/unit/rest-controller-allowlist.test.ts`.
@@ -633,12 +632,10 @@ Generated PDFs are private objects in the files bucket (see "Asset storage"), ne
 | `API_DOCS_ENABLED` | off (only `true`) | `/api-docs`, `/api-docs-json` Swagger | Browse REST DTOs (#28) | local, e2e/CI | none | `swagger-docs.spec.ts` | Discloses the internal REST surface |
 | `ERP_CALLBACK_ENABLED` | off (only `true`) | `POST /erp/callback/order-status`, `POST /erp/callback/payment`, `GET /erp/orders/:code/status`, `GET /erp/kafka-status` | Simulated ERP pushes and status reads | local, e2e/CI; never staging-integration/production until a real caller needs it | `ERP_CALLBACK_API_KEY`, min 16 chars | `order-status-flow.spec.ts`, `payments-erp-callback.spec.ts`, `seed-customer-detail.mjs` | Forged order status and payment facts |
 | `ERP_CALLBACK_API_KEY` | unset (refuses) | key for the four routes above | Authenticates the caller | wherever the flag is true | min 16 chars; local default `dev-callback-key-change-me-0000` only in local env files and e2e fallbacks | same as above | Weak/default key allows forged callbacks |
-| `ERP_IMPORT_ENABLED` | off (only `true`) | `/erp/import/*` legacy direct-REST intake | Synthetic data for local/branch (#68) | local, branch, e2e/CI | `ERP_IMPORT_TOKEN` | `make seed`, `dev-fresh.sh`, `ci-e2e-smoke.sh`, e2e helpers | Arbitrary master-data writes |
-| `ERP_IMPORT_TOKEN` | unset (refuses) | Bearer token for `/erp/import/*` | Authenticates the importer | wherever import is enabled | min 16 chars; literal `dev-token` refused when `NODE_ENV=production`; local default `dev-import-token-change-me-0000` | seed scripts, `packages/e2e/helpers/api.ts` | Weak token allows master-data writes |
 | `ONLINE_PAYMENT_STUB_ENABLED` | off (only `true`) | `online-stub` card PaymentMethod (simulated card payment at checkout) | Exercise the card flow without acquiring | local, e2e/CI | none; refused (logged, method disabled) when `NODE_ENV=production` | storefront `/payment-stub` | Orders marked paid without real money |
 | `SERVER_BIND_ADDRESS` | `127.0.0.1` | Host address the compose `server` port 3000 binds to | Keep the API off public interfaces unless a proxy is intended | set to `0.0.0.0` only deliberately | n/a | `infrastructure/docker/docker-compose.yml` | n/a (compose-only; default is the safe one) |
 
-`infrastructure/docker/docker-compose.yml` sets the first three flags and `ERP_IMPORT_ENABLED`
+`infrastructure/docker/docker-compose.yml` sets the first three flags
 explicitly to `false` for the production `server`.
 
 External approvals service variables (`EXTERNAL_APPROVALS_*`, including the `EXTERNAL_APPROVALS_KAFKA_*` result consumer, central only): see `docs/external-approvals.md`.

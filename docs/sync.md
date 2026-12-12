@@ -10,7 +10,7 @@ directions** — inbound entity events (catalog/prices/stock) and outbound busin
 (order-registration, reservations, payment confirmations) alike. There is no synchronous RPC
 channel in the target design — see "Why Kafka both ways, not Kafka + RPC" below. The sections
 below describe both the current, still-live direct-ERP-adapter shape and the target shape — read
-`erp-integration-service-decision.md` before changing anything in `plugin-sync`/`erp-import`.
+`erp-integration-service-decision.md` before changing anything in `plugin-sync`.
 
 ---
 

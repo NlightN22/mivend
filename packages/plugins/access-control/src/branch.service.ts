@@ -63,7 +63,7 @@ export class BranchService {
         return getPageAndCount(qb, options?.take, options?.skip);
     }
 
-    // Kafka-only contours never run erp-import's REST sync, leaving Branch empty and the picker blocked.
+    // Kafka-only contours never get a REST sync, leaving Branch empty and the picker blocked.
     // Warehouse->branch grouping ignores ERP org units, so staff must define branches without ERP data.
     async createManual(ctx: RequestContext, name: string): Promise<Branch> {
         return this.withFreeName(ctx, name, null, async (txCtx, trimmed) => {

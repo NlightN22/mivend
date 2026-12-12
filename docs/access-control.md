@@ -586,7 +586,7 @@ wins. Cross-branch containers (tree roots, the office subtree) stay unmapped, so
 - **Branch deletion**: the mapping FK is `ON DELETE RESTRICT`, so a branch referenced by a mapping cannot be
   deleted. `branchOverrideId` has no FK (varchar); no code path deletes a branch.
 - `TradingPoint.servicingBranchId` still defaults from the counterparty's branch at creation only.
-- Dev seed: erp-import record type `departmentBranch` (synthetic mapping rows); real contours are
+- Dev seed: seed gateway record `departmentBranch` (the mapping saved through `setDepartmentBranch`); real contours are
   never seeded.
 
 ### Visibility grants (#123)

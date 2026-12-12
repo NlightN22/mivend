@@ -149,7 +149,7 @@ interface FacetGroupLike {
     values: { id: string; code: string }[];
 }
 
-// Collection slug = facet code + extra 'cat-' prefix (erp-import seed data); a naming convention,
+// Collection slug = facet code + extra 'cat-' prefix (the seed data); a naming convention,
 // not a guarantee, but category-dropdown navigation depends on it.
 export function resolveCategoryFacetValueId(
     collectionSlug: string,
