@@ -17,7 +17,7 @@ export const financeHandlers = {
                     validFrom: r.validFrom,
                     validTo: r.validTo,
                     minWeightKg: r.minWeightKg ?? null,
-                    minAmount: r.minAmount ?? null,
+                    minAmount: r.minAmount != null ? Math.round(r.minAmount * 100) : null,
                 })),
             },
         );

@@ -46,6 +46,20 @@ export const customerHandlers = {
                 ]),
             ),
         );
+        ctx.deliver(
+            records
+                .filter(r => r.phone || r.officialEmail)
+                .map(r => ({
+                    stream: 'contact-info',
+                    entityId: r.erpId,
+                    fields: {
+                        rows: [
+                            ...(r.phone ? [{ type: { name: 'Телефон' }, presentation: r.phone }] : []),
+                            ...(r.officialEmail ? [{ type: { name: 'АдресЭлектроннойПочты' }, presentation: r.officialEmail }] : []),
+                        ],
+                    },
+                })),
+        );
         for (const r of records)
             await ctx.admin(
                 `mutation($e: String!, $l: String!, $s: String!, $i: String, $cl: Int!, $cb: Int!, $d: Int!, $p: String!, $a: Boolean!, $dep: String, $g: String) {

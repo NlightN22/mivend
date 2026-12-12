@@ -40,6 +40,11 @@ async function enrichProducts(records, { admin, sql }) {
         // No product write path for the on-sale flag and the variant weight (read-only custom fields); throwaway e2e DB.
         if (r.onSale != null) sql(`UPDATE product SET "customFieldsOnsale" = ${r.onSale ? 'true' : 'false'} WHERE id = ${found.productId}`);
         if (r.weight != null) sql(`UPDATE product_variant SET "customFieldsWeight" = ${Number(r.weight)} WHERE id = ${found.variantId}`);
+        // The record's own price is the variant's base price (the product stream carries none).
+        if (r.price != null)
+            await admin('mutation($i: [UpdateProductVariantInput!]!) { updateProductVariants(input: $i) { id } }', {
+                i: [{ id: found.variantId, price: Math.round(r.price * 100) }],
+            });
         const variant = await admin('query($id: ID!) { productVariant(id: $id) { facetValues { id } } }', { id: found.variantId });
         const own = variant.productVariant.facetValues.map(v => v.id);
         const brand = r.brandCode ? facetValueIds.get(r.brandCode) : undefined;
