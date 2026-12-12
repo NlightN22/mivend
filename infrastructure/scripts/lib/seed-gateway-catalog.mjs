@@ -2,14 +2,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-
-const asEntries = (stream, items) => items.map(([entityId, fields]) => ({ stream, entityId, fields }));
-const slugOf = value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const asEntries = (stream, items) =>
+    items.map(([entityId, fields]) => ({ stream, entityId, fields }));
+const slugOf = value =>
+    value
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
 const capitalized = code => code.charAt(0).toUpperCase() + code.slice(1);
 
 // Not expressible through the exchange or the Admin API: reported, never written around.
 function gap(what) {
-    return async records => console.warn(`  ! ${records.length} ${what} not seeded: no product path`);
+    return async records =>
+        console.warn(`  ! ${records.length} ${what} not seeded: no product path`);
 }
 
 const EN = 'en';
@@ -22,36 +27,57 @@ async function enrichProducts(records, { admin, sql }) {
         .split('\n')
         .filter(Boolean)
         .map(line => line.split('|'));
-    const ids = new Map(rows.map(([externalId, productId, variantId]) => [externalId, { productId, variantId }]));
+    const ids = new Map(
+        rows.map(([externalId, productId, variantId]) => [externalId, { productId, variantId }]),
+    );
     const brands = [...new Set(records.map(r => r.brandCode).filter(Boolean))];
     const facetValueIds = brands.length > 0 ? await ensureBrandValues(admin, brands) : new Map();
     for (const r of records) {
         const found = ids.get(r.externalId);
         if (!found) throw new Error(`product ${r.externalId} was not created`);
-        await admin(
-            'mutation($i: UpdateProductInput!) { updateProduct(input: $i) { id } }',
-            {
-                i: {
-                    id: found.productId,
-                    translations: [{ languageCode: EN, name: r.name, slug: r.slug ?? slugOf(r.sku), description: r.description ?? '' }],
-                },
+        await admin('mutation($i: UpdateProductInput!) { updateProduct(input: $i) { id } }', {
+            i: {
+                id: found.productId,
+                translations: [
+                    {
+                        languageCode: EN,
+                        name: r.name,
+                        slug: r.slug ?? slugOf(r.sku),
+                        description: r.description ?? '',
+                    },
+                ],
             },
-        );
+        });
         // No product write path for the on-sale flag and the variant weight (read-only custom fields); throwaway e2e DB.
-        if (r.onSale != null) sql(`UPDATE product SET "customFieldsOnsale" = ${r.onSale ? 'true' : 'false'} WHERE id = ${found.productId}`);
-        if (r.weight != null) sql(`UPDATE product_variant SET "customFieldsWeight" = ${Number(r.weight)} WHERE id = ${found.variantId}`);
+        if (r.onSale != null)
+            sql(
+                `UPDATE product SET "customFieldsOnsale" = ${r.onSale ? 'true' : 'false'} WHERE id = ${found.productId}`,
+            );
+        if (r.weight != null)
+            sql(
+                `UPDATE product_variant SET "customFieldsWeight" = ${Number(r.weight)} WHERE id = ${found.variantId}`,
+            );
         // The record's own price is the variant's base price (the product stream carries none).
         if (r.price != null)
-            await admin('mutation($i: [UpdateProductVariantInput!]!) { updateProductVariants(input: $i) { id } }', {
-                i: [{ id: found.variantId, price: Math.round(r.price * 100) }],
-            });
-        const variant = await admin('query($id: ID!) { productVariant(id: $id) { facetValues { id } } }', { id: found.variantId });
+            await admin(
+                'mutation($i: [UpdateProductVariantInput!]!) { updateProductVariants(input: $i) { id } }',
+                {
+                    i: [{ id: found.variantId, price: Math.round(r.price * 100) }],
+                },
+            );
+        const variant = await admin(
+            'query($id: ID!) { productVariant(id: $id) { facetValues { id } } }',
+            { id: found.variantId },
+        );
         const own = variant.productVariant.facetValues.map(v => v.id);
         const brand = r.brandCode ? facetValueIds.get(r.brandCode) : undefined;
         if (brand)
-            await admin('mutation($i: [UpdateProductVariantInput!]!) { updateProductVariants(input: $i) { id } }', {
-                i: [{ id: found.variantId, facetValueIds: [...new Set([...own, brand])] }],
-            });
+            await admin(
+                'mutation($i: [UpdateProductVariantInput!]!) { updateProductVariants(input: $i) { id } }',
+                {
+                    i: [{ id: found.variantId, facetValueIds: [...new Set([...own, brand])] }],
+                },
+            );
     }
 }
 
@@ -59,32 +85,51 @@ async function enrichProducts(records, { admin, sql }) {
 async function attachIcon({ admin, baseUrl, cookie, repoRoot }, record) {
     const ICON_DIR = join(repoRoot, 'infrastructure/fixtures/category-icons');
     const name = record.iconFile;
-    const { collection } = await admin('query($s: String!) { collection(slug: $s) { id featuredAsset { id } } }', { s: `cat-${record.erpId}` });
+    const { collection } = await admin(
+        'query($s: String!) { collection(slug: $s) { id featuredAsset { id } } }',
+        { s: `cat-${record.erpId}` },
+    );
     if (!collection || collection.featuredAsset) return;
     const file = new Blob([readFileSync(join(ICON_DIR, name))], { type: 'image/svg+xml' });
     const form = new FormData();
-    form.set('operations', JSON.stringify({
-        query: 'mutation($f: [CreateAssetInput!]!) { createAssets(input: $f) { ... on Asset { id } ... on ErrorResult { message } } }',
-        variables: { f: [{ file: null }] },
-    }));
+    form.set(
+        'operations',
+        JSON.stringify({
+            query: 'mutation($f: [CreateAssetInput!]!) { createAssets(input: $f) { ... on Asset { id } ... on ErrorResult { message } } }',
+            variables: { f: [{ file: null }] },
+        }),
+    );
     form.set('map', JSON.stringify({ 0: ['variables.f.0.file'] }));
     form.set('0', file, name);
-    const res = await fetch(`${baseUrl}/admin-api`, { method: 'POST', headers: { Cookie: cookie(), 'Apollo-Require-Preflight': 'true' }, body: form });
+    const res = await fetch(`${baseUrl}/admin-api`, {
+        method: 'POST',
+        headers: { Cookie: cookie(), 'Apollo-Require-Preflight': 'true' },
+        body: form,
+    });
     const json = await res.json();
     const asset = json.data?.createAssets?.[0];
-    if (!asset?.id) throw new Error(`Icon ${name} was rejected: ${JSON.stringify(json.errors ?? json.data)}`);
+    if (!asset?.id)
+        throw new Error(`Icon ${name} was rejected: ${JSON.stringify(json.errors ?? json.data)}`);
     await admin('mutation($i: UpdateCollectionInput!) { updateCollection(input: $i) { id } }', {
         i: { id: collection.id, featuredAssetId: asset.id, assetIds: [asset.id] },
     });
 }
 
 async function ensureBrandValues(admin, brands) {
-    const found = await admin('{ facets(options: { filter: { code: { eq: "brand" } } }) { items { id values { id code } } } }');
+    const found = await admin(
+        '{ facets(options: { filter: { code: { eq: "brand" } } }) { items { id values { id code } } } }',
+    );
     let facet = found.facets.items[0];
     if (!facet) {
         const created = await admin(
             'mutation($i: CreateFacetInput!) { createFacet(input: $i) { id values { id code } } }',
-            { i: { code: 'brand', isPrivate: false, translations: [{ languageCode: EN, name: 'Brand' }] } },
+            {
+                i: {
+                    code: 'brand',
+                    isPrivate: false,
+                    translations: [{ languageCode: EN, name: 'Brand' }],
+                },
+            },
         );
         facet = created.createFacet;
     }
@@ -93,7 +138,13 @@ async function ensureBrandValues(admin, brands) {
     if (missing.length > 0) {
         const created = await admin(
             'mutation($i: [CreateFacetValueInput!]!) { createFacetValues(input: $i) { id code } }',
-            { i: missing.map(code => ({ facetId: facet.id, code, translations: [{ languageCode: EN, name: capitalized(code) }] })) },
+            {
+                i: missing.map(code => ({
+                    facetId: facet.id,
+                    code,
+                    translations: [{ languageCode: EN, name: capitalized(code) }],
+                })),
+            },
         );
         for (const v of created.createFacetValues) known.set(v.code, v.id);
     }
@@ -106,7 +157,9 @@ const BRANCH_NAMES = { 'branch-central': 'Central branch', 'branch-east': 'East 
 export async function branchErpIdOf({ admin, state }, legacyErpId) {
     if (state.branchErpIds.has(legacyErpId)) return state.branchErpIds.get(legacyErpId);
     const { branches } = await admin('{ branches { erpId name } }');
-    const found = branches.find(b => b.name === BRANCH_NAMES[legacyErpId] || b.erpId === legacyErpId);
+    const found = branches.find(
+        b => b.name === BRANCH_NAMES[legacyErpId] || b.erpId === legacyErpId,
+    );
     if (!found) throw new Error(`Branch ${legacyErpId} is missing`);
     state.branchErpIds.set(legacyErpId, found.erpId);
     return found.erpId;
@@ -142,13 +195,41 @@ export const catalogHandlers = {
         for (const r of records) {
             messages.push(
                 ...asEntries('bank', [
-                    [`${r.erpId}-bank`, { name: r.bankName ?? 'Bank', bik: r.bankBik ?? '000000000', correspondentAccount: r.correspondentAccount, isActive: true }],
+                    [
+                        `${r.erpId}-bank`,
+                        {
+                            name: r.bankName ?? 'Bank',
+                            bik: r.bankBik ?? '000000000',
+                            correspondentAccount: r.correspondentAccount,
+                            isActive: true,
+                        },
+                    ],
                 ]),
                 ...asEntries('bank-account', [
-                    [`${r.erpId}-account`, { accountNumber: r.bankAccount ?? '00000000000000000000', bankId: `${r.erpId}-bank`, ownerId: r.erpId, ownerType: 'organization', isActive: true }],
+                    [
+                        `${r.erpId}-account`,
+                        {
+                            accountNumber: r.bankAccount ?? '00000000000000000000',
+                            bankId: `${r.erpId}-bank`,
+                            ownerId: r.erpId,
+                            ownerType: 'organization',
+                            isActive: true,
+                        },
+                    ],
                 ]),
                 ...asEntries('organization', [
-                    [r.erpId, { name: r.legalName, legalName: r.legalName, inn: r.inn, kpp: r.kpp, ogrn: r.ogrn, isActive: true, mainBankAccountId: `${r.erpId}-account` }],
+                    [
+                        r.erpId,
+                        {
+                            name: r.legalName,
+                            legalName: r.legalName,
+                            inn: r.inn,
+                            kpp: r.kpp,
+                            ogrn: r.ogrn,
+                            isActive: true,
+                            mainBankAccountId: `${r.erpId}-account`,
+                        },
+                    ],
                 ]),
             );
         }
@@ -156,17 +237,28 @@ export const catalogHandlers = {
         deliver(
             records
                 .filter(r => r.legalAddress)
-                .map(r => ({ stream: 'contact-info', entityId: r.erpId, fields: { rows: [{ type: { name: 'Адрес' }, presentation: r.legalAddress }] } })),
+                .map(r => ({
+                    stream: 'contact-info',
+                    entityId: r.erpId,
+                    fields: { rows: [{ type: { name: 'Адрес' }, presentation: r.legalAddress }] },
+                })),
         );
     },
 
     async manufacturer(records, { deliver }) {
-        deliver(asEntries('manufacturer', records.map(r => [r.code, { name: r.name, isActive: true }])));
+        deliver(
+            asEntries(
+                'manufacturer',
+                records.map(r => [r.code, { name: r.name, isActive: true }]),
+            ),
+        );
     },
 
     // The stream product has no price, stock or organization: those arrive as their own messages.
     async product(records, ctx) {
-        const orgs = records.some(r => r.organizationId != null) ? await organizationErpIds(ctx) : new Map();
+        const orgs = records.some(r => r.organizationId != null)
+            ? await organizationErpIds(ctx)
+            : new Map();
         ctx.deliver(
             asEntries(
                 'product',
@@ -176,7 +268,9 @@ export const catalogHandlers = {
                         sku: r.sku,
                         name: r.name,
                         ...(r.fullName ? { fullName: r.fullName } : {}),
-                        ...(r.manufacturerPartNumber ? { manufacturerPartNumber: r.manufacturerPartNumber } : {}),
+                        ...(r.manufacturerPartNumber
+                            ? { manufacturerPartNumber: r.manufacturerPartNumber }
+                            : {}),
                         ...(r.categoryCode ? { categoryId: r.categoryCode } : {}),
                         ...(r.manufacturerCode ? { manufacturer: r.manufacturerCode } : {}),
                         isActive: r.enabled ?? true,
@@ -190,7 +284,11 @@ export const catalogHandlers = {
                 .map(r => ({
                     stream: 'storage-location',
                     entityId: `seed-sl-${r.externalId}`,
-                    fields: { productId: r.externalId, organizationId: orgs.get(Number(r.organizationId)), warehouseId: 'wh-central' },
+                    fields: {
+                        productId: r.externalId,
+                        organizationId: orgs.get(Number(r.organizationId)),
+                        warehouseId: 'wh-central',
+                    },
                 })),
         );
         // The organization holds plenty, so the ERP's organization-stock check stays quiet; the demo seed scripts override these rows by entity id.
@@ -201,7 +299,12 @@ export const catalogHandlers = {
                     .filter(r => r.organizationId != null && orgs.get(Number(r.organizationId)))
                     .map(r => [
                         `seed-so-${r.externalId}-${orgs.get(Number(r.organizationId))}`,
-                        { productId: r.externalId, organizationId: orgs.get(Number(r.organizationId)), quantity: 1000000, isActive: true },
+                        {
+                            productId: r.externalId,
+                            organizationId: orgs.get(Number(r.organizationId)),
+                            quantity: 1000000,
+                            isActive: true,
+                        },
                     ]),
             ),
         );
@@ -212,7 +315,9 @@ export const catalogHandlers = {
     async crossReference(records, { sql }) {
         const quote = v => `'${String(v).replace(/'/g, "''")}'`;
         for (const r of records) {
-            const productId = sql(`SELECT id FROM product WHERE "customFieldsExternalid" = ${quote(r.externalId)}`);
+            const productId = sql(
+                `SELECT id FROM product WHERE "customFieldsExternalid" = ${quote(r.externalId)}`,
+            );
             if (!productId) throw new Error(`crossReference: product ${r.externalId} is missing`);
             sql(`DELETE FROM product_cross_reference WHERE "productId" = ${productId}`);
             for (const ref of r.refs)
@@ -224,8 +329,11 @@ export const catalogHandlers = {
 
     async priceType(records, { deliver, sql }) {
         for (const r of records) {
-            const existing = sql(`SELECT code FROM price_type WHERE code = '${r.code}' AND "externalId" IS NULL`);
-            if (existing) sql(`UPDATE price_type SET "externalId" = '${r.code}' WHERE code = '${r.code}'`);
+            const existing = sql(
+                `SELECT code FROM price_type WHERE code = '${r.code}' AND "externalId" IS NULL`,
+            );
+            if (existing)
+                sql(`UPDATE price_type SET "externalId" = '${r.code}' WHERE code = '${r.code}'`);
             else {
                 deliver([
                     {
@@ -234,31 +342,48 @@ export const catalogHandlers = {
                         fields: {
                             name: r.name ?? r.code,
                             isActive: true,
-                            ...(r.isPurchase ? { isPurchasePriceType: true, ceilingPriceMultiplier: r.ceilingMultiplier ?? 1 } : {}),
+                            ...(r.isPurchase
+                                ? {
+                                      isPurchasePriceType: true,
+                                      ceilingPriceMultiplier: r.ceilingMultiplier ?? 1,
+                                  }
+                                : {}),
                         },
                     },
                 ]);
                 sql(`UPDATE price_type SET code = '${r.code}' WHERE "externalId" = '${r.code}'`);
             }
-            if (r.visibility) sql(`UPDATE price_type SET visibility = '${r.visibility}' WHERE code = '${r.code}'`);
+            if (r.visibility)
+                sql(
+                    `UPDATE price_type SET visibility = '${r.visibility}' WHERE code = '${r.code}'`,
+                );
         }
     },
 
     async price(records, { deliver, sql }) {
         const codes = [...new Set(records.map(r => r.priceTypeCode))].map(c => `'${c}'`).join(',');
-        sql(`UPDATE price_type SET "externalId" = code WHERE "externalId" IS NULL AND code IN (${codes})`);
+        sql(
+            `UPDATE price_type SET "externalId" = code WHERE "externalId" IS NULL AND code IN (${codes})`,
+        );
         deliver(
             records.map(r => ({
                 stream: 'price',
                 entityId: `${r.productExternalId}:${r.priceTypeCode}`,
-                fields: { productId: r.productExternalId, priceTypeId: r.priceTypeCode, value: String(r.price), isActive: true },
+                fields: {
+                    productId: r.productExternalId,
+                    priceTypeId: r.priceTypeCode,
+                    value: String(r.price),
+                    isActive: true,
+                },
             })),
         );
     },
 
     async stock(records, { deliver, sql }) {
         const bySku = new Map(
-            sql(`SELECT pv.sku || '|' || p."customFieldsExternalid" FROM product_variant pv JOIN product p ON p.id = pv."productId"`)
+            sql(
+                `SELECT pv.sku || '|' || p."customFieldsExternalid" FROM product_variant pv JOIN product p ON p.id = pv."productId"`,
+            )
                 .split('\n')
                 .filter(Boolean)
                 .map(line => line.split('|')),
@@ -271,7 +396,12 @@ export const catalogHandlers = {
                 return {
                     stream: 'stock',
                     entityId: `seed-stock-${productId}-${warehouse}`,
-                    fields: { productId, warehouseId: warehouse, quantity: r.stockOnHand, availableQuantity: r.stockOnHand },
+                    fields: {
+                        productId,
+                        warehouseId: warehouse,
+                        quantity: r.stockOnHand,
+                        availableQuantity: r.stockOnHand,
+                    },
                 };
             }),
         );
@@ -282,21 +412,46 @@ export const catalogHandlers = {
         ctx.deliver(
             asEntries(
                 'warehouse',
-                records.map((r, i) => [r.erpId, { name: r.name, departmentId: erpIds[i], isActive: r.isActive ?? true }]),
+                records.map((r, i) => [
+                    r.erpId,
+                    { name: r.name, departmentId: erpIds[i], isActive: r.isActive ?? true },
+                ]),
             ),
         );
     },
 
     async department(records, { deliver }) {
-        deliver(asEntries('department', records.map(r => [r.erpId, { name: r.name, ...(r.parentErpId ? { parentId: r.parentErpId } : {}), isActive: true }])));
+        deliver(
+            asEntries(
+                'department',
+                records.map(r => [
+                    r.erpId,
+                    {
+                        name: r.name,
+                        ...(r.parentErpId ? { parentId: r.parentErpId } : {}),
+                        isActive: true,
+                    },
+                ]),
+            ),
+        );
     },
 
     async position(records, { deliver }) {
-        deliver(asEntries('position', records.map(r => [r.erpId, { name: r.name, isActive: r.isActive ?? true }])));
+        deliver(
+            asEntries(
+                'position',
+                records.map(r => [r.erpId, { name: r.name, isActive: r.isActive ?? true }]),
+            ),
+        );
     },
 
     async orderStatus(records, { deliver }) {
-        deliver(asEntries('order-status', records.map(r => [r.code, { ...r, version: undefined }])));
+        deliver(
+            asEntries(
+                'order-status',
+                records.map(r => [r.code, { ...r, version: undefined }]),
+            ),
+        );
     },
 
     async branch(records, { admin, state }) {
@@ -304,8 +459,12 @@ export const catalogHandlers = {
             const { branches } = await admin('{ branches { id erpId name } }');
             let found = branches.find(b => b.name === r.name);
             if (!found) {
-                await admin('mutation($n: String!) { createBranch(name: $n) { id } }', { n: r.name });
-                found = (await admin('{ branches { id erpId name } }')).branches.find(b => b.name === r.name);
+                await admin('mutation($n: String!) { createBranch(name: $n) { id } }', {
+                    n: r.name,
+                });
+                found = (await admin('{ branches { id erpId name } }')).branches.find(
+                    b => b.name === r.name,
+                );
             }
             state.branchErpIds.set(r.erpId, found.erpId);
         }
@@ -317,19 +476,43 @@ export const catalogHandlers = {
             const erpId = state.branchErpIds.get(r.branchErpId) ?? r.branchErpId;
             const branch = branches.find(b => b.erpId === erpId);
             if (!branch) throw new Error(`departmentBranch: branch ${r.branchErpId} is missing`);
-            await admin('mutation($d: String!, $b: String!) { setDepartmentBranch(departmentErpId: $d, branchId: $b) }', { d: r.departmentErpId, b: branch.id });
+            await admin(
+                'mutation($d: String!, $b: String!) { setDepartmentBranch(departmentErpId: $d, branchId: $b) }',
+                { d: r.departmentErpId, b: branch.id },
+            );
         }
     },
 
     async storageLocation(records, { deliver }) {
         deliver(
-            asEntries('storage-location', records.map(r => [r.entityId, { productId: r.productErpId, organizationId: r.organizationErpId, warehouseId: r.warehouseErpId }])),
+            asEntries(
+                'storage-location',
+                records.map(r => [
+                    r.entityId,
+                    {
+                        productId: r.productErpId,
+                        organizationId: r.organizationErpId,
+                        warehouseId: r.warehouseErpId,
+                    },
+                ]),
+            ),
         );
     },
 
     async stockOrganization(records, { deliver }) {
         deliver(
-            asEntries('stock-organization', records.map(r => [r.entityId, { productId: r.productErpId, organizationId: r.organizationErpId, quantity: r.quantity, isActive: true }])),
+            asEntries(
+                'stock-organization',
+                records.map(r => [
+                    r.entityId,
+                    {
+                        productId: r.productErpId,
+                        organizationId: r.organizationErpId,
+                        quantity: r.quantity,
+                        isActive: true,
+                    },
+                ]),
+            ),
         );
     },
 };

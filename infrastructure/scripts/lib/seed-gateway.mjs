@@ -49,7 +49,19 @@ export function createGateway({ baseUrl, adminUser, adminPass }) {
     function sql(statement) {
         return execFileSync(
             'docker',
-            ['exec', '-i', CONTAINER, 'psql', '-U', 'postgres', '-d', database, '-v', 'ON_ERROR_STOP=1', '-At'],
+            [
+                'exec',
+                '-i',
+                CONTAINER,
+                'psql',
+                '-U',
+                'postgres',
+                '-d',
+                database,
+                '-v',
+                'ON_ERROR_STOP=1',
+                '-At',
+            ],
             { input: statement, encoding: 'utf8' },
         ).trim();
     }
@@ -66,14 +78,22 @@ export function createGateway({ baseUrl, adminUser, adminPass }) {
         };
         const result = spawnSync(
             'pnpm',
-            ['--filter', 'server', 'exec', 'ts-node', '--transpile-only', 'src/__tests__/seed-delivery/cli.ts'],
+            [
+                '--filter',
+                'server',
+                'exec',
+                'ts-node',
+                '--transpile-only',
+                'src/__tests__/seed-delivery/cli.ts',
+            ],
             {
                 cwd: REPO_ROOT,
                 input: JSON.stringify({ database, connection, messages: versioned, allowNoop }),
                 encoding: 'utf8',
             },
         );
-        if (result.status !== 0) throw new Error(`Inbox delivery failed: ${result.stderr || result.stdout}`);
+        if (result.status !== 0)
+            throw new Error(`Inbox delivery failed: ${result.stderr || result.stdout}`);
     }
 
     // Settles filed grant requests through the approvals service's own result handler (a process with the server's modules, so it is slow).
@@ -81,13 +101,30 @@ export function createGateway({ baseUrl, adminUser, adminPass }) {
         if (grants.length === 0) return;
         const result = spawnSync(
             'pnpm',
-            ['--filter', 'server', 'exec', 'ts-node', '--transpile-only', 'src/__tests__/seed-delivery/approval-cli.ts'],
+            [
+                '--filter',
+                'server',
+                'exec',
+                'ts-node',
+                '--transpile-only',
+                'src/__tests__/seed-delivery/approval-cli.ts',
+            ],
             { cwd: REPO_ROOT, input: JSON.stringify({ database, grants }), encoding: 'utf8' },
         );
-        if (result.status !== 0) throw new Error(`Approval results failed: ${result.stderr || result.stdout}`);
+        if (result.status !== 0)
+            throw new Error(`Approval results failed: ${result.stderr || result.stdout}`);
     }
 
-    const context = { admin, sql, deliver, applyApprovals, cookie: () => cookie, repoRoot: REPO_ROOT, baseUrl, state: { branchErpIds: new Map() } };
+    const context = {
+        admin,
+        sql,
+        deliver,
+        applyApprovals,
+        cookie: () => cookie,
+        repoRoot: REPO_ROOT,
+        baseUrl,
+        state: { branchErpIds: new Map() },
+    };
     const handlers = {
         ...catalogHandlers,
         ...customerHandlers,
@@ -105,14 +142,20 @@ export function createGateway({ baseUrl, adminUser, adminPass }) {
             for (const run of runsOf(records)) {
                 const handler = handlers[run.type];
                 if (!handler) {
-                    errors.push({ index: run.start, message: `No product path for record type ${run.type}` });
+                    errors.push({
+                        index: run.start,
+                        message: `No product path for record type ${run.type}`,
+                    });
                     continue;
                 }
                 try {
                     await handler(run.records, context);
                     processed += run.records.length;
                 } catch (error) {
-                    errors.push({ index: run.start, message: `${run.type}: ${String(error.message ?? error)}` });
+                    errors.push({
+                        index: run.start,
+                        message: `${run.type}: ${String(error.message ?? error)}`,
+                    });
                 }
             }
             if (errors.length > 0) throw new Error(errors.map(e => e.message).join('; '));

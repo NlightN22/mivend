@@ -1,7 +1,9 @@
 // Discounts, grants, retro bonuses and settlements.
 
-const entries = (stream, items) => items.map(([entityId, fields]) => ({ stream, entityId, fields }));
-const gap = what => async records => console.warn(`  ! ${records.length} ${what} not seeded: no product path`);
+const entries = (stream, items) =>
+    items.map(([entityId, fields]) => ({ stream, entityId, fields }));
+const gap = what => async records =>
+    console.warn(`  ! ${records.length} ${what} not seeded: no product path`);
 
 export const financeHandlers = {
     async discountRule(records, { admin }) {
@@ -27,31 +29,48 @@ export const financeHandlers = {
     // the approval.completed event is fed to that handler, since a local contour has no broker.
     async discountGrant(records, { admin, sql, applyApprovals }) {
         if (records.length === 0) return;
-        sql(`UPDATE administrator SET "customFieldsErpid" = 'seed-emp-grants' WHERE "emailAddress" = 'superadmin'`);
+        sql(
+            `UPDATE administrator SET "customFieldsErpid" = 'seed-emp-grants' WHERE "emailAddress" = 'superadmin'`,
+        );
         try {
-            const counterparties = await admin('{ counterparties(options: { take: 500 }) { items { id erpId } } }');
-            const idOf = erpId => counterparties.counterparties.items.find(c => c.erpId === erpId)?.id;
+            const counterparties = await admin(
+                '{ counterparties(options: { take: 500 }) { items { id erpId } } }',
+            );
+            const idOf = erpId =>
+                counterparties.counterparties.items.find(c => c.erpId === erpId)?.id;
             for (const r of records)
-                await admin('mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { __typename } }', {
-                    i: {
-                        priceTypeCode: r.priceTypeCode,
-                        percent: r.percent,
-                        validFrom: r.validFrom ?? new Date().toISOString(),
-                        validTo: r.validTo,
-                        justification: r.justification,
-                        counterpartyIds: (r.counterpartyErpIds ?? []).map(idOf),
+                await admin(
+                    'mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { __typename } }',
+                    {
+                        i: {
+                            priceTypeCode: r.priceTypeCode,
+                            percent: r.percent,
+                            validFrom: r.validFrom ?? new Date().toISOString(),
+                            validTo: r.validTo,
+                            justification: r.justification,
+                            counterpartyIds: (r.counterpartyErpIds ?? []).map(idOf),
+                        },
                     },
-                });
+                );
         } finally {
-            sql(`UPDATE administrator SET "customFieldsErpid" = NULL WHERE "emailAddress" = 'superadmin'`);
+            sql(
+                `UPDATE administrator SET "customFieldsErpid" = NULL WHERE "emailAddress" = 'superadmin'`,
+            );
         }
         const decided = records.filter(r => (r.decision ?? 'pending') !== 'pending');
-        applyApprovals(decided.map(r => ({ justification: r.justification, percent: r.percent, outcome: r.decision })));
+        applyApprovals(
+            decided.map(r => ({
+                justification: r.justification,
+                percent: r.percent,
+                outcome: r.decision,
+            })),
+        );
     },
 
     // A document without recipients is stored inactive by the exchange, so only then is a noop outcome accepted.
     async counterpartyDiscountRule(records, { deliver }) {
-        const recipientsOf = r => r.counterpartyErpIds ?? (r.counterpartyErpId ? [r.counterpartyErpId] : []);
+        const recipientsOf = r =>
+            r.counterpartyErpIds ?? (r.counterpartyErpId ? [r.counterpartyErpId] : []);
         deliver(
             entries(
                 'discount-setup',
@@ -64,7 +83,9 @@ export const financeHandlers = {
                         ...(r.validTo ? { effectiveTo: r.validTo } : {}),
                         isActive: true,
                         productMode: 'list',
-                        ...(r.productErpId ? { productIds: [r.productErpId] } : { allProducts: true }),
+                        ...(r.productErpId
+                            ? { productIds: [r.productErpId] }
+                            : { allProducts: true }),
                         condition: r.condition ?? '',
                         ...(r.conditionValue != null ? { conditionNumber: r.conditionValue } : {}),
                         recipients: recipientsOf(r).map(counterpartyId => ({ counterpartyId })),
@@ -85,7 +106,8 @@ export const financeHandlers = {
                     {
                         documentNumber: r.documentNumber,
                         percent: r.percent,
-                        effectiveFrom: r.validFrom ?? new Date(Date.now() - 86_400_000).toISOString(),
+                        effectiveFrom:
+                            r.validFrom ?? new Date(Date.now() - 86_400_000).toISOString(),
                         isActive: true,
                         counterpartyMode: 'list',
                         productMode: 'list',
@@ -104,7 +126,12 @@ export const financeHandlers = {
                 'settlement-document-type',
                 records.map(r => [
                     r.documentType,
-                    { documentTypeLabel: r.label, category: r.category, customerVisible: r.customerVisible ?? false, sortOrder: r.sortOrder ?? 0 },
+                    {
+                        documentTypeLabel: r.label,
+                        category: r.category,
+                        customerVisible: r.customerVisible ?? false,
+                        sortOrder: r.sortOrder ?? 0,
+                    },
                 ]),
             ),
         );
@@ -160,9 +187,17 @@ export const financeHandlers = {
     async document(records, { deliver }) {
         const returns = records.filter(r => r.type === 'return');
         if (records.length > returns.length)
-            console.warn(`  ! ${records.length - returns.length} legacy ERP documents not seeded: no product path`);
+            console.warn(
+                `  ! ${records.length - returns.length} legacy ERP documents not seeded: no product path`,
+            );
         if (returns.length === 0) return;
-        deliver([{ stream: 'currency', entityId: 'seed-currency-rub', fields: { name: 'RUB', code: '643', isActive: true } }]);
+        deliver([
+            {
+                stream: 'currency',
+                entityId: 'seed-currency-rub',
+                fields: { name: 'RUB', code: '643', isActive: true },
+            },
+        ]);
         deliver(
             entries(
                 'customer-goods-return',

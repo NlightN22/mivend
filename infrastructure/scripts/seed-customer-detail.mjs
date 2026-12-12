@@ -707,7 +707,9 @@ function spreadOrderPlacedDates(dbContainer, dbName) {
 
 // A manual reservation term is decided by the approvals service, which a dev contour lacks: nothing applies one here.
 async function applyApprovedTerm(_token, orderId, days) {
-    console.warn(`  ! reservation term of ${days} days for order ${orderId} not applied: decided by the approvals service`);
+    console.warn(
+        `  ! reservation term of ${days} days for order ${orderId} not applied: decided by the approvals service`,
+    );
 }
 
 async function topUpReservationVariety(directorToken, customerId, organizationId) {
@@ -818,44 +820,44 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
     if (failedToCreate > 0) {
         const FAILED_SKU = 'SEED-RESV-FAILED-01';
         await postBatch('seed-customer-detail-reservation-failed-sku', [
-                    {
-                        type: 'product',
-                        // organizationId required while organizationSplitEnabled is on (real error
-                        // hit live: "Product ... has no organizationId"). Reuses one of the same
-                        // orgs the rest of the catalog is round-robined across in seed-erp.mjs.
-                        // externalId is the upsert key (ProductHandler.upsert looks up by
-                        // customFieldsExternalid, never by sku) — omitting it meant every rerun
-                        // created a brand-new duplicate product+variant under the same SKU (found
-                        // live: 3 separate variants all sku=SEED-RESV-FAILED-01 after 3 reruns).
-                        // stockOnHand is set here too — ProductVariantService.create only creates
-                        // a stock_level row using this field; the separate 'stock' record below
-                        // only UPDATEs an existing row, so without this the variant is created with
-                        // no stock_level row at all and the stock record silently updates 0 rows.
-                        data: {
-                            externalId: `seed-${FAILED_SKU}`,
-                            sku: FAILED_SKU,
-                            name: 'Seed: reservation-FAILED test item',
-                            slug: 'seed-reservation-failed-test-item',
-                            price: 100,
-                            stockOnHand: 10,
-                            categoryCode: 'cat-engine-filters',
-                            brandCode: 'mann',
-                            organizationId,
-                        },
-                    },
-                    {
-                        type: 'price',
-                        data: {
-                            productExternalId: `seed-${FAILED_SKU}`,
-                            priceTypeCode: 'price-type-wholesale',
-                            price: 100,
-                        },
-                    },
-                    // Fixed small stock, never touched by any other seed function — each FAILED
-                    // pair permanently consumes 1 unit via "order A"'s real reservation, so this
-                    // covers many reruns/target increases without going negative.
-                    { type: 'stock', data: { sku: FAILED_SKU, stockOnHand: 10 } },
-                ]);
+            {
+                type: 'product',
+                // organizationId required while organizationSplitEnabled is on (real error
+                // hit live: "Product ... has no organizationId"). Reuses one of the same
+                // orgs the rest of the catalog is round-robined across in seed-erp.mjs.
+                // externalId is the upsert key (ProductHandler.upsert looks up by
+                // customFieldsExternalid, never by sku) — omitting it meant every rerun
+                // created a brand-new duplicate product+variant under the same SKU (found
+                // live: 3 separate variants all sku=SEED-RESV-FAILED-01 after 3 reruns).
+                // stockOnHand is set here too — ProductVariantService.create only creates
+                // a stock_level row using this field; the separate 'stock' record below
+                // only UPDATEs an existing row, so without this the variant is created with
+                // no stock_level row at all and the stock record silently updates 0 rows.
+                data: {
+                    externalId: `seed-${FAILED_SKU}`,
+                    sku: FAILED_SKU,
+                    name: 'Seed: reservation-FAILED test item',
+                    slug: 'seed-reservation-failed-test-item',
+                    price: 100,
+                    stockOnHand: 10,
+                    categoryCode: 'cat-engine-filters',
+                    brandCode: 'mann',
+                    organizationId,
+                },
+            },
+            {
+                type: 'price',
+                data: {
+                    productExternalId: `seed-${FAILED_SKU}`,
+                    priceTypeCode: 'price-type-wholesale',
+                    price: 100,
+                },
+            },
+            // Fixed small stock, never touched by any other seed function — each FAILED
+            // pair permanently consumes 1 unit via "order A"'s real reservation, so this
+            // covers many reruns/target increases without going negative.
+            { type: 'stock', data: { sku: FAILED_SKU, stockOnHand: 10 } },
+        ]);
         const variantRes = await adminGql(
             `query { productVariants(options: { filter: { sku: { eq: "${FAILED_SKU}" } } }) { items { id } } }`,
             undefined,
