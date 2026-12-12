@@ -124,6 +124,26 @@ describe('compileScope', () => {
     });
 });
 
+describe('a slice removed from the code', () => {
+    it('compiles as not included, and as excluded, instead of throwing', () => {
+        const tree = group('AND', [
+            crit('gone.slice', 'in', [1]),
+            crit('gone.other', 'in', [1], true),
+        ]);
+        const compiled = compileScope(tree);
+        expect(compiled.include).toEqual({ _and: [NEVER] });
+        expect(compiled.exclude).toEqual({ _or: [ALWAYS] });
+        expect(() => scopeCondition('counterparty', compiled)).not.toThrow();
+    });
+});
+
+describe('slice units', () => {
+    it('the credit limit is whole currency units, the order total minor units', () => {
+        expect(sliceByKey('counterparty.creditLimit')?.unit).toBe('currency');
+        expect(sliceByKey('order.total')?.unit).toBe('minor');
+    });
+});
+
 describe('scopeCondition', () => {
     it('binds every value as a parameter and renders no input into the SQL text', () => {
         const tree = group('AND', [

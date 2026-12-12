@@ -10,6 +10,7 @@ import {
 export const REASONS = {
     all: 'SCOPE_REASON_ALL',
     stale: 'SCOPE_REASON_STALE_DATA',
+    removed: 'SCOPE_REASON_SLICE_REMOVED',
     missingMatches: 'SCOPE_REASON_VALUE_MISSING_MATCHES',
     missingUnknown: 'SCOPE_REASON_VALUE_UNKNOWN',
     matched: 'SCOPE_REASON_MATCHED',
@@ -25,7 +26,9 @@ function decide(
 ): [CriterionResult, string] {
     if (criterion.sliceKey === ALL_SLICE_KEY) return ['matched', REASONS.all];
     if (stale.has(criterion.sliceKey)) return ['unknown', REASONS.stale];
-    const meaning = sliceByKey(criterion.sliceKey)?.missingMeaning ?? 'no_match';
+    const def = sliceByKey(criterion.sliceKey);
+    if (!def) return ['unknown', REASONS.removed];
+    const meaning = def.missingMeaning;
     if (missing && meaning === 'match') return ['matched', REASONS.missingMatches];
     if (missing && meaning === 'unknown') return ['unknown', REASONS.missingUnknown];
     if (!held) return ['not_matched', REASONS.notMatched];

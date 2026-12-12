@@ -2,10 +2,12 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext, Transaction, TransactionalConnection } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { assertMayUseTree } from './scope-access';
 import { ScopeError } from './scope-errors';
 import { toSubjectId, toSubjectType, toTree, toUuid, type GroupInput } from './scope-input';
 import { ScopeFreezeService } from './scope-freeze.service';
 import { ScopePreviewService, type ScopeCheck, type ScopePreview } from './scope-preview.service';
+import { flattenCriteria } from './scope-validate';
 import { ScopeSaveService } from './scope-save.service';
 import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
 import { loadScopeByOwner, loadScopeByUuid, type StoredScope } from './scope-store';
@@ -79,13 +81,17 @@ export class CommercialScopeResolver {
             purpose?: string | null;
         },
     ): Promise<StoredScope | null> {
-        if (args.uuid) return loadScopeByUuid(this.connection, ctx, toUuid(args.uuid));
-        if (!args.ownerType || !args.ownerUuid) throw new ScopeError('notFound');
-        return loadScopeByOwner(this.connection, ctx, {
-            ownerType: args.ownerType,
-            ownerUuid: toUuid(args.ownerUuid),
-            purpose: args.purpose?.trim() || 'main',
-        });
+        let scope: StoredScope | null;
+        if (args.uuid) scope = await loadScopeByUuid(this.connection, ctx, toUuid(args.uuid));
+        else if (args.ownerType && args.ownerUuid) {
+            scope = await loadScopeByOwner(this.connection, ctx, {
+                ownerType: args.ownerType,
+                ownerUuid: toUuid(args.ownerUuid),
+                purpose: args.purpose?.trim() || 'main',
+            });
+        } else throw new ScopeError('notFound');
+        if (scope) assertMayUseTree(ctx, flattenCriteria(scope.tree));
+        return scope;
     }
 
     @Query()
@@ -94,9 +100,12 @@ export class CommercialScopeResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string; subjectId: string },
     ): Promise<ScopeCheck> {
-        const answer = await this.saved.evaluate(ctx, toUuid(args.uuid), [
-            toSubjectId(args.subjectId),
-        ]);
+        const answer = await this.saved.evaluate(
+            ctx,
+            toUuid(args.uuid),
+            [toSubjectId(args.subjectId)],
+            { enforceAccess: true },
+        );
         const [evaluation] = answer.subjects;
         if (!evaluation) throw new ScopeError('subjectNotFound');
         return {
@@ -130,20 +139,27 @@ export class CommercialScopeResolver {
     @Transaction()
     @Mutation()
     @Allow(MANAGE)
-    freezeApplicabilityScope(
+    async freezeApplicabilityScope(
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<StoredScope> {
+        await this.assertReadable(ctx, args.uuid);
         return this.freezer.freeze(ctx, toUuid(args.uuid));
     }
 
     @Transaction()
     @Mutation()
     @Allow(MANAGE)
-    unfreezeApplicabilityScope(
+    async unfreezeApplicabilityScope(
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<StoredScope> {
+        await this.assertReadable(ctx, args.uuid);
         return this.freezer.unfreeze(ctx, toUuid(args.uuid));
+    }
+
+    private async assertReadable(ctx: RequestContext, uuid: string): Promise<void> {
+        const scope = await loadScopeByUuid(this.connection, ctx, toUuid(uuid));
+        if (scope) assertMayUseTree(ctx, flattenCriteria(scope.tree));
     }
 }

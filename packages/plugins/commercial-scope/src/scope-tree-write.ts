@@ -87,11 +87,17 @@ export async function appendHistory(
     event: 'saved' | 'frozen' | 'unfrozen',
     snapshot: Record<string, unknown>,
 ): Promise<void> {
+    // A frozen version keeps its member ids, so a past decision stays reproducible after an unfreeze.
+    const members =
+        event === 'frozen'
+            ? `|| jsonb_build_object('memberIds', (SELECT coalesce(jsonb_agg("subjectId" ORDER BY "subjectId"), '[]'::jsonb)
+                 FROM scope_frozen_member WHERE "scopeId" = $1))`
+            : '';
     await ctxQuery(
         connection,
         ctx,
         `INSERT INTO scope_history ("scopeId", version, event, snapshot, "byUserId")
-         VALUES ($1, $2, $3, $4::jsonb, $5) ON CONFLICT DO NOTHING`,
+         VALUES ($1, $2, $3, $4::jsonb ${members}, $5) ON CONFLICT DO NOTHING`,
         [scopeId, version, event, JSON.stringify(snapshot), ctx.activeUserId ?? null],
     );
 }

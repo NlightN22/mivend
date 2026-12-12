@@ -91,6 +91,22 @@ describe('previewScope', () => {
         expect(labels(allowed.sample)).toEqual(['Alpha']);
     });
 
+    it('compares the credit limit with the column as stored: whole currency units, no scaling', async () => {
+        const at = async (op: string, value: number): Promise<string[]> =>
+            labels(
+                (
+                    await scopes.preview.preview(
+                        ctx,
+                        'counterparty',
+                        tree([crit('counterparty.creditLimit', op, value)]),
+                    )
+                ).sample,
+            );
+        expect(await at('gte', 1000)).toEqual(['Alpha']);
+        expect(await at('gt', 1000)).toEqual([]);
+        expect(await at('lt', 100)).toEqual(['Beta', 'Gamma', 'Delta', 'Epsilon']);
+    });
+
     it('a stale aggregate is unknown: it never applies in the preview and says so in the check', async () => {
         const draft = tree([crit('counterparty.commitmentUnreachable', 'eq', true)]);
         const fresh = await scopes.preview.preview(ctx, 'counterparty', draft);

@@ -83,7 +83,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'versions and freezes are kept in scope_history, written by the scope services',
     ScopeCriterion: 'the tree of a scope, replaced on save and recorded in scope_history',
     ScopeGroup: 'the tree of a scope, replaced on save and recorded in scope_history',
-    ScopeFrozenMember: 'membership written at freeze, recorded by the frozen history entry',
+    ScopeFrozenMember:
+        'membership written at freeze; its ids are kept in the frozen scope_history snapshot',
     ScopeHistory: 'append-only history of scopes',
     ScopeSlice: 'catalog metadata synced from code at start',
     ScopeSliceVersion: 'append-only history of slice definitions',

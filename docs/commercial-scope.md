@@ -56,7 +56,14 @@ operator, value, `exclude`). At most 2 group levels, 30 criteria and 20 groups.
   refuses the save.
 - **Permission.** Saving, previewing and checking need `ManageCommercialScope` (default: general director). A slice that
   names its own permission (`counterparty.creditLimit` needs `ReadCounterpartyCredit`) is refused to a caller without
-  it. A saved scope is evaluated as the system when a rule runs: authorship was checked at save.
+  it. Reading a saved scope (`applicabilityScope`, `checkApplicabilityScope`, freeze and unfreeze) applies the same
+  rule: a caller who may not use every slice of the tree is refused (`SCOPE_SLICE_FORBIDDEN`), so criteria of a hidden
+  slice are never shown. A rule evaluating a saved scope through `ScopeSavedEvaluationService` runs as the system
+  (authorship was checked at save).
+- **Removed slices.** A slice deleted from the code gives `unknown` (reason `SCOPE_REASON_SLICE_REMOVED`) at evaluation
+  and counts as unknown in a preview or a freeze; it never throws. Saving a tree with an unknown slice is still refused.
+- **Units.** `counterparty.creditLimit` is whole currency units as stored in the column (unit `currency`); `order.total`
+  is minor units (unit `minor`). The value in a criterion is compared as stored, with no scaling.
 
 ## Versions, dynamic and frozen
 
@@ -65,7 +72,8 @@ Every change of the tree or the mode bumps `version` and appends a `scope_histor
 refused (`SCOPE_VERSION_CONFLICT`). Saving the same tree again is a no-op: no new version, no history row.
 
 Freezing stores the subjects that match at that moment in `scope_frozen_member` (one `INSERT ... SELECT`, at most
-20 000 members, more is refused). A frozen scope answers from its membership and cannot be edited; the criteria are
+20 000 members, counted before and after the insert, more is refused and rolled back). The ids are also written into the
+`frozen` history snapshot (`memberIds`), so a past decision on a frozen version stays reproducible after an unfreeze. A frozen scope answers from its membership and cannot be edited; the criteria are
 still reported against current data for information. Unfreezing deletes the membership and the scope follows the data
 again. Freezing a frozen scope and unfreezing a dynamic one are no-ops.
 

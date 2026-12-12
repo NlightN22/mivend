@@ -37,14 +37,16 @@ export class ScopeFreezeService {
                     counting.values,
                 );
                 if (n > MAX_FROZEN_MEMBERS) throw new ScopeError('tooLargeToFreeze');
-                await ctxQuery(
+                const [{ written }] = await ctxQuery<Array<{ written: number }>>(
                     this.connection,
                     inner,
-                    `INSERT INTO scope_frozen_member ("scopeId", "subjectId")
-                     SELECT $1, ${base.id} FROM ${base.from} WHERE ${inserting.sql}`,
+                    `WITH ins AS (INSERT INTO scope_frozen_member ("scopeId", "subjectId")
+                       SELECT $1, ${base.id} FROM ${base.from} WHERE ${inserting.sql} RETURNING 1)
+                     SELECT count(*)::int AS written FROM ins`,
                     inserting.values,
                 );
-                return n;
+                if (written > MAX_FROZEN_MEMBERS) throw new ScopeError('tooLargeToFreeze');
+                return written;
             });
             const version = scope.version + 1;
             await ctxQuery(

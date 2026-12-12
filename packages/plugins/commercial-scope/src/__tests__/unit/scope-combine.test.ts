@@ -108,6 +108,16 @@ describe('reportOf', () => {
     });
 });
 
+describe('a slice removed from the code', () => {
+    it('is unknown, never an error', () => {
+        const gone = crit('counterparty.removed');
+        expect(reportOf(gone, false, false, new Set())).toMatchObject({
+            result: 'unknown',
+            reason: 'SCOPE_REASON_SLICE_REMOVED',
+        });
+    });
+});
+
 describe('judgeFreshness', () => {
     const now = new Date('2026-12-12T12:00:00Z');
     const hoursAgo = (h: number): Date => new Date(now.getTime() - h * 3_600_000);

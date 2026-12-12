@@ -78,7 +78,7 @@ export function criterionColumns(
         .map((criterion, i) => {
             if (criterion.sliceKey === ALL_SLICE_KEY) return `true AS m${i}, false AS n${i}`;
             const def = sliceByKey(criterion.sliceKey);
-            if (!def) throw new Error(`Unknown slice ${criterion.sliceKey}`);
+            if (!def) return `false AS m${i}, false AS n${i}`;
             const hit = clause(subject, plainFilter(criterion), `scp_c${i}_`, values);
             const missing = def.field.array
                 ? `coalesce(cardinality(${def.field.sql}), 0) = 0`

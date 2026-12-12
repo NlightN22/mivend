@@ -18,7 +18,7 @@ export const plainFilter = (c: CriterionNode): ListFilter => ({
 // Preview and freeze never let an unknown apply: an unknown value is not included, and counts as excluded.
 function pessimistic(c: CriterionNode, stale: ReadonlySet<string>): ListFilter {
     if (c.sliceKey === ALL_SLICE_KEY) return ALWAYS;
-    if (stale.has(c.sliceKey)) return c.exclude ? ALWAYS : NEVER;
+    if (stale.has(c.sliceKey) || !sliceByKey(c.sliceKey)) return c.exclude ? ALWAYS : NEVER;
     const plain = plainFilter(c);
     const meaning = sliceByKey(c.sliceKey)?.missingMeaning ?? 'no_match';
     const absent = { [c.sliceKey]: { isNull: true } };

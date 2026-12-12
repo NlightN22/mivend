@@ -177,6 +177,32 @@ describe('freeze', () => {
         expect(live.definitionVersions).toEqual({ 'counterparty.group': 1 });
     });
 
+    it('keeps the member ids with the frozen version, so the decision is reproducible after an unfreeze', async () => {
+        const scope = await scopes.saver.save(ctx, input());
+        await scopes.freezer.freeze(ctx, scope.uuid);
+        await scopes.freezer.unfreeze(ctx, scope.uuid);
+        const [row] = await scopes.db.query(
+            `SELECT snapshot FROM scope_history WHERE "scopeId" = $1 AND event = 'frozen'`,
+            [scope.id],
+        );
+        expect(row.snapshot.memberIds).toEqual([1, 2, 5]);
+        expect(row.snapshot.members).toBe(3);
+        expect(await members(scope.id)).toBe(0);
+    });
+
+    it('a slice removed from the code answers unknown and freezes nothing instead of failing', async () => {
+        const scope = await scopes.saver.save(ctx, input());
+        await scopes.db.query(
+            `UPDATE scope_criterion SET "sliceKey" = 'counterparty.gone' WHERE "scopeId" = $1`,
+            [scope.id],
+        );
+        const answer = await scopes.saved.evaluate(ctx, scope.uuid, [1]);
+        expect(answer.subjects[0].result).toBe('unknown');
+        expect(answer.subjects[0].criteria[0].reason).toBe('SCOPE_REASON_SLICE_REMOVED');
+        const frozen = await scopes.freezer.freeze(ctx, scope.uuid);
+        expect(await members(frozen.id)).toBe(0);
+    });
+
     it('freezing twice is one freeze: one history row, no duplicate members', async () => {
         const scope = await scopes.saver.save(ctx, input());
         await Promise.all([
@@ -228,6 +254,24 @@ describe('freeze', () => {
                 })
             ).mode,
         ).toBe('dynamic');
+    });
+});
+
+describe('reading a saved scope', () => {
+    it('refuses a caller who may not use a slice of the tree, and lets a rule evaluate as the system', async () => {
+        const scope = await scopes.saver.save(
+            ctx,
+            input({ tree: tree([crit('counterparty.creditLimit', 'gt', 1)]) }),
+        );
+        await expect(
+            scopes.saved.evaluate(ctxWith([]), scope.uuid, [1], { enforceAccess: true }),
+        ).rejects.toMatchObject({ code: 'SCOPE_SLICE_FORBIDDEN' });
+        expect((await scopes.saved.evaluate(ctxWith([]), scope.uuid, [1])).subjects[0].result).toBe(
+            'matched',
+        );
+        expect(
+            (await scopes.saved.evaluate(ctx, scope.uuid, [1], { enforceAccess: true })).subjects,
+        ).toHaveLength(1);
     });
 });
 

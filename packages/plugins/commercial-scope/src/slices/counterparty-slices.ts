@@ -54,7 +54,7 @@ export const COUNTERPARTY_SLICES: SliceDefinition[] = [
         subject: 'counterparty',
         context: 'finance',
         valueType: 'number',
-        unit: 'minor',
+        unit: 'currency',
         operators: NUMBER_OPERATORS,
         access: 'ReadCounterpartyCredit',
         field: { kind: 'number', sql: 'c."creditLimit"' },
