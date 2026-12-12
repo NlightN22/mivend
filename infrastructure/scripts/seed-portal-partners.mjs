@@ -29,6 +29,7 @@ async function session(baseUrl, user, password) {
 }
 
 async function ensurePartners(call, erpIds) {
+    const me = await call('{ activeAdministrator { id } }');
     for (const erpId of new Set(erpIds)) {
         const found = await call(
             'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { id } } }',
@@ -38,7 +39,11 @@ async function ensurePartners(call, erpIds) {
         if (!id) throw new Error(`Counterparty ${erpId} not found`);
         try {
             await call('mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }', {
-                i: { counterpartyId: id, name: `Seed partner ${erpId}` },
+                i: {
+                    counterpartyId: id,
+                    name: `Seed partner ${erpId}`,
+                    responsibleAdministratorId: me.activeAdministrator.id,
+                },
             });
         } catch (error) {
             if (!/already belongs to a partner/i.test(String(error))) throw error;
