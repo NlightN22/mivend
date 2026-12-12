@@ -35,7 +35,8 @@ export async function ensurePortalPartners(counterpartyErpIds: string[]): Promis
         );
         for (const item of found.data.counterparties.items) idByErp.set(item.erpId, item.id);
     }
-    for (const erpId of erpIds) if (!idByErp.has(erpId)) throw new Error(`Counterparty ${erpId} not found`);
+    for (const erpId of erpIds)
+        if (!idByErp.has(erpId)) throw new Error(`Counterparty ${erpId} not found`);
     for (let i = 0; i < erpIds.length; i += CHUNK) {
         await Promise.all(
             erpIds.slice(i, i + CHUNK).map(async erpId => {
