@@ -4,7 +4,7 @@ Updated: 2026-12-12
 
 ## Partner model, SPM target architecture and epic #471 (2026-12-12)
 
-Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Legend: SHIPPED = on origin/main and released up to 1.1.166; PENDING = audited, in the gate of 1.1.167 or the next package; OPEN = not done.
+Decision set: `docs/architecture/spm/` (start at its README; ADR-001/003/008/009, `implementation.md`); current docs describe the implementation, the set wins for new work. Details: `docs/counterparty-ownership.md` (population, sites), `docs/access-control.md` (partner rights), `docs/terminology.md`. Legend: SHIPPED = on origin/main and released up to 1.1.167; PENDING = audited, in the next package or waiting for the owner; OPEN = not done.
 
 SHIPPED (plugin `packages/plugins/partners`, manager portal pages):
 - Partner entity with uuid and number, dated `partner_counterparty` links, list/create/card; never loses its last counterparty; edits journaled (#470). Structure operations (move, split, merge, review resolve) with `partner_structure_log`, review queue, right `ManagePartnerStructure`, a merged id resolves to the survivor (#474).
@@ -18,9 +18,14 @@ SHIPPED (plugin `packages/plugins/partners`, manager portal pages):
 - Process: the PR template asks "Counterparty or partner?"; the label `partner-centric-review` marks 12 open issues reviewed against ADR-001/008/009.
 - Branch-scope rule (ADR-009, `docs/access-control.md`): a partner has no branch; the partner scope alone decides who sees it, the counterparty scope filters counterparties, sites, counts and portal logins inside it; no partner scope with a matching counterparty scope shows an empty partner, not an error. Access tests use the test-only seed helper `restoreToSeedPartner` (`access/partner/free-seed-counterparty.ts`), so they pass in any order.
 
-PENDING (audit-signed, not on origin/main at 1.1.166; verify against the release before calling it shipped):
-- Initial partner credit figures: limit = sum of the contract limits of the active contracts of its open counterparties, excluding controlled-individually; term = max term of the main contracts; NULL when not computable; written once with a `credit-init` log row and the marker rule; backfill mutation `initPartnerCredit(dryRun)` run only with the owner's word after a dry run; migration 1791805200000.
-- Partner column and "Without a partner" view in the counterparties registry; hidden-group access tests. Next package: the Partner column shows partner details only with `ReadPartners` and partner scope.
+- Initial partner credit figures (released 1.1.167): limit = sum of the contract limits of the active contracts of its open counterparties, excluding controlled-individually; term = max term of the main contracts; NULL when not computable; written once with a `credit-init` log row and the marker rule; backfill mutation `initPartnerCredit(dryRun)`; migration 1791805200000. The code is shipped; the real backfill on prod is NOT done and waits for the owner's word after a dry run.
+- Partner column and "Without a partner" view in the counterparties registry; hidden-group access tests; the customers list fetches the credit warning percent once per list, not per row (1.1.167).
+
+PENDING (audit-signed, after 1.1.167): the Partner column shows partner details only with `ReadPartners` and partner scope (7783f4a6e). The real credit backfill on prod (see OPEN).
+
+Implementation nuances:
+- Boolean column filter operators must intersect the filter builder's operator table (Partner and contractScan columns offered isTrue/isFalse); a guard test covers all declared column operators.
+- A cell component must never fetch per row (the credit cell fetched the percent once per row); guard test `customersCellsNoFetch`.
 
 Owner decisions that bind future work:
 - A partner has at least one counterparty and one site; a counterparty belongs to exactly one partner; no holding entity (ERP head-counterparty fields only feed candidates for review); a site can exist standalone.
