@@ -468,9 +468,9 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   transitions, a repeated placement writes a new set only if the decision changed.
 - Retention: the scheduled task `price-decision-trace-cleanup` (daily 04:10) deletes traces older than 90 days of
   orders that were never placed (`orderPlacedAt` empty) or no longer exist; traces of placed orders are kept.
-  The cleanup takes no order lock: it deletes only rows of never-placed or missing orders, and a capture running at the same
-  moment for an order that is just being placed either writes before the delete (the order is then still unplaced and its set
-  is removed with the rest, the next capture rewrites it) or after it; no state is lost that a retry does not restore.
+  The cleanup takes no order lock. A capture writes a new set only when its decision differs from the newest set, so an order
+  idle for 90+ days that is re-confirmed with the same prices and is still unplaced can lose its only set to a cleanup run
+  and nothing rewrites it; the cleanup will also require an unplaced order state (a follow-up).
 - Not captured yet: floor and margin context (waits for the cost and floor inputs of the waterfall), rebate reserve.
 
 ## Markup rules (negative percent, #283)
