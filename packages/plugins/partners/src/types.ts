@@ -48,6 +48,7 @@ export interface PartnerCounterpartyDto {
     name: string;
     inn: string | null;
     kpp: string | null;
+    isActive: boolean;
     validFrom: string;
 }
 

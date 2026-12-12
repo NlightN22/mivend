@@ -47,6 +47,7 @@ const item = (id: string): PartnerCounterpartyItem => ({
     name: `Org ${id}`,
     inn: null,
     kpp: null,
+    isActive: true,
     validFrom: '2026-01-01',
 });
 

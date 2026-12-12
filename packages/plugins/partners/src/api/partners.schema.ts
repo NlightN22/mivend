@@ -44,6 +44,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         name: String!
         inn: String
         kpp: String
+        "False when the ERP closed the counterparty."
+        isActive: Boolean!
         "Calendar day YYYY-MM-DD the counterparty joined the partner."
         validFrom: String!
     }

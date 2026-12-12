@@ -1,6 +1,25 @@
 import type en from '../en/partnerCard';
 
 const partnerCard: typeof en = {
+    structure: {
+        notice: 'Партнёр — коммерческий клиент: на нём владелец, планы и контроль кредита. Контрагент — юридическое лицо со своими ИНН и КПП; партнёр объединяет контрагентов, которые работают вместе.',
+        summary: {
+            title: 'Сводка по структуре',
+            counterparties: 'Контрагенты',
+            users: 'Пользователи портала',
+            contracts: 'Договоры',
+        },
+        columns: {
+            counterparty: 'Контрагент',
+            taxId: 'ИНН / КПП',
+            role: 'Роль',
+            users: 'Пользователи портала',
+            contracts: 'Договоры',
+            status: 'Статус',
+        },
+        status: { active: 'Активен', closed: 'Закрыт' },
+        changes: 'Изменения в структуре',
+    },
     overview: {
         quality: 'Качество данных',
         credit: {

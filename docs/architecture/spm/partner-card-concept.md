@@ -44,7 +44,7 @@ The marker is `packages/ui-kit` `MvInDevelopment`: a neutral status badge and a 
 
 | Concept element | Status | Note |
 | --- | --- | --- |
-| Explanatory notice | built | short info notice, dismissible per session |
+| Explanatory notice | built | short info notice, not dismissible |
 | Summary: counterparties, portal users | built | users from the portal read |
 | Summary: contracts count | in development | no partner-level contract count |
 | Counterparty table: name, tax id and KPP | built | |

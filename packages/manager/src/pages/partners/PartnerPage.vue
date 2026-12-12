@@ -10,13 +10,12 @@ import { usePartnerCardCounts } from '../../composables/usePartnerCardCounts';
 import { usePartnerCardTabs } from '../../composables/usePartnerCardTabs';
 import PartnerCardHeader from '../../components/partners/PartnerCardHeader.vue';
 import PartnerCardTabs from '../../components/partners/PartnerCardTabs.vue';
-import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
 import PartnerCommitments from '../../components/partners/PartnerCommitments.vue';
 import PartnerCredit from '../../components/partners/PartnerCredit.vue';
 import PartnerOverview from '../../components/partners/PartnerOverview.vue';
 import PartnerPortalUsers from '../../components/partners/PartnerPortalUsers.vue';
 import PartnerSites from '../../components/partners/PartnerSites.vue';
-import PartnerStructure from '../../components/partners/PartnerStructure.vue';
+import PartnerStructureTab from '../../components/partners/PartnerStructureTab.vue';
 import PartnerStructureDialog from '../../components/partners/PartnerStructureDialog.vue';
 import PartnerStructureLog from '../../components/partners/PartnerStructureLog.vue';
 
@@ -112,20 +111,17 @@ onMounted(load);
             :portal-users-partial="counts.portalUsersPartial.value"
             @saved="changed"
         />
-        <template v-else-if="active === 'structure'">
-            <PartnerCounterparties
-                :key="formKey"
-                :partner-id="partner.id"
-                :can-edit="canEdit"
-                @changed="changed"
-            />
-            <PartnerStructure
-                v-if="canStructure"
-                :partner="partner"
-                :counterparty-count="partner.counterpartyCount"
-                @open="operation = $event"
-            />
-        </template>
+        <PartnerStructureTab
+            v-else-if="active === 'structure'"
+            :key="`structure-${formKey}`"
+            :partner="partner"
+            :can-edit="canEdit"
+            :can-structure="canStructure"
+            :tabs="tabs"
+            :link-for="linkFor"
+            @changed="changed"
+            @open="operation = $event"
+        />
         <PartnerSites
             v-else-if="active === 'sites'"
             :key="`sites-${formKey}`"

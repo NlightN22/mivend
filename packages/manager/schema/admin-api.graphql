@@ -8936,6 +8936,9 @@ type PartnerCounterparty {
   counterpartyId: ID!
   erpId: String!
   inn: String
+
+  """False when the ERP closed the counterparty."""
+  isActive: Boolean!
   kpp: String
   name: String!
 

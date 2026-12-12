@@ -7,14 +7,18 @@ import { usePartnerStructureLog } from '../../composables/usePartnerStructureLog
 import PartnerEventTimeline from './PartnerEventTimeline.vue';
 
 const SHOWN = 4;
-const props = defineProps<{ partnerId: string; historyLink: RouteLocationRaw }>();
+const props = defineProps<{
+    partnerId: string;
+    historyLink: RouteLocationRaw;
+    title?: string;
+}>();
 const { t } = useI18n();
 const log = usePartnerStructureLog(toRef(props, 'partnerId'), SHOWN);
 </script>
 
 <template>
     <MvPanel
-        :title="t('partners.view.overview.events.title')"
+        :title="title ?? t('partners.view.overview.events.title')"
         data-testid="partner-overview-events"
     >
         <template #header-actions>

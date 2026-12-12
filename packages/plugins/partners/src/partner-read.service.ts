@@ -83,6 +83,7 @@ export class PartnerReadService {
             .addSelect('c.shortName', 'name')
             .addSelect('c.inn', 'inn')
             .addSelect('c.kpp', 'kpp')
+            .addSelect('c.isActive', 'isActive')
             .addSelect(`to_char("l"."validFrom", 'YYYY-MM-DD')`, 'validFrom')
             .orderBy('c.shortName', 'ASC')
             .addOrderBy('c.id', 'ASC')
