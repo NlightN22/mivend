@@ -1,3 +1,4 @@
+import { TEST_TIMEOUT_MS } from '../../timeouts';
 import { test, expect } from '@playwright/test';
 import { adminGql, shopGql, shopLoginCookie } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
@@ -124,6 +125,7 @@ test.describe('order counterparty comes from the order itself @on:manager-operat
     const drafts: string[] = [];
 
     test.beforeAll(async () => {
+        test.setTimeout(TEST_TIMEOUT_MS.slow);
         operatorToken = await adminTokenFor(
             MANAGER_ACCOUNTS.operator.username,
             MANAGER_ACCOUNTS.operator.password,

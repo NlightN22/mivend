@@ -193,6 +193,18 @@ export const catalogHandlers = {
                     fields: { productId: r.externalId, organizationId: orgs.get(Number(r.organizationId)), warehouseId: 'wh-central' },
                 })),
         );
+        // The organization holds plenty, so the ERP's organization-stock check stays quiet; the demo seed scripts override these rows by entity id.
+        ctx.deliver(
+            asEntries(
+                'stock-organization',
+                records
+                    .filter(r => r.organizationId != null && orgs.get(Number(r.organizationId)))
+                    .map(r => [
+                        `seed-so-${r.externalId}-${orgs.get(Number(r.organizationId))}`,
+                        { productId: r.externalId, organizationId: orgs.get(Number(r.organizationId)), quantity: 1000000, isActive: true },
+                    ]),
+            ),
+        );
         await enrichProducts(records, ctx);
     },
 
