@@ -1,6 +1,8 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { adminGql, postBatch, waitForRun } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
+import { ensurePortalPartners } from '../../helpers/portal-partners';
+import { deactivatePartner } from '../../fixtures/partners/setup';
 
 // Activate portal access on the shared wizard; only reviews and skipped rows are asserted, so nothing is granted.
 test.describe('bulk operations wizard (#337) @on:manager-general-director', () => {
@@ -124,12 +126,13 @@ test.describe('bulk operations wizard (#337) @on:manager-general-director', () =
 });
 
 // Counterparties created through the ERP import REST of the e2e stack, not the demo seed; each test
-// retires its own (inactive in the ERP) so later specs do not see them as ready to activate.
+// retires its own (inactive in the ERP, partners deactivated) so later specs do not see them as ready to activate.
 const RUN = Date.now().toString(36);
 
 interface Created {
     search: string;
     retire: () => Promise<void>;
+    erpIds: string[];
 }
 
 const innBase = (tag: string): string =>
@@ -142,7 +145,7 @@ async function importCounterparties(tag: string, count: number, isActive: boolea
             erpId: `e2e-bulkm-${tag}-${i}`,
             legalName: `E2E Bulk ${tag} ${String(i).padStart(3, '0')} LLC`,
             shortName: `E2E Bulk ${tag} ${String(i).padStart(3, '0')}`,
-            inn: `78${innBase(tag)}${String(i).padStart(4, '0')}`,
+            inn: `78${innBase(tag)}${String(i).padStart(2, '0')}`,
             phone: '+7 900 000-02-00',
             officialEmail: `e2e-bulkm-${tag}-${i}@test.example`,
             creditLimit: 10000,
@@ -158,10 +161,39 @@ async function importCounterparties(tag: string, count: number, isActive: boolea
     await waitForRun(exchangeId, 60_000);
 }
 
-async function createReady(prefix: string, count: number): Promise<Created> {
+async function partnerIdsOf(tag: string): Promise<string[]> {
+    const token = await adminTokenFor(
+        process.env.SUPERADMIN_USERNAME ?? 'superadmin',
+        process.env.SUPERADMIN_PASSWORD ?? 'superadmin',
+    );
+    const { data } = await adminGql<{ partners: { items: { id: string }[] } }>(
+        'query($o: PartnerListOptions) { partners(options: $o) { items { id } } }',
+        {
+            o: {
+                take: 100,
+                filter: { name: { contains: `E2E portal partner e2e-bulkm-${tag}-` } },
+            },
+        },
+        token,
+    );
+    return data.partners.items.map(p => p.id);
+}
+
+async function createReady(prefix: string, count: number, withPartner = true): Promise<Created> {
     const tag = `${prefix}-${RUN}`;
     await importCounterparties(tag, count, true);
-    return { search: `E2E Bulk ${tag}`, retire: () => importCounterparties(tag, count, false) };
+    const erpIds = Array.from({ length: count }, (_, i) => `e2e-bulkm-${tag}-${i}`);
+    const retire = async (): Promise<void> => {
+        await importCounterparties(tag, count, false);
+        for (const id of await partnerIdsOf(tag)) await deactivatePartner(id);
+    };
+    try {
+        if (withPartner) await ensurePortalPartners(erpIds);
+    } catch (error) {
+        await retire();
+        throw error;
+    }
+    return { search: `E2E Bulk ${tag}`, erpIds, retire };
 }
 
 async function counterpartyCount(search: string, readiness: string): Promise<number> {
@@ -210,7 +242,7 @@ async function activateAllMatching(page: Page, search: string, total: number): P
 }
 
 test.describe('select all matching the filter (#337) @on:manager-general-director', () => {
-    test.describe.configure({ mode: 'serial', timeout: 420000 });
+    test.describe.configure({ mode: 'serial', timeout: 600000 });
 
     for (const [pages, total] of [
         [3, 30],
@@ -236,6 +268,35 @@ test.describe('select all matching the filter (#337) @on:manager-general-directo
             }
         });
     }
+
+    test('a counterparty without a current partner is not ready and the review says why', async ({
+        page,
+    }) => {
+        const created = await createReady('nopartner', 3, false);
+        try {
+            expect(await counterpartyCount(created.search, 'ready')).toBe(0);
+            expect(await counterpartyCount(created.search, 'no-partner')).toBe(3);
+            await page.goto(
+                `/bulk-operations/counterparty-portal-access?pageSize=10&search=${encodeURIComponent(created.search)}`,
+            );
+            await expect(page.getByRole('button', { name: /^No partner/ })).toBeVisible();
+            await page.getByRole('checkbox').first().check();
+            const footer = page.locator('footer');
+            await footer.getByRole('button', { name: 'Next' }).click();
+            await page.getByText('Grant portal access').click();
+            await footer.getByRole('button', { name: 'Review' }).click();
+            await expect(page.getByText('Nothing would change')).toBeVisible({ timeout: 15000 });
+            await page
+                .getByRole('button', { name: /Skipped/ })
+                .first()
+                .click();
+            await expect(
+                page.getByText('The counterparty has no current partner').first(),
+            ).toBeVisible();
+        } finally {
+            await created.retire();
+        }
+    });
 
     test('a manual untick or a changed search leaves the all-matching mode with a message', async ({
         page,
