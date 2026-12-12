@@ -4,7 +4,6 @@ import { Column, Entity, Index } from 'typeorm';
 
 @Entity()
 @Index(['counterpartyId', 'issueDate'])
-@Index('IDX_document_erp_id', ['erpId'], { unique: true, where: '"erpId" IS NOT NULL' })
 export class Document extends UuidEntity {
     constructor(input?: DeepPartial<Document>) {
         super(input);
@@ -47,15 +46,9 @@ export class Document extends UuidEntity {
     @Column({ type: 'varchar' })
     source!: 'generated';
 
-    // ERP-hosted file passthrough for return/reconciliation documents — ERP already
-    // serves the file, no need to re-upload it into Vendure's asset storage.
+    // Externally hosted file; nothing writes it now, generated documents expose pdfUrl instead.
     @Column({ type: 'varchar', nullable: true })
     fileUrl!: string | null;
-
-    // Idempotency key for ERP-pushed documents. Nullable because generated
-    // documents (proforma invoice/contract) have no ERP-side natural key.
-    @Column({ type: 'varchar', nullable: true })
-    erpId!: string | null;
 
     // Free-form per-type extras (reconciliation period, return reason) — avoids
     // adding narrow columns for a single document type.

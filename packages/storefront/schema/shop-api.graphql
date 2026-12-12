@@ -1229,7 +1229,9 @@ type Document {
   amount: Int
   currencyCode: String
 
-  """ERP-hosted file of an ERP-pushed document (return/reconciliation)."""
+  """
+  Externally hosted file; null for generated documents, which expose pdfUrl.
+  """
   fileUrl: String
   id: ID!
   issueDate: DateTime!

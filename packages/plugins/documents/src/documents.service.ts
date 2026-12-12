@@ -247,7 +247,6 @@ export class DocumentsService {
             currencyCode: proformaInvoice.currencyCode,
             status: 'pending' as const,
             source: 'generated' as const,
-            erpId: null,
             fileUrl: null,
             metadata: null,
         });
@@ -277,7 +276,6 @@ export class DocumentsService {
             currencyCode: null,
             status: 'pending' as const,
             source: 'generated' as const,
-            erpId: null,
             fileUrl: null,
             metadata: null,
         });

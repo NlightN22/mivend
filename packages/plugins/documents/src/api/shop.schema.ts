@@ -10,7 +10,7 @@ export const shopApiExtensions = gql`
         currencyCode: String
         status: String!
         orderId: ID
-        "ERP-hosted file of an ERP-pushed document (return/reconciliation)."
+        "Externally hosted file; null for generated documents, which expose pdfUrl."
         fileUrl: String
         "Authorized download path of a generated PDF (proforma invoice/contract); null until ready."
         pdfUrl: String

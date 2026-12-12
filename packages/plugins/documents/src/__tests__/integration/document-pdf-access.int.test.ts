@@ -59,7 +59,6 @@ beforeAll(async () => {
     for (const [key, counterpartyId, source, status] of [
         ['a', 'cp-a', 'generated', 'ready'],
         ['b', 'cp-b', 'generated', 'ready'],
-        ['erp', 'cp-a', 'erp', 'ready'],
         ['pending', 'cp-a', 'generated', 'generating'],
     ]) {
         docs[key] = (await repo.save({ uuid: randomUUID(), counterpartyId, source, status })).uuid;
@@ -119,10 +118,6 @@ describe('DocumentPdfAccessService (integration, real Postgres)', () => {
         expect(await service.findDownloadable(ctx, docs.b)).toBeNull();
         expect(await service.findDownloadable(ctx, 'not-a-uuid')).toBeNull();
         expect(await service.findDownloadable(ctx, docs.a.toUpperCase())).not.toBeNull();
-    });
-
-    it('never serves an ERP document, which has no generated file', async () => {
-        expect(await allowed(staffCtx(Permission.ReadCustomer), docs.erp)).toBe(false);
     });
 
     it('serves only what Document.pdfUrl exposes: a generated document not yet ready is 404', async () => {

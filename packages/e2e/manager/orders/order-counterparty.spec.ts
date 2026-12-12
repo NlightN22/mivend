@@ -229,6 +229,7 @@ test.describe('order counterparty comes from the order itself @on:manager-operat
     });
 
     test.afterAll(async () => {
+        test.setTimeout(TEST_TIMEOUT_MS.slow);
         for (const id of created) await cancelTestOrder(operatorToken, id);
         for (const id of drafts) {
             await adminGql(
