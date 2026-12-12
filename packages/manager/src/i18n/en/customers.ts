@@ -1,4 +1,7 @@
+import brandCommitments from './customerBrandCommitments';
+
 export default {
+    brandCommitments,
     page: {
         title: 'Counterparties',
         titleManager: 'My counterparties',

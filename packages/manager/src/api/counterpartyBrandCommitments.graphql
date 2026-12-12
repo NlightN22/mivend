@@ -1,0 +1,25 @@
+query CounterpartyBrandCommitments($counterpartyId: ID!) {
+    counterpartyBrandCommitments(counterpartyId: $counterpartyId) {
+        scope
+        brandManufacturerId
+        brandName
+        productCategoryId
+        kind
+        currency
+        target
+        consumed
+        remaining
+        worstState
+        worstRatio
+        counts {
+            grace
+            onTrack
+            behind
+            critical
+            unreachable
+            unknown
+        }
+        commitments
+        evaluatedAt
+    }
+}

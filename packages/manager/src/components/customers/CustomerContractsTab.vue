@@ -12,6 +12,7 @@ import {
     type FilterChip,
 } from '@mivend/ui-kit';
 import { RouterLink } from 'vue-router';
+import CustomerBrandCommitments from './CustomerBrandCommitments.vue';
 import ContractFilesModal from './ContractFilesModal.vue';
 import ContractFormModal from '../contracts/ContractFormModal.vue';
 import ContractStatusBadge from '../contracts/ContractStatusBadge.vue';
@@ -31,6 +32,7 @@ const props = defineProps<{ counterpartyId: string }>();
 const { t } = useI18n();
 const authStore = useAuthStore();
 const canManage = authStore.hasPermission('ManageContractFiles');
+const canReadCommitments = authStore.hasPermission('ReadCounterparty');
 const canEditTerms = authStore.hasPermission('ManageContracts');
 const { lookups, terms, settings, creating, loadTerms, startCreate, created } =
     useCustomerContractTerms(() => props.counterpartyId);
@@ -142,6 +144,7 @@ function applyView(state: TableViewState): void {
 
 <template>
     <div>
+        <CustomerBrandCommitments v-if="canReadCommitments" :counterparty-id="counterpartyId" />
         <MvAdvancedDataTable
             v-model:table-state="tableState"
             :columns="columns"

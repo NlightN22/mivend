@@ -1,6 +1,8 @@
 import type en from '../en/customers';
+import brandCommitments from './customerBrandCommitments';
 
 const customers: typeof en = {
+    brandCommitments,
     page: {
         title: 'Контрагенты',
         titleManager: 'Мои контрагенты',
