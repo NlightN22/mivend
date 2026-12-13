@@ -8,6 +8,7 @@ import {
 } from 'shared';
 
 import { PartnerLifecycle1791806700000 } from '../../migrations/1791806700000-partner-lifecycle';
+import { PartnerFollowupTask1791806800000 } from '../../migrations/1791806800000-partner-followup-task';
 
 const { schema, extra } = testSchemaOptions('partner_lifecycle_migration');
 let dataSource: DataSource;
@@ -24,6 +25,7 @@ beforeAll(async () => {
     const runner = dataSource.createQueryRunner();
     try {
         await new PartnerLifecycle1791806700000().up(runner);
+        await new PartnerFollowupTask1791806800000().up(runner);
     } finally {
         await runner.release();
     }
@@ -32,6 +34,27 @@ beforeAll(async () => {
 afterAll(async () => {
     await dataSource.destroy();
     await dropTestSchema(schema);
+});
+
+describe('partner follow-up migration', () => {
+    it('gives every seeded reason a business title and the record its outcome columns', async () => {
+        const titles = await dataSource.query(`SELECT code, title FROM partner_lifecycle_reason`);
+        expect(titles.every((r: { title: string }) => r.title.length > 0)).toBe(true);
+        const columns = await dataSource.query(
+            `SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'partner_lifecycle_record'`,
+        );
+        const names = columns.map((c: { column_name: string }) => c.column_name);
+        expect(names).toEqual(expect.arrayContaining(['followUpOutcome', 'followUpClosedAt']));
+    });
+
+    it('allows one task row per business key', async () => {
+        const insert = (): Promise<unknown> =>
+            dataSource.query(
+                `INSERT INTO external_partner_followup_task (uuid, "recordUuid", "ownerErpId", "businessKey") VALUES (gen_random_uuid(), gen_random_uuid(), 'm', 'key-1')`,
+            );
+        await expect(insert()).resolves.toBeDefined();
+        await expect(insert()).rejects.toThrow();
+    });
 });
 
 describe('partner lifecycle migration', () => {

@@ -29,6 +29,13 @@ export class PartnerLifecycleRecord extends UuidEntity {
     @Column({ type: 'date', nullable: true })
     followUpOn!: string | null;
 
+    // How the assignee closed the follow-up task in Work: completed or not-needed; null while open or never sent.
+    @Column({ type: 'varchar', nullable: true })
+    followUpOutcome!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    followUpClosedAt!: Date | null;
+
     @Column({ type: 'varchar', nullable: true })
     authorAdministratorId!: string | null;
 }

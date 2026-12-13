@@ -8,6 +8,7 @@ export default {
     followUpOn: 'вернуться {date}',
     more: 'Показано {shown} из {total} изменений.',
     current: 'Состояние отношений',
+    outcomes: { completed: 'Возврат выполнен', 'not-needed': 'Возврат не нужен' },
     states: {
         new: 'Новый',
         active: 'Активный',

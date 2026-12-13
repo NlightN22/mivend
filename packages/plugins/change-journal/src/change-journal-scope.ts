@@ -80,6 +80,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'derived record of pairs a product territory gained, written by the slice refresh',
     ExternalPlanReviewTask:
         'sender bookkeeping of the plan review task, rewritten by the planner and the sender',
+    ExternalPartnerFollowupTask: TRANSPORT,
     ExternalCommitmentDecisionTask:
         'sender bookkeeping of the commitment decision task, rewritten by the planner and the sender',
     ExternalTerritoryTaskEpisode:

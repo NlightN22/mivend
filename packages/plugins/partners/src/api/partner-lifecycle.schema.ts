@@ -20,6 +20,8 @@ export const partnerLifecycleApiExtensions: DocumentNode = gql`
         comment: String
         "Calendar day YYYY-MM-DD the manager wants to look at the partner again"
         followUpOn: String
+        "completed or not-needed once the assignee closed the follow-up task in Work; empty while open"
+        followUpOutcome: String
         authorName: String
         createdAt: DateTime!
     }

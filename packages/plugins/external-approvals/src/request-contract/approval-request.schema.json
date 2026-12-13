@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.20.0, commit 04e8fc2: the mirror takes documentKind from it)",
-        "sha256": "017a7e1eff6a11501bdc108d53cc07a3c92883a151734e5cb7c98136b3466add"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.21.0, commit 5881caa)",
+        "sha256": "0817050c1c6eb2fbdbf323e293a3a9f3b5f359570f81250a0e8835e4075b4d6a"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -961,7 +961,12 @@
             "properties": {
                 "source": { "$ref": "#/$defs/t64" },
                 "kind": {
-                    "enum": ["territory.unassigned", "plan.review", "contract.commitment-decision"]
+                    "enum": [
+                        "territory.unassigned",
+                        "plan.review",
+                        "contract.commitment-decision",
+                        "partner.followup"
+                    ]
                 },
                 "businessKey": { "$ref": "#/$defs/t128" },
                 "revision": { "type": "integer", "minimum": 0 },
@@ -993,6 +998,7 @@
                 "closed": { "type": "boolean" },
                 "planReview": { "$ref": "#/$defs/planReview" },
                 "commitmentDecision": { "$ref": "#/$defs/commitmentDecision" },
+                "partnerFollowup": { "$ref": "#/$defs/partnerFollowup" },
                 "resolution": {
                     "enum": [
                         "revised",
@@ -1050,6 +1056,7 @@
                             "anyOf": [
                                 { "required": ["planReview"] },
                                 { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] },
                                 { "required": ["closed"] }
                             ]
                         }
@@ -1060,7 +1067,12 @@
                     "then": {
                         "required": ["assignee"],
                         "properties": { "items": { "maxItems": 0 } },
-                        "not": { "required": ["planReview"] },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["planReview"] },
+                                { "required": ["partnerFollowup"] }
+                            ]
+                        },
                         "anyOf": [
                             { "required": ["commitmentDecision"] },
                             {
@@ -1071,9 +1083,35 @@
                     }
                 },
                 {
+                    "if": { "properties": { "kind": { "const": "partner.followup" } } },
+                    "then": {
+                        "required": ["assignee"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["resolution"] }
+                            ]
+                        },
+                        "anyOf": [
+                            { "required": ["partnerFollowup"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    }
+                },
+                {
                     "if": { "properties": { "kind": { "const": "plan.review" } } },
                     "then": {
-                        "not": { "required": ["commitmentDecision"] },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] }
+                            ]
+                        },
                         "required": ["assignee"],
                         "properties": { "items": { "maxItems": 0 } },
                         "anyOf": [
@@ -1100,6 +1138,38 @@
             "properties": {
                 "ru": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
                 "en": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
+            }
+        },
+        "codedTitle": {
+            "description": "A business value of the sender: the title is what people see, the code is for the sender only.",
+            "type": "object",
+            "required": ["code", "title"],
+            "additionalProperties": false,
+            "properties": {
+                "code": { "$ref": "#/$defs/t64" },
+                "title": { "$ref": "#/$defs/t200" }
+            }
+        },
+        "partnerFollowup": {
+            "type": "object",
+            "required": ["partner", "state", "reason", "dueDate"],
+            "additionalProperties": false,
+            "properties": {
+                "partner": {
+                    "type": "object",
+                    "required": ["id", "number", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "number": { "$ref": "#/$defs/t64" },
+                        "name": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "state": { "$ref": "#/$defs/codedTitle" },
+                "previousState": { "$ref": "#/$defs/codedTitle" },
+                "reason": { "$ref": "#/$defs/codedTitle" },
+                "comment": { "type": ["string", "null"], "maxLength": 2000 },
+                "dueDate": { "$ref": "#/$defs/date" }
             }
         },
         "commitmentDecision": {

@@ -40,9 +40,12 @@ Facts come from the analytics customer-base service per counterparty (the same s
 - List filter `lifecycleState` of `partners` (operators eq, notEq, in, notIn, isNull, notNull) through the shared list filter engine.
 - The state is a fact about the whole partner, shown to everyone who sees the partner; the amounts behind it are not exposed.
 
+## Follow-up task (L-1b)
+
+A record with a follow-up date becomes a Work task of kind `partner.followup` for the partner's manager (details, cancel rules and the outcome mark: `docs/external-approvals.md` "Partner follow-up task"). The assignee's `completed` or `not-needed` is stored on the record.
+
 ## Not built
 
-- Follow-up task hand-off: the Work task mechanism exists, but each task kind needs its own contract kind on the Work side; none exists for this, so only the record with the follow-up date is kept. No repeated-task guard is needed until then.
 - A method editor (a new version is inserted by a migration or by hand).
 - The individual purchase cycle and seasonality (ADR-006 "later"); thresholds are defaults to be confirmed from data before rollout.
 - Per-brand and per-site states.
