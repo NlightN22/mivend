@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery } from 'shared';
 
+import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+
 const AGREEMENT = `uuid, number, version, "partnerUuid", status, "templateUuid", "templateVersion", currency,
     "periodFrom"::text, "periodTo"::text, "settlementInterval", metric, scale, "limitAmount"::float8 AS "limitAmount",
     "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", "publishedToClient"`;
@@ -47,5 +49,36 @@ export class RebateReadService {
                FROM rebate_settlement WHERE "agreementUuid" = $1 ORDER BY "periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],
         );
+    }
+
+    // The fact is the base of the latest accrual slice; no slice yet means unknown, not zero progress.
+    async progress(
+        ctx: RequestContext,
+        agreementUuid: string,
+    ): Promise<(RebateProgress & { factBase: number; dataDate: Date }) | null> {
+        const [agreement] = await ctxQuery<
+            Array<{ scale: RebateScaleStep[]; goalAmount: string | null }>
+        >(
+            this.connection,
+            ctx,
+            `SELECT scale, "goalAmount"::text AS "goalAmount" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            [agreementUuid],
+        );
+        if (!agreement) return null;
+        const [slice] = await ctxQuery<Array<{ factBase: string; factDataDate: Date }>>(
+            this.connection,
+            ctx,
+            `SELECT "factBase"::text AS "factBase", "factDataDate" FROM rebate_accrual_slice
+              WHERE "agreementUuid" = $1 AND kind = 'accrual' ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
+            [agreementUuid],
+        );
+        if (!slice) return null;
+        const factBase = Number(slice.factBase);
+        const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
+        return {
+            ...progressOf(agreement.scale, factBase, goal),
+            factBase,
+            dataDate: slice.factDataDate,
+        };
     }
 }

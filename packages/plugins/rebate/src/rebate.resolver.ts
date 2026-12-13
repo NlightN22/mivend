@@ -53,6 +53,15 @@ export class RebateResolver {
 
     @Query()
     @Allow(READ)
+    rebateProgress(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { agreementUuid: string },
+    ): Promise<unknown> {
+        return this.reads.progress(ctx, args.agreementUuid);
+    }
+
+    @Query()
+    @Allow(READ)
     rebateSettlements(
         @Ctx() ctx: RequestContext,
         @Args() args: { agreementUuid: string; take?: number },

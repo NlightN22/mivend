@@ -59,3 +59,32 @@ export function accrualDelta(
     const cumulative = limit === null ? raw : Math.min(raw, limit);
     return { ratePercent, cumulative, delta: cumulative - alreadyAccrued };
 }
+
+export interface RebateProgress {
+    ratePercent: number;
+    currentStep: number | null;
+    nextStep: number | null;
+    nextThreshold: number | null;
+    nextRatePercent: number | null;
+    missingToNext: number | null;
+    goalPercent: number | null;
+}
+
+// Where the partner stands on the scale and against the goal; a missing fact is not progress, the caller passes null for "unknown".
+export function progressOf(
+    scale: RebateScaleStep[],
+    turnover: number,
+    goalAmount: number | null,
+): RebateProgress {
+    const reached = scale.reduce((last, step, i) => (turnover >= step.threshold ? i : last), -1);
+    const next = scale[reached + 1];
+    return {
+        ratePercent: reached >= 0 ? scale[reached].ratePercent : 0,
+        currentStep: reached >= 0 ? reached : null,
+        nextStep: next ? reached + 1 : null,
+        nextThreshold: next ? next.threshold : null,
+        nextRatePercent: next ? next.ratePercent : null,
+        missingToNext: next ? next.threshold - turnover : null,
+        goalPercent: goalAmount ? Math.min(100, Math.floor((turnover * 100) / goalAmount)) : null,
+    };
+}

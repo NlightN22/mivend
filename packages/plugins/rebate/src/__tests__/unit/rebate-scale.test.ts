@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { canTransition, isEditable } from '../../rebate-agreement-state';
-import { accrualDelta, amountFor, rateFor, validateScale } from '../../rebate-scale';
+import { accrualDelta, amountFor, progressOf, rateFor, validateScale } from '../../rebate-scale';
 
 const scale = [
     { threshold: 100_000, ratePercent: 2 },
@@ -62,6 +62,33 @@ describe('rebate scale', () => {
             ]),
         ).toContain('RATE_NOT_RISING');
         expect(validateScale(scale)).toEqual([]);
+    });
+});
+
+describe('rebate progress', () => {
+    it('shows the step reached, the next one and what is missing', () => {
+        expect(progressOf(scale, 50_000, null)).toMatchObject({
+            ratePercent: 0,
+            currentStep: null,
+            nextStep: 0,
+            missingToNext: 50_000,
+        });
+        expect(progressOf(scale, 120_000, 240_000)).toMatchObject({
+            ratePercent: 2,
+            currentStep: 0,
+            nextThreshold: 500_000,
+            missingToNext: 380_000,
+            goalPercent: 50,
+        });
+    });
+
+    it('has no next step on the top step and caps the goal at 100', () => {
+        expect(progressOf(scale, 900_000, 600_000)).toMatchObject({
+            currentStep: 1,
+            nextStep: null,
+            missingToNext: null,
+            goalPercent: 100,
+        });
     });
 });
 
