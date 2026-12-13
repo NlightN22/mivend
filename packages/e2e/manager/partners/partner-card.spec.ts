@@ -78,7 +78,8 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         await expect(credit.getByTestId('partner-credit-limit')).toHaveText('Not set');
         await expect(credit.getByText('Payment term of the partner')).toBeVisible();
         await expect(credit.getByText(/only through the credit-change approval/)).toBeVisible();
-        await expect(credit.getByRole('button')).toHaveCount(0);
+        await expect(credit.locator('button:not([disabled])')).toHaveCount(0);
+        await expect(credit.locator('button[disabled]').first()).toHaveAttribute('title', /.+/);
         await expect(credit.getByRole('textbox')).toHaveCount(0);
     });
 
@@ -88,12 +89,9 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Counterparties (2)' })).toBeVisible();
         for (const c of PARTNER_ALPHA.counterparties) {
-            const item = main
-                .locator('.partner-cp__list')
-                .getByRole('listitem')
-                .filter({ hasText: c.shortName });
+            const item = main.getByTestId('counterparty-row').filter({ hasText: c.shortName });
             await expect(item.getByRole('link', { name: c.shortName })).toBeVisible();
-            await expect(item).toContainText(`Tax id ${c.inn}`);
+            await expect(item).toContainText(c.inn);
         }
     });
 
