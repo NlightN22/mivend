@@ -44,11 +44,11 @@ its range instead, "Product range transfers"). Partner-keyed membership (additiv
   one open assignee per territory; one record per counterparty, channel and start date. Overlap of closed ranges is
   checked by the service under the lock.
 - A counterparty is in exactly one current territory per channel. An active counterparty can only be moved (transfer);
-  `closeTerritoryMembers` is refused for it and allowed only for a counterparty the source marks inactive (closed).
+  `closeTerritoryPartners` is refused for it and allowed only for a counterparty the source marks inactive (closed).
 - New client: a counterparty that is new or newly active has no territory yet. That is an exception state, not a pool:
   the query `counterpartiesWithoutTerritory(channelId)` lists active counterparties with no current member record in the
   channel, inside the caller's counterparty scope. A later stage notifies the head from it; nothing is notified in stage 1.
-- Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryMembers`.
+- Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryPartners`.
 
 ## Effective dates
 
@@ -143,7 +143,7 @@ the debt stays with the counterparty.
   queries `territoryTransferPreview` (the receiving head and the day) and `territoryTransferRequests(territoryId)` (as source or target).
 - **Portal.** The Members tab has the action "Transfer" for the selected members (target of the same channel, reason, a
   preview of the day and the receiving head); the card has a Transfers tab with the status and the link to the approval.
-  Closing an active member by hand is gone from the portal; `closeTerritoryMembers` stays for the closed counterparties of the source.
+  Closing an active member by hand is gone from the portal; `closeTerritoryPartners` stays for the closed counterparties of the source.
 
 ## Product range transfers
 
@@ -182,7 +182,7 @@ when. The territory card Journal tab reads the territory, its members and its as
 ## Admin API
 
 Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
-`addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`, the transfer operations above. Lists are paginated on the server.
+`addTerritoryPartners`, `closeTerritoryPartners`, `setTerritoryAssignee`, the transfer operations above. Lists are paginated on the server.
 
 ## Fill by filters and settings
 

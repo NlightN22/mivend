@@ -6,8 +6,8 @@ foreign keys to partner, territory and channel. One open primary member per part
 the counterparty one); a product member only once per partner and territory. It is additive: the counterparty member stays
 the source of truth, no plan, transfer, coverage page or control reads the new table yet (the cutover is P3.2).
 
-- **Writer**: `PartnerTerritoryMemberService` (`add`, `close`; no GraphQL mutation yet). It takes the same
-  `territory-channel:<id>` advisory lock as the counterparty member service and reads the members under it; `close` ends a
+- **Writer**: `PartnerTerritoryMemberService` (`add`, `close`; the GraphQL mutations arrived with the write switch below). It takes
+  the `territory-channel:<id>` advisory lock and reads the members under it; `close` ends a
   running member today and withdraws one that starts today.
 - **Backfill**: `backfillPartnerTerritoryMembers(dryRun)` (`EditTerritories`, whole-company territory and partner scope)
   derives members from the open counterparty members (`validTo` null) of the counterparties linked to a live partner by the
@@ -99,3 +99,30 @@ writers are still the only writers and the stored tables stay. The code has no f
      without-territory feed query, and read the plans and timings (release and owner step; the derived join is unmeasured at
      prod size).
   Counterparties without a partner leave their territory at the switch and show as `no-partner` in the "without territory" list.
+
+## Write switch, members (#471, P3.2 package C1)
+
+`PartnerTerritoryMemberService` is the only writer of territory membership; `TerritoryMemberService` and the stored
+counterparty write path are gone (no flag). `territory_member` stays as read-only history.
+
+- **Entry points take partner ids**: `addTerritoryPartners` and `closeTerritoryPartners` (the old `addTerritoryMembers` and
+  `closeTerritoryMembers` are removed), `createTerritoryTransferRequest(partnerIds)`, and the fill, which matches counterparties
+  by the standard filters and fills their partners (`items` carry the partner `number`, a partner counts once). A partner must
+  be inside the caller's partner scope (write), live (`active`, not merged away) and not taken in the channel.
+- **Close rule**: a primary member of a partner with an active counterparty on an open link can only be moved, not closed (the
+  old "active counterparty" rule); a product member always closes.
+- **Transfers** snapshot `partners` (id, uuid, number, name; number and name only inside the reader's partner scope) and the
+  counterparties behind them at the request day as information; the approval payload is unchanged. A request that has no
+  partners (made before the switch) is refused at submit and fails on a decision with `TRANSFER_LEGACY_KEY`: the owner applies
+  or cancels open requests before the release.
+- **Structure writers** run inside the partners plugin transaction through `PartnerMembershipPort` (registered by the
+  territories plugin): after the links move, **merge** moves the source members the target lacks to the target from today and
+  ends the source ones, refusing two different primary territories of one channel (the owner resolves first); **split** copies
+  the current source members to the new partner. A **move** of one counterparty writes nothing: it follows the link, and falls
+  out of the territory when the target partner has no member in the channel. Lock order: partner locks (`partner-unlink:<id>`
+  ascending), then every channel lock (hash order), then the rows are read. A partner turned inactive by the population sync
+  keeps its members until a person closes or merges them.
+- **Product slices** (`territory_counterparty_product`) are still counterparty keyed in this package; they are built from the
+  derived fragment and rebuilt for every counterparty ever linked to the changed partners. Package C2 re-keys them to the partner.
+- Test seam: fixtures drive the real writers through a mirror partner per counterparty (`mirrorPartnerOf`); the stored-table
+  mirror trigger is opt-in and only for suites that seed stored history.
