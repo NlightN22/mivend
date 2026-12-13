@@ -32,15 +32,15 @@ export const emptyDraft = (): RebateDraftForm => ({
     goalAmount: '',
 });
 
-const toDecimal = (text: string): number | null => {
+const toDecimal = (text: string, places: number): number | null => {
     const clean = text.replace(/\s/g, '').replace(',', '.');
-    if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+    if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(clean)) return null;
     return Number(clean);
 };
 
 // Money is typed in whole currency units with up to two decimals and sent in minor units.
 export const toMinor = (text: string): number | null => {
-    const value = toDecimal(text);
+    const value = toDecimal(text, 2);
     return value === null ? null : Math.round(value * 100);
 };
 
@@ -72,7 +72,7 @@ export function draftToInput(
 ): SaveRebateAgreementDraftInput | null {
     const scale = form.steps.map(s => ({
         threshold: toMinor(s.threshold),
-        ratePercent: toDecimal(s.rate),
+        ratePercent: toDecimal(s.rate, 4),
     }));
     const limit = form.limit.trim() === '' ? null : toMinor(form.limit);
     const goal = form.goalAmount.trim() === '' ? null : toMinor(form.goalAmount);

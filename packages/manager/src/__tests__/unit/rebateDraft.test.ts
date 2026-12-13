@@ -9,6 +9,13 @@ describe('toMinor', () => {
         expect(toMinor('0.07')).toBe(7);
     });
 
+    it('reads a rate with up to four decimals but an amount only with two', () => {
+        const form = { ...emptyDraft(), steps: [{ threshold: '0', rate: '1,2345' }] };
+        expect(draftToInput(form, 'p1', 'RUB')?.scale[0].ratePercent).toBe(1.2345);
+        const tooFine = { ...emptyDraft(), steps: [{ threshold: '0', rate: '1.23456' }] };
+        expect(draftToInput(tooFine, 'p1', 'RUB')).toBeNull();
+    });
+
     it('refuses what is not an amount', () => {
         for (const bad of ['', 'abc', '-5', '1.234', '1e3', '1,2,3'])
             expect(toMinor(bad)).toBeNull();

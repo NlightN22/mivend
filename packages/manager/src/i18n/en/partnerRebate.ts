@@ -69,6 +69,7 @@ export default {
         save: 'Save draft',
         choose: 'Choose…',
         template: 'Template',
+        templateN: 'Template {n}',
         periodFrom: 'Period from',
         periodTo: 'Period to',
         metric: 'Measured by',
@@ -95,6 +96,7 @@ export default {
         PARTNER_NOT_FOUND: 'The partner was not found.',
         TEMPLATE_UNAVAILABLE: 'The template is not available.',
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
+        OVERLAP: 'The partner already has an agreement with an overlapping period.',
         NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
     },
     issues: {

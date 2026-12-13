@@ -29,11 +29,13 @@ const { form, template, saving, error, addStep, removeStep, submit } = useRebate
     props.editing,
 );
 
-const templateName = (key: string): string =>
-    te(`partners.rebate.templateNames.${key}`) ? t(`partners.rebate.templateNames.${key}`) : key;
+const templateName = (key: string, index: number): string =>
+    te(`partners.rebate.templateNames.${key}`)
+        ? t(`partners.rebate.templateNames.${key}`)
+        : t('partners.rebate.form.templateN', { n: index + 1 });
 const templateOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
-    ...props.templates.map(x => ({ value: x.uuid, label: templateName(x.key) })),
+    ...props.templates.map((x, i) => ({ value: x.uuid, label: templateName(x.key, i) })),
 ]);
 const metricOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
