@@ -3,6 +3,7 @@ fragment RebateAgreementFields on RebateAgreement {
     number
     version
     status
+    templateUuid
     currency
     periodFrom
     periodTo
@@ -49,5 +50,50 @@ query RebateSettlements($agreementUuid: String!, $take: Int) {
         amount
         status
         erpTransferStatus
+    }
+}
+
+query RebateTemplates {
+    rebateTemplates {
+        uuid
+        key
+        version
+        nameKey
+        metrics
+        intervals
+    }
+}
+
+mutation SaveRebateAgreementDraft($input: SaveRebateAgreementDraftInput!) {
+    saveRebateAgreementDraft(input: $input) {
+        ...RebateAgreementFields
+    }
+}
+
+mutation SubmitRebateAgreement($uuid: String!) {
+    submitRebateAgreement(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation SuspendRebateAgreement($uuid: String!) {
+    suspendRebateAgreement(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation ResumeRebateAgreement($uuid: String!) {
+    resumeRebateAgreement(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation EndRebateAgreement($uuid: String!) {
+    endRebateAgreement(uuid: $uuid) {
+        uuid
+        status
     }
 }

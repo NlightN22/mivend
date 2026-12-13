@@ -11,6 +11,7 @@ defineProps<{
     partnerUuid: string;
     canReadCommitments: boolean;
     canReadRebate: boolean;
+    canManageRebate: boolean;
 }>();
 const { t } = useI18n();
 </script>
@@ -23,7 +24,11 @@ const { t } = useI18n();
             <MvInDevelopment :badge="t('common.inDevelopment')" />
         </MvPanel>
         <PartnerCommitments v-if="canReadCommitments" :partner-id="partnerId" />
-        <PartnerRebate v-if="canReadRebate" :partner-uuid="partnerUuid" />
+        <PartnerRebate
+            v-if="canReadRebate"
+            :partner-uuid="partnerUuid"
+            :can-manage="canManageRebate"
+        />
     </div>
 </template>
 

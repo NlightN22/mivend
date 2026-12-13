@@ -11,7 +11,7 @@ withDefaults(
         autocomplete?: string;
         size?: InputSize;
         list?: string;
-        inputmode?: 'text' | 'tel' | 'numeric' | 'email';
+        inputmode?: 'text' | 'tel' | 'numeric' | 'decimal' | 'email';
         maxlength?: number;
     }>(),
     { size: 'md' },

@@ -12,10 +12,11 @@ import {
 import { formatDate, formatDateTime, formatMoney } from '../../i18n/format';
 import { usePartnerRebate } from '../../composables/usePartnerRebate';
 import { REBATE_STATUS_VARIANT, rebateProgressView } from '../../utils/rebateView';
+import PartnerRebateActions from './PartnerRebateActions.vue';
 import PartnerRebateScale from './PartnerRebateScale.vue';
 import PartnerRebateSettlements from './PartnerRebateSettlements.vue';
 
-const props = defineProps<{ partnerUuid: string }>();
+const props = defineProps<{ partnerUuid: string; canManage: boolean }>();
 const { t } = useI18n();
 const { card, loading, failed, reload } = usePartnerRebate(toRef(props, 'partnerUuid'));
 const agreement = computed(() => card.value.current);
@@ -37,6 +38,12 @@ const progress = computed(() =>
     />
     <MvPanel v-else data-testid="partner-rebate">
         <h2 class="partner-rebate__title">{{ t('partners.rebate.title') }}</h2>
+        <PartnerRebateActions
+            v-if="canManage"
+            :partner-uuid="partnerUuid"
+            :agreement="agreement"
+            @changed="reload"
+        />
         <p v-if="!agreement" class="partner-rebate__empty" data-testid="partner-rebate-empty">
             {{ t('partners.rebate.none') }}
         </p>

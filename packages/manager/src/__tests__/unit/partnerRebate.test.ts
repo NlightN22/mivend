@@ -34,7 +34,10 @@ const AGREEMENT = {
 };
 
 const mountBlock = () =>
-    mount(PartnerRebate, { props: { partnerUuid: 'p1' }, global: { plugins: [i18n] } });
+    mount(PartnerRebate, {
+        props: { partnerUuid: 'p1', canManage: false },
+        global: { plugins: [i18n] },
+    });
 
 describe('partner rebate block', () => {
     beforeEach(() => {

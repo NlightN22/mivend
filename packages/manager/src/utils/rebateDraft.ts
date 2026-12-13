@@ -1,0 +1,102 @@
+import type { SaveRebateAgreementDraftInput } from '../api/generated/graphql';
+import type { RebateAgreement } from '../api/rebate';
+
+export interface RebateStepForm {
+    threshold: string;
+    rate: string;
+}
+
+export interface RebateDraftForm {
+    uuid: string | null;
+    expectedVersion: number | null;
+    templateUuid: string;
+    periodFrom: string;
+    periodTo: string;
+    settlementInterval: string;
+    metric: string;
+    steps: RebateStepForm[];
+    limit: string;
+    goalAmount: string;
+}
+
+export const emptyDraft = (): RebateDraftForm => ({
+    uuid: null,
+    expectedVersion: null,
+    templateUuid: '',
+    periodFrom: '',
+    periodTo: '',
+    settlementInterval: '',
+    metric: '',
+    steps: [{ threshold: '0', rate: '' }],
+    limit: '',
+    goalAmount: '',
+});
+
+const toDecimal = (text: string): number | null => {
+    const clean = text.replace(/\s/g, '').replace(',', '.');
+    if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+    return Number(clean);
+};
+
+// Money is typed in whole currency units with up to two decimals and sent in minor units.
+export const toMinor = (text: string): number | null => {
+    const value = toDecimal(text);
+    return value === null ? null : Math.round(value * 100);
+};
+
+const fromMinor = (minor: number | null): string => (minor === null ? '' : String(minor / 100));
+
+export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
+    return {
+        uuid: a.uuid,
+        expectedVersion: a.version,
+        templateUuid: a.templateUuid,
+        periodFrom: a.periodFrom,
+        periodTo: a.periodTo,
+        settlementInterval: a.settlementInterval,
+        metric: a.metric,
+        steps: a.scale.map(s => ({
+            threshold: fromMinor(s.threshold),
+            rate: String(s.ratePercent),
+        })),
+        limit: fromMinor(a.limitAmount),
+        goalAmount: fromMinor(a.goalAmount),
+    };
+}
+
+// Null when a typed number cannot be read; the server judges everything else (scale, period, template rules).
+export function draftToInput(
+    form: RebateDraftForm,
+    partnerUuid: string,
+    currency: string,
+): SaveRebateAgreementDraftInput | null {
+    const scale = form.steps.map(s => ({
+        threshold: toMinor(s.threshold),
+        ratePercent: toDecimal(s.rate),
+    }));
+    const limit = form.limit.trim() === '' ? null : toMinor(form.limit);
+    const goal = form.goalAmount.trim() === '' ? null : toMinor(form.goalAmount);
+    const unreadable =
+        scale.some(s => s.threshold === null || s.ratePercent === null) ||
+        (form.limit.trim() !== '' && limit === null) ||
+        (form.goalAmount.trim() !== '' && goal === null);
+    if (unreadable) return null;
+    return {
+        uuid: form.uuid,
+        expectedVersion: form.expectedVersion,
+        partnerUuid,
+        templateUuid: form.templateUuid,
+        currency,
+        periodFrom: form.periodFrom,
+        periodTo: form.periodTo,
+        settlementInterval: form.settlementInterval,
+        metric: form.metric,
+        scale: scale.map(s => ({
+            threshold: s.threshold as number,
+            ratePercent: s.ratePercent as number,
+        })),
+        limitAmount: limit,
+        goalCommitmentUuid: null,
+        goalAmount: goal,
+    };
+}

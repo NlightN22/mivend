@@ -47,6 +47,7 @@ describe('partner finance tab', () => {
                 partnerUuid: 'p-uuid',
                 canReadCommitments: false,
                 canReadRebate: false,
+                canManageRebate: false,
             },
             global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
         });
