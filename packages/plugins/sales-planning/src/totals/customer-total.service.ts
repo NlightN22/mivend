@@ -40,8 +40,9 @@ export const MAX_TOTAL_IDS = 200;
 const DETAIL_CEILING = 20_000;
 
 interface CustomerRow extends CustomerTotalFlags {
-    counterpartyId: number;
-    counterpartyName: string;
+    partnerId: number;
+    partnerName: string;
+    partnerNumber: string;
     total: number | null;
     primaryAmount: number | null;
     productAmount: number | null;
@@ -79,10 +80,9 @@ export class CustomerTotalService {
         }
         const term = args.search?.trim();
         if (term) {
-            qb.andWhere(
-                '(u."counterpartyName" ILIKE :ctSearch OR u."counterpartyErpId" ILIKE :ctSearch)',
-                { ctSearch: likeTerm(term) },
-            );
+            qb.andWhere('(u."partnerName" ILIKE :ctSearch OR u."partnerNumber" ILIKE :ctSearch)', {
+                ctSearch: likeTerm(term),
+            });
         }
         applyListFilter(CUSTOMER_TOTAL_LIST, qb, args.filter ?? undefined);
         const take = clampTake(args.take ?? undefined);
@@ -96,19 +96,19 @@ export class CustomerTotalService {
         };
     }
 
-    // The totals of named customers (a page of a plan); a customer with no part the caller sees is left out.
-    async forCustomers(
+    // The totals of named partners (a page of a plan); a partner with no part the caller sees is left out.
+    async forPartners(
         ctx: RequestContext,
         period: CustomerTotalPeriod,
-        counterpartyIds: readonly number[],
+        partnerIds: readonly number[],
     ): Promise<CustomerTotalDto[]> {
-        if (counterpartyIds.length > MAX_TOTAL_IDS) {
-            throw new UserInputError(`At most ${MAX_TOTAL_IDS} customers at once`);
+        if (partnerIds.length > MAX_TOTAL_IDS) {
+            throw new UserInputError(`At most ${MAX_TOTAL_IDS} partners at once`);
         }
         const base = await this.scopes.base(ctx, period);
-        if (counterpartyIds.length === 0) return [];
+        if (partnerIds.length === 0) return [];
         const qb = this.customers(ctx, base)
-            .andWhere('u."counterpartyId" IN (:...ctOnly)', { ctOnly: counterpartyIds })
+            .andWhere('u."partnerId" IN (:...ctOnly)', { ctOnly: partnerIds })
             .select('u.*');
         const rows = await getRawManyBounded<CustomerRow>(qb, MAX_TOTAL_IDS);
         return this.detail(ctx, base, period, rows);
@@ -126,7 +126,7 @@ export class CustomerTotalService {
         rows: readonly CustomerRow[],
     ): Promise<CustomerTotalDto[]> {
         if (rows.length === 0) return [];
-        const params = { ...base.params, ctIds: rows.map(row => row.counterpartyId) };
+        const params = { ...base.params, ctIds: rows.map(row => row.partnerId) };
         const ctes = partDetailCtes(base.visibility);
         const plans = await getRawManyBounded<PlanDetailRow>(
             this.scopes.from(ctx, ctes, planDetailRows(), params).select('u.*'),
@@ -140,8 +140,9 @@ export class CustomerTotalService {
             ...new Set([...plans, ...memberships].map(row => row.territoryId)),
         ]);
         return rows.map(row => ({
-            counterpartyId: String(row.counterpartyId),
-            counterpartyName: row.counterpartyName,
+            partnerId: String(row.partnerId),
+            partnerName: row.partnerName,
+            partnerNumber: row.partnerNumber,
             total: amount(row.total),
             primaryAmount: amount(row.primaryAmount),
             productAmount: amount(row.productAmount),
@@ -152,8 +153,8 @@ export class CustomerTotalService {
             otherTerritory: row.otherTerritory,
             ...customerParts(
                 period,
-                plans.filter(p => p.counterpartyId === row.counterpartyId),
-                memberships.filter(m => m.counterpartyId === row.counterpartyId),
+                plans.filter(p => p.partnerId === row.partnerId),
+                memberships.filter(m => m.partnerId === row.partnerId),
                 territories,
             ),
         }));

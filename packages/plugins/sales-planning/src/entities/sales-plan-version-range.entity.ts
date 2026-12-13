@@ -1,8 +1,8 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
-// The product ranges of a territory plan's members as a version froze them, in ERP ids; validTo is exclusive.
+// The product ranges of a territory plan's partners as a version froze them (product in ERP ids); validTo is exclusive.
 @Entity()
-@Index('IDX_sales_plan_version_range_version', ['versionId', 'customerErpId'])
+@Index('IDX_sales_plan_version_range_version', ['versionId', 'partnerUuid'])
 export class SalesPlanVersionRange {
     @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_sales_plan_version_range' })
     id!: number;
@@ -10,8 +10,8 @@ export class SalesPlanVersionRange {
     @Column({ type: 'int' })
     versionId!: number;
 
-    @Column({ type: 'varchar' })
-    customerErpId!: string;
+    @Column({ type: 'uuid' })
+    partnerUuid!: string;
 
     @Column({ type: 'varchar' })
     productErpId!: string;

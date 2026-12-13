@@ -10,11 +10,11 @@ export const coverageSdl = `
         cancelled: Int!
         "Territories with current members and no current assignee."
         withoutAssignee: Int!
-        "Territories with at least one customer outside the plan."
+        "Territories with at least one partner outside the plan."
         territoriesOutside: Int!
-        "Primary: current members absent from the approved composition. Product: customers with a pair outside it."
-        outsideCustomers: Int!
-        "Product territories: current (customer, product) pairs absent from the frozen rows; 0 for primary."
+        "Primary: current members absent from the approved composition. Product: partners with a pair outside it."
+        outsidePartners: Int!
+        "Product territories: current (partner, product) pairs absent from the frozen rows; 0 for primary."
         outsidePairs: Float!
     }
 
@@ -29,7 +29,7 @@ export const coverageSdl = `
         "assigned or none."
         assignee: String!
         "Null unless planned."
-        outsideCustomers: Int
+        outsidePartners: Int
         outsidePairs: Int
     }
 
@@ -44,7 +44,7 @@ export const coverageSdl = `
         planState: StringOperators
         assignee: StringOperators
         members: NumberOperators
-        outsideCustomers: NumberOperators
+        outsidePartners: NumberOperators
         outsidePairs: NumberOperators
         _and: [TerritoryPlanStateFilterParameter!]
         _or: [TerritoryPlanStateFilterParameter!]
@@ -53,7 +53,7 @@ export const coverageSdl = `
     input TerritoryPlanStateSortParameter {
         territoryName: SortOrder
         members: SortOrder
-        outsideCustomers: SortOrder
+        outsidePartners: SortOrder
         outsidePairs: SortOrder
     }
 
@@ -66,48 +66,50 @@ export const coverageSdl = `
         sort: TerritoryPlanStateSortParameter
     }
 
-    type TerritoryOutsidePlanCustomer {
+    type TerritoryOutsidePlanPartner {
         territoryId: ID!
         territoryName: String!
         channelId: ID!
         channelName: String!
-        counterpartyId: ID!
-        counterpartyName: String!
+        "Null for a partner outside the caller's partner scope."
+        partnerId: ID
+        partnerName: String
+        partnerNumber: String
         "ISO date the current membership started."
         since: String
         "Null for primary territories."
         outsidePairs: Int
     }
 
-    type TerritoryOutsidePlanCustomerList {
-        items: [TerritoryOutsidePlanCustomer!]!
+    type TerritoryOutsidePlanPartnerList {
+        items: [TerritoryOutsidePlanPartner!]!
         totalItems: Int!
     }
 
-    input TerritoryOutsidePlanCustomerFilterParameter {
-        counterpartyName: StringOperators
+    input TerritoryOutsidePlanPartnerFilterParameter {
+        partnerName: StringOperators
         territoryName: StringOperators
         channelId: StringOperators
         since: DateOperators
         outsidePairs: NumberOperators
-        _and: [TerritoryOutsidePlanCustomerFilterParameter!]
-        _or: [TerritoryOutsidePlanCustomerFilterParameter!]
+        _and: [TerritoryOutsidePlanPartnerFilterParameter!]
+        _or: [TerritoryOutsidePlanPartnerFilterParameter!]
     }
 
-    input TerritoryOutsidePlanCustomerSortParameter {
-        counterpartyName: SortOrder
+    input TerritoryOutsidePlanPartnerSortParameter {
+        partnerName: SortOrder
         territoryName: SortOrder
         since: SortOrder
         outsidePairs: SortOrder
     }
 
-    input TerritoryOutsidePlanCustomerListOptions {
+    input TerritoryOutsidePlanPartnerListOptions {
         take: Int
         skip: Int
-        "Substring match against the customer name and ERP id."
+        "Substring match against the partner name and number."
         search: String
-        filter: TerritoryOutsidePlanCustomerFilterParameter
-        sort: TerritoryOutsidePlanCustomerSortParameter
+        filter: TerritoryOutsidePlanPartnerFilterParameter
+        sort: TerritoryOutsidePlanPartnerSortParameter
     }
 
     type TerritoryOutsidePlanProduct {
@@ -126,14 +128,14 @@ export const coverageSdl = `
         "type is primary or product. Needs ReadTerritories and ReadSalesPlans; territory scope."
         territoryPlanCoverage(type: String!): TerritoryPlanCoverage!
         territoryPlanStates(type: String!, options: TerritoryPlanStateListOptions): TerritoryPlanStateList!
-        territoryOutsidePlanCustomers(
+        territoryOutsidePlanPartners(
             type: String!
-            options: TerritoryOutsidePlanCustomerListOptions
-        ): TerritoryOutsidePlanCustomerList!
-        "Products of one customer of a product territory outside its approved plan; a page of at most 50."
+            options: TerritoryOutsidePlanPartnerListOptions
+        ): TerritoryOutsidePlanPartnerList!
+        "Products of one partner of a product territory outside its approved plan; a page of at most 50."
         territoryOutsidePlanProducts(
             territoryId: ID!
-            counterpartyId: ID!
+            partnerId: ID!
             search: String
             skip: Int
             take: Int

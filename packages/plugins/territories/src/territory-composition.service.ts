@@ -3,7 +3,6 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { Territory } from './entities/territory.entity';
-import { derivedMembershipSql } from 'shared';
 import { channelLockKey } from './member-limits';
 import { TerritoryReadService } from './territory-read.service';
 import { assigneeLockKey } from './territory-write.service';
@@ -24,7 +23,7 @@ export class TerritoryCompositionService {
         ctx: RequestContext,
         territoryId: number,
         day: string,
-        // Customers who were members on some day from here to `day` are members too: a plan keeps who left mid-period.
+        // Partners who were members on some day from here to `day` are members too: a plan keeps who left mid-period.
         since = day,
     ): Promise<TerritoryCompositionDto> {
         const territory = await this.read.getUnscoped(ctx, territoryId);
@@ -67,12 +66,12 @@ export class TerritoryCompositionService {
             [territoryId, day],
             2,
         );
-        const members = await ctxQueryBounded<{ erpId: string }>(
+        const members = await ctxQueryBounded<{ uuid: string }>(
             this.connection,
             ctx,
-            `SELECT DISTINCT c."erpId" FROM (${derivedMembershipSql()}) m JOIN "counterparty" c ON c."id" = m."counterpartyId"
+            `SELECT DISTINCT p."uuid" FROM "partner_territory_member" m JOIN "partner" p ON p."id" = m."partnerId"
              WHERE m."territoryId" = $1 AND m."validFrom" <= $2 AND (m."validTo" IS NULL OR m."validTo" > $3)
-             ORDER BY c."erpId"`,
+             ORDER BY p."uuid"`,
             [territoryId, day, since],
             MAX_COMPOSITION_MEMBERS,
         );
@@ -83,7 +82,7 @@ export class TerritoryCompositionService {
             departmentErpId: territory.departmentErpId,
             headAdministratorId: territory.headAdministratorId,
             assigneeAdministratorId: assignees[0]?.administratorId ?? null,
-            memberErpIds: members.map(row => row.erpId),
+            memberPartnerUuids: members.map(row => row.uuid),
         };
     }
 }

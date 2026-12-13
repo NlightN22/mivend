@@ -1,54 +1,56 @@
 // SDL fragment composed in admin.schema.ts.
 export const frozenSdl = `
-    "A customer of the composition a territory plan version froze, with the caller's visible lines of one metric."
-    type SalesPlanFrozenCustomer {
-        "The customer ERP id; the row key."
+    "A partner of the composition a territory plan version froze, with the caller's visible lines of one metric."
+    type SalesPlanFrozenPartner {
+        "The partner uuid; the row key."
         id: ID!
-        "Null when the customer is outside the caller's counterparty visibility."
-        customerId: ID
-        customerName: String
-        "True for a member of the frozen territory composition, false for a customer added by a line."
+        "Null when the partner is outside the caller's partner scope."
+        partnerId: ID
+        partnerNumber: String
+        partnerName: String
+        "True for a member of the frozen territory composition, false for a partner added by a line."
         member: Boolean!
-        "The customer line of the metric, null when there is none."
+        "The partner line of the metric, null when there is none."
         lineId: ID
         amount: Money
         proposalAmount: Money
     }
 
-    type SalesPlanFrozenCustomerList {
-        items: [SalesPlanFrozenCustomer!]!
+    type SalesPlanFrozenPartnerList {
+        items: [SalesPlanFrozenPartner!]!
         totalItems: Int!
     }
 
-    input SalesPlanFrozenCustomerFilterParameter {
-        customer: GroupStringOperators
+    input SalesPlanFrozenPartnerFilterParameter {
+        partner: StringOperators
         "member or added."
         membership: StringOperators
         amount: NumberOperators
-        _and: [SalesPlanFrozenCustomerFilterParameter!]
-        _or: [SalesPlanFrozenCustomerFilterParameter!]
+        _and: [SalesPlanFrozenPartnerFilterParameter!]
+        _or: [SalesPlanFrozenPartnerFilterParameter!]
     }
 
-    input SalesPlanFrozenCustomerSortParameter {
-        customer: SortOrder
+    input SalesPlanFrozenPartnerSortParameter {
+        partner: SortOrder
         amount: SortOrder
     }
 
-    input SalesPlanFrozenCustomerListOptions {
+    input SalesPlanFrozenPartnerListOptions {
         take: Int
         skip: Int
-        "Substring match against the customer name."
+        "Substring match against the partner name."
         search: String
-        filter: SalesPlanFrozenCustomerFilterParameter
-        sort: SalesPlanFrozenCustomerSortParameter
+        filter: SalesPlanFrozenPartnerFilterParameter
+        sort: SalesPlanFrozenPartnerSortParameter
     }
 
-    "A (customer, product) pair a version froze as the range of a product territory."
+    "A (partner, product) pair a version froze as the range of a product territory."
     type SalesPlanFrozenPair {
         id: ID!
-        customerErpId: String!
-        customerId: ID
-        customerName: String
+        partnerUuid: String!
+        partnerId: ID
+        partnerNumber: String
+        partnerName: String
         productErpId: String!
         productName: String
         productCode: String
@@ -75,7 +77,7 @@ export const frozenSdl = `
     }
 
     input SalesPlanFrozenPairFilterParameter {
-        customer: GroupStringOperators
+        partner: StringOperators
         productName: StringOperators
         productCode: StringOperators
         productTerritoryId: IDOperators
@@ -85,7 +87,7 @@ export const frozenSdl = `
     }
 
     input SalesPlanFrozenPairSortParameter {
-        customer: SortOrder
+        partner: SortOrder
         productName: SortOrder
         validFrom: SortOrder
     }
@@ -93,20 +95,20 @@ export const frozenSdl = `
     input SalesPlanFrozenPairListOptions {
         take: Int
         skip: Int
-        "Substring match against the customer name, the product name and the product code."
+        "Substring match against the partner name, the product name and the product code."
         search: String
         filter: SalesPlanFrozenPairFilterParameter
         sort: SalesPlanFrozenPairSortParameter
     }
 
     extend type Query {
-        "Customers of the frozen composition inside the caller's visible lines; empty for a plan without a territory."
-        salesPlanFrozenCustomers(
+        "Partners of the frozen composition inside the caller's visible lines; empty for a plan without a territory."
+        salesPlanFrozenPartners(
             versionId: ID!
             metric: String!
-            options: SalesPlanFrozenCustomerListOptions
-        ): SalesPlanFrozenCustomerList!
-        "Frozen (customer, product) pairs of product territories for the visible customers: the own range of a product plan, the carved-out part of a primary plan."
+            options: SalesPlanFrozenPartnerListOptions
+        ): SalesPlanFrozenPartnerList!
+        "Frozen (partner, product) pairs of product territories for the visible partners: the own range of a product plan, the carved-out part of a primary plan."
         salesPlanFrozenPairs(
             versionId: ID!
             options: SalesPlanFrozenPairListOptions

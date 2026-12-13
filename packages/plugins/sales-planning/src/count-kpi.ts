@@ -9,13 +9,13 @@ export const ACTIVE_UNITS_SOURCE = 'activeUnits';
 export const MAX_PLAN_COUNT = 999_999_999;
 
 export const COUNT_KPI_NEEDS_TERRITORY = 'COUNT_KPI_NEEDS_TERRITORY';
-export const COUNT_CUSTOMER_LINE = 'COUNT_CUSTOMER_LINE';
+export const COUNT_PARTNER_LINE = 'COUNT_PARTNER_LINE';
 
-export const COUNTING_UNITS = ['counterparty', 'delivery-point'] as const;
+export const COUNTING_UNITS = ['partner', 'delivery-point'] as const;
 
 export function countParams(
     threshold: number | null,
-    countingUnit: KpiCountParams['countingUnit'] = 'counterparty',
+    countingUnit: KpiCountParams['countingUnit'] = 'partner',
 ): KpiCountParams {
     if (threshold !== null && (!Number.isSafeInteger(threshold) || threshold <= 0)) {
         throw new UserInputError('The amount threshold is empty or a positive amount');
@@ -53,9 +53,9 @@ export function assertCountLines(
     const counts = countMetricsOf(snapshot?.kpis ?? {});
     for (const line of lines) {
         if (!counts.has(line.metric)) continue;
-        if (line.kind === 'customer') {
-            throw new GraphQLError('A count KPI has no customer lines', {
-                extensions: { code: COUNT_CUSTOMER_LINE },
+        if (line.kind === 'partner') {
+            throw new GraphQLError('A count KPI has no partner lines', {
+                extensions: { code: COUNT_PARTNER_LINE },
             });
         }
         const values = [line.targetAmount, line.amount, line.proposalAmount ?? 0];
@@ -67,13 +67,13 @@ export function assertCountLines(
 
 type ChainLine = { kind: string; subjectId: string; parentLineId: number | null };
 
-// The composed chain: the top department line, the territory head and the assignee; other lines have no customer set.
+// The composed chain: the top department line, the territory head and the assignee; other lines have no partner set.
 export const inComposedChain = (snapshot: PlanSnapshot, line: ChainLine): boolean =>
     (line.kind === 'department' && line.parentLineId === null) ||
     (line.kind === 'head' && line.subjectId === snapshot.head?.erpId) ||
     (line.kind === 'manager' && line.subjectId === snapshot.assignee?.erpId);
 
-// The units behind a line of a count KPI: the frozen counterparties, or their delivery points (pointsBase) for a
+// The units behind a line of a count KPI: the frozen partners, or their delivery points (pointsBase) for a
 // delivery-point KPI; a line outside the composed chain has none. Null for other KPIs.
 export function totalBaseOf(
     snapshot: PlanSnapshot | null,

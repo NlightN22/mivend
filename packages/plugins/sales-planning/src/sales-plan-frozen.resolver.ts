@@ -5,10 +5,10 @@ import { MAX_TAKE } from 'shared';
 
 import { SalesPlanFactService, type SalesPlanFactDto } from './sales-plan-fact.service';
 import {
-    SalesPlanFrozenCustomersService,
-    type FrozenCustomerDto,
+    SalesPlanFrozenPartnersService,
+    type FrozenPartnerDto,
     type FrozenListOptions,
-} from './sales-plan-frozen-customers.service';
+} from './sales-plan-frozen-partners.service';
 import {
     SalesPlanFrozenPairsService,
     type FrozenPairPage,
@@ -19,18 +19,18 @@ const READ = CustomPermission.ReadSalesPlans.Permission;
 @Resolver()
 export class SalesPlanFrozenResolver {
     constructor(
-        private readonly customers: SalesPlanFrozenCustomersService,
+        private readonly partners: SalesPlanFrozenPartnersService,
         private readonly pairs: SalesPlanFrozenPairsService,
         private readonly fact: SalesPlanFactService,
     ) {}
 
     @Query()
     @Allow(READ)
-    salesPlanFrozenCustomers(
+    salesPlanFrozenPartners(
         @Ctx() ctx: RequestContext,
         @Args() args: { versionId: ID; metric: string; options?: FrozenListOptions },
-    ): Promise<{ items: FrozenCustomerDto[]; totalItems: number }> {
-        return this.customers.list(ctx, Number(args.versionId), args.metric, args.options);
+    ): Promise<{ items: FrozenPartnerDto[]; totalItems: number }> {
+        return this.partners.list(ctx, Number(args.versionId), args.metric, args.options);
     }
 
     @Query()

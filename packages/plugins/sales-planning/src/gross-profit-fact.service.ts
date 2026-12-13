@@ -8,6 +8,7 @@ import { addRows, newFigures } from './gross-profit-tables';
 import { factOutcomes, noFact, type LineCoverage, type Outcomes } from './kpi-fact-outcome';
 import type { SegmentRead } from './kpi-fact-tables';
 import { windowReads, type Membership } from './membership-days';
+import { unitErpId, unitPartner } from './partner-unit';
 import type { FactTable } from './sales-plan-fact-calc';
 import { periodBounds } from './sales-plan-period';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
@@ -15,8 +16,9 @@ import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 export interface GrossProfitRead {
     lines: readonly SalesPlanLine[];
     plans: readonly SegmentRead[];
+    // The counted units (partner-unit.ts).
     customerIds: readonly string[];
-    member: Membership | null | undefined;
+    member: Membership;
     territory: boolean;
     timeZone: string;
     budget: SliceCallBudget;
@@ -25,7 +27,7 @@ export interface GrossProfitRead {
 const later = (a: Date, b: Date): Date => (a > b ? a : b);
 const earlier = (a: Date, b: Date): Date => (a < b ? a : b);
 
-// Gross profit per customer over sale lines with a cost; manager lines of a territory plan add their customers, other manager lines have no figure.
+// Gross profit per partner (its counterparties by the dated link) over sale lines with a cost; manager lines of a territory plan add their customers, other manager lines have no figure.
 @Injectable()
 export class GrossProfitFactService {
     constructor(
@@ -44,7 +46,12 @@ export class GrossProfitFactService {
             }
             if (groups.empty) return noFact('empty slice set');
             for (const window of windowReads(read.member, read.customerIds, segment)) {
-                const customers = window.customers ? [...window.customers] : [...read.customerIds];
+                const units = window.customers ? [...window.customers] : [...read.customerIds];
+                const owners = new Map<string, string[]>();
+                for (const unit of units) {
+                    const erpId = unitErpId(unit);
+                    owners.set(erpId, [...(owners.get(erpId) ?? []), unitPartner(unit)]);
+                }
                 const bounds = periodBounds(window.from, window.to, read.timeZone);
                 for (const part of selection ?? [null]) {
                     const mapped = grossProfitFilters(
@@ -59,7 +66,7 @@ export class GrossProfitFactService {
                     if (from >= to) continue;
                     const result = await this.profit.query(ctx, {
                         ...mapped.filters,
-                        counterpartyIds: customers,
+                        counterpartyIds: [...owners.keys()],
                         from,
                         to,
                         timeZone: read.timeZone,
@@ -68,7 +75,7 @@ export class GrossProfitFactService {
                     if (result.state === 'TOO_LARGE') return noFact('fact request too large');
                     if (result.state !== 'OK') return noFact('analytics unavailable');
                     complete &&= !result.limitedToVisibleCustomers;
-                    if (!addRows(figures, result.rows)) return noFact('other currency');
+                    if (!addRows(figures, result.rows, owners)) return noFact('other currency');
                 }
             }
         }
@@ -98,7 +105,7 @@ export class GrossProfitFactService {
                           linesEstimated: estimated(lineId).fact ?? 0,
                       };
             if (base.fact === null) {
-                const above = !read.territory && kinds.get(lineId) !== 'customer';
+                const above = !read.territory && kinds.get(lineId) !== 'partner';
                 return { ...base, reason: above ? 'manager level unavailable' : base.reason };
             }
             if (coverage && coverage.linesTotal > 0 && coverage.linesWithCost === 0) {

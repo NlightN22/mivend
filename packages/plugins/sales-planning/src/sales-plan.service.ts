@@ -8,7 +8,7 @@ import { PlanningModel } from './entities/planning-model.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SYSTEM_MODEL_CODE } from './planning-model/planning-model-seed';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
-import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
+import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountPlanHasTerritory } from './count-kpi';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
@@ -152,7 +152,7 @@ export class SalesPlanService {
                 await loadDrafts(this.connection, txCtx, versionId),
                 lines,
             );
-            assertCustomersOnce(version.snapshot, [], lines);
+            assertPartnersOnce(version.snapshot, [], lines);
             await repo.delete({ versionId });
             await insertLevels(repo, versionId, lines);
         });

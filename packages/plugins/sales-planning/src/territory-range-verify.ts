@@ -76,9 +76,9 @@ export function matchingCustomers(
             from: row.validFrom,
             to: row.validTo as string,
         };
-        const mine = perCustomer.get(row.customerErpId);
+        const mine = perCustomer.get(row.unit);
         if (mine) mine.push(entry);
-        else perCustomer.set(row.customerErpId, [entry]);
+        else perCustomer.set(row.unit, [entry]);
     }
     const products = [...byProduct(evaluated)];
     // Customers of one territory mostly share their days, so the expected range is built once per set of days.

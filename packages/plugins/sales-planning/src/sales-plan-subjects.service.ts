@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, UserInputError } from '@vendure/core';
-import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
 
 import type { PlanLineKind } from './types';
 
@@ -13,10 +13,13 @@ export interface SubjectOption {
 
 const likeTerm = (text: string): string => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
-// Picker values for customer lines: exactly the ids a plan line stores, inside the caller's counterparty scope.
+// Picker values for partner lines: exactly the ids a plan line stores, inside the caller's partner scope.
 @Injectable()
 export class SalesPlanSubjectsService {
-    constructor(private readonly counterparties: CounterpartyService) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly scopes: PartnerScopeService,
+    ) {}
 
     async options(
         ctx: RequestContext,
@@ -26,23 +29,37 @@ export class SalesPlanSubjectsService {
     ): Promise<SubjectOption[]> {
         const limit = Math.min(Math.max(Math.trunc(take ?? MAX_TAKE), 1), MAX_TAKE);
         const term = search?.trim() ?? '';
-        if (kind === 'customer') return this.customers(ctx, term, limit);
-        throw new UserInputError('Only customers have a picker');
+        if (kind === 'partner') return this.partners(ctx, term, limit);
+        throw new UserInputError('Only partners have a picker');
     }
 
-    private async customers(
+    private async partners(
         ctx: RequestContext,
         term: string,
         limit: number,
     ): Promise<SubjectOption[]> {
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {}))
-            .andWhere("c.erpId <> ''")
-            .orderBy('c.shortName', 'ASC');
-        if (term)
-            qb.andWhere("c.shortName ILIKE :planSubjectTerm ESCAPE '\\'", {
-                planSubjectTerm: likeTerm(term),
+        const scope = await this.scopes.resolve(ctx);
+        if (!scope.all && scope.administratorIds.length === 0) return [];
+        const qb = this.connection
+            .getRepository(ctx, Partner)
+            .createQueryBuilder('p')
+            .where('p.retiredIntoPartnerId IS NULL')
+            .andWhere("p.status = 'active'")
+            .orderBy('p.name', 'ASC');
+        if (!scope.all) {
+            qb.andWhere('p.responsibleAdministratorId IN (:...scopeIds)', {
+                scopeIds: scope.administratorIds,
             });
+        }
+        if (term) {
+            qb.andWhere(
+                "(p.name ILIKE :planSubjectTerm ESCAPE '\\' OR p.number ILIKE :planSubjectTerm ESCAPE '\\')",
+                {
+                    planSubjectTerm: likeTerm(term),
+                },
+            );
+        }
         const rows = await qb.take(limit).getMany();
-        return rows.map(row => ({ subjectId: row.erpId, name: row.shortName }));
+        return rows.map(row => ({ subjectId: row.uuid, name: row.name }));
     }
 }

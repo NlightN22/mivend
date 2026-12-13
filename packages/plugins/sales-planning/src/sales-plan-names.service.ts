@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Administrator, RequestContext, TransactionalConnection } from '@vendure/core';
 import { Department } from '@mivend/plugin-access-control';
-import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
+import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 import type { PlanLineKind } from './types';
 
 const NAME_CHUNK = 1_000;
@@ -20,12 +20,12 @@ export interface SubjectRef {
     subjectId: string;
 }
 
-// Display names for the ERP ids a plan carries; a customer outside the caller's counterparty scope stays unnamed.
+// Display names for the ids a plan carries; a partner outside the caller's partner scope stays unnamed.
 @Injectable()
 export class SalesPlanNamesService {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly counterparties: CounterpartyService,
+        private readonly partners: SalesPlanPartnerAccessService,
     ) {}
 
     async departments(
@@ -80,8 +80,8 @@ export class SalesPlanNamesService {
             put('head', id, name);
             put('manager', id, name);
         }
-        for (const [id, name] of await this.customers(ctx, by('customer')))
-            put('customer', id, name);
+        for (const [id, name] of await this.partners.names(ctx, by('partner')))
+            put('partner', id, name);
         return names;
     }
 
@@ -101,23 +101,6 @@ export class SalesPlanNamesService {
             for (const row of rows) {
                 const erpId = (row.customFields as { erpId?: string | null }).erpId;
                 if (erpId) result.set(erpId, fullName(row));
-            }
-        }
-        return result;
-    }
-
-    private async customers(
-        ctx: RequestContext,
-        erpIds: readonly string[],
-    ): Promise<Map<string, string>> {
-        const result = new Map<string, string>();
-        for (const part of chunks([...new Set(erpIds)])) {
-            const qb = (await this.counterparties.visibleFilteredQb(ctx, {})).andWhere(
-                'c.erpId IN (:...part)',
-                { part },
-            );
-            for (const row of await getManyBounded(qb, NAME_CHUNK)) {
-                result.set(row.erpId, row.shortName);
             }
         }
         return result;

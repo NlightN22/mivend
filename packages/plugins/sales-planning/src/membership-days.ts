@@ -1,4 +1,3 @@
-import type { FactTable } from './sales-plan-fact-calc';
 import { localDayStart } from './sales-plan-period';
 import { dayAfter, type SplitSlice } from './territory-range-split';
 
@@ -107,11 +106,6 @@ export function windowReads(
     return [...groups.values()].sort(
         (a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
     );
-}
-
-export function onlyCustomers(table: FactTable, customers: ReadonlySet<string> | null): FactTable {
-    if (!customers) return table;
-    return { ...table, values: new Map([...table.values].filter(([id]) => customers.has(id))) };
 }
 
 // Every slice of a customer, the subtracted range parts included, is cut to the same member days.

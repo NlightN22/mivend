@@ -50,12 +50,12 @@ export class PlanCoverageResolver {
 
     @Query()
     @Allow(READ)
-    territoryOutsidePlanCustomers(
+    territoryOutsidePlanPartners(
         @Ctx() ctx: RequestContext,
         @Args() args: { type: string; options?: PlanCoverageListArgs },
-    ): ReturnType<PlanCoverageService['customers']> {
+    ): ReturnType<PlanCoverageService['partners']> {
         assertPlans(ctx);
-        return this.coverage.customers(ctx, args.type, args.options ?? {});
+        return this.coverage.partners(ctx, args.type, args.options ?? {});
     }
 
     @Query()
@@ -65,7 +65,7 @@ export class PlanCoverageResolver {
         @Args()
         args: {
             territoryId: ID;
-            counterpartyId: ID;
+            partnerId: ID;
             search?: string;
             skip?: number;
             take?: number;
@@ -75,7 +75,7 @@ export class PlanCoverageResolver {
         return this.products.products(ctx, {
             ...args,
             territoryId: numericId(args.territoryId),
-            counterpartyId: numericId(args.counterpartyId),
+            partnerId: numericId(args.partnerId),
         });
     }
 }

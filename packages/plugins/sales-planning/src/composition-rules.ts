@@ -1,7 +1,7 @@
-import { customerOutsideComposition, customerRepeated } from './composition-errors';
+import { partnerOutsideComposition, partnerRepeated } from './composition-errors';
 import type { PlanSnapshot } from './types';
 
-// New customer lines of a territory plan stay inside the frozen members; lines it already has are left alone.
+// New partner lines of a territory plan stay inside the frozen members; lines it already has are left alone.
 export function assertMembersOnly(
     snapshot: PlanSnapshot | null,
     existing: ReadonlyArray<{ kind: string; subjectId: string }>,
@@ -9,36 +9,36 @@ export function assertMembersOnly(
 ): void {
     if (!snapshot?.members) return;
     const allowed = new Set(snapshot.members);
-    for (const line of existing) if (line.kind === 'customer') allowed.add(line.subjectId);
-    if (incoming.some(line => line.kind === 'customer' && !allowed.has(line.subjectId))) {
-        throw customerOutsideComposition();
+    for (const line of existing) if (line.kind === 'partner') allowed.add(line.subjectId);
+    if (incoming.some(line => line.kind === 'partner' && !allowed.has(line.subjectId))) {
+        throw partnerOutsideComposition();
     }
 }
 
-type CustomerLine = { kind: string; subjectId: string; metric: string };
+type PartnerLine = { kind: string; subjectId: string; metric: string };
 
-// A repeated customer is counted twice in the fact. Repeats already among the kept lines stay editable and removable.
-export function assertCustomersOnce(
+// A repeated partner is counted twice in the fact. Repeats already among the kept lines stay editable and removable.
+export function assertPartnersOnce(
     snapshot: PlanSnapshot | null,
-    kept: readonly CustomerLine[],
-    added: readonly CustomerLine[],
+    kept: readonly PartnerLine[],
+    added: readonly PartnerLine[],
 ): void {
     if (!snapshot?.territory) return;
-    const keyOf = (line: CustomerLine): string => `${line.metric}|${line.subjectId}`;
-    const seen = new Set(kept.filter(line => line.kind === 'customer').map(keyOf));
+    const keyOf = (line: PartnerLine): string => `${line.metric}|${line.subjectId}`;
+    const seen = new Set(kept.filter(line => line.kind === 'partner').map(keyOf));
     for (const line of added) {
-        if (line.kind !== 'customer') continue;
-        if (seen.has(keyOf(line))) throw customerRepeated();
+        if (line.kind !== 'partner') continue;
+        if (seen.has(keyOf(line))) throw partnerRepeated();
         seen.add(keyOf(line));
     }
 }
 
-// The customers whose ranges a version freezes: its members and the customer lines it kept from before.
-export function frozenCustomers(
+// The partners whose ranges a version freezes: its members and the partner lines it kept from before.
+export function frozenPartners(
     snapshot: PlanSnapshot,
     lines: ReadonlyArray<{ kind: string; subjectId: string }>,
 ): string[] {
-    const own = lines.filter(line => line.kind === 'customer').map(line => line.subjectId);
+    const own = lines.filter(line => line.kind === 'partner').map(line => line.subjectId);
     return [...new Set([...(snapshot.members ?? []), ...own])];
 }
 

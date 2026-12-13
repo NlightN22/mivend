@@ -1,11 +1,12 @@
 import { MAX_IDS_PER_CALL, type TurnoverSlice } from '@mivend/plugin-analytics';
 import { MAX_CONDITIONS_PER_LIST } from 'shared';
 
+import { unitErpId } from './partner-unit';
 import { localDayStart } from './sales-plan-period';
 
-// One territory_counterparty_product row in ERP ids; validTo is exclusive, null is open.
+// One territory_counterparty_product row cut to a link, in ERP ids; unit is the key of a fact read; validTo is exclusive, null is open.
 export interface RangeRow {
-    customerErpId: string;
+    unit: string;
     productErpId: string;
     validFrom: string;
     validTo: string | null;
@@ -39,7 +40,7 @@ export const dayAfter = (day: string): string => {
     return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 };
 
-// The windows of every customer inside one fact segment (both ends are dates, the end inclusive); products with the same dates share a window.
+// The windows of every unit inside one fact segment (both ends are dates, the end inclusive); products with the same dates share a window.
 export function windowsByCustomer(
     rows: readonly RangeRow[],
     segment: { from: string; to: string },
@@ -51,12 +52,12 @@ export function windowsByCustomer(
         const from = row.validFrom > segment.from ? row.validFrom : segment.from;
         const to = row.validTo !== null && row.validTo < end ? row.validTo : end;
         if (from >= to) continue;
-        const mine = grouped.get(row.customerErpId) ?? new Map();
+        const mine = grouped.get(row.unit) ?? new Map();
         const key = `${from}|${to}`;
         const entry = mine.get(key) ?? { from, to, ids: new Set<string>() };
         entry.ids.add(row.productErpId);
         mine.set(key, entry);
-        grouped.set(row.customerErpId, mine);
+        grouped.set(row.unit, mine);
     }
     const result = new Map<string, RangeWindow[]>();
     for (const [customer, windows] of grouped) {
@@ -76,14 +77,14 @@ export function windowsByCustomer(
 
 export interface SplitSlice {
     slice: TurnoverSlice;
-    // The ERP id the figure belongs to: a customer, or a manager for the slices of one.
+    // What the figure belongs to: a unit (partner and counterparty), or a manager's ERP id for the slices of one.
     customer: string;
-    // 'all': every line of the customer (primary plans only); 'part': the lines of one range window.
+    // 'all': every line of the unit (primary plans only); 'part': the lines of one range window.
     kind: 'all' | 'part';
 }
 
-// One slice per customer: the slices RPC answers per slice, so a customer line needs a slice of its own.
-// A primary plan reads every customer over order lines, split or not, so the whole plan stays on one basis.
+// One slice per unit: the slices RPC answers per slice, so a unit needs a slice of its own.
+// A primary plan reads every unit over order lines, split or not, so the whole plan stays on one basis.
 export function splitSlices(
     mode: SplitMode,
     customers: readonly string[],
@@ -96,8 +97,11 @@ export function splitSlices(
             manufacturerIds: [...base.manufacturerIds],
             productCategoryIds: [...base.productCategoryIds],
         };
-        // The customer id stays beside the groups (AND), so the viewer scope still cuts the slice.
-        const who = { customerIds: [customer], customerGroupIds: [...base.customerGroupIds] };
+        // The counterparty id stays beside the groups (AND), so the viewer scope still cuts the slice.
+        const who = {
+            customerIds: [unitErpId(customer)],
+            customerGroupIds: [...base.customerGroupIds],
+        };
         if (mode === 'primary') {
             out.push({
                 customer,

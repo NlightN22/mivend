@@ -14,28 +14,28 @@ export const TERRITORY_LIST: ListQueryConfig = {
         planState: { kind: 'string', sql: 'u."planState"', operators: CHOICE },
         assignee: { kind: 'string', sql: 'u."assignee"', operators: CHOICE },
         members: { kind: 'number', sql: 'u."members"' },
-        outsideCustomers: { kind: 'number', sql: 'u."outsideCustomers"' },
+        outsidePartners: { kind: 'number', sql: 'u."outsidePartners"' },
         outsidePairs: { kind: 'number', sql: 'u."outsidePairs"' },
     },
-    sortable: ['territoryName', 'members', 'outsideCustomers', 'outsidePairs'],
+    sortable: ['territoryName', 'members', 'outsidePartners', 'outsidePairs'],
     paramPrefix: 'planTerritory',
     defaultSql: 'u."members"',
     tiebreakerSql: 'u."territoryId"',
 };
 
-export const CUSTOMER_LIST: ListQueryConfig = {
+export const PARTNER_LIST: ListQueryConfig = {
     fields: {
         ...SHARED_FIELDS,
-        counterpartyName: {
+        partnerName: {
             kind: 'string',
-            sql: 'u."counterpartyName"',
-            containsAlsoSql: 'u."counterpartyErpId"',
+            sql: 'u."partnerName"',
+            containsAlsoSql: 'u."partnerNumber"',
         },
         since: { kind: 'date', sql: 'u."since"::date' },
         outsidePairs: { kind: 'number', sql: 'u."outsidePairs"' },
     },
-    sortable: ['counterpartyName', 'territoryName', 'since', 'outsidePairs'],
-    paramPrefix: 'planCustomer',
+    sortable: ['partnerName', 'territoryName', 'since', 'outsidePairs'],
+    paramPrefix: 'planPartner',
     defaultSql: 'u."since"',
-    tiebreakerSql: '(u."territoryId"::bigint * 4294967296 + u."counterpartyId")',
+    tiebreakerSql: '(u."territoryId"::bigint * 4294967296 + u."rowKey")',
 };

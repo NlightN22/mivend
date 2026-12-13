@@ -23,7 +23,7 @@ const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNum
         pl."departmentErpId", d.name AS "departmentName", a."customFieldsErpid" AS "initiatorErpId",
         (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency,
         (SELECT count(DISTINCT l."subjectId")::int FROM sales_plan_line l
-          WHERE l."versionId" = c."versionId" AND l.kind = 'customer') AS "customerCount",
+          WHERE l."versionId" = c."versionId" AND l.kind = 'partner') AS "customerCount",
         CASE WHEN pl."territoryId" IS NULL THEN NULL ELSE
             (SELECT count(DISTINCT r."productTerritoryId")::int FROM sales_plan_version_range r
               WHERE r."versionId" = c."versionId") END AS "productTerritoryCount"

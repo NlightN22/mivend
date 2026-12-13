@@ -18,7 +18,7 @@ export interface OutsidePlanProductDto {
 
 const NAME = `COALESCE((SELECT pt."name" FROM "product_translation" pt WHERE pt."baseId" = p."id" ORDER BY pt."id" LIMIT 1), '')`;
 
-// The drill-down of one customer of one product territory: its pairs outside the approved plan.
+// The drill-down of one partner of one product territory: its pairs outside the approved plan.
 @Injectable()
 export class PlanCoverageProductsService {
     constructor(
@@ -30,7 +30,7 @@ export class PlanCoverageProductsService {
         ctx: RequestContext,
         args: {
             territoryId: number;
-            counterpartyId: number;
+            partnerId: number;
             search?: string | null;
             skip?: number | null;
             take?: number | null;
@@ -42,16 +42,16 @@ export class PlanCoverageProductsService {
             .createQueryBuilder()
             .from(
                 `(WITH ${base.ctes} SELECT p."id"::text AS "id", ${NAME} AS "name", p."customFieldsExternalid" AS "code",
-                    mf."name" AS "brandName", outp."territoryId", outp."counterpartyId"
+                    mf."name" AS "brandName", outp."territoryId", outp."partnerId"
                   FROM outp JOIN "product" p ON p."id" = outp."productId"
                   LEFT JOIN "manufacturer" mf ON mf."id" = p."customFieldsManufacturerid")`,
                 'u',
             )
-            .where('u."territoryId" = :pcTerritory AND u."counterpartyId" = :pcCounterparty')
+            .where('u."territoryId" = :pcTerritory AND u."partnerId" = :pcPartner')
             .setParameters({
                 ...base.params,
                 pcTerritory: args.territoryId,
-                pcCounterparty: args.counterpartyId,
+                pcPartner: args.partnerId,
             });
         const matched = qb.clone();
         const term = args.search?.trim();
@@ -70,9 +70,9 @@ export class PlanCoverageProductsService {
             Math.max(Math.trunc(args.skip ?? 0), 0),
             Math.min(Math.max(Math.trunc(args.take ?? MAX_PRODUCTS_TAKE), 1), MAX_PRODUCTS_TAKE),
         );
-        // A pair of an unseen territory and a customer with nothing outside answer the same.
+        // A pair of an unseen territory and a partner with nothing outside answer the same.
         if (page.totalItems === 0 && !(await qb.select('1').limit(1).getRawOne())) {
-            throw new EntityNotFoundError('Counterparty', args.counterpartyId);
+            throw new EntityNotFoundError('Partner', args.partnerId);
         }
         return page;
     }

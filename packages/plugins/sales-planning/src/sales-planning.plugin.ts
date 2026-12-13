@@ -3,6 +3,7 @@ import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { PartnersPlugin } from '@mivend/plugin-partners';
 import { TerritoriesPlugin } from '@mivend/plugin-territories';
 
 import { adminApiExtensions } from './api/admin.schema';
@@ -39,7 +40,8 @@ import { SliceRuleService } from './slice-rule.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import { SalesPlanPartDecisionService } from './sales-plan-part-decision.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
-import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
+import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
+import { PartnerLinksService } from './partner-links.service';
 import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
@@ -69,7 +71,7 @@ import { SliceSetApprovalRequestPort } from './slice-set-approval-request.port';
 import { SliceSetApprovalService } from './slice-set-approval.service';
 import { SliceSetService } from './slice-set.service';
 import { SliceSubjectSourcesService } from './slice-subject-sources.service';
-import { SalesPlanFrozenCustomersService } from './sales-plan-frozen-customers.service';
+import { SalesPlanFrozenPartnersService } from './sales-plan-frozen-partners.service';
 import { SalesPlanFrozenPairsService } from './sales-plan-frozen-pairs.service';
 import { SalesPlanFrozenScopeService } from './sales-plan-frozen-scope.service';
 import { SalesPlanFrozenResolver } from './sales-plan-frozen.resolver';
@@ -93,6 +95,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         AccessControlPlugin,
         AnalyticsPlugin,
         CounterpartyPlugin,
+        PartnersPlugin,
         TerritoriesPlugin,
     ],
     entities: [
@@ -131,7 +134,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         CustomerTotalScopeService,
         CustomerTotalPeopleService,
         CustomerTotalService,
-        SalesPlanFrozenCustomersService,
+        SalesPlanFrozenPartnersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
         CountFactService,
@@ -162,7 +165,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartService,
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
-        SalesPlanCustomerGuardService,
+        SalesPlanPartnerAccessService,
+        PartnerLinksService,
         SalesPlanCancellationService,
         SalesPlanCancellationDecisionService,
         PlanCancellationRequestPort,

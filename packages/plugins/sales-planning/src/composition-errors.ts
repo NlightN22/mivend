@@ -6,8 +6,8 @@ import type { LineDraft } from './line-tree';
 export const COMPOSITION_CHANGED = 'COMPOSITION_CHANGED';
 export const COMPOSITION_LOCKED = 'COMPOSITION_LOCKED';
 export const COMPOSITION_DROPS_LINES = 'COMPOSITION_DROPS_LINES';
-export const CUSTOMER_OUTSIDE_COMPOSITION = 'CUSTOMER_OUTSIDE_COMPOSITION';
-export const CUSTOMER_REPEATED = 'CUSTOMER_REPEATED';
+export const PARTNER_OUTSIDE_COMPOSITION = 'PARTNER_OUTSIDE_COMPOSITION';
+export const PARTNER_REPEATED = 'PARTNER_REPEATED';
 
 const refusal = (code: string, message: string): GraphQLError =>
     new GraphQLError(message, { extensions: { code } });
@@ -61,11 +61,11 @@ export function assertDropConfirmed(
     }
 }
 
-export const customerOutsideComposition = (): GraphQLError =>
+export const partnerOutsideComposition = (): GraphQLError =>
     refusal(
-        CUSTOMER_OUTSIDE_COMPOSITION,
-        'A territory plan takes only the customers of its frozen composition',
+        PARTNER_OUTSIDE_COMPOSITION,
+        'A territory plan takes only the partners of its frozen composition',
     );
 
-export const customerRepeated = (): GraphQLError =>
-    refusal(CUSTOMER_REPEATED, 'A territory plan holds a customer only once per KPI');
+export const partnerRepeated = (): GraphQLError =>
+    refusal(PARTNER_REPEATED, 'A territory plan holds a partner only once per KPI');

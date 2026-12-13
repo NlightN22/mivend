@@ -53,9 +53,7 @@ export class TerritoryRangeConditionsService {
             }
         }
         if (sent.size === 0) return null;
-        const rest = clipped.filter(
-            row => !sent.has(`${row.productTerritoryId}|${row.customerErpId}`),
-        );
+        const rest = clipped.filter(row => !sent.has(`${row.productTerritoryId}|${row.unit}`));
         const out = windowsByCustomer(rest, segment, timeZone);
         for (const [customer, windows] of conditions)
             out.set(customer, [...(out.get(customer) ?? []), ...united(windows)]);

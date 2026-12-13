@@ -6,7 +6,7 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { totalBaseOf } from './count-kpi';
-import { deliveryPointBase } from './count-fact-points';
+import { partnerPointBase } from './count-fact-points';
 import { allocateLines, type LineAllocation } from './line-tree';
 import { levelOf, lineAccess, type LineAccess } from './line-scope';
 import type { SalesPlanLineDto } from './sales-plan-api.types';
@@ -57,7 +57,7 @@ export class SalesPlanLinesService {
         const names = await this.names.subjects(ctx, page);
         const points = version.snapshot?.kpis[metric]?.count?.countingUnit === 'delivery-point';
         const pointsBase = points
-            ? await deliveryPointBase(this.connection, ctx, version.snapshot?.members ?? [])
+            ? await partnerPointBase(this.connection, ctx, version.snapshot?.members ?? [])
             : null;
         return page.map(line => {
             const sums = allocation.get(line.id as number);

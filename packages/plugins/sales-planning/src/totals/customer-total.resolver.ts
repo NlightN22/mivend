@@ -54,9 +54,9 @@ export class CustomerTotalResolver {
     @Allow(READ)
     customerPlanTotalsFor(
         @Ctx() ctx: RequestContext,
-        @Args() args: { period: CustomerTotalPeriod; counterpartyIds: ID[] },
-    ): ReturnType<CustomerTotalService['forCustomers']> {
+        @Args() args: { period: CustomerTotalPeriod; partnerIds: ID[] },
+    ): ReturnType<CustomerTotalService['forPartners']> {
         assertPlans(ctx);
-        return this.totals.forCustomers(ctx, args.period, args.counterpartyIds.map(numericId));
+        return this.totals.forPartners(ctx, args.period, args.partnerIds.map(numericId));
     }
 }

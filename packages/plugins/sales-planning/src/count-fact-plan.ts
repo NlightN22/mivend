@@ -8,9 +8,21 @@ export interface CountMonth {
     unavailableReason: string | null;
 }
 
-// Months with the same customers share one set of the call.
+// A partner that counted on a day and the counterparties linked to it that day.
+export interface PartnerSet {
+    partner: string;
+    ids: string[];
+}
+
+export const flatIds = (sets: readonly PartnerSet[]): string[] => [
+    ...new Set(sets.flatMap(set => set.ids)),
+];
+
+// Months with the same partners and counterparties share the sets of the call (one set per partner).
 export interface SetRun {
     setId: string;
+    sets: PartnerSet[];
+    // The counterparties of all sets, each once: what the call is packed by.
     members: string[];
     months: string[];
 }
@@ -24,17 +36,26 @@ export const lastDayOf = (month: string): string => {
 export const countedDay = (month: string, today: string): string =>
     lastDayOf(month) < today ? lastDayOf(month) : today;
 
-export function runsOf(members: ReadonlyMap<string, string[]>): SetRun[] {
+export function runsOf(members: ReadonlyMap<string, PartnerSet[]>): SetRun[] {
     const byKey = new Map<string, SetRun>();
-    for (const [month, ids] of members) {
-        if (ids.length === 0) continue;
-        const key = ids.join('\u0000');
-        const run = byKey.get(key) ?? { setId: `r${byKey.size}`, members: ids, months: [] };
+    for (const [month, sets] of members) {
+        const sent = sets.filter(set => set.ids.length > 0);
+        if (sent.length === 0) continue;
+        const key = JSON.stringify(sent);
+        const run = byKey.get(key) ?? {
+            setId: `r${byKey.size}`,
+            sets: sent,
+            members: flatIds(sent),
+            months: [],
+        };
         run.months.push(month);
         byKey.set(key, run);
     }
     return [...byKey.values()];
 }
+
+// The set of one partner inside a run.
+export const partnerSetId = (run: SetRun, index: number): string => `${run.setId}.${index}`;
 
 // Runs packed in order into calls of at most the id budget of one call; a run above it alone is `tooLarge`.
 export function packRuns(runs: readonly SetRun[]): { calls: SetRun[][]; tooLarge: SetRun[] } {
@@ -70,3 +91,26 @@ export const rowsOfMonth = (
     month: string,
 ): ActiveUnitCountRow[] =>
     rows.filter(r => r.setId === setId && r.periodStart && monthOfBucket(r.periodStart) === month);
+
+// Partners with an active counterparty in the month.
+export const activePartners = (
+    rows: readonly ActiveUnitCountRow[],
+    run: SetRun,
+    month: string,
+): number =>
+    run.sets.filter((_, index) =>
+        rowsOfMonth(rows, partnerSetId(run, index), month).some(row => row.activeUnits > 0),
+    ).length;
+
+// A partner is active when any of its counterparties is: the rows of its set and month, one synthetic row per value.
+export function activePartnerRows(
+    rows: readonly ActiveUnitCountRow[],
+    run: SetRun,
+    month: string,
+): ActiveUnitCountRow[] {
+    return run.sets.flatMap((_, index) =>
+        rowsOfMonth(rows, partnerSetId(run, index), month)
+            .filter(row => row.activeUnits > 0)
+            .map(row => ({ ...row, activeUnits: 1 })),
+    );
+}

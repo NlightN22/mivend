@@ -1,35 +1,46 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { derivedMembershipSql, Territory } from '@mivend/plugin-territories';
+import { Territory } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
-import { claimedDays, type ChannelRecord, type Membership } from './membership-days';
-import { LIVE_RANGES } from './plan-range-freeze.service';
+import {
+    claimedDays,
+    type ChannelRecord,
+    type DayWindow,
+    type Membership,
+} from './membership-days';
+import { PartnerLinksService } from './partner-links.service';
+import { unitMembership } from './partner-unit';
+import { LIVE_UNIT_RANGES } from './plan-range-freeze.service';
 import type { FrozenRangeRow, SplitMode } from './territory-range-split';
 
 export const MAX_RANGE_ROWS = 100_000;
 
 export interface TerritoryRanges {
     mode: SplitMode;
+    // Cut to the days each counterparty is linked to its partner; the key of a row is the unit.
     rows: FrozenRangeRow[];
-    // Primary plans: the days each customer counts for the territory; null or absent counts the whole period.
-    membership?: Membership | null;
+    // The days each unit counts: linked to the partner and, for primary plans, held by the plan's territory.
+    membership: Membership;
 }
 
 // What a territory plan's fact is cut by: product ranges and member days as history has them, never the frozen dates,
 // so a change made today moves the days from the former holder to the new one without a gap or a double count.
 @Injectable()
 export class TerritoryRangeRowsService {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly links: PartnerLinksService,
+    ) {}
 
-    // Null without customers or territory; no rows means no product range inside the period.
+    // Null without partners or territory; no rows means no product range inside the period.
     async rangesFor(
         ctx: RequestContext,
         territoryId: number,
-        customerErpIds: readonly string[],
+        partnerUuids: readonly string[],
         period: { from: string; to: string },
     ): Promise<TerritoryRanges | null> {
-        if (customerErpIds.length === 0) return null;
+        if (partnerUuids.length === 0) return null;
         const territory = await this.connection
             .getRepository(ctx, Territory)
             .findOneBy({ id: territoryId });
@@ -38,41 +49,40 @@ export class TerritoryRangeRowsService {
         const rows = await ctxQueryBounded<FrozenRangeRow>(
             this.connection,
             ctx,
-            `SELECT "customerErpId", "productErpId", "productTerritoryId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"
-             FROM (${LIVE_RANGES}) l`,
-            [territoryId, [...customerErpIds], period.from, period.to],
+            `SELECT "unit", "productErpId", "productTerritoryId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"
+             FROM (${LIVE_UNIT_RANGES}) l`,
+            [territoryId, [...partnerUuids], period.from, period.to],
             MAX_RANGE_ROWS,
         );
-        const membership =
-            mode === 'primary'
-                ? await this.memberDays(ctx, territory, customerErpIds, period)
-                : null;
-        return { mode, rows, membership };
+        const links = await this.links.links(ctx, partnerUuids, period);
+        const held =
+            mode === 'primary' ? await this.heldDays(ctx, territory, partnerUuids, period) : null;
+        return { mode, rows, membership: unitMembership(links, held) };
     }
 
-    private async memberDays(
+    private async heldDays(
         ctx: RequestContext,
         territory: Territory,
-        customerErpIds: readonly string[],
+        partnerUuids: readonly string[],
         period: { from: string; to: string },
-    ): Promise<Membership> {
-        const records = await ctxQueryBounded<ChannelRecord & { erpId: string }>(
+    ): Promise<Map<string, DayWindow[]>> {
+        const records = await ctxQueryBounded<ChannelRecord & { partnerUuid: string }>(
             this.connection,
             ctx,
-            `SELECT c."erpId", m."validFrom"::text AS "from", m."validTo"::text AS "to",
+            `SELECT p."uuid"::text AS "partnerUuid", m."validFrom"::text AS "from", m."validTo"::text AS "to",
                     m."territoryId" = $1 AS "own"
-             FROM (${derivedMembershipSql()}) m JOIN "counterparty" c ON c."id" = m."counterpartyId"
-             WHERE m."channelId" = $5 AND m."kind" = 'primary' AND c."erpId" = ANY($2::text[])
+             FROM "partner_territory_member" m JOIN "partner" p ON p."id" = m."partnerId"
+             WHERE m."channelId" = $5 AND m."kind" = 'primary' AND p."uuid" = ANY($2::uuid[])
                AND m."validFrom" <= $4::date AND (m."validTo" IS NULL OR m."validTo" > $3::date)`,
-            [territory.id, customerErpIds, period.from, period.to, territory.channelId],
+            [territory.id, [...partnerUuids], period.from, period.to, territory.channelId],
             MAX_RANGE_ROWS,
         );
-        const byCustomer = new Map<string, ChannelRecord[]>();
-        for (const { erpId, ...record } of records) {
-            byCustomer.set(erpId, [...(byCustomer.get(erpId) ?? []), record]);
+        const byPartner = new Map<string, ChannelRecord[]>();
+        for (const { partnerUuid, ...record } of records) {
+            byPartner.set(partnerUuid, [...(byPartner.get(partnerUuid) ?? []), record]);
         }
         return new Map(
-            customerErpIds.map(id => [id, claimedDays(byCustomer.get(id) ?? [], period.from)]),
+            partnerUuids.map(id => [id, claimedDays(byPartner.get(id) ?? [], period.from)]),
         );
     }
 }

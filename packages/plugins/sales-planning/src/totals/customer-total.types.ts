@@ -49,8 +49,9 @@ export interface CustomerTotalPartDto {
 }
 
 export interface CustomerTotalDto extends CustomerTotalFlags {
-    counterpartyId: string;
-    counterpartyName: string;
+    partnerId: string;
+    partnerName: string;
+    partnerNumber: string;
     total: number | null;
     primaryAmount: number | null;
     productAmount: number | null;

@@ -1983,6 +1983,9 @@ importers:
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering
+      '@mivend/plugin-partners':
+        specifier: workspace:*
+        version: link:../partners
       '@mivend/plugin-territories':
         specifier: workspace:*
         version: link:../territories
@@ -1993,9 +1996,6 @@ importers:
         specifier: workspace:*
         version: link:../../shared
     devDependencies:
-      '@mivend/plugin-partners':
-        specifier: workspace:*
-        version: link:../partners
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)

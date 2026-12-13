@@ -54,7 +54,7 @@ export interface FactTable {
 const figure = (table: FactTable | null, id: string): number | null =>
     table === null ? null : (table.values.get(id) ?? (table.complete ? 0 : null));
 
-// Manager and customer lines read their own figure; a department sums its manager lines; a customer is the lowest level.
+// Manager and partner lines read their own figure; a department sums its manager lines; a partner is the lowest level.
 // territory: the manager line of a territory plan is the sum of its customer lines (the territory members), not the manager's whole turnover.
 export function factOfLines(
     lines: readonly FactLine[],
@@ -72,7 +72,7 @@ export function factOfLines(
         if (result.has(line.id)) return result.get(line.id) ?? null;
         let value: number | null = null;
         if (line.kind === 'manager' && !territory) value = figure(managers, line.subjectId);
-        else if (line.kind === 'customer') value = figure(customers, line.subjectId);
+        else if (line.kind === 'partner') value = figure(customers, line.subjectId);
         else if (line.kind === 'manager' || line.kind === 'department' || line.kind === 'head') {
             const below = (children.get(line.id) ?? []).map(compute);
             // A territory manager without members has no turnover of the territory: zero, once customers were asked.

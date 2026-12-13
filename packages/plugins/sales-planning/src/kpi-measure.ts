@@ -35,7 +35,7 @@ export function measureOf(input: {
         if (factSource !== null && factSource !== ACTIVE_UNITS_SOURCE) {
             throw new UserInputError('A count KPI counts active units');
         }
-        const countingUnit = input.countingUnit ?? 'counterparty';
+        const countingUnit = input.countingUnit ?? 'partner';
         if (!(COUNTING_UNITS as readonly string[]).includes(countingUnit)) {
             throw new UserInputError(`Unknown counting unit ${countingUnit}`);
         }

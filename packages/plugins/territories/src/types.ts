@@ -166,7 +166,7 @@ export interface TerritoryCompositionDto {
     departmentErpId: string;
     headAdministratorId: string;
     assigneeAdministratorId: string | null;
-    memberErpIds: string[];
+    memberPartnerUuids: string[];
 }
 
 export interface CounterpartyGroupDto {

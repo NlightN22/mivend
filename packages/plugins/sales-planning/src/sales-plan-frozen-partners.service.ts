@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { Counterparty } from '@mivend/plugin-counterparty';
+import { Partner } from '@mivend/plugin-partners';
 import {
     applyListFilter,
     applyListSort,
@@ -23,33 +23,34 @@ export interface FrozenListOptions {
     sort?: ListSort | null;
 }
 
-export interface FrozenCustomerDto {
+export interface FrozenPartnerDto {
     id: string;
-    customerId: string | null;
-    customerName: string | null;
+    partnerId: string | null;
+    partnerNumber: string | null;
+    partnerName: string | null;
     member: boolean;
     lineId: string | null;
     amount: number | null;
     proposalAmount: number | null;
 }
 
-const MEMBERSHIP = `CASE WHEN "m"."erpId" = ANY(:frozenMembers) THEN 'member' ELSE 'added' END`;
+const MEMBERSHIP = `CASE WHEN "m"."uuid"::text = ANY(:frozenMembers) THEN 'member' ELSE 'added' END`;
 
 const config = (names: VisibleNames, sortName: string): ListQueryConfig => ({
     fields: {
-        customer: { kind: 'string', sql: sortName, group: { sql: names.group } },
+        partner: { kind: 'string', sql: sortName },
         membership: { kind: 'string', sql: MEMBERSHIP, operators: ['eq', 'notEq', 'in', 'notIn'] },
         amount: { kind: 'number', sql: '"l"."amount"' },
     },
-    sortable: ['customer', 'amount'],
-    paramPrefix: 'frozenCustomer',
+    sortable: ['partner', 'amount'],
+    paramPrefix: 'frozenPartner',
     defaultSql: '"visibleName"',
     tiebreakerSql: '"m"."id"',
 });
 
-// One server page of the customers of a frozen composition with the caller's lines of one metric.
+// One server page of the partners of a frozen composition with the caller's lines of one metric.
 @Injectable()
-export class SalesPlanFrozenCustomersService {
+export class SalesPlanFrozenPartnersService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scope: SalesPlanFrozenScopeService,
@@ -60,13 +61,13 @@ export class SalesPlanFrozenCustomersService {
         versionId: number,
         metric: string,
         options: FrozenListOptions | null | undefined,
-    ): Promise<{ items: FrozenCustomerDto[]; totalItems: number }> {
+    ): Promise<{ items: FrozenPartnerDto[]; totalItems: number }> {
         const view = await this.scope.view(ctx, versionId);
-        if (!view || view.customers.length === 0) return { items: [], totalItems: 0 };
+        if (!view || view.partners.length === 0) return { items: [], totalItems: 0 };
         const names = await this.scope.names(ctx);
-        const lineIds = view.customerLines.filter(l => l.metric === metric).map(l => l.id);
+        const lineIds = view.partnerLines.filter(l => l.metric === metric).map(l => l.id);
         const qb = this.connection
-            .getRepository(ctx, Counterparty)
+            .getRepository(ctx, Partner)
             .createQueryBuilder('m')
             .leftJoin(
                 sub =>
@@ -79,12 +80,12 @@ export class SalesPlanFrozenCustomersService {
                         .where('"x"."id" = ANY(:frozenLines)')
                         .groupBy('"x"."subjectId"'),
                 'l',
-                '"l"."subjectId" = "m"."erpId"',
+                '"l"."subjectId" = "m"."uuid"::text',
             )
-            .where('"m"."erpId" = ANY(:frozenCustomers)')
+            .where('"m"."uuid"::text = ANY(:frozenPartners)')
             .setParameters({
                 ...names.params,
-                frozenCustomers: view.customers,
+                frozenPartners: view.partners,
                 frozenMembers: view.members,
                 frozenLines: lineIds,
             });
@@ -95,8 +96,9 @@ export class SalesPlanFrozenCustomersService {
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };
-        qb.select('"m"."erpId"', 'erpId')
-            .addSelect(names.id, 'customerId')
+        qb.select('"m"."uuid"', 'uuid')
+            .addSelect(names.id, 'partnerId')
+            .addSelect(names.number, 'partnerNumber')
             .addSelect(names.name, 'visibleName')
             .addSelect(MEMBERSHIP, 'membership')
             .addSelect('"l"."lineId"', 'lineId')
@@ -105,7 +107,7 @@ export class SalesPlanFrozenCustomersService {
         applyListSort(
             { ...config(names, '"visibleName"') },
             qb,
-            options?.sort ?? { customer: 'ASC' },
+            options?.sort ?? { partner: 'ASC' },
         );
         const rows = await qb
             .offset(clampSkip(options?.skip ?? undefined))
@@ -116,9 +118,10 @@ export class SalesPlanFrozenCustomersService {
         return {
             totalItems,
             items: rows.map(row => ({
-                id: String(row.erpId),
-                customerId: row.customerId === null ? null : String(row.customerId),
-                customerName: row.visibleName === null ? null : String(row.visibleName),
+                id: String(row.uuid),
+                partnerId: row.partnerId === null ? null : String(row.partnerId),
+                partnerNumber: row.partnerNumber === null ? null : String(row.partnerNumber),
+                partnerName: row.visibleName === null ? null : String(row.visibleName),
                 member: row.membership === 'member',
                 lineId: row.lineId === null ? null : String(row.lineId),
                 amount: money(row.amount),

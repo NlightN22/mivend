@@ -10,7 +10,7 @@ import { findBounded, QueryTooLargeError } from 'shared';
 
 import { splitRetake } from './composition-drop';
 import { compositionChanged } from './composition-errors';
-import { frozenCustomers, sameComposition } from './composition-rules';
+import { frozenPartners, sameComposition } from './composition-rules';
 import type { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -32,7 +32,7 @@ export interface ComposedTerritory {
     >;
 }
 
-// A territory plan takes its department, manager line and customer lines from the territory composition on a day.
+// A territory plan takes its department, manager line and partner lines from the territory composition on a day.
 @Injectable()
 export class SalesPlanTerritoryService {
     constructor(
@@ -58,10 +58,10 @@ export class SalesPlanTerritoryService {
         }
         const metrics = Object.keys(kpis).length;
         const perMember = metrics - countMetricsOf(kpis).size;
-        if (found.memberErpIds.length * perMember + 2 * metrics > PLAN_LINE_CEILING) {
+        if (found.memberPartnerUuids.length * perMember + 2 * metrics > PLAN_LINE_CEILING) {
             throw tooLarge();
         }
-        if (found.memberErpIds.length + frozenSetIds(sets) > MAX_FROZEN_MEMBER_IDS)
+        if (found.memberPartnerUuids.length + frozenSetIds(sets) > MAX_FROZEN_MEMBER_IDS)
             throw tooLarge();
         const erpId = found.assigneeAdministratorId
             ? await this.erpIdOf(ctx, found.assigneeAdministratorId)
@@ -72,7 +72,7 @@ export class SalesPlanTerritoryService {
                 departmentErpId: found.departmentErpId,
                 headErpId,
                 assigneeErpId: erpId,
-                memberErpIds: found.memberErpIds,
+                memberPartnerUuids: found.memberPartnerUuids,
             },
             snapshot: {
                 territory: { id: found.territoryId, name: found.name, channel: found.channelName },
@@ -80,7 +80,7 @@ export class SalesPlanTerritoryService {
                 assignee: found.assigneeAdministratorId
                     ? { administratorId: found.assigneeAdministratorId, erpId }
                     : null,
-                members: found.memberErpIds,
+                members: found.memberPartnerUuids,
                 composedOn: day,
             },
         };
@@ -151,9 +151,9 @@ export class SalesPlanTerritoryService {
             snapshot.sets,
             plan.periodStart,
         );
-        const customerLines = await findBounded(
+        const partnerLines = await findBounded(
             this.connection.getRepository(ctx, SalesPlanLine),
-            { where: { versionId: version.id as number, kind: 'customer' } },
+            { where: { versionId: version.id as number, kind: 'partner' } },
             PLAN_LINE_CEILING,
         );
         const same =
@@ -161,7 +161,7 @@ export class SalesPlanTerritoryService {
             (await this.ranges.matches(
                 ctx,
                 version.id as number,
-                freezeScope(plan, snapshot, customerLines),
+                freezeScope(plan, snapshot, partnerLines),
             ));
         if (!same) throw compositionChanged();
     }
@@ -185,7 +185,7 @@ const freezeScope = (
     lines: ReadonlyArray<{ kind: string; subjectId: string }>,
 ): FreezeScope => ({
     territoryId: plan.territoryId as number,
-    customers: frozenCustomers(snapshot, lines),
+    partners: frozenPartners(snapshot, lines),
     period: { from: plan.periodStart, to: plan.periodEnd },
 });
 

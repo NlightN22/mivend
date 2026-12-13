@@ -26,6 +26,8 @@ import { salesWindows, segmentSelection } from './kpi-product-selection';
 import { MAX_FACT_CALLS, factSegments, planFactFilters, productRulesOf } from './kpi-rules';
 import { windowReads } from './membership-days';
 import { levelOf } from './line-scope';
+import { PartnerLinksService } from './partner-links.service';
+import { partnerTable } from './partner-unit';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { businessTimeZone } from './sales-plan-period';
@@ -72,6 +74,7 @@ export class SalesPlanFactService {
         private readonly ranges: TerritoryRangeRowsService,
         private readonly acks: SalesPlanRangeAckService,
         private readonly rangeConditions: TerritoryRangeConditionsService,
+        private readonly links: PartnerLinksService,
         private readonly grossProfit: GrossProfitFactService,
         private readonly counts: CountFactService,
     ) {}
@@ -94,7 +97,7 @@ export class SalesPlanFactService {
         const calls = kpiCodes.reduce((total, code) => {
             const kpi = version.snapshot?.kpis[code];
             const levels = new Set(
-                shown.filter(l => l.metric === code).map(l => (l.kind === 'customer' ? 1 : 0)),
+                shown.filter(l => l.metric === code).map(l => (l.kind === 'partner' ? 1 : 0)),
             ).size;
             const segments = kpi
                 ? factSegments(kpi, version.snapshot?.sets ?? {}, plan.periodStart, plan.periodEnd)
@@ -187,15 +190,16 @@ export class SalesPlanFactService {
         if (gross && version.basis !== 'sales') return noFact('sales basis only');
         const sets = version.snapshot?.sets ?? {};
         const territory = (plan.territoryId ?? null) !== null;
-        const customerIds = [
-            ...new Set(kpiLines.filter(l => l.kind === 'customer').map(l => l.subjectId)),
+        const partnerIds = [
+            ...new Set(kpiLines.filter(l => l.kind === 'partner').map(l => l.subjectId)),
         ];
+        const period = { from: plan.periodStart, to: plan.periodEnd };
         const ranges = territory
-            ? await this.ranges.rangesFor(ctx, plan.territoryId as number, customerIds, {
-                  from: plan.periodStart,
-                  to: plan.periodEnd,
-              })
+            ? await this.ranges.rangesFor(ctx, plan.territoryId as number, partnerIds, period)
             : null;
+        // The counted units: the counterparties of the partner lines, each on the days it is linked to its partner.
+        const member = ranges?.membership ?? (await this.links.membership(ctx, partnerIds, period));
+        const customerIds = [...member.keys()];
         const rules = productRulesOf(kpi, sets);
         // Product ranges and rules are read over lines; a product plan always is, an empty range counting nothing.
         const overLines =
@@ -234,14 +238,13 @@ export class SalesPlanFactService {
                 lines: kpiLines,
                 plans,
                 customerIds,
-                member: ranges?.membership,
+                member,
                 territory,
                 timeZone,
                 budget: read.budget,
             });
         }
-        // A primary plan counts a customer only on the days it was a member of the territory.
-        const member = ranges?.membership;
+        // A primary plan counts a unit only on the days its partner was a member of the territory.
         const reads = plans.flatMap(({ segment, filters }) =>
             windowReads(member, customerIds, segment).map(window => ({ window, filters })),
         );
@@ -266,8 +269,8 @@ export class SalesPlanFactService {
             mode: ranges?.mode ?? 'primary',
             member,
             overLines,
-            wantManagers: kpiLines.some(line => line.kind !== 'customer'),
-            wantCustomers: kpiLines.some(line => line.kind === 'customer') || territory,
+            wantManagers: kpiLines.some(line => line.kind !== 'partner'),
+            wantCustomers: kpiLines.some(line => line.kind === 'partner') || territory,
             managers,
             read,
         });
@@ -277,7 +280,7 @@ export class SalesPlanFactService {
         return factOutcomes({
             lines: kpiLines,
             managers: tables.managers,
-            customers: tables.customers,
+            customers: partnerTable(tables.customers),
             territory,
             linesWithoutVat: overLines && sales,
         });

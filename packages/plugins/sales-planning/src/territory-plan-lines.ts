@@ -2,12 +2,12 @@ import type { LineDraft } from './line-tree';
 
 export interface PlanComposition {
     departmentErpId: string;
-    // Null: the head has no ERP user, so the plan has no head, manager or customer lines.
+    // Null: the head has no ERP user, so the plan has no head, manager or partner lines.
     headErpId: string | null;
-    // Null: nobody is assigned on the day, so the plan has no manager and no customer lines.
+    // Null: nobody is assigned on the day, so the plan has no manager and no partner lines.
     assigneeErpId: string | null;
-    memberErpIds: readonly string[];
-    // KPIs counted in units: no customer lines.
+    memberPartnerUuids: readonly string[];
+    // KPIs counted in units: no partner lines.
     countMetrics?: ReadonlySet<string>;
 }
 
@@ -29,9 +29,9 @@ const line = (
 });
 
 const lineMembers = (c: PlanComposition, metric: string): readonly string[] =>
-    c.countMetrics?.has(metric) ? [] : c.memberErpIds;
+    c.countMetrics?.has(metric) ? [] : c.memberPartnerUuids;
 
-// Department, the territory head, the assignee's manager line and the members as customer lines, per KPI.
+// Department, the territory head, the assignee's manager line and the members as partner lines, per KPI.
 export function territoryLines(metrics: readonly string[], c: PlanComposition): LineDraft[] {
     return metrics.flatMap(metric => [
         line(`d:${metric}`, null, 'department', c.departmentErpId, metric),
@@ -43,22 +43,16 @@ export function territoryLines(metrics: readonly string[], c: PlanComposition): 
                       ? []
                       : [
                             line(`m:${metric}`, `h:${metric}`, 'manager', c.assigneeErpId, metric),
-                            ...lineMembers(c, metric).map(erpId =>
-                                line(
-                                    `c:${metric}:${erpId}`,
-                                    `m:${metric}`,
-                                    'customer',
-                                    erpId,
-                                    metric,
-                                ),
+                            ...lineMembers(c, metric).map(uuid =>
+                                line(`c:${metric}:${uuid}`, `m:${metric}`, 'partner', uuid, metric),
                             ),
                         ]),
               ]),
     ]);
 }
 
-// Customers on lines the retake keeps outside the assignee's manager line.
-function survivingCustomers(
+// Partners on lines the retake keeps outside the assignee's manager line.
+function survivingPartners(
     lines: readonly LineDraft[],
     departmentKey: string,
     gone: ReadonlySet<string>,
@@ -70,7 +64,7 @@ function survivingCustomers(
         const parent = byKey.get(l.parentKey);
         return !gone.has(l.parentKey) && parent !== undefined && survives(parent);
     };
-    return new Set(lines.filter(l => l.kind === 'customer' && survives(l)).map(l => l.subjectId));
+    return new Set(lines.filter(l => l.kind === 'partner' && survives(l)).map(l => l.subjectId));
 }
 
 // A revision re-takes the composition: amounts of kept lines stay, new members start at zero, the rest leaves.
@@ -88,7 +82,7 @@ export function reconcileTerritoryLines(
         result.push(department);
         const head = mine.find(l => l.kind === 'head' && l.parentKey === department.key);
         const manager = mine.find(l => l.kind === 'manager' && l.parentKey === head?.key);
-        const members = mine.filter(l => l.kind === 'customer' && l.parentKey === manager?.key);
+        const members = mine.filter(l => l.kind === 'partner' && l.parentKey === manager?.key);
         const gone = new Set<string>([head, manager, ...members].flatMap(l => (l ? [l.key] : [])));
         if (c.headErpId !== null) {
             const headLine = {
@@ -105,18 +99,12 @@ export function reconcileTerritoryLines(
                 };
                 result.push(managerLine);
                 const kept = new Map(members.map(l => [l.subjectId, l]));
-                const elsewhere = survivingCustomers(mine, department.key, gone);
-                for (const erpId of lineMembers(c, metric)) {
-                    if (!kept.has(erpId) && elsewhere.has(erpId)) continue;
+                const elsewhere = survivingPartners(mine, department.key, gone);
+                for (const uuid of lineMembers(c, metric)) {
+                    if (!kept.has(uuid) && elsewhere.has(uuid)) continue;
                     result.push(
-                        kept.get(erpId) ??
-                            line(
-                                `c:${metric}:${erpId}`,
-                                managerLine.key,
-                                'customer',
-                                erpId,
-                                metric,
-                            ),
+                        kept.get(uuid) ??
+                            line(`c:${metric}:${uuid}`, managerLine.key, 'partner', uuid, metric),
                     );
                 }
             }

@@ -8,7 +8,7 @@ import {
 } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
-import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
+import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountLines } from './count-kpi';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
@@ -29,7 +29,7 @@ import {
 } from './line-writer-helpers';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
-import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
+import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 export type { LineChangeArgs, LineInputArgs, LineUpsertArgs } from './line-writer-helpers';
 import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
@@ -44,7 +44,7 @@ export class SalesPlanLineWriterService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
-        private readonly customers: SalesPlanCustomerGuardService,
+        private readonly partners: SalesPlanPartnerAccessService,
         private readonly parts: SalesPlanPartService,
     ) {}
 
@@ -185,11 +185,11 @@ export class SalesPlanLineWriterService {
             const kept = lines.filter(line => !doomed.has(line.id as number));
             validateLineTree([...kept.map(draftOf), ...fresh]);
             assertCountLines(version.snapshot, [...edited, ...fresh]);
-            assertCustomersOnce(version.snapshot, kept, fresh);
+            assertPartnersOnce(version.snapshot, kept, fresh);
             assertMembersOnly(version.snapshot, lines, fresh);
-            await this.customers.assertVisible(
+            await this.partners.assertVisible(
                 ctx,
-                fresh.filter(line => line.kind === 'customer').map(line => line.subjectId),
+                fresh.filter(line => line.kind === 'partner').map(line => line.subjectId),
             );
             if (doomed.size > 0) await repo.delete([...doomed]);
             if (edited.length > 0) await repo.save(edited, { chunk: 1000 });

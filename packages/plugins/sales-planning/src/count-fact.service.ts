@@ -15,13 +15,18 @@ import { segmentRead } from './count-fact-segment';
 import { deliveryPointBase } from './count-fact-points';
 import { CountFactMembersService } from './count-fact-members.service';
 import {
+    activePartnerRows,
+    activePartners,
     countedDay,
+    flatIds,
     lastDayOf,
     packRuns,
+    partnerSetId,
     rowsOfMonth,
     runsOf,
     thresholdText,
     type CountMonth,
+    type PartnerSet,
 } from './count-fact-plan';
 import type { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
@@ -34,10 +39,10 @@ import { mapLimit } from './map-limit';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
 
-// A month of one call group: its customers (already known visible) and the criteria it is counted with.
+// A month of one call group: its partners with their counterparties (already known visible).
 interface Slot {
     month: string;
-    members: string[];
+    members: PartnerSet[];
 }
 
 export interface CountSplit {
@@ -49,7 +54,7 @@ export interface CountSplit {
 const today = (timeZone: string): string =>
     new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
 
-// The fact of a count KPI: distinct active customers of the node's customer set in each started calendar month.
+// The fact of a count KPI: active partners of the node's partner set in each started calendar month; a partner is active when one of its counterparties is.
 // One analytics call per run of months with the same criteria; counts are never added up across months or levels.
 @Injectable()
 export class CountFactService {
@@ -116,7 +121,7 @@ export class CountFactService {
         ctx: RequestContext,
         territoryId: number,
         days: string[],
-    ): Promise<Map<string, string[]> | string> {
+    ): Promise<Map<string, PartnerSet[]> | string> {
         try {
             return (
                 (await this.members.onDays(ctx, territoryId, days)) ?? 'product range not counted'
@@ -131,9 +136,9 @@ export class CountFactService {
     private async rangeReason(
         ctx: RequestContext,
         plan: SalesPlan,
-        members: ReadonlyMap<string, string[]>,
+        members: ReadonlyMap<string, PartnerSet[]>,
     ): Promise<string | null> {
-        const all = [...new Set([...members.values()].flat())];
+        const all = [...new Set([...members.values()].flat().map(set => set.partner))];
         try {
             const found = await this.ranges.rangesFor(ctx, plan.territoryId as number, all, {
                 from: plan.periodStart,
@@ -154,7 +159,7 @@ export class CountFactService {
             plan: SalesPlan;
             code: string;
             months: string[];
-            members: ReadonlyMap<string, string[]>;
+            members: ReadonlyMap<string, PartnerSet[]>;
             scope: { visible: ReadonlySet<string> | null };
             read: SplitRead;
             split?: CountSplit;
@@ -188,13 +193,19 @@ export class CountFactService {
                 timeZone,
             );
             for (const month of inside) {
-                const ids = members.get(month) as string[];
+                const sets = members.get(month) as PartnerSet[];
+                const ids = flatIds(sets);
                 if (typeof verdict === 'string') {
                     fail(month, verdict);
                 } else if (scope.visible && ids.some(id => !scope.visible?.has(id))) {
                     fail(month, 'customers hidden');
                 } else if (ids.length === 0) {
-                    results.set(month, { month, fact: 0, base: 0, unavailableReason: null });
+                    results.set(month, {
+                        month,
+                        fact: 0,
+                        base: sets.length,
+                        unavailableReason: null,
+                    });
                 } else {
                     const bounds = periodBounds(`${month}-01`, lastDayOf(month), timeZone);
                     const built = countFilters(
@@ -204,12 +215,12 @@ export class CountFactService {
                         bounds,
                     );
                     if (!built.ok) {
-                        fail(month, built.reason, ids.length);
+                        fail(month, built.reason, sets.length);
                         continue;
                     }
                     const key = JSON.stringify(built.filters);
                     const group = groups.get(key) ?? { filters: built.filters, slots: [] };
-                    group.slots.push({ month, members: ids });
+                    group.slots.push({ month, members: sets });
                     groups.set(key, group);
                 }
             }
@@ -223,13 +234,14 @@ export class CountFactService {
             const calls = points ? packed.calls.flat().map(run => [run]) : packed.calls;
             for (const run of tooLarge) {
                 for (const month of run.months)
-                    fail(month, 'fact request too large', run.members.length);
+                    fail(month, 'fact request too large', members.get(month)?.length ?? 0);
             }
             return calls.map(runs => async (): Promise<void> => {
                 const asked = runs.flatMap(r => r.months).sort();
                 const shortfall = (reason: string): void => {
                     for (const run of runs)
-                        for (const month of run.months) fail(month, reason, run.members.length);
+                        for (const month of run.months)
+                            fail(month, reason, members.get(month)?.length ?? 0);
                 };
                 if (read.budget.remaining < 1) {
                     read.budget.exceeded = true;
@@ -246,7 +258,14 @@ export class CountFactService {
                     timeZone,
                     threshold,
                     filters,
-                    sets: points ? [] : runs.map(r => ({ setId: r.setId, unitIds: r.members })),
+                    sets: points
+                        ? []
+                        : runs.flatMap(run =>
+                              run.sets.map((set, index) => ({
+                                  setId: partnerSetId(run, index),
+                                  unitIds: set.ids,
+                              })),
+                          ),
                     ...(points && {
                         unit: 'DELIVERY_POINT' as const,
                         counterpartyIds: runs[0].members,
@@ -261,17 +280,20 @@ export class CountFactService {
                     );
                 }
                 for (const run of runs) {
-                    const base = points
+                    const pointBase = points
                         ? await deliveryPointBase(this.connection, ctx, run.members)
-                        : run.members.length;
+                        : 0;
                     for (const month of run.months) {
-                        const rows = rowsOfMonth(answer.rows, points ? '' : run.setId, month);
+                        const rows = points
+                            ? rowsOfMonth(answer.rows, '', month)
+                            : activePartnerRows(answer.rows, run, month);
                         split?.rows.push(...rows);
-                        const row = rows[0];
                         results.set(month, {
                             month,
-                            fact: row?.activeUnits ?? 0,
-                            base,
+                            fact: points
+                                ? (rows[0]?.activeUnits ?? 0)
+                                : activePartners(answer.rows, run, month),
+                            base: points ? pointBase : (members.get(month)?.length ?? 0),
                             unavailableReason: null,
                         });
                     }

@@ -5,12 +5,12 @@ import type { FactFilterPlan, FactSegment } from './kpi-rules';
 import { mapLimit } from './map-limit';
 import {
     coversAll,
-    onlyCustomers,
     withMembership,
     type Membership,
     type Segment,
     type WindowRead,
 } from './membership-days';
+import { byUnits } from './partner-unit';
 import { sumTables, type FactTable } from './sales-plan-fact-calc';
 import { periodBounds } from './sales-plan-period';
 import { windowsByCustomer, type RangeRow, type SliceSelection } from './territory-range-split';
@@ -34,11 +34,12 @@ export interface TableInput {
     timeZone: string;
     plans: readonly SegmentRead[];
     reads: ReadonlyArray<{ window: Segment & Partial<WindowRead>; filters: FactFilterPlan }>;
+    // The units counted: counterparties of the partner lines (partner-unit.ts).
     customers: readonly string[];
-    // Territory ranges: the saved rows, how they cut a customer and the member days.
+    // Territory ranges: the saved rows, how they cut a unit and the member days.
     rows: readonly RangeRow[];
     mode: SplitMode;
-    member: Membership | null | undefined;
+    member: Membership;
     overLines: boolean;
     wantManagers: boolean;
     wantCustomers: boolean;
@@ -123,7 +124,7 @@ export async function factTables(
             ? mapLimit(
                   input.reads.map(({ window, filters }) => async () => {
                       const found = await plain('customer', window, filters);
-                      return found && onlyCustomers(found, window.customers ?? null);
+                      return found && byUnits(found, window.customers ?? customers);
                   }),
                   FACT_CONCURRENCY,
               ).then(sum)

@@ -9,7 +9,7 @@ export interface PlanCoverageSummaryDto {
     cancelled: number;
     withoutAssignee: number;
     territoriesOutside: number;
-    outsideCustomers: number;
+    outsidePartners: number;
     outsidePairs: number;
 }
 
@@ -21,17 +21,19 @@ export interface PlanCoverageTerritoryDto {
     planState: PlanState;
     members: number;
     assignee: 'assigned' | 'none';
-    outsideCustomers: number | null;
+    outsidePartners: number | null;
     outsidePairs: number | null;
 }
 
-export interface OutsidePlanCustomerDto {
+export interface OutsidePlanPartnerDto {
     territoryId: string;
     territoryName: string;
     channelId: string;
     channelName: string;
-    counterpartyId: string;
-    counterpartyName: string;
+    // Null for a partner outside the caller's partner scope.
+    partnerId: string | null;
+    partnerName: string | null;
+    partnerNumber: string | null;
     since: string | null;
     outsidePairs: number | null;
 }

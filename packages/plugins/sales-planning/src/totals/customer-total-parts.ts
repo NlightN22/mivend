@@ -2,7 +2,7 @@ import { dayBefore, uncoveredMonths, type DayRange } from './customer-total-mont
 import type { CustomerTotalPartDto, TotalPlanState } from './customer-total.types';
 
 export interface PlanDetailRow {
-    counterpartyId: number;
+    partnerId: number;
     territoryId: number;
     planId: number;
     number: string;
@@ -13,7 +13,7 @@ export interface PlanDetailRow {
 }
 
 export interface MembershipRow {
-    counterpartyId: number;
+    partnerId: number;
     territoryId: number;
     validFrom: string;
     validTo: string | null;

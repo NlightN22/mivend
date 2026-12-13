@@ -33,8 +33,9 @@ export const customerTotalSdl = `
     }
 
     type CustomerPlanTotal {
-        counterpartyId: ID!
-        counterpartyName: String!
+        partnerId: ID!
+        partnerName: String!
+        partnerNumber: String!
         "Sum of the counted plans of the visible parts; null when none is counted."
         total: Money
         primaryAmount: Money
@@ -91,7 +92,7 @@ export const customerTotalSdl = `
     }
 
     input CustomerPlanTotalFilterParameter {
-        counterpartyName: StringOperators
+        partnerName: StringOperators
         total: NumberOperators
         missingPrimary: BooleanOperators
         missingProduct: BooleanOperators
@@ -103,7 +104,7 @@ export const customerTotalSdl = `
     }
 
     input CustomerPlanTotalSortParameter {
-        counterpartyName: SortOrder
+        partnerName: SortOrder
         total: SortOrder
     }
 
@@ -123,6 +124,6 @@ export const customerTotalSdl = `
         customerPlanTotalLevel(period: CustomerPlanTotalPeriod!, person: String, skip: Int, take: Int): CustomerPlanTotalLevel!
         customerPlanTotals(period: CustomerPlanTotalPeriod!, person: String, options: CustomerPlanTotalListOptions): CustomerPlanTotalList!
         "At most 200 customers; one with no visible part is left out."
-        customerPlanTotalsFor(period: CustomerPlanTotalPeriod!, counterpartyIds: [ID!]!): [CustomerPlanTotal!]!
+        customerPlanTotalsFor(period: CustomerPlanTotalPeriod!, partnerIds: [ID!]!): [CustomerPlanTotal!]!
     }
 `;

@@ -20,15 +20,21 @@ const bump = (map: Map<string, number>, id: string, value: number): void => {
     map.set(id, (map.get(id) ?? 0) + value);
 };
 
-// Adds the answer rows per customer; false when a row is not in the management currency or its profit is malformed: no figure then, never a mixed one.
-export function addRows(into: GrossProfitFigures, rows: readonly GrossProfitRow[]): boolean {
+// Adds the answer rows to the partners owning the counterparty of each row; false when a row is not in the management currency or its profit is malformed: no figure then, never a mixed one.
+export function addRows(
+    into: GrossProfitFigures,
+    rows: readonly GrossProfitRow[],
+    owners: ReadonlyMap<string, readonly string[]>,
+): boolean {
     for (const row of rows) {
         const minor = row.grossProfit === null ? null : decimalToMinor(row.grossProfit);
         if (minor === null) return false;
-        bump(into.profit, row.dimensionId, minor);
-        bump(into.total, row.dimensionId, row.coverage.linesTotal);
-        bump(into.withCost, row.dimensionId, row.coverage.linesWithCost);
-        bump(into.estimated, row.dimensionId, row.coverage.linesEstimated);
+        for (const partner of owners.get(row.dimensionId) ?? []) {
+            bump(into.profit, partner, minor);
+            bump(into.total, partner, row.coverage.linesTotal);
+            bump(into.withCost, partner, row.coverage.linesWithCost);
+            bump(into.estimated, partner, row.coverage.linesEstimated);
+        }
     }
     return true;
 }

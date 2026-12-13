@@ -17,19 +17,20 @@ import {
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 import { SalesPlan } from '../entities/sales-plan.entity';
+import { SalesPlanPartnerAccessService } from '../sales-plan-partner-access.service';
 import { todayIso } from '@mivend/plugin-territories';
-import { CUSTOMER_LIST, TERRITORY_LIST } from './plan-coverage-list-query';
+import { PARTNER_LIST, TERRITORY_LIST } from './plan-coverage-list-query';
 import { countRows, pageWithTotal } from './plan-coverage-page';
 import {
     coverageCtes,
-    customerRows,
+    partnerRows,
     summaryRow,
     TODAY,
     TYPE,
     territoryRows,
 } from './plan-coverage-sql';
 import type {
-    OutsidePlanCustomerDto,
+    OutsidePlanPartnerDto,
     PlanCoverageListArgs,
     PlanCoveragePage,
     PlanCoverageSummaryDto,
@@ -53,6 +54,7 @@ export class PlanCoverageService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
+        private readonly partnerAccess: SalesPlanPartnerAccessService,
     ) {}
 
     async base(ctx: RequestContext, type: TerritoryType): Promise<CoverageBase> {
@@ -94,16 +96,21 @@ export class PlanCoverageService {
         };
     }
 
-    async customers(
+    async partners(
         ctx: RequestContext,
         type: string,
         args: PlanCoverageListArgs,
-    ): Promise<PlanCoveragePage<OutsidePlanCustomerDto>> {
+    ): Promise<PlanCoveragePage<OutsidePlanPartnerDto>> {
         const base = await this.base(ctx, coverageType(type));
-        const page = await this.page<OutsidePlanCustomerDto>(
-            this.from(ctx, base, customerRows()),
-            CUSTOMER_LIST,
-            ['u."counterpartyName"', 'u."counterpartyErpId"'],
+        const visible = await this.partnerAccess.visibleSql(ctx, 'p');
+        const page = await this.page<OutsidePlanPartnerDto>(
+            this.from(
+                ctx,
+                { ...base, params: { ...base.params, ...visible?.params } },
+                partnerRows(visible?.sql ?? null),
+            ),
+            PARTNER_LIST,
+            ['u."partnerName"', 'u."partnerNumber"'],
             args,
         );
         return {
@@ -113,8 +120,9 @@ export class PlanCoverageService {
                 territoryName: row.territoryName,
                 channelId: String(row.channelId),
                 channelName: row.channelName,
-                counterpartyId: String(row.counterpartyId),
-                counterpartyName: row.counterpartyName,
+                partnerId: row.partnerId === null ? null : String(row.partnerId),
+                partnerName: row.partnerName,
+                partnerNumber: row.partnerNumber,
                 since: row.since,
                 outsidePairs: row.outsidePairs,
             })),

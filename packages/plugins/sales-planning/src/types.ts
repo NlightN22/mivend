@@ -14,8 +14,8 @@ export type PlanVersionStatus = (typeof PLAN_VERSION_STATUSES)[number];
 export const PLAN_BASES = ['orders', 'sales'] as const;
 export type PlanBasis = (typeof PLAN_BASES)[number];
 
-// The depth of the planning tree: a department splits into departments and heads, a head into managers, a manager into customers; every line is per KPI.
-export const LINE_KINDS = ['department', 'head', 'manager', 'customer'] as const;
+// The depth of the planning tree: a department splits into departments and heads, a head into managers, a manager into partners; every line is per KPI.
+export const LINE_KINDS = ['department', 'head', 'manager', 'partner'] as const;
 export type PlanLineKind = (typeof LINE_KINDS)[number];
 
 // What a slice set holds: the entity ids of one master. Product groups and customer groups are our own ids (the analytics
@@ -70,7 +70,7 @@ export interface FrozenSet {
 
 // What a count KPI counts; the threshold (minor units, null = any positive net shipment) is a filter of the fact.
 export interface KpiCountParams {
-    countingUnit: 'counterparty' | 'delivery-point';
+    countingUnit: 'partner' | 'delivery-point';
     window: 'calendarMonth';
     thresholdAmount: number | null;
 }
@@ -88,7 +88,7 @@ export interface FrozenKpi {
     count?: KpiCountParams;
 }
 
-// A territory plan freezes the composition it was built from; the assignee and the members are ERP ids.
+// A territory plan freezes the composition it was built from; the assignee is an ERP id, the members are partner uuids.
 export interface PlanTerritorySnapshot {
     id: string;
     name: string;

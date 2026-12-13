@@ -18,7 +18,7 @@ import type { LineDraft } from './line-tree';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
-import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
+import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
@@ -58,7 +58,7 @@ export class SalesPlanWriteService {
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
         private readonly accessScope: AccessScopeService,
-        private readonly customers: SalesPlanCustomerGuardService,
+        private readonly partners: SalesPlanPartnerAccessService,
         private readonly parts: SalesPlanPartService,
         private readonly territories: TerritoryReadService,
         private readonly names: SalesPlanNamesService,
@@ -162,9 +162,9 @@ export class SalesPlanWriteService {
         >,
     ): Promise<SalesPlanVersionDto> {
         const version = await this.ownedVersion(ctx, versionId);
-        await this.customers.assertVisible(
+        await this.partners.assertVisible(
             ctx,
-            lines.filter(line => line.kind === 'customer').map(line => line.subjectId),
+            lines.filter(line => line.kind === 'partner').map(line => line.subjectId),
         );
         // The check and the write share the plan lock, so a part cannot go up in between.
         await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
