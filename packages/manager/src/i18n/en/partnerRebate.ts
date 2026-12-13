@@ -97,6 +97,7 @@ export default {
         TEMPLATE_UNAVAILABLE: 'The template is not available.',
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
         OVERLAP: 'The partner already has an agreement with an overlapping period.',
+        NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',
         NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
     },
     issues: {
