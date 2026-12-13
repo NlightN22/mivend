@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { Territory } from '@mivend/plugin-territories';
+import { derivedMembershipSql, Territory } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
 import { claimedDays, type ChannelRecord, type Membership } from './membership-days';
@@ -61,10 +61,9 @@ export class TerritoryRangeRowsService {
             ctx,
             `SELECT c."erpId", m."validFrom"::text AS "from", m."validTo"::text AS "to",
                     m."territoryId" = $1 AS "own"
-             FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
+             FROM (${derivedMembershipSql()}) m JOIN "counterparty" c ON c."id" = m."counterpartyId"
              WHERE m."channelId" = $5 AND m."kind" = 'primary' AND c."erpId" = ANY($2::text[])
-               AND m."validFrom" <= $4::date AND (m."validTo" IS NULL OR m."validTo" > $3::date)
-               AND (m."validTo" IS NULL OR m."validTo" > m."validFrom")`,
+               AND m."validFrom" <= $4::date AND (m."validTo" IS NULL OR m."validTo" > $3::date)`,
             [territory.id, customerErpIds, period.from, period.to, territory.channelId],
             MAX_RANGE_ROWS,
         );

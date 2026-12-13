@@ -1,4 +1,5 @@
 import { DataSource } from 'typeorm';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     ContactPerson,
     Counterparty,
@@ -9,6 +10,7 @@ import {
     SalesChannel,
     Territory,
     TerritoryMember,
+    PartnerTerritoryMember,
     TerritoryAssignee,
     TerritoryProductRule,
     TerritoryProductRange,
@@ -36,6 +38,9 @@ export const ENTITIES = [
     SalesChannel,
     Territory,
     TerritoryMember,
+    PartnerTerritoryMember,
+    Partner,
+    PartnerCounterparty,
     TerritoryAssignee,
     TerritoryProductRule,
     TerritoryProductRange,

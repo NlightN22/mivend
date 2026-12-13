@@ -2,12 +2,14 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
     Territory,
     TerritoryCounterpartyProduct,
     TerritoryMember,
+    PartnerTerritoryMember,
     TerritoryRangeChange,
     TerritoryRangeChangeService,
     TerritoryTransferRequest,
@@ -15,6 +17,7 @@ import {
 import {
     createTestConnection,
     createTestSchema,
+    installPartnerMemberMirror,
     dropTestSchema,
     testDataSourceConnectionOptions,
     testRequestContext,
@@ -36,6 +39,9 @@ const ENTITIES = [
     SalesChannel,
     Territory,
     TerritoryMember,
+    PartnerTerritoryMember,
+    Partner,
+    PartnerCounterparty,
     TerritoryCounterpartyProduct,
     TerritoryRangeChange,
     Counterparty,
@@ -133,6 +139,7 @@ export function useRangeChangeFixture(name: string): void {
             synchronize: true,
         });
         await dataSource.initialize();
+        await installPartnerMemberMirror(dataSource);
         await dataSource.query(
             `CREATE TABLE "product" ("id" serial PRIMARY KEY, "customFieldsExternalid" varchar)`,
         );
@@ -151,7 +158,7 @@ export function useRangeChangeFixture(name: string): void {
     beforeEach(async () => {
         ctx = Object.create(testRequestContext) as typeof testRequestContext;
         await dataSource.query(
-            'TRUNCATE "territory_transfer_request", "sales_plan_part", "territory_range_change", "territory_counterparty_product", "territory_member", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan_range_dismissal", "sales_plan_line", "sales_plan" RESTART IDENTITY CASCADE',
+            'TRUNCATE "territory_transfer_request", "sales_plan_part", "territory_range_change", "territory_counterparty_product", "territory_member", "partner_territory_member", "partner_counterparty", "partner", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan_range_dismissal", "sales_plan_line", "sales_plan" RESTART IDENTITY CASCADE',
         );
         await dataSource.query(
             `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true)`,

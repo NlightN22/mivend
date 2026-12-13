@@ -1,4 +1,4 @@
-import type { TerritoryType } from '@mivend/plugin-territories';
+import { derivedMembershipSql, type TerritoryType } from '@mivend/plugin-territories';
 
 // Named parameters of every query built here; the visibility parameters come from visibilityClause.
 export const TODAY = 'pcToday';
@@ -27,7 +27,7 @@ const stateCtes = (visibility: string | null): string => `
                 WHERE cur."territoryId" = vt."id") THEN 'cancelled'
             ELSE 'noPlan' END AS "state"
         FROM vt),
-    mem AS (SELECT m."territoryId", m."counterpartyId", min(m."validFrom") AS "since" FROM "territory_member" m
+    mem AS (SELECT m."territoryId", m."counterpartyId", min(m."validFrom") AS "since" FROM (${derivedMembershipSql()}) m
         JOIN vt ON vt."id" = m."territoryId" WHERE ${running('m')}
         GROUP BY m."territoryId", m."counterpartyId")`;
 

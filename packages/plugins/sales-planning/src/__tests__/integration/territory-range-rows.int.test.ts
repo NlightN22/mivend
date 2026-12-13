@@ -2,18 +2,21 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
     Territory,
     TerritoryCounterpartyProduct,
     TerritoryMember,
+    PartnerTerritoryMember,
     TerritoryProductRange,
     TerritoryProductRule,
 } from '@mivend/plugin-territories';
 import {
     createTestConnection,
     createTestSchema,
+    installPartnerMemberMirror,
     dropTestSchema,
     testDataSourceConnectionOptions,
     testRequestContext,
@@ -34,6 +37,9 @@ const ENTITIES = [
     TerritoryCounterpartyProduct,
     TerritoryProductRule,
     TerritoryMember,
+    PartnerTerritoryMember,
+    Partner,
+    PartnerCounterparty,
     SalesPlanVersionRange,
     SalesPlanVersionRule,
     Counterparty,
@@ -125,6 +131,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await installPartnerMemberMirror(dataSource);
     await dataSource.query(
         `CREATE TABLE "product" ("id" serial PRIMARY KEY, "customFieldsExternalid" varchar)`,
     );
@@ -139,7 +146,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "territory_member", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
+        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "territory_member", "partner_territory_member", "partner_counterparty", "partner", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
     );
     await dataSource.query(
         `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true), (gen_random_uuid(), 'retail', true)`,

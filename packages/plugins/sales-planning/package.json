@@ -23,6 +23,7 @@
         "shared": "workspace:*"
     },
     "devDependencies": {
+        "@mivend/plugin-partners": "workspace:*",
         "@nestjs/common": "^11.0.0",
         "@nestjs/graphql": "^13.0.0",
         "@vendure/common": "^3.7.3",

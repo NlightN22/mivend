@@ -12,6 +12,7 @@
         { "path": "../analytics" },
         { "path": "../counterparty" },
         { "path": "../numbering" },
+        { "path": "../partners" },
         { "path": "../territories" }
     ]
 }

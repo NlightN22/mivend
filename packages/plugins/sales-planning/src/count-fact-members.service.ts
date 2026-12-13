@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { Territory } from '@mivend/plugin-territories';
+import { derivedMembershipSql, Territory } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
 import { MAX_RANGE_ROWS } from './territory-range-rows.service';
@@ -31,10 +31,9 @@ export class CountFactMembersService {
             this.connection,
             ctx,
             `SELECT c."erpId" AS "erpId", m."validFrom"::text AS "from", m."validTo"::text AS "to"
-             FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
+             FROM (${derivedMembershipSql()}) m JOIN "counterparty" c ON c."id" = m."counterpartyId"
              WHERE m."territoryId" = $1 AND m."kind" = 'primary' AND c."erpId" IS NOT NULL
-               AND m."validFrom" <= $3::date AND (m."validTo" IS NULL OR m."validTo" > $2::date)
-               AND (m."validTo" IS NULL OR m."validTo" > m."validFrom")`,
+               AND m."validFrom" <= $3::date AND (m."validTo" IS NULL OR m."validTo" > $2::date)`,
             [territoryId, sorted[0], sorted[sorted.length - 1]],
             MAX_RANGE_ROWS,
         );

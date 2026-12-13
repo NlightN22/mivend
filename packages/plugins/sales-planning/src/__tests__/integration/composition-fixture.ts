@@ -17,6 +17,7 @@ import { TerritoryMemberService } from '@mivend/plugin-territories/dist/src/terr
 import {
     createTestConnection,
     createTestSchema,
+    installPartnerMemberMirror,
     testDataSourceConnectionOptions,
     testRequestContext,
     testSchemaOptions,
@@ -71,6 +72,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         synchronize: true,
     });
     await dataSource.initialize();
+    await installPartnerMemberMirror(dataSource);
     await dataSource.query(TABLES_SQL);
     const connection = createTestConnection(dataSource);
     const ctx = testRequestContext;

@@ -1,3 +1,5 @@
+import { derivedMembershipSql } from '@mivend/plugin-territories';
+
 // Named parameters of every query built here; visibility parameters come from visibilityClause.
 // A plan is counted when its approved version has the same basis and KPI definition and lies inside the period.
 const PLANS = `
@@ -66,7 +68,7 @@ export function customerTotalCtes(visibility: string | null, team: boolean): str
         team ? `CASE WHEN ${sql} IN (:...ctTeam) THEN ${sql} END` : sql;
     return `${visibleTerritories(visibility)}, ${PLANS}, ${parts('')},
     seen AS (SELECT "counterpartyId" FROM part WHERE "visible"
-        UNION SELECT m."counterpartyId" FROM "territory_member" m JOIN vis ON vis."id" = m."territoryId"
+        UNION SELECT m."counterpartyId" FROM (${derivedMembershipSql()}) m JOIN vis ON vis."id" = m."territoryId"
             WHERE ${MEMBERSHIP_IN_PERIOD}),
     pr AS (SELECT u."counterpartyId", u."territoryId", bool_or(u."state" = 'counted') AS "counted",
             sum(u."amount") FILTER (WHERE u."state" = 'counted') AS "amount",
@@ -74,7 +76,7 @@ export function customerTotalCtes(visibility: string | null, team: boolean): str
             bool_or(u."state" IN ('longer', 'partial', 'overlap', 'otherBasis', 'otherDefinition')) AS "notAdded",
             COALESCE(max(u."managerErpId") FILTER (WHERE u."state" = 'counted'), max(u."managerErpId")) AS "managerErpId"
         FROM (SELECT "counterpartyId", "territoryId", "state", "amount", "managerErpId" FROM part
-            UNION ALL SELECT m."counterpartyId", m."territoryId", NULL, NULL, NULL FROM "territory_member" m
+            UNION ALL SELECT m."counterpartyId", m."territoryId", NULL, NULL, NULL FROM (${derivedMembershipSql()}) m
                 WHERE ${MEMBERSHIP_IN_PERIOD}) u
         WHERE u."counterpartyId" IN (SELECT "counterpartyId" FROM seen)
         GROUP BY u."counterpartyId", u."territoryId"),
@@ -123,5 +125,5 @@ export const planDetailRows = (): string => `
 
 export const membershipRows = (): string => `
     SELECT m."counterpartyId", m."territoryId", m."validFrom"::text AS "validFrom", m."validTo"::text AS "validTo"
-    FROM "territory_member" m JOIN vis ON vis."id" = m."territoryId"
+    FROM (${derivedMembershipSql()}) m JOIN vis ON vis."id" = m."territoryId"
     WHERE m."counterpartyId" IN (:...ctIds) AND ${MEMBERSHIP_IN_PERIOD}`;
