@@ -53,6 +53,7 @@ beforeAll(async () => {
             build,
         } as never,
         {} as never,
+        {} as never,
     );
 });
 

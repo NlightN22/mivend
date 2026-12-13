@@ -9,6 +9,7 @@ export type OutboundSchemaSource = 'contract' | 'local';
 const CONTRACT_EXPORT: Record<JsonOutboundEventType, string> = {
     'order.confirmed': 'ORDER_EVENTS_JSON_SCHEMA',
     'order.cancel-requested': 'ORDER_EVENTS_JSON_SCHEMA',
+    'rebate-settlement.ready': 'REBATE_SETTLEMENT_EVENTS_JSON_SCHEMA',
 };
 
 export function resolveOutboundSchema(

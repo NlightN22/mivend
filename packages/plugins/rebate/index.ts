@@ -7,3 +7,6 @@ export { RebateAccrualService } from './src/rebate-accrual.service';
 export { RebateFactPort } from './src/rebate-fact-source';
 export type { RebateFactSource, RebateTurnover } from './src/rebate-fact-source';
 export { RebateSettlementService } from './src/rebate-settlement.service';
+export { RebateSettlementCreatedEvent } from './src/rebate-settlement-created.event';
+export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';
+export type { RebateSettlementOutbound } from './src/rebate-settlement-outbound.service';

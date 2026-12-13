@@ -12,6 +12,7 @@
         { "path": "../external-approvals" },
         { "path": "../customer-pricing" },
         { "path": "../price-entry" },
+        { "path": "../rebate" },
         { "path": "../retro-bonus" },
         { "path": "../settlement" },
         { "path": "../access-control" },

@@ -7,6 +7,7 @@ import { IntegrationOutboxEntry } from './entities/integration-outbox-entry.enti
 import { IntegrationOutboxService } from './integration-outbox.service';
 import { OrderSubmittedBuilder } from './order-submitted.builder';
 import { lockKeyOf, OUTBOUND_EVENT_TYPES } from './outbound-event-types';
+import { RebateSettlementReadyBuilder } from './rebate-settlement-ready.builder';
 import type { OutboundEventType } from './outbound-event-types';
 import type { OutboundBuildResult } from './outbound-gateway';
 import { buildCancelRequested } from './order-cancel-requested.builder';
@@ -32,6 +33,8 @@ export class IntegrationOutboxRecoveryService {
             this.orderSubmitted.build(ctx, String(subject.orderId), String(subject.orderCode)),
         'order.cancel-requested': async (_ctx, subject) =>
             buildCancelRequested(String(subject.orderUuid)),
+        'rebate-settlement.ready': (ctx, subject) =>
+            this.rebateReady.build(ctx, String(subject.settlementUuid)),
         'trading-point.changed': (ctx, subject) =>
             this.versioned.get('trading-point.changed').build(ctx, String(subject.uuid)),
         'counterparty.changed': (ctx, subject) =>
@@ -45,6 +48,7 @@ export class IntegrationOutboxRecoveryService {
         private readonly outbox: IntegrationOutboxService,
         private readonly orderSubmitted: OrderSubmittedBuilder,
         private readonly versioned: VersionedEntityBuilders,
+        private readonly rebateReady: RebateSettlementReadyBuilder,
     ) {}
 
     // Conditional UPDATE: only rows still `failed` move, so a double click or a concurrent

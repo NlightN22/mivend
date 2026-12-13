@@ -6,6 +6,11 @@ export const OUTBOUND_EVENT_TYPES = {
         lockKey: (subject: Record<string, unknown>) => `reserve-order:${String(subject.orderId)}`,
     },
     'order.cancel-requested': { subjectKey: 'orderUuid' },
+    'rebate-settlement.ready': {
+        subjectKey: 'settlementUuid',
+        lockKey: (subject: Record<string, unknown>) =>
+            `rebate-settlement-outbound:${String(subject.settlementUuid)}`,
+    },
     'trading-point.changed': {
         subjectKey: 'uuid',
         versionKey: 'version',

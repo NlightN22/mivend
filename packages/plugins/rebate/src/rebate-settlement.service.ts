@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, withAggregateLock } from 'shared';
 
+import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
 import { rebateLockKey } from './rebate-accrual.service';
 import { dueSettlementPeriods, type SettlementInterval } from './rebate-periods';
 
@@ -28,6 +29,7 @@ export class RebateSettlementService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
+        private readonly eventBus: EventBus,
     ) {}
 
     async settleDue(ctx: RequestContext, agreementUuid: string, today: string): Promise<string[]> {
@@ -116,6 +118,7 @@ export class RebateSettlementService {
             `UPDATE rebate_accrual_slice SET "settlementUuid" = $1 WHERE uuid = ANY($2::uuid[])`,
             [row.uuid, slices.map(s => s.uuid)],
         );
+        await this.eventBus.publish(new RebateSettlementCreatedEvent(ctx, row.uuid));
         return row.uuid;
     }
 }

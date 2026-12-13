@@ -82,6 +82,9 @@ import { TaxZoneService } from './tax-zone.service';
 import { KafkaProducerService } from './kafka-producer.service';
 import { SchemaRegistryClient } from './schema-registry.client';
 import { OrderSubmittedListener } from './order-submitted.listener';
+import { RebateSettlementReadyBuilder } from './rebate-settlement-ready.builder';
+import { RebateSettlementReadyListener } from './rebate-settlement-ready.listener';
+import { RebatePlugin } from '@mivend/plugin-rebate';
 import { VersionedEntityReconciler } from './versioned-entity.reconciler';
 import { createVersionedEntityReconcilerTask } from './versioned-entity-reconciler.scheduled-task';
 import { VersionedEntityListener } from './versioned-entity.listener';
@@ -169,6 +172,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         PriceEntryPlugin,
         ExternalApprovalsPlugin,
         RetroBonusPlugin,
+        RebatePlugin,
         SettlementPlugin,
         AccessControlPlugin,
         MoqPlugin,
@@ -218,6 +222,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         KafkaProducerService,
         SchemaRegistryClient,
         OrderSubmittedListener,
+        RebateSettlementReadyListener,
         VersionedEntityListener,
         VersionedEntityReconciler,
         VersionedEntityBuilders,
@@ -265,6 +270,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         OutboundGateway,
         IntegrationOutboxRecoveryService,
         OrderSubmittedBuilder,
+        RebateSettlementReadyBuilder,
         OrderReservationSource,
         ReconciliationLocalCountsService,
         ReconciliationService,

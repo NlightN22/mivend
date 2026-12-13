@@ -183,6 +183,7 @@ describe('IntegrationOutboxProcessorService.processPendingBatch (component)', ()
             {} as never,
             {} as never,
             {} as never,
+            {} as never,
         );
         const status = async (): Promise<unknown> =>
             (

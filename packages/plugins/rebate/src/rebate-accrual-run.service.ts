@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
+
+import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
 
 import { RebateAccrualService, type AccrualOutcome } from './rebate-accrual.service';
 import { RebateSettlementService } from './rebate-settlement.service';
@@ -16,6 +18,7 @@ export class RebateAccrualRunService {
         private readonly connection: TransactionalConnection,
         private readonly accrual: RebateAccrualService,
         private readonly settlements: RebateSettlementService,
+        private readonly eventBus: EventBus,
     ) {}
 
     async run(ctx: RequestContext, today: string): Promise<AccrualRunResult> {
@@ -59,8 +62,23 @@ export class RebateAccrualRunService {
                 created += (await this.settlements.settleDue(ctx, row.uuid, today)).length;
                 afterId = row.id;
             }
-            if (batch.length < BATCH) return created;
+            if (batch.length < BATCH) {
+                await this.republishUnsent(ctx);
+                return created;
+            }
         }
+    }
+
+    // A settlement whose event was lost between the commit and the outbox write is still not_sent an hour later; the builder is idempotent.
+    private async republishUnsent(ctx: RequestContext): Promise<void> {
+        const rows = await ctxQuery<Array<{ uuid: string }>>(
+            this.connection,
+            ctx,
+            `SELECT uuid FROM rebate_settlement WHERE "erpTransferStatus" = 'not_sent' AND "createdAt" < now() - interval '1 hour'
+              ORDER BY id LIMIT ${BATCH}`,
+        );
+        for (const row of rows)
+            await this.eventBus.publish(new RebateSettlementCreatedEvent(ctx, row.uuid));
     }
 
     private async accrue(

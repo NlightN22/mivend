@@ -45,7 +45,11 @@ beforeAll(async () => {
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, unique ("agreementUuid", "periodFrom", "periodTo"))`);
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
-    service = new RebateSettlementService(createTestConnection(db), numbering as never);
+    service = new RebateSettlementService(
+        createTestConnection(db),
+        numbering as never,
+        { publish: async () => undefined } as never,
+    );
 });
 
 afterAll(async () => {
