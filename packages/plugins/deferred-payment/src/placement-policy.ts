@@ -11,6 +11,9 @@ export interface PlacementInput {
     acknowledged?: boolean;
     // The matrix case of the order holds it for a manager (layer 2); read only when the limit is not exceeded.
     confirmationHold?: boolean;
+    // Policy rows of the credit cases; absent means the default `hold`.
+    limitHold?: boolean;
+    overdueHold?: boolean;
     // A line is below the floor price or has none: a manager (via the approvals service) releases the order.
     floorApproval?: boolean;
 }
@@ -39,8 +42,10 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
     }
     const overdue = input.overdue === true;
     if (limitControlled && (exceeded || overdue)) {
+        const creditHold =
+            (exceeded && input.limitHold !== false) || (overdue && input.overdueHold !== false);
         return {
-            route: 'manager-confirmation',
+            route: creditHold || confirmationHold ? 'manager-confirmation' : 'erp-now',
             countsAgainstLimit: true,
             creditLimitExceeded: exceeded,
             creditOverdue: overdue,

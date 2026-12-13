@@ -941,6 +941,8 @@ Placement decides in two layers. Layer 1: when the credit limit is exceeded by a
 (cash, bank transfer) x fulfillment x deferred terms, eight checks `payment.confirmation.<form>.<fulfillment>.<terms>`
 registered from one data table (`placement-cases.ts`) and evaluated at the order stage `placement`. A card payment is outside the matrix.
 
+Layer 1 is a policy too (#463 row 5): two checks at the same stage, `payment.credit.limit-exceeded` and `payment.credit.overdue`, default `hold` (the manager route, behaviour unchanged). A softer policy row (`warn`, `info`) lets an exceeded or overdue limit-controlled order go on, still flagged as exceeded or overdue for the customer and the manager; a below-floor line still needs its manager. A failing check holds the order. The figures come from the counterparty's assessment; partner-level limit and term inputs (ADR-008) follow with the partner credit model.
+
 - Fulfillment: `delivery` when an order shipping line is the freight method (`hasFreightShippingLine`), else `pickup`.
 - Terms: `deferred` when the buyer's counterparty has a payment delay above zero (the same value `DeferredCreditAssessmentService`
   uses for `limitControlled`; exposed as `hasPaymentTerm`), else `no-terms`.
