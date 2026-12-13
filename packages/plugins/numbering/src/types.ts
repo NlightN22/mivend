@@ -18,7 +18,7 @@ export type NumberingDocumentType =
     | 'partner-credit-change'
     | 'site'
     | 'rebate-agreement'
-    | 'rebate-settlement';
+    | 'rebate-settlement'
     | 'marketing-activity';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).

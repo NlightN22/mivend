@@ -87,6 +87,7 @@ beforeAll(async () => {
         new DiscountRegistryService(connection, numbering),
         port,
         { evaluate: async () => policy } as never,
+        { plan: async () => null } as never,
     );
     service = new MarketingActivityService(
         connection,
