@@ -7142,6 +7142,7 @@ type Mutation {
   Staff action (#437): asks the approvals service for a credit limit on an unpaid prepayment order; needs ConfirmOrder.
   """
   requestOrderPrepaymentApproval(orderId: ID!): OrderPrepaymentApproval!
+  requestPartnerCreditChange(input: PartnerCreditChangeInput!): PartnerCreditChange!
   requestPriceAdjustment(justification: String, orderId: ID!, orderLineId: ID!, requestedPrice: Int!): PriceAdjustmentResult!
 
   """
@@ -8975,6 +8976,58 @@ input PartnerCreateInput {
   status: String
 }
 
+type PartnerCreditChange {
+  createdAt: DateTime!
+  currency: String!
+
+  """Figures are empty for a caller without the credit right."""
+  currentAmount: String
+  currentTermDays: Int
+  decidedAt: DateTime
+  id: ID!
+  justification: String!
+  number: String!
+  partnerId: ID!
+  requestedAmount: String
+  requestedTermDays: Int
+
+  """submitted, approved, rejected, returned, cancelled or stale."""
+  status: String!
+
+  """
+  English text of the reason; null for a request read without ReadCounterpartyCredit when it carries figures.
+  """
+  statusReason: String
+
+  """
+  Set when the request went stale: PARTNER_RETIRED, BASELINE_CHANGED or CAP_EXCEEDED; the client translates it.
+  """
+  statusReasonCode: String
+  statusReasonFacts: [PartnerCreditStatusFact!]
+}
+
+input PartnerCreditChangeInput {
+  """Required to send; optional for a preview."""
+  justification: String
+  partnerId: ID!
+
+  """Decimal amount with up to 2 digits; leave empty to keep the amount."""
+  requestedAmount: String
+
+  """Leave empty to keep the term."""
+  requestedTermDays: Int
+}
+
+type PartnerCreditChangePreview {
+  currency: String!
+  currentAmount: String
+  currentTermDays: Int
+  requestedAmount: String
+  requestedTermDays: Int
+  valid: Boolean!
+  violations: [PartnerCreditViolation!]!
+}
+
 type PartnerCreditInitResult {
   batches: Int!
 
@@ -9006,6 +9059,27 @@ type PartnerCreditInitSample {
   creditLimitAmount: String
   creditTermDays: Int
   partnerId: ID!
+}
+
+type PartnerCreditStatusFact {
+  """Always counterparty for a partner request."""
+  capLevel: String
+  exceededBy: Float
+
+  """amount or days."""
+  figure: String
+}
+
+"""
+A level below the request would break. Codes: PARTNER_AMOUNT_BELOW_POOLS, PARTNER_TERM_BELOW_COUNTERPARTY.
+"""
+type PartnerCreditViolation {
+  code: String!
+  exceededBy: Float!
+
+  """amount or days."""
+  figure: String!
+  message: String!
 }
 
 input PartnerFilterParameter {
@@ -11958,6 +12032,8 @@ type Query {
   Open counterparties of the partner; search matches the short name, legal name or tax id.
   """
   partnerCounterparties(partnerId: ID!, search: String, skip: Int, take: Int): PartnerCounterpartyList!
+  partnerCreditChangePreview(input: PartnerCreditChangeInput!): PartnerCreditChangePreview!
+  partnerCreditChangeRequests(partnerId: ID!): [PartnerCreditChange!]!
 
   """
   Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included.

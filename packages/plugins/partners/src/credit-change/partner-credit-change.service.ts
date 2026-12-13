@@ -42,7 +42,7 @@ export class PartnerCreditChangeService {
         input: PartnerCreditChangeInput,
     ): Promise<PartnerCreditPlan> {
         const { partner } = await this.writable(ctx, input.partnerId);
-        return this.plan(ctx, partner, input);
+        return this.plan(ctx, partner, input, ctx.channel.defaultCurrencyCode);
     }
 
     async request(
@@ -62,10 +62,11 @@ export class PartnerCreditChangeService {
             );
         }
         const { id } = await this.writable(ctx, input.partnerId);
+        const currency = ctx.channel.defaultCurrencyCode;
         return withAggregateLock(this.connection, ctx, partnerCreditChangeLockKey(id), async tx => {
             const { partner } = await this.states.load(tx, id);
             this.assertActive(partner);
-            const plan = await this.plan(tx, partner, input);
+            const plan = await this.plan(tx, partner, input, currency);
             if (plan.violations.length > 0) {
                 throw new UserInputError(plan.violations.map(v => v.message).join('; '));
             }
@@ -104,6 +105,7 @@ export class PartnerCreditChangeService {
         ctx: RequestContext,
         partner: Partner,
         input: PartnerCreditChangeInput,
+        currency: string,
     ): Promise<PartnerCreditPlan> {
         this.assertActive(partner);
         const { state } = await this.states.load(ctx, Number(partner.id));
@@ -111,7 +113,7 @@ export class PartnerCreditChangeService {
             state,
             { amount: partner.creditLimitAmount, termDays: partner.creditTermDays },
             input,
-            ctx.channel.defaultCurrencyCode,
+            currency,
         );
     }
 

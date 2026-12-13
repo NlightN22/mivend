@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #471: partner credit figure change through the approvals service; its own log operation, number sequence, request and outbox tables.
-export class PartnerCreditChange1791805500000 implements MigrationInterface {
-    name = 'PartnerCreditChange1791805500000';
+export class PartnerCreditChange1791805700000 implements MigrationInterface {
+    name = 'PartnerCreditChange1791805700000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
