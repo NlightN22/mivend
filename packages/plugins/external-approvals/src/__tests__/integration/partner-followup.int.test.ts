@@ -229,4 +229,15 @@ describe('partner follow-up task', () => {
         );
         expect(await closer.tryHandle(ctx, closedEvent('exploded'))).toBe('rejected');
     });
+
+    it('accepts the auto-closed event that follows our own cancel, without marking the record', async () => {
+        await pass();
+        await db.query(`UPDATE partner_lifecycle_state SET state = 'recovered'`);
+        await pass();
+        expect(createActionTask.mock.calls[1][0]).toMatchObject({ revision: 2, closed: true });
+        const outcome = await closer.tryHandle(ctx, closedEvent('auto-closed'));
+        expect(['applied', 'duplicate']).toContain(outcome);
+        expect((await rows())[0]).toMatchObject({ status: 'closed' });
+        expect((await record()).followUpOutcome).toBeNull();
+    });
 });
