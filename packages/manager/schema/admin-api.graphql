@@ -11993,7 +11993,7 @@ type Query {
   partnerTaxIdOverlaps(skip: Int, take: Int): PartnerTaxIdOverlapList!
 
   """
-  Partners spread over several primary territories of one channel; whole-company territory scope (ReadTerritories).
+  Partners spread over several primary territories of one channel; whole-company territory and partner scope (ReadTerritories).
   """
   partnerTerritoryConflicts(skip: Int, take: Int): PartnerTerritoryConflictList!
 

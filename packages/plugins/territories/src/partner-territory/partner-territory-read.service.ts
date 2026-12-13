@@ -70,7 +70,12 @@ export class PartnerTerritoryReadService {
         take: number | null | undefined,
         skip: number | null | undefined,
     ): Promise<Page<PartnerTerritoryConflictDto>> {
-        if ((await this.scopes.resolve(ctx)).kind !== 'all') throw new ForbiddenError();
+        if (
+            (await this.scopes.resolve(ctx)).kind !== 'all' ||
+            !(await this.partnerScopes.resolve(ctx)).all
+        ) {
+            throw new ForbiddenError();
+        }
         const day = todayIso();
         const [{ n }] = await ctxQuery<Array<{ n: number }>>(
             this.connection,

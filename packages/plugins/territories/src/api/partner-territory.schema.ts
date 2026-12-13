@@ -78,7 +78,7 @@ export const partnerTerritorySchema: DocumentNode = gql`
             partnerId: ID!
             options: PartnerTerritoryMemberListOptions
         ): PartnerTerritoryMemberList!
-        "Partners spread over several primary territories of one channel; whole-company territory scope (ReadTerritories)."
+        "Partners spread over several primary territories of one channel; whole-company territory and partner scope (ReadTerritories)."
         partnerTerritoryConflicts(take: Int, skip: Int): PartnerTerritoryConflictList!
     }
 

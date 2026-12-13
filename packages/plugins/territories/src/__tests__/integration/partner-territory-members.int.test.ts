@@ -129,6 +129,12 @@ describe('partner territory members', () => {
         await expect(f.partners.read.conflicts(f.ctx, undefined, undefined)).rejects.toBeInstanceOf(
             ForbiddenError,
         );
+        f.state.scope = { kind: 'all', administratorId: '1' };
+        await expect(f.partners.read.conflicts(f.ctx, undefined, undefined)).rejects.toBeInstanceOf(
+            ForbiddenError,
+        );
+        f.partners.scope.all = true;
+        expect((await f.partners.read.conflicts(f.ctx, undefined, undefined)).totalItems).toBe(0);
     });
 
     it('filters by day and hides closed members unless asked', async () => {

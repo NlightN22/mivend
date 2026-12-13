@@ -17,7 +17,7 @@ the source of truth, no plan, transfer, coverage page or control reads the new t
   member count). A rerun writes nothing that exists (`alreadyPresent`). A dry run writes nothing.
 - **Conflicts**: a partner whose counterparties sit in different primary territories of one channel gets none of its rows
   written; it is counted in `conflictPartners` (sample of ids) and listed by `partnerTerritoryConflicts` (whole-company
-  territory scope) for the owner to resolve before the cutover. Partners without a link valid today are counted in
+  territory and partner scope) for the owner to resolve before the cutover. Partners without a link valid today are counted in
   `withoutOpenLink`. Product territories never conflict.
 - **Reads** (`ReadTerritories`): `territoryPartnerMembers(territoryId)` and `partnerTerritoryMembers(partnerId)` return only
   members of territories the caller sees (an invisible territory answers as missing); the partner number and name are
