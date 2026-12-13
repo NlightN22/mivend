@@ -12569,9 +12569,11 @@ type Query {
   province(id: ID!): Province
   provinces(options: ProvinceListOptions): ProvinceList!
   rebateAgreement(uuid: String!): RebateAgreement
+  rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
   rebateProgress(agreementUuid: String!): RebateProgress
   rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
+  rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
   rebateTemplates: [RebateTemplate!]!
 
   """
@@ -12971,6 +12973,69 @@ type RebateAgreement {
   version: Int!
 }
 
+input RebateAgreementFilterParameter {
+  _and: [RebateAgreementFilterParameter!]
+  currency: StringOperators
+  number: StringOperators
+  partnerId: StringOperators
+  partnerName: StringOperators
+  periodFrom: DateOperators
+  periodTo: DateOperators
+  responsibleId: StringOperators
+  settlementInterval: StringOperators
+  status: StringOperators
+}
+
+input RebateAgreementListOptions {
+  filter: RebateAgreementFilterParameter
+  skip: Int
+  sort: RebateAgreementSortParameter
+  take: Int
+}
+
+"""
+One agreement of the registry; rate, step and goal are empty until the first accrual (unknown, not zero).
+"""
+type RebateAgreementRow {
+  currency: String!
+  currentRatePercent: Float
+  currentStep: Int
+  factBase: Float
+  goalPercent: Int
+  lastSettlementAmount: Float
+  lastSettlementNumber: String
+  lastSettlementPeriodFrom: String
+  lastSettlementPeriodTo: String
+  number: String!
+  partnerId: ID
+  partnerName: String
+  partnerUuid: String!
+  periodFrom: String!
+  periodTo: String!
+  responsibleAdministratorId: ID
+  settlementInterval: String!
+  status: String!
+  uuid: String!
+}
+
+type RebateAgreementRowList {
+  items: [RebateAgreementRow!]!
+  totalItems: Int!
+
+  """
+  True when more rows matched than the count ceiling: totalItems is then 'at least'.
+  """
+  totalItemsCapped: Boolean!
+}
+
+input RebateAgreementSortParameter {
+  number: SortOrder
+  partnerName: SortOrder
+  periodFrom: SortOrder
+  periodTo: SortOrder
+  status: SortOrder
+}
+
 type RebateProgress {
   currentStep: Int
   dataDate: DateTime!
@@ -13005,6 +13070,55 @@ type RebateSettlement {
   settledBefore: Float!
   status: String!
   uuid: String!
+}
+
+input RebateSettlementFilterParameter {
+  _and: [RebateSettlementFilterParameter!]
+  agreementNumber: StringOperators
+  amount: NumberOperators
+  erpTransferStatus: StringOperators
+  number: StringOperators
+  partnerId: StringOperators
+  partnerName: StringOperators
+  periodFrom: DateOperators
+  periodTo: DateOperators
+  status: StringOperators
+}
+
+input RebateSettlementListOptions {
+  filter: RebateSettlementFilterParameter
+  skip: Int
+  sort: RebateSettlementSortParameter
+  take: Int
+}
+
+type RebateSettlementRow {
+  agreementNumber: String!
+  agreementUuid: String!
+  amount: Float!
+  currency: String!
+  erpTransferStatus: String!
+  number: String!
+  partnerId: ID
+  partnerName: String
+  partnerUuid: String!
+  periodFrom: String!
+  periodTo: String!
+  status: String!
+  uuid: String!
+}
+
+type RebateSettlementRowList {
+  items: [RebateSettlementRow!]!
+  totalItems: Int!
+  totalItemsCapped: Boolean!
+}
+
+input RebateSettlementSortParameter {
+  amount: SortOrder
+  number: SortOrder
+  periodTo: SortOrder
+  status: SortOrder
 }
 
 type RebateTemplate {
