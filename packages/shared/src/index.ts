@@ -225,3 +225,4 @@ export type {
 } from './product-selection';
 export { assertIsoDay } from './iso-day';
 export * from './contract-renewal-refusals';
+export * from './derived-territory-membership-sql';

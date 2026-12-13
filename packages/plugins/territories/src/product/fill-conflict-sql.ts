@@ -1,4 +1,4 @@
-import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 
 // A fill candidate partner whose counterparties' products another product territory of the channel already holds, on
 // the periods the slice refresh would store: this territory's member periods plus the new one from :fillDay, crossed with its range.

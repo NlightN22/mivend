@@ -3,7 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { GraphQLError } from 'graphql';
 import { ctxQueryBounded, QueryTooLargeError } from 'shared';
 
-import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 
 export const MAX_RANGE_CHANGES = 500;
 export const MAX_MOVED_PAIRS = 100_000;

@@ -9,7 +9,7 @@ import { todayIso } from './date-rules';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
-import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import { canWriteTerritory, visibilityClause } from './scope-rules';
 import { applyTerritoryFilter, applyTerritorySort } from './territory-list-query';
 import { TerritoryScopeService } from './territory-scope.service';

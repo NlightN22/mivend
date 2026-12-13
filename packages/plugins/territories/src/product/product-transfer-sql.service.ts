@@ -4,7 +4,7 @@ import { ctxQueryBounded, effectiveRangeCte, SqlParams, NAME_SQL, rulesFrom } fr
 import type { ProductRuleRow, StoredRule } from 'shared';
 
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
-import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import type { ProductPeriods } from './product-transfer-periods';
 import {

@@ -47,7 +47,7 @@ export { TerritoryScopeService } from './src/territory-scope.service';
 export { visibilityClause } from './src/scope-rules';
 export { TerritoryProductControlRefresh } from './src/entities/territory-product-control-refresh.entity';
 export { TerritoryProductSize } from './src/entities/territory-product-size.entity';
-export { derivedMembershipSql } from './src/partner-territory/derived-membership-sql';
+export { derivedMembershipSql } from 'shared';
 export { PartnerTerritoryMember } from './src/entities/partner-territory-member.entity';
 export { PartnerTerritoryBackfillLog } from './src/entities/partner-territory-backfill-log.entity';
 export { PartnerTerritoryMemberService } from './src/partner-territory/partner-territory-member.service';

@@ -3,7 +3,7 @@ import { ForbiddenError, UserInputError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
-import { derivedMembershipSql } from '../../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import { todayIso } from '../../date-rules';
 import { seedStored } from './stored-members';
 import { createFixture, type Fixture } from './fixture';

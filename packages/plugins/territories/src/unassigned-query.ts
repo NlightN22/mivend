@@ -7,7 +7,7 @@ import {
     type ListSort,
 } from 'shared';
 import { CONTROLLED_GROUPS_SQL } from './control-closure';
-import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { Counterparty } from '@mivend/plugin-counterparty';
 

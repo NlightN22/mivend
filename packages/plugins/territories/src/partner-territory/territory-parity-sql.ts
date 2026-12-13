@@ -1,4 +1,4 @@
-import { derivedMembershipSql } from './derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 
 // $1 = day. One row per (counterparty, channel, territory, kind) with the side that holds it and the link facts.
 const JOINED = `WITH s AS (

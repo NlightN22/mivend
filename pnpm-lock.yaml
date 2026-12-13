@@ -834,9 +834,6 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
-      '@mivend/plugin-territories':
-        specifier: workspace:*
-        version: link:../territories
       graphql-tag:
         specifier: ^2.12.6
         version: 2.12.7(graphql@16.14.2)

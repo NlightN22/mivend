@@ -6,7 +6,7 @@ import { CONTROLLED_GROUPS_SQL } from '../control-closure';
 import { todayIso } from '../date-rules';
 import { Territory } from '../entities/territory.entity';
 import { TerritoryProductViolation } from '../entities/territory-product-violation.entity';
-import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import { visibilityClause } from '../scope-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import type { TerritoryScope } from '../types';

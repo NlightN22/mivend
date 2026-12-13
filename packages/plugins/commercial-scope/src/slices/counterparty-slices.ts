@@ -1,4 +1,4 @@
-import { derivedMembershipSql } from '@mivend/plugin-territories';
+import { derivedMembershipSql } from 'shared';
 
 import { NUMBER_OPERATORS, slice, type SliceDefinition } from './slice-definition';
 

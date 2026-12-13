@@ -1,5 +1,5 @@
 import { todayIso } from '../date-rules';
-import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 
 // Where a materialized range lives: a territory's own range or the controlled range of a channel.
 export interface RangeTable {

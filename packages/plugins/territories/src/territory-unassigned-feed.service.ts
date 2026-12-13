@@ -5,7 +5,7 @@ import { ctxQueryBounded } from 'shared';
 import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
 import { TOP_ERP_ID_SQL } from './hierarchy-top-sql';
-import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import { SINCE_SQL } from './unassigned-query';
 
 export interface UnassignedFeedItem {

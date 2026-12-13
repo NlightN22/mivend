@@ -6,7 +6,7 @@ import { clampSkip, clampTake, ctxQueryBounded } from 'shared';
 import { todayIso } from './date-rules';
 import { TerritoryScopeService } from './territory-scope.service';
 import { CONTROL_TREE_SQL } from './control-closure';
-import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import type {
     TerritoryCoverageCardDto,
     UnassignedCounterpartyDto,

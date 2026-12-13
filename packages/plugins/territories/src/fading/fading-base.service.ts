@@ -7,7 +7,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from '../date-rules';
 import { Territory } from '../entities/territory.entity';
-import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+import { derivedMembershipSql } from 'shared';
 import { visibilityClause } from '../scope-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { applyFadingFilter } from './fading-list-query';

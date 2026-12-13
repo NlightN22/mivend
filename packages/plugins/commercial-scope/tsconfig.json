@@ -6,9 +6,5 @@
         "rootDir": "."
     },
     "include": ["src/**/*", "index.ts"],
-    "references": [
-        { "path": "../access-control" },
-        { "path": "../territories" },
-        { "path": "../../shared" }
-    ]
+    "references": [{ "path": "../access-control" }, { "path": "../../shared" }]
 }
