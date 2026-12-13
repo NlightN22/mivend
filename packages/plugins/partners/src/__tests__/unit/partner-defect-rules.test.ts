@@ -10,17 +10,17 @@ import {
 const partner = (over: Partial<UnmanagedCandidate> = {}): UnmanagedCandidate => ({
     status: 'active',
     retiredIntoPartnerId: null,
-    responsibleAdministratorId: null,
+    ownerAdministratorId: null,
     ...over,
 });
 
 describe('isUnmanaged', () => {
     it.each([null, '', '   '])('an active live partner with owner %j is unmanaged', owner => {
-        expect(isUnmanaged(partner({ responsibleAdministratorId: owner }))).toBe(true);
+        expect(isUnmanaged(partner({ ownerAdministratorId: owner }))).toBe(true);
     });
 
     it('a partner with an owner is managed', () => {
-        expect(isUnmanaged(partner({ responsibleAdministratorId: '7' }))).toBe(false);
+        expect(isUnmanaged(partner({ ownerAdministratorId: '7' }))).toBe(false);
     });
 
     it('an inactive or retired partner is never listed', () => {

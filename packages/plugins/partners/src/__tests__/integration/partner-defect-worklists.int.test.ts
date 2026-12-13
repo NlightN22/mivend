@@ -84,7 +84,7 @@ describe('partners without a manager', () => {
                 isUnmanaged({
                     status: v.status,
                     retiredIntoPartnerId: name === 'E retired' ? survivor.id : null,
-                    responsibleAdministratorId: v.owner,
+                    ownerAdministratorId: v.owner,
                 }),
             )
             .map(([name]) => name)

@@ -3,7 +3,7 @@ import type { PartnerScope } from './types';
 export interface UnmanagedCandidate {
     status: string;
     retiredIntoPartnerId: number | null;
-    responsibleAdministratorId: string | null;
+    ownerAdministratorId: string | null;
 }
 
 export interface CounterpartyPartnerLink {
@@ -16,7 +16,7 @@ export function isUnmanaged(partner: UnmanagedCandidate): boolean {
     return (
         partner.status === 'active' &&
         partner.retiredIntoPartnerId === null &&
-        (partner.responsibleAdministratorId ?? '').trim() === ''
+        (partner.ownerAdministratorId ?? '').trim() === ''
     );
 }
 
