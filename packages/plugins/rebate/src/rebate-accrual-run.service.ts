@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
@@ -9,7 +9,7 @@ import { RebateSettlementService } from './rebate-settlement.service';
 
 const BATCH = 100;
 
-export type AccrualRunResult = Record<AccrualOutcome, number>;
+export type AccrualRunResult = Record<AccrualOutcome | 'failed', number>;
 
 // Accrues every active agreement whose period has started; one failing agreement never stops the others and is counted as unknown.
 @Injectable()
@@ -28,6 +28,7 @@ export class RebateAccrualRunService {
             unchanged: 0,
             unknown: 0,
             skipped: 0,
+            failed: 0,
         };
         let afterId = 0;
         for (;;) {
@@ -85,11 +86,15 @@ export class RebateAccrualRunService {
         ctx: RequestContext,
         uuid: string,
         today: string,
-    ): Promise<AccrualOutcome> {
+    ): Promise<AccrualOutcome | 'failed'> {
         try {
             return await this.accrual.accrue(ctx, uuid, today);
-        } catch {
-            return 'unknown';
+        } catch (error) {
+            Logger.error(
+                `Rebate accrual of agreement ${uuid} failed: ${error instanceof Error ? error.message : String(error)}`,
+                'Rebate',
+            );
+            return 'failed';
         }
     }
 }

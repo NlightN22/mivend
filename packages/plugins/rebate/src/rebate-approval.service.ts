@@ -49,9 +49,49 @@ export class RebateApprovalService {
         return withAggregateLock(this.connection, ctx, rebateLockKey(agreementUuid), work);
     }
 
+    // Partner lock first, then the agreement lock, in every path.
+    private async withPartnerLock<T>(
+        ctx: RequestContext,
+        agreementUuid: string,
+        work: (txCtx: RequestContext) => Promise<T>,
+    ): Promise<T> {
+        const [row] = await ctxQuery<Array<{ partnerUuid: string }>>(
+            this.connection,
+            ctx,
+            `SELECT "partnerUuid" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            [agreementUuid],
+        );
+        if (!row) throw new RebateAgreementError('NOT_FOUND');
+        return withAggregateLock(this.connection, ctx, `rebate-partner:${row.partnerUuid}`, work);
+    }
+
+    // Two agreements of one partner and metric that overlap in time would each accrue on the whole turnover.
+    private async overlaps(ctx: RequestContext, agreementUuid: string): Promise<boolean> {
+        const rows = await ctxQuery<unknown[]>(
+            this.connection,
+            ctx,
+            `SELECT 1 FROM rebate_agreement a JOIN rebate_agreement o ON o."partnerUuid" = a."partnerUuid" AND o.metric = a.metric
+                 AND o.uuid <> a.uuid AND o.status IN ('approval', 'active', 'suspended')
+                 AND daterange(o."periodFrom", o."periodTo", '[]') && daterange(a."periodFrom", a."periodTo", '[]')
+              WHERE a.uuid = $1 LIMIT 1`,
+            [agreementUuid],
+        );
+        return rows.length > 0;
+    }
+
     async submit(ctx: RequestContext, agreementUuid: string): Promise<void> {
         const initiatorErpId = await this.accessScope.getActorErpId(ctx);
         if (!initiatorErpId) throw new RebateAgreementError('NO_ERP_ID');
+        await this.withPartnerLock(ctx, agreementUuid, txCtxP =>
+            this.submitLocked(txCtxP, agreementUuid, initiatorErpId),
+        );
+    }
+
+    private async submitLocked(
+        ctx: RequestContext,
+        agreementUuid: string,
+        initiatorErpId: string,
+    ): Promise<void> {
         await this.withAgreementLock(ctx, agreementUuid, async txCtx => {
             const row = await this.load(txCtx, agreementUuid);
             if (!canTransition(row.status, 'checking') || !canTransition('checking', 'approval')) {
@@ -60,6 +100,8 @@ export class RebateApprovalService {
             const { rules } = await this.agreements.templateRules(txCtx, row.templateUuid);
             const issues = validateDraft(row, rules);
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
+            if (await this.overlaps(txCtx, agreementUuid))
+                throw new RebateAgreementError('OVERLAP');
             await this.port.enqueue(txCtx, agreementUuid, initiatorErpId);
             await ctxQuery(
                 this.connection,
@@ -72,6 +114,15 @@ export class RebateApprovalService {
 
     // A refused agreement returns to the draft as the next version, so its next filing is a new document version.
     async applyDecision(
+        ctx: RequestContext,
+        input: RebateApprovalDecision,
+    ): Promise<RebateApprovalDecisionResult> {
+        return this.withPartnerLock(ctx, input.agreementUuid, txCtxP =>
+            this.applyDecisionLocked(txCtxP, input),
+        );
+    }
+
+    private async applyDecisionLocked(
         ctx: RequestContext,
         input: RebateApprovalDecision,
     ): Promise<RebateApprovalDecisionResult> {
@@ -89,7 +140,8 @@ export class RebateApprovalService {
             if (row.status !== 'approval') {
                 return { applied: false, reason: `The agreement is already ${row.status}` };
             }
-            const approved = input.outcome === 'approved';
+            const approved =
+                input.outcome === 'approved' && !(await this.overlaps(txCtx, input.agreementUuid));
             await ctxQuery(
                 this.connection,
                 txCtx,

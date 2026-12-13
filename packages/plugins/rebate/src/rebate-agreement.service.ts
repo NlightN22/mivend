@@ -24,6 +24,7 @@ export class RebateAgreementError extends Error {
             | 'BAD_TRANSITION'
             | 'APPROVAL_UNAVAILABLE'
             | 'NO_ERP_ID'
+            | 'OVERLAP'
             | 'INVALID',
         readonly issues: DraftIssue[] = [],
     ) {

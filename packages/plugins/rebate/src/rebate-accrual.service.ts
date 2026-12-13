@@ -20,13 +20,6 @@ interface AgreementRow {
     limitAmount: string | null;
 }
 
-interface SliceRow {
-    uuid: string;
-    sliceTo: string;
-    kind: string;
-    amountAccrued: string;
-}
-
 export const rebateLockKey = (agreementUuid: string): string => `rebate-agreement:${agreementUuid}`;
 
 // One slice per run: the whole-turnover accrual is recomputed and only the difference is booked, so a repeat run adds nothing and a return books a linked reversal.
@@ -65,24 +58,37 @@ export class RebateAccrualService {
                     to,
                 );
                 if (!turnover) return 'unknown';
-                const slices = await ctxQuery<SliceRow[]>(
+                const [totals] = await ctxQuery<Array<{ accrued: string }>>(
                     this.connection,
                     txCtx,
-                    `SELECT uuid, "sliceTo"::text, kind, "amountAccrued"::text FROM rebate_accrual_slice
-                  WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 5000`,
+                    `SELECT COALESCE(SUM("amountAccrued"), 0)::text AS accrued FROM rebate_accrual_slice
+                  WHERE "agreementUuid" = $1 AND "agreementVersion" = $2`,
                     [agreement.uuid, agreement.version],
                 );
-                const accrued = slices.reduce((sum, s) => sum + Number(s.amountAccrued), 0);
+                const [last] = await ctxQuery<Array<{ sliceTo: string }>>(
+                    this.connection,
+                    txCtx,
+                    `SELECT "sliceTo"::text FROM rebate_accrual_slice
+                  WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
+                    [agreement.uuid, agreement.version],
+                );
+                const accrued = Number(totals.accrued);
                 const limit = agreement.limitAmount === null ? null : Number(agreement.limitAmount);
                 const result = accrualDelta(agreement.scale, turnover.amount, accrued, limit);
                 if (result.delta === 0) return 'unchanged';
-                const last = slices[0];
                 const kind = result.delta > 0 ? 'accrual' : 'reversal';
                 const from = last ? last.sliceTo : agreement.periodFrom;
-                const corrects =
+                const [origin] =
                     kind === 'reversal'
-                        ? (slices.find(s => s.kind === 'accrual')?.uuid ?? null)
-                        : null;
+                        ? await ctxQuery<Array<{ uuid: string }>>(
+                              this.connection,
+                              txCtx,
+                              `SELECT uuid FROM rebate_accrual_slice WHERE "agreementUuid" = $1 AND "agreementVersion" = $2
+                                AND kind = 'accrual' ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
+                              [agreement.uuid, agreement.version],
+                          )
+                        : [];
+                const corrects = origin?.uuid ?? null;
                 const inserted = await ctxQuery<Array<{ uuid: string }>>(
                     this.connection,
                     txCtx,

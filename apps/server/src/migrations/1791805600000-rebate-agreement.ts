@@ -48,9 +48,13 @@ export class RebateAgreement1791805600000 implements MigrationInterface {
         await run(
             `CREATE UNIQUE INDEX "IDX_rebate_settlement_period" ON "rebate_settlement" ("agreementUuid", "periodFrom", "periodTo")`,
         );
+        await run(
+            `CREATE INDEX "IDX_integration_outbox_rebate_settlement" ON "integration_outbox" ((payload ->> 'settlementUuid')) WHERE event_type = 'rebate-settlement.ready'`,
+        );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`DROP INDEX IF EXISTS "IDX_integration_outbox_rebate_settlement"`);
         for (const table of [
             'rebate_settlement',
             'rebate_accrual_slice',

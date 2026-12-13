@@ -66,3 +66,16 @@ mivend computes the amount (owner, 2026-12-13). The ERP does not recalculate an 
 is shaped in the ERP (a separate document, a debt correction with a kind, lines) is for the Integration Service and the
 ERP side to design on top of the event. `amount` of a settlement = the agreement's accrual up to `periodTo` minus what
 earlier settlements paid, always above zero; a return after a settlement lowers the next one and never edits a sent one.
+
+## Rules fixed after the audit
+
+- **Overlap.** Two agreements of one partner with the same metric may not overlap in time while one is in approval, active
+  or suspended: filing (and approval) is refused with `OVERLAP`, under the partner lock `rebate-partner:<uuid>` taken before
+  the agreement lock. Otherwise both would accrue on the whole turnover.
+- **Settlement tail.** Before a period is settled the accrual runs up to the period end, so the last days are included; an
+  unknown fact settles nothing and the next run tries again. An ended or suspended agreement is not accrued further.
+- **Same-day repeat.** A second correction on the same day waits for the next run (the slice key is unique per day).
+- **Concession estimate for approval.** Goal only: top rate times the goal; limit only: the limit; both: the smaller; neither: unknown (null).
+- **Rights.** `ReadRebate` and `ManageRebateAgreement` are held by the general director only and are not narrowed to a partner
+  or a reporting subtree; the narrowing waits for the owner's decision on who may file for which partners.
+- **Failures.** An agreement whose accrual throws is logged with its uuid and counted as `failed` in the run result, never as unknown.

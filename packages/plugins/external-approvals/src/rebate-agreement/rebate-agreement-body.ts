@@ -59,14 +59,15 @@ export interface RebateAgreementBody {
 export const periodDays = (from: string, to: string): number =>
     Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY) + 1;
 
-// Unknown is null, never zero: with neither a goal nor a limit the cost of the concession cannot be estimated.
+// The cost of the concession is capped by the limit of the rebate; unknown is null, never zero.
 export function concessionEstimate(
     maxRatePercent: number,
     goalAmount: number | null,
     limitAmount: number | null,
 ): number | null {
-    const base = goalAmount ?? limitAmount;
-    return base === null ? null : Math.round((base * maxRatePercent) / 100);
+    const atGoal = goalAmount === null ? null : Math.round((goalAmount * maxRatePercent) / 100);
+    if (atGoal === null) return limitAmount;
+    return limitAmount === null ? atGoal : Math.min(limitAmount, atGoal);
 }
 
 // Routing is decided by the approvals service; nothing here predicts approvers.

@@ -4,7 +4,7 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
-import { rebateLockKey } from './rebate-accrual.service';
+import { RebateAccrualService, rebateLockKey } from './rebate-accrual.service';
 import { dueSettlementPeriods, type SettlementInterval } from './rebate-periods';
 
 interface AgreementRow {
@@ -30,6 +30,7 @@ export class RebateSettlementService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly eventBus: EventBus,
+        private readonly accrual: RebateAccrualService,
     ) {}
 
     async settleDue(ctx: RequestContext, agreementUuid: string, today: string): Promise<string[]> {
@@ -75,6 +76,8 @@ export class RebateSettlementService {
             [agreement.uuid, from, to],
         );
         if (existing) return null;
+        // The last days up to the period end are accrued first; an unknown fact settles nothing, never zero.
+        if ((await this.accrual.accrue(ctx, agreement.uuid, to)) === 'unknown') return null;
         const slices = await ctxQuery<SliceRow[]>(
             this.connection,
             ctx,

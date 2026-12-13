@@ -61,9 +61,11 @@ describe('buildRebateAgreementBody', () => {
         expect(sent.maxRatePercent).toBe(4.5);
     });
 
-    it('estimates the concession from the goal, else the limit, else leaves it unknown', () => {
-        expect(concessionEstimate(4.5, 1_000_000, 50_000)).toBe(45_000);
-        expect(concessionEstimate(4.5, null, 50_000)).toBe(2_250);
+    it('estimates the concession from the goal, capped by the limit, the limit alone, else unknown', () => {
+        expect(concessionEstimate(4.5, 1_000_000, null)).toBe(45_000);
+        expect(concessionEstimate(4.5, null, 1_000_000)).toBe(1_000_000);
+        expect(concessionEstimate(4.5, 1_000_000, 30_000)).toBe(30_000);
+        expect(concessionEstimate(4.5, 1_000_000, 90_000)).toBe(45_000);
         expect(concessionEstimate(4.5, null, null)).toBeNull();
         const body = buildRebateAgreementBody({ ...facts, goalAmount: null }, options);
         expect(body.rebateAgreement.facts.concessionEstimate).toBeNull();

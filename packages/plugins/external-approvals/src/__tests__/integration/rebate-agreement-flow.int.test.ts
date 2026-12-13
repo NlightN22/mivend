@@ -152,6 +152,52 @@ describe('submitting a rebate agreement', () => {
     });
 });
 
+describe('overlapping agreements of one partner and metric', () => {
+    async function second(patch: Record<string, unknown> = {}): Promise<string> {
+        return h.agreements.saveDraft(
+            ctx,
+            {
+                partnerUuid: PARTNER,
+                templateUuid: TEMPLATE,
+                currency: 'RUB',
+                periodFrom: '2027-06-01',
+                periodTo: '2028-05-31',
+                settlementInterval: 'quarter',
+                metric: 'turnover',
+                scale: [{ threshold: 100_000, ratePercent: 2 }],
+                limitAmount: null,
+                goalCommitmentUuid: null,
+                goalAmount: null,
+                ...patch,
+            },
+            7,
+        );
+    }
+    const refused = (work: Promise<void>): Promise<string> =>
+        work.then(
+            () => 'ok',
+            (e: { code?: string }) => e.code ?? 'other',
+        );
+
+    it('refuses to file a draft that overlaps one in approval or active', async () => {
+        await submitted();
+        const other = await second();
+        expect(await refused(h.approvals.submit(ctx, other))).toBe('OVERLAP');
+        const later = await second({ periodFrom: '2028-01-01', periodTo: '2028-12-31' });
+        expect(await refused(h.approvals.submit(ctx, later))).toBe('ok');
+    });
+
+    it('lets only one of two parallel filings through', async () => {
+        const other = await second();
+        const results = await Promise.all([
+            refused(h.approvals.submit(ctx, uuid)),
+            refused(h.approvals.submit(ctx, other)),
+        ]);
+        expect(results.filter(r => r === 'ok')).toHaveLength(1);
+        expect(results).toContain('OVERLAP');
+    });
+});
+
 describe('the decision of the approvals service', () => {
     it('approved makes the agreement active with its edition untouched, once', async () => {
         await submitted();
