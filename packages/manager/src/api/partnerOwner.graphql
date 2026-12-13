@@ -18,7 +18,11 @@ query PartnerOwnerCard($partnerId: ID!) {
 }
 
 mutation SetPartnerOwner($partnerId: ID!, $administratorId: ID!, $validFrom: String) {
-    setPartnerOwner(partnerId: $partnerId, administratorId: $administratorId, validFrom: $validFrom) {
+    setPartnerOwner(
+        partnerId: $partnerId
+        administratorId: $administratorId
+        validFrom: $validFrom
+    ) {
         ownerAdministratorId
     }
 }
