@@ -66,3 +66,28 @@ Read-side foundation of the cutover; no reader uses it yet and no write changes.
   whatever the number of differences. Before the write step the difference must equal the no-partner list.
 - **Lock order** for the later writers (merge, split, transfer): partner locks (`partner-unlink:<id>` ascending, then
   `partner-link:<counterparty>`) before `territory-channel:<id>` ascending; the backfill already takes them in this order.
+
+## Read switch (#471, P3.2 package B)
+
+The readers of the stored counterparty member use `derivedMembershipSql` (exported from the territories index); the legacy
+writers are still the only writers and the stored tables stay. The code has no flag, so it ships only after the gate below.
+
+- **Switched readers**: the territory member list and member counts, the coverage cards, the "without territory" list and feed
+  (with `reason`: `no-partner` or `partner-has-no-territory`), the composition a plan freezes, the fading base, the product
+  coverage, the range-change summaries, the product-transfer customer preview, the plan coverage, the count-fact members, the
+  range rows, the customer totals, and the plan-review facts. The rows of
+  the member list are derived: `id` is `<partner member id>:<counterparty id>:<start>` and `uuid` is the partner member's.
+- **Not switched, left for package C or coordinated separately**: the commercial slice "territory of the counterparty" (another session's area; it keeps reading the stored table, which the old writers still write).
+- **Not switched, left for package C** (they feed or sit inside a writer): the fill candidate filter, the close and transfer
+  planning, the product slice refresh and `territory_counterparty_product` with its readers (the violations, the uncovered
+  control, the pair limit; their key is re-keyed to the partner in C).
+- **Release gate** (every step is an owner decision or a read-only check, in this order):
+  1. Dry run of `backfillPartnerTerritoryMembers`; show the owner the numbers (partners and members to write, `alreadyPresent`,
+     `withoutOpenLink`, `conflictPartners`, which must be 0).
+  2. The owner's word for the write step.
+  3. Run the backfill in batches until `hasMore` is false.
+  4. `territoryCutoverParity`: the only differences left are counterparties without a partner (`noPartner`); any
+     `otherTerritory`, `kindDiffers`, `derivedOnly` or `partnerHasNoTerritory` blocks the release.
+  5. Rerun the backfill and the parity right before the release, and again right after the new code starts: the legacy writers
+     keep writing the stored table during the window, the backfill is idempotent.
+  Counterparties without a partner leave their territory at the switch and show as `no-partner` in the "without territory" list.
