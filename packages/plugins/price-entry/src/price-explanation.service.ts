@@ -1,0 +1,61 @@
+import { Injectable } from '@nestjs/common';
+import { ID } from '@vendure/common/lib/shared-types';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQuery } from 'shared';
+
+import { ClientTermsReadService, OWN_COUNTERPARTY, SHOWN } from './client-terms-read.service';
+import { explainWinner, type PriceExplanation, type PublishedSource } from './price-explanation';
+import type { PriceDecisionTrace } from './price-decision-trace.entity';
+
+type WinnerRow = Pick<
+    PriceDecisionTrace,
+    'kind' | 'ruleId' | 'percent' | 'basePrice' | 'storedUnitPrice'
+>;
+
+@Injectable()
+export class PriceExplanationService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly terms: ClientTermsReadService,
+    ) {}
+
+    // The line must belong to an order of the caller's own counterparty; anything else, and a line without a stored trace, answers null.
+    async forOrderLine(ctx: RequestContext, orderLineId: ID): Promise<PriceExplanation | null> {
+        const lineId = String(orderLineId);
+        if (!/^[1-9][0-9]{0,9}$/.test(lineId)) return null;
+        const counterparty = await this.terms.counterpartyOf(ctx);
+        if (!counterparty) return null;
+        const [winner] = await ctxQuery<WinnerRow[]>(
+            this.connection,
+            ctx,
+            `SELECT t."kind", t."ruleId", t."percent", t."basePrice", t."storedUnitPrice"
+               FROM order_line ol
+               JOIN "order" o ON o."id" = ol."orderId"
+               JOIN customer cu ON cu."id" = o."customerId"
+               JOIN price_decision_trace t ON t."orderId" = o."id" AND t."orderLineId" = ol."id"
+              WHERE ol."id" = $1::int
+                AND COALESCE(o."customFieldsCounterpartyid", cu."customFieldsCounterpartyid")::text = $2
+              ORDER BY t."confirmationNo" DESC LIMIT 1`,
+            [lineId, counterparty],
+        );
+        if (!winner) return null;
+        return explainWinner(winner, await this.shownSource(ctx, winner, counterparty));
+    }
+
+    private async shownSource(
+        ctx: RequestContext,
+        winner: WinnerRow,
+        counterparty: string,
+    ): Promise<PublishedSource | null> {
+        if (winner.kind !== 'grant' || !winner.ruleId) return null;
+        const [source] = await ctxQuery<PublishedSource[]>(
+            this.connection,
+            ctx,
+            `SELECT e."number", e."title" FROM discount_registry_entry e
+              WHERE e."ruleErpId" = $2 AND ${SHOWN} AND ${OWN_COUNTERPARTY}
+              ORDER BY e."id" DESC LIMIT 1`,
+            [counterparty, winner.ruleId],
+        );
+        return source ?? null;
+    }
+}

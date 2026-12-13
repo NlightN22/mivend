@@ -32,6 +32,8 @@ export class TestRegistryEntry {
     @Column({ type: 'varchar', nullable: true }) commitmentNumber!: string | null;
     @Column({ type: 'varchar', nullable: true }) commitmentExceptionReason!: string | null;
     @Column({ type: 'boolean', default: false }) allowsBelowFloor!: boolean;
+    @Column({ type: 'varchar', nullable: true }) ruleErpId!: string | null;
+    @Column({ type: 'boolean', default: false }) publishedToClient!: boolean;
 }
 
 @Entity('counterparty')

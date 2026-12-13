@@ -1,7 +1,7 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { ID } from '@vendure/common/lib/shared-types';
-import { Allow, Ctx, PaginatedList, Permission, RequestContext } from '@vendure/core';
-import { PriceTypeAccessService } from '@mivend/plugin-access-control';
+import { Allow, Ctx, PaginatedList, Permission, RequestContext, Transaction } from '@vendure/core';
+import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
 
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryListOptions, DiscountRegistryService } from './discount-registry.service';
@@ -37,6 +37,21 @@ export class DiscountRegistryResolver {
         return this.discountRegistryService.findVisibleById(
             ctx,
             args.id,
+            await this.priceTypeAccess.allowedCodes(ctx),
+        );
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async publishSpecialTerms(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; published: boolean },
+    ): Promise<DiscountRegistryEntry> {
+        return this.discountRegistryService.setPublished(
+            ctx,
+            args.id,
+            args.published,
             await this.priceTypeAccess.allowedCodes(ctx),
         );
     }

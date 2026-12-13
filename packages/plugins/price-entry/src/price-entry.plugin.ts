@@ -43,6 +43,10 @@ import {
     ProductVariantPriceResolver,
 } from './price-entry.resolver';
 import { concatAST } from 'graphql';
+import { clientTermsSchema } from './client-terms.schema';
+import { ClientTermsResolver } from './client-terms.resolver';
+import { ClientTermsReadService } from './client-terms-read.service';
+import { PriceExplanationService } from './price-explanation.service';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
 import { discountRegistrySchema } from './discount-registry.schema';
 import { DiscountSetupResolver } from './discount-setup.resolver';
@@ -117,8 +121,8 @@ import { GrantedDiscountService } from './granted-discount.service';
         PriceDecisionTrace,
     ],
     shopApiExtensions: {
-        schema: shopApiSchema,
-        resolvers: [ProductVariantPriceResolver, OrderLineDiscountResolver],
+        schema: concatAST([shopApiSchema, clientTermsSchema]),
+        resolvers: [ProductVariantPriceResolver, OrderLineDiscountResolver, ClientTermsResolver],
     },
     adminApiExtensions: {
         schema: concatAST([
@@ -179,6 +183,8 @@ import { GrantedDiscountService } from './granted-discount.service';
         OrderLineDiscountService,
         PriceDecisionTraceService,
         PriceDecisionTraceReadService,
+        ClientTermsReadService,
+        PriceExplanationService,
         PriceDecisionTraceCleanupService,
     ],
     exports: [

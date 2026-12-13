@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
-import { PaginatedList, RequestContext, TransactionalConnection } from '@vendure/core';
+import {
+    EntityNotFoundError,
+    PaginatedList,
+    RequestContext,
+    TransactionalConnection,
+    UserInputError,
+} from '@vendure/core';
 import { Brackets, In, WhereExpressionBuilder } from 'typeorm';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
@@ -180,6 +186,32 @@ export class DiscountRegistryService {
             .getRepository(ctx, DiscountRegistryEntry)
             .findOne({ where: { id: Number(id) } });
         return entry && allowedPriceTypeCodes.includes(entry.priceTypeCode) ? entry : null;
+    }
+
+    // Idempotent; publishing needs a settled approval, withdrawing never does. Saved through the repository so the journal records it.
+    async setPublished(
+        ctx: RequestContext,
+        id: ID,
+        published: boolean,
+        allowedPriceTypeCodes: string[],
+    ): Promise<DiscountRegistryEntry> {
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            `discount-registry-published:${String(id)}`,
+            async txCtx => {
+                const entry = await this.findVisibleById(txCtx, id, allowedPriceTypeCodes);
+                if (!entry) throw new EntityNotFoundError('DiscountRegistryEntry', id);
+                if (entry.publishedToClient === published) return entry;
+                if (published && entry.status !== 'materialized') {
+                    throw new UserInputError(
+                        'Special terms can be shown to customers only after the approval is settled',
+                    );
+                }
+                entry.publishedToClient = published;
+                return this.connection.getRepository(txCtx, DiscountRegistryEntry).save(entry);
+            },
+        );
     }
 
     async findAllPaginated(

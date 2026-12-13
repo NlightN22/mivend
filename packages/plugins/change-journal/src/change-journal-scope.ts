@@ -51,7 +51,6 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ExchangeHealthSnapshot: 'poller-written health snapshot, rewritten every minute',
     BulkBatch: 'bulk-operation progress bookkeeping; each changed row is journaled',
     BulkBatchItem: 'bulk-operation progress bookkeeping; each changed row is journaled',
-    DiscountRegistryEntry: 'read-model projection of discount sources',
     ConsistencyReport: 'computed consistency report',
     ConsistencySourceState: 'consistency sweep cursor',
     ExternalApprovalResult:
@@ -226,6 +225,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'DiscountOperationKind',
     'DiscountGrant',
     'DiscountGrantRequest',
+    'DiscountRegistryEntry',
     'GrantedDiscount',
     'OrderLineIdentity',
     'RetroBonusRule',

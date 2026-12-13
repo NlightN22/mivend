@@ -381,6 +381,11 @@ type CollectionTranslation {
   updatedAt: DateTime!
 }
 
+input CommercialTermsOptions {
+  skip: Int
+  take: Int
+}
+
 union CompleteTwoFactorRecoveryResult = TwoFactorChallenge | TwoFactorError
 
 type ConfigArg {
@@ -1141,6 +1146,27 @@ input CustomerSortParameter {
   preferredTradingPointId: SortOrder
   title: SortOrder
   updatedAt: SortOrder
+}
+
+"""
+Special terms the signed-in customer's own counterparty is named in and a manager has shown to it.
+"""
+type CustomerTerm {
+  number: String!
+  percent: Int!
+  productGroupName: String
+
+  """active | upcoming | ended"""
+  status: String!
+  title: String
+  uuid: String!
+  validFrom: DateTime!
+  validTo: DateTime!
+}
+
+type CustomerTermList {
+  items: [CustomerTerm!]!
+  totalItems: Int!
 }
 
 """Operators for filtering on a list of Date fields"""
@@ -3957,6 +3983,20 @@ enum Permission {
   WriteDashboardGlobalViews
 }
 
+"""
+The winner of the price of one order line; the number and title only of special terms shown to the customer.
+"""
+type PriceExplanation {
+  percent: Float
+  price: Int!
+  referencePrice: Int!
+
+  """list | personal | marketing | volume | promo"""
+  sourceKind: String!
+  sourceNumber: String
+  sourceTitle: String
+}
+
 """The price range where the result has more than one price"""
 type PriceRange {
   max: Money!
@@ -4476,6 +4516,7 @@ type Query {
   me: CurrentUser
   multiplicityEnforced: Boolean!
   myAdvanceBalance: [MoneyAmount!]!
+  myCommercialTerms(options: CommercialTermsOptions): CustomerTermList!
   myContractFiles(skip: Int, take: Int): ShopContractFilePage!
   myContracts: [ShopContract!]!
   myDocuments(options: DocumentListOptions): DocumentList!
@@ -4521,6 +4562,7 @@ type Query {
   """
   paymentStubAvailable: Boolean!
   popularProductIds(take: Int): [ID!]!
+  priceExplanation(orderLineId: ID!): PriceExplanation
 
   """
   Get a Product either by id or slug. If neither 'id' nor 'slug' is specified, an error will result.

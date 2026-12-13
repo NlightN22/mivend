@@ -84,6 +84,10 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'boolean', default: false })
     allowsBelowFloor!: boolean;
 
+    // A manager shows the settled terms to the named customers; never set before the approval is settled.
+    @Column({ type: 'boolean', default: false })
+    publishedToClient!: boolean;
+
     // Denormalized copy of counterpartyIds so the list can resolve names without a per-row query.
     // Source of truth stays in DiscountGrant / ApprovalRequest payload; null means company-wide.
     @Column({ type: 'simple-json', nullable: true })

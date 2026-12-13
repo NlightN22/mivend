@@ -31,6 +31,8 @@ export const discountRegistrySchema = gql`
         commitmentExceptionReason: String
         "The request asked to sell under the floor price."
         allowsBelowFloor: Boolean!
+        "Shown to the named customers in their portal."
+        publishedToClient: Boolean!
     }
 
     # The registry entry a filed grant request starts as; its status follows the approval.
@@ -93,5 +95,10 @@ export const discountRegistrySchema = gql`
         title: SortOrder
         contract: SortOrder
         commitment: SortOrder
+    }
+
+    extend type Mutation {
+        "Shows the special terms to the named customers once the approval is settled; withdrawing is always allowed."
+        publishSpecialTerms(id: ID!, published: Boolean!): DiscountRegistryEntry!
     }
 `;

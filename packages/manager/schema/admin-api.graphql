@@ -3740,6 +3740,9 @@ type DiscountRegistryEntry {
   percent: Int!
   priceTypeCode: String!
 
+  """Shown to the named customers in their portal."""
+  publishedToClient: Boolean!
+
   """
   The DiscountRule.erpId the entry materializes into; a renewal names it. Null for ERP rules.
   """
@@ -7064,6 +7067,11 @@ type Mutation {
   """
   proposeSalesPlanLines(proposals: [SalesPlanLineProposalInput!]!, versionId: ID!): SalesPlanVersion!
   publishRebateAgreement(published: Boolean!, uuid: String!): RebateAgreement!
+
+  """
+  Shows the special terms to the named customers once the approval is settled; withdrawing is always allowed.
+  """
+  publishSpecialTerms(id: ID!, published: Boolean!): DiscountRegistryEntry!
   reassignCounterpartyManager(administratorId: ID!, counterpartyId: ID!): Counterparty!
 
   """
