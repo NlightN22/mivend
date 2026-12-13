@@ -11,7 +11,7 @@ Date: 2026-12-13. Status: analysis, no code changed. Sources read: ADR-003 to AD
 
 - Yes for the key. ADR-003 makes **partners** (commercial territories) and **sites** (coverage territories) the territory members, and
   ADR-004 plans partner development per partner and brand. Today a territory member, a plan customer line, the frozen composition and the
-  count KPI all use the **counterparty** (an ERP master). No territory or plan code references a partner (grep of both plugins finds none).
+  count KPI all use the **counterparty** (an ERP master). No territory or plan code uses a partner entity or service (a grep of both plugins finds only the permission name `ManagePartnerStructure`).
 - The partner layer already exists next to them (`partner`, dated `partner_counterparty`, `partner_site`, interim owner
   `Partner.responsibleAdministratorId`) but nothing in territories or planning reads it.
 - No for a rewrite of planning. The shipped lifecycle (immutable approved versions, frozen snapshot, remainder shown at every level,
