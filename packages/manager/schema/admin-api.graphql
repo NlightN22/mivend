@@ -9442,24 +9442,31 @@ type PartnerTaxIdOverlapPartner {
 type PartnerTerritoryBackfillResult {
   alreadyPresent: Int!
   batches: Int!
-  conflictPartners: Int!
-  conflictSample: [ID!]!
   day: String!
   dryRun: Boolean!
   hasMore: Boolean!
   membersToWrite: Int!
   partnersToWrite: Int!
+
+  """
+  Partners whose counterparties sat in several territories of one channel; each got the territory of its first counterparty.
+  """
+  resolvedConflictPartners: Int!
+
+  """A bounded sample of the resolved conflicts."""
+  resolvedConflicts: [PartnerTerritoryResolvedConflict!]!
   scanned: Int!
   withoutOpenLink: Int!
 }
 
 """
-A partner whose counterparties sit in different primary territories of one channel.
+A partner whose counterparties sit in other primary territories of a channel than its partner member; they change territory at the read switch.
 """
 type PartnerTerritoryConflict {
   channelId: ID!
   channelName: String!
   counterpartyCount: Int!
+  memberTerritory: PartnerTerritoryMemberTerritory!
   partnerId: ID!
   partnerName: String!
   partnerNumber: String!
@@ -9472,6 +9479,8 @@ type PartnerTerritoryConflictList {
 }
 
 type PartnerTerritoryConflictTerritory {
+  """Counterparties of the partner that sit in this territory."""
+  counterpartyCount: Int!
   id: ID!
   name: String!
 }
@@ -9508,6 +9517,18 @@ input PartnerTerritoryMemberListOptions {
   includeClosed: Boolean
   skip: Int
   take: Int
+}
+
+type PartnerTerritoryMemberTerritory {
+  id: ID!
+  name: String!
+}
+
+type PartnerTerritoryResolvedConflict {
+  channelId: ID!
+  chosenTerritoryId: ID!
+  movedCounterpartyCount: Int!
+  partnerId: ID!
 }
 
 type PasswordResetIdentity {
@@ -12073,7 +12094,7 @@ type Query {
   partnerTaxIdOverlaps(skip: Int, take: Int): PartnerTaxIdOverlapList!
 
   """
-  Partners spread over several primary territories of one channel; whole-company territory and partner scope (ReadTerritories).
+  Partners with counterparties outside the partner member territory of a channel; whole-company territory and partner scope (ReadTerritories).
   """
   partnerTerritoryConflicts(skip: Int, take: Int): PartnerTerritoryConflictList!
 

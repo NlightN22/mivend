@@ -25,7 +25,8 @@ export interface PartnerTerritoryConflictDto {
     partnerName: string;
     channelId: string;
     channelName: string;
-    territories: Array<{ id: string; name: string }>;
+    memberTerritory: { id: string; name: string };
+    territories: Array<{ id: string; name: string; counterpartyCount: number }>;
     counterpartyCount: number;
 }
 

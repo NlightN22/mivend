@@ -56,7 +56,11 @@ describe('partner territory backfill', () => {
         expect(await rows()).toHaveLength(0);
 
         const real = await f.partners.backfill.run(f.ctx, false);
-        expect(real).toMatchObject({ partnersToWrite: 1, membersToWrite: 1, conflictPartners: 0 });
+        expect(real).toMatchObject({
+            partnersToWrite: 1,
+            membersToWrite: 1,
+            resolvedConflictPartners: 0,
+        });
         const [member] = await rows();
         expect(member).toMatchObject({
             partnerId: partner,
@@ -72,33 +76,61 @@ describe('partner territory backfill', () => {
         expect(await sourceCount()).toBe(before);
     });
 
-    it('lists a partner spread over territories of one channel and writes none of its rows', async () => {
+    it('resolves a partner spread over territories of one channel by its first counterparty', async () => {
         const split = Number((await f.partners.partner('split')).id);
         await f.partners.link(split, await cp(b2bA));
         await f.partners.link(split, await cp(b2bB));
         await f.partners.link(split, await cp(b2c));
         const fine = Number((await f.partners.partner('fine')).id);
         await f.partners.link(fine, await cp(b2bB));
+        const oldRows = async (): Promise<unknown> =>
+            f.dataSource.query('SELECT * FROM "territory_member" ORDER BY id');
+        const before = await oldRows();
+        const channelId = Number((await f.channel('b2b')).id);
+        const expected = {
+            resolvedConflictPartners: 1,
+            resolvedConflicts: [
+                { partnerId: split, channelId, chosenTerritoryId: b2bA, movedCounterpartyCount: 1 },
+            ],
+            partnersToWrite: 2,
+            membersToWrite: 3,
+        };
 
-        const result = await f.partners.backfill.run(f.ctx, false);
-        expect(result).toMatchObject({
-            conflictPartners: 1,
-            conflictSample: [split],
-            membersToWrite: 1,
+        const dry = await f.partners.backfill.run(f.ctx, true);
+        expect(dry).toMatchObject(expected);
+        expect(await rows()).toHaveLength(0);
+        const real = await f.partners.backfill.run(f.ctx, false);
+        expect(real).toMatchObject(expected);
+        expect((await rows()).map(m => `${m.partnerId}:${m.territoryId}`).sort()).toEqual(
+            [`${split}:${b2bA}`, `${split}:${b2c}`, `${fine}:${b2bB}`].sort(),
+        );
+
+        const again = await f.partners.backfill.run(f.ctx, false);
+        expect(again).toMatchObject({
+            membersToWrite: 0,
+            alreadyPresent: 3,
+            resolvedConflictPartners: 1,
         });
-        expect((await rows()).map(m => m.partnerId)).toEqual([fine]);
+        expect(await rows()).toHaveLength(3);
+        expect(await oldRows()).toEqual(before);
 
-        const conflicts = await f.partners.read.conflicts(f.ctx, undefined, undefined);
-        expect(conflicts.totalItems).toBe(1);
-        expect(conflicts.items[0]).toMatchObject({
+        const differ = await f.partners.read.conflicts(f.ctx, undefined, undefined);
+        expect(differ.totalItems).toBe(1);
+        expect(differ.items[0]).toMatchObject({
             partnerId: String(split),
             channelName: 'b2b',
-            counterpartyCount: 2,
-            territories: [
-                { id: String(b2bA), name: 'a' },
-                { id: String(b2bB), name: 'b' },
-            ],
+            counterpartyCount: 1,
+            memberTerritory: { id: String(b2bA), name: 'a' },
+            territories: [{ id: String(b2bB), name: 'b', counterpartyCount: 1 }],
         });
+    });
+
+    it('prefers the earliest link over the lowest counterparty id', async () => {
+        const partner = Number((await f.partners.partner('late first')).id);
+        await f.partners.link(partner, await cp(b2bA), '2022-01-01');
+        await f.partners.link(partner, await cp(b2bB), '2021-01-01');
+        await f.partners.backfill.run(f.ctx, false);
+        expect((await rows()).map(m => m.territoryId)).toEqual([b2bB]);
     });
 
     it('takes a partner across channels as one member per channel, and product territories as plain members', async () => {
@@ -113,7 +145,7 @@ describe('partner territory backfill', () => {
         await f.partners.link(partner, two);
 
         const result = await f.partners.backfill.run(f.ctx, false);
-        expect(result).toMatchObject({ conflictPartners: 0, membersToWrite: 4 });
+        expect(result).toMatchObject({ resolvedConflictPartners: 0, membersToWrite: 4 });
         expect((await rows()).map(m => `${m.territoryId}:${m.kind}`).sort()).toEqual(
             [`${b2bA}:primary`, `${b2c}:primary`, `${p1}:product`, `${p2}:product`].sort(),
         );

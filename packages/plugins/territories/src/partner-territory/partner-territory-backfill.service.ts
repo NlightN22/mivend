@@ -11,7 +11,7 @@ import { MEMBER_BATCH_LIMIT } from '../member-limits';
 import { channelLockKey } from '../territory-member.service';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { PartnerTerritoryMemberService } from './partner-territory-member.service';
-import { planBackfill } from './partner-territory-rules';
+import { planBackfill, type ResolvedConflict } from './partner-territory-rules';
 import { derivedMembers, nextPartnerIds, partnersWithoutLink } from './partner-territory-sql';
 
 export const TERRITORY_BACKFILL_BATCH = 200;
@@ -27,15 +27,15 @@ export interface PartnerTerritoryBackfillResult {
     partnersToWrite: number;
     membersToWrite: number;
     alreadyPresent: number;
-    conflictPartners: number;
+    resolvedConflictPartners: number;
     withoutOpenLink: number;
     batches: number;
     hasMore: boolean;
-    conflictSample: number[];
+    resolvedConflicts: ResolvedConflict[];
 }
 
 interface BatchOutcome {
-    conflicts: number[];
+    resolved: ResolvedConflict[];
     written: number[];
     members: number;
     alreadyPresent: number;
@@ -68,11 +68,11 @@ export class PartnerTerritoryBackfillService {
             partnersToWrite: 0,
             membersToWrite: 0,
             alreadyPresent: 0,
-            conflictPartners: 0,
+            resolvedConflictPartners: 0,
             withoutOpenLink: await partnersWithoutLink(this.connection, ctx, day),
             batches: 0,
             hasMore: false,
-            conflictSample: [],
+            resolvedConflicts: [],
         };
         let cursor = 0;
         while (result.batches < maxBatches) {
@@ -89,9 +89,9 @@ export class PartnerTerritoryBackfillService {
             result.partnersToWrite += outcome.written.length;
             result.membersToWrite += outcome.members;
             result.alreadyPresent += outcome.alreadyPresent;
-            result.conflictPartners += outcome.conflicts.length;
-            result.conflictSample.push(
-                ...outcome.conflicts.slice(0, SAMPLE - result.conflictSample.length),
+            result.resolvedConflictPartners += new Set(outcome.resolved.map(r => r.partnerId)).size;
+            result.resolvedConflicts.push(
+                ...outcome.resolved.slice(0, SAMPLE - result.resolvedConflicts.length),
             );
             if (ids.length < batchSize) return result;
         }
@@ -104,7 +104,7 @@ export class PartnerTerritoryBackfillService {
         const existing = await this.existing(ctx, ids);
         const plan = planBackfill(rows, existing, day);
         return {
-            conflicts: plan.conflictPartnerIds,
+            resolved: plan.resolved,
             written: [...new Set(plan.toWrite.map(row => row.partnerId))],
             members: plan.toWrite.length,
             alreadyPresent: plan.alreadyPresent,
@@ -148,7 +148,7 @@ export class PartnerTerritoryBackfillService {
             );
         }
         return {
-            conflicts: plan.conflictPartnerIds,
+            resolved: plan.resolved,
             written,
             members: saved.length,
             alreadyPresent: plan.alreadyPresent,

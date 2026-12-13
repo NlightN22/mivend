@@ -10,7 +10,7 @@ const BY_TERRITORY = `query($t: ID!) { territoryPartnerMembers(territoryId: $t) 
 const BY_PARTNER = `query($p: ID!) { partnerTerritoryMembers(partnerId: $p) { totalItems items { partnerNumber } } }`;
 const CONFLICTS = `{ partnerTerritoryConflicts(take: 5) { totalItems items { partnerId } } }`;
 const PARITY = `{ territoryCutoverParity(take: 5) { day channels { channelId stored derived } sample { counterpartyId reason } } }`;
-const BACKFILL = `mutation($d: Boolean!) { backfillPartnerTerritoryMembers(dryRun: $d) { dryRun scanned conflictPartners } }`;
+const BACKFILL = `mutation($d: Boolean!) { backfillPartnerTerritoryMembers(dryRun: $d) { dryRun scanned resolvedConflictPartners } }`;
 
 const suffix = Math.random().toString(36).slice(2, 10);
 const email = `terr-all-partner-own-${suffix}@access.test`;

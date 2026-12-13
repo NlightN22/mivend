@@ -1,7 +1,7 @@
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
-import type { DerivedMember } from './partner-territory-rules';
+import type { MemberSource } from './partner-territory-rules';
 
 export const CANDIDATE_BATCH_CEILING = 100_000;
 
@@ -15,13 +15,12 @@ const NEXT_PARTNERS = `SELECT DISTINCT pc."partnerId" AS id
     JOIN territory_member m ON m."counterpartyId" = pc."counterpartyId" AND m."validTo" IS NULL
     WHERE ${LIVE_LINK} AND pc."partnerId" > $2 ORDER BY pc."partnerId" LIMIT $3`;
 
-const DERIVED = `SELECT pc."partnerId", m."territoryId", m."channelId", m.kind,
-        MIN(m."validFrom")::text AS "validFrom"
+const DERIVED = `SELECT pc."partnerId", pc."counterpartyId", pc."validFrom"::text AS "linkFrom",
+        m."territoryId", m."channelId", m.kind, m."validFrom"::text AS "validFrom"
     FROM partner_counterparty pc
     JOIN partner p ON p.id = pc."partnerId"
     JOIN territory_member m ON m."counterpartyId" = pc."counterpartyId" AND m."validTo" IS NULL
-    WHERE ${LIVE_LINK} AND pc."partnerId" = ANY($2::int[])
-    GROUP BY pc."partnerId", m."territoryId", m."channelId", m.kind`;
+    WHERE ${LIVE_LINK} AND pc."partnerId" = ANY($2::int[])`;
 
 const WITHOUT_LINK = `SELECT count(*)::int AS n FROM partner p
     WHERE p.status = 'active' AND p."retiredIntoPartnerId" IS NULL AND NOT EXISTS (
@@ -49,8 +48,8 @@ export async function derivedMembers(
     ctx: RequestContext,
     day: string,
     partnerIds: number[],
-): Promise<DerivedMember[]> {
-    const rows = await ctxQueryBounded<DerivedMember>(
+): Promise<MemberSource[]> {
+    const rows = await ctxQueryBounded<MemberSource>(
         connection,
         ctx,
         DERIVED,
@@ -59,6 +58,8 @@ export async function derivedMembers(
     );
     return rows.map(row => ({
         partnerId: Number(row.partnerId),
+        counterpartyId: Number(row.counterpartyId),
+        linkFrom: row.linkFrom,
         territoryId: Number(row.territoryId),
         channelId: Number(row.channelId),
         kind: row.kind,

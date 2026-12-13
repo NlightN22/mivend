@@ -35,15 +35,23 @@ export const partnerTerritorySchema: DocumentNode = gql`
     type PartnerTerritoryConflictTerritory {
         id: ID!
         name: String!
+        "Counterparties of the partner that sit in this territory."
+        counterpartyCount: Int!
     }
 
-    "A partner whose counterparties sit in different primary territories of one channel."
+    type PartnerTerritoryMemberTerritory {
+        id: ID!
+        name: String!
+    }
+
+    "A partner whose counterparties sit in other primary territories of a channel than its partner member; they change territory at the read switch."
     type PartnerTerritoryConflict {
         partnerId: ID!
         partnerNumber: String!
         partnerName: String!
         channelId: ID!
         channelName: String!
+        memberTerritory: PartnerTerritoryMemberTerritory!
         territories: [PartnerTerritoryConflictTerritory!]!
         counterpartyCount: Int!
     }
@@ -60,11 +68,20 @@ export const partnerTerritorySchema: DocumentNode = gql`
         partnersToWrite: Int!
         membersToWrite: Int!
         alreadyPresent: Int!
-        conflictPartners: Int!
+        "Partners whose counterparties sat in several territories of one channel; each got the territory of its first counterparty."
+        resolvedConflictPartners: Int!
+        "A bounded sample of the resolved conflicts."
+        resolvedConflicts: [PartnerTerritoryResolvedConflict!]!
         withoutOpenLink: Int!
         batches: Int!
         hasMore: Boolean!
-        conflictSample: [ID!]!
+    }
+
+    type PartnerTerritoryResolvedConflict {
+        partnerId: ID!
+        channelId: ID!
+        chosenTerritoryId: ID!
+        movedCounterpartyCount: Int!
     }
 
     type TerritoryParityChannel {
@@ -118,7 +135,7 @@ export const partnerTerritorySchema: DocumentNode = gql`
             partnerId: ID!
             options: PartnerTerritoryMemberListOptions
         ): PartnerTerritoryMemberList!
-        "Partners spread over several primary territories of one channel; whole-company territory and partner scope (ReadTerritories)."
+        "Partners with counterparties outside the partner member territory of a channel; whole-company territory and partner scope (ReadTerritories)."
         partnerTerritoryConflicts(take: Int, skip: Int): PartnerTerritoryConflictList!
     }
 
