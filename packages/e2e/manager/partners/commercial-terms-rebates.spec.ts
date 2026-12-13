@@ -4,7 +4,7 @@ import { PARTNER_ALPHA } from '../../fixtures/seed-partners';
 import { loadUntil } from '../../fixtures/partners/ui';
 
 const searchBox = (page: Page): Locator =>
-    page.getByRole('main').getByPlaceholder('Search by number or partner name');
+    page.getByRole('main').getByPlaceholder('Number or partner');
 
 const openRegistry = (page: Page, url = '/commercial-terms/rebates'): Promise<void> =>
     loadUntil(page, url, fast => fast(searchBox(page)).toBeVisible());
