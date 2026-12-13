@@ -86,6 +86,22 @@ function limitChangeRules(body: Rec): string[] {
     return problems;
 }
 
+function partnerCreditRules(body: Rec): string[] {
+    const change = isRec(body.partnerCreditChange) ? body.partnerCreditChange : {};
+    const limit = isRec(change.creditLimit) ? change.creditLimit : {};
+    const term = isRec(change.termDays) ? change.termDays : {};
+    const problems: string[] = [];
+    if (limit.current === limit.requested && term.current === term.requested) {
+        problems.push('partnerCreditChange changes nothing');
+    }
+    if (num(change.counterpartiesTotal) < list(change.counterparties).length) {
+        problems.push(
+            'partnerCreditChange.counterpartiesTotal is less than the listed counterparties',
+        );
+    }
+    return problems;
+}
+
 function planFactRules(name: string, plan: Rec): string[] {
     const period = isRec(plan.period) ? plan.period : {};
     const problems: string[] = [];
@@ -175,6 +191,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return termRules(body);
         case 'contract.credit-change':
             return limitChangeRules(body);
+        case 'partner.credit-change':
+            return partnerCreditRules(body);
         case 'sales-plan.approval':
             return planRules(body);
         case 'sales-plan.cancellation':

@@ -1,6 +1,6 @@
 # Partner credit change: design note (#471, phase 1)
 
-Status: implemented (phase 2); the owner approved every recommended default of the open questions. Deviations: the request schema mirror is not extended (the kind is not published), no credit quality in the body, the sender is a sibling of the contract one, not a shared core. Basis: `adr-008-credit.md` ("changes only through approval"), `docs/contract-ownership.md`
+Status: implemented (phase 2); the owner approved every recommended default of the open questions. The kind is published in Work contract 6.18.0 and the body follows it (`creditLimit`, `termDays`, `counterparties[]`, no credit quality, no participants). Deviation: the sender is a sibling of the contract one, not a shared core. Basis: `adr-008-credit.md` ("changes only through approval"), `docs/contract-ownership.md`
 ("Credit limit change through the approvals service"), `docs/external-approvals.md` ("Contract credit limit change approvals"),
 the `approvals` and `approval-no-self-approval` skills, `docs/concurrency.md`, `docs/access-control.md`.
 
