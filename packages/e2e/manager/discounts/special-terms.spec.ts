@@ -48,8 +48,14 @@ async function openForm(page: Page, title: string): Promise<void> {
     await page.getByRole('button', { name: 'New discount grant' }).click();
     await page.getByPlaceholder('Optional name of the terms', { exact: false }).fill(title);
     await page.locator('input[type="number"]').fill('3');
+    await expect(page.locator('.discount-grant-form select option')).not.toHaveCount(1, {
+        timeout: 15000,
+    });
     await page.getByRole('button', { name: 'Price type' }).click();
     await page.getByTestId('search-select-option').first().click();
+    await expect(page.getByRole('button', { name: 'Price type' })).not.toHaveText(
+        /Select a price type/,
+    );
     const dates = page.locator('.mv-date-field__input');
     const ddmmyyyy = (offset: number): string =>
         new Date(Date.now() + offset * 86_400_000)
