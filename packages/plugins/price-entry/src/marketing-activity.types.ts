@@ -24,6 +24,9 @@ export interface CreateMarketingActivityInput {
     periodTo: string;
     counterpartyIds?: ID[] | null;
     justification: string;
+    // For named customers only: the same commitment link or exception reason as special terms.
+    contractCommitmentId?: ID | null;
+    commitmentExceptionReason?: string | null;
 }
 
 export interface MarketingActivityView {

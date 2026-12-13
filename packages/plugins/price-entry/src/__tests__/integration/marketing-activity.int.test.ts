@@ -30,6 +30,10 @@ let dataSource: DataSource;
 let service: MarketingActivityService;
 let connection: ReturnType<typeof createTestConnection>;
 let enqueued = 0;
+let policy: { findings: unknown[]; strongestConsequence: string | null } = {
+    findings: [],
+    strongestConsequence: null,
+};
 let failEnqueue = false;
 
 const input = (over: Partial<CreateMarketingActivityInput> = {}): CreateMarketingActivityInput => ({
@@ -75,11 +79,14 @@ beforeAll(async () => {
     });
     const grants = new DiscountGrantWorkRequestService(
         connection,
-        { getActorErpId: async () => 'manager-1' } as never,
+        {
+            getActorErpId: async () => 'manager-1',
+            getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
+        } as never,
         numbering,
         new DiscountRegistryService(connection, numbering),
         port,
-        { evaluate: async () => ({ findings: [], strongestConsequence: 'block' }) } as never,
+        { evaluate: async () => policy } as never,
     );
     service = new MarketingActivityService(
         connection,
@@ -97,6 +104,7 @@ afterAll(async () => {
 beforeEach(async () => {
     enqueued = 0;
     failEnqueue = false;
+    policy = { findings: [], strongestConsequence: null };
     await dataSource.query(
         `TRUNCATE marketing_activity, discount_grant_request, discount_registry_entry, counterparty RESTART IDENTITY CASCADE`,
     );
@@ -136,12 +144,42 @@ describe('MarketingActivityService.create', () => {
     });
 
     it('no customers means all customers; no commitment is asked even when the policy blocks it', async () => {
+        policy = { findings: [{}], strongestConsequence: 'block' };
         const view = await service.create(ctx, input());
         expect(view.scope).toBe('all');
         const [row] = await dataSource.query(
             `SELECT "contractCommitmentId" FROM discount_grant_request`,
         );
         expect(row.contractCommitmentId).toBeNull();
+    });
+
+    it('terms for named customers meet the special terms policy: refused under block, a reason under warn, a link or reason accepted', async () => {
+        const named = input({ counterpartyIds: ['1'] });
+        policy = { findings: [{}], strongestConsequence: 'block' };
+        await expect(service.create(ctx, named)).rejects.toThrow(/commitment/);
+        expect(await count('marketing_activity')).toBe(0);
+        policy = { findings: [{}], strongestConsequence: 'warn' };
+        await expect(service.create(ctx, named)).rejects.toThrow();
+        expect(await count('marketing_activity')).toBe(0);
+        const view = await service.create(
+            ctx,
+            input({
+                counterpartyIds: ['1'],
+                commitmentExceptionReason: 'Framework not signed yet',
+            }),
+        );
+        expect(view.scope).toBe('customers');
+        const [row] = await dataSource.query(
+            `SELECT "commitmentExceptionReason" FROM discount_grant_request`,
+        );
+        expect(row.commitmentExceptionReason).toBe('Framework not signed yet');
+    });
+
+    it('with the commitment check off, named customers are filed as before', async () => {
+        policy = { findings: [], strongestConsequence: null };
+        expect((await service.create(ctx, input({ counterpartyIds: ['1', '2'] }))).scope).toBe(
+            'customers',
+        );
     });
 
     it.each([

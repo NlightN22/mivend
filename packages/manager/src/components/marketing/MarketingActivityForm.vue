@@ -18,6 +18,7 @@ import {
     type FacetOption,
 } from '../../api/discounts';
 import { createMarketingActivity } from '../../api/marketing';
+import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
 
 const emit = defineEmits<{ created: [id: string]; cancel: [] }>();
@@ -42,6 +43,8 @@ const form = reactive({
     periodTo: '',
     justification: '',
     counterpartyIds: [] as string[],
+    contractCommitmentId: '',
+    commitmentExceptionReason: '',
 });
 
 const facetValueOptions = computed(() => {
@@ -110,6 +113,12 @@ async function submit(): Promise<void> {
             periodTo: new Date(form.periodTo).toISOString(),
             justification: form.justification.trim(),
             counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
+            contractCommitmentId: form.counterpartyIds.length
+                ? form.contractCommitmentId || null
+                : null,
+            commitmentExceptionReason: form.counterpartyIds.length
+                ? form.commitmentExceptionReason.trim() || null
+                : null,
         });
         emit('created', id);
     } catch (e) {
@@ -200,6 +209,13 @@ async function submit(): Promise<void> {
                 @update:model-value="updateCustomers"
             />
         </label>
+
+        <DiscountGrantCommitmentFields
+            v-if="form.counterpartyIds.length"
+            v-model:commitment-id="form.contractCommitmentId"
+            v-model:reason="form.commitmentExceptionReason"
+            :counterparty-ids="form.counterpartyIds"
+        />
 
         <label class="marketing-form__field">
             {{ t('marketing.form.justification') }}

@@ -52,7 +52,7 @@ export class DiscountGrantWorkRequestService {
         return { id: String(entry.id), number: request.number, status: entry.status };
     }
 
-    // A promotion is not tied to a contract commitment, so the commitment policy is not asked.
+    // A promotion for all customers is not tied to a contract commitment, so the policy is not asked; terms for named customers are special terms and always are.
     async fileRequest(
         ctx: RequestContext,
         input: DiscountGrantInput,
@@ -67,7 +67,10 @@ export class DiscountGrantWorkRequestService {
         }
         const created = await this.create(ctx, input, counterpartyIds, initiatorErpId, undefined, {
             requireOpenPeriod: true,
-            requireCommitment: commitmentFree ? false : await this.needsExceptionReason(ctx, input),
+            requireCommitment:
+                commitmentFree && counterpartyIds.length === 0
+                    ? false
+                    : await this.needsExceptionReason(ctx, input),
         });
         await this.port.enqueue(ctx, Number(created.request.id));
         return created;

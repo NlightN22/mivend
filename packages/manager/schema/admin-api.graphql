@@ -2352,6 +2352,13 @@ input CreateGroupOptionInput {
 }
 
 input CreateMarketingActivityInput {
+  commitmentExceptionReason: String
+
+  """
+  For named customers: the commitment the terms are given against, or the reason there is none (as for special terms).
+  """
+  contractCommitmentId: ID
+
   """Empty or omitted means all customers."""
   counterpartyIds: [ID!]
   facetCode: String!

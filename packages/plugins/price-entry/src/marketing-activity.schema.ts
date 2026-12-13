@@ -85,6 +85,9 @@ export const marketingActivitySchema = gql`
         "Empty or omitted means all customers."
         counterpartyIds: [ID!]
         justification: String!
+        "For named customers: the commitment the terms are given against, or the reason there is none (as for special terms)."
+        contractCommitmentId: ID
+        commitmentExceptionReason: String
     }
 
     extend type Query {

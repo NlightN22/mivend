@@ -56,6 +56,10 @@ export class MarketingActivityService {
                 validTo: input.periodTo,
                 justification: input.justification,
                 title,
+                contractCommitmentId: input.contractCommitmentId
+                    ? String(input.contractCommitmentId)
+                    : null,
+                commitmentExceptionReason: input.commitmentExceptionReason ?? null,
             },
             counterpartyIds,
             true,
