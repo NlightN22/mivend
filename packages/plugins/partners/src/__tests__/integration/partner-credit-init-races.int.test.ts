@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { Contract } from '@mivend/plugin-counterparty';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, scopedLockKey } from 'shared';
 
 import { unlinkLockKey } from '../../partner-link.service';
 import { type CreditBackfillResult } from '../../partner-credit-backfill.service';
@@ -48,7 +48,8 @@ const EMPTY = { creditLimitAmount: null, creditTermDays: null };
 async function waitUntilBlocked(): Promise<void> {
     for (let i = 0; i < 200; i++) {
         const rows = await sql(
-            `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+            `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND application_name = current_setting('application_name')
+               AND wait_event_type = 'Lock'`,
         );
         if (rows.length) return;
         await new Promise(resolve => setTimeout(resolve, 25));
@@ -267,7 +268,7 @@ describe('a batch that cannot get its lock', () => {
         await holder.startTransaction();
         try {
             await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
-                unlinkLockKey(p.partnerId),
+                scopedLockKey(f.schema, unlinkLockKey(p.partnerId)),
             ]);
             const started = Date.now();
             const outcome = await Promise.race([

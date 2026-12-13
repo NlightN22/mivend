@@ -71,7 +71,7 @@ export async function createFixture(
         options.journal ?? false,
         options.mirror ?? false,
     );
-    const connection = createTestConnection(dataSource);
+    const connection = createTestConnection(dataSource, { lockScope: schema });
     const state = initialState();
     const accessScope = { resolveTerritoryScope: async () => state.scope } as never;
     const administrators = { findOneByUserId: async () => null } as never;

@@ -63,6 +63,9 @@ const ENTITIES = [
 
 export const POPULATION_GROUP = 'group-root';
 
+// The races hold at most three sessions at once; the default of ten per file exhausts the server under parallel files.
+const POOL_MAX = 6;
+
 export interface JournalEvent {
     kind: 'update' | 'remove';
     entity: string;
@@ -141,7 +144,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
         schema,
-        extra,
+        extra: { ...extra, max: POOL_MAX, application_name: schema },
         entities: ENTITIES,
         subscribers: [JournalRecorder, TradingPointNumberSubscriber],
         synchronize: true,
@@ -152,7 +155,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
          CREATE SEQUENCE "partner_test_number";
          CREATE SEQUENCE "mivend_number_seq_site"`,
     );
-    const base = createTestConnection(dataSource);
+    const base = createTestConnection(dataSource, { lockScope: schema });
     // The transaction context keeps the caller's session, as Vendure's own does.
     const connection = {
         ...base,
