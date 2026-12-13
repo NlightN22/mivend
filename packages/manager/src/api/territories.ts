@@ -14,16 +14,21 @@ import {
     TerritoryFilterPeopleDocument,
     TerritoryHeadCandidatesDocument,
     TerritoryJournalDocument,
-    TerritoryMembersPageDocument,
+    TerritoryPartnerMembersPageDocument,
+    PartnerTerritoryMembershipsDocument,
     type ChangeJournalFilter,
     type CreateTerritoryInput,
     type TerritoryAssigneeHistoryQuery,
     type TerritoryCardQuery,
-    type TerritoryMembersPageQuery,
+    type TerritoryPartnerMembersPageQuery,
+    type PartnerTerritoryMembershipsQuery,
 } from './generated/graphql';
 
 export type TerritoryCardData = NonNullable<TerritoryCardQuery['territory']>;
-export type TerritoryMemberItem = TerritoryMembersPageQuery['territoryMembers']['items'][number];
+export type TerritoryMemberItem =
+    TerritoryPartnerMembersPageQuery['territoryPartnerMembers']['items'][number];
+export type PartnerMembershipItem =
+    PartnerTerritoryMembershipsQuery['partnerTerritoryMembers']['items'][number];
 export type TerritoryAssigneeItem = TerritoryAssigneeHistoryQuery['territoryAssignees'][number];
 
 export const TERRITORY_STATUSES = ['active', 'closed'] as const;
@@ -46,8 +51,16 @@ export async function fetchTerritoryMembers(
     territoryId: string,
     options: { take: number; skip: number; includeClosed: boolean; search?: string },
 ): Promise<{ items: TerritoryMemberItem[]; totalItems: number }> {
-    return (await adminApi(TerritoryMembersPageDocument, { territoryId, options }))
-        .territoryMembers;
+    return (await adminApi(TerritoryPartnerMembersPageDocument, { territoryId, options }))
+        .territoryPartnerMembers;
+}
+
+export async function fetchPartnerMemberships(
+    partnerId: string,
+    take: number,
+): Promise<{ items: PartnerMembershipItem[]; totalItems: number }> {
+    return (await adminApi(PartnerTerritoryMembershipsDocument, { partnerId, options: { take } }))
+        .partnerTerritoryMembers;
 }
 
 // Entries of the territory, its members and its assignees; needs ReadChangeJournal.

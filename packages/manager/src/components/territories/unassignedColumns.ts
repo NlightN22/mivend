@@ -4,7 +4,7 @@ import { tr } from '../../utils/lazyLabels';
 const NOT_FILTERED = { type: 'none' } as const;
 const col = (field: string): string => tr(`territories.coverage.columns.${field}`);
 
-// Widths sum 760.
+// Widths sum 1020.
 export function buildUnassignedColumns(): AdvancedDataTableColumn[] {
     return [
         {
@@ -31,6 +31,14 @@ export function buildUnassignedColumns(): AdvancedDataTableColumn[] {
             filterType: 'string',
             filterField: 'groupName',
             filterOperators: ['contains', 'notContains', 'eq', 'notEq'],
+        },
+        {
+            field: 'reason',
+            header: col('reason'),
+            width: 260,
+            minWidth: 180,
+            priority: 7,
+            filterConfig: NOT_FILTERED,
         },
         {
             field: 'daysWithout',
