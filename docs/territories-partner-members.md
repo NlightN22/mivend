@@ -126,3 +126,12 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
   derived fragment and rebuilt for every counterparty ever linked to the changed partners. Package C2 re-keys them to the partner.
 - Test seam: fixtures drive the real writers through a mirror partner per counterparty (`mirrorPartnerOf`); the stored-table
   mirror trigger is opt-in and only for suites that seed stored history.
+
+## Package D follow-ups (from the write switch)
+
+- A counterparty moved to a partner with no member in a channel falls out of that territory from the move day. The structure
+  result does not say so yet: carry it in the `movePartnerCounterparty` result and warn in the portal before confirm.
+- The add dialog sends the partner of each picked customer and disables the checkbox of a customer with no visible partner
+  without saying why; the transfer dialog hint (`territories.transfer.hint`) still says customers while its count is partners;
+  the fill preview shows the partner number. D replaces these with the partner picker and the partner columns.
+- A partner made inactive by the population sync keeps its members until a person closes or merges it (decided: accepted).
