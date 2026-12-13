@@ -5,6 +5,7 @@ import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     PlanCancellationRequestPort,
+    PLANNING_MODEL_ENTITIES,
     SalesPlan,
     SalesPlanCancellation,
     SalesPlanCancellationDecisionService,
@@ -38,6 +39,7 @@ import { approvalEvent } from '../fixtures/approval-event';
 const ctx = testRequestContext;
 const ENTITIES = [
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanRangeDismissal,
     SalesPlanLine,

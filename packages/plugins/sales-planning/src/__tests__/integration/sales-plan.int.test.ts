@@ -1,3 +1,5 @@
+import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
+import { SYSTEM_MODEL_CODE, seedPlanningModels } from '../../planning-model/planning-model-seed';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
@@ -38,6 +40,7 @@ const ENTITIES = [
     SalesPlanCancellation,
     SalesPlanRangeDismissal,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanMetric,
@@ -143,6 +146,15 @@ describe('plan creation and lines', () => {
         expect(plan.number).toBe('0010000001');
         expect(plan.uuid).toBeTruthy();
         expect(version).toMatchObject({ versionNumber: 1, status: 'draft', basis: 'sales' });
+    });
+
+    it('puts a new plan on the system territory model', async () => {
+        await seedPlanningModels((sql, params) => dataSource.query(sql, params));
+        const { plan } = await plans.createPlan(ctx, input());
+        const [model] = await dataSource.query('SELECT id FROM planning_model WHERE code = $1', [
+            SYSTEM_MODEL_CODE,
+        ]);
+        expect(plan.modelId).toBe(model.id);
     });
 
     it('refuses a second plan of the same department and period', async () => {

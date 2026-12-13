@@ -1,3 +1,4 @@
+import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
@@ -64,6 +65,7 @@ const ENTITIES = [
     SalesPlanCancellation,
     SalesPlanRangeDismissal,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanMetric,

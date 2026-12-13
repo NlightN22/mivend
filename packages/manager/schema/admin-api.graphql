@@ -2360,6 +2360,15 @@ input CreatePaymentMethodInput {
   translations: [PaymentMethodTranslationInput!]!
 }
 
+input CreatePlanningModelInput {
+  """
+  In key order: the period dimension first, every dimension the kind requires marked required.
+  """
+  dimensions: [PlanningModelDimensionInput!]!
+  kindCode: String!
+  name: String!
+}
+
 input CreateProductInput {
   assetIds: [ID!]
   customFields: JSON
@@ -6729,6 +6738,11 @@ type Mutation {
   """Create existing PaymentMethod"""
   createPaymentMethod(input: CreatePaymentMethodInput!): PaymentMethod!
 
+  """
+  The code is generated; the dimensions are checked against the rules of the kind.
+  """
+  createPlanningModel(input: CreatePlanningModelInput!): PlanningModel!
+
   """Create a new Product"""
   createProduct(input: CreateProductInput!): Product!
 
@@ -10425,6 +10439,62 @@ type PermissionDefinition {
   name: String!
 }
 
+"""
+The shape of a plan: its kind, period grain and key dimensions. A system model is seeded and cannot be changed.
+"""
+type PlanningModel {
+  active: Boolean!
+  code: String!
+  createdAt: DateTime!
+  dimensions: [PlanningModelDimension!]!
+  granularity: String!
+  id: ID!
+  kindCode: String!
+  name: String!
+  system: Boolean!
+  uuid: String!
+}
+
+"""One key column of a planning model; position 0 is the period (month)."""
+type PlanningModelDimension {
+  dimension: String!
+  isPeriod: Boolean!
+  name: String!
+  position: Int!
+  required: Boolean!
+}
+
+input PlanningModelDimensionInput {
+  dimension: String!
+  required: Boolean!
+}
+
+"""A kind of planning model and the dimensions a model of it may carry."""
+type PlanningModelKind {
+  code: String!
+  dimensions: [PlanningModelKindDimension!]!
+  name: String!
+}
+
+type PlanningModelKindDimension {
+  dimension: String!
+  isPeriod: Boolean!
+  name: String!
+  required: Boolean!
+}
+
+input PlanningModelListOptions {
+  active: Boolean
+  kindCode: String
+  skip: Int
+  take: Int
+}
+
+type PlanningModelPage {
+  items: [PlanningModel!]!
+  totalItems: Int!
+}
+
 enum PortalUserStatus {
   active
   inactive
@@ -12144,6 +12214,13 @@ type Query {
   ): ErpUserList!
   pendingSearchIndexUpdates: Int!
   pendingTradingPointChanges: [TradingPointChange!]!
+
+  """
+  One model by exactly one of id or code; an unknown one is a not-found error.
+  """
+  planningModel(code: String, id: ID): PlanningModel!
+  planningModelKinds: [PlanningModelKind!]!
+  planningModels(options: PlanningModelListOptions): PlanningModelPage!
   portalUsers(
     branchIds: [String!]
 

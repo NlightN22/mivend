@@ -1,3 +1,4 @@
+import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { DataSource } from 'typeorm';
 import { Administrator, AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
@@ -40,6 +41,7 @@ const ENTITIES = [
     SalesPlanCancellation,
     SalesPlanRangeDismissal,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanMetric,

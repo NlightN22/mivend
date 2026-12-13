@@ -58,6 +58,8 @@ export default {
         ContractCommitment: 'Contract commitment',
         ContractErp: 'Contract (ERP data)',
         TerritoryTransferRequest: 'Territory transfer request',
+        PlanningModel: 'Planning model',
+        PlanningModelDimension: 'Planning model dimension',
     },
     source: {
         adminApi: 'Admin API',

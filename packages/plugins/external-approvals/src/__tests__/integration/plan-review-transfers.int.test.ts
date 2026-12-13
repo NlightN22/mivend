@@ -4,6 +4,7 @@ import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     PlanPartRequestPort,
+    PLANNING_MODEL_ENTITIES,
     SalesPlan,
     SalesPlanLifecycleService,
     SalesPlanLine,
@@ -34,6 +35,7 @@ const ENTITIES = [
     SalesChannel,
     Territory,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanPart,

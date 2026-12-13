@@ -5,6 +5,9 @@ const HISTORY = 'already an append-only history or log of other changes';
 
 export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ChangeJournalEntry: 'the journal itself',
+    PlanningModelKind: 'seeded reference row, no write path',
+    PlanningDimensionKind: 'seeded reference row, no write path',
+    PlanningModelKindDimension: 'seeded reference row, no write path',
     LegalDocumentVersion: 'immutable published text, a change is a new row',
     LegalAcceptance: 'append-only acceptance log, itself the audit record',
     EmailConfirmation:
@@ -308,6 +311,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'SalesSliceSet',
     'SalesSliceSetMember',
     'SalesSliceSetRule',
+    'PlanningModel',
+    'PlanningModelDimension',
     'SalesChannel',
     'TerritoryControl',
     'Territory',

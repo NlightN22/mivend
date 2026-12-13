@@ -66,6 +66,8 @@ export const ENTITY_TYPE_LABELS = lazyLabels('changeJournal.entityType', [
     'TerritoryRangeGainApplication',
     'TerritoryProductControlRule',
     'TerritoryTransferRequest',
+    'PlanningModel',
+    'PlanningModelDimension',
 ]);
 
 export const SOURCE_LABELS = lazyLabels('changeJournal.source', [

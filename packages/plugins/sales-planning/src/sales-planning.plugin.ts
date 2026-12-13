@@ -9,7 +9,12 @@ import { adminApiExtensions } from './api/admin.schema';
 import { PlanCoverageProductsService } from './coverage/plan-coverage-products.service';
 import { PlanCoverageResolver } from './coverage/plan-coverage.resolver';
 import { PlanCoverageService } from './coverage/plan-coverage.service';
+import { PLANNING_MODEL_ENTITIES } from './entities/planning-model-entities';
 import { SalesPlan } from './entities/sales-plan.entity';
+import { PlanningModelBootstrapService } from './planning-model/planning-model-bootstrap.service';
+import { PlanningModelKindService } from './planning-model/planning-model-kind.service';
+import { PlanningModelResolver } from './planning-model/planning-model.resolver';
+import { PlanningModelService } from './planning-model/planning-model.service';
 import { CustomerTotalPeopleService } from './totals/customer-total-people.service';
 import { CustomerTotalScopeService } from './totals/customer-total-scope.service';
 import { CustomerTotalResolver } from './totals/customer-total.resolver';
@@ -91,6 +96,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         TerritoriesPlugin,
     ],
     entities: [
+        ...PLANNING_MODEL_ENTITIES,
         SalesPlan,
         SalesPlanVersion,
         SalesPlanVersionRange,
@@ -106,6 +112,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesSliceSetRule,
     ],
     providers: [
+        PlanningModelService,
+        PlanningModelKindService,
+        PlanningModelBootstrapService,
         SalesPlanService,
         SalesPlanLifecycleService,
         SalesPlanScopeService,
@@ -176,6 +185,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
     adminApiExtensions: {
         schema: adminApiExtensions,
         resolvers: [
+            PlanningModelResolver,
             SalesPlanningResolver,
             SalesPlanningKpiResolver,
             CountSplitResolver,

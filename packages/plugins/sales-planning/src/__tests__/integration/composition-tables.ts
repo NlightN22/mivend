@@ -1,3 +1,4 @@
+import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { DataSource } from 'typeorm';
 import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
@@ -52,6 +53,7 @@ export const ENTITIES = [
     TradingPoint,
     ContactPerson,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanVersionRange,
     SalesPlanVersionRule,

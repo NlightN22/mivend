@@ -4,7 +4,9 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
+import { PlanningModel } from './entities/planning-model.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
+import { SYSTEM_MODEL_CODE } from './planning-model/planning-model-seed';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountPlanHasTerritory } from './count-kpi';
@@ -80,9 +82,13 @@ export class SalesPlanService {
                           frozen.sets,
                       );
             const number = await this.numbering.next(txCtx, 'sales-plan');
+            const model = await this.connection
+                .getRepository(txCtx, PlanningModel)
+                .findOneBy({ code: SYSTEM_MODEL_CODE });
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
                     number,
+                    modelId: model ? Number(model.id) : null,
                     periodStart: input.periodStart,
                     periodEnd: input.periodEnd,
                     departmentErpId: composed?.composition.departmentErpId ?? input.departmentErpId,

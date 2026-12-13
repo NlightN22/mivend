@@ -52,6 +52,15 @@ manager line carries the manager's.
   plan uses stored once (dimension, name, and the members valid in the plan period as runs of months with the same members), plus the
   allocation method and the baseline. An approved plan and its fact never change when a KPI or a set is edited later.
 
+- **Planning model** (#471 P4.2, ADR-004): the shape of a plan. `planning_model` (`uuid`, generated `code`, `kind`, `name`,
+  `granularity` = `month`, `active`, `system`) with ordered key columns in `planning_model_dimension` (position 0 is the
+  period, `month`). Model kinds (financial, territory, partner, distribution), dimension kinds (month, company, department,
+  territory, partner, brand, product group, channel) and the allowed/required dimensions per kind are reference rows
+  (`planning_model_kind`, `planning_dimension_kind`, `planning_model_kind_dimension`), seeded idempotently by the migration
+  and by the bootstrap of synchronize contours. Every plan has `modelId`; all plans made so far are on the system model
+  `system-territory` (month, department required, territory optional). Admin API: `planningModelKinds`, `planningModels`,
+  `planningModel` (`ReadSalesPlans`), `createPlanningModel` (`ManageSalesPlanKpis`). Nothing reads the model yet.
+
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
 

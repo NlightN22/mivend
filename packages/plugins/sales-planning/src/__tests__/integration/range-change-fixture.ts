@@ -1,3 +1,4 @@
+import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
@@ -47,6 +48,7 @@ const ENTITIES = [
     Counterparty,
     CounterpartyGroupErp,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanPart,

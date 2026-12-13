@@ -60,6 +60,8 @@ const changeJournal: typeof en = {
         ContractCommitment: 'Обязательство по договору',
         ContractErp: 'Договор (данные учётной системы)',
         TerritoryTransferRequest: 'Заявка на передачу контрагентов',
+        PlanningModel: 'Модель планирования',
+        PlanningModelDimension: 'Измерение модели планирования',
     },
     source: {
         adminApi: 'Админ-API',

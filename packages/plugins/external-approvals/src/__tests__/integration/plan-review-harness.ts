@@ -7,6 +7,7 @@ import {
 } from '@mivend/plugin-notification';
 import { Department } from '@mivend/plugin-access-control';
 import {
+    PLANNING_MODEL_ENTITIES,
     SalesPlan,
     SalesPlanLine,
     SalesPlanPart,
@@ -31,6 +32,7 @@ const ENTITIES = [
     TerritoryRangeChange,
     TerritoryTransferRequest,
     SalesPlan,
+    ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanRangeDismissal,
     SalesPlanLine,

@@ -1,6 +1,8 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
-import { Column, Entity, Index } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+
+import { PlanningModel } from './planning-model.entity';
 
 // The logical plan of one org unit or one territory for one period; its revisions are SalesPlanVersion rows.
 @Entity()
@@ -36,6 +38,14 @@ export class SalesPlan extends UuidEntity {
     // Set for a plan of one territory (its id in the territories plugin); the department comes from it.
     @Column({ type: 'int', nullable: true })
     territoryId!: number | null;
+
+    // The planning model of the plan; every plan made before models existed is on the system territory model.
+    @Column({ type: 'int', nullable: true })
+    modelId!: number | null;
+
+    @ManyToOne(() => PlanningModel, { nullable: true })
+    @JoinColumn({ name: 'modelId' })
+    model?: PlanningModel | null;
 
     @Column({ type: 'int', nullable: true })
     parentPlanId!: number | null;

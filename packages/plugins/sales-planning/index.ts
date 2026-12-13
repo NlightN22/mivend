@@ -54,3 +54,4 @@ export { setLockKey } from './src/slice-set.service';
 export { SalesSliceSet } from './src/entities/sales-slice-set.entity';
 export { SliceSetApprovalService } from './src/slice-set-approval.service';
 export { markSetEdited } from './src/slice-set-state';
+export { PLANNING_MODEL_ENTITIES } from './src/entities/planning-model-entities';
