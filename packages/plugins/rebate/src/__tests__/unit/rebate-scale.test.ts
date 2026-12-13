@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+
+import { canTransition, isEditable } from '../../rebate-agreement-state';
+import { accrualDelta, amountFor, rateFor, validateScale } from '../../rebate-scale';
+
+const scale = [
+    { threshold: 100_000, ratePercent: 2 },
+    { threshold: 500_000, ratePercent: 3.5 },
+];
+
+describe('rebate scale', () => {
+    it('applies the highest reached rate to the whole turnover', () => {
+        expect(rateFor(scale, 99_999)).toBe(0);
+        expect(rateFor(scale, 100_000)).toBe(2);
+        expect(rateFor(scale, 499_999)).toBe(2);
+        expect(rateFor(scale, 500_000)).toBe(3.5);
+    });
+
+    it('rounds the amount down in minor units', () => {
+        expect(amountFor(333, 2)).toBe(6);
+        expect(amountFor(0, 2)).toBe(0);
+        expect(amountFor(1_000_000_000_000, 3.5)).toBe(35_000_000_000);
+    });
+
+    it('revalues earlier accruals when a step is reached', () => {
+        const first = accrualDelta(scale, 400_000, 0, null);
+        expect(first).toMatchObject({ ratePercent: 2, cumulative: 8_000, delta: 8_000 });
+        const second = accrualDelta(scale, 600_000, first.cumulative, null);
+        expect(second).toMatchObject({ ratePercent: 3.5, cumulative: 21_000, delta: 13_000 });
+    });
+
+    it('books a negative delta when a return drops below a step', () => {
+        const back = accrualDelta(scale, 450_000, 21_000, null);
+        expect(back.delta).toBe(9_000 - 21_000);
+    });
+
+    it('caps the cumulative amount by the limit', () => {
+        expect(accrualDelta(scale, 600_000, 0, 10_000)).toMatchObject({
+            cumulative: 10_000,
+            delta: 10_000,
+        });
+    });
+
+    it('is idempotent for an unchanged fact', () => {
+        const first = accrualDelta(scale, 600_000, 0, null);
+        expect(accrualDelta(scale, 600_000, first.cumulative, null).delta).toBe(0);
+    });
+
+    it('refuses broken scales', () => {
+        expect(validateScale([])).toEqual(['EMPTY']);
+        expect(
+            validateScale([
+                { threshold: 5, ratePercent: 1 },
+                { threshold: 5, ratePercent: 2 },
+            ]),
+        ).toContain('NOT_ASCENDING');
+        expect(validateScale([{ threshold: 1, ratePercent: 0 }])).toContain('RATE_OUT_OF_RANGE');
+        expect(
+            validateScale([
+                { threshold: 1, ratePercent: 3 },
+                { threshold: 2, ratePercent: 2 },
+            ]),
+        ).toContain('RATE_NOT_RISING');
+        expect(validateScale(scale)).toEqual([]);
+    });
+});
+
+describe('rebate agreement lifecycle', () => {
+    it('allows only the documented transitions', () => {
+        expect(canTransition('draft', 'checking')).toBe(true);
+        expect(canTransition('draft', 'active')).toBe(false);
+        expect(canTransition('approval', 'active')).toBe(true);
+        expect(canTransition('ended', 'active')).toBe(false);
+    });
+
+    it('edits only a draft', () => {
+        expect(isEditable('draft')).toBe(true);
+        expect(isEditable('active')).toBe(false);
+    });
+});
