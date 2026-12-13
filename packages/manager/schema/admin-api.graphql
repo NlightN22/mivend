@@ -3664,6 +3664,9 @@ input DiscountGrantForCustomerListOptions {
 }
 
 input DiscountGrantInput {
+  allowsBelowFloor: Boolean
+  commitmentExceptionReason: String
+  contractCommitmentId: ID
   counterpartyIds: [ID!]
   facetCode: String
   facetValueCode: String
@@ -3673,6 +3676,7 @@ input DiscountGrantInput {
   percent: Int!
   priceTypeCode: String!
   supersedesDiscountRuleId: String
+  title: String
   validFrom: DateTime!
   validTo: DateTime!
 }
