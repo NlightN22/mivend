@@ -15,6 +15,10 @@ export default {
             'The period is not valid: check the dates and that the end is not before the start',
         status: 'Status',
         justification: 'Justification',
+        title: 'Title',
+        contract: 'Contract',
+        commitment: 'Commitment',
+        belowFloor: 'Below the floor',
         products: 'Products',
     },
     status: {
@@ -39,10 +43,12 @@ export default {
         loadFailedTitle: 'Could not load discounts',
         loadFailedMessage: 'Check the connection and try again.',
         newGrant: 'New discount grant',
+        newSpecialTerms: 'Create special terms',
         renew: 'Renew',
         noEndDate: 'No end date',
     },
     rows: {
+        yes: 'Yes',
         allCustomers: 'All counterparties',
         personal: 'Personal',
         sharedWithMore: 'Shared with {count} more',

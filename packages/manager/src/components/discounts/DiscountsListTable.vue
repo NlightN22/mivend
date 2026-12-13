@@ -23,7 +23,11 @@ import { DISCOUNTS_URL_DEFAULTS } from '../../composables/discountsListUrl';
 import { sortFromState, sortToState } from './discountsSort';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
-import { buildDiscountsColumns, DISCOUNTS_HIDDEN_BY_DEFAULT } from './discountsColumns';
+import {
+    buildDiscountsColumns,
+    DISCOUNTS_HIDDEN_BY_DEFAULT,
+    SPECIAL_TERMS_HIDDEN_BY_DEFAULT,
+} from './discountsColumns';
 import type { DiscountRow } from './discountsRows';
 import { formatDate } from '../../i18n/format';
 
@@ -39,7 +43,10 @@ const props = defineProps<{
     administratorId: string;
     nested?: boolean;
     urlPrefix?: string;
+    // The special terms register is this list led by the card fields, its number opening the detail page.
+    variant?: 'discounts' | 'special-terms';
 }>();
+const special = props.variant === 'special-terms';
 
 // Nested under a customer, the customer column is redundant; the scope column marks shared discounts.
 const { t } = useI18n();
@@ -82,11 +89,13 @@ const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
-    `discounts-list-v1:${props.nested ? 'nested:' : ''}${props.administratorId}`,
+    `${special ? 'special-terms' : 'discounts'}-list-v1:${props.nested ? 'nested:' : ''}${props.administratorId}`,
     {
         columnOrder: COLUMNS.map(c => c.field),
         columnWidths: Object.fromEntries(COLUMNS.map(c => [c.field, c.width])),
-        hiddenColumns: [...DISCOUNTS_HIDDEN_BY_DEFAULT],
+        hiddenColumns: [
+            ...(special ? SPECIAL_TERMS_HIDDEN_BY_DEFAULT : DISCOUNTS_HIDDEN_BY_DEFAULT),
+        ],
         sort: sortToState(props.sort, COLUMNS),
         filters: { search: props.filters.search },
         pageSize: props.pageSize,
@@ -205,9 +214,11 @@ const dateLabel = (value: string): string => formatDate(value);
         </template>
 
         <template #toolbar-end>
-            <MvButton size="sm" @click="emit('new')">{{ t('discounts.list.newGrant') }}</MvButton>
+            <MvButton size="sm" @click="emit('new')">{{
+                t(special ? 'discounts.list.newSpecialTerms' : 'discounts.list.newGrant')
+            }}</MvButton>
             <TableViewsMenu
-                views-key="discounts"
+                :views-key="special ? 'special-terms' : 'discounts'"
                 :owner-key="administratorId"
                 :capture="captureView"
                 :apply="applyView"
@@ -216,7 +227,21 @@ const dateLabel = (value: string): string => formatDate(value);
         </template>
 
         <template #cell-number="{ data }">
-            <span class="mv-cell-id">{{ formatDocumentNumber((data as DiscountRow).number) }}</span>
+            <RouterLink
+                v-if="special"
+                class="mv-cell-id"
+                :to="`/commercial-terms/special-terms/${(data as DiscountRow).id}`"
+                data-testid="special-terms-link"
+                >{{ formatDocumentNumber((data as DiscountRow).number) }}</RouterLink
+            >
+            <span v-else class="mv-cell-id">{{
+                formatDocumentNumber((data as DiscountRow).number)
+            }}</span>
+        </template>
+
+        <template #cell-belowFloor="{ data }">
+            <span v-if="(data as DiscountRow).belowFloor">{{ t('discounts.rows.yes') }}</span>
+            <span v-else>—</span>
         </template>
 
         <template #cell-date="{ data }">

@@ -121,6 +121,10 @@ describe('discounts columns', () => {
             'validFrom',
             'validTo',
             'status',
+            'title',
+            'contract',
+            'commitment',
+            'belowFloor',
         ]);
     });
 });
@@ -144,7 +148,41 @@ describe('toDiscountRows', () => {
         validTo: day(60),
         justification: 'reason',
         counterpartyIds: null,
+        title: null,
+        contractCommitmentId: null,
+        contractNumber: null,
+        commitmentNumber: null,
+        commitmentExceptionReason: null,
+        allowsBelowFloor: false,
         ...over,
+    });
+
+    it('carries the special terms card of an entry into the row', () => {
+        const [row] = toDiscountRows(
+            [
+                item({
+                    title: 'Spring volume',
+                    contractNumber: '2000000005',
+                    commitmentNumber: '1000000001',
+                    allowsBelowFloor: true,
+                }),
+            ],
+            new Map(),
+            NOW,
+        );
+        expect(row).toMatchObject({
+            title: 'Spring volume',
+            contract: '2000000005',
+            commitment: '1000000001',
+            belowFloor: true,
+        });
+        const [plain] = toDiscountRows([item({})], new Map(), NOW);
+        expect(plain).toMatchObject({
+            title: null,
+            contract: null,
+            commitment: null,
+            belowFloor: false,
+        });
     });
 
     it('derives the status of a materialized entry from validTo and keeps stored ones', () => {

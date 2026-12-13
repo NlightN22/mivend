@@ -60,6 +60,9 @@ export const DISCOUNTS_SORT_FIELDS: DiscountsSortField[] = [
     'validFrom',
     'validTo',
     'status',
+    'title',
+    'contract',
+    'commitment',
 ];
 
 export const BLANK_DISCOUNTS_FILTERS: DiscountsListFilters = {

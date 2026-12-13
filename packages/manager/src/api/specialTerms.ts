@@ -1,0 +1,21 @@
+import { adminApi } from './client';
+import { DiscountRegistryEntryDocument } from './generated/graphql';
+import { fetchCounterpartyNames } from './customers';
+import type { DiscountRegistryItem } from './discountsList';
+
+export interface SpecialTermsDetail {
+    entry: DiscountRegistryItem;
+    customers: Array<{ id: string; name: string }>;
+}
+
+// Null when the row does not exist or is not visible to the caller.
+export async function fetchSpecialTerms(id: string): Promise<SpecialTermsDetail | null> {
+    const { discountRegistryEntry } = await adminApi(DiscountRegistryEntryDocument, { id });
+    if (!discountRegistryEntry) return null;
+    const ids = discountRegistryEntry.counterpartyIds ?? [];
+    const names = await fetchCounterpartyNames(ids);
+    return {
+        entry: discountRegistryEntry,
+        customers: ids.map(cid => ({ id: cid, name: names.get(cid) ?? cid })),
+    };
+}

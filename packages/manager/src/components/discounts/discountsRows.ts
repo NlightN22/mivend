@@ -23,6 +23,10 @@ export type DiscountRow = {
     statusLabel: string;
     statusVariant: StatusBadgeVariant;
     justification: string | null;
+    title: string | null;
+    contract: string | null;
+    commitment: string | null;
+    belowFloor: boolean;
     // Null for ERP-pushed rules, which a person cannot renew from the portal.
     ruleErpId: string | null;
 };
@@ -77,6 +81,10 @@ export function toDiscountRows(
             statusLabel: DISCOUNT_STATUS_OPTIONS.find(o => o.value === status)?.label ?? status,
             statusVariant: DISCOUNT_STATUS_BADGE_VARIANT[status],
             justification: item.justification,
+            title: item.title,
+            contract: item.contractNumber,
+            commitment: item.commitmentNumber,
+            belowFloor: item.allowsBelowFloor,
             ruleErpId: item.discountRuleId ? item.ruleErpId : null,
         };
     });

@@ -14,6 +14,18 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     validTo
     justification
     counterpartyIds
+    title
+    contractCommitmentId
+    contractNumber
+    commitmentNumber
+    commitmentExceptionReason
+    allowsBelowFloor
+}
+
+query DiscountRegistryEntry($id: ID!) {
+    discountRegistryEntry(id: $id) {
+        ...DiscountRegistryItemFields
+    }
 }
 
 query DiscountRegistryPage($options: DiscountRegistryListOptions) {

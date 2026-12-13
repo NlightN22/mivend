@@ -13,10 +13,14 @@ import DiscountsListTable from './DiscountsListTable.vue';
 import { toDiscountRows, type DiscountRow } from './discountsRows';
 
 // A set counterpartyId fixes the list to one customer, e.g. when embedded in the customer card.
-const props = withDefaults(defineProps<{ counterpartyId?: string; urlPrefix?: string }>(), {
-    counterpartyId: '',
-    urlPrefix: '',
-});
+const props = withDefaults(
+    defineProps<{
+        counterpartyId?: string;
+        urlPrefix?: string;
+        variant?: 'discounts' | 'special-terms';
+    }>(),
+    { counterpartyId: '', urlPrefix: '', variant: 'discounts' },
+);
 defineEmits<{ new: []; renew: [row: DiscountRow] }>();
 defineExpose({ reload: () => list.reload() });
 
@@ -55,6 +59,7 @@ function clearFilters(): void {
         :administrator-id="authStore.administrator?.id ?? 'anonymous'"
         :nested="Boolean(props.counterpartyId)"
         :url-prefix="props.urlPrefix"
+        :variant="props.variant"
         @update:filters="list.filters.value = $event"
         @update:sort="list.sort.value = $event"
         @update:page="list.page.value = $event"

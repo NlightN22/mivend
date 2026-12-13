@@ -16,6 +16,10 @@ const discounts: typeof en = {
         periodInvalid: 'Период указан неверно: проверьте даты, конец не может быть раньше начала',
         status: 'Статус',
         justification: 'Обоснование',
+        title: 'Название',
+        contract: 'Договор',
+        commitment: 'Обязательство',
+        belowFloor: 'Ниже пола',
         products: 'Товары',
     },
     status: {
@@ -40,10 +44,12 @@ const discounts: typeof en = {
         loadFailedTitle: 'Не удалось загрузить скидки',
         loadFailedMessage: 'Проверьте соединение и попробуйте ещё раз.',
         newGrant: 'Новая скидка',
+        newSpecialTerms: 'Создать особые условия',
         renew: 'Продлить',
         noEndDate: 'Без срока',
     },
     rows: {
+        yes: 'Да',
         allCustomers: 'Все контрагенты',
         personal: 'Личная',
         sharedWithMore: 'Общая, ещё {count}',

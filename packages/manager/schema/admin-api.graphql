@@ -3715,6 +3715,16 @@ input DiscountListOptions {
 }
 
 type DiscountRegistryEntry {
+  """The request asked to sell under the floor price."""
+  allowsBelowFloor: Boolean!
+  commitmentExceptionReason: String
+  commitmentNumber: String
+  contractCommitmentId: ID
+
+  """
+  Numbers of the contract and the commitment the terms were given against, as they were when filed.
+  """
+  contractNumber: String
   counterpartyIds: [String!]
   createdAt: DateTime!
   discountRuleId: ID
@@ -3735,6 +3745,7 @@ type DiscountRegistryEntry {
   """
   ruleErpId: String
   status: String!
+  title: String
   uuid: String!
   validFrom: DateTime!
   validTo: DateTime!
@@ -3751,8 +3762,12 @@ Filtered on the server inside the caller's visible set; field names are a fixed 
 input DiscountRegistryFilterParameter {
   _and: [DiscountRegistryFilterParameter!]
   _or: [DiscountRegistryFilterParameter!]
+  belowFloor: BooleanOperators
+  commitment: StringOperators
+  contract: StringOperators
   createdAt: DateOperators
   customer: GroupStringOperators
+  hasCommitment: BooleanOperators
   number: StringOperators
   percent: NumberOperators
   priceType: StringOperators
@@ -3760,6 +3775,7 @@ input DiscountRegistryFilterParameter {
 
   """active | expiring-soon | expired | pending | rejected"""
   status: StringOperators
+  title: StringOperators
   validFrom: DateOperators
   validTo: DateOperators
 }
@@ -3783,6 +3799,8 @@ input DiscountRegistryListOptions {
 }
 
 input DiscountRegistrySortParameter {
+  commitment: SortOrder
+  contract: SortOrder
   createdAt: SortOrder
   customer: SortOrder
   number: SortOrder
@@ -3790,6 +3808,7 @@ input DiscountRegistrySortParameter {
   priceType: SortOrder
   productGroup: SortOrder
   status: SortOrder
+  title: SortOrder
   validFrom: SortOrder
   validTo: SortOrder
 }
@@ -11976,6 +11995,11 @@ type Query {
   departments: [Department!]!
   discountFacetOptions: [DiscountFacetOption!]!
   discountGrantsForCounterparty(counterpartyId: ID!, options: DiscountGrantForCustomerListOptions): DiscountGrantForCustomerList!
+
+  """
+  One registry row by id inside the caller's visible price types; null when it is not visible.
+  """
+  discountRegistryEntry(id: ID!): DiscountRegistryEntry
   discountRegistryPage(options: DiscountRegistryListOptions): DiscountRegistryEntryList!
   discountRules(options: DiscountListOptions, priceTypeCode: String): DiscountRuleList!
   discountSetupCounts(counterpartyId: ID): DiscountSetupCounts!

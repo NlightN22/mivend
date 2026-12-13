@@ -124,6 +124,49 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             mobile: { badge: true },
         },
         {
+            field: 'title',
+            header: col('title'),
+            sortField: 'title',
+            width: 180,
+            priority: 6,
+            minWidth: 140,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: [...TEXT_OPERATORS],
+        },
+        {
+            field: 'contract',
+            header: col('contract'),
+            sortField: 'contract',
+            width: 140,
+            priority: 3,
+            minWidth: 130,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: [...TEXT_OPERATORS],
+        },
+        {
+            field: 'commitment',
+            header: col('commitment'),
+            sortField: 'commitment',
+            width: 140,
+            priority: 3,
+            minWidth: 130,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: [...TEXT_OPERATORS],
+        },
+        {
+            field: 'belowFloor',
+            header: col('belowFloor'),
+            width: 130,
+            priority: 2,
+            minWidth: 120,
+            filterConfig: NOT_FILTERED,
+            filterType: 'boolean',
+            mobile: { hidden: true },
+        },
+        {
             field: 'justification',
             header: col('justification'),
             width: 200,
@@ -136,4 +179,14 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
 }
 
 // Not on screen until the person turns them on in the column settings.
-export const DISCOUNTS_HIDDEN_BY_DEFAULT = ['validFrom', 'justification'];
+export const DISCOUNTS_HIDDEN_BY_DEFAULT = [
+    'validFrom',
+    'justification',
+    'title',
+    'contract',
+    'commitment',
+    'belowFloor',
+];
+
+// The special terms register leads with the card fields.
+export const SPECIAL_TERMS_HIDDEN_BY_DEFAULT = ['validFrom', 'justification', 'belowFloor'];

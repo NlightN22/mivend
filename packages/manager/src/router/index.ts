@@ -234,6 +234,18 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ManageContracts'] },
                 },
                 {
+                    path: 'commercial-terms/special-terms',
+                    name: 'special-terms',
+                    component: () => import('../pages/special-terms/SpecialTermsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'commercial-terms/special-terms/:id',
+                    name: 'special-terms-detail',
+                    component: () => import('../pages/special-terms/SpecialTermsDetailPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'discounts',
                     name: 'discounts',
                     component: () => import('../pages/discounts/DiscountsPage.vue'),
