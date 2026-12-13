@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
 import { clampSkip, clampTake, findBounded } from 'shared';
 import { In } from 'typeorm';
 
@@ -15,6 +16,7 @@ interface NamedRow {
     request: TerritoryTransferRequest;
     fromName: string;
     toName: string;
+    visiblePartners: Set<number>;
 }
 
 // The requests of a territory (as source or target), readable by whoever reads that territory.
@@ -23,6 +25,7 @@ export class TerritoryTransferReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly territories: TerritoryReadService,
+        private readonly partnerScopes: PartnerScopeService,
     ) {}
 
     async list(
@@ -75,17 +78,49 @@ export class TerritoryTransferReadService {
             );
             for (const t of found) names.set(Number(t.id), t.name);
         }
+        const visible = await this.visiblePartners(ctx, rows);
         return rows.map(request =>
             toDto({
                 request,
                 fromName: names.get(request.fromTerritoryId) ?? '',
                 toName: names.get(request.toTerritoryId) ?? '',
+                visiblePartners: visible,
             }),
+        );
+    }
+
+    // The partner number and name are shown only inside the caller's partner scope.
+    private async visiblePartners(
+        ctx: RequestContext,
+        rows: TerritoryTransferRequest[],
+    ): Promise<Set<number>> {
+        const ids = [...new Set(rows.flatMap(r => r.partners.map(p => p.partnerId)))];
+        if (ids.length === 0) return new Set();
+        const scope = await this.partnerScopes.resolve(ctx);
+        if (scope.all) return new Set(ids);
+        const owned = await findBounded(
+            this.connection.getRepository(ctx, Partner),
+            { where: { id: In(ids) }, select: { id: true, responsibleAdministratorId: true } },
+            ids.length + 1,
+        );
+        return new Set(
+            owned
+                .filter(
+                    p =>
+                        p.responsibleAdministratorId !== null &&
+                        scope.administratorIds.includes(p.responsibleAdministratorId),
+                )
+                .map(p => Number(p.id)),
         );
     }
 }
 
-export function toDto({ request: r, fromName, toName }: NamedRow): TransferRequestDto {
+export function toDto({
+    request: r,
+    fromName,
+    toName,
+    visiblePartners,
+}: NamedRow): TransferRequestDto {
     return {
         id: String(r.id),
         uuid: r.uuid,
@@ -102,6 +137,13 @@ export function toDto({ request: r, fromName, toName }: NamedRow): TransferReque
         fromTerritoryName: fromName,
         toTerritoryId: String(r.toTerritoryId),
         toTerritoryName: toName,
+        partners: r.partners.map(p => ({
+            partnerId: String(p.partnerId),
+            partnerUuid: p.partnerUuid,
+            number: visiblePartners.has(p.partnerId) ? p.number : null,
+            name: visiblePartners.has(p.partnerId) ? p.name : null,
+        })),
+        partnerCount: r.partners.length,
         counterparties: r.counterparties.map(c => ({
             ...c,
             counterpartyId: String(c.counterpartyId),

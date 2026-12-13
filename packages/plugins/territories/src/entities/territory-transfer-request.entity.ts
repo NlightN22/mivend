@@ -3,7 +3,12 @@ import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { ProductMove } from '../product/product-transfer-types';
-import type { TransferCounterparty, TransferKind, TransferStatus } from '../transfer-types';
+import type {
+    TransferCounterparty,
+    TransferKind,
+    TransferPartner,
+    TransferStatus,
+} from '../transfer-types';
 
 // Moves counterparties or a product range between two territories of one channel; the approval id is the external service's id of the request.
 @Entity()
@@ -34,6 +39,11 @@ export class TerritoryTransferRequest extends UuidEntity {
     @Column({ type: 'jsonb', nullable: true })
     productMove!: ProductMove | null;
 
+    // The partners that move; empty on a request made before the write switch, which can no longer be applied.
+    @Column({ type: 'jsonb', default: () => "'[]'" })
+    partners!: TransferPartner[];
+
+    // The counterparties behind the partners on the request day, shown to the approver as information.
     @Column({ type: 'jsonb' })
     counterparties!: TransferCounterparty[];
 

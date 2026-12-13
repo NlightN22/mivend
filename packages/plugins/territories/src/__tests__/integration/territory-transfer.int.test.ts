@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EntityNotFoundError } from '@vendure/core';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, mirrorPartnerOf } from 'shared';
 
 import { todayIso } from '../../date-rules';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
@@ -62,7 +62,7 @@ describe('preview and create', () => {
         await expect(draft(toOtherHead, [stranger])).rejects.toThrow(/not a current member/);
         const inactive = await member(from);
         await f.dataSource.query(
-            `UPDATE "counterparty" SET "isActive" = false WHERE id = ${inactive}`,
+            `UPDATE partner SET status = 'inactive' WHERE id = ${await mirrorPartnerOf(f.dataSource, inactive)}`,
         );
         await expect(draft(toOtherHead, [inactive])).rejects.toThrow(/inactive/);
         const other = Number((await f.territory('c', 'dept-1', 'b2c')).id);
@@ -180,7 +180,7 @@ describe('another head: approval', () => {
         const cp = await member(from);
         const id = await draft(toOtherHead, [cp]);
         await f.transfers.submit(f.ctx, id);
-        await f.dataSource.query(`UPDATE territory_member SET "validTo" = '2099-02-01'`);
+        await f.dataSource.query(`UPDATE partner_territory_member SET "validTo" = '2099-02-01'`);
         await f.transferApply.applyDecision(f.ctx, {
             transferId: id,
             version: 1,

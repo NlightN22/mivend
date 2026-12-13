@@ -6,7 +6,7 @@ import type { MoveRecord } from '../../transfer-rules';
 const record = (over: Partial<MoveRecord>): MoveRecord => ({
     id: 1,
     territoryId: 10,
-    counterpartyId: 100,
+    partnerId: 100,
     validFrom: '2026-01-01',
     validTo: null,
     ...over,
@@ -21,7 +21,7 @@ describe('planMove', () => {
         });
     });
 
-    it('reports a counterparty that is not an open member of the source', () => {
+    it('reports a partner that is not an open member of the source', () => {
         const closed = record({ validTo: '2026-06-01' });
         const elsewhere = record({ territoryId: 11 });
         expect(planMove([closed], [100], 10, '2026-12-01').problems).toHaveLength(1);
@@ -38,7 +38,7 @@ describe('planMove', () => {
         expect(planMove([record({})], [100], 10, '2025-12-31').problems[0]).toMatch(/only on/);
     });
 
-    it('refuses a day that overlaps another record of the counterparty, but not an earlier closed one', () => {
+    it('refuses a day that overlaps another record of the partner, but not an earlier closed one', () => {
         const future = record({ id: 2, territoryId: 12, validFrom: '2027-01-01', validTo: null });
         expect(planMove([record({}), future], [100], 10, '2026-12-01').problems[0]).toMatch(
             /overlaps/,
@@ -52,7 +52,7 @@ describe('planMove', () => {
         expect(planMove([record({}), past], [100], 10, '2026-12-01').problems).toEqual([]);
     });
 
-    it('collects the problems of every counterparty', () => {
+    it('collects the problems of every partner', () => {
         const plan = planMove([record({})], [100, 200], 10, '2026-12-01');
         expect(plan.closeIds).toEqual([1]);
         expect(plan.problems).toHaveLength(1);

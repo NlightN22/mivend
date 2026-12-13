@@ -10,6 +10,8 @@ export const TRANSFER_STATUSES = [
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
 export const TRANSFER_KINDS = ['counterparty', 'product'] as const;
+export const TRANSFER_LEGACY_KEY = 'TRANSFER_LEGACY_KEY';
+
 export type TransferKind = (typeof TRANSFER_KINDS)[number];
 
 export type TransferOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
@@ -20,10 +22,17 @@ export interface TransferCounterparty {
     name: string;
 }
 
+export interface TransferPartner {
+    partnerId: number;
+    partnerUuid: string;
+    number: string;
+    name: string;
+}
+
 export interface CreateTransferInput {
     fromTerritoryId: string;
     toTerritoryId: string;
-    counterpartyIds: string[];
+    partnerIds: string[];
     reason: string;
 }
 
@@ -39,6 +48,13 @@ export interface TransferCounterpartyDto {
     name: string;
 }
 
+export interface TransferPartnerDto {
+    partnerId: string;
+    partnerUuid: string;
+    number: string | null;
+    name: string | null;
+}
+
 export interface TransferRequestDto {
     id: string;
     uuid: string;
@@ -51,6 +67,8 @@ export interface TransferRequestDto {
     fromTerritoryName: string;
     toTerritoryId: string;
     toTerritoryName: string;
+    partners: TransferPartnerDto[];
+    partnerCount: number;
     counterparties: TransferCounterpartyDto[];
     counterpartyCount: number;
     reason: string;

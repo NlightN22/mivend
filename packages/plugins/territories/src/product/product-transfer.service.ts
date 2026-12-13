@@ -93,6 +93,7 @@ export class ProductTransferService {
                         fromTerritoryId: fromId,
                         toTerritoryId: toId,
                         channelId: pair.from.channelId,
+                        partners: [],
                         counterparties: [],
                         productMove: {
                             selection,

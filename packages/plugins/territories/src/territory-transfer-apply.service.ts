@@ -1,17 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { Counterparty } from '@mivend/plugin-counterparty';
+import { ctxQueryBounded } from 'shared';
 import { findBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 
 import { Territory } from './entities/territory.entity';
-import { TerritoryMember } from './entities/territory-member.entity';
+import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { EffectiveDateService } from './effective-date.service';
 import { ProductTransferApplyService } from './product/product-transfer-apply.service';
-import { channelLockKey, MEMBER_BATCH_LIMIT } from './territory-member.service';
+import { channelLockKey, MEMBER_BATCH_LIMIT } from './member-limits';
 import { planMove } from './transfer-rules';
-import type { TransferOutcome } from './transfer-types';
+import { TRANSFER_LEGACY_KEY, type TransferOutcome } from './transfer-types';
+import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 
 export interface TransferDecision {
     transferId: number;
@@ -30,6 +31,7 @@ export class TerritoryTransferApplyService {
         private readonly connection: TransactionalConnection,
         private readonly dates: EffectiveDateService,
         private readonly products: ProductTransferApplyService,
+        private readonly members: PartnerTerritoryMemberService,
     ) {}
 
     today(): string {
@@ -86,22 +88,25 @@ export class TerritoryTransferApplyService {
 
     // Returns what stops the move; nothing is written when there is a problem.
     private async move(txCtx: RequestContext, row: TerritoryTransferRequest): Promise<string[]> {
-        const ids = row.counterparties.map(c => c.counterpartyId);
+        if (row.partners.length === 0) return [TRANSFER_LEGACY_KEY];
+        const ids = row.partners.map(p => p.partnerId);
         const day = this.today();
         const target = await this.connection
             .getRepository(txCtx, Territory)
             .findOneBy({ id: row.toTerritoryId });
         if (!target || target.status !== 'active') return ['The target territory is not active'];
         if (target.type !== 'primary') return ['Only primary territories support transfers'];
-        const members = this.connection.getRepository(txCtx, TerritoryMember);
+        const members = this.connection.getRepository(txCtx, PartnerTerritoryMember);
         const records = await findBounded(
             members,
-            { where: { counterpartyId: In(ids), channelId: row.channelId, kind: 'primary' } },
+            { where: { partnerId: In(ids), channelId: row.channelId, kind: 'primary' } },
             MEMBER_BATCH_LIMIT * 20,
         );
-        const inactive = await findBounded(
-            this.connection.getRepository(txCtx, Counterparty),
-            { where: { id: In(ids), isActive: false }, select: { id: true } },
+        const inactive = await ctxQueryBounded<{ id: number }>(
+            this.connection,
+            txCtx,
+            `SELECT id FROM partner WHERE id = ANY($1::int[]) AND (status <> 'active' OR "retiredIntoPartnerId" IS NOT NULL)`,
+            [ids],
             MEMBER_BATCH_LIMIT,
         );
         const plan = planMove(
@@ -111,7 +116,7 @@ export class TerritoryTransferApplyService {
             day,
         );
         const problems = [
-            ...inactive.map(c => `Counterparty ${c.id} is inactive and can only be closed`),
+            ...inactive.map(p => `Partner ${p.id} is inactive and can only be closed`),
             ...plan.problems,
         ];
         if (problems.length > 0) return problems;
@@ -121,18 +126,16 @@ export class TerritoryTransferApplyService {
         for (const record of closing) record.validTo = day;
         await members.save(closing);
         await members.remove(records.filter(record => plan.removeIds.includes(Number(record.id))));
-        await members.save(
-            ids.map(
-                counterpartyId =>
-                    new TerritoryMember({
-                        territoryId: row.toTerritoryId,
-                        counterpartyId,
-                        channelId: row.channelId,
-                        kind: 'primary',
-                        validFrom: day,
-                        validTo: null,
-                    }),
-            ),
+        await this.members.insertLocked(
+            txCtx,
+            ids.map(partnerId => ({
+                partnerId,
+                territoryId: row.toTerritoryId,
+                channelId: row.channelId,
+                kind: 'primary' as const,
+                validFrom: day,
+            })),
+            day,
         );
         return [];
     }

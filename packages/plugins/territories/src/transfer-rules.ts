@@ -4,7 +4,7 @@ import type { DatedRecord } from './date-rules';
 export interface MoveRecord extends DatedRecord {
     id: number;
     territoryId: number;
-    counterpartyId: number;
+    partnerId: number;
 }
 
 export interface MovePlan {
@@ -17,31 +17,29 @@ export interface MovePlan {
 // Close the open record in the source territory at the day and open the new one from it: no gap, no overlap.
 export function planMove(
     records: readonly MoveRecord[],
-    counterpartyIds: readonly number[],
+    partnerIds: readonly number[],
     fromTerritoryId: number,
     day: string,
 ): MovePlan {
     const closeIds: number[] = [];
     const removeIds: number[] = [];
     const problems: string[] = [];
-    for (const counterpartyId of counterpartyIds) {
-        const own = records.filter(record => record.counterpartyId === counterpartyId);
+    for (const partnerId of partnerIds) {
+        const own = records.filter(record => record.partnerId === partnerId);
         const open = own.find(
             record => record.territoryId === fromTerritoryId && record.validTo === null,
         );
         if (!open) {
-            problems.push(`Counterparty ${counterpartyId} is not a current member of the source`);
+            problems.push(`Partner ${partnerId} is not a current member of the source`);
         } else if (day < open.validFrom) {
-            problems.push(
-                `Counterparty ${counterpartyId} joins the source only on ${open.validFrom}`,
-            );
+            problems.push(`Partner ${partnerId} joins the source only on ${open.validFrom}`);
         } else if (
             findOverlap(
                 own.filter(record => record.id !== open.id),
                 { validFrom: day, validTo: null },
             )
         ) {
-            problems.push(`Counterparty ${counterpartyId} has a record that overlaps from ${day}`);
+            problems.push(`Partner ${partnerId} has a record that overlaps from ${day}`);
         } else if (day === open.validFrom) {
             removeIds.push(open.id);
         } else {

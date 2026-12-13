@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, mirrorPartnerOf } from 'shared';
 
 import { todayIso } from '../../date-rules';
-import { TerritoryMember } from '../../entities/territory-member.entity';
+import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { createFixture, type Fixture } from './fixture';
 
@@ -13,10 +13,11 @@ let from: number;
 let toSameHead: number;
 let toOtherHead: number;
 
-const membersOf = (counterpartyId: number): Promise<TerritoryMember[]> =>
-    f.dataSource
-        .getRepository(TerritoryMember)
-        .find({ where: { counterpartyId }, order: { id: 'ASC' } });
+const membersOf = async (counterpartyId: number): Promise<PartnerTerritoryMember[]> =>
+    f.dataSource.getRepository(PartnerTerritoryMember).find({
+        where: { partnerId: await mirrorPartnerOf(f.dataSource, counterpartyId) },
+        order: { id: 'ASC' },
+    });
 
 async function member(territoryId: number, active = true): Promise<number> {
     const cp = Number((await f.counterparty(active)).id);
@@ -115,11 +116,11 @@ describe('a move stored for a later day', () => {
         await f.transfers.submit(f.ctx, id);
         await approve(id);
         await f.dataSource.query(
-            `UPDATE territory_member SET "validTo" = $1 WHERE "territoryId" = $2`,
+            `UPDATE partner_territory_member SET "validTo" = $1 WHERE "territoryId" = $2`,
             [DAY, from],
         );
         await f.dataSource.query(
-            `UPDATE territory_member SET "validFrom" = $1 WHERE "territoryId" = $2`,
+            `UPDATE partner_territory_member SET "validFrom" = $1 WHERE "territoryId" = $2`,
             [DAY, toOtherHead],
         );
         return cp;

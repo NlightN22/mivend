@@ -8,6 +8,14 @@ export const territoryTransferSchema: DocumentNode = gql`
         name: String!
     }
 
+    type TerritoryTransferPartner {
+        partnerId: ID!
+        partnerUuid: String!
+        "Null outside the caller's partner scope."
+        number: String
+        name: String
+    }
+
     type TerritoryTransferProduct {
         id: ID!
         erpId: String
@@ -33,6 +41,10 @@ export const territoryTransferSchema: DocumentNode = gql`
         fromTerritoryName: String!
         toTerritoryId: ID!
         toTerritoryName: String!
+        "The partners that move; empty on a request made before the write switch, which cannot be applied."
+        partners: [TerritoryTransferPartner!]!
+        partnerCount: Int!
+        "The customers behind the partners on the request day, as information."
         counterparties: [TerritoryTransferCounterparty!]!
         counterpartyCount: Int!
         reason: String!
@@ -83,7 +95,7 @@ export const territoryTransferSchema: DocumentNode = gql`
     input CreateTerritoryTransferInput {
         fromTerritoryId: ID!
         toTerritoryId: ID!
-        counterpartyIds: [ID!]!
+        partnerIds: [ID!]!
         reason: String!
     }
 

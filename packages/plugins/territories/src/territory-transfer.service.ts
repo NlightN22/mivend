@@ -5,24 +5,30 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { findBounded, getManyBounded } from 'shared';
+import { ctxQueryBounded, findBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { entityId } from './entity-id';
 import { Territory } from './entities/territory.entity';
-import { TerritoryMember } from './entities/territory-member.entity';
+import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { TerritoryScopeService } from './territory-scope.service';
 import { ProductTransferApplyService } from './product/product-transfer-apply.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
 import { TransferPairService } from './transfer-pair.service';
-import { MEMBER_BATCH_LIMIT } from './territory-member.service';
+import { MEMBER_BATCH_LIMIT } from './member-limits';
 import { TransferRequestPort } from './transfer-request.port';
 import { planMove } from './transfer-rules';
-import type { CreateTransferInput, TransferPreviewDto } from './transfer-types';
+import { TRANSFER_LEGACY_KEY } from './transfer-types';
+import type {
+    CreateTransferInput,
+    TransferCounterparty,
+    TransferPartner,
+    TransferPreviewDto,
+} from './transfer-types';
 
 const MAX_REASON = 4000;
 
@@ -31,7 +37,7 @@ export class TerritoryTransferService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
-        private readonly counterparties: CounterpartyService,
+        private readonly partnerScopes: PartnerScopeService,
         private readonly numbering: NumberingService,
         private readonly directory: AdministratorDirectory,
         private readonly apply: TerritoryTransferApplyService,
@@ -59,9 +65,9 @@ export class TerritoryTransferService {
         if (!reason || reason.length > MAX_REASON) {
             throw new UserInputError(`The reason is required, at most ${MAX_REASON} characters`);
         }
-        const ids = [...new Set(input.counterpartyIds.map(entityId))];
+        const ids = [...new Set(input.partnerIds.map(entityId))];
         if (ids.length === 0 || ids.length > MEMBER_BATCH_LIMIT) {
-            throw new UserInputError(`Choose from 1 to ${MEMBER_BATCH_LIMIT} counterparties`);
+            throw new UserInputError(`Choose from 1 to ${MEMBER_BATCH_LIMIT} partners`);
         }
         const { from, to } = await this.pairs.load(
             ctx,
@@ -81,7 +87,8 @@ export class TerritoryTransferService {
                     fromTerritoryId: Number(from.id),
                     toTerritoryId: Number(to.id),
                     channelId: from.channelId,
-                    counterparties: snapshot,
+                    partners: snapshot.partners,
+                    counterparties: snapshot.counterparties,
                     reason,
                     effectiveDate,
                     status: 'draft',
@@ -98,6 +105,9 @@ export class TerritoryTransferService {
             const row = await this.apply.lockRow(txCtx, id);
             if (row.status !== 'draft')
                 throw new UserInputError(`The request is already ${row.status}`);
+            if (row.kind !== 'product' && row.partners.length === 0) {
+                throw new UserInputError(`${TRANSFER_LEGACY_KEY}: the request has no partners`);
+            }
             const { to } = await this.pairs.load(
                 txCtx,
                 row.fromTerritoryId,
@@ -165,22 +175,25 @@ export class TerritoryTransferService {
         from: Territory,
         ids: number[],
         day: string,
-    ): Promise<TerritoryTransferRequest['counterparties']> {
-        const qb = await this.counterparties.visibleFilteredQb(ctx, {});
-        const visible = await getManyBounded(
-            qb.andWhere('c.id IN (:...transferIds)', { transferIds: ids }),
+    ): Promise<{ partners: TransferPartner[]; counterparties: TransferCounterparty[] }> {
+        const found = await findBounded(
+            this.connection.getRepository(ctx, Partner),
+            { where: { id: In(ids) } },
             MEMBER_BATCH_LIMIT,
         );
-        if (visible.length !== ids.length) throw new UserInputError('Unknown counterparty');
-        const inactive = visible.filter(c => !c.isActive);
+        if (found.length !== ids.length) throw new UserInputError('Unknown partner');
+        await this.partnerScopes.assertCanWriteAll(ctx, found);
+        const inactive = found.filter(
+            p => p.status !== 'active' || p.retiredIntoPartnerId !== null,
+        );
         if (inactive.length > 0) {
             throw new UserInputError(
-                `An inactive counterparty is closed, not moved: ${inactive.map(c => c.id).join(', ')}`,
+                `An inactive partner is closed, not moved: ${inactive.map(p => p.id).join(', ')}`,
             );
         }
         const records = await findBounded(
-            this.connection.getRepository(ctx, TerritoryMember),
-            { where: { channelId: from.channelId, kind: 'primary', counterpartyId: In(ids) } },
+            this.connection.getRepository(ctx, PartnerTerritoryMember),
+            { where: { channelId: from.channelId, kind: 'primary', partnerId: In(ids) } },
             MEMBER_BATCH_LIMIT * 20,
         );
         const { problems } = planMove(
@@ -190,10 +203,25 @@ export class TerritoryTransferService {
             day,
         );
         if (problems.length > 0) throw new UserInputError(problems.join('; '));
-        return visible.map(c => ({
-            counterpartyId: Number(c.id),
-            erpId: c.erpId,
-            name: c.shortName || c.legalName,
-        }));
+        const behind = await ctxQueryBounded<TransferCounterparty>(
+            this.connection,
+            ctx,
+            `SELECT c.id AS "counterpartyId", c."erpId", COALESCE(NULLIF(c."shortName", ''), c."legalName") AS name
+               FROM partner_counterparty pc JOIN counterparty c ON c.id = pc."counterpartyId"
+              WHERE pc."partnerId" = ANY($1::int[]) AND pc."validFrom" <= $2::date
+                AND (pc."validTo" IS NULL OR pc."validTo" > $2::date)
+              ORDER BY c.id`,
+            [ids, day],
+            MEMBER_BATCH_LIMIT * 20,
+        );
+        return {
+            partners: found.map(p => ({
+                partnerId: Number(p.id),
+                partnerUuid: p.uuid,
+                number: p.number,
+                name: p.name,
+            })),
+            counterparties: behind.map(c => ({ ...c, counterpartyId: Number(c.counterpartyId) })),
+        };
     }
 }
