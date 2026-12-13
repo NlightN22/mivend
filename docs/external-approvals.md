@@ -533,13 +533,13 @@ and the entry become `expired` with the reason stored.
 
 A grant may ask to sell under the purchase floor (`allowsBelowFloor`): only for a named list of 1 to 20 counterparties and one value of a product group (a company-wide
 grant or the whole assortment never goes under the floor). At filing the server scans the group's positions (the discounted price against `FloorPriceService`; a position with no floor
-counts as under it; more than 200 such positions refuses the filing) and, if any are found, files the grant approval **and one `price.below-floor` approval per counterparty** in the
+counts as under it; more than 200 such positions refuses the filing, well inside the 500 lines the approvals service takes; a position left at a zero price refuses it too, the service takes no zero price) and, if any are found, files the grant approval **and one `price.below-floor` approval per counterparty** in the
 same transaction (`external_grant_approval_request.component` `grant` or `floor`). The floor body is the order one: `documentId` `<request uuid>:<counterparty id>` (the approvals service keys
 an approval by source, type and documentId and a newer version of the same documentId cancels the open one, so each counterparty has its own stable id), `documentVersion` the request version, one
 unit per position, `reason` `below-floor` or `no-floor`, `documentUrl` `/discounts`. The body carries `documentKind` `discount-grant` (Work contract 6.20.0, pinned; the card words the document as a discount request; the field is allowed only for `price.below-floor`).
 The request applies only when the grant approval **and every** floor approval are approved (`floorRequired`, `floorApproved`, `grantApproved` on the request, counted under the request lock); the first refusal,
-return or cancellation settles it at once and later results are stored as stale (an approval still open in the approvals service is not withdrawn). The materialized `DiscountGrant` keeps `allowsBelowFloor`: the order floor check
-(`OrderFloorFactsService`) then counts a line as covered when its price is not below the price the grant allows for that counterparty and position until `validTo`, even if the floor has moved up since (the price was approved by name).
+return or cancellation settles it at once and later results are stored as stale (an approval still open in the approvals service is not withdrawn). The materialized `DiscountGrant` keeps `allowsBelowFloor` and one `grant_floor_line` (variant, approved price) per position the approvers saw: the order floor check
+(`OrderFloorFactsService`) counts a line as covered only at a listed position, when its price is not below the approved one, until `validTo`, even if the floor has moved up since (the price was approved by name). A grant with nothing under the floor at filing opens nothing.
 Only the approvals service decides a hard floor ban; there is no bypass in code.
 
 The approver sees the percent and the counterparties, not the product scope: the contract (`DiscountGrant`) has no field for the price type, product group or thresholds.

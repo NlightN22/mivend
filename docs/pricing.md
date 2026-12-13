@@ -72,7 +72,7 @@ multiplier; without a purchase type, multiplier or entry the floor is unknown an
 rule applies (no floor = approval). The floor check and the `floorPrice`/`floorPricesForVariants`
 queries use it; the latter need `ReadConfidentialPriceTypes`. A purchase type is never resolved as
 a customer's selling price. Re-checking open orders when the floor changes: #256.
-A grant approved to go below the floor (`DiscountGrant.allowsBelowFloor`, docs/external-approvals.md "Below the floor price") covers its counterparties' lines down to the grant's own price until its `validTo`: the order floor check treats such a line as in order.
+A grant approved to go below the floor (`DiscountGrant.allowsBelowFloor`, docs/external-approvals.md "Below the floor price") covers its counterparties' lines only at the positions and prices the approvers saw (`grant_floor_line`, written when the grant is applied), until its `validTo`: the order floor check treats such a line as in order when its price is not below the approved one. A position added to the group later, or a lower price after the reference price fell, is not covered and needs its own approval. The preview shown to the approver uses the price of this one grant (best percent); when another discount wins in an order the line is judged by the ordinary floor check as before.
 
 ## How a customer gets a price type
 
