@@ -53,7 +53,7 @@ are summed; an amount of zero or below creates nothing; the unique period key ma
 
 ## Rights
 
-`ReadRebate` and `ManageRebateAgreement`, granted to the general director from release 1.1.175. The approval itself
+`ReadRebate` and `ManageRebateAgreement`, granted to the general director from release 1.1.177. The approval itself
 belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
 `rebate.agreement` request (outbox `external_rebate_agreement_approval_request`, unique agreement uuid + version). Approved
 makes the agreement active; rejected, returned and cancelled return it to a draft as the next version, with the comment kept
@@ -79,3 +79,4 @@ earlier settlements paid, always above zero; a return after a settlement lowers 
 - **Rights.** `ReadRebate` and `ManageRebateAgreement` are held by the general director only and are not narrowed to a partner
   or a reporting subtree; the narrowing waits for the owner's decision on who may file for which partners.
 - **Failures.** An agreement whose accrual throws is logged with its uuid and counted as `failed` in the run result, never as unknown.
+- **A skipped period shifts the next one.** When the fact is unknown at the end of a period, that period is not settled; the next period's amount (accrual to its end minus what was paid) then includes the skipped period's money, and the skipped period later computes to zero or below and is never created. The total is right, only the periods are shifted.
