@@ -3,6 +3,8 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { GraphQLError } from 'graphql';
 import { ctxQueryBounded, QueryTooLargeError } from 'shared';
 
+import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
+
 export const MAX_RANGE_CHANGES = 500;
 export const MAX_MOVED_PAIRS = 100_000;
 export const TOO_MANY_RANGE_CHANGES = 'TOO_MANY_RANGE_CHANGES';
@@ -77,7 +79,7 @@ export class TerritoryRangeChangeService {
              JOIN territory_counterparty_product x ON x."territoryId" = ch."territoryId"
               AND x."counterpartyId" = ANY(ch."counterpartyIds") AND x."productId" = ANY(ch."productIds")
               AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
-             JOIN territory_member m ON m."territoryId" = p."id" AND m."counterpartyId" = x."counterpartyId"
+             JOIN (${derivedMembershipSql()}) m ON m."territoryId" = p."id" AND m."counterpartyId" = x."counterpartyId"
               AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
              WHERE ch."createdAt" > $2 AND ch."uuid" <> ALL($3::uuid[]) AND ch."effectiveFrom" <= $4::date
              GROUP BY ch."id", t."name"
@@ -103,7 +105,7 @@ export class TerritoryRangeChangeService {
              JOIN territory_counterparty_product x ON x."territoryId" = ch."territoryId"
               AND x."counterpartyId" = ANY(ch."counterpartyIds") AND x."productId" = ANY(ch."productIds")
               AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
-             JOIN territory_member m ON m."territoryId" = $1 AND m."counterpartyId" = x."counterpartyId"
+             JOIN (${derivedMembershipSql()}) m ON m."territoryId" = $1 AND m."counterpartyId" = x."counterpartyId"
               AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
              JOIN counterparty c ON c."id" = x."counterpartyId"
              JOIN product pr ON pr."id" = x."productId"

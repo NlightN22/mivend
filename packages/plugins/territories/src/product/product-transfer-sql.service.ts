@@ -4,6 +4,7 @@ import { ctxQueryBounded, effectiveRangeCte, SqlParams, NAME_SQL, rulesFrom } fr
 import type { ProductRuleRow, StoredRule } from 'shared';
 
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
+import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import type { ProductPeriods } from './product-transfer-periods';
 import {
@@ -111,11 +112,11 @@ export class ProductTransferSqlService {
         targetId: number,
         day: string,
     ): Promise<TransferCustomers> {
-        const sides = `WITH s AS (SELECT DISTINCT m."counterpartyId" AS id FROM territory_member m
+        const sides = `WITH s AS (SELECT DISTINCT m."counterpartyId" AS id FROM (${derivedMembershipSql()}) m
                 WHERE m."territoryId" = $1 AND ${CURRENT('m', '$3')}),
-            t AS (SELECT DISTINCT m."counterpartyId" AS id FROM territory_member m
+            t AS (SELECT DISTINCT m."counterpartyId" AS id FROM (${derivedMembershipSql()}) m
                 WHERE m."territoryId" = $2 AND ${CURRENT('m', '$3')}),
-            f AS (SELECT s.id, EXISTS (SELECT 1 FROM territory_member p
+            f AS (SELECT s.id, EXISTS (SELECT 1 FROM (${derivedMembershipSql()}) p
                     JOIN territory src ON src.id = $1
                     WHERE p."counterpartyId" = s.id AND p."kind" = 'primary'
                       AND p."channelId" = src."channelId" AND ${CURRENT('p', '$3')}) AS "hasPrimary"

@@ -6,6 +6,7 @@ import { CONTROLLED_GROUPS_SQL } from '../control-closure';
 import { todayIso } from '../date-rules';
 import { Territory } from '../entities/territory.entity';
 import { TerritoryProductViolation } from '../entities/territory-product-violation.entity';
+import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
 import { visibilityClause } from '../scope-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import type { TerritoryScope } from '../types';
@@ -36,10 +37,9 @@ const NUMBERS = (todayRef: string, teamRef: string): string => `
     WITH cp AS (SELECT DISTINCT c.id AS "counterpartyId", cg."channelId"
         FROM ${CONTROLLED_GROUPS_SQL} cg JOIN counterparty c ON c."erpGroupLabel" = cg."groupErpId"
         WHERE c."isActive" = true AND (${teamRef}::text[] IS NULL OR c."managerErpId" = ANY(${teamRef}))),
-    prim AS (SELECT DISTINCT m."counterpartyId", m."channelId" FROM territory_member m
+    prim AS (SELECT DISTINCT m."counterpartyId", m."channelId" FROM (${derivedMembershipSql(todayRef)}) m
         JOIN cp ON cp."counterpartyId" = m."counterpartyId" AND cp."channelId" = m."channelId"
-        WHERE m.kind = 'primary' AND m."validFrom" <= ${todayRef}::date
-          AND (m."validTo" IS NULL OR m."validTo" > ${todayRef}::date))
+        WHERE m.kind = 'primary')
     SELECT (SELECT count(*) FROM cp)::float8 AS controlled,
            (SELECT count(*) FROM prim)::float8 AS "withPrimary",
            (SELECT count(*) FROM product WHERE "deletedAt" IS NULL AND enabled = true)::float8 AS products,
