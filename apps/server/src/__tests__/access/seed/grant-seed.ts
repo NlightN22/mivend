@@ -20,6 +20,7 @@ export async function seedGrantPair(
                 validFrom: new Date().toISOString(),
                 validTo: new Date(Date.now() + 30 * DAY).toISOString(),
                 justification: grant.justification,
+                commitmentExceptionReason: 'access matrix seed',
             },
         },
         token,
