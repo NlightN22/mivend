@@ -30,6 +30,7 @@ import { TerritoryLifecycleService } from '../../territory-lifecycle.service';
 import { TerritoryTransferApplyService } from '../../territory-transfer-apply.service';
 import { TerritoryTransferReadService } from '../../territory-transfer-read.service';
 import { TerritoryTransferTargetsService } from '../../territory-transfer-targets.service';
+import type { PartnerFixture } from './fixture-partner';
 import {
     type DatedFill,
     type DatedMembers,
@@ -43,6 +44,7 @@ export interface Fixture {
     ctx: RequestContext;
     dataSource: DataSource;
     members: DatedMembers;
+    partners: PartnerFixture;
     productRules: DatedRules;
     brands: ManufacturerLookupService;
     slices: ProductSliceService;

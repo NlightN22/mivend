@@ -4,6 +4,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import { Department } from '@mivend/plugin-access-control';
 import { ChangeJournalEntry, ChangeJournalSubscriber } from '@mivend/plugin-change-journal';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     createTestSchema,
     testDataSourceConnectionOptions,
@@ -14,6 +15,8 @@ import {
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
 import { Territory } from '../../entities/territory.entity';
+import { PartnerTerritoryBackfillLog } from '../../entities/partner-territory-backfill-log.entity';
+import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
@@ -34,6 +37,10 @@ const ENTITIES = [
     CounterpartyGroupErp,
     Territory,
     TerritoryMember,
+    PartnerTerritoryMember,
+    PartnerTerritoryBackfillLog,
+    Partner,
+    PartnerCounterparty,
     TerritoryAssignee,
     TerritoryTransferRequest,
     TerritoryProductRule,

@@ -7,6 +7,7 @@ import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { PartnersPlugin } from '@mivend/plugin-partners';
 import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
@@ -18,6 +19,13 @@ import { territoryViolationSchema } from './api/violation.schema';
 import { territoryRangeGainSchema } from './api/range-gain.schema';
 import { productPassSchema } from './api/product-pass.schema';
 import { fadingSchema } from './api/fading.schema';
+import { partnerTerritorySchema } from './api/partner-territory.schema';
+import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfill-log.entity';
+import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
+import { PartnerTerritoryBackfillService } from './partner-territory/partner-territory-backfill.service';
+import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
+import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
+import { PartnerTerritoryResolver } from './partner-territory/partner-territory.resolver';
 import { FadingBaseService } from './fading/fading-base.service';
 import { FadingDetailsService } from './fading/fading-details.service';
 import { FadingResolver } from './fading/fading.resolver';
@@ -106,12 +114,15 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         ChangeJournalPlugin,
         NotificationPlugin,
         NumberingPlugin,
+        PartnersPlugin,
     ],
     entities: [
         SalesChannel,
         TerritoryControl,
         Territory,
         TerritoryMember,
+        PartnerTerritoryMember,
+        PartnerTerritoryBackfillLog,
         TerritoryAssignee,
         TerritoryTransferRequest,
         TerritoryProductRule,
@@ -135,6 +146,9 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryWriteService,
         TerritoryLifecycleService,
         TerritoryMemberService,
+        PartnerTerritoryMemberService,
+        PartnerTerritoryBackfillService,
+        PartnerTerritoryReadService,
         TerritoryFillService,
         TerritoryCoverageService,
         TerritoryUnassignedFeedService,
@@ -197,6 +211,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             territoryRangeGainSchema,
             productPassSchema,
             fadingSchema,
+            partnerTerritorySchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -208,6 +223,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryRangeGainResolver,
             TerritoryProductPassResolver,
             FadingResolver,
+            PartnerTerritoryResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

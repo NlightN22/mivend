@@ -54,6 +54,7 @@ import {
 } from './dated-services';
 
 import { createFixtureDatabase } from './fixture-db';
+import { partnerFixture } from './fixture-partner';
 import { fixtureSeeders } from './fixture-data';
 import { initialState, resetFixture } from './fixture-state';
 import type { Fixture } from './fixture-types';
@@ -175,6 +176,7 @@ export async function createFixture(
         channels: new SalesChannelService(connection),
         controls: new TerritoryControlService(connection),
         members: datedMembers(dates, members),
+        partners: partnerFixture(dataSource, connection, scopes, dates),
         productRules: datedRules(dates, productRules),
         rangeChanges: new TerritoryRangeChangeService(connection),
         brands: new ManufacturerLookupService(connection),

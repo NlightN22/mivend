@@ -1,0 +1,30 @@
+export interface PartnerTerritoryMemberListOptions {
+    take?: number | null;
+    skip?: number | null;
+    asOf?: string | null;
+    includeClosed?: boolean | null;
+}
+
+export interface PartnerTerritoryMemberDto {
+    id: string;
+    uuid: string;
+    partnerId: string;
+    partnerNumber: string | null;
+    partnerName: string | null;
+    territoryId: string;
+    territoryName: string;
+    channelId: string;
+    kind: string;
+    validFrom: string;
+    validTo: string | null;
+}
+
+export interface PartnerTerritoryConflictDto {
+    partnerId: string;
+    partnerNumber: string;
+    partnerName: string;
+    channelId: string;
+    channelName: string;
+    territories: Array<{ id: string; name: string }>;
+    counterpartyCount: number;
+}

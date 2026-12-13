@@ -6614,6 +6614,11 @@ type Mutation {
 
   """Authenticates the user using a named authentication strategy"""
   authenticate(input: AuthenticationInput!, rememberMe: Boolean): AuthenticationResult!
+
+  """
+  Derives partner members from the open counterparty members; writes nothing in a dry run. Whole-company scope (EditTerritories).
+  """
+  backfillPartnerTerritoryMembers(dryRun: Boolean!): PartnerTerritoryBackfillResult!
   bulkUpsertDiscountRules(entries: [DiscountRuleInput!]!): Int!
   bulkUpsertPriceEntries(entries: [PriceEntryInput!]!): Int!
   cancelJob(jobId: ID!): Job!
@@ -9356,6 +9361,77 @@ type PartnerTaxIdOverlapPartner {
   number: String!
 }
 
+type PartnerTerritoryBackfillResult {
+  alreadyPresent: Int!
+  batches: Int!
+  conflictPartners: Int!
+  conflictSample: [ID!]!
+  day: String!
+  dryRun: Boolean!
+  hasMore: Boolean!
+  membersToWrite: Int!
+  partnersToWrite: Int!
+  scanned: Int!
+  withoutOpenLink: Int!
+}
+
+"""
+A partner whose counterparties sit in different primary territories of one channel.
+"""
+type PartnerTerritoryConflict {
+  channelId: ID!
+  channelName: String!
+  counterpartyCount: Int!
+  partnerId: ID!
+  partnerName: String!
+  partnerNumber: String!
+  territories: [PartnerTerritoryConflictTerritory!]!
+}
+
+type PartnerTerritoryConflictList {
+  items: [PartnerTerritoryConflict!]!
+  totalItems: Int!
+}
+
+type PartnerTerritoryConflictTerritory {
+  id: ID!
+  name: String!
+}
+
+"""
+A partner in a territory; additive next to the counterparty members, valid from validFrom up to, not including, validTo.
+"""
+type PartnerTerritoryMember {
+  channelId: ID!
+  id: ID!
+
+  """primary or product, copied from the territory."""
+  kind: String!
+  partnerId: ID!
+  partnerName: String
+
+  """Null when the partner is outside the caller's partner scope."""
+  partnerNumber: String
+  territoryId: ID!
+  territoryName: String!
+  uuid: String!
+  validFrom: String!
+  validTo: String
+}
+
+type PartnerTerritoryMemberList {
+  items: [PartnerTerritoryMember!]!
+  totalItems: Int!
+}
+
+input PartnerTerritoryMemberListOptions {
+  """A calendar day YYYY-MM-DD; without it the members not ended yet."""
+  asOf: String
+  includeClosed: Boolean
+  skip: Int
+  take: Int
+}
+
 type PasswordResetIdentity {
   emailAddress: String!
   firstName: String!
@@ -11915,6 +11991,16 @@ type Query {
   Tax ids shared by counterparties of different partners, within the caller's visibility; take is capped at 50.
   """
   partnerTaxIdOverlaps(skip: Int, take: Int): PartnerTaxIdOverlapList!
+
+  """
+  Partners spread over several primary territories of one channel; whole-company territory scope (ReadTerritories).
+  """
+  partnerTerritoryConflicts(skip: Int, take: Int): PartnerTerritoryConflictList!
+
+  """
+  Territory memberships of one partner, only in the territories the caller sees (ReadTerritories).
+  """
+  partnerTerritoryMembers(options: PartnerTerritoryMemberListOptions, partnerId: ID!): PartnerTerritoryMemberList!
   partners(options: PartnerListOptions): PartnerList!
 
   """
@@ -12284,6 +12370,9 @@ type Query {
   Products of one customer of a product territory outside its approved plan; a page of at most 50.
   """
   territoryOutsidePlanProducts(counterpartyId: ID!, search: String, skip: Int, take: Int, territoryId: ID!): TerritoryOutsidePlanProductList!
+
+  """Partners of a territory the caller sees (ReadTerritories)."""
+  territoryPartnerMembers(options: PartnerTerritoryMemberListOptions, territoryId: ID!): PartnerTerritoryMemberList!
 
   """
   type is primary or product. Needs ReadTerritories and ReadSalesPlans; territory scope.
