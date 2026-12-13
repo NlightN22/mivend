@@ -4,8 +4,14 @@ import { MvInDevelopment, MvPanel } from '@mivend/ui-kit';
 import PartnerCommitments from './PartnerCommitments.vue';
 import PartnerCounterpartyFinance from './PartnerCounterpartyFinance.vue';
 import PartnerCredit from './PartnerCredit.vue';
+import PartnerRebate from './PartnerRebate.vue';
 
-defineProps<{ partnerId: string; canReadCommitments: boolean }>();
+defineProps<{
+    partnerId: string;
+    partnerUuid: string;
+    canReadCommitments: boolean;
+    canReadRebate: boolean;
+}>();
 const { t } = useI18n();
 </script>
 
@@ -17,6 +23,7 @@ const { t } = useI18n();
             <MvInDevelopment :badge="t('common.inDevelopment')" />
         </MvPanel>
         <PartnerCommitments v-if="canReadCommitments" :partner-id="partnerId" />
+        <PartnerRebate v-if="canReadRebate" :partner-uuid="partnerUuid" />
     </div>
 </template>
 

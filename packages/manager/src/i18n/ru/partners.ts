@@ -1,5 +1,6 @@
 import defects from './partnerDefects';
 import commitments from './partnerCommitments';
+import rebate from './partnerRebate';
 import portalUsers from './partnerPortalUsers';
 import card from './partnerCard';
 import sites from './partnerSites';
@@ -160,6 +161,7 @@ export default {
     taxIdDefects,
     defects,
     commitments,
+    rebate,
     portalUsers,
     view: card,
     errors: {

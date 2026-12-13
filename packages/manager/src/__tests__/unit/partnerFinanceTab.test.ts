@@ -42,7 +42,12 @@ describe('partner finance tab', () => {
 
     it('lists the counterparties with real names and marks the money columns as in development', async () => {
         const wrapper = mount(PartnerFinanceTab, {
-            props: { partnerId: '7', canReadCommitments: false },
+            props: {
+                partnerId: '7',
+                partnerUuid: 'p-uuid',
+                canReadCommitments: false,
+                canReadRebate: false,
+            },
             global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
         });
         await flushPromises();

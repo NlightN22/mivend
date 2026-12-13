@@ -29,6 +29,7 @@ const formKey = ref(0);
 const operation = ref<StructureKind | null>(null);
 const doneOperation = ref<StructureKind | null>(null);
 const canReadCommitments = computed(() => authStore.hasPermission('ReadCounterparty'));
+const canReadRebate = computed(() => authStore.hasPermission('ReadRebate'));
 const canEdit = computed(() => authStore.hasPermission('EditPartners'));
 const canStructure = computed(() => authStore.hasPermission('ManagePartnerStructure'));
 const retired = computed(() => !!partner.value && partner.value.id !== id.value);
@@ -130,7 +131,9 @@ onMounted(load);
         <PartnerFinanceTab
             v-else-if="active === 'finance'"
             :partner-id="partner.id"
+            :partner-uuid="partner.uuid"
             :can-read-commitments="canReadCommitments"
+            :can-read-rebate="canReadRebate"
         />
         <PartnerPortalTab
             v-else-if="active === 'portal'"

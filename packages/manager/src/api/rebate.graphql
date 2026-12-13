@@ -1,0 +1,53 @@
+fragment RebateAgreementFields on RebateAgreement {
+    uuid
+    number
+    version
+    status
+    currency
+    periodFrom
+    periodTo
+    settlementInterval
+    metric
+    scale {
+        threshold
+        ratePercent
+    }
+    limitAmount
+    goalAmount
+    goalCommitmentUuid
+    publishedToClient
+}
+
+query RebateAgreementsOfPartner($partnerUuid: String!, $take: Int) {
+    rebateAgreementsOfPartner(partnerUuid: $partnerUuid, take: $take) {
+        ...RebateAgreementFields
+    }
+}
+
+query RebateProgress($agreementUuid: String!) {
+    rebateProgress(agreementUuid: $agreementUuid) {
+        ratePercent
+        currentStep
+        nextStep
+        nextThreshold
+        nextRatePercent
+        missingToNext
+        goalPercent
+        factBase
+        dataDate
+    }
+}
+
+query RebateSettlements($agreementUuid: String!, $take: Int) {
+    rebateSettlements(agreementUuid: $agreementUuid, take: $take) {
+        uuid
+        number
+        periodFrom
+        periodTo
+        factBase
+        ratePercent
+        amount
+        status
+        erpTransferStatus
+    }
+}
