@@ -39,8 +39,9 @@ const setAmount = (
 const unassign = (): Promise<unknown> => f.dataSource.query(`DELETE FROM "territory_assignee"`);
 const leavePrimary = (erpId: string): Promise<unknown> =>
     f.dataSource.query(
-        `DELETE FROM "territory_member" WHERE "territoryId" = $1
-            AND "counterpartyId" = (SELECT "id" FROM "counterparty" WHERE "erpId" = $2)`,
+        `DELETE FROM "partner_territory_member" WHERE "territoryId" = $1
+            AND "partnerId" = (SELECT pc."partnerId" FROM "partner_counterparty" pc
+                                JOIN "counterparty" c ON c.id = pc."counterpartyId" WHERE c."erpId" = $2)`,
         [f.primary, erpId],
     );
 const amounts = (versionId: number): Promise<Array<{ kind: string; amount: string }>> =>

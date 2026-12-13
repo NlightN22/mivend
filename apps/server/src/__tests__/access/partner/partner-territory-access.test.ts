@@ -10,6 +10,9 @@ const BY_TERRITORY = `query($t: ID!) { territoryPartnerMembers(territoryId: $t) 
 const BY_PARTNER = `query($p: ID!) { partnerTerritoryMembers(partnerId: $p) { totalItems items { partnerNumber } } }`;
 const CONFLICTS = `{ partnerTerritoryConflicts(take: 5) { totalItems items { partnerId } } }`;
 const PARITY = `{ territoryCutoverParity(take: 5) { day channels { channelId stored derived } sample { counterpartyId reason } } }`;
+const ADD = `mutation($t: ID!, $p: [ID!]!) { addTerritoryPartners(territoryId: $t, partnerIds: $p) { id partnerId partnerNumber } }`;
+const CLOSE = `mutation($t: ID!, $p: [ID!]!) { closeTerritoryPartners(territoryId: $t, partnerIds: $p) { id } }`;
+const TRANSFER = `mutation($i: CreateTerritoryTransferInput!) { createTerritoryTransferRequest(input: $i) { id } }`;
 const BACKFILL = `mutation($d: Boolean!) { backfillPartnerTerritoryMembers(dryRun: $d) { dryRun scanned resolvedConflictPartners } }`;
 
 const suffix = Math.random().toString(36).slice(2, 10);
@@ -80,16 +83,17 @@ beforeAll(async () => {
     );
     territoryId = territory.createTerritory.id;
     created.territoryId = territoryId;
-    const found = await call<{ counterparties: { items: { id: string }[] } }>(
+    const found = await call<{
+        counterparties: { items: { id: string; currentPartner: { id: string } | null }[] };
+    }>(
         director,
-        'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { id } } }',
+        'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { id currentPartner { id } } } }',
         { ids: [counterpartyErpId('a-own')] },
     );
-    await call(
-        director,
-        'mutation($c: [ID!]!, $t: ID!) { addTerritoryMembers(counterpartyIds: $c, territoryId: $t) { id } }',
-        { c: [found.counterparties.items[0].id], t: territoryId },
-    );
+    await call(director, ADD, {
+        p: [found.counterparties.items[0].currentPartner!.id],
+        t: territoryId,
+    });
     const run = await call<{ backfillPartnerTerritoryMembers: { dryRun: boolean } }>(
         director,
         BACKFILL,
@@ -205,5 +209,46 @@ describe('partner territory members access', () => {
         expect(parity.errors).toEqual([]);
         expect(parity.data!.territoryCutoverParity.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect((await admin(director, BACKFILL, { d: true })).errors).toEqual([]);
+    });
+
+    it('a reader without EditTerritories is refused add, close and transfer by partner', async () => {
+        const token = await staffToken('manager-a');
+        for (const [query, variables] of [
+            [ADD, { t: territoryId, p: [partnerId] }],
+            [CLOSE, { t: territoryId, p: [partnerId] }],
+            [
+                TRANSFER,
+                {
+                    i: {
+                        fromTerritoryId: territoryId,
+                        toTerritoryId: territoryId,
+                        partnerIds: [partnerId],
+                        reason: 'x',
+                    },
+                },
+            ],
+        ] as const) {
+            expect((await admin(token, query, variables)).errors.join()).toMatch(DENIED);
+        }
+    });
+
+    it('a writer whose partner scope does not cover the partner is refused add and close and nothing changes', async () => {
+        expect((await admin(probe, ADD, { t: territoryId, p: [partnerId] })).errors.join()).toMatch(
+            DENIED,
+        );
+        expect(
+            (await admin(probe, CLOSE, { t: territoryId, p: [partnerId] })).errors.join(),
+        ).toMatch(DENIED);
+        const rows = await admin<{ territoryPartnerMembers: { totalItems: number } }>(
+            director,
+            BY_TERRITORY,
+            { t: territoryId },
+        );
+        expect(rows.data!.territoryPartnerMembers.totalItems).toBe(1);
+    });
+
+    it('the whole-company writer is refused a partner already in a territory of the channel', async () => {
+        const again = await admin(director, ADD, { t: territoryId, p: [partnerId] });
+        expect(again.errors.join()).toMatch(/already in a territory/);
     });
 });
