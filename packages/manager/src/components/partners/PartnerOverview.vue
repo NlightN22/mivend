@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import { MvPanel } from '@mivend/ui-kit';
+import { useAuthStore } from '../../stores/auth';
 import { attentionIssues, type PartnerTab } from '../../api/partnerCardTabs';
 import type { PartnerCardData } from '../../api/partners';
 import { reviewReasonKey } from '../../api/partnerStructure';
@@ -11,6 +12,7 @@ import PartnerOverviewCredit from './PartnerOverviewCredit.vue';
 import PartnerOverviewEvents from './PartnerOverviewEvents.vue';
 import PartnerOverviewPortal from './PartnerOverviewPortal.vue';
 import PartnerOverviewSites from './PartnerOverviewSites.vue';
+import PartnerOverviewTerritories from './PartnerOverviewTerritories.vue';
 import PartnerOverviewStats from './PartnerOverviewStats.vue';
 import PartnerOverviewStructure from './PartnerOverviewStructure.vue';
 import PartnerResponsible from './PartnerResponsible.vue';
@@ -26,6 +28,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
+const canReadTerritories = useAuthStore().hasPermission('ReadTerritories');
 const issues = computed(() => attentionIssues(props.partner, props.sites));
 </script>
 
@@ -72,6 +75,7 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
                 :structure-link="linkFor('structure')"
             />
             <PartnerOverviewSites :partner-id="partner.id" :sites-link="linkFor('sites')" />
+            <PartnerOverviewTerritories v-if="canReadTerritories" :partner-id="partner.id" />
             <PartnerOverviewEvents
                 v-if="tabs.includes('history')"
                 :partner-id="partner.id"
