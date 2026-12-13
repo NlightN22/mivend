@@ -12,7 +12,7 @@ export interface CatalogTemplate {
     definition: RebateTemplateRules;
 }
 
-// Code-owned catalog: a published version is immutable, a change is a new version row; stage 2a ships the turnover rebate only.
+// Code-owned catalog: a published version is immutable, a change is a new version row; the turnover rebate and the mass turnover program.
 export const REBATE_TEMPLATES: CatalogTemplate[] = [
     {
         key: 'rebate-turnover',
@@ -21,6 +21,19 @@ export const REBATE_TEMPLATES: CatalogTemplate[] = [
         definition: {
             metrics: ['turnover'],
             intervals: ['month', 'quarter', 'half-year', 'year', 'end'],
+        },
+    },
+    {
+        key: 'rebate-program-turnover',
+        version: 1,
+        nameKey: 'rebate.template.programTurnover',
+        definition: {
+            kind: 'program',
+            metrics: ['turnover'],
+            intervals: ['month', 'quarter', 'half-year', 'year', 'end'],
+            goalKinds: ['threshold'],
+            budgetPolicies: ['stop', 'cut-proportionally', 'forecast-only'],
+            joiningModes: ['manager'],
         },
     },
 ];

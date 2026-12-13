@@ -1,0 +1,107 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { clampTake, ctxQuery } from 'shared';
+
+import { RebateFactPort } from './rebate-fact-source';
+import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+
+const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
+    "periodTo"::text, "settlementInterval", metric, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
+    "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
+    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy"`;
+
+const PARTICIPATION = `uuid, "programUuid", "programVersion", "partnerUuid", "baseAmount"::float8 AS "baseAmount",
+    "goalAmount"::float8 AS "goalAmount", "commitmentUuid", "joiningMode", "joinedAt", status, "exitedOn"::text`;
+
+@Injectable()
+export class RebateProgramReadService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly facts: RebateFactPort,
+    ) {}
+
+    async program(ctx: RequestContext, uuid: string): Promise<Record<string, unknown> | null> {
+        const [row] = await ctxQuery<Array<Record<string, unknown>>>(
+            this.connection,
+            ctx,
+            `SELECT ${PROGRAM} FROM rebate_program WHERE uuid = $1 LIMIT 1`,
+            [uuid],
+        );
+        return row ?? null;
+    }
+
+    programs(ctx: RequestContext, take?: number): Promise<Array<Record<string, unknown>>> {
+        return ctxQuery(
+            this.connection,
+            ctx,
+            `SELECT ${PROGRAM} FROM rebate_program ORDER BY id DESC LIMIT $1`,
+            [clampTake(take)],
+        );
+    }
+
+    participants(
+        ctx: RequestContext,
+        programUuid: string,
+        take?: number,
+    ): Promise<Array<Record<string, unknown>>> {
+        return ctxQuery(
+            this.connection,
+            ctx,
+            `SELECT ${PARTICIPATION} FROM rebate_program_participation WHERE "programUuid" = $1 ORDER BY id DESC LIMIT $2`,
+            [programUuid, clampTake(take)],
+        );
+    }
+
+    participation(
+        ctx: RequestContext,
+        programUuid: string,
+        partnerUuid: string,
+    ): Promise<Record<string, unknown> | null> {
+        return ctxQuery<Array<Record<string, unknown>>>(
+            this.connection,
+            ctx,
+            `SELECT ${PARTICIPATION} FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
+            [programUuid, partnerUuid],
+        ).then(rows => rows[0] ?? null);
+    }
+
+    // The fact comes from the port over the program period, cut at the exit date; no fact means unknown, never zero progress.
+    async progress(
+        ctx: RequestContext,
+        programUuid: string,
+        partnerUuid: string,
+    ): Promise<(RebateProgress & { factBase: number; dataDate: Date }) | null> {
+        const [row] = await ctxQuery<
+            Array<{
+                scale: RebateScaleStep[];
+                currency: string;
+                periodFrom: string;
+                periodTo: string;
+                goalAmount: string | null;
+            }>
+        >(
+            this.connection,
+            ctx,
+            `SELECT p.scale, p.currency, p."periodFrom"::text AS "periodFrom",
+                    LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "periodTo", x."goalAmount"::text AS "goalAmount"
+               FROM rebate_program p JOIN rebate_program_participation x ON x."programUuid" = p.uuid
+              WHERE p.uuid = $1 AND x."partnerUuid" = $2 LIMIT 1`,
+            [programUuid, partnerUuid],
+        );
+        if (!row) return null;
+        const turnover = await this.facts.turnover(
+            ctx,
+            partnerUuid,
+            row.currency,
+            row.periodFrom,
+            row.periodTo,
+        );
+        if (!turnover) return null;
+        const goal = row.goalAmount === null ? null : Number(row.goalAmount);
+        return {
+            ...progressOf(row.scale, turnover.amount, goal),
+            factBase: turnover.amount,
+            dataDate: turnover.dataDate,
+        };
+    }
+}

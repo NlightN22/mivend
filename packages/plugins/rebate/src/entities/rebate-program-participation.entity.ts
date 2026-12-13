@@ -1,0 +1,52 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+import { nullableMoney } from './rebate-program.entity';
+
+export type RebateParticipationStatus = 'joined' | 'exited';
+
+// An exit stores only its date; the benefit earned before it stays.
+@Entity('rebate_program_participation')
+@Index('IDX_rebate_program_participation_partner', ['programUuid', 'partnerUuid'], {
+    unique: true,
+})
+@Index('IDX_rebate_program_participation_by_partner', ['partnerUuid'])
+export class RebateProgramParticipation extends UuidEntity {
+    constructor(input?: DeepPartial<RebateProgramParticipation>) {
+        super(input);
+    }
+
+    @Column({ type: 'uuid' })
+    programUuid!: string;
+
+    @Column({ type: 'int' })
+    programVersion!: number;
+
+    @Column({ type: 'uuid' })
+    partnerUuid!: string;
+
+    @Column({ type: 'bigint', nullable: true, transformer: nullableMoney })
+    baseAmount!: number | null;
+
+    @Column({ type: 'bigint', nullable: true, transformer: nullableMoney })
+    goalAmount!: number | null;
+
+    @Column({ type: 'uuid', nullable: true })
+    commitmentUuid!: string | null;
+
+    @Column({ type: 'varchar' })
+    joiningMode!: string;
+
+    @Column({ type: 'timestamp' })
+    joinedAt!: Date;
+
+    @Column({ type: 'varchar', default: 'joined' })
+    status!: RebateParticipationStatus;
+
+    @Column({ type: 'date', nullable: true })
+    exitedOn!: string | null;
+
+    @Column({ type: 'int', nullable: true })
+    joinedByUserId!: number | null;
+}

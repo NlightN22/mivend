@@ -18,6 +18,10 @@ export interface RebateTemplateRules {
     metrics: string[];
     intervals: string[];
     maxRatePercent?: number;
+    kind?: 'agreement' | 'program';
+    goalKinds?: string[];
+    budgetPolicies?: string[];
+    joiningModes?: string[];
 }
 
 export type DraftIssue =
@@ -32,9 +36,9 @@ export type DraftIssue =
     | 'RATE_ABOVE_TEMPLATE_MAXIMUM';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const validDay = (value: string): boolean =>
+export const validDay = (value: string): boolean =>
     DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-const wholePositive = (value: number): boolean => Number.isInteger(value) && value > 0;
+export const wholePositive = (value: number): boolean => Number.isInteger(value) && value > 0;
 
 // The template carries the allowed metrics, intervals and rate ceiling; the code only checks the agreement against them.
 export function validateDraft(

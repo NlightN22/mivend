@@ -48,6 +48,7 @@ export const rebateSchema: DocumentNode = gql`
         nameKey: String!
         metrics: [String!]!
         intervals: [String!]!
+        kind: String!
     }
 
     type RebateProgress {

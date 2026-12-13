@@ -28,10 +28,25 @@ import { createRebateAccrualTask, type RebateOptions } from './rebate-accrual.sc
 import { RebateAccrualService } from './rebate-accrual.service';
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateTemplate } from './entities/rebate-template.entity';
+import { RebateProgram } from './entities/rebate-program.entity';
+import { RebateProgramParticipation } from './entities/rebate-program-participation.entity';
+import { RebateProgramService } from './rebate-program.service';
+import { RebateProgramJoinService } from './rebate-program-join.service';
+import { RebateProgramReadService } from './rebate-program-read.service';
+import { RebateProgramResolver } from './rebate-program.resolver';
+import { rebateProgramSchema } from './rebate-program.schema';
+import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
-    entities: [RebateTemplate, RebateAgreement, RebateAccrualSlice, RebateSettlement],
+    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin, CommercialScopePlugin],
+    entities: [
+        RebateTemplate,
+        RebateAgreement,
+        RebateAccrualSlice,
+        RebateSettlement,
+        RebateProgram,
+        RebateProgramParticipation,
+    ],
     providers: [
         RebateAccrualService,
         RebateAccrualRunService,
@@ -46,6 +61,9 @@ import { RebateTemplate } from './entities/rebate-template.entity';
         RebateRegisterService,
         RebateTemplateCatalog,
         RebateFactPort,
+        RebateProgramService,
+        RebateProgramJoinService,
+        RebateProgramReadService,
     ],
     exports: [
         RebateAccrualService,
@@ -61,6 +79,9 @@ import { RebateTemplate } from './entities/rebate-template.entity';
             ${rebateRegisterSchema}
         `,
         resolvers: [RebateResolver, RebateRegisterResolver],
+            ${rebateProgramSchema}
+        `,
+        resolvers: [RebateResolver, RebateProgramResolver],
     },
     shopApiExtensions: {
         schema: gql`

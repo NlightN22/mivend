@@ -44,6 +44,7 @@ export class RebateReadService {
             nameKey: r.nameKey,
             metrics: r.definition.metrics,
             intervals: r.definition.intervals,
+            kind: r.definition.kind ?? 'agreement',
         }));
     }
 

@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+    canMoveProgram,
+    validateJoin,
+    validateProgram,
+    type RebateProgramDraft,
+} from '../../rebate-program-validate';
+
+const rules = {
+    metrics: ['turnover'],
+    intervals: ['quarter', 'year'],
+    goalKinds: ['threshold'],
+    budgetPolicies: ['stop', 'forecast-only'],
+    maxRatePercent: 10,
+};
+const draft = (patch: Partial<RebateProgramDraft> = {}): RebateProgramDraft => ({
+    templateUuid: 't',
+    currency: 'RUB',
+    periodFrom: '2027-01-01',
+    periodTo: '2027-12-31',
+    settlementInterval: 'quarter',
+    metric: 'turnover',
+    scale: [{ threshold: 100, ratePercent: 2 }],
+    limitPerParticipant: null,
+    limitProgram: null,
+    goalKind: 'threshold',
+    goalAmount: null,
+    basePeriodFrom: null,
+    basePeriodTo: null,
+    zeroBaseAllowed: false,
+    budgetPolicy: 'stop',
+    ...patch,
+});
+
+describe('validateProgram', () => {
+    it('accepts a complete draft with explicit absence of limits and base period', () => {
+        expect(validateProgram(draft(), rules)).toEqual([]);
+        expect(
+            validateProgram(
+                draft({
+                    limitPerParticipant: 10,
+                    limitProgram: 100,
+                    goalAmount: 500,
+                    basePeriodFrom: '2026-01-01',
+                    basePeriodTo: '2026-12-31',
+                }),
+                rules,
+            ),
+        ).toEqual([]);
+    });
+
+    it.each([
+        [{ periodTo: '2026-12-31' }, 'PERIOD_INVALID'],
+        [{ currency: 'rub' }, 'CURRENCY_INVALID'],
+        [{ metric: 'margin' }, 'METRIC_NOT_ALLOWED'],
+        [{ settlementInterval: 'week' }, 'INTERVAL_NOT_ALLOWED'],
+        [{ goalKind: 'growth' }, 'GOAL_KIND_NOT_ALLOWED'],
+        [{ budgetPolicy: 'ignore' }, 'BUDGET_POLICY_NOT_ALLOWED'],
+        [{ goalAmount: 0 }, 'GOAL_AMOUNT_INVALID'],
+        [{ limitProgram: 0 }, 'LIMIT_INVALID'],
+        [{ limitPerParticipant: 200, limitProgram: 100 }, 'LIMIT_INVALID'],
+        [{ basePeriodFrom: '2026-01-01' }, 'BASE_PERIOD_INVALID'],
+        [{ basePeriodFrom: '2026-06-01', basePeriodTo: '2027-02-01' }, 'BASE_PERIOD_INVALID'],
+        [{ scale: [{ threshold: 1, ratePercent: 11 }] }, 'RATE_ABOVE_TEMPLATE_MAXIMUM'],
+        [{ scale: [] }, 'EMPTY'],
+    ])('refuses %j with %s', (patch, code) => {
+        expect(validateProgram(draft(patch), rules)).toContain(code);
+    });
+
+    it('refuses a goal kind or policy the template does not list', () => {
+        expect(validateProgram(draft(), { ...rules, goalKinds: undefined })).toContain(
+            'GOAL_KIND_NOT_ALLOWED',
+        );
+    });
+});
+
+describe('validateJoin', () => {
+    it('accepts absent and valid figures, refuses invalid ones', () => {
+        expect(validateJoin(null, null)).toEqual([]);
+        expect(validateJoin(100, 0)).toEqual([]);
+        expect(validateJoin(0, -1)).toEqual(['GOAL_AMOUNT_INVALID', 'BASE_AMOUNT_INVALID']);
+    });
+});
+
+describe('canMoveProgram', () => {
+    it('follows the lifecycle and never leaves ended', () => {
+        expect(canMoveProgram('draft', 'active')).toBe(true);
+        expect(canMoveProgram('draft', 'suspended')).toBe(false);
+        expect(canMoveProgram('active', 'suspended')).toBe(true);
+        expect(canMoveProgram('suspended', 'active')).toBe(true);
+        expect(canMoveProgram('suspended', 'ended')).toBe(true);
+        expect(canMoveProgram('ended', 'active')).toBe(false);
+    });
+});

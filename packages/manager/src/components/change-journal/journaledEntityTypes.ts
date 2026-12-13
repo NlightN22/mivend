@@ -217,6 +217,8 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'PartnerCounterparty',
     'PartnerSite',
     'RebateAgreement',
+    'RebateProgram',
+    'RebateProgramParticipation',
     'RebateSettlement',
     'PartnerOwnerAssignment',
     'StaffPosition',

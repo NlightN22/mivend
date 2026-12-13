@@ -21,3 +21,8 @@ export type {
     RebateApprovalOutcome,
 } from './src/rebate-approval.service';
 export { RebateAgreementError, RebateAgreementService } from './src/rebate-agreement.service';
+export { RebateProgram } from './src/entities/rebate-program.entity';
+export { RebateProgramParticipation } from './src/entities/rebate-program-participation.entity';
+export { RebateProgramError } from './src/rebate-program-error';
+export { RebateProgramService } from './src/rebate-program.service';
+export { RebateProgramJoinService } from './src/rebate-program-join.service';

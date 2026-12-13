@@ -1,0 +1,83 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+export type RebateProgramStatus = 'draft' | 'active' | 'suspended' | 'ended';
+
+export const nullableMoney = {
+    to: (v: number | null) => v,
+    from: (v: string | null) => (v === null ? null : Number(v)),
+};
+
+// One program with per-participant accounting; participants are a scope (ownerType 'rebate-program'), never a copy of an agreement.
+@Entity('rebate_program')
+@Index('IDX_rebate_program_number', ['number'], { unique: true })
+@Index('IDX_rebate_program_status', ['status'])
+export class RebateProgram extends UuidEntity {
+    constructor(input?: DeepPartial<RebateProgram>) {
+        super(input);
+    }
+
+    @Column({ type: 'varchar' })
+    number!: string;
+
+    @Column({ type: 'int', default: 1 })
+    version!: number;
+
+    @Column({ type: 'varchar', default: 'draft' })
+    status!: RebateProgramStatus;
+
+    @Column({ type: 'uuid' })
+    templateUuid!: string;
+
+    @Column({ type: 'int' })
+    templateVersion!: number;
+
+    @Column({ type: 'varchar' })
+    currency!: string;
+
+    @Column({ type: 'date' })
+    periodFrom!: string;
+
+    @Column({ type: 'date' })
+    periodTo!: string;
+
+    @Column({ type: 'varchar' })
+    settlementInterval!: string;
+
+    @Column({ type: 'varchar' })
+    metric!: string;
+
+    // The rate of the highest step reached applies to the whole turnover, as in an agreement.
+    @Column({ type: 'jsonb' })
+    scale!: Array<{ threshold: number; ratePercent: number }>;
+
+    // Minor units; null means explicitly no limit.
+    @Column({ type: 'bigint', nullable: true, transformer: nullableMoney })
+    limitPerParticipant!: number | null;
+
+    @Column({ type: 'bigint', nullable: true, transformer: nullableMoney })
+    limitProgram!: number | null;
+
+    @Column({ type: 'varchar', default: 'threshold' })
+    goalKind!: string;
+
+    // Default goal figure of the program; a participant may carry its own.
+    @Column({ type: 'bigint', nullable: true, transformer: nullableMoney })
+    goalAmount!: number | null;
+
+    @Column({ type: 'date', nullable: true })
+    basePeriodFrom!: string | null;
+
+    @Column({ type: 'date', nullable: true })
+    basePeriodTo!: string | null;
+
+    @Column({ type: 'boolean', default: false })
+    zeroBaseAllowed!: boolean;
+
+    @Column({ type: 'varchar' })
+    budgetPolicy!: string;
+
+    @Column({ type: 'int', nullable: true })
+    createdByUserId!: number | null;
+}

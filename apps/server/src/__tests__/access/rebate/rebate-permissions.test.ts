@@ -16,6 +16,18 @@ const DRAFT = {
     scale: [{ threshold: 100, ratePercent: 2 }],
 };
 
+const PROGRAM_DRAFT = {
+    templateUuid: UUID,
+    currency: 'RUB',
+    periodFrom: '2027-01-01',
+    periodTo: '2027-12-31',
+    settlementInterval: 'quarter',
+    metric: 'turnover',
+    scale: [{ threshold: 100, ratePercent: 2 }],
+    goalKind: 'threshold',
+    budgetPolicy: 'stop',
+};
+
 const READS: Array<[string, string]> = [
     ['rebateTemplates', `query { rebateTemplates { uuid } }`],
     ['rebateAgreement', `query($u: String!) { rebateAgreement(uuid: $u) { uuid } }`],
@@ -32,6 +44,15 @@ const READS: Array<[string, string]> = [
     [
         'rebateSettlementsRegister',
         `query { rebateSettlementsRegister(options: { take: 1 }) { totalItems items { uuid } } }`,
+    ['rebateProgram', `query($u: String!) { rebateProgram(uuid: $u) { uuid } }`],
+    ['rebatePrograms', `query { rebatePrograms(take: 1) { uuid } }`],
+    [
+        'rebateProgramParticipants',
+        `query($u: String!) { rebateProgramParticipants(programUuid: $u) { uuid } }`,
+    ],
+    [
+        'rebateProgramProgress',
+        `query($u: String!) { rebateProgramProgress(programUuid: $u, partnerUuid: $u) { ratePercent } }`,
     ],
 ];
 const WRITES: Array<[string, string, Record<string, unknown>]> = [
@@ -63,6 +84,26 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
     [
         'endRebateAgreement',
         `mutation($u: String!) { endRebateAgreement(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
+    [
+        'saveRebateProgramDraft',
+        `mutation($i: SaveRebateProgramDraftInput!) { saveRebateProgramDraft(input: $i) { uuid } }`,
+        { i: PROGRAM_DRAFT },
+    ],
+    ...['activate', 'suspend', 'end'].map((verb): [string, string, Record<string, unknown>] => [
+        `${verb}RebateProgram`,
+        `mutation($u: String!) { ${verb}RebateProgram(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ]),
+    [
+        'joinRebateProgram',
+        `mutation($u: String!) { joinRebateProgram(programUuid: $u, partnerUuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
+    [
+        'exitRebateProgram',
+        `mutation($u: String!) { exitRebateProgram(programUuid: $u, partnerUuid: $u) { uuid } }`,
         { u: UUID },
     ],
 ];

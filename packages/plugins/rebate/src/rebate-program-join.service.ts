@@ -1,0 +1,154 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ScopeSavedEvaluationService } from '@mivend/plugin-commercial-scope';
+import { ctxQuery, withAggregateLock } from 'shared';
+
+import type { RebateParticipationStatus } from './entities/rebate-program-participation.entity';
+import type { RebateProgramStatus } from './entities/rebate-program.entity';
+import { validDay } from './rebate-agreement-validate';
+import { programLockKey, RebateProgramError } from './rebate-program-error';
+import { programScopeUuid } from './rebate-program-scope';
+import { validateJoin } from './rebate-program-validate';
+
+export interface JoinInput {
+    programUuid: string;
+    partnerUuid: string;
+    goalAmount: number | null;
+    baseAmount: number | null;
+}
+
+interface ProgramRow {
+    version: number;
+    status: RebateProgramStatus;
+    goalAmount: string | null;
+    joiningModes: string[] | null;
+}
+
+const MODE = 'manager';
+
+// Joining and exit are serialized with the status of the program under one lock; a repeat join returns the same row.
+@Injectable()
+export class RebateProgramJoinService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly scopes: ScopeSavedEvaluationService,
+    ) {}
+
+    async join(ctx: RequestContext, input: JoinInput, userId: number | null): Promise<string> {
+        const issues = validateJoin(input.goalAmount, input.baseAmount);
+        if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
+        const partnerId = await this.partnerId(ctx, input.partnerUuid);
+        await this.assertInsideScope(ctx, input.programUuid, partnerId);
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            programLockKey(input.programUuid),
+            async txCtx => {
+                const program = await this.program(txCtx, input.programUuid);
+                const existing = await this.participation(txCtx, input);
+                if (existing?.status === 'exited') throw new RebateProgramError('ALREADY_EXITED');
+                if (existing) return existing.uuid;
+                if (program.status !== 'active') throw new RebateProgramError('PROGRAM_NOT_ACTIVE');
+                if (!(program.joiningModes ?? []).includes(MODE)) {
+                    throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
+                }
+                const goal =
+                    input.goalAmount ??
+                    (program.goalAmount === null ? null : Number(program.goalAmount));
+                const [row] = await ctxQuery<Array<{ uuid: string }>>(
+                    this.connection,
+                    txCtx,
+                    `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid", "baseAmount",
+                            "goalAmount", "joiningMode", "joinedAt", "joinedByUserId")
+                     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, now(), $7)
+                     ON CONFLICT ("programUuid", "partnerUuid") DO UPDATE SET "partnerUuid" = EXCLUDED."partnerUuid"
+                     RETURNING uuid`,
+                    [
+                        input.programUuid,
+                        program.version,
+                        input.partnerUuid,
+                        input.baseAmount,
+                        goal,
+                        MODE,
+                        userId,
+                    ],
+                );
+                return row.uuid;
+            },
+        );
+    }
+
+    async exit(
+        ctx: RequestContext,
+        programUuid: string,
+        partnerUuid: string,
+        exitDate: string | null,
+    ): Promise<void> {
+        if (exitDate !== null && !validDay(exitDate))
+            throw new RebateProgramError('INVALID', ['EXIT_DATE_INVALID']);
+        await withAggregateLock(this.connection, ctx, programLockKey(programUuid), async txCtx => {
+            await this.program(txCtx, programUuid);
+            const row = await this.participation(txCtx, { programUuid, partnerUuid });
+            if (!row) throw new RebateProgramError('NOT_JOINED');
+            if (row.status === 'exited') return;
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = COALESCE($3::date, current_date), "updatedAt" = now()
+                  WHERE "programUuid" = $1 AND "partnerUuid" = $2`,
+                [programUuid, partnerUuid, exitDate],
+            );
+        });
+    }
+
+    private async assertInsideScope(
+        ctx: RequestContext,
+        programUuid: string,
+        partnerId: number,
+    ): Promise<void> {
+        const scopeUuid = await programScopeUuid(this.connection, ctx, programUuid);
+        if (!scopeUuid) throw new RebateProgramError('SCOPE_MISSING');
+        const answer = await this.scopes.evaluate(ctx, scopeUuid, [partnerId], {
+            enforceAccess: true,
+        });
+        const result = answer.subjects[0]?.result;
+        if (result === 'matched') return;
+        throw new RebateProgramError(result === 'not_matched' ? 'OUT_OF_SCOPE' : 'SCOPE_UNKNOWN');
+    }
+
+    private async partnerId(ctx: RequestContext, partnerUuid: string): Promise<number> {
+        const [row] = await ctxQuery<Array<{ id: number }>>(
+            this.connection,
+            ctx,
+            `SELECT id FROM partner WHERE uuid = $1 LIMIT 1`,
+            [partnerUuid],
+        );
+        if (!row) throw new RebateProgramError('PARTNER_NOT_FOUND');
+        return row.id;
+    }
+
+    private async program(ctx: RequestContext, uuid: string): Promise<ProgramRow> {
+        const [row] = await ctxQuery<ProgramRow[]>(
+            this.connection,
+            ctx,
+            `SELECT p.version, p.status, p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
+               FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
+            [uuid],
+        );
+        if (!row) throw new RebateProgramError('NOT_FOUND');
+        return row;
+    }
+
+    private async participation(
+        ctx: RequestContext,
+        key: { programUuid: string; partnerUuid: string },
+    ): Promise<{ uuid: string; status: RebateParticipationStatus } | undefined> {
+        const [row] = await ctxQuery<Array<{ uuid: string; status: RebateParticipationStatus }>>(
+            this.connection,
+            ctx,
+            `SELECT uuid, status FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
+            [key.programUuid, key.partnerUuid],
+        );
+        return row;
+    }
+}

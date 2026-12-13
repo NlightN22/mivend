@@ -18,6 +18,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | contract 0.123.0 published; the mivend consumer is not built (JSON union stream, new inbound kind), `erpTransferStatus` stays `not_sent` until it is |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
+| Mass rebate program (#486, slice 1): data model, admin API, manager joining, progress | implemented (section "Mass programs"); accrual and settlement of participations are not built |
 | Volume metric, progressive scale, payment condition | later |
 
 ## Model
@@ -94,3 +95,29 @@ earlier settlements paid, always above zero; a return after a settlement lowers 
 Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsForMe` answer the signed-in customer for the partner its counterparty belongs to today (link valid today), only for published agreements (`publishedToClient`, set by a manager through `publishRebateAgreement`, only for an active, suspended or ended agreement). The client gets the agreed terms (scale, limit, goal), the rate and step reached, the next rate and the data date, and its settlements as `calculated` or `posted` (internal transfer states are not shown). It never gets the partner turnover, the distance to the next step or the goal percent, because each of them would reveal the share of the partner's other counterparties. The step reached is itself a band of the agreed scale, so every counterparty of a partner can tell which band the partner is in; the owner accepted this on 2026-12-13: the partner's progress (step and rate) is visible to each of its counterparties, the turnover itself and the goal percent are not.
 
 - **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible manager is deliberately absent from the registries until the owner of a partner is derived (shared partner owner fragment): no raw SQL reads a stored responsible column.
+## Mass programs (#486, ADR-010 stage 3, first slice)
+
+One `rebate_program` serves many partners; there is no copy of an agreement per participant. Migration
+`1791806400000-rebate-program`, sequence `mivend_number_seq_rebate_program` (type `rebate-program`), journaled entities.
+
+- `rebate_program`: uuid, number, version, template (`rebate-program-turnover` v1, definition `kind: 'program'`, which also lists
+  the allowed goal kinds, budget policies and joining modes as data), currency, period, settlement interval, metric, scale
+  (rate on the whole turnover), `limitPerParticipant` and `limitProgram` (null = explicitly none), goal kind and figure,
+  base period and zero-base flag (stored, not enforced yet), `budgetPolicy` (required, stored), status
+  draft, active, suspended, ended. Only a draft is edited in place.
+- Participant rules are an `applicability_scope` with `ownerType = 'rebate-program'`, owner uuid the program uuid, subject
+  `partner`, saved through the existing `saveApplicabilityScope` (fixed or dynamic, exclusions). Activation needs the scope.
+- `rebate_program_participation`: unique by program and partner; program version, fixed base and goal amount, commitment
+  link (column only), joining mode `manager`, joined at, status joined or exited, exit date. An exit stores the date only.
+- Admin API: `saveRebateProgramDraft`, `activateRebateProgram`, `suspendRebateProgram`, `endRebateProgram`,
+  `joinRebateProgram`, `exitRebateProgram`; queries `rebateProgram`, `rebatePrograms(take)`, `rebateProgramParticipants`,
+  `rebateProgramProgress` (fact from `RebateFactPort` over the period cut at the exit date; unknown stays null). Reads need
+  `ReadRebate`, writes `ManageRebateAgreement`. The lists expose no filters.
+- Joining checks the partner against the saved scope (`ScopeSavedEvaluationService`, access enforced): not matched is
+  `OUT_OF_SCOPE`, unknown `SCOPE_UNKNOWN` (fail closed). A repeat join returns the same row. Join, exit and status moves hold
+  the lock `rebate-program:<uuid>`, so a join racing a suspend is serialized and parallel joins give one row.
+
+Not built (second slice and later): accrual and settlement for participations, limit and budget enforcement and the
+budget exhaustion behavior, base period and zero-base logic, goal kinds other than the single threshold, client
+confirmation and automatic joining, the approval kind in Work (until then `activateRebateProgram` is a direct move under
+`ManageRebateAgreement`: the code path is `RebateProgramService.transition`), rejoining after an exit, UI.
