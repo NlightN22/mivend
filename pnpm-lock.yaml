@@ -1833,9 +1833,6 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
-      '@mivend/plugin-commercial-scope':
-        specifier: workspace:*
-        version: link:../commercial-scope
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering

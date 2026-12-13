@@ -25,7 +25,6 @@
     },
     "dependencies": {
         "@mivend/plugin-access-control": "workspace:*",
-        "@mivend/plugin-commercial-scope": "workspace:*",
         "graphql-tag": "^2.12.6",
         "@mivend/plugin-numbering": "workspace:*",
         "shared": "workspace:*"
