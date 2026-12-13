@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { approvalBodyViolations } from '../../request-contract/request-contract';
+
 import {
     buildPartnerCreditBody,
     MAX_COUNTERPARTIES,
     type PartnerCreditFacts,
 } from '../../partner-credit/partner-credit-body';
 
+const GOOD = 'The partner buys more every month and pays on time without delays';
 const facts: PartnerCreditFacts = {
     requestUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     number: '1000000013',
@@ -18,9 +21,11 @@ const facts: PartnerCreditFacts = {
     requestedAmount: '6000.00',
     currentTermDays: 60,
     requestedTermDays: 90,
-    counterparties: [{ id: 'cp-1', name: 'Customer 1', poolLimit: 1000, termDays: 30 }],
+    counterparties: [
+        { id: 'cp-1', name: 'Customer 1', poolAmount: 1000, mainContractTermDays: 30 },
+    ],
     counterpartiesTotal: 1,
-    justification: '  Growing  ',
+    justification: `  ${GOOD}  `,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };
@@ -40,11 +45,12 @@ describe('buildPartnerCreditBody', () => {
         expect(body).not.toHaveProperty('participants');
         expect(body.partnerCreditChange).toMatchObject({
             partner: { id: facts.partnerUuid, number: '7', name: 'Partner 7' },
-            currentLimit: 5000,
-            requestedLimit: 6000,
-            currentTermDays: 60,
-            requestedTermDays: 90,
-            justification: 'Growing',
+            creditLimit: { current: '5000.00', requested: '6000.00' },
+            termDays: { current: 60, requested: 90 },
+            counterparties: [
+                { id: 'cp-1', name: 'Customer 1', poolAmount: '1000.00', mainContractTermDays: 30 },
+            ],
+            justification: GOOD,
         });
     });
 
@@ -53,15 +59,18 @@ describe('buildPartnerCreditBody', () => {
             { ...facts, currentAmount: null, currentTermDays: null },
             options,
         );
-        expect(body.partnerCreditChange).toMatchObject({ currentLimit: 0, currentTermDays: 0 });
+        expect(body.partnerCreditChange).toMatchObject({
+            creditLimit: { current: '0.00', requested: '6000.00' },
+            termDays: { current: 0, requested: 90 },
+        });
     });
 
     it('bounds the counterparty list and the figures', () => {
         const many = Array.from({ length: MAX_COUNTERPARTIES + 5 }, (_, i) => ({
             id: `cp-${i}`,
             name: '',
-            poolLimit: -1,
-            termDays: 99_999,
+            poolAmount: -1,
+            mainContractTermDays: 99_999,
         }));
         const body = buildPartnerCreditBody(
             { ...facts, counterparties: many, counterpartiesTotal: many.length },
@@ -70,9 +79,55 @@ describe('buildPartnerCreditBody', () => {
         expect(body.partnerCreditChange.counterparties).toHaveLength(MAX_COUNTERPARTIES);
         expect(body.partnerCreditChange.counterparties[0]).toMatchObject({
             name: 'cp-0',
-            poolLimit: 0,
-            termDays: 36_500,
+            poolAmount: '0.00',
+            mainContractTermDays: 36_500,
         });
         expect(body.partnerCreditChange.counterpartiesTotal).toBe(MAX_COUNTERPARTIES + 5);
+    });
+
+    it('passes the schema and the cross rules of the published contract, also in its limit cases', () => {
+        expect(approvalBodyViolations(buildPartnerCreditBody(facts, options))).toEqual([]);
+        const first = buildPartnerCreditBody(
+            { ...facts, currentAmount: null, currentTermDays: null },
+            options,
+        );
+        expect(approvalBodyViolations(first)).toEqual([]);
+        const many = Array.from({ length: MAX_COUNTERPARTIES + 5 }, (_, i) => ({
+            id: `cp-${i}`,
+            name: `Customer ${i}`,
+            poolAmount: 1.5,
+            mainContractTermDays: 14,
+        }));
+        const wide = buildPartnerCreditBody(
+            { ...facts, counterparties: many, counterpartiesTotal: 3 },
+            options,
+        );
+        expect(wide.partnerCreditChange.counterpartiesTotal).toBe(MAX_COUNTERPARTIES);
+        expect(approvalBodyViolations(wide)).toEqual([]);
+    });
+
+    it('refuses what the published contract refuses', () => {
+        const body = buildPartnerCreditBody(facts, options);
+        const change = body.partnerCreditChange;
+        const broken = (over: object): string[] =>
+            approvalBodyViolations({ ...body, partnerCreditChange: { ...change, ...over } });
+        expect(broken({ justification: 'too short' })).not.toEqual([]);
+        expect(
+            broken({
+                creditLimit: { current: '5000.00', requested: '5000.00' },
+                termDays: { current: 60, requested: 60 },
+            }).join(),
+        ).toMatch(/changes nothing/);
+        expect(broken({ counterpartiesTotal: 0 }).join()).toMatch(/counterpartiesTotal/);
+        expect(broken({ creditLimit: { current: '5000.001', requested: '6000.00' } })).not.toEqual(
+            [],
+        );
+        expect(approvalBodyViolations({ ...body, currency: undefined })).not.toEqual([]);
+        expect(
+            approvalBodyViolations({
+                ...body,
+                participants: { manager: { system: 'erp', id: 'm' } },
+            }),
+        ).not.toEqual([]);
     });
 });

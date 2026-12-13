@@ -4,6 +4,7 @@ import { dropTestSchema, withAggregateLock } from 'shared';
 
 import { APPROVAL_ID, IDEMPOTENCY_KEY, approvalEvent } from '../fixtures/approval-event';
 import { TRUNCATE, ctx, startPartnerCreditHarness } from './partner-credit-harness';
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 import type { PartnerCreditHarness } from './partner-credit-harness';
 
 // Real Postgres: the open-request index, the filing lock and the partner lock decide who wins when requests or results race.
@@ -113,15 +114,16 @@ describe('filing a partner credit change', () => {
             currency: 'RUB',
             partnerCreditChange: {
                 partner: { id: expect.any(String), number: '7', name: 'Partner' },
-                currentLimit: 5000,
-                requestedLimit: 6000,
-                currentTermDays: 60,
-                requestedTermDays: 90,
-                counterparties: [{ id: 'cp-1', name: 'Short', poolLimit: 1000, termDays: 30 }],
+                creditLimit: { current: '5000.00', requested: '6000.00' },
+                termDays: { current: 60, requested: 90 },
+                counterparties: [
+                    { id: 'cp-1', name: 'Short', poolAmount: '1000.00', mainContractTermDays: 30 },
+                ],
                 counterpartiesTotal: 1,
                 justification: GOOD_REASON,
             },
         });
+        expect(approvalBodyViolations(rows[0].requestBody)).toEqual([]);
         expect(await partner()).toMatchObject({ creditLimitAmount: '5000.00', creditTermDays: 60 });
     });
 
@@ -137,12 +139,11 @@ describe('filing a partner credit change', () => {
         await h.service.request(ctx, input({ requestedAmount: '1000', requestedTermDays: 30 }));
         expect((await outbox())[0].requestBody).toMatchObject({
             partnerCreditChange: {
-                currentLimit: 0,
-                requestedLimit: 1000,
-                currentTermDays: 0,
-                requestedTermDays: 30,
+                creditLimit: { current: '0.00', requested: '1000.00' },
+                termDays: { current: 0, requested: 30 },
             },
         });
+        expect(approvalBodyViolations((await outbox())[0].requestBody)).toEqual([]);
     });
 
     it('allows one open request per partner, also under concurrency', async () => {

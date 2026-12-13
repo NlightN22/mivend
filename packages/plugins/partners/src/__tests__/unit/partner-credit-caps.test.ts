@@ -103,6 +103,21 @@ describe('buildPartnerCreditPlan', () => {
         expect(p.violations).toHaveLength(1);
     });
 
+    it('refuses a first figure of zero: the approvals contract sees no change', () => {
+        const empty = state({
+            amountMinor: null,
+            termDays: null,
+            poolsMinor: 0,
+            maxCounterpartyDays: 0,
+        });
+        const none = { amount: null, termDays: null };
+        expect(() => plan({ requestedAmount: '0' }, empty, none)).toThrow('changes nothing');
+        expect(() => plan({ requestedTermDays: 0 }, empty, none)).toThrow('changes nothing');
+        expect(
+            plan({ requestedAmount: '0', requestedTermDays: 5 }, empty, none).requestedTermDays,
+        ).toBe(5);
+    });
+
     it('accepts zero days and a zero amount', () => {
         expect(
             plan({ requestedTermDays: 0 }, state({ maxCounterpartyDays: 0 })).violations,

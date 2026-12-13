@@ -8,8 +8,8 @@ export const MAX_COUNTERPARTIES = 50;
 export interface PartnerCreditCounterpartyFact {
     id: string;
     name: string;
-    poolLimit: number;
-    termDays: number;
+    poolAmount: number;
+    mainContractTermDays: number;
 }
 
 export interface PartnerCreditFacts {
@@ -40,17 +40,21 @@ export interface PartnerCreditBody {
     currency: string;
     partnerCreditChange: {
         partner: { id: string; number: string; name: string };
-        currentLimit: number;
-        requestedLimit: number;
-        currentTermDays: number;
-        requestedTermDays: number;
-        counterparties: PartnerCreditCounterpartyFact[];
+        creditLimit: { current: string; requested: string };
+        termDays: { current: number; requested: number };
+        counterparties: Array<{
+            id: string;
+            name: string;
+            poolAmount: string;
+            mainContractTermDays: number;
+        }>;
         counterpartiesTotal: number;
         justification: string;
     };
 }
 
-const amountOf = (value: string | null): number => nonNegative(value === null ? 0 : Number(value));
+const amountOf = (value: string | null): string =>
+    nonNegative(value === null ? 0 : Number(value)).toFixed(2);
 const daysOf = (value: number | null): number => boundedDays(value ?? 0);
 
 // A first figure is sent with the current one as 0; routing and approvers are the service's, none is named here.
@@ -58,6 +62,7 @@ export function buildPartnerCreditBody(
     facts: PartnerCreditFacts,
     options: { sourceId: string },
 ): PartnerCreditBody {
+    const listed = facts.counterparties.slice(0, MAX_COUNTERPARTIES);
     return {
         source: options.sourceId,
         approvalType: PARTNER_CREDIT_CHANGE_APPROVAL_TYPE,
@@ -69,20 +74,24 @@ export function buildPartnerCreditBody(
         partnerCreditChange: {
             partner: {
                 id: facts.partnerUuid,
-                number: facts.partnerNumber.slice(0, 100),
+                number: facts.partnerNumber.slice(0, 64),
                 name: facts.partnerName.slice(0, 200) || facts.partnerNumber.slice(0, 200),
             },
-            currentLimit: amountOf(facts.currentAmount),
-            requestedLimit: amountOf(facts.requestedAmount),
-            currentTermDays: daysOf(facts.currentTermDays),
-            requestedTermDays: daysOf(facts.requestedTermDays),
-            counterparties: facts.counterparties.slice(0, MAX_COUNTERPARTIES).map(c => ({
+            creditLimit: {
+                current: amountOf(facts.currentAmount),
+                requested: amountOf(facts.requestedAmount),
+            },
+            termDays: {
+                current: daysOf(facts.currentTermDays),
+                requested: daysOf(facts.requestedTermDays),
+            },
+            counterparties: listed.map(c => ({
                 id: c.id.slice(0, 128),
                 name: c.name.slice(0, 200) || c.id.slice(0, 200),
-                poolLimit: nonNegative(c.poolLimit),
-                termDays: boundedDays(c.termDays),
+                poolAmount: nonNegative(c.poolAmount).toFixed(2),
+                mainContractTermDays: boundedDays(c.mainContractTermDays),
             })),
-            counterpartiesTotal: Math.max(0, Math.round(facts.counterpartiesTotal)),
+            counterpartiesTotal: Math.max(listed.length, Math.round(facts.counterpartiesTotal)),
             justification: facts.justification.trim().slice(0, 4000),
         },
     };

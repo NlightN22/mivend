@@ -54,6 +54,11 @@ export function buildPartnerCreditPlan(
     if (!amountChanged && !termChanged) {
         throw new UserInputError('The request changes nothing');
     }
+    // The approvals contract sends an absent figure as 0 and refuses a request whose sent figures are equal.
+    const sentChanged =
+        minorOf(requestedAmount ?? '0') !== parseLimitMinor(stored.amount) ||
+        (requestedTermDays ?? 0) !== (stored.termDays ?? 0);
+    if (!sentChanged) throw new UserInputError('The request changes nothing');
     const violations = evaluatePartnerCreditChange(state, {
         ...(amountChanged && amount !== null && { amountMinor: minorOf(amount) }),
         ...(termChanged && days !== null && { termDays: days }),

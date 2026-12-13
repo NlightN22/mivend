@@ -70,8 +70,8 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
         const counterparties: PartnerCreditCounterpartyFact[] = rows.map(c => ({
             id: c.erpId,
             name: c.name,
-            poolLimit: Number(c.pool),
-            termDays: c.termDays ?? 0,
+            poolAmount: Number(c.pool),
+            mainContractTermDays: c.termDays ?? 0,
         }));
         const { payload } = row;
         const body = buildPartnerCreditBody(
