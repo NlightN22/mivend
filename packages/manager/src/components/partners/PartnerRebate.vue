@@ -17,14 +17,13 @@ import PartnerRebateSettlements from './PartnerRebateSettlements.vue';
 
 const props = defineProps<{ partnerUuid: string }>();
 const { t } = useI18n();
-const { card, loading, failed, reload } = usePartnerRebate(toRef(props, 'partnerUuid'), () => true);
+const { card, loading, failed, reload } = usePartnerRebate(toRef(props, 'partnerUuid'));
 const agreement = computed(() => card.value.current);
 const progress = computed(() =>
     card.value.progress && agreement.value
         ? rebateProgressView(card.value.progress, agreement.value.scale)
         : null,
 );
-const money = (minor: number): string => formatMoney(minor, agreement.value?.currency ?? 'RUB');
 </script>
 
 <template>
@@ -60,7 +59,12 @@ const money = (minor: number): string => formatMoney(minor, agreement.value?.cur
                     })
                 }}
                 <template v-if="agreement.limitAmount !== null">
-                    · {{ t('partners.rebate.limit', { amount: money(agreement.limitAmount) }) }}
+                    ·
+                    {{
+                        t('partners.rebate.limit', {
+                            amount: formatMoney(agreement.limitAmount, agreement.currency),
+                        })
+                    }}
                 </template>
             </p>
             <div v-if="progress && card.progress" class="partner-rebate__progress">
@@ -76,7 +80,7 @@ const money = (minor: number): string => formatMoney(minor, agreement.value?.cur
                     :max="100"
                     :label="
                         t('partners.rebate.toNext', {
-                            missing: money(progress.next?.missing ?? 0),
+                            missing: formatMoney(progress.next?.missing ?? 0, agreement.currency),
                             rate: progress.next?.ratePercent ?? 0,
                         })
                     "
@@ -85,7 +89,11 @@ const money = (minor: number): string => formatMoney(minor, agreement.value?.cur
                     {{ t('partners.rebate.topStep') }}
                 </p>
                 <p class="partner-rebate__meta">
-                    {{ t('partners.rebate.base', { amount: money(card.progress.factBase) }) }}
+                    {{
+                        t('partners.rebate.base', {
+                            amount: formatMoney(card.progress.factBase, agreement.currency),
+                        })
+                    }}
                     ·
                     {{
                         t('partners.rebate.dataDate', {

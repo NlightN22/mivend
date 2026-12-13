@@ -20,7 +20,7 @@ interface RebateCard {
 const EMPTY: RebateCard = { agreements: [], current: null, progress: null, settlements: [] };
 
 // One atomic read: the agreements, then the progress and settlements of the one the card leads with.
-export function usePartnerRebate(partnerUuid: Ref<string>, enabled: () => boolean) {
+export function usePartnerRebate(partnerUuid: Ref<string>) {
     const card = shallowRef<RebateCard>(EMPTY);
     const failed = ref(false);
     const { loading, run, cancel } = useLatestRequest(
@@ -46,7 +46,7 @@ export function usePartnerRebate(partnerUuid: Ref<string>, enabled: () => boolea
         },
     );
     const reload = (): void => {
-        if (!enabled() || !partnerUuid.value) {
+        if (!partnerUuid.value) {
             cancel();
             failed.value = false;
             card.value = EMPTY;

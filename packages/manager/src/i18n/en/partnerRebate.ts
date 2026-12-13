@@ -42,7 +42,6 @@ export default {
     },
     transfer: {
         not_sent: 'Not sent',
-        sent: 'Sent',
         accepted: 'Accepted',
         posted: 'Posted',
         rejected: 'Rejected',

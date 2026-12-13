@@ -12,7 +12,6 @@ export const REBATE_STATUS_VARIANT: Record<string, StatusBadgeVariant> = {
 
 export const REBATE_TRANSFER_VARIANT: Record<string, StatusBadgeVariant> = {
     not_sent: 'neutral',
-    sent: 'info',
     accepted: 'info',
     posted: 'success',
     rejected: 'danger',
