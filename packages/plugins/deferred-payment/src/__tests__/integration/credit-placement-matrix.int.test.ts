@@ -135,14 +135,21 @@ describe('a failing placement check never stops the order (#415)', () => {
         }
     });
 
-    it('does not consult the check when the credit limit already decides', async () => {
+    it('consults the check with the reason when the credit limit decides, and still holds if the provider throws', async () => {
         const spy = vi.spyOn(h.checks, 'evaluateWithInput').mockRejectedValue(new Error('boom'));
         try {
             const buyer = await h.addBuyer(100, 0, 14);
             const { decision } = await h.place(buyer, 1_000, 'cash', ORDER_ID);
             expect(decision.creditLimitExceeded).toBe(true);
-            expect(spy).not.toHaveBeenCalled();
-            expect(h.recordFailure).not.toHaveBeenCalled();
+            expect(decision.route).toBe('manager-confirmation');
+            expect(spy).toHaveBeenCalledWith(
+                expect.anything(),
+                'order',
+                expect.anything(),
+                'placement',
+                { reason: 'limit-exceeded' },
+            );
+            expect(h.recordFailure).toHaveBeenCalledWith('999999', 'placement', expect.any(Error));
         } finally {
             spy.mockRestore();
         }
