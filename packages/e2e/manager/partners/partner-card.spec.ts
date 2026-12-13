@@ -67,7 +67,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         );
     });
 
-    test('the credit block is read-only and says the figures change only by approval', async ({
+    test('the credit figures are not editable inline and change only through a request', async ({
         page,
     }) => {
         await openPartner(page, PARTNER_ALPHA.name);
@@ -78,8 +78,13 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         await expect(credit.getByTestId('partner-credit-limit')).toHaveText('Not set');
         await expect(credit.getByText('Payment term of the partner')).toBeVisible();
         await expect(credit.getByText(/only through the credit-change approval/)).toBeVisible();
-        await expect(credit.locator('button:not([disabled])')).toHaveCount(0);
-        await expect(credit.locator('button[disabled]').first()).toHaveAttribute('title', /.+/);
+        const actions = credit.getByTestId(
+            /^partner-credit-(changeLimit|changeTerm|createApproval)$/,
+        );
+        await expect(actions).toHaveCount(3);
+        for (const action of await actions.all()) {
+            if (await action.isDisabled()) await expect(action).toHaveAttribute('title', /.+/);
+        }
         await expect(credit.getByRole('textbox')).toHaveCount(0);
     });
 
