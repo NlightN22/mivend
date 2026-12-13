@@ -3,6 +3,7 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { Territory } from './entities/territory.entity';
+import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
 import { channelLockKey } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { assigneeLockKey } from './territory-write.service';
@@ -69,9 +70,8 @@ export class TerritoryCompositionService {
         const members = await ctxQueryBounded<{ erpId: string }>(
             this.connection,
             ctx,
-            `SELECT DISTINCT c."erpId" FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
+            `SELECT DISTINCT c."erpId" FROM (${derivedMembershipSql()}) m JOIN "counterparty" c ON c."id" = m."counterpartyId"
              WHERE m."territoryId" = $1 AND m."validFrom" <= $2 AND (m."validTo" IS NULL OR m."validTo" > $3)
-               AND (m."validTo" IS NULL OR m."validTo" > m."validFrom")
              ORDER BY c."erpId"`,
             [territoryId, day, since],
             MAX_COMPOSITION_MEMBERS,
