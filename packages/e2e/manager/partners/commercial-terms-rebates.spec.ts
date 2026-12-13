@@ -1,0 +1,50 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+
+import { PARTNER_ALPHA } from '../../fixtures/seed-partners';
+import { loadUntil } from '../../fixtures/partners/ui';
+
+const searchBox = (page: Page): Locator =>
+    page.getByRole('main').getByPlaceholder('Search by number or partner name');
+
+const openRegistry = (page: Page, url = '/commercial-terms/rebates'): Promise<void> =>
+    loadUntil(page, url, fast => fast(searchBox(page)).toBeVisible());
+
+test.describe('commercial terms: rebate registry @on:manager-general-director @read-only', () => {
+    test.describe.configure({ timeout: 60_000 });
+
+    test('the section opens on the rebate agreements and switches to the settlements', async ({
+        page,
+    }) => {
+        await openRegistry(page, '/commercial-terms');
+        await expect(page).toHaveURL(/\/commercial-terms\/rebates$/);
+        const main = page.getByRole('main');
+        await expect(main.getByRole('heading', { name: 'Rebate agreements' })).toBeVisible();
+        await expect(main.getByTestId('rebate-agreements-table')).toBeVisible();
+        await main.getByTestId('commercial-tab-rebateSettlements').click();
+        await expect(page).toHaveURL(/\/commercial-terms\/rebates\/settlements$/);
+        await expect(main.getByRole('heading', { name: 'Rebate settlements' })).toBeVisible();
+        await expect(main.getByTestId('rebate-settlements-table')).toBeVisible();
+    });
+
+    test('a search by a partner name is kept in the URL and survives a reload', async ({
+        page,
+    }) => {
+        await openRegistry(page);
+        await searchBox(page).fill(PARTNER_ALPHA.name);
+        await expect(page).toHaveURL(/ragsearch=/);
+        await loadUntil(page, null, fast => fast(searchBox(page)).toHaveValue(PARTNER_ALPHA.name));
+    });
+
+    test('Create agreement asks for the partner by search, then opens the draft form', async ({
+        page,
+    }) => {
+        await openRegistry(page);
+        await page.getByTestId('rebate-create').click();
+        const picker = page.getByTestId('rebate-partner-picker');
+        await picker.getByPlaceholder('Start typing the partner name').fill(PARTNER_ALPHA.name);
+        await picker.getByRole('button', { name: 'Choose' }).first().click();
+        await expect(page.getByRole('dialog', { name: /New rebate agreement/ })).toBeVisible();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+});

@@ -33,6 +33,8 @@ const KEYS = [
     'clientBase',
     'sites',
     'dataQuality',
+    'commercialTerms',
+    'rebates',
 ];
 
 describe('sidebar icons', () => {

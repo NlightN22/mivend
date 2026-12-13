@@ -88,6 +88,18 @@ const LISTS: List[] = [
         filter: 'SalesPlanFilterParameter',
     },
     {
+        file: 'rebate/src/rebate-register-query',
+        configs: m => [m.AGREEMENT_CONFIG as ListQueryConfig],
+        sort: 'RebateAgreementSortParameter',
+        filter: 'RebateAgreementFilterParameter',
+    },
+    {
+        file: 'rebate/src/rebate-register-query',
+        configs: m => [m.SETTLEMENT_CONFIG as ListQueryConfig],
+        sort: 'RebateSettlementSortParameter',
+        filter: 'RebateSettlementFilterParameter',
+    },
+    {
         file: 'settlement/src/settlement-list-query',
         configs: constant,
         sort: 'SettlementSortParameter',

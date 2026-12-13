@@ -7,6 +7,7 @@ import {
     POWER_OF_ATTORNEY_PATH,
 } from '../api/erpDocumentKinds';
 import { documentNavItems } from './documentNavItems';
+import { commercialTermsNavItems, commercialTermsSheetItems } from './commercialTermsNavItems';
 import { clientBaseNavItems } from './clientBaseNavItems';
 import { useAuthStore } from '../stores/auth';
 import { CHANGE_JOURNAL_LABELS } from '../components/change-journal/changeJournalLabels';
@@ -118,6 +119,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
             ...(planning.length
                 ? [{ label: t('shell.nav.planning'), icon: 'planning', children: planning }]
                 : []),
+            ...commercialTermsNavItems(authStore.hasPermission, t),
             ...(sales
                 ? [
                       {
@@ -267,6 +269,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 label: t('shell.nav.territoryProductCoverage'),
                 path: '/territory-product-coverage',
             });
+        items.push(...commercialTermsSheetItems(authStore.hasPermission, t));
         items.push(
             ...clientBaseNavItems(authStore.hasPermission, t)
                 .filter(item => item.key !== 'customers')

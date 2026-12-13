@@ -10,6 +10,7 @@ const shell: typeof en = {
         discounts: 'Скидки',
         settlements: 'Взаиморасчёты',
         planning: 'Планирование',
+        commercialTerms: 'Коммерческие условия',
         salesPlans: 'Планы продаж',
         planTotals: 'Итоги планов',
         planKpis: 'KPI планов',

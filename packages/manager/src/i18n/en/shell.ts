@@ -8,6 +8,7 @@ export default {
         discounts: 'Discounts',
         settlements: 'Settlements',
         planning: 'Planning',
+        commercialTerms: 'Commercial terms',
         salesPlans: 'Sales plans',
         planTotals: 'Plan totals',
         planKpis: 'Plan KPIs',

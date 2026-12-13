@@ -155,6 +155,19 @@ export const router = createRouter({
                     component: () => import('../pages/partners/PartnerPage.vue'),
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
+                { path: 'commercial-terms', redirect: '/commercial-terms/rebates' },
+                {
+                    path: 'commercial-terms/rebates',
+                    name: 'commercial-terms-rebates',
+                    component: () => import('../pages/commercial-terms/RebateAgreementsPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                },
+                {
+                    path: 'commercial-terms/rebates/settlements',
+                    name: 'commercial-terms-rebate-settlements',
+                    component: () => import('../pages/commercial-terms/RebateSettlementsPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                },
                 {
                     path: 'territories',
                     name: 'territories',

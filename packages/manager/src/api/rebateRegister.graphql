@@ -1,0 +1,49 @@
+query RebateAgreementsRegister($options: RebateAgreementListOptions) {
+    rebateAgreements(options: $options) {
+        items {
+            uuid
+            number
+            partnerUuid
+            partnerId
+            partnerName
+            responsibleAdministratorId
+            status
+            currency
+            periodFrom
+            periodTo
+            settlementInterval
+            currentRatePercent
+            currentStep
+            goalPercent
+            factBase
+            lastSettlementNumber
+            lastSettlementPeriodFrom
+            lastSettlementPeriodTo
+            lastSettlementAmount
+        }
+        totalItems
+        totalItemsCapped
+    }
+}
+
+query RebateSettlementsRegister($options: RebateSettlementListOptions) {
+    rebateSettlementsRegister(options: $options) {
+        items {
+            uuid
+            number
+            agreementUuid
+            agreementNumber
+            partnerUuid
+            partnerId
+            partnerName
+            periodFrom
+            periodTo
+            currency
+            amount
+            status
+            erpTransferStatus
+        }
+        totalItems
+        totalItemsCapped
+    }
+}
