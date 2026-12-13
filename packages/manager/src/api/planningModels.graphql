@@ -1,0 +1,65 @@
+fragment PlanningModelFields on PlanningModel {
+    id
+    code
+    kindCode
+    name
+    granularity
+    active
+    system
+    createdAt
+    dimensions {
+        dimension
+        name
+        position
+        required
+        isPeriod
+    }
+}
+
+# bounded: planning models are a small dictionary kept by the owner, one page of at most 200
+query PlanningModels($options: PlanningModelListOptions) {
+    planningModels(options: $options) {
+        items {
+            ...PlanningModelFields
+        }
+        totalItems
+    }
+}
+
+query PlanningModel($id: ID!) {
+    planningModel(id: $id) {
+        ...PlanningModelFields
+    }
+}
+
+# bounded: the reference kinds, a handful
+query PlanningModelKinds {
+    planningModelKinds {
+        code
+        name
+        dimensions {
+            dimension
+            name
+            required
+            isPeriod
+        }
+    }
+}
+
+mutation CreatePlanningModel($input: CreatePlanningModelInput!) {
+    createPlanningModel(input: $input) {
+        ...PlanningModelFields
+    }
+}
+
+mutation UpdatePlanningModel($id: ID!, $name: String!) {
+    updatePlanningModel(id: $id, name: $name) {
+        ...PlanningModelFields
+    }
+}
+
+mutation SetPlanningModelActive($id: ID!, $active: Boolean!) {
+    setPlanningModelActive(id: $id, active: $active) {
+        ...PlanningModelFields
+    }
+}

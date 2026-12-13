@@ -2470,6 +2470,11 @@ input CreateSalesPlanInput {
   kpiCodes: [String!]!
 
   """
+  An active planning model of the territory kind; omitted, the system model.
+  """
+  modelId: ID
+
+  """
   Only the company-wide scope may name another owner; everyone else owns what they create.
   """
   ownerAdministratorId: String
@@ -7309,6 +7314,11 @@ type Mutation {
   A null group turns the creation off; a null interval keeps the stored one (5 to 1440 minutes). Needs ManagePartnerStructure.
   """
   setPartnerSyncSettings(groupErpId: String, intervalMinutes: Int): PartnerSyncSettings!
+
+  """
+  Deactivate or reactivate a model; a system model is refused. Plans already made keep their model.
+  """
+  setPlanningModelActive(active: Boolean!, id: ID!): PlanningModel!
   setPositionRoleRule(input: PositionRoleRuleInput!): Boolean!
   setPreferredTradingPoint(tradingPointId: ID!): Boolean!
 
@@ -7454,6 +7464,11 @@ type Mutation {
 
   """Update an existing PaymentMethod"""
   updatePaymentMethod(input: UpdatePaymentMethodInput!): PaymentMethod!
+
+  """
+  Rename a model; a system model is refused. The dimensions of a model do not change.
+  """
+  updatePlanningModel(id: ID!, name: String!): PlanningModel!
 
   """Update an existing Product"""
   updateProduct(input: UpdateProductInput!): Product!
@@ -13330,6 +13345,14 @@ type SalesPlan {
   effectiveVersionId: ID
   id: ID!
   latestVersion: SalesPlanVersion!
+  modelGranularity: String
+
+  """
+  The planning model the plan is built on; the name and the grain shown in the card header.
+  """
+  modelId: ID
+  modelKindCode: String
+  modelName: String
   number: String!
 
   """

@@ -7,6 +7,7 @@ import {
     type CreatableDepartment,
 } from '../api/salesPlanCreate';
 import type { SalesPlanBasis } from '../api/generated/graphql';
+import { fetchPlanningModels, type PlanningModel } from '../api/planningModels';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import { salesPlanOverlap, type SalesPlanOverlap } from './salesPlanOverlap';
 import { isCountKpi } from '../utils/salesPlanCount';
@@ -31,6 +32,10 @@ export interface CreateSalesPlanForm {
     kpis: ComputedRef<SalesPlanKpi[]>;
     kpiCodes: Ref<string[]>;
     kpisFailed: Ref<boolean>;
+    // Active models of the territory kind; empty id = the system model.
+    models: Ref<PlanningModel[]>;
+    modelId: Ref<string>;
+    modelsFailed: Ref<boolean>;
     // Count KPIs of the period left out because the plan has no territory.
     countHidden: ComputedRef<boolean>;
     kpiError: ComputedRef<boolean>;
@@ -63,6 +68,9 @@ export function useCreateSalesPlan(
     const allKpis = ref<SalesPlanKpi[]>([]);
     const kpiCodes = ref<string[]>([]);
     const kpisFailed = ref(false);
+    const models = ref<PlanningModel[]>([]);
+    const modelId = ref('');
+    const modelsFailed = ref(false);
     const submitting = ref(false);
     const submitFailed = ref(false);
     const overlap = ref<SalesPlanOverlap | null>(null);
@@ -115,6 +123,15 @@ export function useCreateSalesPlan(
     watch(period, () => void loadDepartments(), { deep: true, immediate: true });
 
     onMounted(() => {
+        fetchPlanningModels({ kindCode: 'territory', active: true })
+            .then(list => {
+                models.value = list;
+                modelId.value = list.find(m => m.system)?.id ?? '';
+            })
+            .catch(e => {
+                console.warn('[sales-plans] could not load the planning models:', e);
+                modelsFailed.value = true;
+            });
         fetchKpis(false)
             .then(list => {
                 allKpis.value = list;
@@ -163,7 +180,10 @@ export function useCreateSalesPlan(
                 period.value,
                 basis.value,
                 kpiCodes.value,
-                ...(territoryId === null ? [] : [territoryId]),
+                {
+                    ...(territoryId === null ? {} : { territoryId }),
+                    ...(modelId.value ? { modelId: modelId.value } : {}),
+                },
             );
             await router.push(`/sales-plans/${plan.id}`);
         } catch (e) {
@@ -188,6 +208,9 @@ export function useCreateSalesPlan(
         kpis,
         kpiCodes,
         kpisFailed,
+        models,
+        modelId,
+        modelsFailed,
         countHidden,
         kpiError,
         period,

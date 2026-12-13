@@ -75,6 +75,10 @@ query SalesPlanCard($id: ID!) {
         uuid
         ownerAdministratorId
         parentPlanId
+        modelId
+        modelName
+        modelKindCode
+        modelGranularity
     }
     salesPlanVersions(planId: $id) {
         ...SalesPlanVersionFields

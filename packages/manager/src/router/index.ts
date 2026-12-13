@@ -264,6 +264,18 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'planning/models',
+                    name: 'planning-models',
+                    component: () => import('../pages/settings/PlanningModelsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'planning/models/:id',
+                    name: 'planning-model-detail',
+                    component: () => import('../pages/settings/PlanningModelDetailPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'planning/channels',
                     name: 'sales-channels',
                     component: () => import('../pages/settings/SalesChannelsPage.vue'),

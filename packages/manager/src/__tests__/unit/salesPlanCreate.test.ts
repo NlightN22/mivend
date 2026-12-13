@@ -9,12 +9,14 @@ const api = vi.hoisted(() => ({
     createSalesPlan: vi.fn(),
 }));
 const kpiApi = vi.hoisted(() => ({ fetchKpis: vi.fn() }));
+const modelApi = vi.hoisted(() => ({ fetchPlanningModels: vi.fn() }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('../../api/salesPlanCreate', () => api);
 vi.mock('../../api/salesPlanKpis', async importOriginal => ({
     ...(await importOriginal<typeof import('../../api/salesPlanKpis')>()),
     fetchKpis: kpiApi.fetchKpis,
 }));
+vi.mock('../../api/planningModels', () => modelApi);
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 
 import { useCreateSalesPlan, type CreateSalesPlanForm } from '../../composables/useCreateSalesPlan';
@@ -75,6 +77,10 @@ describe('create sales plan form', () => {
             .mockReset()
             .mockResolvedValue([kpi('turnover'), kpi('old', null, '2026-01-31T00:00:00.000Z')]);
         push.mockReset();
+        modelApi.fetchPlanningModels.mockReset().mockResolvedValue([
+            { id: '1', name: 'Territory plan', system: true },
+            { id: '2', name: 'Own', system: false },
+        ]);
         api.fetchCreatableDepartments
             .mockReset()
             .mockResolvedValue([
@@ -150,8 +156,36 @@ describe('create sales plan form', () => {
             { start: '2026-12-31', end: '2027-01-31' },
             'orders',
             ['turnover'],
+            { modelId: '1' },
         );
         expect(push).toHaveBeenCalledWith('/sales-plans/7');
+    });
+
+    it('offers the active territory models, starts on the system one and sends the chosen one', async () => {
+        const form = mountForm();
+        await settle();
+        expect(modelApi.fetchPlanningModels).toHaveBeenCalledWith({
+            kindCode: 'territory',
+            active: true,
+        });
+        expect(form.models.value.map(m => m.id)).toEqual(['1', '2']);
+        expect(form.modelId.value).toBe('1');
+        form.departmentId.value = 'd1';
+        form.kpiCodes.value = ['turnover'];
+        form.modelId.value = '2';
+        await form.submit();
+        expect(api.createSalesPlan.mock.calls[0][4]).toEqual({ modelId: '2' });
+    });
+
+    it('still creates the plan, on the system model, when the models cannot be loaded', async () => {
+        modelApi.fetchPlanningModels.mockRejectedValue(new Error('down'));
+        const form = mountForm();
+        await settle();
+        expect(form.modelsFailed.value).toBe(true);
+        form.departmentId.value = 'd1';
+        form.kpiCodes.value = ['turnover'];
+        await form.submit();
+        expect(api.createSalesPlan.mock.calls[0][4]).toEqual({});
     });
 
     it('keeps the form and says so when the server refuses', async () => {

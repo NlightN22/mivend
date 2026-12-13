@@ -44,6 +44,7 @@ const indexOptions = computed(() => {
                 : t(`salesPlans.create.month.${i + 1}`),
     }));
 });
+const modelOptions = computed(() => form.models.value.map(m => ({ value: m.id, label: m.name })));
 const kpiOptions = computed(() =>
     form.kpis.value.map(k => ({ value: k.code, label: metricLabel(k.code, k.name) })),
 );
@@ -90,6 +91,14 @@ const showYear = computed(() => form.preset.value !== 'custom');
                         ...departmentOptions,
                     ]"
                 />
+            </MvFormField>
+
+            <MvFormField :label="t('planningModels.picker.label')">
+                <MvNotice v-if="form.modelsFailed.value" variant="warning">{{
+                    t('planningModels.picker.loadFailed')
+                }}</MvNotice>
+                <MvSelect v-else v-model="form.modelId.value" :options="modelOptions" />
+                <p class="sales-plan-create__note">{{ t('planningModels.picker.hint') }}</p>
             </MvFormField>
 
             <MvFormField :label="t('salesPlans.create.period')" required :error="periodMessage">

@@ -60,6 +60,11 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                           path: '/planning/slice-sets',
                           icon: 'sliceSets',
                       },
+                      {
+                          label: t('shell.nav.planningModels'),
+                          path: '/planning/models',
+                          icon: 'planningModels',
+                      },
                   ]
                 : []),
             ...(authStore.hasPermission('ManageSalesChannels')
@@ -231,6 +236,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 key: 'sliceSets',
                 label: t('shell.nav.sliceSets'),
                 path: '/planning/slice-sets',
+            });
+        if (authStore.hasPermission('ReadSalesPlans'))
+            items.push({
+                key: 'planningModels',
+                label: t('shell.nav.planningModels'),
+                path: '/planning/models',
             });
         if (authStore.hasPermission('ManageSalesChannels'))
             items.push({

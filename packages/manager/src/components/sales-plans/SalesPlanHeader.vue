@@ -19,6 +19,7 @@ import {
 } from '../../api/salesPlans';
 import { useSalesPlanCancellation } from '../../composables/useSalesPlanCancellation';
 import { formatPeriod } from './salesPlansRows';
+import { granularityLabel } from '../../utils/planningModelLabels';
 import SalesPlanCancelAction from './SalesPlanCancelAction.vue';
 import SalesPlanCancellation from './SalesPlanCancellation.vue';
 import SalesPlanOverlapNotice from './SalesPlanOverlapNotice.vue';
@@ -145,6 +146,15 @@ function confirmRevise(): void {
             {{ formatPeriod(plan.periodStart, plan.periodEnd) }} ·
             {{ t(`salesPlans.basis.${latest.basis}`) }}
             <template v-if="plan.ownerName && !part"> · {{ plan.ownerName }}</template>
+            <template v-if="plan.modelName">
+                ·
+                {{
+                    t('planningModels.header', {
+                        name: plan.modelName,
+                        grain: granularityLabel(plan.modelGranularity ?? ''),
+                    })
+                }}
+            </template>
         </p>
         <div class="sales-plan-header__notices">
             <MvNotice v-for="code in plan.warnings" :key="code" variant="warning">{{

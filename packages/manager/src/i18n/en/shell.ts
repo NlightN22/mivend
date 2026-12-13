@@ -12,6 +12,7 @@ export default {
         planTotals: 'Plan totals',
         planKpis: 'Plan KPIs',
         sliceSets: 'Slice sets',
+        planningModels: 'Planning models',
         salesChannels: 'Sales channels',
         partners: 'Partners',
         clientBase: 'Client base',
