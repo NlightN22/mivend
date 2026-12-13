@@ -5,6 +5,7 @@ import { In } from 'typeorm';
 import { Counterparty } from '@mivend/plugin-counterparty';
 
 import { DiscountGrant } from './discount-grant.entity';
+import { GrantFloorLine } from './grant-floor-line.entity';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantRequestStatus } from './discount-grant-request.entity';
 import { DiscountRegistryService } from './discount-registry.service';
@@ -132,7 +133,8 @@ export class DiscountGrantApplyService {
             );
         }
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
-        await grants.save(
+        const floorLines = row.floorRequired > 0 ? (payload.floorLines ?? []) : [];
+        const saved = await grants.save(
             grants.create({
                 number: row.number,
                 discountRuleId: String(rule.id),
@@ -140,9 +142,21 @@ export class DiscountGrantApplyService {
                 validTo: new Date(payload.validTo),
                 sourceApprovalRequestId: row.uuid,
                 counterparties,
-                allowsBelowFloor: row.allowsBelowFloor,
+                allowsBelowFloor: floorLines.length > 0,
             }),
         );
+        if (floorLines.length > 0) {
+            const lines = this.connection.getRepository(txCtx, GrantFloorLine);
+            await lines.save(
+                floorLines.map(l =>
+                    lines.create({
+                        discountGrantId: Number(saved.id),
+                        variantId: Number(l.variantId),
+                        approvedPrice: l.unitPrice,
+                    }),
+                ),
+            );
+        }
         return Number(rule.id);
     }
 }

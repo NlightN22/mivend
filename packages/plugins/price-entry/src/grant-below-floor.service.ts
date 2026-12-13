@@ -39,6 +39,11 @@ export class GrantBelowFloorService {
                 `More than ${found.limit} positions would fall under the floor price: narrow the product group`,
             );
         }
+        if (found.lines.some(l => l.unitPrice <= 0)) {
+            throw new UserInputError(
+                'A grant below the floor price must leave a price above zero on every position',
+            );
+        }
         return found.lines;
     }
 }

@@ -50,6 +50,16 @@ describe('grant below the floor price: filing rules', () => {
         await expect(service.plan(ctx, input(), ids(1))).rejects.toThrow(/More than 200/);
     });
 
+    it('refuses a grant that would leave a position free, the approvals service takes no zero price', async () => {
+        const { service } = setup({
+            outcome: 'ok',
+            lines: [{ variantId: '9', unitPrice: 0, reason: 'below-floor' }],
+        });
+        await expect(service.plan(ctx, input({ percent: 100 }), ids(1))).rejects.toThrow(
+            /price above zero/,
+        );
+    });
+
     it('returns the positions, or an empty list when nothing is under the floor', async () => {
         const lines = [{ variantId: '9', reason: 'below-floor' }];
         const { service, scanFn } = setup({ outcome: 'ok', lines });

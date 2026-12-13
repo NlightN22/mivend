@@ -25,6 +25,7 @@ import {
     DiscountSetupRecipient,
 } from './discount-setup.entity';
 import { DiscountGrant } from './discount-grant.entity';
+import { GrantFloorLine } from './grant-floor-line.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
@@ -109,6 +110,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountConditionKind,
         DiscountOperationKind,
         DiscountGrant,
+        GrantFloorLine,
         DiscountRegistryEntry,
         DiscountGrantRequest,
         GrantedDiscount,

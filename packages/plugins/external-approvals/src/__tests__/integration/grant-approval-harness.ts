@@ -12,6 +12,7 @@ import {
     DiscountRegistryService,
     DiscountRule,
     DiscountRuleService,
+    GrantFloorLine,
     GrantRequestPort,
 } from '@mivend/plugin-price-entry';
 import {
@@ -49,6 +50,7 @@ const ENTITIES = [
     Counterparty,
     DiscountRule,
     DiscountGrant,
+    GrantFloorLine,
     DiscountGrantRequest,
     DiscountRegistryEntry,
     ExternalGrantApprovalRequest,
@@ -177,7 +179,7 @@ export async function fileGrant(
     return { requestId: row.id, uuid: row.uuid, ruleErpId: row.ruleErpId };
 }
 
-export const TRUNCATE = `TRUNCATE discount_grant_request, discount_registry_entry, discount_grant, discount_rule,
+export const TRUNCATE = `TRUNCATE grant_floor_line, discount_grant_request, discount_registry_entry, discount_grant, discount_rule,
     counterparty, external_grant_approval_request, external_approval_result RESTART IDENTITY CASCADE`;
 
 export function actorScope(erpId: string | null): object {

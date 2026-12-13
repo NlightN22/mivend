@@ -60,18 +60,21 @@ beforeAll(async () => {
         `CREATE TABLE discount_grant (id serial PRIMARY KEY, "discountRuleId" varchar, "validTo" timestamp, "allowsBelowFloor" boolean DEFAULT false)`,
     );
     await q(
+        `CREATE TABLE grant_floor_line (id serial PRIMARY KEY, "discountGrantId" int, "variantId" int, "approvedPrice" int)`,
+    );
+    await q(
         `CREATE TABLE discount_grant_counterparty ("discountGrantId" int, "counterpartyId" int)`,
     );
     const connection = createTestConnection(dataSource);
     scan = new GrantFloorScanService(connection, floors as never, prices as never);
-    coverage = new GrantFloorCoverageService(connection, prices as never);
+    coverage = new GrantFloorCoverageService(connection);
 });
 
 afterEach(async () => {
     floorOf.clear();
     await dataSource.query(
         `TRUNCATE product, product_variant, facet, facet_value, product_facet_values_facet_value,
-         product_variant_facet_values_facet_value, discount_rule, discount_grant, discount_grant_counterparty RESTART IDENTITY`,
+         product_variant_facet_values_facet_value, discount_rule, discount_grant, discount_grant_counterparty, grant_floor_line RESTART IDENTITY`,
     );
 });
 
@@ -132,50 +135,65 @@ async function seedGrant(
     over: {
         validTo?: string;
         allows?: boolean;
-        percent?: number;
         counterparty?: number;
-        facetValue?: string;
+        lines?: Array<[number, number]>;
     } = {},
 ): Promise<void> {
     const q = (sql: string): Promise<unknown> => dataSource.query(sql);
-    await q(`INSERT INTO discount_rule ("priceTypeCode", "facetCode", "facetValueCode", percent, "validFrom")
-        VALUES ('WHOLESALE', 'brand', '${over.facetValue ?? 'acme'}', ${over.percent ?? 7}, now() - interval '1 day')`);
-    const [{ id: ruleId }] = (await dataSource.query(
-        `SELECT max(id) AS id FROM discount_rule`,
-    )) as Array<{ id: number }>;
-    await q(`INSERT INTO discount_grant ("discountRuleId", "validTo", "allowsBelowFloor")
-        VALUES ('${ruleId}', '${over.validTo ?? '2099-01-01'}', ${over.allows ?? true})`);
+    await q(
+        `INSERT INTO discount_grant ("discountRuleId", "validTo", "allowsBelowFloor")
+         VALUES ('1', '${over.validTo ?? '2099-01-01'}', ${over.allows ?? true})`,
+    );
     const [{ id: grantId }] = (await dataSource.query(
         `SELECT max(id) AS id FROM discount_grant`,
     )) as Array<{ id: number }>;
     await q(
         `INSERT INTO discount_grant_counterparty VALUES (${grantId}, ${over.counterparty ?? 10})`,
     );
+    for (const [variantId, price] of over.lines ?? [])
+        await q(
+            `INSERT INTO grant_floor_line ("discountGrantId", "variantId", "approvedPrice") VALUES (${grantId}, ${variantId}, ${price})`,
+        );
 }
 
 describe('the price an approved below-floor grant allows (real SQL)', () => {
-    it('covers the positions of the grant facet for its counterparty only', async () => {
-        await seedCatalog();
-        await seedGrant();
+    it('covers only the positions and prices the approvers saw, for the counterparty of the grant', async () => {
+        await seedGrant({
+            lines: [
+                [1, 9_300],
+                [2, 9_100],
+            ],
+        });
         const mine = await coverage.approvedPrices(ctx, 10, ['1', '2', '3']);
         expect([...mine.entries()]).toEqual([
             ['1', 9_300],
-            ['2', 9_300],
+            ['2', 9_100],
         ]);
         expect((await coverage.approvedPrices(ctx, 11, ['1', '2', '3'])).size).toBe(0);
     });
 
-    it('ignores an ended grant and a grant that does not allow it', async () => {
+    it('does not cover a position added to the group after the approval', async () => {
         await seedCatalog();
-        await seedGrant({ validTo: '2020-01-01' });
-        await seedGrant({ allows: false });
+        await seedGrant({ lines: [[1, 9_300]] });
+        const covered = await coverage.approvedPrices(ctx, 10, ['1', '2']);
+        expect([...covered.keys()]).toEqual(['1']);
+    });
+
+    it('opens nothing for a grant that had no position under the floor', async () => {
+        await seedGrant({ allows: false, lines: [] });
+        await seedGrant({ allows: true, lines: [] });
         expect((await coverage.approvedPrices(ctx, 10, ['1', '2'])).size).toBe(0);
     });
 
-    it('takes the lowest price when two grants cover a position', async () => {
-        await seedCatalog();
-        await seedGrant({ percent: 7 });
-        await seedGrant({ percent: 15 });
+    it('ignores an ended grant and a grant whose flag is off', async () => {
+        await seedGrant({ validTo: '2020-01-01', lines: [[1, 9_300]] });
+        await seedGrant({ allows: false, lines: [[1, 9_300]] });
+        expect((await coverage.approvedPrices(ctx, 10, ['1'])).size).toBe(0);
+    });
+
+    it('takes the lowest approved price when two grants cover a position, and keeps a price fixed whatever the reference price does', async () => {
+        await seedGrant({ lines: [[1, 9_300]] });
+        await seedGrant({ lines: [[1, 8_500]] });
         expect((await coverage.approvedPrices(ctx, 10, ['1'])).get('1')).toBe(8_500);
     });
 });

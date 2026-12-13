@@ -14,3 +14,16 @@ export interface PricedLine {
 export function lineUnitPrice(line: PricedLine): number {
     return line.listPriceIncludesTax ? line.proratedUnitPriceWithTax : line.proratedUnitPrice;
 }
+
+export type FloorStatus = 'ok' | 'below-floor' | 'no-floor';
+
+// A line at or above the floor is fine; a line under it, or without any floor, is fine only at or above the price an approved below-floor grant allows for it.
+export function floorStatus(
+    floorPrice: number | null,
+    unitPrice: number,
+    grantPrice: number | undefined,
+): FloorStatus {
+    if (floorPrice !== null && unitPrice >= floorPrice) return 'ok';
+    if (grantPrice !== undefined && unitPrice >= grantPrice) return 'ok';
+    return floorPrice === null ? 'no-floor' : 'below-floor';
+}

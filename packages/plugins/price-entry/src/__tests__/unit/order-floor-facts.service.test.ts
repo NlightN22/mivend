@@ -28,6 +28,8 @@ function lineRow(id: number, variant: number, price: number): object {
 function facts(
     floors: FloorPriceService,
     prices: number[],
+    granted: Map<string, number> = new Map(),
+    approvedPrices = vi.fn(async () => granted),
 ): Promise<Awaited<ReturnType<OrderFloorFactsService['forOrder']>>> {
     const rows = prices.map((p, i) => lineRow(i + 1, i + 1, p));
     const connection = {
@@ -40,15 +42,15 @@ function facts(
         connection as never,
         floors,
         discounts as never,
-        { approvedPrices: async () => new Map() } as never,
-        { getForCustomer: async () => null } as never,
+        { approvedPrices } as never,
+        { getForCustomer: async () => ({ id: 10 }) } as never,
     );
     return svc.forOrder(ctx, '1');
 }
 
 vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
-    ctxQuery: vi.fn(async () => [{ external: mockState.external }]),
+    ctxQuery: vi.fn(async () => [{ external: mockState.external, customerId: 5 }]),
     findBounded: vi.fn(async (repo: { find: () => Promise<unknown[]> }) => repo.find()),
 }));
 const mockState = vi.hoisted(() => ({ external: false }));
@@ -109,6 +111,35 @@ describe('OrderFloorFactsService', () => {
             status: 'no-floor',
             purchasePrice: null,
         });
+    });
+
+    it('counts a line under the floor as in order only at or above the price an approved grant allows', async () => {
+        const f = floorService(purchaseType, [
+            ['1', 100],
+            ['2', 100],
+            ['3', 100],
+        ]);
+        const approvedPrices = vi.fn(
+            async () =>
+                new Map([
+                    ['1', 110],
+                    ['2', 110],
+                ]),
+        );
+        const res = await facts(f, [110, 109, 110], new Map(), approvedPrices);
+        expect(res.map(r => r.status)).toEqual(['ok', 'below-floor', 'below-floor']);
+        expect(approvedPrices).toHaveBeenCalledWith(ctx, 10, ['1', '2', '3']);
+    });
+
+    it('does not let a grant cover a line that is not under the floor, and a no-floor line is covered only at the approved price', async () => {
+        const f = floorService(purchaseType, [['1', 100]]);
+        const ok = await facts(f, [200], new Map([['1', 150]]));
+        expect(ok.map(r => r.status)).toEqual(['ok']);
+        const noFloor = floorService(null, [['1', 100]]);
+        const covered = await facts(noFloor, [150], new Map([['1', 150]]));
+        expect(covered.map(r => r.status)).toEqual(['ok']);
+        const lower = await facts(noFloor, [149], new Map([['1', 150]]));
+        expect(lower.map(r => r.status)).toEqual(['no-floor']);
     });
 
     it('yields no facts for an order that comes from the ERP', async () => {

@@ -35,6 +35,7 @@ export { RebateReserveProvider } from './src/rebate-reserve.provider';
 export { DiscountGrantService } from './src/discount-grant.service';
 export type { DiscountGrantInput } from './src/discount-grant.types';
 export { DiscountGrant } from './src/discount-grant.entity';
+export { GrantFloorLine } from './src/grant-floor-line.entity';
 export type { DiscountGrantScopeType } from './src/discount-grant.entity';
 export { OrderFloorFactsService } from './src/order-floor-facts.service';
 export type { LineFloorFact, FloorStatus } from './src/order-floor-facts.service';

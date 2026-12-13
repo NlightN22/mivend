@@ -138,6 +138,10 @@ const requestState = async (id: number): Promise<Row> =>
             [id],
         )
     )[0];
+const floorLines = (): Promise<Array<Row>> =>
+    h.dataSource.query(
+        `SELECT "variantId", "approvedPrice" FROM grant_floor_line ORDER BY "variantId"`,
+    );
 const grants = (): Promise<Array<Row>> =>
     h.dataSource.query(`SELECT number, "allowsBelowFloor" FROM discount_grant`);
 
@@ -226,6 +230,10 @@ describe('the grant applies only when every approval is approved', () => {
         expect(await approve(floor2)).toBe('applied');
         expect((await requestState(requestId)).status).toBe('approved');
         expect(await grants()).toMatchObject([{ allowsBelowFloor: true }]);
+        expect(await floorLines()).toEqual([
+            { variantId: 1, approvedPrice: 9_300 },
+            { variantId: 2, approvedPrice: 9_300 },
+        ]);
     });
 
     it('does not depend on the order of the results', async () => {
@@ -247,6 +255,10 @@ describe('the grant applies only when every approval is approved', () => {
         expect(await approve(grantRow)).toBe('stale');
         expect(await approve(floor2)).toBe('stale');
         expect(await grants()).toHaveLength(0);
+        expect(await requestState(requestId)).toMatchObject({
+            floorApproved: 0,
+            grantApproved: false,
+        });
     });
 
     it('creates exactly one grant when the last results arrive together', async () => {
@@ -263,7 +275,7 @@ describe('the grant applies only when every approval is approved', () => {
         const { requestId } = await fileBelowFloor();
         const [, floor1] = await rows();
         const approvalId = await accept(floor1.id);
-        const event = resultFor(floor1.documentKey, 'approved', {
+        const event = resultFor(floor1.documentKey ?? '', 'approved', {
             payload: { outcome: 'approved', approvalId },
             eventId: randomUUID(),
         });

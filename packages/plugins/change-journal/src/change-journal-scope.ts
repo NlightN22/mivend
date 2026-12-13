@@ -15,6 +15,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     PriceDecisionTrace:
         'append-only record of the price decision of a confirmed order, itself the audit record',
     PartnerStructureLog: 'append-only audit of structure operations, itself the audit record',
+    GrantFloorLine:
+        'written once when the grant is applied, the positions and prices the approvers saw; the grant and its request are journaled',
     PartnerTerritoryBackfillLog:
         'append-only record of the partner membership backfill command, itself the audit record',
     ContractAmendment: HISTORY,

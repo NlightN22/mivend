@@ -19,6 +19,15 @@ export class GrantBelowFloor1791805510000 implements MigrationInterface {
             `ALTER TABLE "discount_grant" ADD COLUMN IF NOT EXISTS "allowsBelowFloor" boolean NOT NULL DEFAULT false`,
         );
         await run(
+            `CREATE TABLE IF NOT EXISTS "grant_floor_line" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "discountGrantId" integer NOT NULL, "variantId" integer NOT NULL, "approvedPrice" integer NOT NULL, CONSTRAINT "PK_f0a6b3c2ddeddf7864ac5b67925" PRIMARY KEY ("id"))`,
+        );
+        await run(
+            `CREATE UNIQUE INDEX IF NOT EXISTS "IDX_02e7ebc2c9c04b63f8f36bd3d8" ON "grant_floor_line" ("uuid")`,
+        );
+        await run(
+            `CREATE UNIQUE INDEX IF NOT EXISTS "IDX_grant_floor_line_grant_variant" ON "grant_floor_line" ("discountGrantId", "variantId")`,
+        );
+        await run(
             `ALTER TABLE "external_grant_approval_request" ADD COLUMN IF NOT EXISTS "component" character varying NOT NULL DEFAULT 'grant'`,
         );
         await run(
@@ -48,6 +57,7 @@ export class GrantBelowFloor1791805510000 implements MigrationInterface {
         await run(
             `CREATE UNIQUE INDEX IF NOT EXISTS "IDX_external_grant_approval_request_doc" ON "external_grant_approval_request" ("documentUuid", "documentVersion")`,
         );
+        await run(`DROP TABLE IF EXISTS "grant_floor_line"`);
         await run(`ALTER TABLE "discount_grant" DROP COLUMN IF EXISTS "allowsBelowFloor"`);
         await run(`ALTER TABLE "discount_grant_request" DROP COLUMN IF EXISTS "grantApproved"`);
         await run(`ALTER TABLE "discount_grant_request" DROP COLUMN IF EXISTS "floorApproved"`);

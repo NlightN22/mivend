@@ -6,10 +6,10 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 
 import { FloorPriceService } from './floor-price.service';
 import { GrantFloorCoverageService } from './grant-floor-coverage.service';
-import { lineUnitPrice } from './floor-rule';
+import { floorStatus, lineUnitPrice, type FloorStatus } from './floor-rule';
 import { LineDiscountService } from './line-discount.service';
 
-export type FloorStatus = 'ok' | 'below-floor' | 'no-floor';
+export type { FloorStatus };
 
 export interface LineFloorFact {
     lineId: string;
@@ -77,7 +77,7 @@ export class OrderFloorFactsService {
                 referencePrice: references.get(String(line.id)) ?? null,
                 floorPrice,
                 purchasePrice: d?.purchasePrice ?? null,
-                status: statusOf(floorPrice, unitPrice, covered.get(variantId)),
+                status: floorStatus(floorPrice, unitPrice, covered.get(variantId)),
             };
         });
     }
@@ -94,14 +94,4 @@ export class OrderFloorFactsService {
         if (!counterparty) return new Map();
         return this.grantCoverage.approvedPrices(ctx, Number(counterparty.id), variantIds);
     }
-}
-
-function statusOf(
-    floorPrice: number | null,
-    unitPrice: number,
-    grantPrice: number | undefined,
-): FloorStatus {
-    if (floorPrice !== null && unitPrice >= floorPrice) return 'ok';
-    if (grantPrice !== undefined && unitPrice >= grantPrice) return 'ok';
-    return floorPrice === null ? 'no-floor' : 'below-floor';
 }
