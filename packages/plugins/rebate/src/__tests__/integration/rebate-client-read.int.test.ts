@@ -40,7 +40,7 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(
-        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validTo" date)`,
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
     await db.query(
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
@@ -65,10 +65,10 @@ beforeEach(async () => {
     );
     await db.query(`INSERT INTO partner (uuid) VALUES ($1), ($2)`, [P1, P2]);
     await db.query(
-        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validTo") VALUES (1, 10, NULL), (2, 20, NULL), (2, 21, '2020-01-01')`,
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom", "validTo") VALUES (1, 10, '2020-01-01', NULL), (2, 20, '2020-01-01', NULL), (2, 21, '2020-01-01', '2020-06-01'), (2, 22, current_date + 30, NULL)`,
     );
     await db.query(
-        `INSERT INTO customer ("userId", "customFieldsCounterpartyid") VALUES (100, '10'), (200, '20'), (300, '99')`,
+        `INSERT INTO customer ("userId", "customFieldsCounterpartyid") VALUES (100, '10'), (200, '20'), (300, '99'), (400, '22'), (500, '21')`,
     );
     const row = `(uuid, number, "partnerUuid", status, currency, "periodFrom", "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalAmount", "publishedToClient")`;
     await db.query(
@@ -104,16 +104,24 @@ describe('RebateClientReadService on real Postgres', () => {
         expect(await service.agreements(ctx())).toEqual([]);
     });
 
-    it('gives the step and the goal percent but no turnover figure and no distance to the next step', async () => {
+    it('shows nothing before a link starts and after it ended', async () => {
+        userId = 400;
+        expect(await service.agreements(ctx())).toEqual([]);
+        userId = 500;
+        expect(await service.agreements(ctx())).toEqual([]);
+    });
+
+    it('gives the step and the rate but no turnover figure, no goal percent and no distance to the next step', async () => {
         const progress = await service.progress(ctx(), A_OWN);
         expect(progress).toMatchObject({
             ratePercent: 4,
             currentStep: 1,
             nextStep: null,
-            goalPercent: 60,
         });
         expect(Object.keys(progress ?? {})).not.toContain('factBase');
         expect(Object.keys(progress ?? {})).not.toContain('missingToNext');
+        expect(Object.keys(progress ?? {})).not.toContain('goalPercent');
+        expect(Object.keys(progress ?? {})).not.toContain('nextThreshold');
     });
 
     it('refuses the progress and the settlements of an unpublished or foreign agreement', async () => {
@@ -131,6 +139,10 @@ describe('RebateClientReadService on real Postgres', () => {
         expect(rows).toEqual([
             expect.objectContaining({ number: '2000000001', amount: 20000, status: 'posted' }),
         ]);
+        await db.query(
+            `UPDATE rebate_settlement SET "erpTransferStatus" = 'rejected' WHERE number = '2000000001'`,
+        );
+        expect((await service.settlements(ctx(), A_OWN))[0].status).toBe('calculated');
     });
 
     it('treats an unknown fact as no progress, never zero', async () => {

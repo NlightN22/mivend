@@ -11,14 +11,13 @@ export interface ClientRebateProgress {
     ratePercent: number;
     currentStep: number | null;
     nextStep: number | null;
-    nextThreshold: number | null;
     nextRatePercent: number | null;
-    goalPercent: number | null;
     dataDate: Date;
 }
 
-// What a signed-in customer may see: published terms of its own partner, never another counterparty's figures
-// (no turnover total and no distance to the next step, which would reveal the others' share).
+// What a signed-in customer may see: published terms of its own partner, never another counterparty's figures:
+// no turnover total, no distance to the next step and no goal percent, each of which would reveal the others' share.
+// The step reached is shown (it is a band of the agreed scale); see docs/rebate.md.
 @Injectable()
 export class RebateClientReadService {
     constructor(
@@ -32,7 +31,8 @@ export class RebateClientReadService {
             this.connection,
             ctx,
             `SELECT p.uuid FROM customer cu
-               JOIN partner_counterparty pc ON pc."counterpartyId"::text = cu."customFieldsCounterpartyid"::text AND pc."validTo" IS NULL
+               JOIN partner_counterparty pc ON pc."counterpartyId"::text = cu."customFieldsCounterpartyid"::text
+                AND pc."validFrom" <= current_date AND (pc."validTo" IS NULL OR pc."validTo" > current_date)
                JOIN partner p ON p.id = pc."partnerId"
               WHERE cu."userId" = $1 AND cu."deletedAt" IS NULL LIMIT 1`,
             [ctx.activeUserId],
@@ -108,9 +108,7 @@ export class RebateClientReadService {
             ratePercent: p.ratePercent,
             currentStep: p.currentStep,
             nextStep: p.nextStep,
-            nextThreshold: p.nextThreshold,
             nextRatePercent: p.nextRatePercent,
-            goalPercent: p.goalPercent,
             dataDate: turnover.dataDate,
         };
     }
@@ -125,7 +123,7 @@ export class RebateClientReadService {
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT s.uuid, s.number, s."periodFrom"::text, s."periodTo"::text, s.amount::float8 AS amount, s."erpTransferStatus" AS status
+            `SELECT s.uuid, s.number, s."periodFrom"::text, s."periodTo"::text, s.amount::float8 AS amount, CASE WHEN s."erpTransferStatus" = 'posted' THEN 'posted' ELSE 'calculated' END AS status
                FROM rebate_settlement s WHERE s."agreementUuid" = $1 ORDER BY s."periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],
         );

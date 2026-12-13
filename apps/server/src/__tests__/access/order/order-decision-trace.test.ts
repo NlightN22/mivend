@@ -156,6 +156,8 @@ describe('the real placement transition writes the decision trace', () => {
 
         const TO_PAYMENT = `mutation { transitionOrderToState(state: "ArrangingPayment") { __typename } }`;
         const STATE = `{ activeOrder { state } }`;
+        // The cart may be an order an earlier test already placed, so the refusal is judged against what it had.
+        const baseline = await trace(orderId);
         // The access runner is serial, so a table-wide trigger cannot hit another test's writes.
         await sql(`CREATE OR REPLACE FUNCTION trace_write_refused() RETURNS trigger AS $$
             BEGIN RAISE EXCEPTION 'trace write refused'; END $$ LANGUAGE plpgsql`);
@@ -166,7 +168,7 @@ describe('the real placement transition writes the decision trace', () => {
             expect(refused.errors.join(' ')).toMatch(/trace write refused/);
             const state = await shop<{ activeOrder: { state: string } }>(customer, STATE);
             expect(state.data!.activeOrder.state).toBe('AddingItems');
-            expect(await trace(orderId)).toEqual([]);
+            expect(await trace(orderId)).toEqual(baseline);
         } finally {
             await sql(`DROP TRIGGER IF EXISTS trace_write_refused ON price_decision_trace`);
             await sql(`DROP FUNCTION IF EXISTS trace_write_refused()`);
@@ -175,6 +177,9 @@ describe('the real placement transition writes the decision trace', () => {
         const retry = await shop(customer, TO_PAYMENT);
         expect(retry.errors).toEqual([]);
         const rows = await trace(orderId);
-        expect(rows.map(r => r.confirmationNo)).toEqual([1]);
+        const known = new Set(baseline.map(r => r.confirmationNo));
+        const fresh = rows.filter(r => !known.has(r.confirmationNo));
+        expect(fresh.length).toBeGreaterThan(0);
+        expect(new Set(fresh.map(r => r.confirmationNo)).size).toBe(1);
     });
 });

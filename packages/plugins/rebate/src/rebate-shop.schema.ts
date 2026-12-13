@@ -20,9 +20,7 @@ export const rebateShopSchema: DocumentNode = gql`
         ratePercent: Float!
         currentStep: Int
         nextStep: Int
-        nextThreshold: Float
         nextRatePercent: Float
-        goalPercent: Int
         dataDate: DateTime!
     }
 
