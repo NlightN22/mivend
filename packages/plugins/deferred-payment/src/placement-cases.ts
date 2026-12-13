@@ -48,3 +48,30 @@ export const PLACEMENT_CASES: readonly PlacementCase[] = AXES.form.flatMap(form 
 export function placementCaseCode(key: PlacementCaseKey): string {
     return `payment.confirmation.${key.form}.${key.fulfillment}.${key.terms}`;
 }
+
+export type CreditPlacementReason = 'limit-exceeded' | 'overdue';
+
+export interface CreditPlacementInput {
+    reason: CreditPlacementReason;
+}
+
+export interface CreditPlacementCase extends CreditPlacementInput {
+    code: string;
+    description: string;
+}
+
+// Credit limit and overdue debt hold a limit-controlled buyer's order for a manager unless the case's policy row says otherwise.
+export const CREDIT_PLACEMENT_CASES: readonly CreditPlacementCase[] = [
+    {
+        code: 'payment.credit.limit-exceeded',
+        reason: 'limit-exceeded',
+        description:
+            'A limit-controlled buyer places an order that exceeds the credit limit (hold = a manager confirms the order first).',
+    },
+    {
+        code: 'payment.credit.overdue',
+        reason: 'overdue',
+        description:
+            'A limit-controlled buyer with overdue debt places an order (hold = a manager confirms the order first).',
+    },
+];

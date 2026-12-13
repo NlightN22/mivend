@@ -32,7 +32,12 @@ import {
     DeferredCreditAssessment,
     DeferredCreditAssessmentService,
 } from './deferred-credit-assessment.service';
-import { PLACEMENT_CHECK_STAGE, placementCaseCode, type PlacementCaseKey } from './placement-cases';
+import {
+    PLACEMENT_CHECK_STAGE,
+    placementCaseCode,
+    type CreditPlacementReason,
+    type PlacementCaseKey,
+} from './placement-cases';
 import { decidePlacement, payableAmountKopecks, type PlacementDecision } from './placement-policy';
 
 export const CARD_AMOUNT_CHANGED_MESSAGE = `${CARD_AMOUNT_CHANGED_CODE}: the amount to pay changed, confirm it again`;
@@ -93,11 +98,14 @@ export class CreditPlacementService {
             const matrix = await this.matrixCase(txCtx, order, form, assessment);
             const confirmationHold = matrix?.hold === true;
             const floorApproval = form !== 'card' && (await this.needsFloorApproval(txCtx, order));
+            const credit = await this.creditHolds(txCtx, order, form, assessment);
             const decision = decidePlacement({
                 form,
                 limitControlled: assessment.limitControlled,
                 exceeded: assessment.exceeded,
                 overdue: assessment.overdue,
+                limitHold: credit.limitHold,
+                overdueHold: credit.overdueHold,
                 allowExceeding: assessment.allowExceedingCreditLimit,
                 acknowledged: inputMetadata[CREDIT_ACKNOWLEDGED_KEY] === true,
                 confirmationHold,
@@ -142,6 +150,43 @@ export class CreditPlacementService {
     private async needsFloorApproval(ctx: RequestContext, order: Order): Promise<boolean> {
         const facts = await this.floorFacts.forOrder(ctx, order.id);
         return facts.some(f => f.status !== 'ok');
+    }
+
+    // Layer 1: the credit cases' policy rows say whether an exceeded limit or an overdue debt holds the order.
+    private async creditHolds(
+        ctx: RequestContext,
+        order: Order,
+        form: PaymentForm,
+        assessment: DeferredCreditAssessment,
+    ): Promise<{ limitHold: boolean; overdueHold: boolean }> {
+        const holds = { limitHold: true, overdueHold: true };
+        if (form === 'card' || !assessment.limitControlled) return holds;
+        const customerId = order.customer?.id ?? order.customerId;
+        const branchId = customerId
+            ? await this.assessmentService.resolveBranchId(ctx, order, customerId)
+            : null;
+        const holdsFor = async (reason: CreditPlacementReason): Promise<boolean> => {
+            try {
+                const result = await withSavepoint(this.connection, ctx, () =>
+                    this.checks.evaluateWithInput(
+                        ctx,
+                        'order',
+                        { branchId },
+                        PLACEMENT_CHECK_STAGE,
+                        {
+                            reason,
+                        },
+                    ),
+                );
+                return result.strongestConsequence === 'hold';
+            } catch (error) {
+                this.orderChecks.recordFailure(String(order.id), PLACEMENT_CHECK_STAGE, error);
+                return true;
+            }
+        };
+        if (assessment.exceeded) holds.limitHold = await holdsFor('limit-exceeded');
+        if (assessment.overdue) holds.overdueHold = await holdsFor('overdue');
+        return holds;
     }
 
     // Layer 2: only when the limit does not decide; the case's policy (hold) sends the order to a manager.
