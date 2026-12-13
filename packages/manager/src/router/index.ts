@@ -244,6 +244,8 @@ export const router = createRouter({
                     name: 'special-terms-detail',
                     component: () => import('../pages/special-terms/SpecialTermsDetailPage.vue'),
                     meta: { requiresAuth: true },
+                },
+                {
                     path: 'commercial-terms/marketing',
                     name: 'marketing-activities',
                     component: () => import('../pages/marketing/MarketingActivitiesPage.vue'),
