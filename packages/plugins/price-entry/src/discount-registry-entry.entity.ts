@@ -80,7 +80,7 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'varchar', length: 500, nullable: true })
     commitmentExceptionReason!: string | null;
 
-    // The request asked to sell under the floor price (stored as asked; the approvals decide).
+    // The request ASKED to sell under the floor price (stored as asked). Not what was approved: the floor check reads only grant_floor_line of the grant, never this column.
     @Column({ type: 'boolean', default: false })
     allowsBelowFloor!: boolean;
 

@@ -4,7 +4,7 @@ import { fetchCounterpartyNames } from './customers';
 import type { DiscountRegistryItem } from './discountsList';
 
 export interface SpecialTermsDetail {
-    entry: DiscountRegistryItem;
+    entry: DiscountRegistryItem & { commitmentExceptionReason: string | null };
     customers: Array<{ id: string; name: string }>;
 }
 
