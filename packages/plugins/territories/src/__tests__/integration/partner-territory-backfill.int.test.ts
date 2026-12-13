@@ -23,7 +23,7 @@ const rows = (): Promise<PartnerTerritoryMember[]> =>
 const sourceCount = (): Promise<number> => f.dataSource.getRepository(TerritoryMember).count();
 
 beforeAll(async () => {
-    f = await createFixture('territories_partner_backfill');
+    f = await createFixture('territories_partner_backfill', { mirror: false });
 });
 
 beforeEach(async () => {

@@ -17,7 +17,7 @@ const open = (): Promise<number> =>
     f.dataSource.getRepository(PartnerTerritoryMember).countBy({ partnerId: partner });
 
 beforeAll(async () => {
-    f = await createFixture('territories_partner_members');
+    f = await createFixture('territories_partner_members', { mirror: false });
 });
 
 beforeEach(async () => {

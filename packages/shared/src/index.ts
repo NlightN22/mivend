@@ -4,6 +4,7 @@ export * from './testing/transactional-test-connection';
 export * from './testing/query-counting-logger';
 export * from './testing/row-budget';
 export * from './testing/search-key-triggers';
+export * from './testing/partner-member-mirror';
 // vendure-events.ts is backend-only (imports @vendure/core) — same "never touched by Vite"
 // carve-out as sync.ts above, see that comment.
 export * from './vendure-events';

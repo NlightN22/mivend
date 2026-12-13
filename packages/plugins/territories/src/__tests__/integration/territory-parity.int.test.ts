@@ -48,7 +48,7 @@ const derived = (
     );
 
 beforeAll(async () => {
-    f = await createFixture('territories_parity');
+    f = await createFixture('territories_parity', { mirror: false });
 });
 
 beforeEach(async () => {

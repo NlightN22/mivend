@@ -63,9 +63,13 @@ export type { Fixture } from './fixture-types';
 
 export async function createFixture(
     tag: string,
-    options: { journal?: boolean } = {},
+    options: { journal?: boolean; mirror?: boolean } = {},
 ): Promise<Fixture> {
-    const { schema, dataSource } = await createFixtureDatabase(tag, options.journal ?? false);
+    const { schema, dataSource } = await createFixtureDatabase(
+        tag,
+        options.journal ?? false,
+        options.mirror ?? true,
+    );
     const connection = createTestConnection(dataSource);
     const state = initialState();
     const accessScope = { resolveTerritoryScope: async () => state.scope } as never;

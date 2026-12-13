@@ -7,6 +7,7 @@ import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty'
 import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     createTestSchema,
+    installPartnerMemberMirror,
     testDataSourceConnectionOptions,
     testSchemaOptions,
     PRODUCT_MANUFACTURER_COLUMN,
@@ -87,6 +88,7 @@ async function installExtension(): Promise<void> {
 export async function createFixtureDatabase(
     tag: string,
     journal: boolean,
+    mirror: boolean,
 ): Promise<{ schema: string; dataSource: DataSource }> {
     const { schema, extra } = testSchemaOptions(tag);
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
@@ -107,5 +109,6 @@ export async function createFixtureDatabase(
          CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false, "absenceReason" varchar)`,
     );
     await dataSource.query(PRODUCT_TABLES_SQL);
+    if (mirror) await installPartnerMemberMirror(dataSource);
     return { schema, dataSource };
 }
