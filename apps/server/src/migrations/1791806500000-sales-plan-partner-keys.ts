@@ -15,11 +15,14 @@ export class SalesPlanPartnerKeys1791806500000 implements MigrationInterface {
     name = 'SalesPlanPartnerKeys1791806500000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`DROP TABLE IF EXISTS "_plan_partner_map"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "_plan_ranges"`);
         await queryRunner.query(MAP);
         const lost: Array<{ erpId: string }> = await queryRunner.query(
             `SELECT n."erpId" FROM (${NAMED}) n WHERE NOT EXISTS (SELECT 1 FROM "_plan_partner_map" m WHERE m."erpId" = n."erpId") ORDER BY 1 LIMIT 20`,
         );
         if (lost.length > 0) {
+            await queryRunner.query(`DROP TABLE "_plan_partner_map"`);
             throw new Error(
                 `Plans name counterparties without an open partner link: ${lost.map(r => r.erpId).join(', ')}`,
             );
@@ -54,6 +57,9 @@ export class SalesPlanPartnerKeys1791806500000 implements MigrationInterface {
              WHERE "countParams" ->> 'countingUnit' = 'counterparty'`,
         );
         await queryRunner.query(`ALTER TABLE "sales_plan_version_range" ADD "partnerUuid" uuid`);
+        await queryRunner.query(
+            `ALTER TABLE "sales_plan_version_range" ALTER COLUMN "customerErpId" DROP NOT NULL`,
+        );
         await queryRunner.query(
             `CREATE TEMP TABLE "_plan_ranges" AS
              SELECT DISTINCT r."versionId", m."partnerUuid"::uuid AS "partnerUuid", r."productErpId", r."productTerritoryId", r."validFrom", r."validTo"
