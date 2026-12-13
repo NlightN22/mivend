@@ -7,7 +7,7 @@ import {
 } from '@vendure/core';
 import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { ctxQueryBounded, findBounded } from 'shared';
+import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { AdministratorDirectory } from './administrator-directory';
@@ -21,6 +21,7 @@ import { TerritoryTransferApplyService } from './territory-transfer-apply.servic
 import { TransferPairService } from './transfer-pair.service';
 import { MEMBER_BATCH_LIMIT } from './member-limits';
 import { TransferRequestPort } from './transfer-request.port';
+import { counterpartiesBehind } from './transfer-counterparties';
 import { planMove } from './transfer-rules';
 import { TRANSFER_LEGACY_KEY } from './transfer-types';
 import type {
@@ -120,6 +121,12 @@ export class TerritoryTransferService {
                 row.effectiveDate = checked.day;
             } else {
                 row.effectiveDate = this.apply.today();
+                row.counterparties = await counterpartiesBehind(
+                    this.connection,
+                    txCtx,
+                    row.partners.map(p => p.partnerId),
+                    row.effectiveDate,
+                );
             }
             await this.resolveParticipants(txCtx, row, to);
             row.status = 'submitted';
@@ -203,17 +210,7 @@ export class TerritoryTransferService {
             day,
         );
         if (problems.length > 0) throw new UserInputError(problems.join('; '));
-        const behind = await ctxQueryBounded<TransferCounterparty>(
-            this.connection,
-            ctx,
-            `SELECT c.id AS "counterpartyId", c."erpId", COALESCE(NULLIF(c."shortName", ''), c."legalName") AS name
-               FROM partner_counterparty pc JOIN counterparty c ON c.id = pc."counterpartyId"
-              WHERE pc."partnerId" = ANY($1::int[]) AND pc."validFrom" <= $2::date
-                AND (pc."validTo" IS NULL OR pc."validTo" > $2::date)
-              ORDER BY c.id`,
-            [ids, day],
-            MEMBER_BATCH_LIMIT * 20,
-        );
+        const behind = await counterpartiesBehind(this.connection, ctx, ids, day);
         return {
             partners: found.map(p => ({
                 partnerId: Number(p.id),
@@ -221,7 +218,7 @@ export class TerritoryTransferService {
                 number: p.number,
                 name: p.name,
             })),
-            counterparties: behind.map(c => ({ ...c, counterpartyId: Number(c.counterpartyId) })),
+            counterparties: behind,
         };
     }
 }

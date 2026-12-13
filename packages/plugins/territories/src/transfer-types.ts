@@ -11,6 +11,7 @@ export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
 export const TRANSFER_KINDS = ['counterparty', 'product'] as const;
 export const TRANSFER_LEGACY_KEY = 'TRANSFER_LEGACY_KEY';
+export const TRANSFER_COUNTERPARTIES_CHANGED = 'TRANSFER_COUNTERPARTIES_CHANGED';
 
 export type TransferKind = (typeof TRANSFER_KINDS)[number];
 

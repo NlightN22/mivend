@@ -105,4 +105,37 @@ describe('partners are the unit', () => {
         ).length;
         expect(open).toBe(1);
     });
+
+    it('rebuilds the counterparty list at submit', async () => {
+        const cp = await member(from);
+        const extra = Number((await f.counterparty(true)).id);
+        const id = await draft(toOtherHead, [cp]);
+        await f.dataSource.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES ($1, $2, '2020-01-01')`,
+            [await mirrorPartnerOf(f.dataSource, cp), extra],
+        );
+        await f.transfers.submit(f.ctx, id);
+        const row = await f.dataSource
+            .getRepository(TerritoryTransferRequest)
+            .findOneByOrFail({ id });
+        expect(row.counterparties.map(c => c.counterpartyId).sort()).toEqual([cp, extra].sort());
+    });
+
+    it('refuses to apply when the counterparties behind the partners changed since submit', async () => {
+        const cp = await member(from);
+        const extra = Number((await f.counterparty(true)).id);
+        const id = await draft(toOtherHead, [cp]);
+        await f.transfers.submit(f.ctx, id);
+        await f.dataSource.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES ($1, $2, '2020-01-01')`,
+            [await mirrorPartnerOf(f.dataSource, cp), extra],
+        );
+        await approve(id);
+        expect(await statusOf(id)).toBe('failed');
+        expect(
+            (await f.dataSource.getRepository(TerritoryTransferRequest).findOneByOrFail({ id }))
+                .statusReason,
+        ).toContain('TRANSFER_COUNTERPARTIES_CHANGED');
+        expect(await openTerritory(cp)).toBe(from);
+    });
 });

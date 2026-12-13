@@ -11,7 +11,12 @@ import { EffectiveDateService } from './effective-date.service';
 import { ProductTransferApplyService } from './product/product-transfer-apply.service';
 import { channelLockKey, MEMBER_BATCH_LIMIT } from './member-limits';
 import { planMove } from './transfer-rules';
-import { TRANSFER_LEGACY_KEY, type TransferOutcome } from './transfer-types';
+import { counterpartiesBehind, sameCounterparties } from './transfer-counterparties';
+import {
+    TRANSFER_COUNTERPARTIES_CHANGED,
+    TRANSFER_LEGACY_KEY,
+    type TransferOutcome,
+} from './transfer-types';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 
 export interface TransferDecision {
@@ -120,6 +125,9 @@ export class TerritoryTransferApplyService {
             ...plan.problems,
         ];
         if (problems.length > 0) return problems;
+        const behind = await counterpartiesBehind(this.connection, txCtx, ids, day);
+        if (!sameCounterparties(behind, row.counterparties))
+            return [TRANSFER_COUNTERPARTIES_CHANGED];
         // The request keeps the day the move really starts on.
         row.effectiveDate = day;
         const closing = records.filter(record => plan.closeIds.includes(Number(record.id)));
