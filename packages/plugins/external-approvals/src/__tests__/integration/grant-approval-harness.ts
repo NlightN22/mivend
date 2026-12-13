@@ -92,7 +92,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         hooks,
         work: new DiscountGrantWorkRequestService(
             connection,
-            { getActorErpId: async () => 'staff-1' } as never,
+            actorScope('staff-1') as never,
             numbering,
             registry,
             port,
@@ -170,3 +170,10 @@ export async function fileGrant(
 
 export const TRUNCATE = `TRUNCATE discount_grant_request, discount_registry_entry, discount_grant, discount_rule,
     counterparty, external_grant_approval_request, external_approval_result RESTART IDENTITY CASCADE`;
+
+export function actorScope(erpId: string | null): object {
+    return {
+        getActorErpId: async () => erpId,
+        getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
+    };
+}

@@ -5,6 +5,7 @@ import { dropTestSchema } from 'shared';
 import { APPROVAL_ID, IDEMPOTENCY_KEY } from '../fixtures/approval-event';
 import {
     TRUNCATE,
+    actorScope,
     ctx,
     fileGrant,
     grantInput,
@@ -117,9 +118,9 @@ describe('filing a grant for approval', () => {
     });
 
     it('refuses a login without an ERP id, an unknown counterparty and a percent out of range', async () => {
-        Object.assign(h.work, { accessScope: { getActorErpId: async () => null } });
+        Object.assign(h.work, { accessScope: actorScope(null) });
         await expect(h.work.file(ctx, grantInput(ids) as never, ids)).rejects.toThrow(/ERP id/);
-        Object.assign(h.work, { accessScope: { getActorErpId: async () => 'staff-1' } });
+        Object.assign(h.work, { accessScope: actorScope('staff-1') });
         await expect(h.work.file(ctx, grantInput(['999999']) as never, ['999999'])).rejects.toThrow(
             /unknown/,
         );
@@ -190,7 +191,10 @@ describe('applying the result', () => {
     });
 
     it('does not create an expired grant when the approval finishes after validTo', async () => {
-        const filed = await accepted({ validTo: '2020-01-01T00:00:00.000Z' });
+        const filed = await accepted();
+        await h.dataSource.query(
+            `UPDATE discount_grant_request SET payload = jsonb_set(payload, '{validTo}', '"2020-01-01T00:00:00.000Z"')`,
+        );
         expect(await h.results.tryHandle(ctx, resultFor(filed.uuid, 'approved'))).toBe('applied');
         expect(await grants()).toHaveLength(0);
         expect(await requestRow(filed.requestId)).toMatchObject({
