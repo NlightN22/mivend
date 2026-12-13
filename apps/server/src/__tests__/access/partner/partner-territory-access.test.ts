@@ -9,6 +9,7 @@ import { DEPARTMENTS, counterpartyErpId } from '../seed/fixture-plan';
 const BY_TERRITORY = `query($t: ID!) { territoryPartnerMembers(territoryId: $t) { totalItems items { partnerId partnerNumber partnerName territoryName } } }`;
 const BY_PARTNER = `query($p: ID!) { partnerTerritoryMembers(partnerId: $p) { totalItems items { partnerNumber } } }`;
 const CONFLICTS = `{ partnerTerritoryConflicts(take: 5) { totalItems items { partnerId } } }`;
+const PARITY = `{ territoryCutoverParity(take: 5) { day channels { channelId stored derived } sample { counterpartyId reason } } }`;
 const BACKFILL = `mutation($d: Boolean!) { backfillPartnerTerritoryMembers(dryRun: $d) { dryRun scanned conflictPartners } }`;
 
 const suffix = Math.random().toString(36).slice(2, 10);
@@ -142,6 +143,7 @@ describe('partner territory members access', () => {
             [BY_TERRITORY, { t: territoryId }],
             [BY_PARTNER, { p: partnerId }],
             [CONFLICTS, undefined],
+            [PARITY, undefined],
             [BACKFILL, { d: true }],
         ] as const) {
             expect((await admin(token, query, variables)).errors.join()).toMatch(DENIED);
@@ -158,6 +160,7 @@ describe('partner territory members access', () => {
         async key => {
             const token = await staffToken(key);
             expect((await admin(token, CONFLICTS)).errors.join()).toMatch(DENIED);
+            expect((await admin(token, PARITY)).errors.join()).toMatch(DENIED);
             if (key === 'head-a')
                 expect((await admin(token, BACKFILL, { d: true })).errors.join()).toMatch(DENIED);
         },
@@ -167,6 +170,7 @@ describe('partner territory members access', () => {
         expect((await admin(probe, BACKFILL, { d: true })).errors.join()).toMatch(DENIED);
         expect((await admin(probe, BACKFILL, { d: false })).errors.join()).toMatch(DENIED);
         expect((await admin(probe, CONFLICTS)).errors.join()).toMatch(DENIED);
+        expect((await admin(probe, PARITY)).errors.join()).toMatch(DENIED);
     });
 
     it('masks the partner number and name outside the partner scope', async () => {
@@ -195,6 +199,11 @@ describe('partner territory members access', () => {
         expect(open.data!.territoryPartnerMembers.items[0].partnerName).toBeTruthy();
         expect(open.data!.territoryPartnerMembers.items[0].partnerNumber).toBeTruthy();
         expect((await admin(director, CONFLICTS)).errors).toEqual([]);
+        const parity = await admin<{
+            territoryCutoverParity: { day: string; channels: { channelId: string }[] };
+        }>(director, PARITY);
+        expect(parity.errors).toEqual([]);
+        expect(parity.data!.territoryCutoverParity.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect((await admin(director, BACKFILL, { d: true })).errors).toEqual([]);
     });
 });
