@@ -28,6 +28,9 @@ export class RebateAgreement extends UuidEntity {
     @Column({ type: 'uuid' })
     partnerUuid!: string;
 
+    @Column({ type: 'varchar' })
+    currency!: string;
+
     @Column({ type: 'varchar', default: 'draft' })
     status!: RebateAgreementStatus;
 

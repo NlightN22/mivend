@@ -1,0 +1,108 @@
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { type RequestContext, TransactionalConnection } from '@vendure/core';
+import { RebateFactPort, type RebateFactSource, type RebateTurnover } from '@mivend/plugin-rebate';
+import { ctxQuery } from 'shared';
+
+import { OrderMetricsError } from '../order-analytics/order-metrics.types';
+import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
+import { OrderSlicesClient } from './order-slices.client';
+import { chunkIds } from './organization-split.service';
+import { MAX_SALES_CALLS_PER_READ, MAX_SALES_SLICES_PER_CALL } from './order-slices.types';
+import type { TurnoverSlice } from './order-slices.types';
+
+const MAX_LINKS = 1000;
+const loggerCtx = 'RebateTurnoverAdapter';
+const day = (value: string): Date => new Date(`${value}T00:00:00Z`);
+const dayAfter = (value: string): Date => new Date(day(value).getTime() + 86_400_000);
+const later = (a: string, b: string): string => (a > b ? a : b);
+const earlier = (a: string, b: string): string => (a < b ? a : b);
+
+interface LinkRow {
+    counterpartyId: number;
+    erpId: string;
+    validFrom: string;
+    validTo: string | null;
+}
+
+// Shipped sales net of returns without VAT for the counterparties of a partner, each counted only for the dates it belonged to the partner.
+@Injectable()
+export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBootstrap {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly client: OrderSlicesClient,
+        private readonly currencies: SalesCurrencyResolverService,
+        private readonly port: RebateFactPort,
+    ) {}
+
+    onApplicationBootstrap(): void {
+        this.port.register(this);
+    }
+
+    async turnover(
+        ctx: RequestContext,
+        partnerUuid: string,
+        currency: string,
+        from: string,
+        to: string,
+    ): Promise<RebateTurnover | null> {
+        const links = await ctxQuery<LinkRow[]>(
+            this.connection,
+            ctx,
+            `SELECT pc."counterpartyId", c."erpId", pc."validFrom"::text, pc."validTo"::text
+               FROM partner_counterparty pc
+               JOIN partner p ON p.id = pc."partnerId"
+               JOIN counterparty c ON c.id = pc."counterpartyId"
+              WHERE p.uuid = $1 AND pc."validFrom" <= $3::date AND (pc."validTo" IS NULL OR pc."validTo" >= $2::date)
+              LIMIT ${MAX_LINKS + 1}`,
+            [partnerUuid, from, to],
+        );
+        if (links.length > MAX_LINKS) return null;
+        if (links.length === 0) return { amount: 0, dataDate: new Date() };
+        const organizations = await ctxQuery<Array<{ organizationId: string }>>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT "organizationId" FROM contract WHERE "counterpartyId" = ANY($1::text[]) LIMIT 1000`,
+            [links.map(l => String(l.counterpartyId))],
+        );
+        const slices: TurnoverSlice[] = links.map((link, i) => ({
+            sliceId: String(i),
+            customerIds: [link.erpId],
+            validFrom: day(later(link.validFrom, from)),
+            validTo: dayAfter(link.validTo ? earlier(link.validTo, to) : to),
+        }));
+        const calls = chunkIds(
+            slices.map(s => s.sliceId),
+            MAX_SALES_SLICES_PER_CALL,
+        );
+        if (calls.length > MAX_SALES_CALLS_PER_READ) return null;
+        let minor = 0;
+        try {
+            for (const ids of calls) {
+                const rows = await this.client.getOrderTurnoverBySlices({
+                    basis: 'SALES',
+                    from: day(from),
+                    to: dayAfter(to),
+                    granularity: 'NONE',
+                    timeZone: '',
+                    organizationIds: organizations.map(o => o.organizationId),
+                    slices: slices.filter(s => ids.includes(s.sliceId)),
+                });
+                const toCode = await this.currencies.resolver(
+                    ctx,
+                    rows.map(r => r.currency),
+                );
+                for (const row of rows) {
+                    if (toCode(row.currency) === currency)
+                        minor += Math.round(Number(row.productAmount) * 100);
+                }
+            }
+        } catch (error) {
+            if (error instanceof OrderMetricsError) {
+                Logger.warn(`${error.kind}: ${error.message}`, loggerCtx);
+                return null;
+            }
+            throw error;
+        }
+        return { amount: minor, dataDate: new Date() };
+    }
+}

@@ -19,6 +19,7 @@ import { GrossProfitClient } from './gross-profit/gross-profit.client';
 import { OrderMetricsClient } from './order-analytics/order-metrics.client';
 import { CustomerBaseAnalyticsService } from './customer-base/customer-base-analytics.service';
 import { CustomerBaseClient } from './customer-base/customer-base.client';
+import { RebateTurnoverAdapter } from './order-slices/rebate-turnover.adapter';
 import { ContractConsumptionAdapter } from './order-slices/contract-consumption.adapter';
 import { OrderSliceAnalyticsService } from './order-slices/order-slice-analytics.service';
 import { OrderSlicesClient } from './order-slices/order-slices.client';
@@ -27,11 +28,12 @@ import { SalesAnalyticsService } from './sales-analytics/sales-analytics.service
 import { SalesClientTotalsService } from './sales-analytics/sales-client-totals.service';
 import { SalesMetricsClient } from './sales-analytics/sales-metrics.client';
 import { ANALYTICS_PLUGIN_OPTIONS } from './types';
+import { RebatePlugin } from '@mivend/plugin-rebate';
 import { ClientTurnoverSeriesService } from './client-turnover/client-turnover-series.service';
 import type { AnalyticsPluginOptions } from './types';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, CounterpartyPlugin, AccessControlPlugin],
+    imports: [PluginCommonModule, CounterpartyPlugin, AccessControlPlugin, RebatePlugin],
     providers: [
         { provide: ANALYTICS_PLUGIN_OPTIONS, useFactory: () => AnalyticsPlugin.options },
         OrderMetricsClient,
@@ -44,6 +46,7 @@ import type { AnalyticsPluginOptions } from './types';
         OrderSlicesClient,
         OrganizationSplitService,
         ContractConsumptionAdapter,
+        RebateTurnoverAdapter,
         OrderSliceAnalyticsService,
         CustomerBaseClient,
         CustomerBaseAnalyticsService,

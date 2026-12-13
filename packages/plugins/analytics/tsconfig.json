@@ -9,6 +9,7 @@
     "references": [
         { "path": "../access-control" },
         { "path": "../counterparty" },
+        { "path": "../rebate" },
         { "path": "../../shared" }
     ]
 }

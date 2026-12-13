@@ -3,7 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
-import { RebateFactSource } from './rebate-fact-source';
+import { RebateFactPort } from './rebate-fact-source';
 import { accrualDelta, type RebateScaleStep } from './rebate-scale';
 
 export type AccrualOutcome = 'accrued' | 'reversed' | 'unchanged' | 'unknown' | 'skipped';
@@ -12,6 +12,7 @@ interface AgreementRow {
     uuid: string;
     version: number;
     partnerUuid: string;
+    currency: string;
     status: RebateAgreementStatus;
     periodFrom: string;
     periodTo: string;
@@ -33,7 +34,7 @@ export const rebateLockKey = (agreementUuid: string): string => `rebate-agreemen
 export class RebateAccrualService {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly facts: RebateFactSource,
+        private readonly facts: RebateFactPort,
     ) {}
 
     async accrue(
@@ -49,7 +50,7 @@ export class RebateAccrualService {
                 const [agreement] = await ctxQuery<AgreementRow[]>(
                     this.connection,
                     txCtx,
-                    `SELECT uuid, version, "partnerUuid", status, "periodFrom"::text, "periodTo"::text, scale, "limitAmount"::text
+                    `SELECT uuid, version, "partnerUuid", currency, status, "periodFrom"::text, "periodTo"::text, scale, "limitAmount"::text
                    FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
                     [agreementUuid],
                 );
@@ -59,6 +60,7 @@ export class RebateAccrualService {
                 const turnover = await this.facts.turnover(
                     txCtx,
                     agreement.partnerUuid,
+                    agreement.currency,
                     agreement.periodFrom,
                     to,
                 );

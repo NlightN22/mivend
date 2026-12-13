@@ -9,7 +9,7 @@ import {
 } from 'shared';
 
 import { RebateAccrualService } from '../../rebate-accrual.service';
-import { RebateFactSource, type RebateTurnover } from '../../rebate-fact-source';
+import { type RebateFactPort, type RebateTurnover } from '../../rebate-fact-source';
 
 // Real Postgres: idempotent runs, revaluation on a step, linked reversal for a return, unknown facts and parallel runs.
 const { schema, extra } = testSchemaOptions('rebate_accrual');
@@ -24,7 +24,7 @@ let db: DataSource;
 let service: RebateAccrualService;
 let fact: RebateTurnover | null;
 
-const FACTS: RebateFactSource = { turnover: async () => fact } as unknown as RebateFactSource;
+const FACTS = { turnover: async () => fact } as unknown as RebateFactPort;
 const asOf = (day: string): string => `2027-01-${day}`;
 const slices = (): Promise<
     Array<{ kind: string; amountAccrued: string; correctsSliceUuid: string | null }>
@@ -43,7 +43,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, version int default 1, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, version int default 1, "partnerUuid" uuid, currency varchar,
         status varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar default 'accrual', "correctsSliceUuid" uuid, "factBase" bigint,
@@ -60,8 +60,8 @@ afterAll(async () => {
 beforeEach(async () => {
     await db.query(`TRUNCATE rebate_agreement, rebate_accrual_slice RESTART IDENTITY`);
     await db.query(
-        `INSERT INTO rebate_agreement (uuid, "partnerUuid", status, "periodFrom", "periodTo", scale)
-         VALUES ($1, gen_random_uuid(), 'active', '2027-01-01', '2027-03-31', $2)`,
+        `INSERT INTO rebate_agreement (uuid, "partnerUuid", currency, status, "periodFrom", "periodTo", scale)
+         VALUES ($1, gen_random_uuid(), 'RUB', 'active', '2027-01-01', '2027-03-31', $2)`,
         [AGREEMENT, SCALE],
     );
     fact = turnover(400_000);

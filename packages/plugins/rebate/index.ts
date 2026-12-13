@@ -4,5 +4,5 @@ export { RebateTemplate } from './src/entities/rebate-template.entity';
 export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';
-export { RebateFactSource } from './src/rebate-fact-source';
-export type { RebateTurnover } from './src/rebate-fact-source';
+export { RebateFactPort } from './src/rebate-fact-source';
+export type { RebateFactSource, RebateTurnover } from './src/rebate-fact-source';
