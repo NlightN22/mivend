@@ -90,6 +90,9 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ScopeHistory: 'append-only history of scopes',
     ScopeSlice: 'catalog metadata synced from code at start',
     ScopeSliceVersion: 'append-only history of slice definitions',
+    RebateTemplate: 'code-owned catalog seeded at start, a published version is immutable',
+    RebateAccrualSlice:
+        'append-only accrual rows booked by the accrual run, themselves the audit record',
     Notification: 'user notifications and read flags, high volume',
     StockLevel: 'ERP stock mirror updated by every stock event, high volume',
     StockMovement: HISTORY,
@@ -320,6 +323,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'Partner',
     'PartnerCounterparty',
     'PartnerSite',
+    'RebateAgreement',
+    'RebateSettlement',
     'CounterpartySite',
 ];
 

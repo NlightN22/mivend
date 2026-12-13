@@ -64,6 +64,7 @@ describe('IntegrationEventListResolver', () => {
                 'counterparty.changed',
                 'order.cancel-requested',
                 'order.confirmed',
+                'rebate-settlement.ready',
                 'trading-point.changed',
             ]);
             expect(

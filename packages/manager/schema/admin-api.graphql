@@ -6944,6 +6944,7 @@ type Mutation {
   duplicateEntity(input: DuplicateEntityInput!): DuplicateEntityResult!
   endAllSessions: Boolean!
   endOtherSessions: Boolean!
+  endRebateAgreement(uuid: String!): RebateAgreement!
 
   """
   Ends a member on the last day of a month: earlier than before and not before the end of the current month (history is not rewritten).
@@ -7188,6 +7189,7 @@ type Mutation {
   resolveErpReconciliationIssue(id: ID!, resolution: String!): ErpReconciliationIssue!
   resolveNotification(id: ID!, resolution: String!): Notification!
   resolvePartnerReview(partnerId: ID!, reason: String!): Partner!
+  resumeRebateAgreement(uuid: String!): RebateAgreement!
 
   """
   Drop the manual price and return the line to automatic discounting. Always allowed.
@@ -7216,6 +7218,7 @@ type Mutation {
   runPendingSearchIndexUpdates: Success!
   runScheduledTask(id: String!): Success!
   saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
+  saveRebateAgreementDraft(input: SaveRebateAgreementDraftInput!): RebateAgreement!
   saveSalesPlanLines(lines: [SalesPlanLineInput!]!, versionId: ID!): SalesPlanVersion!
   saveTableView(filters: String!, name: String!, pageKey: String!, scope: SavedTableViewScope, visibleColumns: [String!]!): SavedTableView!
   setAdministratorActive(administratorId: ID!, isActive: Boolean!): Boolean!
@@ -7344,6 +7347,7 @@ type Mutation {
   Sends the request to the approvals service; its result, automatic or not, moves the members.
   """
   submitTerritoryTransferRequest(id: ID!): TerritoryTransferRequest!
+  suspendRebateAgreement(uuid: String!): RebateAgreement!
   transitionFulfillmentToState(id: ID!, state: String!): TransitionFulfillmentToStateResult!
   transitionOrderToState(id: ID!, state: String!): TransitionOrderToStateResult
   transitionPaymentToState(id: ID!, state: String!): TransitionPaymentToStateResult!
@@ -10114,6 +10118,11 @@ enum Permission {
   ManagePartnerStructure
 
   """
+  Draft, edit, suspend and end rebate agreements; the approval itself belongs to the external approvals service (#484)
+  """
+  ManageRebateAgreement
+
+  """
   Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433)
   """
   ManageSalesChannels
@@ -10251,6 +10260,9 @@ enum Permission {
 
   """Grants permission to read Promotion"""
   ReadPromotion
+
+  """See rebate agreements, their accrual progress and settlements (#484)"""
+  ReadRebate
 
   """
   Open the sales plans inside the caller scope (own lines, the reporting team or all, resource salesPlan); plan against fact needs ReadAnalytics too
@@ -12251,6 +12263,10 @@ type Query {
   promotions(options: PromotionListOptions): PromotionList!
   province(id: ID!): Province
   provinces(options: ProvinceListOptions): ProvinceList!
+  rebateAgreement(uuid: String!): RebateAgreement
+  rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+  rebateProgress(agreementUuid: String!): RebateProgress
+  rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
 
   """
   Non-blocking VAT-code review flags raised while importing products, newest first (issue #79).
@@ -12627,6 +12643,62 @@ type Query {
   warehouses: [Warehouse!]!
   zone(id: ID!): Zone
   zones(options: ZoneListOptions): ZoneList!
+}
+
+type RebateAgreement {
+  currency: String!
+  goalAmount: Float
+  goalCommitmentUuid: String
+  limitAmount: Float
+  metric: String!
+  number: String!
+  partnerUuid: String!
+  periodFrom: String!
+  periodTo: String!
+  publishedToClient: Boolean!
+  scale: [RebateScaleStep!]!
+  settlementInterval: String!
+  status: String!
+  templateUuid: String!
+  templateVersion: Int!
+  uuid: String!
+  version: Int!
+}
+
+type RebateProgress {
+  currentStep: Int
+  dataDate: DateTime!
+  factBase: Float!
+  goalPercent: Int
+  missingToNext: Float
+  nextRatePercent: Float
+  nextStep: Int
+  nextThreshold: Float
+  ratePercent: Float!
+}
+
+type RebateScaleStep {
+  ratePercent: Float!
+  threshold: Float!
+}
+
+input RebateScaleStepInput {
+  ratePercent: Float!
+  threshold: Float!
+}
+
+type RebateSettlement {
+  agreementUuid: String!
+  amount: Float!
+  erpTransferStatus: String!
+  factBase: Float!
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  ratePercent: Float!
+  settledBefore: Float!
+  status: String!
+  uuid: String!
 }
 
 """
@@ -13973,6 +14045,22 @@ input SaveApplicabilityScopeInput {
   purpose: String
   subjectType: String!
   tree: ScopeGroupInput!
+}
+
+input SaveRebateAgreementDraftInput {
+  currency: String!
+  expectedVersion: Int
+  goalAmount: Float
+  goalCommitmentUuid: String
+  limitAmount: Float
+  metric: String!
+  partnerUuid: String!
+  periodFrom: String!
+  periodTo: String!
+  scale: [RebateScaleStepInput!]!
+  settlementInterval: String!
+  templateUuid: String!
+  uuid: String
 }
 
 type SavedTableView {

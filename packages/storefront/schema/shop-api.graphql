@@ -3626,6 +3626,11 @@ enum Permission {
   ManagePartnerStructure
 
   """
+  Draft, edit, suspend and end rebate agreements; the approval itself belongs to the external approvals service (#484)
+  """
+  ManageRebateAgreement
+
+  """
   Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433)
   """
   ManageSalesChannels
@@ -3763,6 +3768,9 @@ enum Permission {
 
   """Grants permission to read Promotion"""
   ReadPromotion
+
+  """See rebate agreements, their accrual progress and settlements (#484)"""
+  ReadRebate
 
   """
   Open the sales plans inside the caller scope (own lines, the reporting team or all, resource salesPlan); plan against fact needs ReadAnalytics too
