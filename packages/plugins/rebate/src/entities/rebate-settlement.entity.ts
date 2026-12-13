@@ -51,6 +51,10 @@ export class RebateSettlement extends UuidEntity {
     @Column({ type: 'varchar', nullable: true })
     erpId!: string | null;
 
+    // Why the ERP refused it (conflict, stale, invalid, unknown-reference) or the posted document number.
+    @Column({ type: 'varchar', nullable: true })
+    erpTransferNote!: string | null;
+
     @Column({ type: 'uuid', nullable: true })
     correctsSettlementUuid!: string | null;
 }

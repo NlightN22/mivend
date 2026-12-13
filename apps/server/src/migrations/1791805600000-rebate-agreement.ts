@@ -37,7 +37,7 @@ export class RebateAgreement1791805600000 implements MigrationInterface {
             `CREATE UNIQUE INDEX "IDX_rebate_accrual_slice_period" ON "rebate_accrual_slice" ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", "kind")`,
         );
         await run(
-            `CREATE TABLE "rebate_settlement" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "agreementUuid" uuid NOT NULL, "agreementVersion" integer NOT NULL, "periodFrom" date NOT NULL, "periodTo" date NOT NULL, "factBase" bigint NOT NULL, "ratePercent" numeric(9,4) NOT NULL, "settledBefore" bigint NOT NULL, "amount" bigint NOT NULL, "status" character varying NOT NULL DEFAULT 'created', "erpTransferStatus" character varying NOT NULL DEFAULT 'not_sent', "erpId" character varying, "correctsSettlementUuid" uuid, CONSTRAINT "PK_rebate_settlement" PRIMARY KEY ("id"))`,
+            `CREATE TABLE "rebate_settlement" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "agreementUuid" uuid NOT NULL, "agreementVersion" integer NOT NULL, "periodFrom" date NOT NULL, "periodTo" date NOT NULL, "factBase" bigint NOT NULL, "ratePercent" numeric(9,4) NOT NULL, "settledBefore" bigint NOT NULL, "amount" bigint NOT NULL, "status" character varying NOT NULL DEFAULT 'created', "erpTransferStatus" character varying NOT NULL DEFAULT 'not_sent', "erpId" character varying, "erpTransferNote" character varying, "correctsSettlementUuid" uuid, CONSTRAINT "PK_rebate_settlement" PRIMARY KEY ("id"))`,
         );
         await run(
             `CREATE UNIQUE INDEX "IDX_rebate_settlement_uuid" ON "rebate_settlement" ("uuid")`,

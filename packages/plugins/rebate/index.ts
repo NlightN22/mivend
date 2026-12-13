@@ -10,3 +10,5 @@ export { RebateSettlementService } from './src/rebate-settlement.service';
 export { RebateSettlementCreatedEvent } from './src/rebate-settlement-created.event';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';
 export type { RebateSettlementOutbound } from './src/rebate-settlement-outbound.service';
+export { RebateTransferStatusService } from './src/rebate-transfer-status.service';
+export type { TransferFact } from './src/rebate-transfer-fact';

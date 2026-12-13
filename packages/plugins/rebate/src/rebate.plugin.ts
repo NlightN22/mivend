@@ -11,6 +11,7 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { RebateAgreementService } from './rebate-agreement.service';
 import { RebateTemplateCatalog } from './rebate-template-catalog';
 import { RebateSettlementOutboundService } from './rebate-settlement-outbound.service';
+import { RebateTransferStatusService } from './rebate-transfer-status.service';
 import { RebateReadService } from './rebate-read.service';
 import { RebateResolver } from './rebate.resolver';
 import { rebateSchema } from './rebate.schema';
@@ -27,6 +28,7 @@ import { RebateTemplate } from './entities/rebate-template.entity';
         RebateAccrualService,
         RebateAccrualRunService,
         RebateSettlementService,
+        RebateTransferStatusService,
         RebateSettlementOutboundService,
         RebateAgreementService,
         RebateReadService,
