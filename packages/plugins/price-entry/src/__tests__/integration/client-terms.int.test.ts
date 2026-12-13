@@ -286,6 +286,8 @@ describe('priceExplanation', () => {
         expect(await explain.forOrderLine(ME, 3100)).toBeNull();
         expect(await explain.forOrderLine(ME, 987654)).toBeNull();
         expect(await explain.forOrderLine(ME, '1; DROP TABLE x')).toBeNull();
+        expect(await explain.forOrderLine(ME, '2147483648')).toBeNull();
+        expect(await explain.forOrderLine(ME, '9999999999')).toBeNull();
         expect(await explain.forOrderLine(NOBODY, 3000)).toBeNull();
         expect(await explain.forOrderLine(as(null), 1000)).toBeNull();
     });

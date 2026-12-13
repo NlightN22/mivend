@@ -12,6 +12,8 @@ type WinnerRow = Pick<
     'kind' | 'ruleId' | 'percent' | 'basePrice' | 'storedUnitPrice'
 >;
 
+const MAX_INT4 = 2_147_483_647;
+
 @Injectable()
 export class PriceExplanationService {
     constructor(
@@ -23,6 +25,7 @@ export class PriceExplanationService {
     async forOrderLine(ctx: RequestContext, orderLineId: ID): Promise<PriceExplanation | null> {
         const lineId = String(orderLineId);
         if (!/^[1-9][0-9]{0,9}$/.test(lineId)) return null;
+        if (Number(lineId) > MAX_INT4) return null;
         const counterparty = await this.terms.counterpartyOf(ctx);
         if (!counterparty) return null;
         const [winner] = await ctxQuery<WinnerRow[]>(
