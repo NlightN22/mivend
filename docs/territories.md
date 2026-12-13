@@ -17,7 +17,7 @@ transfers, range gains). The concept, the hard cuts (department x channel x coun
 the model, the limits and the API are in `docs/territories-product.md`. The rule "one open member per counterparty per
 channel" is the primary-territory rule (`territory_member.kind = 'primary'`); product members do not count in it, in the
 "without territory" control, in the coverage cards or in counterparty transfers (a product territory transfers parts of
-its range instead, "Product range transfers").
+its range instead, "Product range transfers"). Partner-keyed membership (additive, #471): `docs/territories-partner-members.md`.
 
 ## Model
 
