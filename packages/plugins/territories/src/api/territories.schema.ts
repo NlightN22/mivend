@@ -111,6 +111,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         groupName: String
         "Days since the counterparty was last in a territory of the channel, or was created."
         daysWithout: Int!
+        "no-partner: the counterparty has no partner on the day; partner-has-no-territory: its partner has no territory in the channel."
+        reason: String!
     }
 
     "One card of the coverage view: active counterparties of a watched group in a channel."

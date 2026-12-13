@@ -5,6 +5,7 @@ import { ctxQueryBounded } from 'shared';
 import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
 import { TOP_ERP_ID_SQL } from './hierarchy-top-sql';
+import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
 import { SINCE_SQL } from './unassigned-query';
 
 export interface UnassignedFeedItem {
@@ -21,11 +22,11 @@ const FEED_CEILING = 50_000;
 const BASE = `FROM ${CONTROLLED_GROUPS_SQL} cg
     JOIN "sales_channel" ch ON ch."id" = cg."channelId"
     JOIN "counterparty" c ON c."erpGroupLabel" = cg."groupErpId"
-    LEFT JOIN (SELECT "counterpartyId", "channelId", MAX("validTo") AS "lastTo" FROM "territory_member"
+    LEFT JOIN (SELECT "counterpartyId", "channelId", MAX("validTo") AS "lastTo" FROM (${derivedMembershipSql()}) d
                WHERE "kind" = 'primary' GROUP BY "counterpartyId", "channelId") lm
       ON lm."counterpartyId" = c.id AND lm."channelId" = ch.id
     WHERE c."isActive" = true
-      AND NOT EXISTS (SELECT 1 FROM "territory_member" om WHERE om."counterpartyId" = c.id
+      AND NOT EXISTS (SELECT 1 FROM (${derivedMembershipSql()}) om WHERE om."counterpartyId" = c.id
             AND om."channelId" = ch.id AND om."kind" = 'primary' AND (om."validTo" IS NULL OR om."validTo" > $1::date))`;
 
 export interface UnassignedRecipient {

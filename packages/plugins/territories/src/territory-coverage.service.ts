@@ -6,15 +6,18 @@ import { clampSkip, clampTake, ctxQueryBounded } from 'shared';
 import { todayIso } from './date-rules';
 import { TerritoryScopeService } from './territory-scope.service';
 import { CONTROL_TREE_SQL } from './control-closure';
+import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
 import type {
     TerritoryCoverageCardDto,
     UnassignedCounterpartyDto,
     UnassignedListOptions,
+    UnassignedReason,
 } from './types';
 import {
     applyUnassignedFilter,
     applyUnassignedSort,
     daysWithoutSql,
+    REASON_SQL,
     unassignedBase,
 } from './unassigned-query';
 
@@ -50,7 +53,7 @@ export class TerritoryCoverageService {
              LEFT JOIN "counterparty" c ON c."erpGroupLabel" = tree."gid" AND c."isActive" = true
                   AND ($2::text[] IS NULL OR c."managerErpId" = ANY($2))
              LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
-             LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
+             LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM (${derivedMembershipSql()}) d
                         WHERE "kind" = 'primary' AND ("validTo" IS NULL OR "validTo" > $1::date)) o
                ON o."counterpartyId" = c.id AND o."channelId" = ch.id
              GROUP BY tc."groupErpId", g."name", ch."id", ch."name"
@@ -108,6 +111,8 @@ export class TerritoryCoverageService {
                 'groupName',
             )
             .addSelect(daysWithoutSql(today), 'daysWithout')
+            .addSelect(REASON_SQL(':reasonToday'), 'reason')
+            .setParameter('reasonToday', today)
             .offset(clampSkip(options?.skip ?? undefined))
             .limit(take)
             .getRawMany<{
@@ -117,6 +122,7 @@ export class TerritoryCoverageService {
                 groupErpId: string | null;
                 groupName: string | null;
                 daysWithout: number;
+                reason: UnassignedReason;
             }>();
         return {
             items: rows.map(row => ({
@@ -126,6 +132,7 @@ export class TerritoryCoverageService {
                 groupErpId: row.groupErpId,
                 groupName: row.groupName,
                 daysWithout: Number(row.daysWithout),
+                reason: row.reason,
             })),
             totalItems,
         };
