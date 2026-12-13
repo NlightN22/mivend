@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { KpiFactSourceService, type LineRead } from '../../kpi-fact-source.service';
 import type { TurnoverSlice } from '@mivend/plugin-analytics';
 
+const U1 = '00000000-0000-4000-8000-000000000001|c1';
 const filters = { manufacturerIds: [], organizationIds: [], groupFilters: [] };
 const selection = [
     {
@@ -52,7 +53,7 @@ function make({ managers = null, visible = null, amounts = {} }: Setup) {
         mode: 'primary',
         period: { from: selection[0].validFrom, to: selection[0].validTo },
         filters,
-        customers: ['c1'],
+        customers: [U1],
         windows: new Map(),
         selection,
         managers: ['m1', 'm2'],
@@ -81,7 +82,7 @@ describe('manager lines over product rules', () => {
             expect(slice.customerGroupIds).toEqual(['group']);
             expect(slice.includeConditions).toEqual([{ manufacturerIds: ['brand'] }]);
         }
-        expect([...tables!.values]).toEqual([['c1', 100]]);
+        expect([...tables!.values]).toEqual([[U1, 100]]);
         expect([...tables!.managers!.values]).toEqual([
             ['m1', 1050],
             ['m2', 0],

@@ -11,24 +11,28 @@ describe('count fact planning', () => {
         expect(countedDay('2026-12', '2026-12-06')).toBe('2026-12-06');
     });
 
-    it('shares one set between months with the same customers and skips empty months', () => {
+    it('shares the sets between months with the same partners and counterparties and skips empty months', () => {
+        const set = (partner: string, ...ids: string[]) => ({ partner, ids });
         const runs = runsOf(
             new Map([
-                ['2026-10', ['a', 'b']],
-                ['2026-11', ['a']],
-                ['2026-12', ['a', 'b']],
+                ['2026-10', [set('p', 'a', 'b')]],
+                ['2026-11', [set('p', 'a')]],
+                ['2026-12', [set('p', 'a', 'b'), set('q')]],
                 ['2027-01', []],
+                ['2027-02', [set('q')]],
             ]),
         );
         expect(runs.map(r => [r.setId, r.months])).toEqual([
             ['r0', ['2026-10', '2026-12']],
             ['r1', ['2026-11']],
         ]);
+        expect(runs[0].members).toEqual(['a', 'b']);
     });
 
     it('packs the sets into calls under one budget of 50,000 ids and refuses a set above it', () => {
         const run = (setId: string, n: number) => ({
             setId,
+            sets: [],
             members: ids(n, setId),
             months: ['m'],
         });

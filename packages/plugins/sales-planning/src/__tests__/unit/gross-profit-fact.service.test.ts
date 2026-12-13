@@ -2,6 +2,9 @@ import { describe, expect, it, vi, type Mock } from 'vitest';
 
 import { GrossProfitFactService, type GrossProfitRead } from '../../gross-profit-fact.service';
 
+const P1 = '00000000-0000-4000-8000-000000000001';
+const P2 = '00000000-0000-4000-8000-000000000002';
+
 const row = (id: string, profit: string | null, total: number, withCost: number): object => ({
     periodStart: null,
     dimensionId: id,
@@ -53,8 +56,11 @@ function make(rows: object[], state = 'OK'): Harness {
                 conditionWindows: null,
             },
         ],
-        customerIds: ['c1', 'c2'],
-        member: null,
+        customerIds: [`${P1}|c1`, `${P2}|c2`],
+        member: new Map([
+            [`${P1}|c1`, [{ from: '2026-01-01', to: null }]],
+            [`${P2}|c2`, [{ from: '2026-01-01', to: null }]],
+        ]),
         territory,
         timeZone: 'UTC',
         budget: { remaining: 4, exceeded: false },
@@ -65,14 +71,14 @@ function make(rows: object[], state = 'OK'): Harness {
 const ctx = {} as never;
 
 describe('GrossProfitFactService', () => {
-    it('gives each customer its profit in minor units with its coverage, and sums a territory manager', async () => {
+    it('gives each partner its profit in minor units with its coverage, and sums a territory manager', async () => {
         const { service, query, read } = make([row('c1', '10.50', 4, 3), row('c2', '5.00', 2, 2)]);
         const outcome = await service.outcomes(
             ctx,
             read(true, [
                 line(1, null, 'manager', 'm'),
-                line(2, 1, 'customer', 'c1'),
-                line(3, 1, 'customer', 'c2'),
+                line(2, 1, 'partner', P1),
+                line(3, 1, 'partner', P2),
             ]),
         );
 
@@ -92,7 +98,7 @@ describe('GrossProfitFactService', () => {
 
     it('never counts lines without a cost as zero: no cost at all is no fact', async () => {
         const { service, read } = make([row('c1', '0.00', 3, 0)]);
-        const outcome = await service.outcomes(ctx, read(false, [line(2, null, 'customer', 'c1')]));
+        const outcome = await service.outcomes(ctx, read(false, [line(2, null, 'partner', P1)]));
 
         expect(outcome(2)).toMatchObject({
             fact: null,
@@ -103,7 +109,7 @@ describe('GrossProfitFactService', () => {
 
     it('gives no figure for a row outside the management currency', async () => {
         const { service, read } = make([row('c1', null, 3, 0)]);
-        const outcome = await service.outcomes(ctx, read(false, [line(2, null, 'customer', 'c1')]));
+        const outcome = await service.outcomes(ctx, read(false, [line(2, null, 'partner', P1)]));
 
         expect(outcome(2)).toMatchObject({ fact: null, reason: 'other currency' });
     });
@@ -112,7 +118,7 @@ describe('GrossProfitFactService', () => {
         const { service, read } = make([row('c1', '1.00', 1, 1)]);
         const outcome = await service.outcomes(
             ctx,
-            read(false, [line(1, null, 'manager', 'm'), line(2, 1, 'customer', 'c1')]),
+            read(false, [line(1, null, 'manager', 'm'), line(2, 1, 'partner', P1)]),
         );
 
         expect(outcome(1)).toMatchObject({ fact: null, reason: 'manager level unavailable' });
@@ -125,18 +131,15 @@ describe('GrossProfitFactService', () => {
             (
                 await unavailable.service.outcomes(
                     ctx,
-                    unavailable.read(false, [line(2, null, 'customer', 'c1')]),
+                    unavailable.read(false, [line(2, null, 'partner', P1)]),
                 )
             )(2),
         ).toMatchObject({ fact: null, reason: 'analytics unavailable' });
         const large = make([], 'TOO_LARGE');
         expect(
-            (
-                await large.service.outcomes(
-                    ctx,
-                    large.read(false, [line(2, null, 'customer', 'c1')]),
-                )
-            )(2),
+            (await large.service.outcomes(ctx, large.read(false, [line(2, null, 'partner', P1)])))(
+                2,
+            ),
         ).toMatchObject({ fact: null, reason: 'fact request too large' });
     });
 });

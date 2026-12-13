@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryTooLargeError } from 'shared';
 
 import { CountFactService } from '../../count-fact.service';
+import type { PartnerSet } from '../../count-fact-plan';
 import type { FrozenKpi, FrozenSet } from '../../types';
+
+const set = (partner: string, ...ids: string[]): PartnerSet => ({ partner, ids });
+// Two counterparties under one partner, one under another and a partner without any.
+const DEFAULT_SETS = [set('p1', 'c1', 'c2'), set('p2', 'c3'), set('p3')];
 
 const kpi = (over: Partial<FrozenKpi> = {}): FrozenKpi => ({
     name: 'Active base',
@@ -12,7 +17,7 @@ const kpi = (over: Partial<FrozenKpi> = {}): FrozenKpi => ({
     factSource: 'activeUnits',
     definitionVersion: 1,
     filters: [],
-    count: { countingUnit: 'counterparty', window: 'calendarMonth', thresholdAmount: 150_000 },
+    count: { countingUnit: 'partner', window: 'calendarMonth', thresholdAmount: 150_000 },
     ...over,
 });
 
@@ -26,7 +31,7 @@ const LINES = [
 interface Setup {
     kpi?: FrozenKpi;
     sets?: Record<string, FrozenSet>;
-    members?: Record<string, string[]> | null;
+    members?: Record<string, PartnerSet[]> | null;
     visible?: string[] | null;
     answer?: { outcome: string; rows: unknown[] };
     ranges?: unknown;
@@ -62,7 +67,7 @@ function make(setup: Setup = {}) {
             days.push(asked);
             if (setup.members === null) return null;
             const table = setup.members ?? {};
-            return new Map(asked.map(d => [d, table[d] ?? ['c1', 'c2', 'c3']]));
+            return new Map(asked.map(d => [d, table[d] ?? DEFAULT_SETS]));
         }),
     };
     const slices = {
@@ -129,15 +134,18 @@ describe('CountFactService', () => {
         const { run, asked } = make();
         const [dept, head, manager, outside] = await run();
         expect(asked).toHaveLength(1);
-        expect(asked[0].sets).toEqual([{ setId: 'r0', unitIds: ['c1', 'c2', 'c3'] }]);
+        expect(asked[0].sets).toEqual([
+            { setId: 'r0.0', unitIds: ['c1', 'c2'] },
+            { setId: 'r0.1', unitIds: ['c3'] },
+        ]);
         for (const outcome of [dept, head, manager]) {
-            expect(outcome.fact).toBe(1);
+            expect(outcome.fact).toBe(0);
             expect(outcome.count).toEqual({
                 month: '2026-12',
                 months: [
-                    { month: '2026-10', fact: 3, base: 3, unavailableReason: null },
-                    { month: '2026-11', fact: 2, base: 3, unavailableReason: null },
-                    { month: '2026-12', fact: 1, base: 3, unavailableReason: null },
+                    { month: '2026-10', fact: 2, base: 3, unavailableReason: null },
+                    { month: '2026-11', fact: 1, base: 3, unavailableReason: null },
+                    { month: '2026-12', fact: 0, base: 3, unavailableReason: null },
                 ],
             });
         }
@@ -171,7 +179,7 @@ describe('CountFactService', () => {
         const { run, asked } = make({
             kpi: kpi({
                 count: {
-                    countingUnit: 'counterparty',
+                    countingUnit: 'partner',
                     window: 'calendarMonth',
                     thresholdAmount: null,
                 },
@@ -202,17 +210,21 @@ describe('CountFactService', () => {
 
     it('gives each distinct member set of the months its own set in one call', async () => {
         const { run, asked } = make({
-            members: { '2026-10-31': ['c1'], '2026-11-30': ['c1', 'c2'], '2026-12-10': ['c1'] },
+            members: {
+                '2026-10-31': [set('p1', 'c1')],
+                '2026-11-30': [set('p1', 'c1', 'c2')],
+                '2026-12-10': [set('p1', 'c1')],
+            },
         });
         const [dept] = await run();
         expect(asked).toHaveLength(1);
         expect(asked[0].sets).toEqual([
-            { setId: 'r0', unitIds: ['c1'] },
-            { setId: 'r1', unitIds: ['c1', 'c2'] },
+            { setId: 'r0.0', unitIds: ['c1'] },
+            { setId: 'r1.0', unitIds: ['c1', 'c2'] },
         ]);
         expect(dept.count?.months.map(m => [m.month, m.fact, m.base])).toEqual([
             ['2026-10', 1, 1],
-            ['2026-11', 1, 2],
+            ['2026-11', 1, 1],
             ['2026-12', 0, 1],
         ]);
     });
@@ -227,7 +239,7 @@ describe('CountFactService', () => {
 
     it('counts when every member is visible', async () => {
         const { run } = make({ visible: ['c1', 'c2', 'c3', 'zz'] });
-        expect((await run())[0].fact).toBe(1);
+        expect((await run())[0].count?.months[0]).toMatchObject({ fact: 2, base: 3 });
     });
 
     it.each([
@@ -250,7 +262,7 @@ describe('CountFactService', () => {
 
     it('has no figure for a territory with product ranges, which a customer set cannot express', async () => {
         const { run, base } = make({
-            ranges: { mode: 'primary', rows: [{ customerErpId: 'c1' }] },
+            ranges: { mode: 'primary', rows: [{ unit: 'c1' }] },
         });
         expect((await run())[0]).toMatchObject({ fact: null, reason: 'product range not counted' });
         expect(base.countActiveUnits).not.toHaveBeenCalled();
@@ -288,5 +300,28 @@ describe('CountFactService', () => {
         const [dept] = await run();
         expect(dept).toMatchObject({ fact: 0, reason: null });
         expect(base.countActiveUnits).not.toHaveBeenCalled();
+    });
+
+    it('counts a partner without counterparties in the base, never as active, with no call', async () => {
+        const day = [set('p3'), set('p4')];
+        const { run, base } = make({
+            members: { '2026-10-31': day, '2026-11-30': day, '2026-12-10': day },
+        });
+        const [dept] = await run();
+        expect(dept.count?.months.map(m => [m.fact, m.base])).toEqual([
+            [0, 2],
+            [0, 2],
+            [0, 2],
+        ]);
+        expect(base.countActiveUnits).not.toHaveBeenCalled();
+    });
+
+    it('counts a partner once when several of its counterparties are active', async () => {
+        const day = [set('p1', 'c1', 'c2', 'c3')];
+        const { run } = make({
+            members: { '2026-10-31': day, '2026-11-30': day, '2026-12-10': day },
+        });
+        const rows = (await run())[0].count?.months;
+        expect(rows?.find(m => m.month === '2026-10')).toMatchObject({ fact: 1, base: 1 });
     });
 });

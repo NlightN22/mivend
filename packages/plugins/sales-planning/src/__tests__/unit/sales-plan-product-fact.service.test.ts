@@ -11,10 +11,14 @@ vi.mock('shared', async original => ({
     compileSelection: compile,
 }));
 
+const P1 = '00000000-0000-4000-8000-000000000001';
+const U1 = `${P1}|c1`;
+const LINKS = new Map([[U1, [{ from: '2026-01-01', to: null }]]]);
+
 const lines = [
     { id: 1, parentLineId: null, kind: 'department', subjectId: 'd', metric: 'k', amount: 0 },
     { id: 2, parentLineId: 1, kind: 'manager', subjectId: 'm', metric: 'k', amount: 0 },
-    { id: 3, parentLineId: 2, kind: 'customer', subjectId: 'c1', metric: 'k', amount: 40 },
+    { id: 3, parentLineId: 2, kind: 'partner', subjectId: P1, metric: 'k', amount: 40 },
 ];
 const snapshot = {
     kpis: {
@@ -44,7 +48,7 @@ const snapshot = {
         },
     },
 };
-const table = { values: new Map([['c1', 100]]), complete: true, currency: 'RUB' };
+const table = { values: new Map([[U1, 100]]), complete: true, currency: 'RUB' };
 
 function make(basis: PlanBasis, territory: boolean, period = ['2026-12-01', '2026-12-31']) {
     const fetch = vi.fn();
@@ -71,9 +75,10 @@ function make(basis: PlanBasis, territory: boolean, period = ['2026-12-01', '202
             }),
         } as never,
         { fetch, fetchSplit } as never,
-        { rangesFor: async () => ({ mode: 'primary', rows: [] }) } as never,
+        { rangesFor: async () => ({ mode: 'primary', rows: [], membership: LINKS }) } as never,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
+        { membership: async () => LINKS } as never,
         {} as never,
         {} as never,
     );

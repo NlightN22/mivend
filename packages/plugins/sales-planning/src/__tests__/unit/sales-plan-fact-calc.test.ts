@@ -34,7 +34,7 @@ describe('factOfLines', () => {
         { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep' },
         { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
         { id: 3, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-2' },
-        { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'customer-1' },
+        { id: 4, parentLineId: 2, kind: 'partner' as const, subjectId: 'customer-1' },
     ];
 
     it('sums the managers into the department and gives a customer its own figure', () => {
@@ -154,8 +154,8 @@ describe('territory plan fact', () => {
         { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep' },
         { id: 5, parentLineId: 1, kind: 'head' as const, subjectId: 'head-1' },
         { id: 2, parentLineId: 5, kind: 'manager' as const, subjectId: 'mgr-1' },
-        { id: 3, parentLineId: 2, kind: 'customer' as const, subjectId: 'c1' },
-        { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'c2' },
+        { id: 3, parentLineId: 2, kind: 'partner' as const, subjectId: 'c1' },
+        { id: 4, parentLineId: 2, kind: 'partner' as const, subjectId: 'c2' },
     ];
     const table = (entries: Array<[string, number]>, complete = true): FactTable => ({
         values: new Map(entries),

@@ -33,6 +33,8 @@ const run = (from: string, to: string, members: string[]): FrozenSet['runs'][num
     members,
 });
 
+const LINKS = new Map();
+
 interface Setup {
     visible?: number[];
     complete?: boolean;
@@ -95,6 +97,7 @@ function make(setup: Setup = {}): {
         { rangesFor: async () => null } as never,
         { pending: async () => setup.pendingChanges ?? [] } as never,
         { windows: async () => null } as never,
+        { membership: async () => LINKS } as never,
         {} as never,
         {} as never,
     );

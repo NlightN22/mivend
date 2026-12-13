@@ -18,7 +18,7 @@ const tree: LineDraft[] = [
     line({ key: 'head-1', parentKey: 'dept', kind: 'head', amount: 900 }),
     line({ key: 'mgr-a', parentKey: 'head-1', kind: 'manager', amount: 600 }),
     line({ key: 'mgr-b', parentKey: 'head-1', kind: 'manager', amount: 300 }),
-    line({ key: 'cust-1', parentKey: 'mgr-a', kind: 'customer', amount: 350 }),
+    line({ key: 'cust-1', parentKey: 'mgr-a', kind: 'partner', amount: 350 }),
 ];
 
 describe('validateLineTree', () => {
@@ -42,7 +42,7 @@ describe('validateLineTree', () => {
         ],
         [
             'a customer under a department',
-            [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'customer' })],
+            [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'partner' })],
             /cannot sit under/,
         ],
         [

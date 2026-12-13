@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    COUNT_CUSTOMER_LINE,
-    MAX_PLAN_COUNT,
-    assertCountLines,
-    totalBaseOf,
-} from '../../count-kpi';
+import { COUNT_PARTNER_LINE, MAX_PLAN_COUNT, assertCountLines, totalBaseOf } from '../../count-kpi';
 import { measureOf } from '../../kpi-measure';
 import { territoryLines } from '../../territory-plan-lines';
 import type { PlanSnapshot } from '../../types';
@@ -45,7 +40,7 @@ describe('count KPI definition', () => {
             additive: false,
             factSource: 'activeUnits',
             countParams: {
-                countingUnit: 'counterparty',
+                countingUnit: 'partner',
                 window: 'calendarMonth',
                 thresholdAmount: null,
             },
@@ -77,21 +72,21 @@ describe('count KPI definition', () => {
 });
 
 describe('count plan lines', () => {
-    it('are not created for customers, while a money KPI keeps them', () => {
+    it('are not created for partners, while a money KPI keeps them', () => {
         const lines = territoryLines(['acb', 'turnover'], {
             departmentErpId: 'd',
             headErpId: 'h',
             assigneeErpId: 'm',
-            memberErpIds: ['c1'],
+            memberPartnerUuids: ['c1'],
             countMetrics: new Set(['acb']),
         });
-        expect(lines.filter(l => l.kind === 'customer').map(l => l.metric)).toEqual(['turnover']);
+        expect(lines.filter(l => l.kind === 'partner').map(l => l.metric)).toEqual(['turnover']);
         expect(lines.filter(l => l.metric === 'acb')).toHaveLength(3);
     });
 
-    it('refuse customer lines and values beyond the count limit, money lines are free', () => {
-        expect(() => assertCountLines(snapshot, [line({ kind: 'customer' })])).toThrow(
-            expect.objectContaining({ extensions: { code: COUNT_CUSTOMER_LINE } }),
+    it('refuse partner lines and values beyond the count limit, money lines are free', () => {
+        expect(() => assertCountLines(snapshot, [line({ kind: 'partner' })])).toThrow(
+            expect.objectContaining({ extensions: { code: COUNT_PARTNER_LINE } }),
         );
         for (const field of ['amount', 'targetAmount', 'proposalAmount']) {
             expect(() =>
@@ -100,7 +95,7 @@ describe('count plan lines', () => {
         }
         expect(() =>
             assertCountLines(snapshot, [
-                line({ metric: 'turnover', kind: 'customer', amount: MAX_PLAN_COUNT + 1 }),
+                line({ metric: 'turnover', kind: 'partner', amount: MAX_PLAN_COUNT + 1 }),
             ]),
         ).not.toThrow();
     });

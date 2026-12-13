@@ -23,17 +23,22 @@ const line = (
 });
 const DECEMBER = { from: '2026-12-01', to: '2026-12-31' };
 
-// Every day sells 1 to a customer and 100 to the manager, so a figure shows the days that were asked.
+const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const P1 = uuid(1);
+const P2 = uuid(2);
+const unit = (partner: string, erpId: string): string => `${partner}|${erpId}`;
+
+// Every day sells 1 to a counterparty and 100 to the manager, so a figure shows the days that were asked.
 interface Harness {
     facts: () => Promise<Array<number | string | null>>;
     fetch: Mock;
 }
 
-function make(basis: PlanBasis, customers: string[], membership: Membership): Harness {
+function make(basis: PlanBasis, partners: string[], membership: Membership): Harness {
     const fetch = vi.fn(
         async (_c: unknown, _b: unknown, by: string, period: { from: Date; to: Date }) => {
             const days = Math.round((period.to.getTime() - period.from.getTime()) / DAY);
-            const keys = by === 'manager' ? ['m'] : ['c1', 'c2', ...customers];
+            const keys = by === 'manager' ? ['m'] : ['c1', 'c2', 'c3', 'x0'];
             const rate = by === 'manager' ? 100 : 1;
             return {
                 values: new Map(keys.map(k => [k, days * rate])),
@@ -45,7 +50,7 @@ function make(basis: PlanBasis, customers: string[], membership: Membership): Ha
     const shown = [
         line(1, null, 'department', 'd'),
         line(2, 1, 'manager', 'm'),
-        ...customers.map((id, i) => line(3 + i, 2, 'customer', id)),
+        ...partners.map((id, i) => line(3 + i, 2, 'partner', id)),
     ];
     const plan = { periodStart: DECEMBER.from, periodEnd: DECEMBER.to, territoryId: 9 };
     const service = new SalesPlanFactService(
@@ -60,61 +65,68 @@ function make(basis: PlanBasis, customers: string[], membership: Membership): Ha
         { rangesFor: async () => ({ mode: 'primary', rows: [], membership }) } as never,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
+        { membership: async () => new Map() } as never,
         {} as never,
         {} as never,
     );
     const facts = async (): Promise<Array<number | string | null>> =>
         (
-            await service.fact({} as never, 1, null, true, [
-                1,
-                2,
-                ...customers.map((_, i) => 3 + i),
-            ])
+            await service.fact({} as never, 1, null, true, [1, 2, ...partners.map((_, i) => 3 + i)])
         ).rows.map(row => row.fact ?? row.unavailableReason);
     return { facts, fetch };
 }
 
+// One counterparty linked to the first partner until the 15th and to the second one from it.
 const moved: Membership = new Map([
-    ['c1', [{ from: '2026-01-01', to: '2026-12-15' }]],
-    ['c2', [{ from: '2026-12-15', to: null }]],
+    [unit(P1, 'c1'), [{ from: '2026-01-01', to: '2026-12-15' }]],
+    [unit(P2, 'c1'), [{ from: '2026-12-15', to: null }]],
 ]);
 
-describe.each(['orders', 'sales'] as const)('a mid-period transfer on the %s basis', basis => {
-    it('counts the former holder up to the move and the new one from it, nothing twice', async () => {
-        const former = make(basis, ['c1'], moved);
-        expect(await former.facts()).toEqual([14, 14, 14]);
-        const holder = make(basis, ['c2'], moved);
-        expect(await holder.facts()).toEqual([17, 17, 17]);
+describe.each(['orders', 'sales'] as const)('a mid-period move on the %s basis', basis => {
+    it('counts the former partner up to the move and the new one from it, nothing twice', async () => {
+        expect(await make(basis, [P1], moved).facts()).toEqual([14, 14, 14]);
+        expect(await make(basis, [P2], moved).facts()).toEqual([17, 17, 17]);
     });
 
     it('asks each stretch of member days once and sums the lines above', async () => {
-        const both = make(basis, ['c1', 'c2'], moved);
+        const both = make(basis, [P1, P2], moved);
         expect(await both.facts()).toEqual([31, 31, 14, 17]);
         expect(both.fetch.mock.calls.filter(c => c[2] === 'customer')).toHaveLength(2);
     });
 
+    it('adds up the counterparties of one partner, each on its own link days', async () => {
+        const two: Membership = new Map([
+            [unit(P1, 'c1'), [{ from: '2026-01-01', to: null }]],
+            [unit(P1, 'c2'), [{ from: '2026-12-21', to: null }]],
+        ]);
+        expect(await make(basis, [P1], two).facts()).toEqual([42, 42, 42]);
+    });
+
     it('keeps one read for the whole period when everybody was a member all of it', async () => {
-        const whole: Membership = new Map([['c1', [{ from: '2026-01-01', to: null }]]]);
-        const f = make(basis, ['c1'], whole);
+        const whole: Membership = new Map([[unit(P1, 'c1'), [{ from: '2026-01-01', to: null }]]]);
+        const f = make(basis, [P1], whole);
         expect(await f.facts()).toEqual([31, 31, 31]);
         expect(f.fetch.mock.calls.filter(c => c[2] === 'customer')).toHaveLength(1);
     });
 
-    it('gives a customer without a member day zero and asks nothing for it', async () => {
-        const f = make(basis, ['c1'], new Map([['c1', []]]));
+    it('gives a partner without a member day zero and asks nothing for it', async () => {
+        const f = make(basis, [P1], new Map([[unit(P1, 'c1'), []]]));
         expect(await f.facts()).toEqual([0, 0, 0]);
         expect(f.fetch.mock.calls.filter(c => c[2] === 'customer')).toHaveLength(0);
     });
 });
 
 describe('call limits of member windows', () => {
-    const ids = Array.from({ length: 30 }, (_, i) => `x${i}`);
+    const partners = Array.from({ length: 30 }, (_, i) => uuid(100 + i));
     const scattered: Membership = new Map(
-        ids.map((id, i) => [id, [{ from: `2026-12-${String(i + 2).padStart(2, '0')}`, to: null }]]),
+        partners.map((id, i) => [
+            unit(id, 'x0'),
+            [{ from: `2026-12-${String(i + 2).padStart(2, '0')}`, to: null }],
+        ]),
     );
 
     it('gives no figure at all past the sales call limit', async () => {
-        const f = make('sales', ids, scattered);
+        const f = make('sales', partners, scattered);
         expect(new Set(await f.facts())).toEqual(new Set(['fact request too large']));
         expect(f.fetch).not.toHaveBeenCalled();
     });
@@ -179,14 +191,20 @@ describe('member days', () => {
 
     it('cuts the all-lines slice and the subtracted range parts to the same days', () => {
         const rows = [
-            { customerErpId: 'c1', productErpId: 'p', validFrom: '2026-12-10', validTo: null },
+            { unit: unit(P1, 'c1'), productErpId: 'p', validFrom: '2026-12-10', validTo: null },
         ];
-        const slices = splitSlices('primary', ['c1'], windowsByCustomer(rows, DECEMBER, 'UTC'), {
-            manufacturerIds: [],
-            productCategoryIds: [],
-            customerGroupIds: [],
-        });
+        const slices = splitSlices(
+            'primary',
+            [unit(P1, 'c1')],
+            windowsByCustomer(rows, DECEMBER, 'UTC'),
+            {
+                manufacturerIds: [],
+                productCategoryIds: [],
+                customerGroupIds: [],
+            },
+        );
         const out = withMembership(slices, moved, DECEMBER, 'UTC');
+        expect(slices.every(s => s.slice.customerIds?.[0] === 'c1')).toBe(true);
         expect(
             out.map(s => [
                 s.kind,

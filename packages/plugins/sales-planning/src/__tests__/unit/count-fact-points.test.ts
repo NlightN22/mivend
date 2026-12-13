@@ -40,7 +40,7 @@ describe('CountFactService delivery-point unit', () => {
         const members = {
             onDays: vi.fn(
                 async (_c: unknown, _t: number, days: string[]) =>
-                    new Map(days.map(d => [d, ['c1', 'c2']])),
+                    new Map(days.map(d => [d, [{ partner: 'p1', ids: ['c1', 'c2'] }]])),
             ),
         };
         const slices = {

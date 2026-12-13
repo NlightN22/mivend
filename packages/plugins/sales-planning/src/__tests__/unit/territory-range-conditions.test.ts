@@ -6,7 +6,7 @@ import type { RangeWindow, SliceSelection } from '../../territory-range-split';
 import { matchingCustomers, type EvaluatedRow } from '../../territory-range-verify';
 
 const saved = (customer: string, product: string, from: string, to: string) => ({
-    customerErpId: customer,
+    unit: customer,
     productErpId: product,
     validFrom: from,
     validTo: to,

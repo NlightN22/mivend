@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { lastMonthsWindow, openRows, suggestedAmount } from '../../range-suggestion';
 
 describe('range suggestion', () => {
-    it('takes the amount less the moved share of the customer fact', () => {
+    it('takes the amount less the moved share of the partner fact', () => {
         expect(suggestedAmount(1000, 250, 750)).toBe(750);
         expect(suggestedAmount(1000, 1000, 0)).toBe(0);
     });
@@ -21,8 +21,11 @@ describe('range suggestion', () => {
     });
 
     it('turns moved pairs into open-ended ranges', () => {
-        expect(openRows([{ customerErpId: 'c', productErpId: 'p' }])).toEqual([
-            { customerErpId: 'c', productErpId: 'p', validFrom: '1900-01-01', validTo: null },
+        const units = new Map([['c', ['p1|c', 'p2|c']]]);
+        expect(openRows([{ customerErpId: 'c', productErpId: 'p' }], units)).toEqual([
+            { unit: 'p1|c', productErpId: 'p', validFrom: '1900-01-01', validTo: null },
+            { unit: 'p2|c', productErpId: 'p', validFrom: '1900-01-01', validTo: null },
         ]);
+        expect(openRows([{ customerErpId: 'other', productErpId: 'p' }], units)).toEqual([]);
     });
 });

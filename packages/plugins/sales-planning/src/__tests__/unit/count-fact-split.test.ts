@@ -9,7 +9,7 @@ const kpi = {
     factSource: 'activeUnits',
     definitionVersion: 1,
     filters: [],
-    count: { countingUnit: 'counterparty', window: 'calendarMonth', thresholdAmount: null },
+    count: { countingUnit: 'partner', window: 'calendarMonth', thresholdAmount: null },
 };
 
 function make(outcome: string = 'OK') {
@@ -21,10 +21,10 @@ function make(outcome: string = 'OK') {
             return {
                 outcome,
                 rows: [
-                    { setId: 'r0', periodStart, dimensionId: 'a', activeUnits: 2 },
-                    { setId: 'r0', periodStart, dimensionId: '', activeUnits: 1 },
+                    { setId: 'r0.0', periodStart, dimensionId: 'a', activeUnits: 2 },
+                    { setId: 'r0.0', periodStart, dimensionId: '', activeUnits: 1 },
                     {
-                        setId: 'r0',
+                        setId: 'r0.0',
                         periodStart: new Date('2026-10-01T00:00:00Z'),
                         dimensionId: 'a',
                         activeUnits: 9,
@@ -47,7 +47,7 @@ function make(outcome: string = 'OK') {
         base as never,
         {
             onDays: async (_c: unknown, _t: number, days: string[]) =>
-                new Map(days.map(d => [d, ['c1', 'c2']])),
+                new Map(days.map(d => [d, [{ partner: 'p1', ids: ['c1', 'c2'] }]])),
         } as never,
         { rangesFor: async () => null } as never,
     );
@@ -78,10 +78,10 @@ describe('CountFactService split', () => {
         const outcome = await run(split);
         expect(asked).toHaveLength(1);
         expect(asked[0]).toMatchObject({ split: { by: 'PRODUCT_CATEGORY' } });
-        expect(asked[0].sets).toEqual([{ setId: 'r0', unitIds: ['c1', 'c2'] }]);
+        expect(asked[0].sets).toEqual([{ setId: 'r0.0', unitIds: ['c1', 'c2'] }]);
         expect(outcome.count?.months.map(m => m.month)).toEqual(['2026-11']);
         expect(split.rows.map(r => [r.dimensionId, r.activeUnits])).toEqual([
-            ['a', 2],
+            ['a', 1],
             ['', 1],
         ]);
     });

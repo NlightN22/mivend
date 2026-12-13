@@ -4,6 +4,14 @@ import { KpiFactSourceService } from '../../kpi-fact-source.service';
 import { SalesPlanFactService } from '../../sales-plan-fact.service';
 import type { TerritoryRanges } from '../../territory-range-rows.service';
 
+const P1 = '00000000-0000-4000-8000-000000000001';
+const P2 = '00000000-0000-4000-8000-000000000002';
+const WHOLE = [{ from: '2026-01-01', to: null }];
+const LINKS = new Map([
+    [`${P1}|c1`, WHOLE],
+    [`${P2}|c2`, WHOLE],
+]);
+
 const line = (id: number, parent: number | null, kind: string, subject: string): object => ({
     id,
     parentLineId: parent,
@@ -16,8 +24,8 @@ const shown = [
     line(1, null, 'department', 'dept'),
     line(2, 1, 'head', 'head-1'),
     line(3, 2, 'manager', 'mgr-1'),
-    line(4, 3, 'customer', 'c1'),
-    line(5, 3, 'customer', 'c2'),
+    line(4, 3, 'partner', P1),
+    line(5, 3, 'partner', P2),
 ];
 const kpi = {
     name: 't',
@@ -112,6 +120,7 @@ function make(
         { rangesFor: async () => ranges } as never,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
+        { membership: async () => LINKS } as never,
         {} as never,
         {} as never,
     );
@@ -122,13 +131,14 @@ const ranges = (mode: 'primary' | 'product'): TerritoryRanges => ({
     mode,
     rows: [
         {
-            customerErpId: 'c1',
+            unit: `${P1}|c1`,
             productErpId: 'p1',
             productTerritoryId: 5,
             validFrom: '2026-01-01',
             validTo: null,
         },
     ],
+    membership: LINKS,
 });
 const ctx = {} as never;
 const facts = async (

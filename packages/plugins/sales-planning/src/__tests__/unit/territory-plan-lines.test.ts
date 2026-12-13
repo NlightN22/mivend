@@ -10,7 +10,7 @@ const base = {
     departmentErpId: 'dept-1',
     headErpId: 'head-1',
     assigneeErpId: 'mgr-1',
-    memberErpIds: ['c1', 'c2'],
+    memberPartnerUuids: ['c1', 'c2'],
 };
 const subjects = (lines: LineDraft[], kind: string, metric = 'turnover'): string[] =>
     lines
@@ -24,7 +24,7 @@ describe('territoryLines', () => {
         expect(lines).toHaveLength(10);
         expect(subjects(lines, 'head')).toEqual(['head-1']);
         expect(subjects(lines, 'manager', 'margin')).toEqual(['mgr-1']);
-        expect(subjects(lines, 'customer')).toEqual(['c1', 'c2']);
+        expect(subjects(lines, 'partner')).toEqual(['c1', 'c2']);
         expect(() => validateLineTree(lines)).not.toThrow();
         expect(lines.every(l => l.amount === 0 && l.targetAmount === 0)).toBe(true);
     });
@@ -48,9 +48,9 @@ describe('reconcileTerritoryLines', () => {
     it('keeps amounts of staying members, adds new ones at zero and drops the removed', () => {
         const next = reconcileTerritoryLines(edited(), ['turnover'], {
             ...base,
-            memberErpIds: ['c1', 'c3'],
+            memberPartnerUuids: ['c1', 'c3'],
         });
-        expect(subjects(next, 'customer')).toEqual(['c1', 'c3']);
+        expect(subjects(next, 'partner')).toEqual(['c1', 'c3']);
         expect(next.find(l => l.subjectId === 'c1')?.amount).toBe(500);
         expect(next.find(l => l.subjectId === 'c3')?.amount).toBe(0);
         expect(() => validateLineTree(next)).not.toThrow();
@@ -66,7 +66,7 @@ describe('reconcileTerritoryLines', () => {
             ['turnover'],
             base,
         );
-        expect(subjects(next, 'customer')).toEqual(['c1', 'c2']);
+        expect(subjects(next, 'partner')).toEqual(['c1', 'c2']);
         expect(next.find(l => l.subjectId === 'c1')?.amount).toBe(700);
     });
 
@@ -79,7 +79,7 @@ describe('reconcileTerritoryLines', () => {
         expect(next.filter(l => l.kind === 'manager')).toMatchObject([
             { subjectId: 'mgr-2', amount: 900 },
         ]);
-        expect(subjects(next, 'customer')).toEqual(['c1', 'c2']);
+        expect(subjects(next, 'partner')).toEqual(['c1', 'c2']);
     });
 
     it('drops the manager and customer lines when nobody is assigned and restores them later', () => {
@@ -89,7 +89,7 @@ describe('reconcileTerritoryLines', () => {
         });
         expect(none.map(l => l.kind)).toEqual(['department', 'head']);
         const again = reconcileTerritoryLines(none, ['turnover'], base);
-        expect(subjects(again, 'customer')).toEqual(['c1', 'c2']);
+        expect(subjects(again, 'partner')).toEqual(['c1', 'c2']);
         expect(() => validateLineTree(again)).not.toThrow();
     });
 });
@@ -103,7 +103,7 @@ describe('reconcile with a new head', () => {
         expect(next.filter(l => l.kind === 'head')).toMatchObject([
             { subjectId: 'head-2', amount: 700 },
         ]);
-        expect(subjects(next, 'customer')).toEqual(['c1', 'c2']);
+        expect(subjects(next, 'partner')).toEqual(['c1', 'c2']);
         expect(() => validateLineTree(next)).not.toThrow();
     });
 });
