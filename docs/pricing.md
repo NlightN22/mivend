@@ -72,6 +72,7 @@ multiplier; without a purchase type, multiplier or entry the floor is unknown an
 rule applies (no floor = approval). The floor check and the `floorPrice`/`floorPricesForVariants`
 queries use it; the latter need `ReadConfidentialPriceTypes`. A purchase type is never resolved as
 a customer's selling price. Re-checking open orders when the floor changes: #256.
+A grant approved to go below the floor (`DiscountGrant.allowsBelowFloor`, docs/external-approvals.md "Below the floor price") covers its counterparties' lines down to the grant's own price until its `validTo`: the order floor check treats such a line as in order.
 
 ## How a customer gets a price type
 

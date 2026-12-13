@@ -529,6 +529,19 @@ grant (the request number, `scopeType` `customer`) and marks the registry entry 
 mark the entry with that status. Because the approval can finish after `validTo`, an approved result whose `validTo` already passed creates no grant: the request
 and the entry become `expired` with the reason stored.
 
+### Below the floor price (#487)
+
+A grant may ask to sell under the purchase floor (`allowsBelowFloor`): only for a named list of 1 to 20 counterparties and one value of a product group (a company-wide
+grant or the whole assortment never goes under the floor). At filing the server scans the group's positions (the discounted price against `FloorPriceService`; a position with no floor
+counts as under it; more than 200 such positions refuses the filing) and, if any are found, files the grant approval **and one `price.below-floor` approval per counterparty** in the
+same transaction (`external_grant_approval_request.component` `grant` or `floor`). The floor body is the order one: `documentId` `<request uuid>:<counterparty id>` (the approvals service keys
+an approval by source, type and documentId and a newer version of the same documentId cancels the open one, so each counterparty has its own stable id), `documentVersion` the request version, one
+unit per position, `reason` `below-floor` or `no-floor`, `documentUrl` `/discounts`. The body carries `documentKind` `discount-grant` (Work contract 6.20.0, pinned; the card words the document as a discount request; the field is allowed only for `price.below-floor`).
+The request applies only when the grant approval **and every** floor approval are approved (`floorRequired`, `floorApproved`, `grantApproved` on the request, counted under the request lock); the first refusal,
+return or cancellation settles it at once and later results are stored as stale (an approval still open in the approvals service is not withdrawn). The materialized `DiscountGrant` keeps `allowsBelowFloor`: the order floor check
+(`OrderFloorFactsService`) then counts a line as covered when its price is not below the price the grant allows for that counterparty and position until `validTo`, even if the floor has moved up since (the price was approved by name).
+Only the approvals service decides a hard floor ban; there is no bypass in code.
+
 The approver sees the percent and the counterparties, not the product scope: the contract (`DiscountGrant`) has no field for the price type, product group or thresholds.
 
 A company-wide grant (no counterparties, a marketing-style discount) is filed the same way with `discountGrant.scope` `all-customers` (contract 0.11.0 of
