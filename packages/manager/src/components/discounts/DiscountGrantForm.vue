@@ -308,8 +308,14 @@ async function submit(): Promise<void> {
 
 .discount-grant-form__grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
+}
+
+@media (max-width: 640px) {
+    .discount-grant-form__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .discount-grant-form__grid label,
