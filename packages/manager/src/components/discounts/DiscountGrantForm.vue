@@ -18,6 +18,7 @@ import {
     type CounterpartyOption,
     type FacetOption,
 } from '../../api/discounts';
+import DiscountGrantBelowFloor from './DiscountGrantBelowFloor.vue';
 import DiscountGrantCommitmentFields from './DiscountGrantCommitmentFields.vue';
 import type { DiscountRow } from './discountsRows';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
@@ -52,6 +53,7 @@ const form = reactive({
     counterpartyIds: [] as string[],
     contractCommitmentId: '',
     commitmentExceptionReason: '',
+    allowsBelowFloor: false,
 });
 
 const isRenewal = computed(() => !!props.renewFrom);
@@ -134,6 +136,7 @@ async function submit(): Promise<void> {
             counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
             contractCommitmentId: form.contractCommitmentId || null,
             commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
+            allowsBelowFloor: form.allowsBelowFloor,
         });
         emit('submitted');
     } catch (e) {
@@ -237,6 +240,12 @@ async function submit(): Promise<void> {
                 @update:model-value="updateCustomers"
             />
         </label>
+
+        <DiscountGrantBelowFloor
+            v-model="form.allowsBelowFloor"
+            :customers="form.counterpartyIds.length"
+            :has-group-value="!!form.facetValueCode"
+        />
 
         <DiscountGrantCommitmentFields
             v-model:commitment-id="form.contractCommitmentId"

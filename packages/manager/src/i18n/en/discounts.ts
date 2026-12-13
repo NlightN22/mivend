@@ -105,6 +105,12 @@ export default {
         contract: 'Contract',
         noContract: 'No contract',
         title: 'Title',
+        belowFloor: {
+            label: 'Allow a price below the floor',
+            hint: 'The positions that would sell under the purchase floor need a second approval for each customer; the grant starts only when all approvals are given.',
+            notEligible:
+                'Only for a named list of 1 to {max} customers and one value of a product group.',
+        },
         titleHint: 'Optional name of the terms, stored with the request',
         commitment: 'Commitment',
         noCommitment: 'No commitment',
