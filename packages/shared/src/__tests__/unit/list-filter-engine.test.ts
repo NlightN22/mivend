@@ -3,6 +3,7 @@ import {
     applyListFilter,
     clampSkip,
     clampTake,
+    listSortSql,
     type ListFilter,
     type ListQueryConfig,
 } from '../../list-filter-engine';
@@ -223,5 +224,22 @@ describe('inGroup / notInGroup', () => {
             customer: { inGroup: ['a'] },
         });
         expect(sql).toContain('coalesce(x.groups && CAST(ARRAY(WITH RECURSIVE sub');
+    });
+});
+
+describe('listSortSql', () => {
+    const sortable: ListQueryConfig = {
+        ...config,
+        fields: { ...config.fields, name: { kind: 'string', sql: 'x.name' } },
+        sortable: ['name'],
+    };
+
+    it('orders by the chosen whitelisted field, then newest id first', () => {
+        expect(listSortSql(sortable, { name: 'ASC' })).toBe('x.name ASC NULLS LAST, x.id DESC');
+        expect(listSortSql(sortable, undefined)).toBe('x.id DESC, x.id DESC');
+    });
+
+    it('refuses a field outside the whitelist', () => {
+        expect(() => listSortSql(sortable, { active: 'ASC' })).toThrow('Cannot sort by "active"');
     });
 });

@@ -312,6 +312,19 @@ export function applyListFilter<E extends ObjectLiteral>(
     if (clause) qb.andWhere(clause.sql, clause.params);
 }
 
+// The same stable order as applyListSort, for hand-written SQL: the chosen fields, then newest id first.
+export function listSortSql(config: ListQueryConfig, sort: ListSort | undefined): string {
+    const parts: string[] = [];
+    for (const [field, dir] of Object.entries(sort ?? {})) {
+        if (!dir) continue;
+        if (!config.sortable.includes(field)) throw new UserInputError(`Cannot sort by "${field}"`);
+        parts.push(`${config.fields[field].sql} ${dir === 'ASC' ? 'ASC' : 'DESC'} NULLS LAST`);
+    }
+    if (parts.length === 0) parts.push(`${config.defaultSql} DESC`);
+    parts.push(`${config.tiebreakerSql} DESC`);
+    return parts.join(', ');
+}
+
 // Stable order: the chosen fields, then newest id first.
 export function applyListSort<E extends ObjectLiteral>(
     config: ListQueryConfig,
