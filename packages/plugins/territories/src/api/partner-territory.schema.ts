@@ -19,6 +19,39 @@ export const partnerTerritorySchema: DocumentNode = gql`
         validTo: String
     }
 
+    "A counterparty behind a partner member."
+    type PartnerMemberCounterparty {
+        id: ID!
+        erpId: String!
+        name: String!
+        inn: String
+    }
+
+    "A partner member of a territory with the counterparties behind it; the counterparties are listed only when the partner is inside the caller's partner scope."
+    type TerritoryPartnerRow {
+        id: ID!
+        uuid: String!
+        partnerId: ID!
+        "Null when the partner is outside the caller's partner scope."
+        partnerNumber: String
+        partnerName: String
+        territoryId: ID!
+        territoryName: String!
+        channelId: ID!
+        kind: String!
+        validFrom: String!
+        validTo: String
+        "Counterparties linked to the partner during the member period."
+        counterpartyCount: Int!
+        "The first 20 by name."
+        counterparties: [PartnerMemberCounterparty!]!
+    }
+
+    type TerritoryPartnerRowList {
+        items: [TerritoryPartnerRow!]!
+        totalItems: Int!
+    }
+
     type PartnerTerritoryMemberList {
         items: [PartnerTerritoryMember!]!
         totalItems: Int!
@@ -30,6 +63,8 @@ export const partnerTerritorySchema: DocumentNode = gql`
         "A calendar day YYYY-MM-DD; without it the members not ended yet."
         asOf: String
         includeClosed: Boolean
+        "Substring of the partner name or number, or of the name, ERP id or tax number of a counterparty behind it; the partner fields only for partners inside the caller's partner scope."
+        search: String
     }
 
     type PartnerTerritoryConflictTerritory {
@@ -129,7 +164,7 @@ export const partnerTerritorySchema: DocumentNode = gql`
         territoryPartnerMembers(
             territoryId: ID!
             options: PartnerTerritoryMemberListOptions
-        ): PartnerTerritoryMemberList!
+        ): TerritoryPartnerRowList!
         "Territory memberships of one partner, only in the territories the caller sees (ReadTerritories)."
         partnerTerritoryMembers(
             partnerId: ID!

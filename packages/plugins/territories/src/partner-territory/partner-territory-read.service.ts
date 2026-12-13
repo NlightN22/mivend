@@ -14,7 +14,9 @@ import type {
     PartnerTerritoryConflictDto,
     PartnerTerritoryMemberDto,
     PartnerTerritoryMemberListOptions,
+    TerritoryPartnerRowDto,
 } from './partner-territory-types';
+import { counterpartiesBehind, type BehindWhen } from './partner-member-counterparties';
 import {
     CONFLICT_COUNT_SQL,
     CONFLICT_PAGE_SQL,
@@ -48,14 +50,37 @@ export class PartnerTerritoryReadService {
         private readonly owners: PartnerOwnerLookupService,
     ) {}
 
-    byTerritory(
+    // The rows carry the counterparties behind each partner; their details follow the visibility of the partner.
+    async byTerritory(
         ctx: RequestContext,
         territoryId: number,
         options: PartnerTerritoryMemberListOptions | null | undefined,
-    ): Promise<Page<PartnerTerritoryMemberDto>> {
-        return this.page(ctx, options, qb =>
+    ): Promise<Page<TerritoryPartnerRowDto>> {
+        const page = await this.page(ctx, options, qb =>
             qb.andWhere('"m"."territoryId" = :territoryId', { territoryId }),
         );
+        const when: BehindWhen = options?.asOf
+            ? { mode: 'on', day: options.asOf }
+            : options?.includeClosed
+              ? { mode: 'any', day: todayIso() }
+              : { mode: 'notEnded', day: todayIso() };
+        const behind = await counterpartiesBehind(
+            this.connection,
+            ctx,
+            page.items.map(row => Number(row.id)),
+            when,
+        );
+        return {
+            totalItems: page.totalItems,
+            items: page.items.map(row => {
+                const found = behind.get(row.id);
+                return {
+                    ...row,
+                    counterpartyCount: found?.count ?? 0,
+                    counterparties: row.partnerName === null ? [] : (found?.items ?? []),
+                };
+            }),
+        };
     }
 
     byPartner(
@@ -163,6 +188,20 @@ export class PartnerTerritoryReadService {
         const clause = visibilityClause(scope);
         if (clause) qb.where(clause.sql, clause.params);
         narrow(qb);
+        qb.setParameters({ partnerOwners: partnerScope.administratorIds });
+        const term = options?.search?.trim();
+        if (term) {
+            qb.andWhere(
+                `(${visible} AND ("p"."name" ILIKE :memberSearch OR "p"."number" ILIKE :memberSearch
+                    OR EXISTS (SELECT 1 FROM "partner_counterparty" "sl" JOIN "counterparty" "sc" ON "sc"."id" = "sl"."counterpartyId"
+                        WHERE "sl"."partnerId" = "m"."partnerId" AND ("sl"."validTo" IS NULL OR "sl"."validTo" > :searchDay)
+                        AND ("sc"."shortName" ILIKE :memberSearch OR "sc"."erpId" ILIKE :memberSearch OR "sc"."inn" ILIKE :memberSearch))))`,
+                {
+                    memberSearch: `%${term.replace(/[\\%_]/g, '\\$&')}%`,
+                    searchDay: todayIso(),
+                },
+            );
+        }
         const day = options?.asOf ?? null;
         if (day) {
             qb.andWhere(
@@ -187,7 +226,6 @@ export class PartnerTerritoryReadService {
             .addSelect(`CASE WHEN ${visible} THEN "p"."name" END`, 'partnerName')
             .addSelect('"m"."validFrom"::text', 'validFrom')
             .addSelect('"m"."validTo"::text', 'validTo')
-            .setParameters({ partnerOwners: partnerScope.administratorIds })
             .orderBy('"p"."name"', 'ASC')
             .addOrderBy('"m"."id"', 'ASC')
             .offset(clampSkip(options?.skip ?? undefined))

@@ -14,6 +14,7 @@ import type {
     PartnerTerritoryMemberDto,
     PartnerTerritoryMemberListOptions,
     TerritoryParityDto,
+    TerritoryPartnerRowDto,
 } from './partner-territory-types';
 
 const READ = CustomPermission.ReadTerritories.Permission;
@@ -32,7 +33,7 @@ export class PartnerTerritoryResolver {
     territoryPartnerMembers(
         @Ctx() ctx: RequestContext,
         @Args() args: { territoryId: ID; options?: PartnerTerritoryMemberListOptions },
-    ): Promise<{ items: PartnerTerritoryMemberDto[]; totalItems: number }> {
+    ): Promise<{ items: TerritoryPartnerRowDto[]; totalItems: number }> {
         return this.read.byTerritory(ctx, entityId(args.territoryId), args.options);
     }
 
