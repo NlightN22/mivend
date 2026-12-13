@@ -207,6 +207,7 @@ describe('integrationOutboxHealth', () => {
             'counterparty.changed',
             'order.cancel-requested',
             'order.confirmed',
+            'rebate-settlement.ready',
             'trading-point.changed',
         ]);
         for (const row of rows) {
