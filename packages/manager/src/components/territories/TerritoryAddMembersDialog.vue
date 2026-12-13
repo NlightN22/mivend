@@ -1,30 +1,13 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue';
+import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    MvButton,
-    MvCheckbox,
-    MvFilterBuilder,
-    MvFormField,
-    MvInput,
-    MvModal,
-    MvNotice,
-} from '@mivend/ui-kit';
-import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
-import { withEntityOptions } from '../../api/entityFilters';
-import { buildCustomersColumns } from '../customers/customersColumns';
-import TerritoryAddAllFound from './TerritoryAddAllFound.vue';
-import { useAddTerritoryMembers } from '../../composables/useAddTerritoryMembers';
+import { MvButton, MvCheckbox, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
+import { useAddTerritoryPartners } from '../../composables/useAddTerritoryPartners';
 
 const props = defineProps<{ territoryId: string }>();
 const emit = defineEmits<{ close: []; added: [] }>();
 const { t } = useI18n();
-const form = useAddTerritoryMembers(toRef(props, 'territoryId'));
-const managerColumns = computed(() =>
-    toFilterColumns(withEntityOptions(buildCustomersColumns({ managerFilter: true }))).filter(
-        column => column.key === 'manager',
-    ),
-);
+const form = useAddTerritoryPartners(toRef(props, 'territoryId'));
 
 async function submit(): Promise<void> {
     if (await form.submit()) emit('added');
@@ -38,26 +21,29 @@ async function submit(): Promise<void> {
         @close="emit('close')"
     >
         <form class="territory-add" novalidate @submit.prevent="submit">
+            <MvNotice variant="info">
+                {{ t('territories.add.noPartnerHint') }}
+                <RouterLink to="/partners">{{ t('territories.add.openPartners') }}</RouterLink>
+            </MvNotice>
             <MvFormField :label="t('territories.add.search')">
                 <MvInput
                     v-model="form.term.value"
                     :placeholder="t('territories.add.searchPlaceholder')"
                 />
             </MvFormField>
-            <MvFilterBuilder v-model="form.fill.conditions.value" :columns="managerColumns" />
-            <MvCheckbox v-model="form.fill.myTeam.value" :label="t('territories.add.myTeam')" />
             <ul class="territory-add__list">
-                <li v-for="customer in form.results.value" :key="customer.id">
+                <li v-for="partner in form.results.value" :key="partner.id">
                     <MvCheckbox
-                        :model-value="form.picked.value.has(customer.id)"
-                        :label="customer.shortName"
-                        :disabled="!customer.currentPartner?.id"
-                        @update:model-value="form.toggle(customer)"
+                        :model-value="form.picked.value.has(partner.id)"
+                        :label="`${partner.name} · ${partner.number} · ${t('territories.add.counterparties', { n: partner.counterpartyCount })}`"
+                        @update:model-value="form.toggle(partner)"
                     />
                 </li>
                 <li
                     v-if="
-                        form.hasCriteria.value && !form.loading.value && !form.results.value.length
+                        form.term.value.trim() !== '' &&
+                        !form.loading.value &&
+                        !form.results.value.length
                     "
                     class="territory-add__empty"
                 >
@@ -67,11 +53,6 @@ async function submit(): Promise<void> {
             <p class="territory-add__count">
                 {{ t('territories.add.picked', { n: form.picked.value.size }) }}
             </p>
-            <TerritoryAddAllFound
-                v-if="form.hasCriteria.value"
-                :fill="form.fill"
-                @filled="emit('added')"
-            />
             <MvNotice variant="info">{{ t('territories.effective.membersToday') }}</MvNotice>
             <MvNotice v-if="form.saveFailed.value" variant="warning">
                 {{ t('territories.add.failed') }}

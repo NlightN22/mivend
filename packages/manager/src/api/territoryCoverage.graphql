@@ -19,6 +19,7 @@ query CounterpartiesWithoutTerritory($channelId: ID!, $options: UnassignedCounte
             groupErpId
             groupName
             daysWithout
+            reason
         }
         totalItems
     }

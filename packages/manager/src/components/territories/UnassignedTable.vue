@@ -24,7 +24,7 @@ const defaultSort = { field: 'daysWithout', dir: 'DESC' as const };
 const columns = baseColumns;
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
-    `territory-unassigned-v1:${props.administratorId}`,
+    `territory-unassigned-v2:${props.administratorId}`,
     {
         columnOrder: baseColumns.map(col => col.field),
         columnWidths: Object.fromEntries(baseColumns.map(col => [col.field, col.width])),
@@ -66,6 +66,7 @@ const rows = computed(() =>
         id: item.id,
         name: item.name,
         group: item.groupName ?? '—',
+        reason: t(`territories.coverage.reason.${item.reason}`),
         daysWithout: item.daysWithout,
     })),
 );

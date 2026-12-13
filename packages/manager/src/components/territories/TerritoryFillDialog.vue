@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvFilterBuilder, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvCheckbox,
+    MvFilterBuilder,
+    MvFormField,
+    MvInput,
+    MvModal,
+    MvNotice,
+} from '@mivend/ui-kit';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
 import { withEntityOptions } from '../../api/entityFilters';
 import { buildCustomersColumns } from '../customers/customersColumns';
@@ -18,7 +26,7 @@ const columns = computed(() =>
 
 const isProduct = computed(() => props.territoryType === 'product');
 
-watch([fill.conditions, fill.search], fill.reset);
+watch([fill.conditions, fill.search, fill.myTeam], fill.reset);
 
 async function confirm(): Promise<void> {
     const outcome = await fill.confirm();
@@ -45,6 +53,7 @@ async function confirm(): Promise<void> {
                 />
             </MvFormField>
             <MvFilterBuilder v-model="fill.conditions.value" :columns="columns" />
+            <MvCheckbox v-model="fill.myTeam.value" :label="t('territories.fill.myTeam')" />
             <div class="territory-fill__actions">
                 <MvButton native-type="submit" :loading="fill.previewing.value">{{
                     t('territories.fill.preview')
@@ -82,6 +91,7 @@ async function confirm(): Promise<void> {
                         }"
                     >
                         {{ item.name }}
+                        <span class="territory-fill__number">{{ item.number }}</span>
                         <span v-if="item.takenInChannel">{{
                             t(isProduct ? 'territories.fill.takenHere' : 'territories.fill.taken')
                         }}</span>
@@ -155,6 +165,11 @@ async function confirm(): Promise<void> {
     gap: 6px;
     max-height: 240px;
     overflow-y: auto;
+}
+
+.territory-fill__number {
+    color: var(--app-text-grey);
+    font-size: 13px;
 }
 
 .territory-fill__taken {

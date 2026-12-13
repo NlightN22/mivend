@@ -43,14 +43,35 @@ query TerritoryCard($id: ID!) {
     }
 }
 
-query TerritoryMembersPage($territoryId: ID!, $options: TerritoryMemberListOptions) {
-    territoryMembers(territoryId: $territoryId, options: $options) {
+query TerritoryPartnerMembersPage($territoryId: ID!, $options: PartnerTerritoryMemberListOptions) {
+    territoryPartnerMembers(territoryId: $territoryId, options: $options) {
         items {
             id
-            counterpartyId
             partnerId
-            counterpartyErpId
-            counterpartyName
+            partnerNumber
+            partnerName
+            kind
+            validFrom
+            validTo
+            counterpartyCount
+            counterparties {
+                id
+                erpId
+                name
+                inn
+            }
+        }
+        totalItems
+    }
+}
+
+query PartnerTerritoryMemberships($partnerId: ID!, $options: PartnerTerritoryMemberListOptions) {
+    partnerTerritoryMembers(partnerId: $partnerId, options: $options) {
+        items {
+            id
+            territoryId
+            territoryName
+            kind
             validFrom
             validTo
         }
