@@ -20,6 +20,7 @@ import {
     type PlanDetailRow,
     type TerritoryLabel,
 } from './customer-total-parts';
+import { SalesPlanPartnerAccessService } from '../sales-plan-partner-access.service';
 import { CustomerTotalPeopleService } from './customer-total-people.service';
 import { CustomerTotalScopeService, type TotalQueryBase } from './customer-total-scope.service';
 import {
@@ -41,8 +42,8 @@ const DETAIL_CEILING = 20_000;
 
 interface CustomerRow extends CustomerTotalFlags {
     partnerId: number;
-    partnerName: string;
-    partnerNumber: string;
+    partnerName: string | null;
+    partnerNumber: string | null;
     total: number | null;
     primaryAmount: number | null;
     productAmount: number | null;
@@ -57,6 +58,7 @@ export class CustomerTotalService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: CustomerTotalScopeService,
         private readonly people: CustomerTotalPeopleService,
+        private readonly partnerAccess: SalesPlanPartnerAccessService,
     ) {}
 
     async list(
@@ -64,9 +66,10 @@ export class CustomerTotalService {
         period: CustomerTotalPeriod,
         person: string | null,
         args: CustomerTotalListArgs,
-    ): Promise<{ items: CustomerTotalDto[]; totalItems: number }> {
+    ): Promise<{ items: CustomerTotalDto[]; totalItems: number; hiddenPartners: number }> {
         const base = await this.scopes.base(ctx, period);
-        const qb = this.customers(ctx, base);
+        const visible = await this.partnerAccess.visibleSql(ctx, 'p');
+        const qb = this.customers(ctx, base, visible);
         const placed = await this.people.placedUnder(ctx, base, person, args.directOnly ?? false);
         if (placed) {
             const ids = placed.filter((id): id is string => id !== null);
@@ -85,13 +88,17 @@ export class CustomerTotalService {
             });
         }
         applyListFilter(CUSTOMER_TOTAL_LIST, qb, args.filter ?? undefined);
+        const hiddenPartners = visible
+            ? await countRows(qb.clone().andWhere('u."partnerName" IS NULL'))
+            : 0;
         const take = clampTake(args.take ?? undefined);
-        if (take === 0) return { items: [], totalItems: await countRows(qb) };
+        if (take === 0) return { items: [], totalItems: await countRows(qb), hiddenPartners };
         qb.select('u.*');
         applyListSort(CUSTOMER_TOTAL_LIST, qb, args.sort ?? undefined);
         const page = await pageWithTotal<CustomerRow>(qb, clampSkip(args.skip ?? undefined), take);
         return {
             totalItems: page.totalItems,
+            hiddenPartners,
             items: await this.detail(ctx, base, period, page.items),
         };
     }
@@ -107,16 +114,23 @@ export class CustomerTotalService {
         }
         const base = await this.scopes.base(ctx, period);
         if (partnerIds.length === 0) return [];
-        const qb = this.customers(ctx, base)
+        const qb = this.customers(ctx, base, await this.partnerAccess.visibleSql(ctx, 'p'))
             .andWhere('u."partnerId" IN (:...ctOnly)', { ctOnly: partnerIds })
             .select('u.*');
         const rows = await getRawManyBounded<CustomerRow>(qb, MAX_TOTAL_IDS);
         return this.detail(ctx, base, period, rows);
     }
 
-    private customers(ctx: RequestContext, base: TotalQueryBase) {
+    private customers(
+        ctx: RequestContext,
+        base: TotalQueryBase,
+        visible: { sql: string; params: Record<string, unknown> } | null,
+    ) {
         const ctes = customerTotalCtes(base.visibility, base.team !== null);
-        return this.scopes.from(ctx, ctes, customerRows(), base.params);
+        return this.scopes.from(ctx, ctes, customerRows(visible?.sql ?? null), {
+            ...base.params,
+            ...visible?.params,
+        });
     }
 
     private async detail(

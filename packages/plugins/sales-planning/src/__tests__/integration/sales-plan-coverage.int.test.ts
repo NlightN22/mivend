@@ -175,6 +175,8 @@ describe('coverage outside the approved plan', () => {
         c.partnerScope(false, ['8']);
         const [hidden] = (await c.coverage.partners(c.f.ctx, 'primary', {})).items;
         expect(hidden).toMatchObject({ partnerId: null, partnerName: null, partnerNumber: null });
+        expect((await c.coverage.partners(c.f.ctx, 'primary', {})).hiddenPartners).toBe(1);
+        expect((await c.coverage.summary(c.f.ctx, 'primary')).hiddenPartners).toBe(1);
         expect((await c.coverage.partners(c.f.ctx, 'primary', { search: 'cp-2' })).totalItems).toBe(
             0,
         );
@@ -182,7 +184,9 @@ describe('coverage outside the approved plan', () => {
         const [shown] = (await c.coverage.partners(c.f.ctx, 'primary', {})).items;
         expect(shown).toMatchObject({ partnerName: 'cp-2' });
         expect(shown.partnerId).not.toBeNull();
+        expect((await c.coverage.partners(c.f.ctx, 'primary', {})).hiddenPartners).toBe(0);
         c.partnerScope(true);
+        expect((await c.coverage.summary(c.f.ctx, 'primary')).hiddenPartners).toBe(0);
     });
 
     it('pages, sorts and searches on the server and refuses unknown filters', async () => {

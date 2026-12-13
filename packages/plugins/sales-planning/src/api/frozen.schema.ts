@@ -19,6 +19,8 @@ export const frozenSdl = `
     type SalesPlanFrozenPartnerList {
         items: [SalesPlanFrozenPartner!]!
         totalItems: Int!
+        "Listed partners outside the caller's partner scope (shown without a name)."
+        hiddenPartners: Int!
     }
 
     input SalesPlanFrozenPartnerFilterParameter {

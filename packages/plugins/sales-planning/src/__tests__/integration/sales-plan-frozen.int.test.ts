@@ -176,6 +176,7 @@ describe('frozen composition of a plan version', () => {
     it('neither shows nor matches the name or number of a partner outside the partner scope', async () => {
         as(everything, ['a1']);
         const page = await partners.list(f.ctx, versionId, 'turnover', {});
+        expect(page.hiddenPartners).toBe(1);
         expect(
             page.items.map(c => [
                 c.id,
@@ -200,5 +201,8 @@ describe('frozen composition of a plan version', () => {
         as(everything, []);
         const page = await partners.list(f.ctx, versionId, 'turnover', {});
         expect(page.items.map(c => c.partnerName)).toEqual([null, null]);
+        expect(page.hiddenPartners).toBe(2);
+        as(everything);
+        expect((await partners.list(f.ctx, versionId, 'turnover', {})).hiddenPartners).toBe(0);
     });
 });

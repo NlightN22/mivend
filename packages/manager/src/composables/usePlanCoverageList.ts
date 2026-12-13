@@ -7,6 +7,8 @@ import { useCardTabList, type CardTabListState, type CardTabSort } from './useCa
 export interface PlanCoverageListState<T> extends CardTabListState {
     items: ShallowRef<T[]>;
     totalItems: Ref<number>;
+    // Rows of the list the caller may not read by name (partner scope); counted, never dropped.
+    hidden: Ref<number>;
     loading: Ref<boolean>;
     failed: Ref<boolean>;
     reload: () => void;
@@ -18,11 +20,15 @@ export function usePlanCoverageList<T>(options: {
     columns: AdvancedDataTableColumn[];
     defaultSort: CardTabSort;
     views?: readonly string[];
-    fetch: (query: CoverageListQuery, view: string) => Promise<{ items: T[]; totalItems: number }>;
+    fetch: (
+        query: CoverageListQuery,
+        view: string,
+    ) => Promise<{ items: T[]; totalItems: number; hiddenPartners?: number }>;
 }): PlanCoverageListState<T> {
     const filterColumns = toFilterColumns(options.columns);
     const items = shallowRef<T[]>([]);
     const totalItems = ref(0);
+    const hidden = ref(0);
     const failed = ref(false);
     let reload = (): void => undefined;
     const list = useCardTabList({
@@ -54,10 +60,11 @@ export function usePlanCoverageList<T>(options: {
             failed.value = result === null;
             items.value = result?.items ?? [];
             totalItems.value = result?.totalItems ?? 0;
+            hidden.value = result?.hiddenPartners ?? 0;
         },
     );
     reload = (): void => void run();
     onMounted(reload);
 
-    return { ...list, items, totalItems, loading, failed, reload };
+    return { ...list, items, totalItems, hidden, loading, failed, reload };
 }

@@ -18,6 +18,7 @@ export default {
     partners: {
         search: 'Partner name…',
         empty: 'No partners in this composition.',
+        hiddenCount: 'Partners outside your access: {n}. Their lines are counted but not named.',
         hidden: 'Partner outside your access',
     },
     products: {

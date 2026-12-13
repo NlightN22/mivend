@@ -56,7 +56,7 @@ export async function fetchCustomerTotals(
     person: string,
     query: CoverageListQuery,
     view: TotalView,
-): Promise<{ items: CustomerTotal[]; totalItems: number }> {
+): Promise<{ items: CustomerTotal[]; totalItems: number; hiddenPartners: number }> {
     const parts = [toVendureFilter(query.conditions, query.columns), VIEW_FILTERS[view]].filter(
         Boolean,
     ) as CustomerPlanTotalFilterParameter[];

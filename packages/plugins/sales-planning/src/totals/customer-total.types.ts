@@ -50,8 +50,8 @@ export interface CustomerTotalPartDto {
 
 export interface CustomerTotalDto extends CustomerTotalFlags {
     partnerId: string;
-    partnerName: string;
-    partnerNumber: string;
+    partnerName: string | null;
+    partnerNumber: string | null;
     total: number | null;
     primaryAmount: number | null;
     productAmount: number | null;

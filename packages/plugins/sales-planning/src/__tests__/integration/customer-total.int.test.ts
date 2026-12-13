@@ -3,6 +3,7 @@ import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { Territory, TerritoryScopeService } from '@mivend/plugin-territories';
 import { dropTestSchema } from 'shared';
 
+import { SalesPlanPartnerAccessService } from '../../sales-plan-partner-access.service';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
 import { CustomerTotalPeopleService } from '../../totals/customer-total-people.service';
@@ -16,6 +17,7 @@ let f: CompositionFixture;
 let totals: CustomerTotalService;
 let people: CustomerTotalPeopleService;
 let product: number;
+let partnerScope = { all: true, administratorIds: [] as string[] };
 let caller: { kind: 'all' | 'department' | 'own'; administratorId: string };
 
 const YEAR = { from: '2999-01-01', to: '2999-12-31', metric: 'turnover', basis: 'orders' as const };
@@ -44,11 +46,19 @@ beforeAll(async () => {
         access,
     );
     people = new CustomerTotalPeopleService(f.connection, scopes);
-    totals = new CustomerTotalService(f.connection, scopes, people);
+    totals = new CustomerTotalService(
+        f.connection,
+        scopes,
+        people,
+        new SalesPlanPartnerAccessService(f.connection, {
+            resolve: async () => partnerScope,
+        } as never),
+    );
 });
 
 beforeEach(async () => {
     caller = { kind: 'all', administratorId: '1' };
+    partnerScope = { all: true, administratorIds: [] };
     await f.reset();
     await f.dataSource.query(`TRUNCATE "employee_manager", "erp_user"`);
     await f.dataSource.query(
@@ -277,5 +287,21 @@ describe('visibility and hierarchy levels', () => {
             filter: { missingProduct: { eq: true } },
         });
         expect(missing.items.map(i => [i.partnerName, i.total])).toEqual([['cp-2', null]]);
+    });
+
+    it('keeps the partner outside the partner scope in the list, unnamed, and counts it as hidden', async () => {
+        await f.addMember(2, f.ctx, '2026-02-01');
+        await f.dataSource.query(
+            `UPDATE partner p SET name = c."erpId", "responsibleAdministratorId" = CASE WHEN c."erpId" = 'cp-1' THEN '7' END
+             FROM partner_counterparty pc JOIN counterparty c ON c.id = pc."counterpartyId" WHERE pc."partnerId" = p.id`,
+        );
+        partnerScope = { all: false, administratorIds: ['7'] };
+        const page = await totals.list(f.ctx, JANUARY, null, {});
+        expect(page.totalItems).toBe(2);
+        expect(page.hiddenPartners).toBe(1);
+        expect(page.items.map(i => i.partnerName)).toEqual(expect.arrayContaining([null, 'cp-1']));
+        expect((await totals.list(f.ctx, JANUARY, null, { search: 'cp-2' })).totalItems).toBe(0);
+        partnerScope = { all: true, administratorIds: [] };
+        expect((await totals.list(f.ctx, JANUARY, null, {})).hiddenPartners).toBe(0);
     });
 });

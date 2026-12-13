@@ -62,9 +62,11 @@ export class SalesPlanFrozenPartnersService {
         versionId: number,
         metric: string,
         options: FrozenListOptions | null | undefined,
-    ): Promise<{ items: FrozenPartnerDto[]; totalItems: number }> {
+    ): Promise<{ items: FrozenPartnerDto[]; totalItems: number; hiddenPartners: number }> {
         const view = await this.scope.view(ctx, versionId);
-        if (!view || view.partners.length === 0) return { items: [], totalItems: 0 };
+        if (!view || view.partners.length === 0) {
+            return { items: [], totalItems: 0, hiddenPartners: 0 };
+        }
         const names = await this.scope.names(ctx);
         const lineIds = view.partnerLines.filter(l => l.metric === metric).map(l => l.id);
         const qb = this.connection
@@ -95,8 +97,10 @@ export class SalesPlanFrozenPartnersService {
             qb.andWhere(`${names.name} ILIKE :frozenSearch`, { frozenSearch: likeTerm(term) });
         applyListFilter(config(names, names.name), qb, options?.filter ?? undefined);
         const totalItems = await qb.getCount();
+        // Partners of the list outside the caller's partner scope: listed without a name, never silently dropped.
+        const hiddenPartners = await qb.clone().andWhere(`${names.id} IS NULL`).getCount();
         const take = clampTake(options?.take ?? undefined);
-        if (take === 0) return { items: [], totalItems };
+        if (take === 0) return { items: [], totalItems, hiddenPartners };
         qb.select('"m"."uuid"', 'uuid')
             .addSelect(names.id, 'partnerId')
             .addSelect(names.number, 'partnerNumber')
@@ -118,6 +122,7 @@ export class SalesPlanFrozenPartnersService {
             value === null ? null : Number(value);
         return {
             totalItems,
+            hiddenPartners,
             items: rows.map(row => ({
                 id: String(row.uuid),
                 partnerId: row.partnerId === null ? null : String(row.partnerId),

@@ -98,7 +98,7 @@ export async function fetchPlanStates(
 export async function fetchOutsidePartners(
     type: CoverageType,
     query: CoverageListQuery,
-): Promise<{ items: OutsidePartner[]; totalItems: number }> {
+): Promise<{ items: OutsidePartner[]; totalItems: number; hiddenPartners: number }> {
     const options = { ...base(query), filter: toVendureFilter(query.conditions, query.columns) };
     return (await adminApi(TerritoryOutsidePlanPartnersDocument, { type, options }))
         .territoryOutsidePlanPartners;

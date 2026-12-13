@@ -97,9 +97,14 @@ export function customerTotalCtes(visibility: string | null, team: boolean): str
         FROM pp GROUP BY pp."partnerId")`;
 }
 
-export const customerRows = (): string => `
-    SELECT cust.*, p."name" AS "partnerName", p."number" AS "partnerNumber"
+// A partner is named only inside the caller's partner scope; outside it the row stays, unnamed.
+export const customerRows = (visible: string | null): string => {
+    const gate = (column: string): string =>
+        visible ? `CASE WHEN ${visible} THEN ${column} END` : column;
+    return `
+    SELECT cust.*, ${gate('p."name"')} AS "partnerName", ${gate('p."number"')} AS "partnerNumber"
     FROM cust JOIN "partner" p ON p."id" = cust."partnerId"`;
+};
 
 export const personRows = (): string => `
     SELECT cust."person", count(*)::int AS "customers", sum(cust."total") AS "total",

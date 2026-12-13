@@ -34,8 +34,9 @@ export const customerTotalSdl = `
 
     type CustomerPlanTotal {
         partnerId: ID!
-        partnerName: String!
-        partnerNumber: String!
+        "Null for a partner outside the caller's partner scope."
+        partnerName: String
+        partnerNumber: String
         "Sum of the counted plans of the visible parts; null when none is counted."
         total: Money
         primaryAmount: Money
@@ -54,6 +55,8 @@ export const customerTotalSdl = `
     type CustomerPlanTotalList {
         items: [CustomerPlanTotal!]!
         totalItems: Int!
+        "Listed partners outside the caller's partner scope (shown without a name)."
+        hiddenPartners: Int!
     }
 
     "Sums and numbers of customers (the flags count customers)."

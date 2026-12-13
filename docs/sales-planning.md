@@ -188,6 +188,12 @@ unit to partners, and keyed `sales_plan_version_range` by `partnerUuid`. It fail
 - **Frozen ranges.** `sales_plan_version_range` holds one row per partner, product and product territory (the ranges of its counterparties merged).
 - **Access.** A partner is named, picked and written into a line only inside the caller's partner scope (account owner and reporting subtree, or the
   whole company); outside it the line shows no name and the list filters cannot match it. The plan tree itself still follows the reporting hierarchy of the lines.
+- **Hidden partners.** A partner is visible to a limited scope only through its `responsibleAdministratorId`, so a partner without a
+  responsible administrator is visible to the whole-company scope alone. Lines of such a partner (and of any partner outside the caller's scope)
+  are never dropped from the partners tab, the plan totals and the coverage lists: the row stays, without name, number or id, and the lists answer
+  `hiddenPartners` (rows of the whole filtered list the caller may not read by name; the coverage summary has it too). The portal shows
+  "Partners outside your access: N" on the partners tab, the totals page and the coverage list, and a card on the coverage page. Amounts and
+  counts keep including them; the fix for a partner nobody limited sees is to give it a responsible administrator (partner card).
 - **Totals and coverage.** The consolidated total (`customerPlanTotals*`) and the plan coverage pages are per partner; the operation names of the total keep `customer`.
 - **Approval contracts.** `composition.customerCount` of a cancellation is the number of partner lines; no contract field changed.
 

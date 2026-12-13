@@ -9,6 +9,7 @@ export default {
     outsideTitle: 'Вне плана',
     territoriesTitle: 'Территории: план и ответственный',
     drillTitle: 'Товары вне плана: {partner}',
+    hiddenPartners: 'Партнёров вне вашего доступа: {n}. Они показаны без названия.',
     partnerHidden: 'Партнёр вне вашего доступа',
     searchPartner: 'Поиск по названию партнёра или ERP id',
     searchTerritory: 'Поиск по названию территории',
@@ -19,6 +20,7 @@ export default {
     failedMessage: 'Повторите чуть позже.',
     cards: {
         outside: { primary: 'Партнёры вне плана', product: 'Пары вне плана' },
+        hidden: 'Партнёров вне вашего доступа',
         partnersCaption: 'Партнёров: {n}',
         plannedCaption: 'Территорий с планом: {planned} из {total}',
         noPlan: 'Территории без плана',

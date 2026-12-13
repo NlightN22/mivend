@@ -9,6 +9,7 @@ export default {
     outsideTitle: 'Outside the plan',
     territoriesTitle: 'Territories: plan and assignee',
     drillTitle: 'Products outside the plan: {partner}',
+    hiddenPartners: 'Partners outside your access: {n}. They are listed without a name.',
     partnerHidden: 'Partner outside your access',
     searchPartner: 'Search by partner name or ERP id',
     searchTerritory: 'Search by territory name',
@@ -19,6 +20,7 @@ export default {
     failedMessage: 'Try again in a moment.',
     cards: {
         outside: { primary: 'Partners outside the plan', product: 'Pairs outside the plan' },
+        hidden: 'Partners outside your access',
         partnersCaption: 'Partners: {n}',
         plannedCaption: 'Territories with a plan: {planned} of {total}',
         noPlan: 'Territories without a plan',

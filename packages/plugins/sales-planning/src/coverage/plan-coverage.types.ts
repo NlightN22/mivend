@@ -10,6 +10,8 @@ export interface PlanCoverageSummaryDto {
     withoutAssignee: number;
     territoriesOutside: number;
     outsidePartners: number;
+    // Of those, partners outside the caller's partner scope (listed unnamed).
+    hiddenPartners: number;
     outsidePairs: number;
 }
 
@@ -49,4 +51,5 @@ export interface PlanCoverageListArgs {
 export interface PlanCoveragePage<T> {
     items: T[];
     totalItems: number;
+    hiddenPartners?: number;
 }

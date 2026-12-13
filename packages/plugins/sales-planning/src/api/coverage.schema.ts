@@ -14,6 +14,8 @@ export const coverageSdl = `
         territoriesOutside: Int!
         "Primary: current members absent from the approved composition. Product: partners with a pair outside it."
         outsidePartners: Int!
+        "Of the outside partners, those outside the caller's partner scope (listed without a name)."
+        hiddenPartners: Int!
         "Product territories: current (partner, product) pairs absent from the frozen rows; 0 for primary."
         outsidePairs: Float!
     }
@@ -84,6 +86,8 @@ export const coverageSdl = `
     type TerritoryOutsidePlanPartnerList {
         items: [TerritoryOutsidePlanPartner!]!
         totalItems: Int!
+        "Partners of the whole list outside the caller's partner scope."
+        hiddenPartners: Int!
     }
 
     input TerritoryOutsidePlanPartnerFilterParameter {

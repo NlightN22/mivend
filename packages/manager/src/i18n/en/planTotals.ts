@@ -4,6 +4,7 @@ export default {
     hint: 'Read only: approved primary territory plans plus approved product territory plans of each partner, collected by the reporting hierarchy. Shorter plans inside the period are added; a longer plan is never split.',
     top: 'My whole view',
     teamTitle: 'Team',
+    hiddenPartners: 'Partners outside your access: {n}. They are listed without a name.',
     customersTitle: 'Partners',
     unnamed: 'Employee {id}',
     noTeam: 'Nobody below has partners',

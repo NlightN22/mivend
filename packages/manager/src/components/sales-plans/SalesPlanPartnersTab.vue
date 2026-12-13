@@ -93,6 +93,9 @@ type Row = (typeof rows.value)[number];
 
 <template>
     <MvNotice v-if="count" variant="info">{{ t('salesPlanCount.customersNote') }}</MvNotice>
+    <MvNotice v-if="(list.result.value?.hiddenPartners ?? 0) > 0" variant="info">{{
+        t('salesPlanFrozen.partners.hiddenCount', { n: list.result.value?.hiddenPartners })
+    }}</MvNotice>
     <MvNotice v-if="factFailed" variant="warning">{{ t('salesPlanFrozen.factFailed') }}</MvNotice>
     <MvNotice v-if="linesWithoutVat" variant="info">{{
         t('salesPlans.fact.linesWithoutVat')

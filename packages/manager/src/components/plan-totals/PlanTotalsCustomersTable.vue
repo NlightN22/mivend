@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
     MvErrorState,
+    MvNotice,
     MvFilterChips,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
@@ -40,7 +41,7 @@ const money = (value: number | null): string => (value === null ? '—' : format
 const rows = computed(() =>
     list.items.value.map(item => ({
         id: item.partnerId,
-        customer: item.partnerName,
+        customer: item.partnerName ?? t('planCoverage.partnerHidden'),
         total: money(item.total),
         primaryAmount: money(item.primaryAmount),
         productAmount: money(item.productAmount),
@@ -62,6 +63,9 @@ function clear(): void {
 </script>
 
 <template>
+    <MvNotice v-if="list.hidden.value > 0" variant="info">{{
+        t('planTotals.hiddenPartners', { n: list.hidden.value })
+    }}</MvNotice>
     <MvFilterChips :chips="chips" :active="list.view.value" @select="list.view.value = $event" />
     <MvAdvancedDataTable
         v-model:table-state="tableState"
@@ -85,11 +89,13 @@ function clear(): void {
     >
         <template #cell-customer="{ data }">
             <RouterLink
+                v-if="(data as Row).item.partnerName"
                 class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).id}`"
+                :to="`/partners/${(data as Row).id}`"
                 @click.stop
                 >{{ (data as Row).customer }}</RouterLink
             >
+            <template v-else>{{ (data as Row).customer }}</template>
         </template>
         <template #cell-marks="{ data }">
             <PlanTotalMarks

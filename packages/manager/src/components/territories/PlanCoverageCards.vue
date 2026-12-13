@@ -32,6 +32,11 @@ const { t, n } = useI18n();
             :accent="summary.outsidePartners > 0"
         />
         <MvKpiCard
+            v-if="summary.hiddenPartners > 0"
+            :label="t('planCoverage.cards.hidden')"
+            :value="n(summary.hiddenPartners)"
+        />
+        <MvKpiCard
             :label="t('planCoverage.cards.noPlan')"
             :value="n(summary.noPlan)"
             :accent="summary.noPlan > 0"

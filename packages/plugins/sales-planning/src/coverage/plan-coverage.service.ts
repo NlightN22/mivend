@@ -70,8 +70,8 @@ export class PlanCoverageService {
         const base = await this.base(ctx, coverageType(type));
         const row = await this.from(ctx, base, summaryRow())
             .select('u.*')
-            .getRawOne<PlanCoverageSummaryDto>();
-        return row as PlanCoverageSummaryDto;
+            .getRawOne<Omit<PlanCoverageSummaryDto, 'hiddenPartners'>>();
+        return { ...(row as PlanCoverageSummaryDto), hiddenPartners: await this.hidden(ctx, base) };
     }
 
     async territories(
@@ -103,18 +103,16 @@ export class PlanCoverageService {
     ): Promise<PlanCoveragePage<OutsidePlanPartnerDto>> {
         const base = await this.base(ctx, coverageType(type));
         const visible = await this.partnerAccess.visibleSql(ctx, 'p');
+        const scoped = { ...base, params: { ...base.params, ...visible?.params } };
         const page = await this.page<OutsidePlanPartnerDto>(
-            this.from(
-                ctx,
-                { ...base, params: { ...base.params, ...visible?.params } },
-                partnerRows(visible?.sql ?? null),
-            ),
+            this.from(ctx, scoped, partnerRows(visible?.sql ?? null)),
             PARTNER_LIST,
             ['u."partnerName"', 'u."partnerNumber"'],
             args,
         );
         return {
             totalItems: page.totalItems,
+            hiddenPartners: await this.hidden(ctx, base),
             items: page.items.map(row => ({
                 territoryId: String(row.territoryId),
                 territoryName: row.territoryName,
@@ -127,6 +125,22 @@ export class PlanCoverageService {
                 outsidePairs: row.outsidePairs,
             })),
         };
+    }
+
+    // Partners outside the plan the caller may not read by name: counted, never dropped.
+    private async hidden(ctx: RequestContext, base: CoverageBase): Promise<number> {
+        const visible = await this.partnerAccess.visibleSql(ctx, 'p');
+        if (!visible) return 0;
+        const rows = this.from(
+            ctx,
+            { ...base, params: { ...base.params, ...visible.params } },
+            partnerRows(visible.sql),
+        );
+        const found = await rows
+            .select('count(DISTINCT u."rowKey")::int', 'hidden')
+            .where('u."partnerName" IS NULL')
+            .getRawOne<{ hidden: number }>();
+        return found?.hidden ?? 0;
     }
 
     // A derived table over the coverage CTEs, so the shared list filter engine works on its columns.

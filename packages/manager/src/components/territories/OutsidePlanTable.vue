@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
     MvErrorState,
+    MvNotice,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
 import {
@@ -74,6 +75,9 @@ function clear(): void {
 </script>
 
 <template>
+    <MvNotice v-if="list.hidden.value > 0" variant="info">{{
+        t('planCoverage.hiddenPartners', { n: list.hidden.value })
+    }}</MvNotice>
     <MvAdvancedDataTable
         v-model:table-state="tableState"
         :columns="columns"

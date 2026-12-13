@@ -89,6 +89,7 @@ query CustomerPlanTotals(
             ...CustomerPlanTotalFields
         }
         totalItems
+        hiddenPartners
     }
 }
 
