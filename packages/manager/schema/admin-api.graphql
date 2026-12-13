@@ -3326,8 +3326,10 @@ type CustomerPlanTotal {
   """
   otherTerritory: Boolean!
   partnerId: ID!
-  partnerName: String!
-  partnerNumber: String!
+
+  """Null for a partner outside the caller's partner scope."""
+  partnerName: String
+  partnerNumber: String
   parts: [CustomerPlanTotalPart!]!
   primaryAmount: Money
   productAmount: Money
@@ -3368,6 +3370,10 @@ type CustomerPlanTotalLevel {
 }
 
 type CustomerPlanTotalList {
+  """
+  Listed partners outside the caller's partner scope (shown without a name).
+  """
+  hiddenPartners: Int!
   items: [CustomerPlanTotal!]!
   totalItems: Int!
 }
@@ -13647,6 +13653,10 @@ input SalesPlanFrozenPartnerFilterParameter {
 }
 
 type SalesPlanFrozenPartnerList {
+  """
+  Listed partners outside the caller's partner scope (shown without a name).
+  """
+  hiddenPartners: Int!
   items: [SalesPlanFrozenPartner!]!
   totalItems: Int!
 }
@@ -15587,6 +15597,8 @@ input TerritoryOutsidePlanPartnerFilterParameter {
 }
 
 type TerritoryOutsidePlanPartnerList {
+  """Partners of the whole list outside the caller's partner scope."""
+  hiddenPartners: Int!
   items: [TerritoryOutsidePlanPartner!]!
   totalItems: Int!
 }
@@ -15677,6 +15689,11 @@ type TerritoryPlanCoverage {
   Territories whose plan of today was cancelled and has no approved version since.
   """
   cancelled: Int!
+
+  """
+  Of the outside partners, those outside the caller's partner scope (listed without a name).
+  """
+  hiddenPartners: Int!
 
   """Territories with no approved plan covering today."""
   noPlan: Int!
