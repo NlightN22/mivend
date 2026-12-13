@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { channelLockKey, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
-import { dropTestSchema, withAggregateLock } from 'shared';
+import { dropTestSchema, mirrorPartnerOf, withAggregateLock } from 'shared';
 
 import { COMPOSITION_CHANGED } from '../../composition-errors';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
@@ -42,6 +42,14 @@ async function submittedMove(): Promise<number> {
             fromTerritoryId: f.primary,
             toTerritoryId: Number(target.id),
             channelId: f.channel,
+            partners: [
+                {
+                    partnerId: await mirrorPartnerOf(f.dataSource, customer.id),
+                    partnerUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+                    number: '700000001',
+                    name: 'mirror',
+                },
+            ],
             counterparties: [{ counterpartyId: customer.id, erpId: 'cp-1', name: 'cp-1' }],
             reason: 'Rebalance',
             effectiveDate: '2000-01-01',
@@ -89,7 +97,7 @@ describe('the day of a transfer', () => {
         await approve(await submittedMove());
         expect(await frozen()).toEqual(before);
         const history = await f.dataSource.query(
-            `SELECT "validFrom"::text AS "from", "validTo"::text AS "to" FROM "territory_member"
+            `SELECT "validFrom"::text AS "from", "validTo"::text AS "to" FROM "partner_territory_member"
              WHERE "territoryId" = $1`,
             [f.primary],
         );

@@ -1,6 +1,7 @@
 import type { TransactionalConnection } from '@vendure/core';
 import {
     EffectiveDateService,
+    PartnerTerritoryMemberService,
     ProductRangeService,
     ProductSliceService,
     ProductTransferApplyService,
@@ -18,11 +19,14 @@ export function transferApply(connection: TransactionalConnection): TerritoryTra
         ranges,
         dates,
     );
-    const products = new ProductTransferApplyService(
+    const slices = new ProductSliceService(connection, ranges);
+    const products = new ProductTransferApplyService(connection, plans, ranges, slices);
+    const members = new PartnerTerritoryMemberService(
         connection,
-        plans,
-        ranges,
-        new ProductSliceService(connection, ranges),
+        {} as never,
+        {} as never,
+        slices,
+        dates,
     );
-    return new TerritoryTransferApplyService(connection, dates, products);
+    return new TerritoryTransferApplyService(connection, dates, products, members);
 }

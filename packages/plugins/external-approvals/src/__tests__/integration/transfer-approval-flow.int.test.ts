@@ -4,10 +4,11 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     SalesChannel,
+    PartnerTerritoryMember,
     Territory,
-    TerritoryMember,
     TerritoryTransferRequest,
     TransferRequestPort,
 } from '@mivend/plugin-territories';
@@ -40,7 +41,9 @@ const ctx = testRequestContext;
 const ENTITIES = [
     SalesChannel,
     Territory,
-    TerritoryMember,
+    PartnerTerritoryMember,
+    Partner,
+    PartnerCounterparty,
     TerritoryTransferRequest,
     Counterparty,
     ExternalTransferApprovalRequest,
@@ -76,7 +79,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE territory_transfer_request, territory_member, territory, sales_channel, counterparty,
+        `TRUNCATE territory_transfer_request, partner_territory_member, partner_counterparty, partner, territory, sales_channel, counterparty,
          external_transfer_approval_request, external_approval_result RESTART IDENTITY CASCADE`,
     );
 });
@@ -95,7 +98,8 @@ const transferStatus = async (id: number): Promise<string> =>
 const openTerritory = async (cp: number): Promise<number> =>
     (
         await dataSource.query(
-            `SELECT "territoryId" FROM territory_member WHERE "counterpartyId" = $1 AND "validTo" IS NULL`,
+            `SELECT m."territoryId" FROM partner_territory_member m JOIN partner_counterparty l ON l."partnerId" = m."partnerId"
+             WHERE l."counterpartyId" = $1 AND m."validTo" IS NULL`,
             [cp],
         )
     )[0].territoryId;

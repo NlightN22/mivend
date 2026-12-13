@@ -4,6 +4,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import { Counterparty } from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
+    PartnerTerritoryMemberService,
     Territory,
     TerritoryCompositionService,
     TerritoryReadService,
@@ -13,11 +14,11 @@ import { AdministratorDirectory } from '@mivend/plugin-territories/dist/src/admi
 import { ProductRangeService } from '@mivend/plugin-territories/dist/src/product/product-range.service';
 import { ProductRulesService } from '@mivend/plugin-territories/dist/src/product/product-rules.service';
 import { ProductSliceService } from '@mivend/plugin-territories/dist/src/product/product-slice.service';
-import { TerritoryMemberService } from '@mivend/plugin-territories/dist/src/territory-member.service';
 import {
     createTestConnection,
     createTestSchema,
     installPartnerMemberMirror,
+    mirrorPartnerOf,
     testDataSourceConnectionOptions,
     testRequestContext,
     testSchemaOptions,
@@ -45,7 +46,13 @@ export interface CompositionFixture {
     transfers: TerritoryTransferApplyService;
     plans: SalesPlanService;
     rows: TerritoryRangeRowsService;
-    members: TerritoryMemberService;
+    members: {
+        add: (
+            c: RequestContext,
+            territoryId: number,
+            counterpartyIds: number[],
+        ) => Promise<unknown>;
+    };
     rules: ProductRulesService;
     primary: number;
     channel: number;
@@ -81,10 +88,6 @@ export async function createCompositionFixture(tag: string): Promise<Composition
             dataSource.getRepository(Territory).findOneByOrFail({ id }),
         resolve: async () => ({ kind: 'all', administratorId: '1' }),
     } as never;
-    const counterparties = {
-        visibleFilteredQb: async () =>
-            dataSource.getRepository(Counterparty).createQueryBuilder('c'),
-    } as never;
     const read = new TerritoryReadService(
         connection,
         scopes,
@@ -93,7 +96,21 @@ export async function createCompositionFixture(tag: string): Promise<Composition
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const dates = new PinnedDates();
-    const members = new TerritoryMemberService(connection, scopes, counterparties, slices, dates);
+    const partnerMembers = new PartnerTerritoryMemberService(
+        connection,
+        scopes,
+        { assertCanWriteAll: async () => undefined } as never,
+        slices,
+        dates,
+    );
+    const members: CompositionFixture['members'] = {
+        add: async (c, territoryId, counterpartyIds) =>
+            partnerMembers.add(
+                c,
+                territoryId,
+                await Promise.all(counterpartyIds.map(id => mirrorPartnerOf(dataSource, id))),
+            ),
+    };
     const rules = new ProductRulesService(
         connection,
         scopes,
@@ -151,7 +168,12 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         dataSource,
         connection,
         dates,
-        transfers: new TerritoryTransferApplyService(connection, dates, {} as never),
+        transfers: new TerritoryTransferApplyService(
+            connection,
+            dates,
+            {} as never,
+            partnerMembers,
+        ),
         plans,
         rows: new TerritoryRangeRowsService(connection),
         members,

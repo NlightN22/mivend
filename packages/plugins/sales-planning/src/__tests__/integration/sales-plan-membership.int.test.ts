@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SalesChannel, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, mirrorPartnerOf } from 'shared';
 
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
@@ -55,6 +55,14 @@ async function moveToday(target: number): Promise<void> {
             fromTerritoryId: f.primary,
             toTerritoryId: target,
             channelId: f.channel,
+            partners: [
+                {
+                    partnerId: await mirrorPartnerOf(f.dataSource, customer.id),
+                    partnerUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+                    number: '700000001',
+                    name: 'mirror',
+                },
+            ],
             counterparties: [{ counterpartyId: customer.id, erpId: 'cp-1', name: 'cp-1' }],
             reason: 'Rebalance',
             effectiveDate: today,
@@ -128,7 +136,10 @@ describe('days nobody held the customer', () => {
              SELECT gen_random_uuid(), $1, "id", $2, 'primary', $3, $4 FROM "counterparty" WHERE "erpId" = 'cp-1'`,
             [territoryId, channel, from, to],
         );
-    const forget = (): Promise<unknown> => f.dataSource.query(`DELETE FROM "territory_member"`);
+    const forget = async (): Promise<unknown> => {
+        await f.dataSource.query(`DELETE FROM "partner_territory_member"`);
+        return f.dataSource.query(`DELETE FROM "territory_member"`);
+    };
 
     it('counts a first assignment made today from the period start, records untouched', async () => {
         await forget();

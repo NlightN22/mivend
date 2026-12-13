@@ -1,8 +1,9 @@
 import { Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     SalesChannel,
+    PartnerTerritoryMember,
     Territory,
-    TerritoryMember,
     TerritoryTransferRequest,
 } from '@mivend/plugin-territories';
 import type { DataSource } from 'typeorm';
@@ -39,11 +40,21 @@ export async function seedSubmittedTransfer(dataSource: DataSource): Promise<See
             isActive: true,
         } as never),
     );
-    await dataSource.getRepository(TerritoryMember).save(
-        new TerritoryMember({
+    const partner = await dataSource
+        .getRepository(Partner)
+        .save(new Partner({ number: '9000001', name: 'Partner 1' }));
+    await dataSource.getRepository(PartnerCounterparty).insert({
+        partnerId: Number(partner.id),
+        counterpartyId: Number(cp.id),
+        validFrom: '2020-01-01',
+        validTo: null,
+    });
+    await dataSource.getRepository(PartnerTerritoryMember).save(
+        new PartnerTerritoryMember({
             territoryId: Number(from.id),
-            counterpartyId: Number(cp.id),
+            partnerId: Number(partner.id),
             channelId: Number(channel.id),
+            kind: 'primary',
             validFrom: '2026-01-01',
             validTo: null,
         }),
@@ -54,6 +65,14 @@ export async function seedSubmittedTransfer(dataSource: DataSource): Promise<See
             fromTerritoryId: Number(from.id),
             toTerritoryId: Number(to.id),
             channelId: Number(channel.id),
+            partners: [
+                {
+                    partnerId: Number(partner.id),
+                    partnerUuid: partner.uuid,
+                    number: '9000001',
+                    name: 'Partner 1',
+                },
+            ],
             counterparties: [{ counterpartyId: Number(cp.id), erpId: 'cp-1', name: 'Short 1' }],
             reason: 'Rebalance',
             effectiveDate: '2099-01-01',
