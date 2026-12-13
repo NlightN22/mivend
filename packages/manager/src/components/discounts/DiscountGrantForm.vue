@@ -316,6 +316,10 @@ async function submit(): Promise<void> {
     .discount-grant-form__grid {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .discount-grant-form__period {
+        grid-column: auto;
+    }
 }
 
 .discount-grant-form__grid label,
