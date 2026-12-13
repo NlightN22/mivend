@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery } from 'shared';
 
+import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 
 const AGREEMENT = `uuid, number, version, "partnerUuid", status, "templateUuid", "templateVersion", currency,
@@ -20,6 +21,30 @@ export class RebateReadService {
             [uuid],
         );
         return row ?? null;
+    }
+
+    async templates(ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
+        const rows = await ctxQuery<
+            Array<{
+                uuid: string;
+                key: string;
+                version: number;
+                nameKey: string;
+                definition: RebateTemplateRules;
+            }>
+        >(
+            this.connection,
+            ctx,
+            `SELECT uuid, key, version, "nameKey", definition FROM rebate_template WHERE status = 'published' ORDER BY key, version DESC LIMIT 100`,
+        );
+        return rows.map(r => ({
+            uuid: r.uuid,
+            key: r.key,
+            version: r.version,
+            nameKey: r.nameKey,
+            metrics: r.definition.metrics,
+            intervals: r.definition.intervals,
+        }));
     }
 
     agreementsOfPartner(

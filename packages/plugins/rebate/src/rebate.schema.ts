@@ -41,6 +41,15 @@ export const rebateSchema: DocumentNode = gql`
         erpTransferStatus: String!
     }
 
+    type RebateTemplate {
+        uuid: String!
+        key: String!
+        version: Int!
+        nameKey: String!
+        metrics: [String!]!
+        intervals: [String!]!
+    }
+
     type RebateProgress {
         ratePercent: Float!
         currentStep: Int
@@ -77,6 +86,7 @@ export const rebateSchema: DocumentNode = gql`
     extend type Query {
         rebateAgreement(uuid: String!): RebateAgreement
         rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+        rebateTemplates: [RebateTemplate!]!
         rebateProgress(agreementUuid: String!): RebateProgress
         rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
     }

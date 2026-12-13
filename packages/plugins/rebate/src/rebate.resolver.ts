@@ -53,6 +53,12 @@ export class RebateResolver {
 
     @Query()
     @Allow(READ)
+    rebateTemplates(@Ctx() ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
+        return this.reads.templates(ctx);
+    }
+
+    @Query()
+    @Allow(READ)
     rebateProgress(
         @Ctx() ctx: RequestContext,
         @Args() args: { agreementUuid: string },

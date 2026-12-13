@@ -17,6 +17,7 @@ const DRAFT = {
 };
 
 const READS: Array<[string, string]> = [
+    ['rebateTemplates', `query { rebateTemplates { uuid } }`],
     ['rebateAgreement', `query($u: String!) { rebateAgreement(uuid: $u) { uuid } }`],
     [
         'rebateAgreementsOfPartner',
