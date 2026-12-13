@@ -236,8 +236,12 @@ describe('portal users without a partner', () => {
             portalRole: 'buyer',
         });
         f.state.hiddenCounterparties = [];
-        for (let i = 0; i < 54; i++)
-            await login(seen, `bulk${String(i).padStart(2, '0')}@example.test`);
+        await f.dataSource.query(
+            `INSERT INTO customer ("firstName", "lastName", "emailAddress", "customFieldsCounterpartyid", "customFieldsPortalrole")
+             SELECT 'First', 'Last', 'bulk' || lpad(g::text, 2, '0') || '@example.test', $1, 'buyer'
+             FROM generate_series(0, 53) g`,
+            [String(seen)],
+        );
         const first = await portalUsers.list(f.ctx, { take: 500 });
         expect(first.items).toHaveLength(50);
         expect(first.totalItems).toBe(56);

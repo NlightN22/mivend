@@ -32,6 +32,9 @@ import { TerritoryRangeGainApplication } from '../../entities/territory-range-ga
 import { TerritoryProductControlRefresh } from '../../entities/territory-product-control-refresh.entity';
 import { TerritoryProductSize } from '../../entities/territory-product-size.entity';
 
+// Concurrent saves hold at most three sessions; the default of ten per file exhausts the server under parallel files.
+const POOL_MAX = 6;
+
 const ENTITIES = [
     SalesChannel,
     TerritoryControl,
@@ -98,7 +101,7 @@ export async function createFixtureDatabase(
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
         schema,
-        extra,
+        extra: { ...extra, max: POOL_MAX },
         entities: ENTITIES,
         subscribers: journal ? [ChangeJournalSubscriber] : [],
         synchronize: true,
