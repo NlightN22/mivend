@@ -141,10 +141,12 @@ export class PartnerTerritoryBackfillService {
             [],
             CHANNELS_CEILING,
         );
-        await lockAggregates(this.connection, tx, [
-            ...ids.map(unlinkLockKey),
-            ...channels.map(channel => channelLockKey(Number(channel.id))),
-        ]);
+        await lockAggregates(this.connection, tx, ids.map(unlinkLockKey));
+        await lockAggregates(
+            this.connection,
+            tx,
+            channels.map(channel => channelLockKey(Number(channel.id))),
+        );
         const rows = await derivedMembers(this.connection, tx, day, ids);
         const plan = planBackfill(rows, await this.existing(tx, ids), day);
         const { saved } = await this.members.insertLocked(tx, plan.toWrite, day);

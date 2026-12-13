@@ -6,7 +6,7 @@ import {
     unlinkLockKey,
 } from '@mivend/plugin-partners';
 import type { PartnerScopeService } from '@mivend/plugin-partners';
-import { withAggregateLock } from 'shared';
+import { lockAggregates } from 'shared';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { PartnerMembershipSyncService } from '../../partner-territory/partner-membership-sync.service';
@@ -59,9 +59,10 @@ export function partnerFixture(
         keys: string[],
         work: (tx: RequestContext) => Promise<void>,
     ): Promise<void> =>
-        keys.length === 0
-            ? work(ctx)
-            : withAggregateLock(connection, ctx, keys[0], tx => lock(tx, keys.slice(1), work));
+        connection.withTransaction(ctx, async tx => {
+            await lockAggregates(connection, tx, keys);
+            await work(tx);
+        });
     const sync = new PartnerMembershipSyncService(
         connection,
         new PartnerMembershipPort(),
@@ -73,14 +74,13 @@ export function partnerFixture(
         members,
         sync,
         merge: (ctx, source, target) =>
-            lock(ctx, [source, target].sort((a, b) => a - b).map(unlinkLockKey), async tx => {
+            lock(ctx, [source, target].map(unlinkLockKey), async tx => {
                 await connection
                     .getRepository(tx, Partner)
                     .update({ id: source }, { retiredIntoPartnerId: target, status: 'inactive' });
                 await sync.merge(tx, source, target);
             }),
-        structure: (ctx, partnerIds, work) =>
-            lock(ctx, [...partnerIds].sort((a, b) => a - b).map(unlinkLockKey), work),
+        structure: (ctx, partnerIds, work) => lock(ctx, partnerIds.map(unlinkLockKey), work),
         backfill: new PartnerTerritoryBackfillService(
             connection,
             scopes,

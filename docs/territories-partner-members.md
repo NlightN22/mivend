@@ -65,8 +65,10 @@ Read-side foundation of the cutover; no reader uses it yet and no write changes.
   (`take` clamped like the other lists, the counterparty ERP id and the reason). Read-only; a fixed number of statements
   whatever the number of differences. Before the write step the difference must equal the no-partner list; after the release the stored side no longer moves, so a
   difference then shows a change made since the switch and is read as such.
-- **Lock order** for the later writers (merge, split, transfer): partner locks (`partner-unlink:<id>` ascending, then
-  `partner-link:<counterparty>`) before `territory-channel:<id>` ascending; the backfill already takes them in this order.
+- **Lock order** for the member writers and the structure writers: the `partner-unlink:<id>` locks of the partners involved in
+  one `lockAggregates` statement (hash order, the same for every taker), then the `partner-link:<counterparty>` locks, then
+  the `territory-channel:<id>` locks (a separate statement). The backfill, the structure service, the add, close, fill and
+  transfer decision all take them like this, so no two of them wait on each other in a cycle.
 
 ## Read switch (#471, P3.2 package B)
 
@@ -120,9 +122,9 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
   territories plugin): after the links move, **merge** moves the source members the target lacks to the target from today and
   ends the source ones, refusing two different primary territories of one channel (the owner resolves first); **split** copies
   the current source members to the new partner. A **move** of one counterparty writes nothing: it follows the link, and falls
-  out of the territory when the target partner has no member in the channel. Lock order: partner locks (`partner-unlink:<id>`
-  ascending), then the locks of the channels the source has members in (hash order; none for a source without members), then the
-  rows are read again under them. A partner turned inactive by the population sync
+  out of the territory when the target partner has no member in the channel. Lock order: the partner locks (see the lock order above),
+  then the locks of the channels the source has members in (hash order; none for a source without members), then the rows are
+  read again under them. A partner turned inactive by the population sync
   keeps its members until a person closes or merges them.
 - **Member writers take the partner locks too**: add, close, the fill, a transfer decision and the structure writers all take
   `partner-unlink:<id>` (hash order, one statement) before the channel lock. A member added to a partner that a merge or split

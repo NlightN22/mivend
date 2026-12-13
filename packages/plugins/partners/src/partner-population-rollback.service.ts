@@ -88,10 +88,8 @@ export class PartnerPopulationRollbackService {
     // Partner lock first, counterparty locks after, the order every structure operation uses.
     private rollbackOne(ctx: RequestContext, candidate: Candidate): Promise<boolean> {
         return this.connection.withTransaction(ctx, async tx => {
-            await lockAggregates(this.connection, tx, [
-                unlinkLockKey(candidate.partnerId),
-                ...candidate.counterpartyIds.map(linkLockKey),
-            ]);
+            await lockAggregates(this.connection, tx, [unlinkLockKey(candidate.partnerId)]);
+            await lockAggregates(this.connection, tx, candidate.counterpartyIds.map(linkLockKey));
             const [still] = await ctxQuery<Array<{ ok: boolean }>>(
                 this.connection,
                 tx,

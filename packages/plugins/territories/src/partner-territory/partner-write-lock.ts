@@ -4,7 +4,8 @@ import { lockAggregates, withAggregateLock } from 'shared';
 
 import { channelLockKey } from '../member-limits';
 
-// The order every member writer, the backfill and the structure writers share: partner locks first, then the channel lock.
+// The order every member writer, the backfill and the structure writers share: the partner locks in one hash-ordered
+// statement, then the channel lock(s); structure also takes link locks after the partner ones.
 export function withPartnerAndChannelLocks<T>(
     connection: TransactionalConnection,
     ctx: RequestContext,

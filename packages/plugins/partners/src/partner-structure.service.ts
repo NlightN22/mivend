@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { withAggregateLock } from 'shared';
+import { lockAggregates } from 'shared';
 import { In, IsNull } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
@@ -22,19 +22,6 @@ import {
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerSiteMoveService } from './partner-site-move.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
-
-type Work<T> = (ctx: RequestContext) => Promise<T>;
-
-// Locks are taken in ascending partner id, then counterparty; every link writer takes the partner lock first.
-function nested<T>(
-    run: <R>(key: string, work: Work<R>) => Promise<R>,
-    keys: string[],
-    work: Work<T>,
-): Promise<T> {
-    const [first, ...rest] = keys;
-    if (first === undefined) throw new Error('no lock keys');
-    return run(first, ctx => (rest.length ? nested(run, rest, work) : work(ctx)));
-}
 
 // Structure operations change links from today; each writes one audit row in the same transaction.
 @Injectable()
@@ -61,11 +48,7 @@ export class PartnerStructureService {
         const hint = await this.openLinkOf(ctx, counterpartyId);
         if (!hint) throw new PartnerRefusalError('counterpartyNotLinked');
         const sourceId = hint.partnerId;
-        const keys = [
-            ...[...new Set([sourceId, toPartnerId])].sort((a, b) => a - b).map(unlinkLockKey),
-            linkLockKey(counterpartyId),
-        ];
-        await this.locked(ctx, keys, async tx => {
+        await this.locked(ctx, [sourceId, toPartnerId], [counterpartyId], async tx => {
             const open = await this.openLinkOf(tx, counterpartyId);
             if (!open || open.partnerId !== sourceId) {
                 throw new PartnerRefusalError('structureChanged');
@@ -99,7 +82,7 @@ export class PartnerStructureService {
         const name = cleanName(newName);
         const chosen = uniqueChosen(counterpartyIds);
         await this.assertWritableCounterparties(ctx, chosen);
-        return this.locked(ctx, [unlinkLockKey(partnerId)], async tx => {
+        return this.locked(ctx, [partnerId], [], async tx => {
             const [source] = await this.loadWritable(tx, partnerId);
             if (source.retiredIntoPartnerId !== null)
                 throw new PartnerRefusalError('partnerRetired');
@@ -135,8 +118,7 @@ export class PartnerStructureService {
         reason: string,
     ): Promise<void> {
         const why = cleanReason(reason);
-        const keys = [...new Set([sourceId, targetId])].sort((a, b) => a - b).map(unlinkLockKey);
-        await this.locked(ctx, keys, async tx => {
+        await this.locked(ctx, [sourceId, targetId], [], async tx => {
             const [source, target] = await this.loadWritable(tx, sourceId, targetId);
             assertMergeAllowed({
                 sourceId,
@@ -201,12 +183,18 @@ export class PartnerStructureService {
         });
     }
 
-    private locked<T>(ctx: RequestContext, keys: string[], work: Work<T>): Promise<T> {
-        return nested(
-            (key, inner) => withAggregateLock(this.connection, ctx, key, inner),
-            keys,
-            work,
-        );
+    // The partner locks in one hash-ordered statement (the order every member writer and the backfill use), then the link locks.
+    private locked<T>(
+        ctx: RequestContext,
+        partnerIds: number[],
+        counterpartyIds: number[],
+        work: (ctx: RequestContext) => Promise<T>,
+    ): Promise<T> {
+        return this.connection.withTransaction(ctx, async tx => {
+            await lockAggregates(this.connection, tx, [...new Set(partnerIds)].map(unlinkLockKey));
+            await lockAggregates(this.connection, tx, counterpartyIds.map(linkLockKey));
+            return work(tx);
+        });
     }
 
     // Closes the given open links and opens the same counterparties on the target, all from today.
