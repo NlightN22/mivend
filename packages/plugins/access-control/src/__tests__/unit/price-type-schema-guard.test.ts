@@ -68,6 +68,8 @@ const INVENTORY: Record<string, string> = {
         'registry filter/sort by price type code, rows already filtered by allowed codes',
     'price-entry/src/discount-registry.schema.ts::priceTypeCode':
         'discount rule/registry/entry types, filtered by allowed codes',
+    'price-entry/src/marketing-activity.schema.ts::priceTypeCode':
+        'marketing activity type and input, rows filtered by allowed codes; creating checks the code is allowed',
     'price-entry/src/price-entry.schema.ts::priceTypeCode':
         'discount rule/registry/entry types, filtered by allowed codes',
     'price-entry/src/price-entry.schema.ts::priceTypeCodes': 'PriceTypeAccessService.allowedCodes',

@@ -226,6 +226,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'DiscountGrant',
     'DiscountGrantRequest',
     'DiscountRegistryEntry',
+    'MarketingActivity',
     'GrantedDiscount',
     'OrderLineIdentity',
     'RetroBonusRule',
