@@ -7,12 +7,12 @@ import { CONTRACTS_COUNTERPARTY, LIMIT_CONTRACT_ERP_ID } from '../../fixtures/se
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
 let commitmentId = '';
-let commitmentNumber = '';
+let contractId = '';
 
 test.beforeAll(async () => {
     const contract = await findSeededContract(LIMIT_CONTRACT_ERP_ID);
-    const added = await adminGql<{ createContractCommitment: { id: string; number: string } }>(
-        `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id number } }`,
+    const added = await adminGql<{ createContractCommitment: { id: string } }>(
+        `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id } }`,
         {
             i: {
                 contractId: contract.id,
@@ -25,8 +25,8 @@ test.beforeAll(async () => {
         },
         await directorToken(),
     );
+    contractId = contract.id;
     commitmentId = added.data.createContractCommitment.id;
-    commitmentNumber = added.data.createContractCommitment.number;
 });
 
 test.afterAll(async () => {
@@ -43,6 +43,9 @@ async function openForm(page: Page, title: string): Promise<void> {
     await page.getByRole('button', { name: 'New discount grant' }).click();
     await page.getByPlaceholder('Optional name of the terms', { exact: false }).fill(title);
     await page.locator('input[type="number"]').fill('3');
+    const dates = page.locator('.mv-date-range input[type="date"]');
+    await dates.first().fill(new Date().toISOString().slice(0, 10));
+    await dates.last().fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
     await page
         .getByPlaceholder('Search by counterparty name or INN...')
         .fill(CONTRACTS_COUNTERPARTY.shortName);
@@ -66,15 +69,11 @@ test('a filing with a commitment of the picked counterparty is accepted and list
     page,
 }) => {
     await openForm(page, 'e2e-with-link');
-    await expect(page.getByText('Commitment', { exact: true })).toBeVisible({ timeout: 15000 });
-    await page
-        .locator('.discount-grant-commitment label')
-        .first()
-        .locator('select, [role="combobox"], .mv-select')
-        .first()
-        .click();
-    await page.getByRole('option', { name: /.*/ }).first().click();
-    await page.getByText(new RegExp(commitmentNumber)).first().click();
+    const selects = page.locator('.discount-grant-commitment select');
+    await expect(selects.first()).toBeVisible({ timeout: 15000 });
+    await selects.first().selectOption(contractId);
+    await expect(selects.nth(1)).toBeVisible({ timeout: 15000 });
+    await selects.nth(1).selectOption(commitmentId);
     await page.getByRole('button', { name: 'Submit for approval' }).click();
     await expect(page.getByText(/commitment link or a reason/i)).toHaveCount(0);
     await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });

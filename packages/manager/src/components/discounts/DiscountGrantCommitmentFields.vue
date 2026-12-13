@@ -106,8 +106,33 @@ watch(() => props.counterpartyIds.join(','), loadContracts, { immediate: true })
     flex-direction: column;
     gap: var(--mv-space-3, 12px);
 }
+.discount-grant-commitment label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 800;
+    color: var(--el-text-color-secondary);
+}
+
 .discount-grant-commitment__hint {
-    display: block;
+    font-size: 11px;
+    text-transform: none;
     font-weight: 400;
+    color: var(--el-text-color-secondary);
+}
+
+.discount-grant-commitment textarea {
+    border: 1px solid var(--el-border-color);
+    border-radius: var(--app-radius-md, 12px);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    resize: vertical;
 }
 </style>
