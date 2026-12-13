@@ -230,4 +230,20 @@ describe('partner territory backfill', () => {
         expect(large).toBeLessThanOrEqual(small + 2);
         expect(await rows()).toHaveLength(33);
     });
+
+    it('cuts a batch by the rows of its partners, keeping a partner larger than the budget alone', async () => {
+        const grow = async (name: string, size: number): Promise<number> => {
+            const partner = Number((await f.partners.partner(name)).id);
+            for (let i = 0; i < size; i += 1) await f.partners.link(partner, await cp(b2bA));
+            return partner;
+        };
+        await grow('big', 4);
+        await grow('small one', 1);
+        await grow('small two', 1);
+        const dry = await f.partners.backfill.run(f.ctx, true, 200, 50, 10_000, 3);
+        expect(dry).toMatchObject({ batches: 2, scanned: 3, hasMore: false });
+        const real = await f.partners.backfill.run(f.ctx, false, 200, 50, 10_000, 3);
+        expect(real).toMatchObject({ batches: 2, membersToWrite: 3, hasMore: false });
+        expect(await rows()).toHaveLength(3);
+    });
 });

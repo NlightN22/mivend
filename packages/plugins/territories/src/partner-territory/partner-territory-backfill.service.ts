@@ -12,7 +12,12 @@ import { channelLockKey } from '../territory-member.service';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { PartnerTerritoryMemberService } from './partner-territory-member.service';
 import { planBackfill, type ResolvedConflict } from './partner-territory-rules';
-import { derivedMembers, nextPartnerIds, partnersWithoutLink } from './partner-territory-sql';
+import {
+    CANDIDATE_ROW_BUDGET,
+    derivedMembers,
+    nextPartnerIds,
+    partnersWithoutLink,
+} from './partner-territory-sql';
 
 export const TERRITORY_BACKFILL_BATCH = 200;
 export const TERRITORY_BACKFILL_MAX_BATCHES = 50;
@@ -58,6 +63,7 @@ export class PartnerTerritoryBackfillService {
         batchSize = TERRITORY_BACKFILL_BATCH,
         maxBatches = TERRITORY_BACKFILL_MAX_BATCHES,
         lockTimeoutMs = TERRITORY_BACKFILL_LOCK_TIMEOUT_MS,
+        rowBudget = CANDIDATE_ROW_BUDGET,
     ): Promise<PartnerTerritoryBackfillResult> {
         const actor = await this.assertWholeCompany(ctx);
         const day = this.dates.today();
@@ -76,7 +82,14 @@ export class PartnerTerritoryBackfillService {
         };
         let cursor = 0;
         while (result.batches < maxBatches) {
-            const ids = await nextPartnerIds(this.connection, ctx, day, cursor, batchSize);
+            const { ids, exhausted } = await nextPartnerIds(
+                this.connection,
+                ctx,
+                day,
+                cursor,
+                batchSize,
+                rowBudget,
+            );
             if (ids.length === 0) return result;
             cursor = ids[ids.length - 1];
             result.batches += 1;
@@ -93,7 +106,7 @@ export class PartnerTerritoryBackfillService {
             result.resolvedConflicts.push(
                 ...outcome.resolved.slice(0, SAMPLE - result.resolvedConflicts.length),
             );
-            if (ids.length < batchSize) return result;
+            if (exhausted) return result;
         }
         result.hasMore = true;
         return result;

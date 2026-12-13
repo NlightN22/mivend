@@ -4,16 +4,23 @@ import { ctxQuery, ctxQueryBounded } from 'shared';
 import type { MemberSource } from './partner-territory-rules';
 
 export const CANDIDATE_BATCH_CEILING = 100_000;
+export const CANDIDATE_ROW_BUDGET = CANDIDATE_BATCH_CEILING / 2;
 
 // A link valid on the run day: [validFrom, validTo) with the partner live.
 const LIVE_LINK = `pc."validFrom" <= $1::date AND (pc."validTo" IS NULL OR pc."validTo" > $1::date)
     AND p.status = 'active' AND p."retiredIntoPartnerId" IS NULL`;
 
-const NEXT_PARTNERS = `SELECT DISTINCT pc."partnerId" AS id
-    FROM partner_counterparty pc
-    JOIN partner p ON p.id = pc."partnerId"
-    JOIN territory_member m ON m."counterpartyId" = pc."counterpartyId" AND m."validTo" IS NULL
-    WHERE ${LIVE_LINK} AND pc."partnerId" > $2 ORDER BY pc."partnerId" LIMIT $3`;
+// Partners in id order with their row counts; the batch is cut once the rows would pass the budget (the first partner always stays).
+const NEXT_PARTNERS = `WITH c AS (
+        SELECT pc."partnerId" AS id, count(*)::int AS n
+        FROM partner_counterparty pc
+        JOIN partner p ON p.id = pc."partnerId"
+        JOIN territory_member m ON m."counterpartyId" = pc."counterpartyId" AND m."validTo" IS NULL
+        WHERE ${LIVE_LINK} AND pc."partnerId" > $2
+        GROUP BY pc."partnerId" ORDER BY pc."partnerId" LIMIT $3
+    ), r AS (SELECT id, n, sum(n) OVER (ORDER BY id)::int AS running FROM c)
+    SELECT id, (SELECT count(*)::int FROM c) AS fetched FROM r
+    WHERE running <= $4 OR running - n = 0 ORDER BY id`;
 
 const DERIVED = `SELECT pc."partnerId", pc."counterpartyId", pc."validFrom"::text AS "linkFrom",
         m."territoryId", m."channelId", m.kind, m."validFrom"::text AS "validFrom"
@@ -34,13 +41,20 @@ export async function nextPartnerIds(
     day: string,
     after: number,
     limit: number,
-): Promise<number[]> {
-    const rows = await ctxQuery<Array<{ id: number }>>(connection, ctx, NEXT_PARTNERS, [
-        day,
-        after,
+    rowBudget: number,
+): Promise<{ ids: number[]; exhausted: boolean }> {
+    const rows = await ctxQueryBounded<{ id: number; fetched: number }>(
+        connection,
+        ctx,
+        NEXT_PARTNERS,
+        [day, after, limit, rowBudget],
         limit,
-    ]);
-    return rows.map(row => Number(row.id));
+    );
+    const fetched = rows.length ? Number(rows[0].fetched) : 0;
+    return {
+        ids: rows.map(row => Number(row.id)),
+        exhausted: fetched < limit && rows.length === fetched,
+    };
 }
 
 export async function derivedMembers(
