@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { ctxQuery, dropTestSchema } from 'shared';
 
 import { Partner } from '../../entities/partner.entity';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
@@ -102,6 +102,56 @@ describe('merge partners', () => {
         const linkedSomewhere = (await open(survivor)).some(r => r.counterpartyId === extra);
         const refused = (await open(a.id)).length === 0;
         expect(linkedSomewhere || refused).toBe(true);
+    });
+});
+
+describe('territory membership hook', () => {
+    it('calls the membership port after the links moved, inside the structure transaction', async () => {
+        const calls: string[] = [];
+        f.membership.register({
+            merge: async (ctx, source, target) => {
+                const [{ n }] = await ctxQuery<Array<{ n: number }>>(
+                    f.connection,
+                    ctx,
+                    `SELECT count(*)::int AS n FROM partner_counterparty WHERE "partnerId" = $1 AND "validTo" IS NULL`,
+                    [target],
+                );
+                calls.push(`merge ${source}>${target} links:${n}`);
+            },
+            split: async (_ctx, source, created) => void calls.push(`split ${source}>${created}`),
+        });
+        const [a, b] = [await mk('A', 1), await mk('B')];
+        await f.structure.mergePartners(f.ctx, a.id, b.id, 'r');
+        expect(calls).toEqual([`merge ${a.id}>${b.id} links:3`]);
+    });
+
+    it('calls the membership port for a split with the created partner', async () => {
+        const calls: string[] = [];
+        f.membership.register({
+            merge: async () => undefined,
+            split: async (_ctx, source, created) => void calls.push(`${source}>${created}`),
+        });
+        const a = await mk('A', 1);
+        const created = await f.structure.splitPartner(f.ctx, a.id, [a.cps[1]], 'New', 'r');
+        expect(calls).toEqual([`${a.id}>${created.id}`]);
+    });
+
+    it('rolls the whole merge back when the membership hook refuses', async () => {
+        f.membership.register({
+            merge: async () => {
+                throw new Error('different territories');
+            },
+            split: async () => undefined,
+        });
+        const [a, b] = [await mk('A', 1), await mk('B')];
+        await expect(f.structure.mergePartners(f.ctx, a.id, b.id, 'r')).rejects.toThrow(
+            /different territories/,
+        );
+        expect((await open(a.id)).length).toBe(2);
+        expect(
+            (await f.dataSource.getRepository(Partner).findOneByOrFail({ id: a.id }))
+                .retiredIntoPartnerId,
+        ).toBeNull();
     });
 });
 

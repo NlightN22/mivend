@@ -8,6 +8,7 @@ import { In, IsNull } from 'typeorm';
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerRefusalError } from './partner-errors';
+import { PartnerMembershipPort } from './partner-membership.port';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import {
     assertMergeAllowed,
@@ -46,6 +47,7 @@ export class PartnerStructureService {
         private readonly counterparties: CounterpartyService,
         private readonly log: PartnerStructureLogService,
         private readonly siteMoves: PartnerSiteMoveService,
+        private readonly membership: PartnerMembershipPort,
     ) {}
 
     async moveCounterparty(
@@ -115,6 +117,7 @@ export class PartnerStructureService {
                 }),
             );
             await this.shift(tx, rows, Number(created.id));
+            await this.membership.split(tx, partnerId, Number(created.id));
             await this.log.record(tx, {
                 operation: 'split',
                 reason: why,
@@ -156,6 +159,7 @@ export class PartnerStructureService {
                     Object.assign(source, { retiredIntoPartnerId: targetId, status: 'inactive' }),
                 );
             const sites = await this.siteMoves.moveAll(tx, sourceId, targetId);
+            await this.membership.merge(tx, sourceId, targetId);
             await this.log.record(tx, {
                 operation: 'merge',
                 reason: sites.length

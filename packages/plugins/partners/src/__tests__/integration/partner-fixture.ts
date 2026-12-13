@@ -35,6 +35,7 @@ import { PartnerCreditInitService } from '../../partner-credit-init.service';
 import { PartnerLinkService } from '../../partner-link.service';
 import { PartnerSite } from '../../entities/partner-site.entity';
 import { PartnerSiteLinkService } from '../../partner-site-link.service';
+import { PartnerMembershipPort } from '../../partner-membership.port';
 import { PartnerSiteMoveService } from '../../partner-site-move.service';
 import { PartnerSiteReadService } from '../../partner-site-read.service';
 import { PartnerSiteRegistryService } from '../../partner-site-registry.service';
@@ -94,6 +95,7 @@ class JournalRecorder implements EntitySubscriberInterface {
 }
 
 export interface PartnerFixture {
+    membership: PartnerMembershipPort;
     schema: string;
     dataSource: DataSource;
     ctx: RequestContext;
@@ -203,6 +205,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     let sequence = 0;
     const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);
+    const membership = new PartnerMembershipPort();
     const read = new PartnerReadService(connection, scopes, counterparties);
     const credit = new PartnerCreditInitService(connection, log);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
@@ -254,7 +257,9 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             counterparties,
             log,
             new PartnerSiteMoveService(connection),
+            membership,
         ),
+        membership,
         scopes,
         accessScope,
         connection,

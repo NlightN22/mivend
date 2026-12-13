@@ -64,4 +64,15 @@ export class PartnerScopeService {
         const scope = await this.resolve(ctx, true);
         if (!canSeePartner(scope, partner.responsibleAdministratorId)) throw new ForbiddenError();
     }
+
+    // One scope resolution for a whole batch.
+    async assertCanWriteAll(
+        ctx: RequestContext,
+        partners: ReadonlyArray<{ responsibleAdministratorId: string | null }>,
+    ): Promise<void> {
+        const scope = await this.resolve(ctx, true);
+        if (partners.some(p => !canSeePartner(scope, p.responsibleAdministratorId))) {
+            throw new ForbiddenError();
+        }
+    }
 }

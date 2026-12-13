@@ -35,3 +35,5 @@ export { PartnerCreditRequestPort } from './src/credit-change/partner-credit-req
 export type { PartnerCreditOutcome } from './src/credit-change/partner-credit-apply.service';
 export { PartnerCreditStateService } from './src/credit-change/partner-credit-state.service';
 export { PartnerStructureLogService } from './src/partner-structure-log.service';
+export { PartnerMembershipPort } from './src/partner-membership.port';
+export type { PartnerMembershipHandlers } from './src/partner-membership.port';
