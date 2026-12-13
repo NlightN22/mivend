@@ -43,9 +43,17 @@ async function openForm(page: Page, title: string): Promise<void> {
     await page.getByRole('button', { name: 'New discount grant' }).click();
     await page.getByPlaceholder('Optional name of the terms', { exact: false }).fill(title);
     await page.locator('input[type="number"]').fill('3');
-    const dates = page.locator('.mv-date-range input[type="date"]');
-    await dates.first().fill(new Date().toISOString().slice(0, 10));
-    await dates.last().fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
+    await page.locator('.discount-grant-form select').first().selectOption('WHOLESALE');
+    const dates = page.locator('.mv-date-field__input');
+    const ddmmyyyy = (offset: number): string =>
+        new Date(Date.now() + offset * 86_400_000)
+            .toISOString()
+            .slice(0, 10)
+            .split('-')
+            .reverse()
+            .join('.');
+    await dates.first().fill(ddmmyyyy(0));
+    await dates.last().fill(ddmmyyyy(30));
     await page
         .getByPlaceholder('Search by counterparty name or INN...')
         .fill(CONTRACTS_COUNTERPARTY.shortName);

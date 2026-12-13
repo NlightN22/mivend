@@ -304,6 +304,7 @@ async function submit(): Promise<void> {
 }
 
 .discount-grant-form__grid label,
+.discount-grant-form__title,
 .discount-grant-form__customers,
 .discount-grant-form__justification {
     display: flex;
