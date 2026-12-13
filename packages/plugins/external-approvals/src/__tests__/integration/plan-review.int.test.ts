@@ -207,7 +207,7 @@ describe('plan review task: open, send, close on submit', () => {
     });
 
     it('a change that no longer reaches the plan members is not a candidate', async () => {
-        await dataSource.query(`UPDATE territory_member SET "territoryId" = 3`);
+        await dataSource.query(`UPDATE partner_territory_member SET "territoryId" = 3`);
         const facts = new PlanReviewFactsService(createTestConnection(dataSource));
         expect(await facts.candidatePlanIds(ctx)).toEqual([]);
     });

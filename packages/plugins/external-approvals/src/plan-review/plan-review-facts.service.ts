@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { derivedMembershipSql } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
 export interface PlanReviewPlanFacts {
@@ -57,7 +58,7 @@ export class PlanReviewFactsService {
                           JOIN territory_counterparty_product x ON x."territoryId" = ch."territoryId"
                            AND x."counterpartyId" = ANY(ch."counterpartyIds") AND x."productId" = ANY(ch."productIds")
                            AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
-                          JOIN territory_member m ON m."territoryId" = p."territoryId" AND m."counterpartyId" = x."counterpartyId"
+                          JOIN (${derivedMembershipSql()}) m ON m."territoryId" = p."territoryId" AND m."counterpartyId" = x."counterpartyId"
                            AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
                          WHERE ch."channelId" = t."channelId" AND ch."territoryId" <> p."territoryId"
                            AND ch."createdAt" > p."createdAt"

@@ -77,6 +77,10 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        `CREATE TABLE "partner_counterparty" ("id" serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
+         CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "uuid" uuid DEFAULT gen_random_uuid(), "partnerId" int, "territoryId" int, "channelId" int, "kind" varchar DEFAULT 'primary', "validFrom" date, "validTo" date)`,
+    );
     const connection = createTestConnection(dataSource);
     const requestContextService = { create: async () => ctx };
     settings = new NotificationTypeSettingService(connection);
@@ -105,7 +109,7 @@ afterAll(async () => {
 beforeEach(async () => {
     createActionTask.mockReset();
     await dataSource.query(
-        `TRUNCATE external_territory_task_episode, employee_manager, territory_control, territory_member, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_territory_task_episode, employee_manager, territory_control, territory_member, partner_territory_member, partner_counterparty, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource
         .getRepository(SalesChannel)

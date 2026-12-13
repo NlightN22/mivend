@@ -54,7 +54,10 @@ export async function createPlanReviewDatabase(schema: string, extra: object): P
         `CREATE TABLE "administrator" ("id" serial PRIMARY KEY, "customFieldsErpid" varchar)`,
     );
     await dataSource.query(
-        `CREATE TABLE "territory_member" ("id" serial PRIMARY KEY, "territoryId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+        `CREATE TABLE "partner_counterparty" ("id" serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
+    await dataSource.query(
+        `CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "uuid" uuid DEFAULT gen_random_uuid(), "partnerId" int, "territoryId" int, "channelId" int, "kind" varchar DEFAULT 'primary', "validFrom" date, "validTo" date)`,
     );
     await dataSource.query(
         `CREATE TABLE "territory_counterparty_product" ("id" serial PRIMARY KEY, "counterpartyId" int, "productId" int, "territoryId" int, "validFrom" date, "validTo" date)`,
@@ -73,7 +76,7 @@ export async function seedPlanReview(
 ): Promise<number> {
     const ctx = testRequestContext;
     await dataSource.query(
-        `TRUNCATE external_plan_review_task, territory_member, territory_counterparty_product, territory_range_change, sales_plan_part, sales_plan_line, sales_plan_version, sales_plan_range_dismissal, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting, territory_transfer_request RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_plan_review_task, partner_territory_member, partner_counterparty, territory_counterparty_product, territory_range_change, sales_plan_part, sales_plan_line, sales_plan_version, sales_plan_range_dismissal, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting, territory_transfer_request RESTART IDENTITY CASCADE`,
     );
     await dataSource.query(`INSERT INTO "channel" ("defaultCurrencyCode") VALUES ('RUB')`);
     await dataSource.query(`INSERT INTO "administrator" ("customFieldsErpid") VALUES ('head-1')`);
@@ -124,7 +127,10 @@ export async function seedPlanReview(
          VALUES (gen_random_uuid(), 'Brand desk', 'dept-1', 1, '1', 'product')`,
     );
     await dataSource.query(
-        `INSERT INTO territory_member ("territoryId", "counterpartyId", "validFrom") VALUES (1, 1, '2026-01-01')`,
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES (1, 1, '2026-01-01')`,
+    );
+    await dataSource.query(
+        `INSERT INTO partner_territory_member ("partnerId", "territoryId", "channelId", "validFrom") VALUES (1, 1, 1, '2026-01-01')`,
     );
     await dataSource.query(
         `INSERT INTO territory_counterparty_product ("counterpartyId", "productId", "territoryId", "validFrom") VALUES (1, 1, 2, '2026-12-03')`,
