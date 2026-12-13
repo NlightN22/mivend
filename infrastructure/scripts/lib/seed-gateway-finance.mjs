@@ -48,6 +48,7 @@ export const financeHandlers = {
                             validFrom: r.validFrom ?? new Date().toISOString(),
                             validTo: r.validTo,
                             justification: r.justification,
+                            commitmentExceptionReason: 'seed grant',
                             counterpartyIds: (r.counterpartyErpIds ?? []).map(idOf),
                         },
                     },
