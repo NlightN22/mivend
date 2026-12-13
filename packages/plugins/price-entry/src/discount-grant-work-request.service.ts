@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { In } from 'typeorm';
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
+import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
@@ -12,6 +13,7 @@ import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { GrantRequestPort } from './grant-request.port';
+import type { SpecialTermsFilingParams } from './special-terms-commitment.check';
 import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
@@ -60,6 +62,31 @@ export class DiscountGrantWorkRequestService {
         );
         await this.port.enqueue(ctx, Number(request.id));
         return { id: String(entry.id), number: request.number, status: entry.status };
+    }
+
+    // No link: the policy decides; `block` refuses, a softer consequence asks for a reason, no finding asks for nothing.
+    private async needsExceptionReason(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+    ): Promise<boolean> {
+        if (input.contractCommitmentId) return false;
+        const actor = await this.accessScope.getActorIdentity(ctx);
+        const subject: ManagerActionSubject<SpecialTermsFilingParams> = {
+            ...actor,
+            params: { hasCommitmentLink: false },
+        };
+        const { findings, strongestConsequence } = await this.checks.evaluate(
+            ctx,
+            MANAGER_SUBJECT_TYPE,
+            subject,
+            MANAGER_STAGES.fileSpecialTerms,
+        );
+        if (strongestConsequence === 'block') {
+            throw new UserInputError(
+                'Special terms need a link to a contract commitment; the policy does not allow filing without one',
+            );
+        }
+        return findings.length > 0;
     }
 
     // Writes the request row and its registry entry without sending anything; the dev seed uses it directly.

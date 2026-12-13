@@ -8,7 +8,7 @@ export interface SpecialTermsFilingParams {
     hasCommitmentLink: boolean;
 }
 
-// Terms are given against a contract commitment; a policy row may soften `block` to `warn`, which then needs a reason.
+// Terms are given against a contract commitment; default `warn` accepts a filing without a link when it carries a reason; a policy row sets `block` to refuse it.
 @Injectable()
 export class SpecialTermsCommitmentCheck implements OnModuleInit {
     constructor(private registry: CheckRegistry) {}
@@ -20,7 +20,7 @@ export class SpecialTermsCommitmentCheck implements OnModuleInit {
             stages: [MANAGER_STAGES.fileSpecialTerms],
             description:
                 'Special commercial terms are filed without a link to a contract commitment',
-            defaultConsequence: 'block',
+            defaultConsequence: 'warn',
             evaluate: subject => this.evaluate(subject),
         });
     }

@@ -24,7 +24,7 @@ describe('SpecialTermsCommitmentCheck', () => {
                 code: SPECIAL_TERMS_COMMITMENT_CHECK_CODE,
                 subjectType: MANAGER_SUBJECT_TYPE,
                 stages: [MANAGER_STAGES.fileSpecialTerms],
-                defaultConsequence: 'block',
+                defaultConsequence: 'warn',
             }),
         );
     });
