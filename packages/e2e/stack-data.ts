@@ -1,6 +1,6 @@
 import { adminGql, shopGql, shopLoginCookie } from './helpers/api';
 import { adminTokenFor } from './helpers/api-tokens';
-import { postWithPortalPartners } from './helpers/portal-partners';
+import { ensurePortalPartners, postWithPortalPartners } from './helpers/portal-partners';
 import { createConfirmedOrder } from './helpers/manager-order';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from './fixtures/accounts';
 import { seedRecords, E2E_CUSTOMER, E2E_OTHER_COUNTERPARTY_ID } from './fixtures/seed';
@@ -205,6 +205,8 @@ export async function seedStackData(): Promise<unknown> {
     });
     await seedPendingGrantRequests(E2E_OTHER_COUNTERPARTY_ID);
     await seedPartners();
+    // The territory specs add this counterparty to a territory, and a territory member is a partner.
+    await ensurePortalPartners([E2E_OTHER_COUNTERPARTY_ID]);
     seedSyncEmptyGroup();
     mark('partners');
     await seedCompanyWidePendingGrant();
