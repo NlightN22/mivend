@@ -6672,6 +6672,7 @@ type MultipleOrderError implements ErrorResult {
 type Mutation {
   acceptTradingPointChange(id: ID!): TradingPointChange!
   activateCounterpartyPortalAccess(counterpartyId: ID!): Customer!
+  activateRebateProgram(uuid: String!): RebateProgram!
   addCounterpartyTeamMember(administratorId: ID!, counterpartyId: ID!, phone: String, role: String!): CounterpartyTeamMember!
 
   """Add Customers to a CustomerGroup"""
@@ -7106,12 +7107,14 @@ type Mutation {
   endAllSessions: Boolean!
   endOtherSessions: Boolean!
   endRebateAgreement(uuid: String!): RebateAgreement!
+  endRebateProgram(uuid: String!): RebateProgram!
 
   """
   Ends a member on the last day of a month: earlier than before and not before the end of the current month (history is not rewritten).
   """
   endSalesSliceMember(memberId: ID!, validTo: DateTime!): SalesSliceMember!
   endSession(id: ID!): Boolean!
+  exitRebateProgram(exitDate: String, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
 
   """
   Files a new end date (YYYY-MM-DD) of the active reservation for approval.
@@ -7132,6 +7135,7 @@ type Mutation {
   One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope).
   """
   initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
+  joinRebateProgram(baseAmount: Float, goalAmount: Float, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
   linkPartnerCounterparty(counterpartyId: ID!, partnerId: ID!): Partner!
 
   """
@@ -7386,6 +7390,7 @@ type Mutation {
   runScheduledTask(id: String!): Success!
   saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
   saveRebateAgreementDraft(input: SaveRebateAgreementDraftInput!): RebateAgreement!
+  saveRebateProgramDraft(input: SaveRebateProgramDraftInput!): RebateProgram!
   saveSalesPlanLines(lines: [SalesPlanLineInput!]!, versionId: ID!): SalesPlanVersion!
   saveTableView(filters: String!, name: String!, pageKey: String!, scope: SavedTableViewScope, visibleColumns: [String!]!): SavedTableView!
   setAdministratorActive(administratorId: ID!, isActive: Boolean!): Boolean!
@@ -7526,6 +7531,7 @@ type Mutation {
   """
   submitTerritoryTransferRequest(id: ID!): TerritoryTransferRequest!
   suspendRebateAgreement(uuid: String!): RebateAgreement!
+  suspendRebateProgram(uuid: String!): RebateProgram!
   transitionFulfillmentToState(id: ID!, state: String!): TransitionFulfillmentToStateResult!
   transitionOrderToState(id: ID!, state: String!): TransitionOrderToStateResult
   transitionPaymentToState(id: ID!, state: String!): TransitionPaymentToStateResult!
@@ -12571,6 +12577,10 @@ type Query {
   rebateAgreement(uuid: String!): RebateAgreement
   rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+  rebateProgram(uuid: String!): RebateProgram
+  rebateProgramParticipants(programUuid: String!, take: Int): [RebateProgramParticipation!]!
+  rebateProgramProgress(partnerUuid: String!, programUuid: String!): RebateProgress
+  rebatePrograms(take: Int): [RebateProgram!]!
   rebateProgress(agreementUuid: String!): RebateProgress
   rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
   rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
@@ -13034,6 +13044,43 @@ input RebateAgreementSortParameter {
   status: SortOrder
 }
 
+type RebateProgram {
+  basePeriodFrom: String
+  basePeriodTo: String
+  budgetPolicy: String!
+  currency: String!
+  goalAmount: Float
+  goalKind: String!
+  limitPerParticipant: Float
+  limitProgram: Float
+  metric: String!
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  scale: [RebateScaleStep!]!
+  settlementInterval: String!
+  status: String!
+  templateUuid: String!
+  templateVersion: Int!
+  uuid: String!
+  version: Int!
+  zeroBaseAllowed: Boolean!
+}
+
+type RebateProgramParticipation {
+  baseAmount: Float
+  commitmentUuid: String
+  exitedOn: String
+  goalAmount: Float
+  joinedAt: DateTime!
+  joiningMode: String!
+  partnerUuid: String!
+  programUuid: String!
+  programVersion: Int!
+  status: String!
+  uuid: String!
+}
+
 type RebateProgress {
   currentStep: Int
   dataDate: DateTime!
@@ -13122,6 +13169,7 @@ input RebateSettlementSortParameter {
 type RebateTemplate {
   intervals: [String!]!
   key: String!
+  kind: String!
   metrics: [String!]!
   nameKey: String!
   uuid: String!
@@ -14508,6 +14556,26 @@ input SaveRebateAgreementDraftInput {
   settlementInterval: String!
   templateUuid: String!
   uuid: String
+}
+
+input SaveRebateProgramDraftInput {
+  basePeriodFrom: String
+  basePeriodTo: String
+  budgetPolicy: String!
+  currency: String!
+  expectedVersion: Int
+  goalAmount: Float
+  goalKind: String!
+  limitPerParticipant: Float
+  limitProgram: Float
+  metric: String!
+  periodFrom: String!
+  periodTo: String!
+  scale: [RebateScaleStepInput!]!
+  settlementInterval: String!
+  templateUuid: String!
+  uuid: String
+  zeroBaseAllowed: Boolean
 }
 
 type SavedTableView {
