@@ -35,8 +35,9 @@ version, a removed one becomes inactive. A saved criterion stores the version it
 First slices: counterparty (group, branch, price type, manager, region, member, active, credit limit, territory,
 channel, unreachable commitment), partner (member, status, group of its counterparties), product (member, brand,
 category, name), order (total). Add a slice only when a rule needs it. The counterparty slices "territory" and "channel"
-read the derived membership (the partner link meets the partner territory member, `derivedMembershipSql` of the territories
-plugin): a counterparty is in the territories of its partner that have not ended.
+read the derived membership (the partner link meets the partner territory member, `derivedMembershipSql` of the shared
+package): a counterparty is in the territories of its partner that have not ended. Known feature: a membership that starts
+in the future already counts (a stored future-dated member counted before too); "member today" is a separate decision.
 
 A counterparty group in any slice means the group and all its subgroups, each member counted once (`subtree`).
 
