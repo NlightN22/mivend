@@ -1,0 +1,132 @@
+import { DataSource } from 'typeorm';
+import { AutoIncrementIdStrategy } from '@vendure/core';
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import { Contract, Counterparty } from '@mivend/plugin-counterparty';
+import { NumberingService } from '@mivend/plugin-numbering';
+import {
+    Partner,
+    PartnerCounterparty,
+    PartnerCreditApplyService,
+    PartnerCreditChangeRequest,
+    PartnerCreditChangeService,
+    PartnerCreditRequestPort,
+    PartnerCreditStateService,
+    PartnerStructureLog,
+    PartnerStructureLogService,
+} from '@mivend/plugin-partners';
+import {
+    createTestConnection,
+    createTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
+import { ExternalPartnerCreditApprovalRequest } from '../../entities/external-partner-credit-approval-request.entity';
+import { PartnerCreditApprovalRequestService } from '../../partner-credit/partner-credit-request.service';
+import { PartnerCreditRequestSenderService } from '../../partner-credit/partner-credit-request-sender.service';
+import { PartnerCreditResultHandler } from '../../partner-credit/partner-credit-result.handler';
+import { ContractRow } from './contract-limit-tables';
+
+export const ctx = {
+    ...testRequestContext,
+    channel: { defaultCurrencyCode: 'RUB' },
+} as unknown as RequestContext;
+
+const ENTITIES = [
+    Counterparty,
+    Partner,
+    PartnerCounterparty,
+    PartnerCreditChangeRequest,
+    PartnerStructureLog,
+    ExternalPartnerCreditApprovalRequest,
+    ExternalApprovalResult,
+];
+
+export interface PartnerCreditHarness {
+    dataSource: DataSource;
+    schema: string;
+    connection: TransactionalConnection;
+    service: PartnerCreditChangeService;
+    apply: PartnerCreditApplyService;
+    requests: PartnerCreditApprovalRequestService;
+    results: PartnerCreditResultHandler;
+    sender: PartnerCreditRequestSenderService;
+    answer: { status: number; body: unknown };
+    actor: { erpId: string | null; visible: boolean };
+}
+
+export async function startPartnerCreditHarness(name: string): Promise<PartnerCreditHarness> {
+    const { schema, extra } = testSchemaOptions(name);
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
+    await createTestSchema(schema);
+    const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
+    await bootstrap.initialize();
+    await bootstrap.query('SELECT pg_advisory_lock(470001)');
+    await bootstrap.query('CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA public');
+    await bootstrap.query('SELECT pg_advisory_unlock(470001)');
+    await bootstrap.destroy();
+    const dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: [...ENTITIES, ContractRow],
+        synchronize: true,
+    });
+    await dataSource.initialize();
+    await dataSource.query(`CREATE SEQUENCE mivend_number_seq_partner_credit_change START 1`);
+    const base = createTestConnection(dataSource);
+    const connection = {
+        withTransaction: base.withTransaction.bind(base),
+        getRepository: (c: never, entity: unknown) =>
+            base.getRepository(c, (entity === Contract ? ContractRow : entity) as never),
+    } as unknown as TransactionalConnection;
+    const actor = { erpId: 'staff-1' as string | null, visible: true };
+    const answer = { status: 201, body: {} as unknown };
+    const port = new PartnerCreditRequestPort();
+    const scopes = {
+        currentAdministratorId: async () => null,
+        resolve: async () => ({ all: actor.visible, administratorIds: [] }),
+    } as never;
+    const states = new PartnerCreditStateService(connection);
+    const apply = new PartnerCreditApplyService(
+        connection,
+        states,
+        new PartnerStructureLogService(connection, scopes),
+    );
+    const requests = new PartnerCreditApprovalRequestService(connection, port, {
+        instanceType: 'central',
+        sourceId: 'mivend',
+    });
+    requests.onApplicationBootstrap();
+    return {
+        dataSource,
+        schema,
+        connection,
+        requests,
+        answer,
+        actor,
+        apply,
+        service: new PartnerCreditChangeService(
+            connection,
+            { getActorErpId: async () => actor.erpId } as never,
+            scopes,
+            states,
+            new NumberingService(connection, { instanceNumberCode: '100' }),
+            port,
+        ),
+        results: new PartnerCreditResultHandler(connection, apply),
+        sender: new PartnerCreditRequestSenderService(
+            connection,
+            { createApproval: async () => answer } as never,
+            apply,
+            { create: async () => ctx } as never,
+        ),
+    };
+}
+
+export const TRUNCATE = `TRUNCATE partner_credit_change_request, contract, partner_counterparty, partner, counterparty,
+    partner_structure_log, external_partner_credit_approval_request, external_approval_result RESTART IDENTITY CASCADE`;

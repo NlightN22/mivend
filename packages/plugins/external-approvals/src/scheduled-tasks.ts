@@ -10,6 +10,7 @@ import { PlanCancelSenderService } from './plan-cancel/plan-cancel-sender.servic
 import { SliceSetSenderService } from './slice-set/slice-set-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { ContractLimitRequestSenderService } from './contract-limit/contract-limit-request-sender.service';
+import { PartnerCreditRequestSenderService } from './partner-credit/partner-credit-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
@@ -156,6 +157,20 @@ export function createContractLimitApprovalSenderTask(
     });
 }
 
+export function createPartnerCreditApprovalSenderTask(
+    options: ExternalApprovalsOptions,
+): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-partner-credit-sender',
+        description: 'Sends queued partner credit change approval requests (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(PartnerCreditRequestSenderService).processDue();
+        },
+    });
+}
+
 export function createReservationTermSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-reservation-term-sender',
@@ -289,6 +304,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createGrantApprovalSenderTask(options),
         createCreditTermApprovalSenderTask(options),
         createContractLimitApprovalSenderTask(options),
+        createPartnerCreditApprovalSenderTask(options),
         createReservationTermSenderTask(options),
         createApprovedReleaseSweepTask(options),
         createPlanReviewPlanTask(options),
