@@ -7,6 +7,7 @@ import {
     unlinkLockKey,
 } from '@mivend/plugin-partners';
 import type { PartnerScopeService } from '@mivend/plugin-partners';
+import type { CounterpartyService } from '@mivend/plugin-counterparty';
 import { lockAggregates } from 'shared';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 
@@ -53,6 +54,7 @@ export function partnerFixture(
     scope: { all: boolean; administratorIds: string[] },
     partnerScopes: PartnerScopeService,
     slices: ProductSliceService,
+    counterparties: CounterpartyService,
 ): PartnerFixture {
     let sequence = 0;
     const lock = (
@@ -94,6 +96,7 @@ export function partnerFixture(
             scopes,
             partnerScopes,
             new PartnerOwnerLookupService(connection),
+            counterparties,
         ),
         parity: new TerritoryParityService(connection, scopes, partnerScopes),
         scope,

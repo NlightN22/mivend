@@ -27,7 +27,7 @@ export const partnerTerritorySchema: DocumentNode = gql`
         inn: String
     }
 
-    "A partner member of a territory with the counterparties behind it; the counterparties are listed only when the partner is inside the caller's partner scope."
+    "A partner member of a territory with the counterparties behind it. The partner fields and the counts follow the caller's partner scope; a counterparty is listed only when the caller may read it as a counterparty (ReadCounterparty and the counterparty scope)."
     type TerritoryPartnerRow {
         id: ID!
         uuid: String!
@@ -41,9 +41,11 @@ export const partnerTerritorySchema: DocumentNode = gql`
         kind: String!
         validFrom: String!
         validTo: String
-        "Counterparties linked to the partner during the member period."
-        counterpartyCount: Int!
-        "The first 20 by name."
+        "Counterparties behind the partner that the caller may read; null when the partner is outside the caller's partner scope."
+        visibleCounterpartyCount: Int
+        "Counterparties behind the partner that the caller may not read; null when the partner is outside the caller's partner scope."
+        hiddenCounterpartyCount: Int
+        "The first 20 readable ones by name."
         counterparties: [PartnerMemberCounterparty!]!
     }
 
@@ -63,7 +65,7 @@ export const partnerTerritorySchema: DocumentNode = gql`
         "A calendar day YYYY-MM-DD; without it the members not ended yet."
         asOf: String
         includeClosed: Boolean
-        "Substring of the partner name or number, or of the name, ERP id or tax number of a counterparty behind it; the partner fields only for partners inside the caller's partner scope."
+        "Substring of the partner name or number, or of the name, ERP id or tax number of a readable counterparty behind it; only for partners inside the caller's partner scope."
         search: String
     }
 

@@ -28,7 +28,9 @@ export interface PartnerMemberCounterpartyDto {
 }
 
 export interface TerritoryPartnerRowDto extends PartnerTerritoryMemberDto {
-    counterpartyCount: number;
+    // Null when the partner is outside the caller's partner scope.
+    visibleCounterpartyCount: number | null;
+    hiddenCounterpartyCount: number | null;
     counterparties: PartnerMemberCounterpartyDto[];
 }
 

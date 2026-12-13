@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { RequestContext } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { createFixture, type Fixture } from './fixture';
@@ -64,7 +65,7 @@ describe('territory partner rows', () => {
         );
         expect(totalItems).toBe(2);
         const row = items.find(i => i.partnerName === 'Alpha Group');
-        expect(row?.counterpartyCount).toBe(2);
+        expect(row).toMatchObject({ visibleCounterpartyCount: 2, hiddenCounterpartyCount: 0 });
         expect(row?.counterparties.map(c => c.name)).toEqual(['Acme Shop', 'Zeta Trade']);
         expect(row?.counterparties[1]).toMatchObject({ inn: '7700001', erpId: alphaErp });
     });
@@ -91,7 +92,7 @@ describe('territory partner rows', () => {
         const row = (await f.partners.read.byTerritory(f.ctx, territoryId, undefined)).items.find(
             i => i.partnerName === 'Beta Group',
         );
-        expect(row?.counterpartyCount).toBe(0);
+        expect(row).toMatchObject({ visibleCounterpartyCount: 0, hiddenCounterpartyCount: 0 });
         expect(row?.counterparties).toEqual([]);
     });
 
@@ -100,12 +101,58 @@ describe('territory partner rows', () => {
         f.partners.scope.administratorIds = ['7'];
         const { items } = await f.partners.read.byTerritory(f.ctx, territoryId, undefined);
         const hidden = items.find(i => i.partnerName === null);
-        expect(hidden).toMatchObject({ partnerNumber: null, counterparties: [] });
-        expect(hidden?.counterpartyCount).toBe(1);
+        expect(hidden).toMatchObject({
+            partnerNumber: null,
+            counterparties: [],
+            visibleCounterpartyCount: null,
+            hiddenCounterpartyCount: null,
+        });
         expect(items.find(i => i.partnerName === 'Alpha Group')?.counterparties).toHaveLength(2);
         expect(await names('Beta')).toEqual([]);
         expect(await names('7700003')).toEqual([]);
         expect(await names('7700001')).toEqual(['Alpha Group']);
+    });
+
+    it('lists only the counterparties the caller may read and counts the rest as hidden', async () => {
+        const alphaRows = async (): Promise<{
+            names: string[];
+            visible: number | null;
+            hidden: number | null;
+        }> => {
+            const row = (
+                await f.partners.read.byTerritory(f.ctx, territoryId, undefined)
+            ).items.find(i => i.partnerName === 'Alpha Group');
+            return {
+                names: row?.counterparties.map(c => c.name) ?? [],
+                visible: row?.visibleCounterpartyCount ?? null,
+                hidden: row?.hiddenCounterpartyCount ?? null,
+            };
+        };
+        const [acme] = await f.dataSource.query(
+            `SELECT id FROM "counterparty" WHERE "shortName" = 'Acme Shop'`,
+        );
+        f.state.visible = [Number(acme.id)];
+        expect(await alphaRows()).toEqual({ names: ['Acme Shop'], visible: 1, hidden: 1 });
+        expect(await names('Zeta')).toEqual([]);
+        expect(await names('7700001')).toEqual([]);
+        expect(await names('Acme')).toEqual(['Alpha Group']);
+        f.state.visible = [];
+        expect(await alphaRows()).toEqual({ names: [], visible: 0, hidden: 2 });
+        expect(await names('Acme')).toEqual([]);
+        expect(await names('Alpha')).toEqual(['Alpha Group']);
+    });
+
+    it('shows no counterparty details to a caller without the counterparty right', async () => {
+        const ctx = { userHasPermissions: () => false } as unknown as RequestContext;
+        const { items } = await f.partners.read.byTerritory(ctx, territoryId, undefined);
+        const row = items.find(i => i.partnerName === 'Alpha Group');
+        expect(row).toMatchObject({
+            counterparties: [],
+            visibleCounterpartyCount: 0,
+            hiddenCounterpartyCount: 2,
+        });
+        const found = await f.partners.read.byTerritory(ctx, territoryId, { search: '7700001' });
+        expect(found.totalItems).toBe(0);
     });
 
     it('returns at most 20 counterparties per partner with the full count', async () => {
@@ -116,7 +163,7 @@ describe('territory partner rows', () => {
         const row = (await f.partners.read.byTerritory(f.ctx, territoryId, undefined)).items.find(
             i => i.partnerName === 'Beta Group',
         );
-        expect(row?.counterpartyCount).toBe(23);
+        expect(row?.visibleCounterpartyCount).toBe(23);
         expect(row?.counterparties).toHaveLength(20);
     });
 });
