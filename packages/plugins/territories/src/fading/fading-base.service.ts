@@ -7,7 +7,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from '../date-rules';
 import { Territory } from '../entities/territory.entity';
-import { TerritoryMember } from '../entities/territory-member.entity';
+import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
 import { visibilityClause } from '../scope-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { applyFadingFilter } from './fading-list-query';
@@ -29,16 +29,19 @@ export class FadingBaseService {
         private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
-    async memberQuery(ctx: RequestContext): Promise<SelectQueryBuilder<TerritoryMember>> {
+    async memberQuery(ctx: RequestContext): Promise<SelectQueryBuilder<Counterparty>> {
         const today = todayIso();
         const scope = await this.scopes.resolve(ctx);
         const qb = this.connection
-            .getRepository(ctx, TerritoryMember)
-            .createQueryBuilder('m')
+            .getRepository(ctx, Counterparty)
+            .createQueryBuilder('c')
+            .innerJoin(
+                `(${derivedMembershipSql(':fadingToday')})`,
+                'm',
+                '"m"."counterpartyId" = "c"."id"',
+            )
             .innerJoin(Territory, 't', '"t"."id" = "m"."territoryId"')
-            .innerJoin(Counterparty, 'c', '"c"."id" = "m"."counterpartyId"')
-            .where(`"m"."kind" = 'primary' AND "m"."validFrom" <= :fadingToday`)
-            .andWhere('("m"."validTo" IS NULL OR "m"."validTo" > :fadingToday)')
+            .where(`"m"."kind" = 'primary'`)
             .andWhere(`"c"."erpId" <> ''`)
             .setParameter('fadingToday', today);
         const visibility = visibilityClause(scope, today);

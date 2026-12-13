@@ -9,7 +9,7 @@ import { todayIso } from './date-rules';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
-import { TerritoryMember } from './entities/territory-member.entity';
+import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
 import { canWriteTerritory, visibilityClause } from './scope-rules';
 import { applyTerritoryFilter, applyTerritorySort } from './territory-list-query';
 import { TerritoryScopeService } from './territory-scope.service';
@@ -82,10 +82,14 @@ export class TerritoryReadService {
     ): Promise<{ items: TerritoryMemberDto[]; totalItems: number }> {
         if (!(await this.get(ctx, territoryId))) return { items: [], totalItems: 0 };
         const qb = this.connection
-            .getRepository(ctx, TerritoryMember)
-            .createQueryBuilder('m')
-            .innerJoin(Counterparty, 'c', '"c"."id" = "m"."counterpartyId"')
-            .where('"m"."territoryId" = :territoryId', { territoryId });
+            .getRepository(ctx, Counterparty)
+            .createQueryBuilder('c')
+            .innerJoin(
+                `(${derivedMembershipSql()})`,
+                'm',
+                '"m"."counterpartyId" = "c"."id" AND "m"."territoryId" = :territoryId',
+                { territoryId },
+            );
         const day = options?.asOf ?? null;
         if (day) {
             qb.andWhere(
@@ -105,25 +109,28 @@ export class TerritoryReadService {
                 { memberSearch: `%${term.replace(/[\\%_]/g, '\\$&')}%` },
             );
         }
-        const totalItems = await qb.getCount();
+        const totalItems = Number(
+            (await qb.clone().select('COUNT(*)', 'total').getRawOne<{ total: string }>())?.total ??
+                0,
+        );
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };
         const rows = await qb
-            .select([
-                '"m"."id" AS "id"',
-                '"m"."uuid" AS "uuid"',
-                '"m"."counterpartyId" AS "counterpartyId"',
-            ])
+            .select('"m"."memberId" || \':\' || "c"."id" || \':\' || "m"."validFrom"', 'id')
+            .addSelect('"m"."memberUuid"', 'uuid')
+            .addSelect('"c"."id"', 'counterpartyId')
             .addSelect('"m"."validFrom"::text', 'validFrom')
             .addSelect('"m"."validTo"::text', 'validTo')
             .addSelect('"c"."erpId"', 'erpId')
             .addSelect('"c"."shortName"', 'name')
             .orderBy('"c"."shortName"', 'ASC')
-            .addOrderBy('"m"."id"', 'ASC')
+            .addOrderBy('"m"."memberId"', 'ASC')
+            .addOrderBy('"c"."id"', 'ASC')
+            .addOrderBy('"m"."validFrom"', 'ASC')
             .offset(clampSkip(options?.skip ?? undefined))
             .limit(take)
             .getRawMany<{
-                id: number;
+                id: string;
                 uuid: string;
                 counterpartyId: number;
                 validFrom: string;
@@ -205,9 +212,8 @@ export class TerritoryReadService {
         const counts = await ctxQueryBounded<{ territoryId: number; count: string }>(
             this.connection,
             ctx,
-            `SELECT "territoryId", COUNT(*) AS "count" FROM "territory_member"
-             WHERE "territoryId" = ANY($1) AND "validFrom" <= $2 AND ("validTo" IS NULL OR "validTo" > $2)
-             GROUP BY "territoryId"`,
+            `SELECT d."territoryId", COUNT(*) AS "count" FROM (${derivedMembershipSql('$2')}) d
+             WHERE d."territoryId" = ANY($1) GROUP BY d."territoryId"`,
             [ids, day],
             ids.length,
         );

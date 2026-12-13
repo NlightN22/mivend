@@ -6,6 +6,7 @@ export function derivedMembershipSql(dayParam?: string): string {
         AND ptm."validFrom" <= ${dayParam}::date AND (ptm."validTo" IS NULL OR ptm."validTo" > ${dayParam}::date)`
         : '';
     return `SELECT pc."counterpartyId", pc."partnerId", ptm."territoryId", ptm."channelId", ptm.kind,
+        ptm.id AS "memberId", ptm.uuid AS "memberUuid",
         GREATEST(pc."validFrom", ptm."validFrom") AS "validFrom",
         CASE WHEN pc."validTo" IS NULL THEN ptm."validTo"
              WHEN ptm."validTo" IS NULL THEN pc."validTo"
