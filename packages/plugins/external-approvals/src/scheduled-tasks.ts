@@ -13,6 +13,7 @@ import {
     createContractLimitApprovalSenderTask,
     createPartnerCreditApprovalSenderTask,
 } from './credit-limit-sender-tasks';
+import { RebateAgreementRequestSenderService } from './rebate-agreement/rebate-agreement-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
@@ -141,6 +142,20 @@ export function createCreditTermApprovalSenderTask(
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(CreditTermRequestSenderService).processDue();
+        },
+    });
+}
+
+export function createRebateAgreementApprovalSenderTask(
+    options: ExternalApprovalsOptions,
+): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-rebate-agreement-sender',
+        description: 'Sends queued rebate agreement approval requests (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(RebateAgreementRequestSenderService).processDue();
         },
     });
 }
@@ -279,6 +294,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createCreditTermApprovalSenderTask(options),
         createContractLimitApprovalSenderTask(options),
         createPartnerCreditApprovalSenderTask(options),
+        createRebateAgreementApprovalSenderTask(options),
         createReservationTermSenderTask(options),
         createApprovedReleaseSweepTask(options),
         createPlanReviewPlanTask(options),

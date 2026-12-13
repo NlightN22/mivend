@@ -17,6 +17,7 @@ import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close
 import { GrantResultHandler } from './grant/grant-result.handler';
 import { ContractLimitResultHandler } from './contract-limit/contract-limit-result.handler';
 import { PartnerCreditResultHandler } from './partner-credit/partner-credit-result.handler';
+import { RebateAgreementResultHandler } from './rebate-agreement/rebate-agreement-result.handler';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { ReservationTermResultHandler } from './reservation-term/reservation-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
@@ -61,6 +62,7 @@ export class ApprovalResultService {
         private readonly creditTermResults: CreditTermResultHandler,
         private readonly limitResults: ContractLimitResultHandler,
         private readonly partnerCreditResults: PartnerCreditResultHandler,
+        private readonly rebateResults: RebateAgreementResultHandler,
         private readonly reservationTermResults: ReservationTermResultHandler,
         private readonly taskCloses: TerritoryTaskCloseHandler,
         private readonly reviewCloses: PlanReviewCloseHandler,
@@ -91,6 +93,8 @@ export class ApprovalResultService {
         if (limit) return limit;
         const partnerCredit = await this.partnerCreditResults.tryHandle(ctx, message.value);
         if (partnerCredit) return partnerCredit;
+        const rebate = await this.rebateResults.tryHandle(ctx, message.value);
+        if (rebate) return rebate;
         const reservationTerm = await this.reservationTermResults.tryHandle(ctx, message.value);
         if (reservationTerm) return reservationTerm;
         return handleResultMessage(this.store, this.eventBus, ctx, message);

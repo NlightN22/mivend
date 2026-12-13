@@ -11,6 +11,7 @@ import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { PartnersPlugin } from '@mivend/plugin-partners';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
+import { RebatePlugin } from '@mivend/plugin-rebate';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
@@ -69,6 +70,10 @@ import { CreditTermApprovalRequestService } from './credit-term/credit-term-requ
 import { ContractLimitContextResolver } from './contract-limit/contract-limit-context.resolver';
 import { contractLimitContextSchema } from './contract-limit/contract-limit-context.schema';
 import { creditLimitEntities, creditLimitProviders } from './credit-limit.registrations';
+import { RebateAgreementApprovalRequestService } from './rebate-agreement/rebate-agreement-request.service';
+import { RebateAgreementRequestSenderService } from './rebate-agreement/rebate-agreement-request-sender.service';
+import { RebateAgreementResultHandler } from './rebate-agreement/rebate-agreement-result.handler';
+import { ExternalRebateAgreementApprovalRequest } from './entities/external-rebate-agreement-approval-request.entity';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
@@ -139,6 +144,7 @@ import type { ExternalApprovalsOptions } from './types';
         NumberingPlugin,
         PartnersPlugin,
         PriceEntryPlugin,
+        RebatePlugin,
         ReservationPlugin,
         SalesPlanningPlugin,
         SettlementPlugin,
@@ -154,6 +160,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
         ...creditLimitEntities,
+        ExternalRebateAgreementApprovalRequest,
         ExternalReservationApprovalRequest,
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
@@ -233,6 +240,9 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermRequestSenderService,
         CreditTermResultHandler,
         ...creditLimitProviders,
+        RebateAgreementApprovalRequestService,
+        RebateAgreementRequestSenderService,
+        RebateAgreementResultHandler,
         ReservationTermApprovalRequestService,
         ReservationTermSenderService,
         ReservationTermCancelService,

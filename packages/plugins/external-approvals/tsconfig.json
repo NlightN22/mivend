@@ -42,6 +42,9 @@
             "path": "../price-entry"
         },
         {
+            "path": "../rebate"
+        },
+        {
             "path": "../reservation"
         },
         {

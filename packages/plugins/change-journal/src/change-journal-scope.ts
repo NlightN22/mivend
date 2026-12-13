@@ -284,6 +284,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'ExternalGrantApprovalRequest',
     'ExternalCreditTermApprovalRequest',
     'ExternalContractLimitApprovalRequest',
+    'ExternalRebateAgreementApprovalRequest',
     'ContractLimitChangeRequest',
     'ExternalPartnerCreditApprovalRequest',
     'PartnerCreditChangeRequest',

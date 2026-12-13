@@ -1,0 +1,120 @@
+import type { UserRef } from '../types';
+
+export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
+
+const MS_PER_DAY = 86_400_000;
+const MAX_SCOPE_SIZE = 1_000_000;
+
+export interface RebateAgreementFacts {
+    agreementUuid: string;
+    number: string;
+    version: number;
+    currency: string;
+    partnerUuid: string;
+    partnerName: string;
+    templateKey: string;
+    templateName: string;
+    templateVersion: number;
+    periodFrom: string;
+    periodTo: string;
+    settlementInterval: string;
+    metric: string;
+    scale: Array<{ threshold: number; ratePercent: number }>;
+    limitAmount: number | null;
+    goalAmount: number | null;
+    goalCommitmentUuid: string | null;
+    scopeSize: number;
+    initiatorErpId: string;
+}
+
+export interface RebateAgreementBody {
+    source: string;
+    approvalType: typeof REBATE_AGREEMENT_APPROVAL_TYPE;
+    documentId: string;
+    documentNumber: string;
+    documentVersion: number;
+    initiator: UserRef;
+    currency: string;
+    rebateAgreement: {
+        partner: { id: string; name: string };
+        template: { key: string; name: string; version: number };
+        period: { from: string; to: string };
+        settlementInterval: string;
+        metric: string;
+        scale: Array<{ threshold: number; ratePercent: number }>;
+        limitAmount: number | null;
+        goalAmount: number | null;
+        goalCommitmentId: string | null;
+        scopeSize: number;
+        facts: {
+            concessionEstimate: number | null;
+            maxRatePercent: number;
+            periodDays: number;
+            brandIds: string[];
+            categoryIds: string[];
+        };
+    };
+}
+
+export const periodDays = (from: string, to: string): number =>
+    Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY) + 1;
+
+// Unknown is null, never zero: with neither a goal nor a limit the cost of the concession cannot be estimated.
+export function concessionEstimate(
+    maxRatePercent: number,
+    goalAmount: number | null,
+    limitAmount: number | null,
+): number | null {
+    const base = goalAmount ?? limitAmount;
+    return base === null ? null : Math.round((base * maxRatePercent) / 100);
+}
+
+// Routing is decided by the approvals service; nothing here predicts approvers.
+export function buildRebateAgreementBody(
+    facts: RebateAgreementFacts,
+    options: { sourceId: string },
+): RebateAgreementBody {
+    const maxRatePercent = Math.max(...facts.scale.map(step => step.ratePercent));
+    return {
+        source: options.sourceId,
+        approvalType: REBATE_AGREEMENT_APPROVAL_TYPE,
+        documentId: facts.agreementUuid,
+        documentNumber: facts.number.slice(0, 100),
+        documentVersion: facts.version,
+        initiator: { system: 'erp', id: facts.initiatorErpId },
+        currency: facts.currency,
+        rebateAgreement: {
+            partner: {
+                id: facts.partnerUuid,
+                name: facts.partnerName.slice(0, 200) || facts.partnerUuid,
+            },
+            template: {
+                key: facts.templateKey.slice(0, 128),
+                name: facts.templateName.slice(0, 200),
+                version: facts.templateVersion,
+            },
+            period: { from: facts.periodFrom, to: facts.periodTo },
+            settlementInterval: facts.settlementInterval,
+            metric: facts.metric,
+            scale: facts.scale.map(step => ({
+                threshold: step.threshold,
+                ratePercent: step.ratePercent,
+            })),
+            limitAmount: facts.limitAmount,
+            goalAmount: facts.goalAmount,
+            goalCommitmentId: facts.goalCommitmentUuid,
+            scopeSize: Math.min(MAX_SCOPE_SIZE, Math.max(0, facts.scopeSize)),
+            facts: {
+                concessionEstimate: concessionEstimate(
+                    maxRatePercent,
+                    facts.goalAmount,
+                    facts.limitAmount,
+                ),
+                maxRatePercent,
+                periodDays: periodDays(facts.periodFrom, facts.periodTo),
+                brandIds: [],
+                categoryIds: [],
+            },
+        },
+    };
+}
