@@ -11,7 +11,7 @@ export class MarketingActivity1791805530000 implements MigrationInterface {
             `CREATE TABLE "marketing_activity" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "title" character varying(200) NOT NULL, "kind" character varying NOT NULL DEFAULT 'discount', "periodFrom" TIMESTAMP NOT NULL, "periodTo" TIMESTAMP NOT NULL, "scope" character varying NOT NULL, "grantRequestId" character varying NOT NULL, "registryEntryId" integer NOT NULL, "createdBy" character varying NOT NULL, "publishedToClient" boolean NOT NULL DEFAULT false, CONSTRAINT "PK_marketing_activity" PRIMARY KEY ("id"))`,
         );
         await run(
-            `CREATE UNIQUE INDEX "IDX_marketing_activity_uuid" ON "marketing_activity" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_e73cde93c43876ce11ed6a6d95" ON "marketing_activity" ("uuid")`,
         );
         await run(
             `CREATE UNIQUE INDEX "IDX_marketing_activity_number" ON "marketing_activity" ("number")`,
