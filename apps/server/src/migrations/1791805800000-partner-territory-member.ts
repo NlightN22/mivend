@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #471 P3.1: partner-keyed territory membership next to the counterparty members; additive, no data is written.
-export class PartnerTerritoryMember1791805500000 implements MigrationInterface {
-    name = 'PartnerTerritoryMember1791805500000';
+export class PartnerTerritoryMember1791805800000 implements MigrationInterface {
+    name = 'PartnerTerritoryMember1791805800000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
