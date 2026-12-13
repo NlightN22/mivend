@@ -85,6 +85,13 @@ export async function createFixture(
             }
             return qb;
         },
+        visibleIdsSql: async () =>
+            state.visible
+                ? {
+                      sql: `SELECT CAST("id" AS text) FROM "counterparty" WHERE ${state.visible.length ? '"id" IN (:...fixtureVisibleIds)' : '1 = 0'}`,
+                      params: { fixtureVisibleIds: state.visible },
+                  }
+                : null,
     } as never;
     const directory = {
         names: async (_ctx: unknown, ids: string[]) => new Map(ids.map(id => [id, `Person ${id}`])),
@@ -192,7 +199,7 @@ export async function createFixture(
     const pairs = new TransferPairService(connection, scopes);
     return {
         schema,
-        ctx: testRequestContext,
+        ctx: { ...testRequestContext, userHasPermissions: () => true } as unknown as RequestContext,
         dataSource,
         channels: new SalesChannelService(connection),
         controls: new TerritoryControlService(connection),
@@ -206,6 +213,7 @@ export async function createFixture(
             partnerScope,
             partnerScopes,
             slices,
+            counterparties,
         ),
         productRules: datedRules(dates, productRules),
         rangeChanges: new TerritoryRangeChangeService(connection),

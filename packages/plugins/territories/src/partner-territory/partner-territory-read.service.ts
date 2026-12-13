@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { Partner, PartnerOwnerLookupService, PartnerScopeService } from '@mivend/plugin-partners';
 import { clampSkip, clampTake, ctxQuery, findBounded, partnerOwnerSql } from 'shared';
 import { In } from 'typeorm';
@@ -16,7 +17,12 @@ import type {
     PartnerTerritoryMemberListOptions,
     TerritoryPartnerRowDto,
 } from './partner-territory-types';
-import { counterpartiesBehind, type BehindWhen } from './partner-member-counterparties';
+import {
+    counterpartiesBehind,
+    counterpartyVisibility,
+    type BehindWhen,
+    type CounterpartyVisibility,
+} from './partner-member-counterparties';
 import {
     CONFLICT_COUNT_SQL,
     CONFLICT_PAGE_SQL,
@@ -48,16 +54,21 @@ export class PartnerTerritoryReadService {
         private readonly scopes: TerritoryScopeService,
         private readonly partnerScopes: PartnerScopeService,
         private readonly owners: PartnerOwnerLookupService,
+        private readonly counterparties: CounterpartyService,
     ) {}
 
-    // The rows carry the counterparties behind each partner; their details follow the visibility of the partner.
+    // The counterparties behind each partner follow the counterparty right and scope; the partner fields follow the partner scope.
     async byTerritory(
         ctx: RequestContext,
         territoryId: number,
         options: PartnerTerritoryMemberListOptions | null | undefined,
     ): Promise<Page<TerritoryPartnerRowDto>> {
-        const page = await this.page(ctx, options, qb =>
-            qb.andWhere('"m"."territoryId" = :territoryId', { territoryId }),
+        const visibility = await counterpartyVisibility(this.counterparties, ctx);
+        const page = await this.page(
+            ctx,
+            options,
+            qb => qb.andWhere('"m"."territoryId" = :territoryId', { territoryId }),
+            visibility,
         );
         const when: BehindWhen = options?.asOf
             ? { mode: 'on', day: options.asOf }
@@ -69,27 +80,40 @@ export class PartnerTerritoryReadService {
             ctx,
             page.items.map(row => Number(row.id)),
             when,
+            visibility,
         );
         return {
             totalItems: page.totalItems,
             items: page.items.map(row => {
+                if (row.partnerName === null) {
+                    return {
+                        ...row,
+                        visibleCounterpartyCount: null,
+                        hiddenCounterpartyCount: null,
+                        counterparties: [],
+                    };
+                }
                 const found = behind.get(row.id);
                 return {
                     ...row,
-                    counterpartyCount: found?.count ?? 0,
-                    counterparties: row.partnerName === null ? [] : (found?.items ?? []),
+                    visibleCounterpartyCount: found?.visibleCount ?? 0,
+                    hiddenCounterpartyCount: found?.hiddenCount ?? 0,
+                    counterparties: found?.items ?? [],
                 };
             }),
         };
     }
 
-    byPartner(
+    async byPartner(
         ctx: RequestContext,
         partnerId: number,
         options: PartnerTerritoryMemberListOptions | null | undefined,
     ): Promise<Page<PartnerTerritoryMemberDto>> {
-        return this.page(ctx, options, qb =>
-            qb.andWhere('"m"."partnerId" = :partnerId', { partnerId }),
+        return this.page(
+            ctx,
+            options,
+            qb => qb.andWhere('"m"."partnerId" = :partnerId', { partnerId }),
+            await counterpartyVisibility(this.counterparties, ctx),
         );
     }
 
@@ -172,6 +196,7 @@ export class PartnerTerritoryReadService {
         narrow: (
             qb: SelectQueryBuilder<PartnerTerritoryMember>,
         ) => SelectQueryBuilder<PartnerTerritoryMember>,
+        visibility: CounterpartyVisibility,
     ): Promise<Page<PartnerTerritoryMemberDto>> {
         const scope = await this.scopes.resolve(ctx);
         const partnerScope = await this.partnerScopes.resolve(ctx);
@@ -188,13 +213,14 @@ export class PartnerTerritoryReadService {
         const clause = visibilityClause(scope);
         if (clause) qb.where(clause.sql, clause.params);
         narrow(qb);
-        qb.setParameters({ partnerOwners: partnerScope.administratorIds });
+        qb.setParameters({ partnerOwners: partnerScope.administratorIds, ...visibility.params });
         const term = options?.search?.trim();
         if (term) {
             qb.andWhere(
                 `(${visible} AND ("p"."name" ILIKE :memberSearch OR "p"."number" ILIKE :memberSearch
                     OR EXISTS (SELECT 1 FROM "partner_counterparty" "sl" JOIN "counterparty" "sc" ON "sc"."id" = "sl"."counterpartyId"
                         WHERE "sl"."partnerId" = "m"."partnerId" AND ("sl"."validTo" IS NULL OR "sl"."validTo" > :searchDay)
+                        AND ${visibility.expr('sc')}
                         AND ("sc"."shortName" ILIKE :memberSearch OR "sc"."erpId" ILIKE :memberSearch OR "sc"."inn" ILIKE :memberSearch))))`,
                 {
                     memberSearch: `%${term.replace(/[\\%_]/g, '\\$&')}%`,
