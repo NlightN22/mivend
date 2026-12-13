@@ -31,6 +31,11 @@ function onSelect(code: string): void {
 </template>
 
 <style scoped>
+:deep(.mv-action-menu__trigger) {
+    color: var(--el-text-color-primary);
+    font-weight: 500;
+}
+
 .print-forms__label {
     margin-left: 6px;
 }

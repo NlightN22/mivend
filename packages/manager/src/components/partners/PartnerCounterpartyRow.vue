@@ -17,10 +17,17 @@ const { t } = useI18n();
         <RouterLink :to="`/customers/${item.counterpartyId}`" class="cp-row__name">{{
             item.name
         }}</RouterLink>
-        <span class="cp-row__cell">{{ item.inn || '—' }} / {{ item.kpp || '—' }}</span>
-        <span class="cp-row__cell">—</span>
-        <span class="cp-row__cell" data-testid="counterparty-users">{{ users ?? '—' }}</span>
-        <span class="cp-row__cell">—</span>
+        <span class="cp-row__cell" :data-label="t('partners.view.structure.columns.taxId')"
+            >{{ item.inn || '—' }} / {{ item.kpp || '—' }}</span
+        >
+        <span class="cp-row__cell cp-row__cell--pending">—</span>
+        <span
+            class="cp-row__cell"
+            :data-label="t('partners.view.structure.columns.users')"
+            data-testid="counterparty-users"
+            >{{ users ?? '—' }}</span
+        >
+        <span class="cp-row__cell cp-row__cell--pending">—</span>
         <MvStatusBadge :variant="item.isActive ? 'success' : 'neutral'">{{
             t(
                 item.isActive
@@ -58,5 +65,16 @@ const { t } = useI18n();
 .cp-row__cell {
     color: var(--app-text-grey);
     font-size: 13px;
+}
+
+@media (max-width: 800px) {
+    .cp-row__cell--pending {
+        display: none;
+    }
+
+    .cp-row__cell[data-label]::before {
+        content: attr(data-label) ': ';
+        font-weight: 600;
+    }
 }
 </style>
