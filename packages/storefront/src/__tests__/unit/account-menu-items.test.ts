@@ -15,6 +15,7 @@ describe('buildAccountMenu', () => {
             'requests',
             'tradingPoints',
             'balance',
+            'bonuses',
             'employees',
             'settings',
             'notifications',

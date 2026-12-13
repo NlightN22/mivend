@@ -1,0 +1,39 @@
+query RebateAgreementsForMe {
+    rebateAgreementsForMe {
+        uuid
+        number
+        status
+        currency
+        periodFrom
+        periodTo
+        settlementInterval
+        metric
+        scale {
+            threshold
+            ratePercent
+        }
+        limitAmount
+        goalAmount
+    }
+}
+
+query RebateProgressForMe($agreementUuid: String!) {
+    rebateProgressForMe(agreementUuid: $agreementUuid) {
+        ratePercent
+        currentStep
+        nextStep
+        nextRatePercent
+        dataDate
+    }
+}
+
+query RebateSettlementsForMe($agreementUuid: String!, $take: Int) {
+    rebateSettlementsForMe(agreementUuid: $agreementUuid, take: $take) {
+        uuid
+        number
+        periodFrom
+        periodTo
+        amount
+        status
+    }
+}

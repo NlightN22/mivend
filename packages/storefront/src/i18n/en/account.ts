@@ -143,6 +143,7 @@ export default {
         company: 'Your company',
         tradingPoints: 'Trading points',
         balance: 'Balance & Limits',
+        bonuses: 'Bonuses',
         employees: 'Employees',
         settings: 'Settings',
         notifications: 'Notifications',

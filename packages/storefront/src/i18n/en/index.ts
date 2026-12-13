@@ -1,6 +1,7 @@
 import account from './account';
 import acting from './acting';
 import balance from './balance';
+import bonuses from './bonuses';
 import cart from './cart';
 import catalog from './catalog';
 import commercialTerms from './commercialTerms';
@@ -27,6 +28,7 @@ export default {
     ...company,
     ...finance,
     ...balance,
+    ...bonuses,
     ...contracts,
     ...commercialTerms,
     ...documents,

@@ -103,6 +103,11 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'account/bonuses',
+                    component: () => import('../pages/bonuses/BonusesPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'account/settings',
                     component: () => import('../pages/account/SettingsPage.vue'),
                     meta: { requiresAuth: true },

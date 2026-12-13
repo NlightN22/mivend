@@ -1,0 +1,212 @@
+.bon-page {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 28px 56px;
+}
+
+.bon-content {
+    min-width: 0;
+}
+
+.bon-title {
+    margin: 0 0 6px;
+    font-size: clamp(34px, 3.6vw, 50px);
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+}
+
+.bon-subtitle {
+    margin: 0 0 24px;
+    color: var(--app-nav-label);
+    font-size: 14px;
+}
+
+.bon-muted {
+    margin: 4px 0 0;
+    color: var(--app-nav-label);
+    font-size: 13px;
+}
+
+.bon-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.bon-card,
+.bon-empty {
+    min-width: 0;
+    background: var(--app-surface);
+    border: 1px solid var(--app-nav-border-strong);
+    border-radius: 20px;
+    padding: 18px 20px;
+}
+
+.bon-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bon-card__title {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+}
+
+.bon-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    background: var(--app-fill-soft);
+    color: var(--app-text-deep);
+    border: 1px solid var(--app-nav-border-strong);
+}
+.bon-badge--posted {
+    background: var(--app-brand-fill);
+    color: var(--app-on-accent);
+    border-color: transparent;
+}
+
+.bon-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 16px 0 0;
+}
+.bon-facts dt {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--app-text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.bon-facts dd {
+    margin: 4px 0 0;
+    font-weight: 800;
+    color: var(--app-nav-text-strong);
+}
+
+.bon-section {
+    margin-top: 20px;
+}
+.bon-section__title {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.bon-unknown {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px dashed var(--app-nav-border-strong);
+    color: var(--app-nav-label);
+    font-size: 14px;
+}
+
+.bon-now {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.bon-now__rate {
+    font-size: 32px;
+    font-weight: 950;
+    letter-spacing: -0.04em;
+    color: var(--app-nav-accent);
+}
+
+.bon-ladder {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.bon-step {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--app-nav-border-strong);
+    background: var(--app-fill-soft);
+    min-width: 0;
+}
+.bon-step__rate {
+    font-size: 20px;
+    font-weight: 950;
+    color: var(--app-nav-text-strong);
+}
+.bon-step__threshold {
+    font-size: 13px;
+    color: var(--app-nav-label);
+    overflow-wrap: anywhere;
+}
+.bon-step__tag {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 800;
+}
+.bon-step--passed {
+    opacity: 0.7;
+}
+.bon-step--current {
+    background: var(--app-brand-fill);
+    border-color: transparent;
+}
+.bon-step--current .bon-step__rate,
+.bon-step--current .bon-step__threshold,
+.bon-step--current .bon-step__tag {
+    color: var(--app-on-accent);
+}
+.bon-step--next {
+    border-color: var(--app-brand-fill);
+}
+.bon-step__tag--next {
+    color: var(--app-nav-accent);
+}
+
+.bon-settlements {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.bon-settlement {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--app-nav-border-strong);
+}
+.bon-settlement__number {
+    font-weight: 800;
+}
+.bon-settlement__side {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+@media (max-width: 960px) {
+    .bon-page {
+        grid-template-columns: minmax(0, 1fr);
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}

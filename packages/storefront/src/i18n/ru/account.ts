@@ -149,6 +149,7 @@ const ru: typeof en = {
         company: 'Ваша компания',
         tradingPoints: 'Торговые точки',
         balance: 'Баланс и лимиты',
+        bonuses: 'Бонусы',
         employees: 'Сотрудники',
         settings: 'Настройки',
         notifications: 'Уведомления',

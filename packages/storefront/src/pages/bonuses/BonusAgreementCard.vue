@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { formatDate } from '../../i18n/format';
+import { formatMinor } from '../account/balanceFormat';
+import BonusLadder from './BonusLadder.vue';
+import BonusSettlements from './BonusSettlements.vue';
+import { formatPeriod, formatRate, ladderOf } from './bonusView';
+import type { BonusCard } from './useBonuses';
+
+const props = defineProps<{ card: BonusCard }>();
+
+const { t, te } = useI18n();
+const agreement = computed(() => props.card.agreement);
+const progress = computed(() => props.card.progress);
+const steps = computed(() => ladderOf(agreement.value.scale, progress.value));
+const label = (group: string, code: string): string =>
+    te(`bonuses.${group}.${code}`) ? t(`bonuses.${group}.${code}`) : code;
+const money = (minor: number): string => formatMinor(minor, agreement.value.currency);
+</script>
+
+<template>
+    <article class="bon-card">
+        <header class="bon-card__head">
+            <div>
+                <h2 class="bon-card__title">
+                    {{ t('bonuses.agreement', { number: agreement.number }) }}
+                </h2>
+                <div class="bon-muted">
+                    {{ formatPeriod(agreement.periodFrom, agreement.periodTo) }}
+                </div>
+            </div>
+            <span class="bon-badge">{{ label('status', agreement.status) }}</span>
+        </header>
+
+        <dl class="bon-facts">
+            <div>
+                <dt>{{ t('bonuses.terms.metric') }}</dt>
+                <dd>{{ label('metric', agreement.metric) }}</dd>
+            </div>
+            <div>
+                <dt>{{ t('bonuses.terms.interval') }}</dt>
+                <dd>{{ label('interval', agreement.settlementInterval) }}</dd>
+            </div>
+            <div v-if="agreement.goalAmount != null">
+                <dt>{{ t('bonuses.terms.goal') }}</dt>
+                <dd>{{ money(agreement.goalAmount) }}</dd>
+            </div>
+            <div v-if="agreement.limitAmount != null">
+                <dt>{{ t('bonuses.terms.limit') }}</dt>
+                <dd>{{ money(agreement.limitAmount) }}</dd>
+            </div>
+        </dl>
+
+        <div class="bon-section">
+            <h3 class="bon-section__title">{{ t('bonuses.progress.title') }}</h3>
+            <p v-if="!progress" class="bon-unknown">{{ t('bonuses.progress.unknown') }}</p>
+            <template v-else>
+                <div class="bon-now">
+                    <span class="bon-now__rate">{{ formatRate(progress.ratePercent) }}</span>
+                    <span class="bon-muted">{{
+                        progress.currentStep == null
+                            ? t('bonuses.progress.belowFirst')
+                            : t('bonuses.progress.step', {
+                                  step: progress.currentStep + 1,
+                                  total: agreement.scale.length,
+                              })
+                    }}</span>
+                </div>
+                <p v-if="progress.nextRatePercent != null" class="bon-muted">
+                    {{
+                        t('bonuses.progress.nextRate', {
+                            rate: formatRate(progress.nextRatePercent),
+                        })
+                    }}
+                </p>
+                <p v-else class="bon-muted">{{ t('bonuses.progress.top') }}</p>
+                <p class="bon-muted">
+                    {{ t('bonuses.progress.dataDate', { date: formatDate(progress.dataDate) }) }}
+                </p>
+            </template>
+        </div>
+
+        <div class="bon-section">
+            <h3 class="bon-section__title">{{ t('bonuses.ladder.title') }}</h3>
+            <BonusLadder :steps="steps" :currency="agreement.currency" />
+        </div>
+
+        <BonusSettlements :settlements="card.settlements" :currency="agreement.currency" />
+    </article>
+</template>
