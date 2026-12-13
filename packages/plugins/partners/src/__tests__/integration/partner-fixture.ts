@@ -63,9 +63,6 @@ const ENTITIES = [
 
 export const POPULATION_GROUP = 'group-root';
 
-// The races hold at most three sessions at once; the default of ten per file exhausts the server under parallel files.
-const POOL_MAX = 6;
-
 export interface JournalEvent {
     kind: 'update' | 'remove';
     entity: string;
@@ -144,7 +141,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
         schema,
-        extra: { ...extra, max: POOL_MAX, application_name: schema },
+        extra: { ...extra, application_name: schema },
         entities: ENTITIES,
         subscribers: [JournalRecorder, TradingPointNumberSubscriber],
         synchronize: true,

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ForbiddenError } from '@vendure/core';
 import { CounterpartyErp } from '@mivend/plugin-counterparty';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, scopedLockKey } from 'shared';
 
 import { PartnerPopulationApplyService } from '../../partner-population-apply.service';
 import { PartnerPopulationReaderService } from '../../partner-population-reader.service';
@@ -174,7 +174,7 @@ describe('apply partner population', () => {
         await holder.connect();
         await holder.startTransaction();
         await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-            `partner-link:${ids[2]}`,
+            scopedLockKey(f.schema, `partner-link:${ids[2]}`),
         ]);
         const running = apply.apply(f.ctx, {
             groupErpId: POPULATION_GROUP,
@@ -208,7 +208,7 @@ describe('apply partner population', () => {
         await holder.connect();
         await holder.startTransaction();
         await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-            `partner-link:${ids[0]}`,
+            scopedLockKey(f.schema, `partner-link:${ids[0]}`),
         ]);
         const a = apply.apply(f.ctx, {
             groupErpId: POPULATION_GROUP,
