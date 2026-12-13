@@ -41,7 +41,7 @@ describe('previewScope', () => {
             expect(labels(result.sample)).toEqual(['Alpha', 'Beta']);
         }
         await scopes.db.query(
-            `UPDATE partner_counterparty SET "validFrom" = '2999-01-01' WHERE "counterpartyId" = 2`,
+            `UPDATE partner_counterparty SET "validFrom" = '1999-01-01', "validTo" = '2000-01-01' WHERE "counterpartyId" = 2`,
         );
         const later = await scopes.preview.preview(
             ctx,
