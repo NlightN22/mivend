@@ -6,7 +6,7 @@ import { withAggregateLock } from 'shared';
 import { AdministratorDirectory } from '../administrator-directory';
 import { entityId } from '../entity-id';
 import { TerritoryTransferRequest } from '../entities/territory-transfer-request.entity';
-import { channelLockKey } from '../territory-member.service';
+import { channelLockKey } from '../member-limits';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { TransferPairService, type TransferPair } from '../transfer-pair.service';
 import { ProductTransferPlanService } from './product-transfer-plan.service';

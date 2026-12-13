@@ -4,7 +4,7 @@ import { ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { Territory } from './entities/territory.entity';
 import { derivedMembershipSql } from './partner-territory/derived-membership-sql';
-import { channelLockKey } from './territory-member.service';
+import { channelLockKey } from './member-limits';
 import { TerritoryReadService } from './territory-read.service';
 import { assigneeLockKey } from './territory-write.service';
 import type { TerritoryCompositionDto, TerritoryDto } from './types';

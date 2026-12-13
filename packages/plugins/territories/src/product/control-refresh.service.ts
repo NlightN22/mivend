@@ -5,7 +5,7 @@ import { ctxQuery, ctxQueryBounded, rulesFrom, withAggregateLock } from 'shared'
 import { todayIso } from '../date-rules';
 import type { ControlRefreshStatus } from '../entities/territory-product-control-refresh.entity';
 import { TerritoryProductControlRule } from '../entities/territory-product-control-rule.entity';
-import { channelLockKey } from '../territory-member.service';
+import { channelLockKey } from '../member-limits';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import { reconcileRange } from './product-range-reconcile';
 import { ProductRangeService } from './product-range.service';

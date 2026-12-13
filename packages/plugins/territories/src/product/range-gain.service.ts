@@ -6,7 +6,7 @@ import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
 import { TerritoryRangeGainApplication } from '../entities/territory-range-gain-application.entity';
 import { TerritoryReadService } from '../territory-read.service';
-import { channelLockKey } from '../territory-member.service';
+import { channelLockKey } from '../member-limits';
 import { TerritoryRefusalError } from '../territory-errors';
 import { TerritoryScopeService } from '../territory-scope.service';
 import {

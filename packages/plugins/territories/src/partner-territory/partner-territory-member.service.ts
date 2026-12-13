@@ -12,10 +12,9 @@ import { In } from 'typeorm';
 import { EffectiveDateService } from '../effective-date.service';
 import { PartnerTerritoryMember } from '../entities/partner-territory-member.entity';
 import { Territory } from '../entities/territory.entity';
-import { MEMBER_BATCH_LIMIT } from '../member-limits';
+import { channelLockKey, MEMBER_BATCH_LIMIT } from '../member-limits';
 import { TerritoryRefusalError } from '../territory-errors';
 import { TerritoryScopeService } from '../territory-scope.service';
-import { channelLockKey } from '../territory-member.service';
 import { overlapsExisting, type DerivedMember } from './partner-territory-rules';
 
 // Same lock as the counterparty members: one channel lock per write, taken before any read of the members.

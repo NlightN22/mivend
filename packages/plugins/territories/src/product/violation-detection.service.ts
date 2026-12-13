@@ -4,7 +4,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
-import { channelLockKey } from '../territory-member.service';
+import { channelLockKey } from '../member-limits';
 import { ViolationDriftService } from './violation-drift.service';
 import { ViolationNotificationService } from './violation-notification.service';
 import { classifyDrift, dedupeKey, type ViolationFinding } from './violation-rules';

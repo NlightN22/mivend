@@ -15,7 +15,7 @@ import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { TerritoryReadService } from '../territory-read.service';
-import { channelLockKey } from '../territory-member.service';
+import { channelLockKey } from '../member-limits';
 import { TerritoryScopeService } from '../territory-scope.service';
 import {
     MAX_CONFLICT_GROUPS,

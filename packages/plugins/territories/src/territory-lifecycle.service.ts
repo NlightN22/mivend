@@ -12,7 +12,7 @@ import {
     type TerritoryHistory,
     type TerritoryUsage,
 } from './territory-lifecycle-rules';
-import { channelLockKey } from './territory-member.service';
+import { channelLockKey } from './member-limits';
 import { TerritoryScopeService } from './territory-scope.service';
 import { assigneeLockKey } from './territory-write.service';
 

@@ -1,4 +1,4 @@
-import { MEMBER_BATCH_LIMIT } from './territory-member.service';
+import { MEMBER_BATCH_LIMIT } from './member-limits';
 import { TerritoryRefusalError } from './territory-errors';
 
 // The most one confirm adds; a larger set is filled by repeating the preview and the confirm.

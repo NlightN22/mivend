@@ -21,7 +21,7 @@ export { ProductTransferPlanService } from './src/product/product-transfer-plan.
 export { ProductTransferSqlService } from './src/product/product-transfer-sql.service';
 export { todayIso } from './src/date-rules';
 export { EffectiveDateService } from './src/effective-date.service';
-export { channelLockKey } from './src/territory-member.service';
+export { channelLockKey } from './src/member-limits';
 export * from './src/transfer-types';
 export { TerritoryUnassignedFeedService } from './src/territory-unassigned-feed.service';
 export { RangeGainFeedService } from './src/product/range-gain-feed.service';
