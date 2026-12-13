@@ -43,7 +43,6 @@ const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
     status: select(`${A}."status"`),
     currency: select(`${A}."currency"`),
     settlementInterval: select(`${A}."settlementInterval"`),
-    responsibleId: select(`${P}."responsibleAdministratorId"`),
     periodFrom: { kind: 'date', sql: `${A}."periodFrom"` },
     periodTo: { kind: 'date', sql: `${A}."periodTo"` },
 };

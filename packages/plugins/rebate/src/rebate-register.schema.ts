@@ -9,7 +9,6 @@ export const rebateRegisterSchema: DocumentNode = gql`
         partnerUuid: String!
         partnerId: ID
         partnerName: String
-        responsibleAdministratorId: ID
         status: String!
         currency: String!
         periodFrom: String!
@@ -61,7 +60,6 @@ export const rebateRegisterSchema: DocumentNode = gql`
         status: StringOperators
         currency: StringOperators
         settlementInterval: StringOperators
-        responsibleId: StringOperators
         periodFrom: DateOperators
         periodTo: DateOperators
         _and: [RebateAgreementFilterParameter!]

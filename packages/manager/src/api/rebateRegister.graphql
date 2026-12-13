@@ -6,7 +6,6 @@ query RebateAgreementsRegister($options: RebateAgreementListOptions) {
             partnerUuid
             partnerId
             partnerName
-            responsibleAdministratorId
             status
             currency
             periodFrom

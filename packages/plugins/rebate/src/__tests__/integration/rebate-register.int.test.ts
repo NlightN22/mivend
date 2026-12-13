@@ -33,9 +33,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(
-        `CREATE TABLE partner (id serial primary key, uuid uuid, name varchar, "responsibleAdministratorId" varchar)`,
-    );
+    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, kind varchar default 'accrual',
@@ -55,7 +53,7 @@ beforeEach(async () => {
         `TRUNCATE partner, rebate_agreement, rebate_accrual_slice, rebate_settlement RESTART IDENTITY`,
     );
     await db.query(
-        `INSERT INTO partner (uuid, name, "responsibleAdministratorId") VALUES ($1, 'Alpha Trade', '7'), ($2, 'Beta Supply', NULL)`,
+        `INSERT INTO partner (uuid, name) VALUES ($1, 'Alpha Trade'), ($2, 'Beta Supply')`,
         [P1, P2],
     );
     await db.query(
@@ -84,7 +82,6 @@ describe('RebateRegisterService agreements on real Postgres', () => {
         expect(first).toMatchObject({
             number: '1001',
             partnerName: 'Alpha Trade',
-            responsibleAdministratorId: '7',
             currentRatePercent: 3,
             currentStep: 1,
             goalPercent: 60,

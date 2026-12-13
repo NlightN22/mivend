@@ -34,7 +34,7 @@ export class RebateRegisterService {
         const rows = await this.page<AgreementRow>(
             ctx,
             `SELECT "a"."uuid", "a"."number", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
-                    "p"."responsibleAdministratorId", "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
+                    "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
                     "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a"."scale", "a"."goalAmount"::float8 AS "goalAmount",
                     "sl"."factBase"::float8 AS "factBase", "ls"."number" AS "lastSettlementNumber",
                     "ls"."periodFrom"::text AS "lastSettlementPeriodFrom", "ls"."periodTo"::text AS "lastSettlementPeriodTo",

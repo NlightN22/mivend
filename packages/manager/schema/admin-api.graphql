@@ -12981,7 +12981,6 @@ input RebateAgreementFilterParameter {
   partnerName: StringOperators
   periodFrom: DateOperators
   periodTo: DateOperators
-  responsibleId: StringOperators
   settlementInterval: StringOperators
   status: StringOperators
 }
@@ -13012,7 +13011,6 @@ type RebateAgreementRow {
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
-  responsibleAdministratorId: ID
   settlementInterval: String!
   status: String!
   uuid: String!

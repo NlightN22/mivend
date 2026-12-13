@@ -6,7 +6,6 @@ export interface AgreementRow {
     partnerUuid: string;
     partnerId: string | null;
     partnerName: string | null;
-    responsibleAdministratorId: string | null;
     status: string;
     currency: string;
     periodFrom: string;
