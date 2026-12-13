@@ -1,6 +1,11 @@
 import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { DataSource } from 'typeorm';
-import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
+import {
+    Partner,
+    PartnerCounterparty,
+    PartnerOwnerAssignment,
+    StaffPosition,
+} from '@mivend/plugin-partners';
 import {
     ContactPerson,
     Counterparty,
@@ -42,6 +47,8 @@ export const ENTITIES = [
     PartnerTerritoryMember,
     Partner,
     PartnerCounterparty,
+    PartnerOwnerAssignment,
+    StaffPosition,
     TerritoryAssignee,
     TerritoryProductRule,
     TerritoryProductRange,

@@ -117,6 +117,9 @@ export async function startPartnerCreditHarness(name: string): Promise<PartnerCr
             states,
             new NumberingService(connection, { instanceNumberCode: '100' }),
             port,
+            {
+                ownersOf: async (_c: unknown, ids: number[]) => new Map(ids.map(i => [i, null])),
+            } as never,
         ),
         results: new PartnerCreditResultHandler(connection, apply),
         sender: new PartnerCreditRequestSenderService(

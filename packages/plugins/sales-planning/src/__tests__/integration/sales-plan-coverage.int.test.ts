@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
+import { partnerIdOf, setOwner } from './partner-owner-kit';
 import { createCoverageFixture, TODAY, type CoverageFixture } from './coverage-fixture';
 
 // Real Postgres: what is outside the approved plans of today, per territory state and caller.
@@ -168,10 +169,7 @@ describe('coverage outside the approved plan', () => {
         await c.f.addMember(2, c.f.ctx, TODAY);
         await named();
         const uuid = await c.f.partnerUuid(2);
-        await c.f.dataSource.query(
-            `UPDATE partner SET "responsibleAdministratorId" = '7' WHERE uuid = $1`,
-            [uuid],
-        );
+        await setOwner(c.f.dataSource, await partnerIdOf(c.f.dataSource, uuid), '7');
         c.partnerScope(false, ['8']);
         const [hidden] = (await c.coverage.partners(c.f.ctx, 'primary', {})).items;
         expect(hidden).toMatchObject({ partnerId: null, partnerName: null, partnerNumber: null });

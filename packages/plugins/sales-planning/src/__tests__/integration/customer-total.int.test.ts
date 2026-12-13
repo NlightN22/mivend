@@ -10,6 +10,7 @@ import { CustomerTotalPeopleService } from '../../totals/customer-total-people.s
 import { CustomerTotalScopeService } from '../../totals/customer-total-scope.service';
 import { CustomerTotalService } from '../../totals/customer-total.service';
 import type { CustomerTotalDto } from '../../totals/customer-total.types';
+import { partnerIdOf, setOwner } from './partner-owner-kit';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
 // Real Postgres: primary plus product territory plans of one partner, per period and caller.
@@ -292,9 +293,10 @@ describe('visibility and hierarchy levels', () => {
     it('keeps the partner outside the partner scope in the list, unnamed, and counts it as hidden', async () => {
         await f.addMember(2, f.ctx, '2026-02-01');
         await f.dataSource.query(
-            `UPDATE partner p SET name = c."erpId", "responsibleAdministratorId" = CASE WHEN c."erpId" = 'cp-1' THEN '7' END
+            `UPDATE partner p SET name = c."erpId"
              FROM partner_counterparty pc JOIN counterparty c ON c.id = pc."counterpartyId" WHERE pc."partnerId" = p.id`,
         );
+        await setOwner(f.dataSource, await partnerIdOf(f.dataSource, await f.partnerUuid(1)), '7');
         partnerScope = { all: false, administratorIds: ['7'] };
         const page = await totals.list(f.ctx, JANUARY, null, {});
         expect(page.totalItems).toBe(2);

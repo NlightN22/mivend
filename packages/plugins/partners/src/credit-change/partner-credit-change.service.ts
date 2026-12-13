@@ -19,6 +19,7 @@ import { PartnerScopeService } from '../partner-scope.service';
 import { buildPartnerCreditPlan } from './partner-credit-plan';
 import type { PartnerCreditChangeInput, PartnerCreditPlan } from './partner-credit-plan';
 import { PartnerCreditRequestPort } from './partner-credit-request.port';
+import { PartnerOwnerLookupService } from '../owner/partner-owner-lookup.service';
 import { PartnerCreditStateService } from './partner-credit-state.service';
 
 export function partnerCreditChangeLockKey(partnerId: number): string {
@@ -35,6 +36,7 @@ export class PartnerCreditChangeService {
         private readonly states: PartnerCreditStateService,
         private readonly numbering: NumberingService,
         private readonly port: PartnerCreditRequestPort,
+        private readonly owners: PartnerOwnerLookupService,
     ) {}
 
     async preview(
@@ -131,7 +133,8 @@ export class PartnerCreditChangeService {
         const id = entityId(partnerId);
         const { partner } = await this.states.load(ctx, id);
         const scope = await this.scopes.resolve(ctx, true);
-        if (!canSeePartner(scope, partner.responsibleAdministratorId)) {
+        const owner = (await this.owners.ownersOf(ctx, [id])).get(id) ?? null;
+        if (!canSeePartner(scope, owner)) {
             throw new EntityNotFoundError('Partner', id);
         }
         return { id, partner };

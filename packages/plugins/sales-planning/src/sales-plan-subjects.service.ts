@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
+import { partnerOwnerSql } from 'shared';
 
 import type { PlanLineKind } from './types';
 
@@ -47,7 +48,7 @@ export class SalesPlanSubjectsService {
             .andWhere("p.status = 'active'")
             .orderBy('p.name', 'ASC');
         if (!scope.all) {
-            qb.andWhere('p.responsibleAdministratorId IN (:...scopeIds)', {
+            qb.andWhere(`${partnerOwnerSql('"p"."id"')} IN (:...scopeIds)`, {
                 scopeIds: scope.administratorIds,
             });
         }

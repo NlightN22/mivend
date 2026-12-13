@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
-import { getManyBounded } from 'shared';
+import { getManyBounded, partnerOwnerSql } from 'shared';
 
 const CHUNK = 1_000;
 
@@ -17,7 +17,7 @@ const chunks = <T>(items: readonly T[]): T[][] => {
     return parts;
 };
 
-// A partner reaches a plan only through the caller's partner scope: the owner and the reporting subtree, or the whole company.
+// A partner reaches a plan only through the caller's partner scope: its effective account owner is the caller or below, or the whole company.
 @Injectable()
 export class SalesPlanPartnerAccessService {
     constructor(
@@ -36,7 +36,7 @@ export class SalesPlanPartnerAccessService {
                 .createQueryBuilder('p')
                 .where('p.uuid IN (:...part)', { part });
             if (!scope.all) {
-                qb.andWhere('p.responsibleAdministratorId IN (:...scopeIds)', {
+                qb.andWhere(`${partnerOwnerSql('"p"."id"')} IN (:...scopeIds)`, {
                     scopeIds: scope.administratorIds,
                 });
             }
@@ -67,7 +67,7 @@ export class SalesPlanPartnerAccessService {
         if (scope.all) return null;
         return {
             sql: scope.administratorIds.length
-                ? `${alias}."responsibleAdministratorId" = ANY(:partnerScopeIds)`
+                ? `${partnerOwnerSql(`${alias}."id"`)} = ANY(:partnerScopeIds)`
                 : 'false',
             params: { partnerScopeIds: scope.administratorIds },
         };

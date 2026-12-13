@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, partnerOwnerSql } from 'shared';
 
 import { SalesPlanNamesService } from '../../sales-plan-names.service';
 import { SalesPlanPartnerAccessService } from '../../sales-plan-partner-access.service';
 import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
+import { partnerIdOf, setOwner } from './partner-owner-kit';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
 // Real Postgres: a partner reaches a plan (guard, names, picker) only inside the caller's partner scope.
@@ -29,18 +30,17 @@ beforeEach(async () => {
     await f.dataSource.query(`DELETE FROM partner_territory_member`);
     scope = { all: false, administratorIds: ['7'] };
     [own, foreign] = [await f.partnerUuid(1), await f.partnerUuid(2)];
-    await f.dataSource.query(
-        `UPDATE partner SET name = 'Own partner', "responsibleAdministratorId" = '7' WHERE uuid = $1`,
-        [own],
-    );
-    await f.dataSource.query(
-        `UPDATE partner SET name = 'Foreign partner', "responsibleAdministratorId" = '8' WHERE uuid = $1`,
-        [foreign],
-    );
+    await f.dataSource.query(`UPDATE partner SET name = 'Own partner' WHERE uuid = $1`, [own]);
+    await f.dataSource.query(`UPDATE partner SET name = 'Foreign partner' WHERE uuid = $1`, [
+        foreign,
+    ]);
+    await setOwner(f.dataSource, await partnerIdOf(f.dataSource, own), '7');
+    await setOwner(f.dataSource, await partnerIdOf(f.dataSource, foreign), '8');
     const [row] = await f.dataSource.query(
-        `INSERT INTO partner (uuid, number, name, status, "responsibleAdministratorId", "retiredIntoPartnerId")
-         VALUES (gen_random_uuid(), '9', 'Retired own', 'inactive', '7', 1) RETURNING uuid`,
+        `INSERT INTO partner (uuid, number, name, status, "retiredIntoPartnerId")
+         VALUES (gen_random_uuid(), '9', 'Retired own', 'inactive', 1) RETURNING id, uuid`,
     );
+    await setOwner(f.dataSource, row.id, '7');
     retired = row.uuid;
 });
 
@@ -77,13 +77,54 @@ describe('partner access of plan lines', () => {
 
     it('builds the SQL gate of a partner alias from the scope', async () => {
         expect(await access.visibleSql(f.ctx, 'p')).toEqual({
-            sql: 'p."responsibleAdministratorId" = ANY(:partnerScopeIds)',
+            sql: `${partnerOwnerSql('p."id"')} = ANY(:partnerScopeIds)`,
             params: { partnerScopeIds: ['7'] },
         });
         scope = { all: true, administratorIds: [] };
         expect(await access.visibleSql(f.ctx, 'p')).toBeNull();
         scope = { all: false, administratorIds: [] };
         expect((await access.visibleSql(f.ctx, 'p'))?.sql).toBe('false');
+    });
+});
+
+describe('partner visibility follows the effective owner', () => {
+    const seen = async (ids: string[], all = false): Promise<string[]> => {
+        scope = { all, administratorIds: ids };
+        return (await access.visible(f.ctx, [own, foreign])).map(p => p.uuid).sort();
+    };
+
+    it('shows a partner to its owner from the assignment, to an owner above in the chain, not to a peer', async () => {
+        expect(await seen(['7'])).toEqual([own]);
+        // The chain of a head above the owner: the head and everybody below, the owner included.
+        expect(await seen(['3', '7'])).toEqual([own]);
+        expect(await seen(['3', '7', '8'])).toEqual([foreign, own].sort());
+        // A peer of the owner sees neither the partner nor its name.
+        expect(await seen(['9'])).toEqual([]);
+        scope = { all: false, administratorIds: ['9'] };
+        expect((await names.subjects(f.ctx, [{ kind: 'partner', subjectId: own }])).size).toBe(0);
+    });
+
+    it('takes the owner of the primary territory when the partner has no assignment, and shows a partner without any owner to the whole company only', async () => {
+        const ownPartner = await partnerIdOf(f.dataSource, own);
+        await setOwner(f.dataSource, ownPartner, null);
+        expect(await seen(['7'])).toEqual([]);
+        const [{ id: territory }] = await f.dataSource.query(
+            `INSERT INTO territory (uuid, name, "departmentErpId", "channelId", "headAdministratorId", type)
+             VALUES (gen_random_uuid(), 'owned', 'dept-1', $1, '5', 'primary') RETURNING id`,
+            [f.channel],
+        );
+        await f.dataSource.query(
+            `INSERT INTO partner_territory_member (uuid, "partnerId", "territoryId", "channelId", kind, "validFrom")
+             VALUES (gen_random_uuid(), $1, $2, $3, 'primary', '2020-01-01')`,
+            [ownPartner, territory, f.channel],
+        );
+        expect(await seen(['5'])).toEqual([own]);
+        expect(await seen(['7'])).toEqual([]);
+        await f.dataSource.query(`DELETE FROM partner_territory_member WHERE "partnerId" = $1`, [
+            ownPartner,
+        ]);
+        expect(await seen(['5', '7', '8'])).toEqual([foreign]);
+        expect(await seen([], true)).toEqual([foreign, own].sort());
     });
 });
 

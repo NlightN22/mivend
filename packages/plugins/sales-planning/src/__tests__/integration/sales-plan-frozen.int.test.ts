@@ -6,6 +6,7 @@ import { SalesPlanFrozenPairsService } from '../../sales-plan-frozen-pairs.servi
 import { SalesPlanFrozenScopeService } from '../../sales-plan-frozen-scope.service';
 import { SalesPlanLinesService } from '../../sales-plan-lines.service';
 import { SalesPlanPartnerAccessService } from '../../sales-plan-partner-access.service';
+import { partnerIdOf, setOwner } from './partner-owner-kit';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
 // Real Postgres: the frozen partners and (partner, product) pairs of a version, inside the caller's lines.
@@ -45,14 +46,10 @@ beforeAll(async () => {
     );
     ({ versionId } = await f.createPlan());
     [u1, u2] = [await f.partnerUuid(1), await f.partnerUuid(2)];
-    await f.dataSource.query(
-        `UPDATE "partner" SET "name" = 'partner-1', "responsibleAdministratorId" = 'a1' WHERE "uuid" = $1`,
-        [u1],
-    );
-    await f.dataSource.query(
-        `UPDATE "partner" SET "name" = 'partner-2', "responsibleAdministratorId" = 'a2' WHERE "uuid" = $1`,
-        [u2],
-    );
+    await f.dataSource.query(`UPDATE "partner" SET "name" = 'partner-1' WHERE "uuid" = $1`, [u1]);
+    await f.dataSource.query(`UPDATE "partner" SET "name" = 'partner-2' WHERE "uuid" = $1`, [u2]);
+    await setOwner(f.dataSource, await partnerIdOf(f.dataSource, u1), 'a1');
+    await setOwner(f.dataSource, await partnerIdOf(f.dataSource, u2), 'a2');
     const [head] = await f.dataSource.query(
         `SELECT "id" FROM "sales_plan_line" WHERE "versionId" = $1 AND "kind" = 'head'`,
         [versionId],

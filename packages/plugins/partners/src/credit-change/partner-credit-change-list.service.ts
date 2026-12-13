@@ -6,6 +6,7 @@ import type { PartnerCreditStaleFact } from '../entities/partner-credit-change-r
 import { Partner } from '../entities/partner.entity';
 import { entityId } from '../entity-id';
 import { canSeePartner } from '../partner-rules';
+import { PartnerOwnerLookupService } from '../owner/partner-owner-lookup.service';
 import { PartnerScopeService } from '../partner-scope.service';
 
 export interface PartnerCreditChangeView {
@@ -54,6 +55,7 @@ export class PartnerCreditChangeListService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerLookupService,
     ) {}
 
     // A partner outside the scope answers an empty list, like a missing one.
@@ -61,9 +63,10 @@ export class PartnerCreditChangeListService {
         const id = entityId(partnerId);
         const partner = await this.connection
             .getRepository(ctx, Partner)
-            .findOne({ where: { id }, select: ['id', 'responsibleAdministratorId'] });
+            .findOne({ where: { id }, select: ['id'] });
         if (!partner) return [];
-        if (!canSeePartner(await this.scopes.resolve(ctx), partner.responsibleAdministratorId)) {
+        const owner = (await this.owners.ownersOf(ctx, [id])).get(id) ?? null;
+        if (!canSeePartner(await this.scopes.resolve(ctx), owner)) {
             return [];
         }
         const rows = await this.connection
