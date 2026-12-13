@@ -67,7 +67,45 @@ export const partnerTerritorySchema: DocumentNode = gql`
         conflictSample: [ID!]!
     }
 
+    type TerritoryParityChannel {
+        channelId: ID!
+        channelName: String!
+        "Stored counterparty members valid on the day."
+        stored: Int!
+        "Members derived from the partner link and the partner member."
+        derived: Int!
+        matching: Int!
+        "Stored only: the counterparty has no partner on the day."
+        noPartner: Int!
+        "Stored only: the partner has no member in the channel."
+        partnerHasNoTerritory: Int!
+        "Stored only: the partner is in another territory of the channel."
+        otherTerritory: Int!
+        "Derived only: no stored member."
+        derivedOnly: Int!
+    }
+
+    type TerritoryParitySample {
+        counterpartyId: ID!
+        counterpartyErpId: String!
+        channelId: ID!
+        territoryId: ID!
+        kind: String!
+        "stored or derived: the side that holds the member."
+        side: String!
+        "no-partner, partner-has-no-territory, partner-in-other-territory or not-in-stored."
+        reason: String!
+    }
+
+    type TerritoryParity {
+        day: String!
+        channels: [TerritoryParityChannel!]!
+        sample: [TerritoryParitySample!]!
+    }
+
     extend type Query {
+        "Stored counterparty members against the view derived from the partners, per channel, with a bounded sample of differences; whole-company territory and partner scope (ReadTerritories)."
+        territoryCutoverParity(asOf: String, take: Int): TerritoryParity!
         "Partners of a territory the caller sees (ReadTerritories)."
         territoryPartnerMembers(
             territoryId: ID!

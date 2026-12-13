@@ -5,6 +5,7 @@ import type { TransactionalConnection } from '@vendure/core';
 
 import { PartnerTerritoryBackfillService } from '../../partner-territory/partner-territory-backfill.service';
 import { PartnerTerritoryMemberService } from '../../partner-territory/partner-territory-member.service';
+import { TerritoryParityService } from '../../partner-territory/territory-parity.service';
 import { PartnerTerritoryReadService } from '../../partner-territory/partner-territory-read.service';
 import type { EffectiveDateService } from '../../effective-date.service';
 import type { TerritoryScopeService } from '../../territory-scope.service';
@@ -13,6 +14,7 @@ export interface PartnerFixture {
     members: PartnerTerritoryMemberService;
     backfill: PartnerTerritoryBackfillService;
     read: PartnerTerritoryReadService;
+    parity: TerritoryParityService;
     // Mutable partner scope of the caller; default the whole company.
     scope: { all: boolean; administratorIds: string[] };
     partner: (name: string, ownerId?: string | null) => Promise<Partner>;
@@ -44,6 +46,7 @@ export function partnerFixture(
             dates,
         ),
         read: new PartnerTerritoryReadService(connection, scopes, partnerScopes),
+        parity: new TerritoryParityService(connection, scopes, partnerScopes),
         scope,
         partner: async (name, ownerId = null) => {
             sequence += 1;

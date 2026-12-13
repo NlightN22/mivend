@@ -28,3 +28,31 @@ export interface PartnerTerritoryConflictDto {
     territories: Array<{ id: string; name: string }>;
     counterpartyCount: number;
 }
+
+export interface TerritoryParityChannelDto {
+    channelId: string;
+    channelName: string;
+    stored: number;
+    derived: number;
+    matching: number;
+    noPartner: number;
+    partnerHasNoTerritory: number;
+    otherTerritory: number;
+    derivedOnly: number;
+}
+
+export interface TerritoryParitySampleDto {
+    counterpartyId: string;
+    counterpartyErpId: string;
+    channelId: string;
+    territoryId: string;
+    kind: string;
+    side: string;
+    reason: string;
+}
+
+export interface TerritoryParityDto {
+    day: string;
+    channels: TerritoryParityChannelDto[];
+    sample: TerritoryParitySampleDto[];
+}

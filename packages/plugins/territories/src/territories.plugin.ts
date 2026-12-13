@@ -25,6 +25,7 @@ import { PartnerTerritoryMember } from './entities/partner-territory-member.enti
 import { PartnerTerritoryBackfillService } from './partner-territory/partner-territory-backfill.service';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
+import { TerritoryParityService } from './partner-territory/territory-parity.service';
 import { PartnerTerritoryResolver } from './partner-territory/partner-territory.resolver';
 import { FadingBaseService } from './fading/fading-base.service';
 import { FadingDetailsService } from './fading/fading-details.service';
@@ -149,6 +150,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         PartnerTerritoryMemberService,
         PartnerTerritoryBackfillService,
         PartnerTerritoryReadService,
+        TerritoryParityService,
         TerritoryFillService,
         TerritoryCoverageService,
         TerritoryUnassignedFeedService,

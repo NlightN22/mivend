@@ -8,10 +8,12 @@ import {
     type PartnerTerritoryBackfillResult,
 } from './partner-territory-backfill.service';
 import { PartnerTerritoryReadService } from './partner-territory-read.service';
+import { TerritoryParityService } from './territory-parity.service';
 import type {
     PartnerTerritoryConflictDto,
     PartnerTerritoryMemberDto,
     PartnerTerritoryMemberListOptions,
+    TerritoryParityDto,
 } from './partner-territory-types';
 
 const READ = CustomPermission.ReadTerritories.Permission;
@@ -22,6 +24,7 @@ export class PartnerTerritoryResolver {
     constructor(
         private readonly read: PartnerTerritoryReadService,
         private readonly backfill: PartnerTerritoryBackfillService,
+        private readonly parity: TerritoryParityService,
     ) {}
 
     @Query()
@@ -49,6 +52,15 @@ export class PartnerTerritoryResolver {
         @Args() args: { take?: number; skip?: number },
     ): Promise<{ items: PartnerTerritoryConflictDto[]; totalItems: number }> {
         return this.read.conflicts(ctx, args.take, args.skip);
+    }
+
+    @Query()
+    @Allow(READ)
+    territoryCutoverParity(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { asOf?: string; take?: number },
+    ): Promise<TerritoryParityDto> {
+        return this.parity.report(ctx, args.asOf, args.take);
     }
 
     // No @Transaction: each batch commits on its own so an interrupted run keeps what it wrote.
