@@ -16,7 +16,9 @@ export type NumberingDocumentType =
     | 'partner'
     | 'contract-limit-change'
     | 'partner-credit-change'
-    | 'site';
+    | 'site'
+    | 'rebate-agreement'
+    | 'rebate-settlement';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).
 export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
@@ -38,6 +40,8 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'contract-limit-change': 'mivend_number_seq_contract_limit_change',
     'partner-credit-change': 'mivend_number_seq_partner_credit_change',
     site: 'mivend_number_seq_site',
+    'rebate-agreement': 'mivend_number_seq_rebate_agreement',
+    'rebate-settlement': 'mivend_number_seq_rebate_settlement',
 };
 
 export const NUMBERING_PLUGIN_OPTIONS = Symbol('NUMBERING_PLUGIN_OPTIONS');

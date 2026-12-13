@@ -1,0 +1,56 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+const money = { to: (v: number) => v, from: (v: string) => Number(v) };
+
+// Created once per agreement and period by the scheduled task; an approved settlement is immutable, a correction is a linked operation.
+@Entity('rebate_settlement')
+@Index('IDX_rebate_settlement_number', ['number'], { unique: true })
+@Index('IDX_rebate_settlement_period', ['agreementUuid', 'periodFrom', 'periodTo'], {
+    unique: true,
+})
+export class RebateSettlement extends UuidEntity {
+    constructor(input?: DeepPartial<RebateSettlement>) {
+        super(input);
+    }
+
+    @Column({ type: 'varchar' })
+    number!: string;
+
+    @Column({ type: 'uuid' })
+    agreementUuid!: string;
+
+    @Column({ type: 'int' })
+    agreementVersion!: number;
+
+    @Column({ type: 'date' })
+    periodFrom!: string;
+
+    @Column({ type: 'date' })
+    periodTo!: string;
+
+    @Column({ type: 'bigint', transformer: money })
+    factBase!: number;
+
+    @Column({ type: 'numeric', precision: 9, scale: 4 })
+    ratePercent!: string;
+
+    @Column({ type: 'bigint', transformer: money })
+    settledBefore!: number;
+
+    @Column({ type: 'bigint', transformer: money })
+    amount!: number;
+
+    @Column({ type: 'varchar', default: 'created' })
+    status!: string;
+
+    @Column({ type: 'varchar', default: 'not_sent' })
+    erpTransferStatus!: string;
+
+    @Column({ type: 'varchar', nullable: true })
+    erpId!: string | null;
+
+    @Column({ type: 'uuid', nullable: true })
+    correctsSettlementUuid!: string | null;
+}

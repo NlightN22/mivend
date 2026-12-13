@@ -69,6 +69,7 @@ import {
 } from '@mivend/plugin-acquiring';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { PartnersPlugin } from '@mivend/plugin-partners';
+import { RebatePlugin } from '@mivend/plugin-rebate';
 import { TerritoriesPlugin } from '@mivend/plugin-territories';
 import { SavedViewsPlugin } from '@mivend/plugin-saved-views';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
@@ -790,6 +791,7 @@ export const config: VendureConfig = {
         ChangeJournalPlugin.init({}),
         // After the change journal: its admin schema declares the journal types the territory schema uses.
         PartnersPlugin,
+        RebatePlugin,
         TerritoriesPlugin,
         // After the territories plugin: its admin schema uses the product rule types declared there.
         SalesPlanningPlugin,

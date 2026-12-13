@@ -12,6 +12,7 @@
         { "path": "./retro-bonus" },
         { "path": "./commitment-tracking" },
         { "path": "./commercial-scope" },
+        { "path": "./rebate" },
         { "path": "./settlement" },
         { "path": "./bulk-operations" },
         { "path": "./analytics" },

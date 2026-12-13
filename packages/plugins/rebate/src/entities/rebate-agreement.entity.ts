@@ -1,0 +1,93 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+export type RebateAgreementStatus =
+    | 'draft'
+    | 'checking'
+    | 'approval'
+    | 'active'
+    | 'suspended'
+    | 'ended';
+
+// The partner owns the agreement; a significant change is a new version with a new approval.
+@Entity('rebate_agreement')
+@Index('IDX_rebate_agreement_number', ['number'], { unique: true })
+@Index('IDX_rebate_agreement_partner', ['partnerUuid', 'status'])
+export class RebateAgreement extends UuidEntity {
+    constructor(input?: DeepPartial<RebateAgreement>) {
+        super(input);
+    }
+
+    @Column({ type: 'varchar' })
+    number!: string;
+
+    @Column({ type: 'int', default: 1 })
+    version!: number;
+
+    @Column({ type: 'uuid' })
+    partnerUuid!: string;
+
+    @Column({ type: 'varchar', default: 'draft' })
+    status!: RebateAgreementStatus;
+
+    @Column({ type: 'uuid' })
+    templateUuid!: string;
+
+    @Column({ type: 'int' })
+    templateVersion!: number;
+
+    @Column({ type: 'date' })
+    periodFrom!: string;
+
+    @Column({ type: 'date' })
+    periodTo!: string;
+
+    @Column({ type: 'varchar' })
+    settlementInterval!: string;
+
+    // Owner uuid of the ApplicabilityScope (ownerType 'rebate-agreement').
+    @Column({ type: 'uuid', nullable: true })
+    scopeUuid!: string | null;
+
+    @Column({ type: 'varchar' })
+    metric!: string;
+
+    // Steps of the scale; the rate applies to the whole turnover.
+    @Column({ type: 'jsonb' })
+    scale!: Array<{ threshold: number; ratePercent: number }>;
+
+    // Maximum payout in minor units; null means explicitly no limit.
+    @Column({
+        type: 'bigint',
+        nullable: true,
+        transformer: {
+            to: (v: number | null) => v,
+            from: (v: string | null) => (v === null ? null : Number(v)),
+        },
+    })
+    limitAmount!: number | null;
+
+    // Goal is a linked contract commitment or a figure typed here, never both.
+    @Column({ type: 'uuid', nullable: true })
+    goalCommitmentUuid!: string | null;
+
+    @Column({
+        type: 'bigint',
+        nullable: true,
+        transformer: {
+            to: (v: number | null) => v,
+            from: (v: string | null) => (v === null ? null : Number(v)),
+        },
+    })
+    goalAmount!: number | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    approvalRequestId!: string | null;
+
+    @Column({ type: 'boolean', default: false })
+    publishedToClient!: boolean;
+
+    @Column({ type: 'int', nullable: true })
+    createdByUserId!: number | null;
+}

@@ -1,0 +1,55 @@
+import { DeepPartial } from '@vendure/common/lib/shared-types';
+import { UuidEntity } from 'shared';
+import { Column, Entity, Index } from 'typeorm';
+
+const money = { to: (v: number) => v, from: (v: string) => Number(v) };
+
+// One accrual per agreement version and slice, so a repeat run never double-accrues; a return books a linked reversal row.
+@Entity('rebate_accrual_slice')
+@Index(
+    'IDX_rebate_accrual_slice_period',
+    ['agreementUuid', 'agreementVersion', 'sliceFrom', 'sliceTo', 'kind'],
+    {
+        unique: true,
+    },
+)
+export class RebateAccrualSlice extends UuidEntity {
+    constructor(input?: DeepPartial<RebateAccrualSlice>) {
+        super(input);
+    }
+
+    @Column({ type: 'uuid' })
+    agreementUuid!: string;
+
+    @Column({ type: 'int' })
+    agreementVersion!: number;
+
+    @Column({ type: 'date' })
+    sliceFrom!: string;
+
+    @Column({ type: 'date' })
+    sliceTo!: string;
+
+    // 'accrual' or 'reversal'; a reversal points at the accrual it corrects.
+    @Column({ type: 'varchar', default: 'accrual' })
+    kind!: string;
+
+    @Column({ type: 'uuid', nullable: true })
+    correctsSliceUuid!: string | null;
+
+    @Column({ type: 'bigint', transformer: money })
+    factBase!: number;
+
+    @Column({ type: 'numeric', precision: 9, scale: 4 })
+    ratePercent!: string;
+
+    @Column({ type: 'bigint', transformer: money })
+    amountAccrued!: number;
+
+    // The date the fact was computed for; stale data is unknown, never zero.
+    @Column({ type: 'timestamp' })
+    factDataDate!: Date;
+
+    @Column({ type: 'uuid', nullable: true })
+    settlementUuid!: string | null;
+}
