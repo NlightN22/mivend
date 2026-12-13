@@ -179,6 +179,27 @@ function productTransferRules(body: Rec): string[] {
     return problems;
 }
 
+function rebateRules(body: Rec): string[] {
+    const rebate = isRec(body.rebateAgreement) ? body.rebateAgreement : {};
+    const facts = isRec(rebate.facts) ? rebate.facts : {};
+    const period = isRec(rebate.period) ? rebate.period : {};
+    const scale = list(rebate.scale);
+    const problems: string[] = [];
+    if (dayOf(period.to) < dayOf(period.from))
+        problems.push('rebateAgreement.period ends before it starts');
+    if (rebate.goalAmount != null && rebate.goalCommitmentId != null) {
+        problems.push('rebateAgreement has both goalAmount and goalCommitmentId');
+    }
+    const thresholds = scale.map(step => num(step.threshold));
+    if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
+        problems.push('rebateAgreement.scale thresholds must be strictly ascending');
+    }
+    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
+        problems.push('rebateAgreement.facts.maxRatePercent must equal the highest scale rate');
+    }
+    return problems;
+}
+
 // What bean validation of the approvals service cannot express per field: ids, sums and dates across fields.
 export function crossFieldProblems(body: unknown, now: Date = new Date()): string[] {
     if (!isRec(body)) return [];
@@ -193,6 +214,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return limitChangeRules(body);
         case 'partner.credit-change':
             return partnerCreditRules(body);
+        case 'rebate.agreement':
+            return rebateRules(body);
         case 'sales-plan.approval':
             return planRules(body);
         case 'sales-plan.cancellation':
