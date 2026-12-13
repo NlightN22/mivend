@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { i18n, setLocale } from '../../i18n';
+
+const api = vi.hoisted(() => ({
+    fetchMarketingActivity: vi.fn(),
+    createMarketingActivity: vi.fn(),
+    fetchFacets: vi.fn(),
+    fetchPriceTypeCodes: vi.fn(),
+    searchDiscountCounterparties: vi.fn(),
+    fetchCounterpartyNames: vi.fn(),
+}));
+vi.mock('../../api/marketing', () => ({
+    fetchMarketingActivity: api.fetchMarketingActivity,
+    createMarketingActivity: api.createMarketingActivity,
+}));
+vi.mock('../../api/customers', () => ({ fetchCounterpartyNames: api.fetchCounterpartyNames }));
+vi.mock('../../api/discounts', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/discounts')>()),
+    fetchFacets: api.fetchFacets,
+    fetchPriceTypeCodes: api.fetchPriceTypeCodes,
+    searchDiscountCounterparties: api.searchDiscountCounterparties,
+}));
+
+import MarketingActivityForm from '../../components/marketing/MarketingActivityForm.vue';
+import MarketingActivityPage from '../../pages/marketing/MarketingActivityPage.vue';
+
+const activity = {
+    id: '5',
+    uuid: 'u',
+    number: '1000000007',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    title: 'Spring promotion',
+    kind: 'discount',
+    status: 'pending',
+    periodFrom: '2026-12-01T00:00:00.000Z',
+    periodTo: '2027-02-01T00:00:00.000Z',
+    scope: 'customers',
+    percent: 7,
+    facetCode: 'group',
+    productGroup: 'group-a',
+    priceTypeCode: 'price-type-wholesale',
+    counterpartyIds: ['11'],
+    justification: 'seasonal',
+    publishedToClient: false,
+    createdBy: 'manager-1',
+    registryEntryId: '9',
+    grantRequestNumber: '1000000006',
+};
+
+function submitButton(wrapper: ReturnType<typeof mount>): DOMWrapper<Element> {
+    return wrapper.findAll('button').filter(b => b.text().includes('Create and send'))[0];
+}
+
+async function mountCard(): Promise<ReturnType<typeof mount>> {
+    const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [{ path: '/commercial-terms/marketing/:id', component: MarketingActivityPage }],
+    });
+    await router.push('/commercial-terms/marketing/5');
+    await router.isReady();
+    const wrapper = mount(MarketingActivityPage, { global: { plugins: [i18n, router] } });
+    await flushPromises();
+    return wrapper;
+}
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    window.matchMedia = ((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    setLocale('en');
+    api.fetchFacets.mockResolvedValue([
+        { code: 'group', name: 'Group', values: [{ code: 'group-a', name: 'Group A' }] },
+    ]);
+    api.fetchPriceTypeCodes.mockResolvedValue(['price-type-wholesale']);
+    api.searchDiscountCounterparties.mockResolvedValue([]);
+    api.fetchCounterpartyNames.mockResolvedValue(new Map([['11', 'Customer Eleven']]));
+});
+
+describe('MarketingActivityPage', () => {
+    it('shows the facts, the status, the participants and the link to the registry row', async () => {
+        api.fetchMarketingActivity.mockResolvedValue(activity);
+        const wrapper = await mountCard();
+        const text = wrapper.text();
+        expect(text).toContain('Spring promotion');
+        expect(text).toContain('Pending approval');
+        expect(text).toContain('7%');
+        expect(text).toContain('Group A');
+        expect(text).toContain('Customer Eleven');
+        expect(wrapper.find('a[href="/commercial-terms/special-terms/9"]').exists()).toBe(true);
+    });
+
+    it('says all customers for a company-wide activity and shows not found for a missing one', async () => {
+        api.fetchMarketingActivity.mockResolvedValue({
+            ...activity,
+            scope: 'all',
+            counterpartyIds: null,
+        });
+        expect((await mountCard()).text()).toContain('All customers');
+        api.fetchMarketingActivity.mockResolvedValue(null);
+        expect((await mountCard()).text()).toContain('Activity not found');
+    });
+
+    it('shows the retry state when the load fails', async () => {
+        api.fetchMarketingActivity.mockRejectedValue(new Error('down'));
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        expect((await mountCard()).text()).toContain('Could not load the activity');
+    });
+});
+
+describe('MarketingActivityForm', () => {
+    it('refuses an incomplete form without calling the server', async () => {
+        const wrapper = mount(MarketingActivityForm, { global: { plugins: [i18n] } });
+        await flushPromises();
+        await submitButton(wrapper).trigger('click');
+        expect(wrapper.text()).toContain('Fill in the name');
+        expect(api.createMarketingActivity).not.toHaveBeenCalled();
+    });
+
+    it('shows the server refusal and does not report success', async () => {
+        api.createMarketingActivity.mockRejectedValue(new Error('The period has already ended'));
+        const wrapper = mount(MarketingActivityForm, { global: { plugins: [i18n] } });
+        await flushPromises();
+        const vm = wrapper.vm as unknown as { $: { setupState: Record<string, object> } };
+        Object.assign(vm.$.setupState.form, {
+            title: 'T',
+            priceTypeCode: 'price-type-wholesale',
+            facetCode: 'group',
+            facetValueCode: 'group-a',
+            percent: '7',
+            periodFrom: '2026-12-01',
+            periodTo: '2027-01-01',
+            justification: 'why',
+        });
+        await submitButton(wrapper).trigger('click');
+        await flushPromises();
+        expect(api.createMarketingActivity).toHaveBeenCalledOnce();
+        expect(wrapper.text()).toContain('The period has already ended');
+        expect(wrapper.emitted('created')).toBeUndefined();
+    });
+});

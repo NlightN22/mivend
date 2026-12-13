@@ -1,0 +1,69 @@
+fragment MarketingActivityFields on MarketingActivity {
+    id
+    uuid
+    number
+    createdAt
+    title
+    kind
+    status
+    periodFrom
+    periodTo
+    scope
+    percent
+    facetCode
+    productGroup
+    priceTypeCode
+    counterpartyIds
+    justification
+    publishedToClient
+    createdBy
+    registryEntryId
+    grantRequestNumber
+}
+
+query MarketingActivityPage($options: MarketingActivityListOptions) {
+    marketingActivityPage(options: $options) {
+        items {
+            ...MarketingActivityFields
+        }
+        totalItems
+    }
+}
+
+query MarketingActivityViewCounts($search: String, $filter: MarketingActivityFilterParameter) {
+    all: marketingActivityPage(options: { take: 0, search: $search, filter: $filter }) {
+        totalItems
+    }
+    active: marketingActivityPage(
+        options: { take: 0, status: "active", search: $search, filter: $filter }
+    ) {
+        totalItems
+    }
+    expiringSoon: marketingActivityPage(
+        options: { take: 0, status: "expiring-soon", search: $search, filter: $filter }
+    ) {
+        totalItems
+    }
+    pending: marketingActivityPage(
+        options: { take: 0, status: "pending", search: $search, filter: $filter }
+    ) {
+        totalItems
+    }
+    rejected: marketingActivityPage(
+        options: { take: 0, status: "rejected", search: $search, filter: $filter }
+    ) {
+        totalItems
+    }
+}
+
+query MarketingActivity($id: ID!) {
+    marketingActivity(id: $id) {
+        ...MarketingActivityFields
+    }
+}
+
+mutation CreateMarketingActivity($input: CreateMarketingActivityInput!) {
+    createMarketingActivity(input: $input) {
+        id
+    }
+}

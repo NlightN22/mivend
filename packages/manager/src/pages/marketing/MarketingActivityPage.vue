@@ -1,0 +1,214 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import {
+    MvErrorState,
+    MvPanel,
+    MvSkeleton,
+    MvStatusBadge,
+    formatDocumentNumber,
+} from '@mivend/ui-kit';
+import { fetchCounterpartyNames } from '../../api/customers';
+import {
+    DISCOUNT_STATUS_BADGE_VARIANT,
+    camelKey,
+    fetchFacets,
+    type DiscountStatus,
+} from '../../api/discounts';
+import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
+import { formatDate } from '../../i18n/format';
+
+const { t } = useI18n();
+const route = useRoute();
+const id = computed(() => String(route.params.id));
+const activity = ref<MarketingActivityDetail | null>(null);
+const customerNames = ref<string[]>([]);
+const groupName = ref('');
+const loading = ref(true);
+const failed = ref(false);
+
+async function load(): Promise<void> {
+    loading.value = true;
+    failed.value = false;
+    try {
+        activity.value = await fetchMarketingActivity(id.value);
+        const found = activity.value;
+        if (!found) return;
+        const ids = found.counterpartyIds ?? [];
+        const [names, facets] = await Promise.allSettled([
+            ids.length ? fetchCounterpartyNames(ids) : Promise.resolve(new Map<string, string>()),
+            fetchFacets(),
+        ]);
+        customerNames.value = ids.map(
+            i => (names.status === 'fulfilled' && names.value.get(i)) || i,
+        );
+        const values = facets.status === 'fulfilled' ? facets.value.flatMap(f => f.values) : [];
+        groupName.value =
+            values.find(v => v.code === found.productGroup)?.name ?? found.productGroup ?? '';
+    } catch (e) {
+        console.warn('[marketing] could not load the activity:', e);
+        failed.value = true;
+    } finally {
+        loading.value = false;
+    }
+}
+
+watch(id, load);
+onMounted(load);
+</script>
+
+<template>
+    <MvErrorState
+        v-if="failed"
+        :retry-label="t('common.retry')"
+        :title="t('marketing.card.loadFailedTitle')"
+        :message="t('marketing.card.loadFailedMessage')"
+        @retry="load"
+    />
+    <MvSkeleton v-else-if="loading && !activity" />
+    <div v-else-if="!activity">
+        <h1>{{ t('marketing.card.notFound') }}</h1>
+        <RouterLink to="/commercial-terms/marketing">{{ t('marketing.card.back') }}</RouterLink>
+    </div>
+    <div v-else class="marketing-card">
+        <div>
+            <RouterLink class="marketing-card__back" to="/commercial-terms/marketing">{{
+                t('marketing.card.back')
+            }}</RouterLink>
+            <h1 class="marketing-card__title">{{ activity.title }}</h1>
+            <div class="marketing-card__sub">
+                <span>{{
+                    t('marketing.card.number', { number: formatDocumentNumber(activity.number) })
+                }}</span>
+                <MvStatusBadge
+                    :variant="DISCOUNT_STATUS_BADGE_VARIANT[activity.status as DiscountStatus]"
+                    >{{ t(`discounts.status.${camelKey(activity.status)}`) }}</MvStatusBadge
+                >
+            </div>
+        </div>
+
+        <MvPanel :title="t('marketing.card.main')">
+            <dl class="marketing-card__facts">
+                <dt>{{ t('marketing.columns.kind') }}</dt>
+                <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
+                <dt>{{ t('marketing.columns.period') }}</dt>
+                <dd>
+                    {{ formatDate(String(activity.periodFrom)) }} —
+                    {{ formatDate(String(activity.periodTo)) }}
+                </dd>
+                <dt>{{ t('marketing.columns.createdAt') }}</dt>
+                <dd>{{ formatDate(String(activity.createdAt)) }}</dd>
+                <dt>{{ t('marketing.card.published') }}</dt>
+                <dd>
+                    {{ t(activity.publishedToClient ? 'marketing.card.yes' : 'marketing.card.no') }}
+                </dd>
+            </dl>
+        </MvPanel>
+
+        <MvPanel :title="t('marketing.card.mechanic')">
+            <dl class="marketing-card__facts">
+                <dt>{{ t('marketing.columns.percent') }}</dt>
+                <dd>{{ activity.percent }}%</dd>
+                <dt>{{ t('marketing.columns.productGroup') }}</dt>
+                <dd>{{ groupName || '—' }}</dd>
+                <dt>{{ t('marketing.columns.priceType') }}</dt>
+                <dd>{{ activity.priceTypeCode }}</dd>
+                <dt>{{ t('marketing.card.justification') }}</dt>
+                <dd>{{ activity.justification || '—' }}</dd>
+            </dl>
+        </MvPanel>
+
+        <MvPanel :title="t('marketing.card.participants')">
+            <p v-if="activity.scope === 'all'" class="marketing-card__note">
+                {{ t('marketing.scope.all') }}
+            </p>
+            <ul v-else class="marketing-card__customers">
+                <li v-for="name in customerNames" :key="name">{{ name }}</li>
+            </ul>
+        </MvPanel>
+
+        <MvPanel :title="t('marketing.card.approval')">
+            <p class="marketing-card__note">
+                {{
+                    t('marketing.card.approvalHint', {
+                        number: formatDocumentNumber(activity.grantRequestNumber),
+                    })
+                }}
+            </p>
+            <RouterLink :to="`/commercial-terms/special-terms/${activity.registryEntryId}`">{{
+                t('marketing.card.openRegistryRow')
+            }}</RouterLink>
+        </MvPanel>
+    </div>
+</template>
+
+<style scoped>
+.marketing-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.marketing-card__back {
+    color: var(--app-text-grey);
+    font-size: 13px;
+}
+
+.marketing-card__title {
+    margin: 6px 0;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+}
+
+.marketing-card__sub {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--app-text-grey);
+    font-size: 14px;
+}
+
+.marketing-card__facts {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+    gap: 10px 16px;
+    margin: 0;
+}
+
+.marketing-card__facts dt {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+}
+
+.marketing-card__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.marketing-card__note {
+    margin: 0 0 8px;
+}
+
+.marketing-card__customers {
+    margin: 0;
+    padding-left: 18px;
+}
+
+@media (max-width: 800px) {
+    .marketing-card__title {
+        font-size: 22px;
+    }
+
+    .marketing-card__facts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .marketing-card__facts dd {
+        margin-bottom: 8px;
+    }
+}
+</style>
