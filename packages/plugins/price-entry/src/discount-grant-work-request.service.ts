@@ -18,6 +18,9 @@ import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-va
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
 
+const COMMITMENT_REFUSED =
+    'The commitment is unknown, inactive or not one of the picked counterparties';
+
 const STORING_RULES: SpecialTermsRules = { requireOpenPeriod: false, requireCommitment: false };
 
 export interface DiscountGrantRequestResult {
@@ -166,15 +169,17 @@ export class DiscountGrantWorkRequestService {
         const commitment = await this.connection
             .getRepository(ctx, ContractCommitment)
             .findOne({ where: { id: Number(commitmentId), isActive: true } });
-        if (!commitment)
-            throw new UserInputError('The commitment of the terms is unknown or inactive');
-        const contract = await this.connection
-            .getRepository(ctx, Contract)
-            .findOne({ where: { id: commitment.contractId } });
-        if (!contract || !counterpartyIds.includes(String(contract.counterpartyId))) {
-            throw new UserInputError(
-                'The commitment does not belong to a counterparty of the terms',
-            );
+        const contract = commitment
+            ? await this.connection
+                  .getRepository(ctx, Contract)
+                  .findOne({ where: { id: commitment.contractId } })
+            : null;
+        if (
+            !commitment ||
+            !contract ||
+            !counterpartyIds.includes(String(contract.counterpartyId))
+        ) {
+            throw new UserInputError(COMMITMENT_REFUSED);
         }
         return Number(commitment.id);
     }

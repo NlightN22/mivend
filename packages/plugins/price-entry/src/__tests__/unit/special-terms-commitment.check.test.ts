@@ -14,7 +14,7 @@ const subject = (hasCommitmentLink: boolean) => ({
 });
 
 describe('SpecialTermsCommitmentCheck', () => {
-    it('registers a blocking check for the filing stage of the manager subject', () => {
+    it('registers a warning-by-default check for the filing stage of the manager subject', () => {
         const registerCheck = vi.fn();
         new SpecialTermsCommitmentCheck({
             registerCheck,

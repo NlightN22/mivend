@@ -16,11 +16,19 @@ const input = (over: Partial<DiscountGrantInput> = {}): DiscountGrantInput => ({
     ...over,
 });
 
-function setup(result: { findings: unknown[]; strongestConsequence: string | null }) {
+function setup(
+    result: { findings: unknown[]; strongestConsequence: string | null },
+    rows: { commitment: unknown; contract: unknown } = { commitment: null, contract: null },
+) {
     const evaluate = vi.fn().mockResolvedValue(result);
     const enqueue = vi.fn();
+    const connection = {
+        getRepository: (_ctx: unknown, entity: { name: string }) => ({
+            findOne: async () => (entity.name === 'Contract' ? rows.contract : rows.commitment),
+        }),
+    };
     const service = new DiscountGrantWorkRequestService(
-        {} as never,
+        connection as never,
         {
             getActorErpId: async () => 'actor-1',
             getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
@@ -88,5 +96,27 @@ describe('filing special terms evaluates the commitment check', () => {
             requireOpenPeriod: true,
             requireCommitment: false,
         });
+    });
+
+    it('refuses an unknown commitment and a foreign one with the same message', async () => {
+        const resolve = (h: ReturnType<typeof setup>): Promise<number | null> =>
+            (
+                h.service as unknown as {
+                    resolveCommitmentId(
+                        c: RequestContext,
+                        id: string,
+                        ids: string[],
+                    ): Promise<number | null>;
+                }
+            ).resolveCommitmentId(ctx, '7', ['1']);
+        const unknown = setup({ findings: [], strongestConsequence: null });
+        const foreign = setup(
+            { findings: [], strongestConsequence: null },
+            { commitment: { id: 7, contractId: 3 }, contract: { id: 3, counterpartyId: 99 } },
+        );
+        const a = await resolve(unknown).catch((e: Error) => e.message);
+        const b = await resolve(foreign).catch((e: Error) => e.message);
+        expect(a).toMatch(/unknown, inactive or not one of the picked/);
+        expect(a).toBe(b);
     });
 });

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvSelect, MvNotice } from '@mivend/ui-kit';
 import { fetchCounterpartyContractTerms } from '../../api/contracts';
 import { fetchContractCommitments, type CommitmentView } from '../../api/contractCommitments';
+import { formatDecimal } from '../contracts/contractFormat';
 
 const MAX_PICKER_COUNTERPARTIES = 20;
 
@@ -22,6 +23,16 @@ const pickerAvailable = computed(
         props.counterpartyIds.length > 0 &&
         props.counterpartyIds.length <= MAX_PICKER_COUNTERPARTIES,
 );
+
+function commitmentLabel(c: CommitmentView): string {
+    const money = c.kind === 'amount' ? c.currency : null;
+    return [
+        c.number,
+        t(`contracts.commitments.kind.${c.kind}`),
+        t(`contracts.commitments.scope.${c.scope}`),
+        formatDecimal(c.target, money),
+    ].join(' · ');
+}
 
 async function loadContracts(): Promise<void> {
     contractId.value = '';
@@ -77,7 +88,7 @@ watch(() => props.counterpartyIds.join(','), loadContracts, { immediate: true })
                         { value: '', label: t('discounts.form.noCommitment') },
                         ...commitments.map(c => ({
                             value: c.id,
-                            label: `${c.number} · ${c.kind} · ${c.target}`,
+                            label: commitmentLabel(c),
                         })),
                     ]"
                     @update:model-value="pickCommitment"

@@ -105,7 +105,7 @@ export default {
         contract: 'Contract',
         noContract: 'No contract',
         title: 'Title',
-        titleHint: 'Optional name of the terms, shown in the list and to the approver',
+        titleHint: 'Optional name of the terms, stored with the request',
         commitment: 'Commitment',
         noCommitment: 'No commitment',
         contractsFailed: 'Could not load the contracts',
