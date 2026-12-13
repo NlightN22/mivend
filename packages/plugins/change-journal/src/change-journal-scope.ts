@@ -331,6 +331,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'PartnerSite',
     'RebateAgreement',
     'RebateSettlement',
+    'PartnerOwnerAssignment',
+    'StaffPosition',
     'CounterpartySite',
 ];
 

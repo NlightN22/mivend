@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService, type Counterparty } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake, ctxQuery } from 'shared';
+import { clampSkip, clampTake, ctxQuery, partnerOwnerSql } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
@@ -99,7 +99,7 @@ export class PartnerTaxIdOverlapService {
         if (!scope.all) {
             if (!scope.administratorIds.length) qb.andWhere('1 = 0');
             else
-                qb.andWhere('"p"."responsibleAdministratorId" IN (:...scopeIds)', {
+                qb.andWhere(`${partnerOwnerSql('"p"."id"')} IN (:...scopeIds)`, {
                     scopeIds: scope.administratorIds,
                 });
         }

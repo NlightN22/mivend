@@ -26,23 +26,16 @@ describe('partner input', () => {
     it('refuses an empty name or an unknown status and defaults the status to active', () => {
         expect(() => cleanInput({ name: '   ' })).toThrow(PartnerRefusalError);
         expect(() => cleanInput({ name: 'A', status: 'x' })).toThrow(PartnerRefusalError);
-        expect(cleanInput({ name: ' A ' })).toMatchObject({
-            name: 'A',
-            status: 'active',
-            responsibleAdministratorId: null,
-        });
+        expect(cleanInput({ name: ' A ' })).toEqual({ name: 'A', status: 'active' });
     });
 });
 
 describe('partner partial update', () => {
-    const current = { status: 'inactive', responsibleAdministratorId: '3' };
-    it('keeps omitted fields and clears the owner only on an explicit null', () => {
+    const current = { status: 'inactive' };
+    it('keeps omitted fields', () => {
         expect(mergeInput(current, { name: 'B' })).toEqual({ name: 'B', ...current });
         expect(mergeInput(current, { name: 'B', status: null })).toMatchObject({
             status: 'inactive',
-        });
-        expect(mergeInput(current, { name: 'B', responsibleAdministratorId: null })).toMatchObject({
-            responsibleAdministratorId: null,
         });
     });
 });

@@ -52,6 +52,8 @@ const changeJournal: typeof en = {
         Territory: 'Территория',
         TerritoryMember: 'Контрагент территории',
         PartnerTerritoryMember: 'Партнёр территории',
+        PartnerOwnerAssignment: 'Ответственный за партнёра',
+        StaffPosition: 'Должность сотрудника',
         TerritoryAssignee: 'Ответственный территории',
         TerritoryProductRule: 'Правило товаров территории',
         TerritoryRangeGainApplication: 'Применённое пополнение состава',

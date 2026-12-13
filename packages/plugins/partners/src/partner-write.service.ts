@@ -11,6 +11,7 @@ import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerRefusalError } from './partner-errors';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { assertManualCreate, cleanInput, mergeInput } from './partner-rules';
+import { PartnerOwnerService } from './owner/partner-owner.service';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerSiteLinkService } from './partner-site-link.service';
 import type { PartnerCreateInput, PartnerInput } from './types';
@@ -21,6 +22,7 @@ export class PartnerWriteService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly scopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerService,
         private readonly links: PartnerLinkService,
         private readonly counterparties: CounterpartyService,
         private readonly siteLinks: PartnerSiteLinkService,
@@ -50,17 +52,18 @@ export class PartnerWriteService {
         );
         const creatorId = await this.scopes.currentAdministratorId(ctx);
         const values = cleanInput({
-            ...input,
             name: input.name?.trim() || counterparty.shortName || counterparty.legalName,
-            responsibleAdministratorId: input.responsibleAdministratorId ?? creatorId,
+            status: input.status,
         });
-        await this.scopes.assertCanOwn(ctx, values.responsibleAdministratorId);
+        const owner = input.responsibleAdministratorId ?? creatorId;
+        await this.scopes.assertCanOwn(ctx, owner);
         return withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
             await this.links.assertFree(tx, counterpartyId);
             const number = await this.numbering.next(tx, 'partner');
             const saved = await this.connection
                 .getRepository(tx, Partner)
                 .save(new Partner({ ...values, number }));
+            await this.owners.assignInitial(tx, Number(saved.id), owner, creatorId);
             await this.links.insertOpen(tx, Number(saved.id), counterpartyId, creatorId);
             await this.siteLinks.insertForCreate(tx, Number(saved.id), directSites, creatorId);
             await this.credit.initNew(tx, Number(saved.id));
@@ -81,9 +84,6 @@ export class PartnerWriteService {
                 throw new PartnerRefusalError('partnerRetired');
             await this.scopes.assertCanWrite(tx, partner);
             const values = mergeInput(partner, input);
-            if (values.responsibleAdministratorId !== partner.responsibleAdministratorId) {
-                await this.scopes.assertCanOwn(tx, values.responsibleAdministratorId);
-            }
             return repo.save(Object.assign(partner, values));
         });
     }

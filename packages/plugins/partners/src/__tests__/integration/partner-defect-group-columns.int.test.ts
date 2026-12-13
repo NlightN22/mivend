@@ -3,6 +3,7 @@ import { dropTestSchema } from 'shared';
 
 import { PartnerPortalUsersWorklistService } from '../../partner-portal-users-worklist.service';
 import { PartnerUnmanagedWorklistService } from '../../partner-unmanaged-worklist.service';
+import { setOwner } from './partner-owner-kit';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: the group column, the group subtree filter and the ERP managers of the worklists.
@@ -24,7 +25,7 @@ beforeAll(async () => {
 beforeEach(async () => {
     await f.reset();
     await f.dataSource.query(
-        'TRUNCATE "customer" RESTART IDENTITY; TRUNCATE "erp_user"; TRUNCATE "administrator"',
+        'TRUNCATE "customer" RESTART IDENTITY; TRUNCATE "erp_user"; TRUNCATE "administrator"; INSERT INTO "administrator" ("id", "firstName") SELECT g, \'Admin \' || g FROM generate_series(1, 1) g',
     );
     await f.dataSource
         .query(`INSERT INTO counterparty_group_erp ("erpId", "name", "parentId") VALUES
@@ -59,10 +60,7 @@ const partnerWith = async (
     });
     const id = Number(created.id);
     for (const extra of ids.slice(1)) await f.links.link(f.ctx, id, extra);
-    await f.dataSource.query(
-        `UPDATE partner SET "responsibleAdministratorId" = NULL WHERE id = $1`,
-        [id],
-    );
+    await setOwner(f.dataSource, id, null);
     return { id, counterpartyIds: ids };
 };
 const list = (filter?: object): ReturnType<PartnerUnmanagedWorklistService['list']> =>

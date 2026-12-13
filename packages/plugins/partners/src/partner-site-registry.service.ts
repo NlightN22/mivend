@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampSkip, clampTake, ctxQueryBounded } from 'shared';
+import { clampSkip, clampTake, ctxQueryBounded, partnerOwnerSql } from 'shared';
 
 import { applySiteFilter, applySiteSort } from './partner-site-list-query';
 import { PartnerScopeService } from './partner-scope.service';
@@ -74,12 +74,12 @@ export class PartnerSiteRegistryService {
                 JOIN "partner_counterparty" "pc" ON "pc"."counterpartyId" = s."counterpartyId"
                   AND "pc"."counterpartyId" = ANY($2::int[]) AND "pc"."validTo" IS NULL
                 JOIN "partner" "pp" ON "pp"."id" = "pc"."partnerId" AND "pp"."retiredIntoPartnerId" IS NULL
-                  AND ($3::text[] IS NULL OR "pp"."responsibleAdministratorId" = ANY($3::text[]))
+                  AND ($3::text[] IS NULL OR ${partnerOwnerSql('"pp"."id"')} = ANY($3::text[]))
                 UNION
                 SELECT "ps"."siteId", "pp"."id", "pp"."number", "pp"."name"
                 FROM "partner_site" "ps"
                 JOIN "partner" "pp" ON "pp"."id" = "ps"."partnerId" AND "pp"."retiredIntoPartnerId" IS NULL
-                  AND ($3::text[] IS NULL OR "pp"."responsibleAdministratorId" = ANY($3::text[]))
+                  AND ($3::text[] IS NULL OR ${partnerOwnerSql('"pp"."id"')} = ANY($3::text[]))
                 WHERE "ps"."siteId" = ANY($1::int[]) AND "ps"."validTo" IS NULL
                 ORDER BY "name", "id"`,
                   [

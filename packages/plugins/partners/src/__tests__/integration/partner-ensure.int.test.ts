@@ -20,6 +20,7 @@ beforeAll(async () => {
         f.connection,
         f.numbering,
         f.scopes,
+        f.owners,
         f.links,
         f.log,
         settings,
@@ -204,7 +205,10 @@ describe('ensure partner for a counterparty', () => {
         const refusal = { status: 'not-eligible', reason: 'no-manager' };
         expect(await ensure.ensurePartnerForCounterparty(f.ctx, foreign)).toEqual(refusal);
         expect(await ensure.ensurePartnerForCounterparty(f.ctx, orphan)).toEqual(refusal);
-        expect((await partners()).map(p => p.responsibleAdministratorId)).toEqual(['5']);
+        const owners = await sql(
+            `SELECT sp."administratorId" FROM partner_owner_assignment oa JOIN staff_position sp ON sp.id = oa."positionId"`,
+        );
+        expect(owners.map(o => o.administratorId)).toEqual(['5']);
         expect((await openLinks()).map(l => l.counterpartyId)).toEqual([mine]);
     });
 

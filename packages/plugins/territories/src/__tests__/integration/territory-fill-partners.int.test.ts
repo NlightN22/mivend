@@ -78,8 +78,10 @@ describe('territory fill by partner', () => {
         await f.counterparty(true);
         const mine = Number((await f.counterparty(true)).id);
         await f.dataSource.query(
-            `UPDATE partner SET "responsibleAdministratorId" = '5' WHERE id = (SELECT "partnerId" FROM partner_counterparty WHERE "counterpartyId" = $1)`,
-            [mine],
+            `INSERT INTO "staff_position" ("uuid", "name", "administratorId") VALUES (gen_random_uuid(), '5', '5');
+             INSERT INTO "partner_owner_assignment" ("uuid", "partnerId", "positionId", "validFrom")
+             SELECT gen_random_uuid(), pc."partnerId", (SELECT "id" FROM "staff_position" WHERE "administratorId" = '5'), CURRENT_DATE
+             FROM partner_counterparty pc WHERE pc."counterpartyId" = ${mine}`,
         );
         f.partners.scope.all = false;
         f.partners.scope.administratorIds = ['5'];

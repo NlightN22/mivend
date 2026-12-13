@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampSkip, clampTake } from 'shared';
+import { clampSkip, clampTake, partnerOwnerSql } from 'shared';
 
 import { todayIso } from './date-today';
 import { PartnerStructureLog, STRUCTURE_OPERATIONS } from './entities/partner-structure-log.entity';
@@ -83,7 +83,7 @@ export class PartnerStructureLogService {
             .select(['p.id', 'p.number', 'p.name'])
             .where('"p"."id" IN (:...unique)', { unique });
         if (!scope.all)
-            qb.andWhere('"p"."responsibleAdministratorId" IN (:...scopeIds)', {
+            qb.andWhere(`${partnerOwnerSql('"p"."id"')} IN (:...scopeIds)`, {
                 scopeIds: scope.administratorIds,
             });
         const rows = await qb.limit(NAMED_CEILING).getMany();

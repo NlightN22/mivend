@@ -3,7 +3,7 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { PortalPartnerGate, type CurrentPartnerRef } from '@mivend/plugin-counterparty';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { ctxQuery, partnerOwnerSql, withAggregateLock } from 'shared';
 
 import { linkLockKey } from './partner-link.service';
 import { canSeePartner } from './partner-rules';
@@ -55,7 +55,7 @@ export class PortalPartnerSourceService implements OnModuleInit {
             this.connection,
             ctx,
             `SELECT pc."counterpartyId"::text AS "counterpartyId",
-                    p.id::text AS id, p.number, p.name, p."responsibleAdministratorId"::text AS responsible
+                    p.id::text AS id, p.number, p.name, ${partnerOwnerSql('p.id')}::text AS responsible
              FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
              WHERE pc."counterpartyId" = ANY($1::int[]) AND pc."validTo" IS NULL
                AND p."retiredIntoPartnerId" IS NULL LIMIT $2`,

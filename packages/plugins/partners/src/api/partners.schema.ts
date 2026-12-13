@@ -85,7 +85,6 @@ export const partnersApiExtensions: DocumentNode = gql`
 
     input PartnerInput {
         name: String!
-        responsibleAdministratorId: ID
         status: String
     }
 
@@ -94,7 +93,7 @@ export const partnersApiExtensions: DocumentNode = gql`
         counterpartyId: ID!
         "Defaults to the counterparty name."
         name: String
-        "Required by createPartner; the sync paths set it themselves."
+        "The account owner from today; required by createPartner, the sync paths set it themselves."
         responsibleAdministratorId: ID
         status: String
         "Existing sites to link at creation, in the same transaction; sites of the counterparty are linked anyway."

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService, type Counterparty } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake, ctxQueryBounded, getRawManyBounded } from 'shared';
+import { clampSkip, clampTake, ctxQueryBounded, getRawManyBounded, partnerOwnerSql } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { applyPartnerFilter, applyPartnerSort } from './partner-list-query';
+import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerCounterpartyDto, PartnerDto, PartnerListOptions, PartnerScope } from './types';
 
@@ -23,6 +24,7 @@ export class PartnerReadService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: PartnerScopeService,
         private readonly counterpartyService: CounterpartyService,
+        private readonly owners: PartnerOwnerLookupService,
     ) {}
 
     async list(
@@ -169,7 +171,7 @@ export class PartnerReadService {
             .where('"p"."retiredIntoPartnerId" IS NULL');
         if (scope.all) return qb;
         return scope.administratorIds.length
-            ? qb.andWhere('"p"."responsibleAdministratorId" IN (:...scopeIds)', {
+            ? qb.andWhere(`${partnerOwnerSql('"p"."id"')} IN (:...scopeIds)`, {
                   scopeIds: scope.administratorIds,
               })
             : qb.andWhere('1 = 0');
@@ -186,9 +188,8 @@ export class PartnerReadService {
             .orderBy()
             .limit(PAGE_CEILING)
             .getRawMany<{ partnerId: number; total: string }>();
-        const responsible = rows.flatMap(row =>
-            row.responsibleAdministratorId ? [row.responsibleAdministratorId] : [],
-        );
+        const ownerOf = await this.owners.ownersOf(ctx, ids);
+        const responsible = [...ownerOf.values()].flatMap(owner => (owner ? [owner] : []));
         const names = await ctxQueryBounded<{ id: string; name: string }>(
             this.connection,
             ctx,
@@ -204,8 +205,8 @@ export class PartnerReadService {
             uuid: row.uuid,
             number: row.number,
             name: row.name,
-            responsibleAdministratorId: row.responsibleAdministratorId,
-            responsibleName: nameOf.get(row.responsibleAdministratorId ?? '') ?? null,
+            responsibleAdministratorId: ownerOf.get(Number(row.id)) ?? null,
+            responsibleName: nameOf.get(ownerOf.get(Number(row.id)) ?? '') ?? null,
             status: row.status,
             reviewReason: row.reviewReason,
             reviewedAt: row.reviewedAt,

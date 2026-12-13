@@ -26,9 +26,9 @@ describe('partner population write plan', () => {
         expect(plan.partner).toEqual({
             name: 'Partner',
             status: 'inactive',
-            responsibleAdministratorId: '7',
             reviewReason: null,
         });
+        expect(plan.ownerAdministratorId).toBe('7');
     });
 
     it('flags only oversized components, not the informational reasons', () => {

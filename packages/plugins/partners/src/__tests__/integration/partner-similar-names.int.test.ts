@@ -4,6 +4,7 @@ import { dropTestSchema } from 'shared';
 import { similarNameKey } from '../../partner-similar-name';
 import { similarNameKeySql } from '../../partner-similar-name-sql';
 import { PartnerSimilarNamesWorklistService } from '../../partner-similar-names-worklist.service';
+import { setOwner } from './partner-owner-kit';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: the group key is computed in SQL and must equal similarNameKey.
@@ -60,10 +61,12 @@ const make = async (
     });
     const id = Number(created.id);
     for (const extra of over.extra ?? []) await f.links.link(f.ctx, id, extra);
-    await f.dataSource.query(
-        `UPDATE partner SET name = $2, "responsibleAdministratorId" = $3, status = $4 WHERE id = $1`,
-        [id, name, over.owner === undefined ? '1' : over.owner, over.status ?? 'active'],
-    );
+    await setOwner(f.dataSource, id, over.owner === undefined ? '1' : over.owner);
+    await f.dataSource.query(`UPDATE partner SET name = $2, status = $3 WHERE id = $1`, [
+        id,
+        name,
+        over.status ?? 'active',
+    ]);
     return id;
 };
 const rows = async (

@@ -7,7 +7,7 @@ import {
     CounterpartyService,
 } from '@mivend/plugin-counterparty';
 import { PartnerScopeService } from '@mivend/plugin-partners';
-import { clampSkip, clampTake } from 'shared';
+import { clampSkip, clampTake, partnerOwnerSql } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from './date-rules';
@@ -228,7 +228,7 @@ export class TerritoryFillService {
             'partner',
             'fp',
             `fp.id = fpl."partnerId" AND fp.status = 'active' AND fp."retiredIntoPartnerId" IS NULL
-             AND (:fillAllPartners = true OR fp."responsibleAdministratorId" = ANY(:fillPartnerOwners))`,
+             AND (:fillAllPartners = true OR ${partnerOwnerSql('"fp"."id"')} = ANY(:fillPartnerOwners))`,
         );
         return qb.andWhere('c.isActive = true').setParameters({
             fillAllPartners: scope.all,

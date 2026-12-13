@@ -10,9 +10,9 @@ export interface ComponentWrite {
     partner: {
         name: string;
         status: 'active' | 'inactive';
-        responsibleAdministratorId: string | null;
         reviewReason: string | null;
     };
+    ownerAdministratorId: string | null;
     counterpartyIds: number[];
 }
 
@@ -22,9 +22,9 @@ export function planComponent(component: PopulationComponent): ComponentWrite {
         partner: {
             name: component.name.trim().slice(0, NAME_MAX) || `Partner ${component.key}`,
             status: component.status,
-            responsibleAdministratorId: component.responsibleManagerId,
             reviewReason: oversized ? OVERSIZED_REVIEW : null,
         },
+        ownerAdministratorId: component.responsibleManagerId,
         counterpartyIds: [...component.memberIds].sort((a, b) => a - b),
     };
 }

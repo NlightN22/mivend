@@ -4,6 +4,7 @@ import { dropTestSchema } from 'shared';
 import { isUnmanaged, lacksCurrentPartner } from '../../partner-defect-rules';
 import { PartnerPortalUsersWorklistService } from '../../partner-portal-users-worklist.service';
 import { PartnerUnmanagedWorklistService } from '../../partner-unmanaged-worklist.service';
+import { setOwner } from './partner-owner-kit';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: both worklists are SQL twins of the predicates in partner-defect-rules.ts.
@@ -43,10 +44,11 @@ const partnerOf = async (
     });
     const id = Number(created.id);
     for (const extra of over.extra ?? []) await f.links.link(f.ctx, id, extra);
-    await f.dataSource.query(
-        `UPDATE partner SET "responsibleAdministratorId" = $2, "status" = $3 WHERE id = $1`,
-        [id, over.owner === undefined ? null : over.owner, over.status ?? 'active'],
-    );
+    await setOwner(f.dataSource, id, over.owner === undefined ? null : over.owner);
+    await f.dataSource.query(`UPDATE partner SET "status" = $2 WHERE id = $1`, [
+        id,
+        over.status ?? 'active',
+    ]);
     return { id, counterpartyId: own };
 };
 const names = async (

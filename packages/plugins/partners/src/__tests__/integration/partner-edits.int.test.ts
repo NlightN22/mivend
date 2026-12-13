@@ -76,22 +76,20 @@ describe('partner partial update', () => {
         });
     });
 
-    it('clears the owner only on an explicit null and only for the whole-company scope', async () => {
+    it('clears the individual owner only for the whole-company scope', async () => {
         const p = await create(await f.counterparty('A'), '3');
         f.state.scope = { kind: 'own', administratorId: 3 };
-        await expect(
-            f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: null }),
-        ).rejects.toMatchObject({ extensions: { code: 'PARTNER_RESPONSIBLE_OUT_OF_SCOPE' } });
+        await expect(f.owners.change(f.ctx, p, null, null)).rejects.toBeInstanceOf(ForbiddenError);
         f.state.scope = { kind: 'all' };
-        await f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: null });
+        await f.owners.change(f.ctx, p, null, null);
         expect((await f.read.get(f.ctx, p))?.responsibleAdministratorId).toBeNull();
     });
 });
 
-describe('assigning a responsible manager to an unmanaged partner', () => {
+describe('assigning an account owner to an unmanaged partner', () => {
     const unmanaged = async (): Promise<number> => {
         const p = await create(await f.counterparty('A'), '3');
-        await f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: null });
+        await f.owners.change(f.ctx, p, null, null);
         return p;
     };
 
@@ -102,37 +100,26 @@ describe('assigning a responsible manager to an unmanaged partner', () => {
             f.read.list(f.ctx, { filter: { responsibleId: { in: [''] } } });
         expect((await list()).items.map(i => Number(i.id))).toEqual([p]);
         await f.write.update(f.ctx, p, { name: 'A', status: 'inactive' });
-        journalEvents.length = 0;
-        await f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: '3' });
+        await f.owners.change(f.ctx, p, '3', null);
         expect(await f.read.get(f.ctx, p)).toMatchObject({
             status: 'inactive',
             responsibleAdministratorId: '3',
         });
-        expect(journalEvents).toEqual([
-            {
-                kind: 'update',
-                entity: 'Partner',
-                hasDatabaseEntity: true,
-                updatedColumns: ['responsibleAdministratorId'],
-            },
-        ]);
         expect((await list()).items).toEqual([]);
     });
 
     it('leaves an unmanaged partner to the whole-company scope and refuses a retired one', async () => {
         const p = await unmanaged();
         f.state.scope = { kind: 'own', administratorId: 3 };
-        await expect(
-            f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: '3' }),
-        ).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(f.owners.change(f.ctx, p, '3', null)).rejects.toBeInstanceOf(ForbiddenError);
         f.state.scope = { kind: 'all' };
         await f.dataSource.query(
             `UPDATE "partner" SET "retiredIntoPartnerId" = "id" WHERE "id" = $1`,
             [p],
         );
-        await expect(
-            f.write.update(f.ctx, p, { name: 'A', responsibleAdministratorId: '3' }),
-        ).rejects.toMatchObject({ extensions: { code: 'PARTNER_RETIRED' } });
+        await expect(f.owners.change(f.ctx, p, '3', null)).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_RETIRED' },
+        });
     });
 });
 

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
-import { clampSkip, clampTake, ctxQuery, findBounded } from 'shared';
+import { Partner, PartnerOwnerLookupService, PartnerScopeService } from '@mivend/plugin-partners';
+import { clampSkip, clampTake, ctxQuery, findBounded, partnerOwnerSql } from 'shared';
 import { In } from 'typeorm';
 import type { SelectQueryBuilder } from 'typeorm';
 
@@ -45,6 +45,7 @@ export class PartnerTerritoryReadService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
         private readonly partnerScopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerLookupService,
     ) {}
 
     byTerritory(
@@ -105,10 +106,11 @@ export class PartnerTerritoryReadService {
             this.connection.getRepository(ctx, Partner),
             {
                 where: { id: In([...new Set(rows.map(r => r.partnerId))]) },
-                select: { id: true, number: true, name: true, responsibleAdministratorId: true },
+                select: { id: true, number: true, name: true },
             },
             rows.length + 1,
         );
+        const ownerOf = await this.owners.ownersOf(ctx, [...new Set(rows.map(r => r.partnerId))]);
         const territories = await findBounded(
             this.connection.getRepository(ctx, Territory),
             {
@@ -122,10 +124,7 @@ export class PartnerTerritoryReadService {
             const visible =
                 partner !== undefined &&
                 (partnerScope.all ||
-                    (partner.responsibleAdministratorId !== null &&
-                        partnerScope.administratorIds.includes(
-                            partner.responsibleAdministratorId,
-                        )));
+                    partnerScope.administratorIds.includes(ownerOf.get(row.partnerId) ?? ''));
             return {
                 id: String(row.id),
                 uuid: row.uuid,
@@ -154,7 +153,7 @@ export class PartnerTerritoryReadService {
         const visible = partnerScope.all
             ? 'TRUE'
             : partnerScope.administratorIds.length
-              ? '"p"."responsibleAdministratorId" IN (:...partnerOwners)'
+              ? `${partnerOwnerSql('"p"."id"')} IN (:...partnerOwners)`
               : 'FALSE';
         const qb = this.connection
             .getRepository(ctx, PartnerTerritoryMember)

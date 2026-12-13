@@ -21,6 +21,7 @@ import {
     splitByCap,
 } from './partner-population-plan';
 import { PartnerPopulationReaderService } from './partner-population-reader.service';
+import { PartnerOwnerService } from './owner/partner-owner.service';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
@@ -48,6 +49,7 @@ export class PartnerPopulationApplyService {
         private readonly numbering: NumberingService,
         private readonly reader: PartnerPopulationReaderService,
         private readonly scopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerService,
         private readonly links: PartnerLinkService,
         private readonly log: PartnerStructureLogService,
     ) {}
@@ -109,6 +111,7 @@ export class PartnerPopulationApplyService {
                     number: await this.numbering.next(tx, 'partner'),
                 }),
             );
+            await this.owners.assignInitial(tx, Number(saved.id), plan.ownerAdministratorId, actor);
             for (const id of plan.counterpartyIds)
                 await this.links.insertOpen(tx, Number(saved.id), id, actor);
             await this.log.record(tx, {

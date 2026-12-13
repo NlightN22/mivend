@@ -1,7 +1,7 @@
 import { type RequestContext } from '@vendure/core';
 import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
-import { PartnerScopeService } from '@mivend/plugin-partners';
+import { PartnerOwnerLookupService, PartnerScopeService } from '@mivend/plugin-partners';
 import { createTestConnection, testRequestContext } from 'shared';
 
 import { AdministratorDirectory } from '../../administrator-directory';
@@ -118,6 +118,7 @@ export async function createFixture(
     const partnerScope = { all: true, administratorIds: [] as string[] };
     const partnerScopes = Object.assign(Object.create(PartnerScopeService.prototype), {
         resolve: async () => partnerScope,
+        owners: new PartnerOwnerLookupService(connection),
     }) as PartnerScopeService;
     const members = new PartnerTerritoryMemberService(
         connection,
@@ -262,7 +263,12 @@ export async function createFixture(
             directory,
         ),
         transferApply,
-        transferRead: new TerritoryTransferReadService(connection, read, partnerScopes),
+        transferRead: new TerritoryTransferReadService(
+            connection,
+            read,
+            partnerScopes,
+            new PartnerOwnerLookupService(connection),
+        ),
         targets: new TerritoryTransferTargetsService(connection),
         port,
         state,

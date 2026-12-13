@@ -6,7 +6,7 @@ import type { CounterpartyKey } from '../seed/fixture-plan';
 import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
-const UPDATE = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }`;
+const CLEAR = `mutation($id: ID!) { clearPartnerOwner(partnerId: $id) { source } }`;
 const UNMANAGED = `{ partnersWithoutManager(take: 50) { totalItems items { id name counterpartyCount groupNames erpManagers } } }`;
 const UNMANAGED_IN_GROUP = `query($f: PartnerFilterParameter) { partnersWithoutManager(filter: $f, take: 50) { totalItems items { id } } }`;
 const PORTAL = `{ portalUsersWithoutPartner(take: 50) { totalItems items { userId counterpartyId groupName } } }`;
@@ -33,10 +33,7 @@ async function unmanagedPartner(token: string, key: CounterpartyKey, name: strin
     });
     expect(created.errors).toEqual([]);
     const id = created.data!.createPartner.id;
-    const cleared = await admin(token, UPDATE, {
-        id,
-        i: { name, responsibleAdministratorId: null },
-    });
+    const cleared = await admin(token, CLEAR, { id });
     expect(cleared.errors).toEqual([]);
     made.push(id);
     ids[name] = id;

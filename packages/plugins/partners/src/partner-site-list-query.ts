@@ -6,6 +6,7 @@ import {
     type ListFilter,
     type ListQueryConfig,
     type ListSort,
+    partnerOwnerSql,
 } from 'shared';
 import { noLocationSql } from '@mivend/plugin-counterparty';
 
@@ -24,7 +25,7 @@ const DEFECTS_SQL = `array_remove(ARRAY[
 
 // The partners a site belongs to through its counterparty or a direct link, inside the caller's partner scope.
 function sitePartnersSql(scope: PartnerScope, select: string): string {
-    const owned = scope.all ? '' : ` AND "pp"."responsibleAdministratorId" = ANY(:${SCOPE_PARAM})`;
+    const owned = scope.all ? '' : ` AND ${partnerOwnerSql('"pp"."id"')} = ANY(:${SCOPE_PARAM})`;
     return `SELECT ${select} FROM "partner" "pp" WHERE "pp"."retiredIntoPartnerId" IS NULL${owned}
         AND (EXISTS (SELECT 1 FROM "partner_counterparty" "pc" WHERE "pc"."partnerId" = "pp"."id"
                 AND "pc"."counterpartyId" = "c"."id" AND "pc"."validTo" IS NULL)

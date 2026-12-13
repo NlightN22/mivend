@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { partnerOwnerSql } from 'shared';
 
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { Partner } from './entities/partner.entity';
@@ -49,7 +50,7 @@ export class PartnerCandidateService {
             .addSelect('"p"."id"', 'partnerId')
             .addSelect('"p"."number"', 'partnerNumber')
             .addSelect('"p"."name"', 'partnerName')
-            .addSelect('"p"."responsibleAdministratorId"', 'partnerResponsible')
+            .addSelect(partnerOwnerSql('"p"."id"'), 'partnerResponsible')
             .orderBy('c.shortName', 'ASC')
             .addOrderBy('c.id', 'ASC');
         if (args.counterpartyId) {

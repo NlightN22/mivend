@@ -23,27 +23,16 @@ export function cleanStatus(value: string | null | undefined): string {
     return status;
 }
 
-export function cleanInput(input: PartnerInput): Required<PartnerInput> & { status: string } {
-    return {
-        name: cleanName(input.name),
-        responsibleAdministratorId: input.responsibleAdministratorId ?? null,
-        status: cleanStatus(input.status),
-    };
+export function cleanInput(input: PartnerInput): { name: string; status: string } {
+    return { name: cleanName(input.name), status: cleanStatus(input.status) };
 }
 
-// A partial update keeps what the caller omitted; only an explicit null clears the owner.
+// A partial update keeps what the caller omitted.
 export function mergeInput(
-    current: { status: string; responsibleAdministratorId: string | null },
+    current: { status: string },
     input: PartnerInput,
-): { name: string; status: string; responsibleAdministratorId: string | null } {
-    return {
-        name: cleanName(input.name),
-        status: cleanStatus(input.status ?? current.status),
-        responsibleAdministratorId:
-            input.responsibleAdministratorId === undefined
-                ? current.responsibleAdministratorId
-                : input.responsibleAdministratorId,
-    };
+): { name: string; status: string } {
+    return { name: cleanName(input.name), status: cleanStatus(input.status ?? current.status) };
 }
 
 // A manager sees the partners they own and, with a team, those of their reporting subtree.

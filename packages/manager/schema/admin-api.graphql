@@ -6655,6 +6655,11 @@ type Mutation {
   clearDepartmentBranch(departmentErpId: String!): Boolean!
 
   """
+  Ends the individual assignment from validFrom; the territory owner applies again. Whole-company scope only.
+  """
+  clearPartnerOwner(partnerId: ID!, validFrom: String): PartnerOwner
+
+  """
   Closes a territory with no customers, range rules or transfers in progress; it stays in history.
   """
   closeTerritory(territoryId: ID!): Territory!
@@ -7287,6 +7292,11 @@ type Mutation {
   """
   setOrderDelivery(method: OrderDeliveryMethod!, orderId: ID!, tradingPointId: ID): Boolean!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
+
+  """
+  Assigns the individual account owner from validFrom (today or later); the target must be in the caller's reporting scope.
+  """
+  setPartnerOwner(administratorId: ID!, partnerId: ID!, validFrom: String): PartnerOwner
 
   """
   A null group turns the creation off; a null interval keeps the stored one (5 to 1440 minutes). Needs ManagePartnerStructure.
@@ -8990,7 +9000,9 @@ input PartnerCreateInput {
   """Defaults to the counterparty name."""
   name: String
 
-  """Required by createPartner; the sync paths set it themselves."""
+  """
+  The account owner from today; required by createPartner, the sync paths set it themselves.
+  """
   responsibleAdministratorId: ID
 
   """
@@ -9125,7 +9137,6 @@ input PartnerFilterParameter {
 
 input PartnerInput {
   name: String!
-  responsibleAdministratorId: ID
   status: String
 }
 
@@ -9139,6 +9150,46 @@ input PartnerListOptions {
   skip: Int
   sort: PartnerSortParameter
   take: Int
+}
+
+"""
+The effective account owner of a partner: an individual dated assignment, else the responsible of the primary territory.
+"""
+type PartnerOwner {
+  history: [PartnerOwnerHistory!]!
+  ownerAdministratorId: ID
+  ownerName: String
+  positionId: ID
+  positionName: String
+
+  """Day the current individual assignment started."""
+  since: String
+
+  """override or territory; empty when nobody owns the partner."""
+  source: String
+
+  """The primary territory the owner is inherited from."""
+  territoryName: String
+
+  """
+  How the caller reaches the partner: all, own or team (the owner's reporting subtree).
+  """
+  visibleVia: String!
+}
+
+type PartnerOwnerHistory {
+  administratorId: ID
+  changedByName: String
+  id: ID!
+
+  """The position holder is the person who answers for the partner."""
+  positionName: String!
+
+  """Calendar day YYYY-MM-DD, inclusive."""
+  validFrom: String!
+
+  """Calendar day YYYY-MM-DD, exclusive; empty while open."""
+  validTo: String
 }
 
 type PartnerPerson {
@@ -12143,6 +12194,9 @@ type Query {
   partnerCounterparties(partnerId: ID!, search: String, skip: Int, take: Int): PartnerCounterpartyList!
   partnerCreditChangePreview(input: PartnerCreditChangeInput!): PartnerCreditChangePreview!
   partnerCreditChangeRequests(partnerId: ID!): [PartnerCreditChange!]!
+
+  """Empty when the partner is outside the caller's scope."""
+  partnerOwner(partnerId: ID!): PartnerOwner
 
   """
   Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included.

@@ -6,6 +6,7 @@ import {
     type ListFilter,
     type ListQueryConfig,
     type ListSort,
+    partnerOwnerSql,
 } from 'shared';
 
 import { partnerGroupIdsSql } from './partner-defect-columns-sql';
@@ -33,7 +34,7 @@ export const partnerListFields = (
     },
     responsibleId: {
         kind: 'string',
-        sql: `${P}."responsibleAdministratorId"`,
+        sql: partnerOwnerSql(`${P}."id"`),
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
     inn: {

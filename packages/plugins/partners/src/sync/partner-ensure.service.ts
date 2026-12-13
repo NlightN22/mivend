@@ -9,6 +9,7 @@ import { linkLockKey, PartnerLinkService, unlinkLockKey } from '../partner-link.
 import { buildPopulation, DEFAULT_SIZE_LIMIT } from '../partner-population';
 import { planComponent } from '../partner-population-plan';
 import { PartnerCreditInitService } from '../partner-credit-init.service';
+import { PartnerOwnerService } from '../owner/partner-owner.service';
 import { PartnerScopeService } from '../partner-scope.service';
 import { PartnerStructureLogService } from '../partner-structure-log.service';
 import {
@@ -60,6 +61,7 @@ export class PartnerEnsureService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly scopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerService,
         private readonly links: PartnerLinkService,
         private readonly log: PartnerStructureLogService,
         private readonly settings: PartnerSyncSettingsService,
@@ -154,16 +156,21 @@ export class PartnerEnsureService {
         const scope = options.asSystem
             ? { all: true, administratorIds: [] }
             : await this.scopes.resolve(tx, true);
-        const responsible = responsibleInScope(plan.partner.responsibleAdministratorId, scope);
+        const responsible = responsibleInScope(plan.ownerAdministratorId, scope);
         if (responsible === null) return this.noManager(tx, plan.counterpartyIds);
         const partner = await this.connection.getRepository(tx, Partner).save(
             new Partner({
                 ...plan.partner,
-                responsibleAdministratorId: responsible,
                 number: await this.numbering.next(tx, 'partner'),
             }),
         );
         const partnerId = Number(partner.id);
+        await this.owners.assignInitial(
+            tx,
+            partnerId,
+            responsible,
+            await this.scopes.currentAdministratorId(tx),
+        );
         await this.linkAll(tx, partnerId, plan.counterpartyIds, 'ensure');
         await this.credit.initNew(tx, partnerId);
         return { status: 'created', partnerId, linkedCounterpartyIds: plan.counterpartyIds };

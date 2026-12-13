@@ -181,12 +181,7 @@ export class PartnerTerritoryMemberService {
             this.connection.getRepository(txCtx, Partner),
             {
                 where: { id: In([...ids]) },
-                select: {
-                    id: true,
-                    status: true,
-                    retiredIntoPartnerId: true,
-                    responsibleAdministratorId: true,
-                },
+                select: { id: true, status: true, retiredIntoPartnerId: true },
             },
             MEMBER_BATCH_LIMIT,
         );

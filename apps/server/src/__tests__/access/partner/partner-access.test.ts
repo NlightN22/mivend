@@ -12,6 +12,7 @@ const ONE = `query($id: ID!) { partner(id: $id) { id name counterpartyCount } }`
 const LINKED = `query($id: ID!) { partnerCounterparties(partnerId: $id) { totalItems items { erpId name inn } } }`;
 const OVERLAPS = `{ partnerTaxIdOverlaps(take: 50) { totalItems items { taxId partners { id } } } }`;
 const CREDIT = `query($id: ID!) { partner(id: $id) { id name creditLimitAmount creditTermDays } }`;
+const SET_OWNER = `mutation($p: ID!, $a: ID!) { setPartnerOwner(partnerId: $p, administratorId: $a) { ownerAdministratorId } }`;
 const RENAME = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id name } }`;
 
 type Key = 'own' | 'foreign' | 'team';
@@ -160,9 +161,9 @@ describe('partner writes', () => {
         const outside = await rename(head, ids.foreign, 'Hijacked');
         expect(outside.errors.join()).toMatch(DENIED);
         expect(await nameOf(ids.foreign)).toBe(names.foreign);
-        const handOver = await admin(head, RENAME, {
-            id: ids.team,
-            i: { name: names.team, responsibleAdministratorId: seed().admins['manager-b'] },
+        const handOver = await admin(head, SET_OWNER, {
+            p: ids.team,
+            a: seed().admins['manager-b'],
         });
         expect(handOver.errors).not.toEqual([]);
         const list = await admin<{ partner: { id: string } | null }>(head, ONE, { id: ids.team });

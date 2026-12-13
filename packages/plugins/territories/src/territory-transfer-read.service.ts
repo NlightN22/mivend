@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
+import { PartnerOwnerLookupService, PartnerScopeService } from '@mivend/plugin-partners';
 import { clampSkip, clampTake, findBounded } from 'shared';
 import { In } from 'typeorm';
 
@@ -26,6 +26,7 @@ export class TerritoryTransferReadService {
         private readonly connection: TransactionalConnection,
         private readonly territories: TerritoryReadService,
         private readonly partnerScopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerLookupService,
     ) {}
 
     async list(
@@ -98,19 +99,12 @@ export class TerritoryTransferReadService {
         if (ids.length === 0) return new Set();
         const scope = await this.partnerScopes.resolve(ctx);
         if (scope.all) return new Set(ids);
-        const owned = await findBounded(
-            this.connection.getRepository(ctx, Partner),
-            { where: { id: In(ids) }, select: { id: true, responsibleAdministratorId: true } },
-            ids.length + 1,
-        );
+        const owners = await this.owners.ownersOf(ctx, ids);
         return new Set(
-            owned
-                .filter(
-                    p =>
-                        p.responsibleAdministratorId !== null &&
-                        scope.administratorIds.includes(p.responsibleAdministratorId),
-                )
-                .map(p => Number(p.id)),
+            ids.filter(id => {
+                const owner = owners.get(id) ?? null;
+                return owner !== null && scope.administratorIds.includes(owner);
+            }),
         );
     }
 }

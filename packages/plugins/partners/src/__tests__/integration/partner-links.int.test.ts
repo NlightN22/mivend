@@ -213,10 +213,11 @@ describe('partner visibility and ownership', () => {
         await expect(f.write.update(f.ctx, foreign, { name: 'X' })).rejects.toBeInstanceOf(
             ForbiddenError,
         );
-        await expect(
-            f.write.update(f.ctx, mine, { name: 'Mine', responsibleAdministratorId: '9' }),
-        ).rejects.toMatchObject({ extensions: { code: 'PARTNER_RESPONSIBLE_OUT_OF_SCOPE' } });
-        await f.write.update(f.ctx, team, { name: 'Team 2', responsibleAdministratorId: '3' });
+        await expect(f.owners.change(f.ctx, mine, '9', null)).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_RESPONSIBLE_OUT_OF_SCOPE' },
+        });
+        await f.owners.change(f.ctx, team, '3', null);
+        await f.write.update(f.ctx, team, { name: 'Team 2' });
         f.state.scope = { kind: 'own', administratorId: 3 };
         expect((await f.read.list(f.ctx, undefined)).items.map(p => p.name).sort()).toEqual([
             'Mine',

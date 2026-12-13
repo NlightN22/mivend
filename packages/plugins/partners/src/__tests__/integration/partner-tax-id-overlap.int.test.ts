@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { PartnerTaxIdOverlapService } from '../../partner-tax-id-overlap.service';
+import { setOwner } from './partner-owner-kit';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 import { mk, useFixture } from './partner-structure-helpers';
 
@@ -68,10 +69,7 @@ describe('partner tax id overlaps', () => {
         const b = await mk('B');
         const c = await mk('C');
         await setTax([...a.cps, ...b.cps, ...c.cps], '7701234567');
-        await f.dataSource.query(
-            `UPDATE partner SET "responsibleAdministratorId" = '7' WHERE id = $1`,
-            [a.id],
-        );
+        await setOwner(f.dataSource, a.id, '7');
         f.state.scope = { kind: 'own', administratorId: 1 };
         const scoped = await list();
         expect(scoped.items[0]?.partners.map(p => p.id) ?? []).toEqual([b.id, c.id]);

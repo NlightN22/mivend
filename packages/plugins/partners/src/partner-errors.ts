@@ -26,6 +26,10 @@ export const PARTNER_ERROR_CODES = {
     taxIdInvalid: 'PARTNER_COUNTERPARTY_TAX_ID_INVALID',
     responsibleRequired: 'PARTNER_RESPONSIBLE_REQUIRED',
     tooManySites: 'PARTNER_TOO_MANY_SITES',
+    ownerDateInvalid: 'PARTNER_OWNER_DATE_INVALID',
+    ownerUnchanged: 'PARTNER_OWNER_UNCHANGED',
+    ownerNotAssigned: 'PARTNER_OWNER_NOT_ASSIGNED',
+    ownerUnknown: 'PARTNER_OWNER_UNKNOWN',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -53,6 +57,11 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     taxIdInvalid: 'The counterparty has no valid tax id, fix it in the ERP first',
     responsibleRequired: 'The responsible manager is required',
     tooManySites: 'Too many sites for one partner creation',
+    ownerDateInvalid:
+        'The date must be today or later and after the start of the current assignment',
+    ownerUnchanged: 'The partner already has this account owner',
+    ownerNotAssigned: 'The partner has no individual account owner to clear',
+    ownerUnknown: 'The account owner does not exist',
 };
 
 export class PartnerRefusalError extends GraphQLError {

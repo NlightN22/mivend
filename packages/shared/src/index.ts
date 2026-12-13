@@ -226,3 +226,4 @@ export type {
 export { assertIsoDay } from './iso-day';
 export * from './contract-renewal-refusals';
 export * from './derived-territory-membership-sql';
+export * from './partner-owner-sql';

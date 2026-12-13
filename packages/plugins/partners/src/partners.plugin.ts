@@ -17,6 +17,14 @@ import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.sche
 import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
 import { partnerCommitmentSummaryApiExtensions } from './api/partner-commitment-summary.schema';
 import { partnersApiExtensions } from './api/partners.schema';
+import { partnerOwnerApiExtensions } from './api/partner-owner.schema';
+import { PartnerOwnerAssignment } from './entities/partner-owner-assignment.entity';
+import { StaffPosition } from './entities/staff-position.entity';
+import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
+import { PartnerOwnerReadService } from './owner/partner-owner-read.service';
+import { PartnerOwnerResolver } from './owner/partner-owner.resolver';
+import { PartnerOwnerService } from './owner/partner-owner.service';
+import { StaffPositionService } from './owner/staff-position.service';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
 import { Partner } from './entities/partner.entity';
@@ -94,12 +102,18 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCounterparty,
         PartnerSite,
         PartnerStructureLog,
+        PartnerOwnerAssignment,
+        StaffPosition,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
         PartnerCreditChangeRequest,
     ],
     providers: [
         PartnerScopeService,
+        PartnerOwnerLookupService,
+        PartnerOwnerReadService,
+        PartnerOwnerService,
+        StaffPositionService,
         PartnerReadService,
         PartnerCommitmentSummaryService,
         PartnerPortalUsersService,
@@ -148,6 +162,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditRequestPort,
         PartnerEnsureService,
         PartnerMembershipPort,
+        PartnerOwnerLookupService,
         PartnerScopeService,
         PartnerSyncSettingsService,
     ],
@@ -165,6 +180,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
     adminApiExtensions: {
         schema: concatAST([
             partnersApiExtensions,
+            partnerOwnerApiExtensions,
             partnerStructureApiExtensions,
             partnerPopulationApiExtensions,
             contractLimitChangeApiExtensions,
@@ -178,6 +194,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         ]),
         resolvers: [
             PartnersResolver,
+            PartnerOwnerResolver,
             PartnerCreditResolver,
             PartnerPortalUsersResolver,
             PartnerStructureResolver,

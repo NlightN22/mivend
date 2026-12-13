@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { applyListFilter, clampSkip, clampTake, type ListFilter } from 'shared';
+import { applyListFilter, clampSkip, clampTake, partnerOwnerSql, type ListFilter } from 'shared';
 
 import { Partner } from './entities/partner.entity';
 import { partnerGroupNamesSql, partnerTaxIdsSql } from './partner-defect-columns-sql';
@@ -94,10 +94,10 @@ export class PartnerSimilarNamesWorklistService {
             .addSelect('"p"."name"', 'name')
             .addSelect('"p"."groupKey"', 'groupKey')
             .addSelect('"p"."groupSize"', 'groupSize')
-            .addSelect('"p"."responsibleAdministratorId"', 'responsibleId')
+            .addSelect(partnerOwnerSql('"p"."id"'), 'responsibleId')
             .addSelect(
                 `(SELECT btrim(concat("a"."firstName", ' ', "a"."lastName")) FROM "administrator" "a"
-                    WHERE "a"."id"::text = "p"."responsibleAdministratorId")`,
+                    WHERE "a"."id"::text = ${partnerOwnerSql('"p"."id"')})`,
                 'responsibleName',
             )
             .addSelect('"p"."createdAt"', 'createdAt')
@@ -116,9 +116,9 @@ export class PartnerSimilarNamesWorklistService {
 
     // The group is counted over the partners the caller's scope reaches, before any list filter.
     private groupedSql(owned: boolean): string {
-        const owners = owned ? ' AND "x"."responsibleAdministratorId" IN (:...similarOwners)' : '';
+        const owners = owned ? ` AND ${partnerOwnerSql('"x"."id"')} IN (:...similarOwners)` : '';
         return `(SELECT "k".*, count(*) OVER (PARTITION BY "k"."groupKey") AS "groupSize"
-            FROM (SELECT "x"."id", "x"."number", "x"."name", "x"."responsibleAdministratorId", "x"."createdAt",
+            FROM (SELECT "x"."id", "x"."number", "x"."name", "x"."createdAt",
                     ${similarNameKeySql('"x"."name"')} AS "groupKey"
                 FROM "partner" "x" WHERE "x"."retiredIntoPartnerId" IS NULL AND "x"."status" = 'active'${owners}) "k"
             WHERE "k"."groupKey" <> '')`;

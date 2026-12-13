@@ -1,17 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, ForbiddenError, RequestContext } from '@vendure/core';
-import { AccessScopeService } from '@mivend/plugin-access-control';
+import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
 
+import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { canSeePartner } from './partner-rules';
 import { PartnerRefusalError } from './partner-errors';
 import type { PartnerScope } from './types';
 
-// Partner visibility follows the owner and the reporting subtree, never the department.
+// A partner is visible along its account owner's reporting chain (owner and all above), never by department; fail closed.
 @Injectable()
 export class PartnerScopeService {
     constructor(
         private readonly accessScope: AccessScopeService,
         private readonly administrators: AdministratorService,
+        private readonly hierarchy: ReportingHierarchyService,
+        private readonly owners: PartnerOwnerLookupService,
     ) {}
 
     async currentAdministratorId(ctx: RequestContext): Promise<string | null> {
@@ -25,8 +28,15 @@ export class PartnerScopeService {
         if (scope.kind === 'all') return { all: true, administratorIds: [] };
         if (scope.administratorId == null) return { all: false, administratorIds: [] };
         const own = String(scope.administratorId);
-        const team = scope.kind === 'department' ? (scope.teamManagerIds ?? []) : [];
+        const team =
+            scope.kind === 'department'
+                ? (scope.teamManagerIds ?? [])
+                : (await this.hierarchy.team(ctx, scope.administratorId)).administratorIds;
         return { all: false, administratorIds: [own, ...team.filter(id => id !== own)] };
+    }
+
+    async assertWholeCompanyPartners(ctx: RequestContext): Promise<void> {
+        if (!(await this.resolve(ctx, true)).all) throw new ForbiddenError();
     }
 
     async assertWholeCompany(ctx: RequestContext): Promise<void> {
@@ -57,21 +67,22 @@ export class PartnerScopeService {
         return this.accessScope.assertCounterpartyWritable(ctx, counterparty);
     }
 
-    async assertCanWrite(
-        ctx: RequestContext,
-        partner: { responsibleAdministratorId: string | null },
-    ): Promise<void> {
-        const scope = await this.resolve(ctx, true);
-        if (!canSeePartner(scope, partner.responsibleAdministratorId)) throw new ForbiddenError();
+    async assertCanWrite(ctx: RequestContext, partner: { id: number | string }): Promise<void> {
+        await this.assertCanWriteAll(ctx, [partner]);
     }
 
-    // One scope resolution for a whole batch.
+    // One scope resolution and one owner read for a whole batch.
     async assertCanWriteAll(
         ctx: RequestContext,
-        partners: ReadonlyArray<{ responsibleAdministratorId: string | null }>,
+        partners: ReadonlyArray<{ id: number | string }>,
     ): Promise<void> {
         const scope = await this.resolve(ctx, true);
-        if (partners.some(p => !canSeePartner(scope, p.responsibleAdministratorId))) {
+        if (scope.all) return;
+        const owners = await this.owners.ownersOf(
+            ctx,
+            partners.map(p => Number(p.id)),
+        );
+        if (partners.some(p => !canSeePartner(scope, owners.get(Number(p.id)) ?? null))) {
             throw new ForbiddenError();
         }
     }

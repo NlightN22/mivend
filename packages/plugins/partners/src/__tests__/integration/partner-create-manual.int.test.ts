@@ -76,7 +76,7 @@ describe('manual partner creation', () => {
     it('creates a partner without sites', async () => {
         const created = await create(await f.counterparty('Own'));
         expect(await f.dataSource.getRepository(PartnerSite).count()).toBe(0);
-        expect(created.responsibleAdministratorId).toBe('1');
+        expect((await f.read.get(f.ctx, Number(created.id)))?.responsibleAdministratorId).toBe('1');
     });
 
     it('rolls the partner back when a site cannot be linked', async () => {

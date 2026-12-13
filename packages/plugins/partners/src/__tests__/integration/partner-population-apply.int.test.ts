@@ -21,6 +21,7 @@ beforeAll(async () => {
         f.numbering,
         reader,
         f.scopes,
+        f.owners,
         f.links,
         f.log,
     );

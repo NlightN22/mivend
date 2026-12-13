@@ -12,7 +12,7 @@ import {
 } from './hidden-group-fixture';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
-const UPDATE = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }`;
+const CLEAR = `mutation($id: ID!) { clearPartnerOwner(partnerId: $id) { source } }`;
 const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
 const UNMANAGED = `query($f: PartnerFilterParameter) { partnersWithoutManager(filter: $f, take: 50) { totalItems items { id counterpartyCount groupNames erpManagers } } }`;
 const PORTAL = `query($f: CounterpartyFilterParameter) { portalUsersWithoutPartner(filter: $f, take: 50) { totalItems items { counterpartyId groupName } } }`;
@@ -41,10 +41,7 @@ async function unmanagedPartnerOf(
     expect(created.errors).toEqual([]);
     const id = created.data!.createPartner.id;
     made.push(id);
-    const cleared = await admin(token, UPDATE, {
-        id,
-        i: { name, responsibleAdministratorId: null },
-    });
+    const cleared = await admin(token, CLEAR, { id });
     expect(cleared.errors).toEqual([]);
     return id;
 }

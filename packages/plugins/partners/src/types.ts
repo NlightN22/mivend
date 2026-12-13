@@ -8,12 +8,12 @@ export interface PartnerScope {
 
 export interface PartnerInput {
     name: string;
-    responsibleAdministratorId?: string | null;
     status?: string | null;
 }
 
 export interface PartnerCreateInput extends Omit<PartnerInput, 'name'> {
     counterpartyId: string;
+    responsibleAdministratorId?: string | null;
     name?: string | null;
     siteIds?: string[] | null;
 }

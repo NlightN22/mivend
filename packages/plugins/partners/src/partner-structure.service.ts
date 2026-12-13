@@ -19,6 +19,7 @@ import {
     STRUCTURE_BATCH_MAX,
     uniqueChosen,
 } from './partner-rules';
+import { PartnerOwnerService } from './owner/partner-owner.service';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerSiteMoveService } from './partner-site-move.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
@@ -30,6 +31,7 @@ export class PartnerStructureService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly scopes: PartnerScopeService,
+        private readonly owners: PartnerOwnerService,
         private readonly links: PartnerLinkService,
         private readonly counterparties: CounterpartyService,
         private readonly log: PartnerStructureLogService,
@@ -96,9 +98,9 @@ export class PartnerStructureService {
                     name,
                     status: 'active',
                     number: await this.numbering.next(tx, 'partner'),
-                    responsibleAdministratorId: source.responsibleAdministratorId,
                 }),
             );
+            await this.owners.copyOpen(tx, partnerId, Number(created.id));
             await this.shift(tx, rows, Number(created.id));
             await this.membership.split(tx, partnerId, Number(created.id));
             await this.log.record(tx, {

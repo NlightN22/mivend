@@ -126,11 +126,8 @@ describe('split partner', () => {
             ' Second ',
             'independent centers',
         );
-        expect(created).toMatchObject({
-            name: 'Second',
-            status: 'active',
-            responsibleAdministratorId: '1',
-        });
+        expect(created).toMatchObject({ name: 'Second', status: 'active' });
+        expect((await f.read.get(f.ctx, Number(created.id)))?.responsibleAdministratorId).toBe('1');
         expect(created.uuid).toMatch(/^[0-9a-f-]{36}$/);
         expect(created.number).toMatch(/^\d+$/);
         expect((await open(Number(created.id))).map(r => r.counterpartyId).sort()).toEqual(

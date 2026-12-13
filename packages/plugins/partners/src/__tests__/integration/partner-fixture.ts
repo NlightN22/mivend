@@ -29,6 +29,11 @@ import {
 } from 'shared';
 
 import { Partner } from '../../entities/partner.entity';
+import { PartnerOwnerAssignment } from '../../entities/partner-owner-assignment.entity';
+import { StaffPosition } from '../../entities/staff-position.entity';
+import { PartnerOwnerLookupService } from '../../owner/partner-owner-lookup.service';
+import { PartnerOwnerService } from '../../owner/partner-owner.service';
+import { StaffPositionService } from '../../owner/staff-position.service';
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
 import { PartnerCreditBackfillService } from '../../partner-credit-backfill.service';
 import { PartnerCreditInitService } from '../../partner-credit-init.service';
@@ -53,6 +58,8 @@ const ENTITIES = [
     PartnerCounterparty,
     PartnerSite,
     PartnerStructureLog,
+    PartnerOwnerAssignment,
+    StaffPosition,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
@@ -119,6 +126,8 @@ export interface PartnerFixture {
     credit: PartnerCreditInitService;
     creditBackfill: PartnerCreditBackfillService;
     scopes: PartnerScopeService;
+    owners: PartnerOwnerService;
+    lookup: PartnerOwnerLookupService;
     accessScope: never;
     connection: ReturnType<typeof createTestConnection>;
     numbering: never;
@@ -149,8 +158,12 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     await dataSource.initialize();
     await dataSource.query(
         `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp);
+         CREATE TABLE "territory" ("id" integer PRIMARY KEY, "headAdministratorId" varchar NOT NULL, "name" varchar NOT NULL DEFAULT '');
+         CREATE TABLE "territory_assignee" ("id" serial PRIMARY KEY, "territoryId" integer NOT NULL, "administratorId" varchar NOT NULL, "validFrom" date NOT NULL, "validTo" date);
+         CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "partnerId" integer NOT NULL, "territoryId" integer NOT NULL, "channelId" integer NOT NULL DEFAULT 1, "kind" varchar NOT NULL DEFAULT 'primary', "validFrom" date NOT NULL, "validTo" date);
          CREATE SEQUENCE "partner_test_number";
-         CREATE SEQUENCE "mivend_number_seq_site"`,
+         CREATE SEQUENCE "mivend_number_seq_site";
+         INSERT INTO "administrator" ("id", "firstName") SELECT g, 'Admin ' || g FROM generate_series(1, 12) g`,
     );
     const base = createTestConnection(dataSource, { lockScope: schema });
     // The transaction context keeps the caller's session, as Vendure's own does.
@@ -174,7 +187,20 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const administrators = {
         findOneByUserId: async () => ({ id: state.scope.administratorId ?? 1 }),
     } as never;
-    const scopes = new PartnerScopeService(accessScope, administrators);
+    const hierarchy = {
+        team: async (_ctx: unknown, id: number | string) => ({
+            administratorIds: [String(id), ...(state.scope.teamManagerIds ?? [])],
+            erpIds: [],
+        }),
+    } as never;
+    const lookup = new PartnerOwnerLookupService(connection);
+    const scopes = new PartnerScopeService(accessScope, administrators, hierarchy, lookup);
+    const owners = new PartnerOwnerService(
+        connection,
+        scopes,
+        new StaffPositionService(connection),
+        lookup,
+    );
     const numbering = {
         next: async () => {
             const [{ n }] = await dataSource.query(`SELECT nextval('partner_test_number') AS n`);
@@ -206,7 +232,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);
     const membership = new PartnerMembershipPort();
-    const read = new PartnerReadService(connection, scopes, counterparties);
+    const read = new PartnerReadService(connection, scopes, counterparties, lookup);
     const credit = new PartnerCreditInitService(connection, log);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
     const siteRead = new PartnerSiteReadService(read, counterparties, scopes);
@@ -237,6 +263,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             connection,
             numbering,
             scopes,
+            owners,
             links,
             counterparties,
             siteLinks,
@@ -253,6 +280,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             connection,
             numbering,
             scopes,
+            owners,
             links,
             counterparties,
             log,
@@ -261,6 +289,8 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         ),
         membership,
         scopes,
+        owners,
+        lookup,
         accessScope,
         connection,
         numbering,
@@ -303,7 +333,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
+                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,

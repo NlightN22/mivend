@@ -3,6 +3,7 @@ import {
     Partner,
     PartnerCounterparty,
     PartnerMembershipPort,
+    PartnerOwnerLookupService,
     unlinkLockKey,
 } from '@mivend/plugin-partners';
 import type { PartnerScopeService } from '@mivend/plugin-partners';
@@ -88,18 +89,32 @@ export function partnerFixture(
             members,
             dates,
         ),
-        read: new PartnerTerritoryReadService(connection, scopes, partnerScopes),
+        read: new PartnerTerritoryReadService(
+            connection,
+            scopes,
+            partnerScopes,
+            new PartnerOwnerLookupService(connection),
+        ),
         parity: new TerritoryParityService(connection, scopes, partnerScopes),
         scope,
         partner: async (name, ownerId = null) => {
             sequence += 1;
-            return dataSource.getRepository(Partner).save(
-                new Partner({
-                    number: `9${String(sequence).padStart(6, '0')}`,
-                    name,
-                    responsibleAdministratorId: ownerId,
-                }),
-            );
+            const saved = await dataSource
+                .getRepository(Partner)
+                .save(new Partner({ number: `9${String(sequence).padStart(6, '0')}`, name }));
+            if (ownerId !== null) {
+                await dataSource.query(
+                    `INSERT INTO "staff_position" ("uuid", "name", "administratorId") VALUES (gen_random_uuid(), $1, $1)
+                     ON CONFLICT ("administratorId") WHERE "administratorId" IS NOT NULL DO NOTHING`,
+                    [ownerId],
+                );
+                await dataSource.query(
+                    `INSERT INTO "partner_owner_assignment" ("uuid", "partnerId", "positionId", "validFrom")
+                     SELECT gen_random_uuid(), $1, "id", CURRENT_DATE FROM "staff_position" WHERE "administratorId" = $2`,
+                    [saved.id, ownerId],
+                );
+            }
+            return saved;
         },
         link: async (partnerId, counterpartyId, from = '2020-01-01', to = null) => {
             await dataSource

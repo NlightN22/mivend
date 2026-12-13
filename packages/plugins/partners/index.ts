@@ -37,3 +37,6 @@ export { PartnerCreditStateService } from './src/credit-change/partner-credit-st
 export { PartnerStructureLogService } from './src/partner-structure-log.service';
 export { PartnerMembershipPort } from './src/partner-membership.port';
 export type { PartnerMembershipHandlers } from './src/partner-membership.port';
+export { PartnerOwnerLookupService } from './src/owner/partner-owner-lookup.service';
+export { PartnerOwnerAssignment } from './src/entities/partner-owner-assignment.entity';
+export { StaffPosition } from './src/entities/staff-position.entity';

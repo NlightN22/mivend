@@ -4,7 +4,12 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import { Department } from '@mivend/plugin-access-control';
 import { ChangeJournalEntry, ChangeJournalSubscriber } from '@mivend/plugin-change-journal';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
-import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
+import {
+    Partner,
+    PartnerCounterparty,
+    PartnerOwnerAssignment,
+    StaffPosition,
+} from '@mivend/plugin-partners';
 import {
     createTestSchema,
     installPartnerMemberMirror,
@@ -42,6 +47,8 @@ const ENTITIES = [
     PartnerTerritoryBackfillLog,
     Partner,
     PartnerCounterparty,
+    PartnerOwnerAssignment,
+    StaffPosition,
     TerritoryAssignee,
     TerritoryTransferRequest,
     TerritoryProductRule,
