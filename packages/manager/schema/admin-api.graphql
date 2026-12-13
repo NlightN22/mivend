@@ -7334,6 +7334,7 @@ type Mutation {
   startOidcSignIn: OidcSignInStart!
   startTwoFactorEnrolment(challenge: String, currentCode: String, password: String): StartTwoFactorEnrolmentResult!
   startTwoFactorSignIn(password: String!, username: String!): StartTwoFactorSignInResult!
+  submitRebateAgreement(uuid: String!): RebateAgreement!
 
   """
   Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges.
@@ -12267,6 +12268,7 @@ type Query {
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
   rebateProgress(agreementUuid: String!): RebateProgress
   rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
+  rebateTemplates: [RebateTemplate!]!
 
   """
   Non-blocking VAT-code review flags raised while importing products, newest first (issue #79).
@@ -12699,6 +12701,15 @@ type RebateSettlement {
   settledBefore: Float!
   status: String!
   uuid: String!
+}
+
+type RebateTemplate {
+  intervals: [String!]!
+  key: String!
+  metrics: [String!]!
+  nameKey: String!
+  uuid: String!
+  version: Int!
 }
 
 """
