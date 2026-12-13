@@ -119,6 +119,7 @@ export class TerritoryReadService {
             .select('"m"."memberId" || \':\' || "c"."id" || \':\' || "m"."validFrom"', 'id')
             .addSelect('"m"."memberUuid"', 'uuid')
             .addSelect('"c"."id"', 'counterpartyId')
+            .addSelect('"m"."partnerId"', 'partnerId')
             .addSelect('"m"."validFrom"::text', 'validFrom')
             .addSelect('"m"."validTo"::text', 'validTo')
             .addSelect('"c"."erpId"', 'erpId')
@@ -133,6 +134,7 @@ export class TerritoryReadService {
                 id: string;
                 uuid: string;
                 counterpartyId: number;
+                partnerId: number;
                 validFrom: string;
                 validTo: string | null;
                 erpId: string;
@@ -144,6 +146,7 @@ export class TerritoryReadService {
                 uuid: row.uuid,
                 territoryId: String(territoryId),
                 counterpartyId: String(row.counterpartyId),
+                partnerId: String(row.partnerId),
                 counterpartyErpId: row.erpId,
                 counterpartyName: row.name,
                 validFrom: row.validFrom,

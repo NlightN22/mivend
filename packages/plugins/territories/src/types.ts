@@ -38,6 +38,7 @@ export interface TerritoryMemberDto {
     uuid: string;
     territoryId: string;
     counterpartyId: string;
+    partnerId: string;
     counterpartyErpId: string;
     counterpartyName: string;
     validFrom: string;
@@ -113,7 +114,7 @@ export interface TerritoryFillPreviewDto {
     conflicts: TerritoryFillConflictDto[];
     items: Array<{
         id: string;
-        erpId: string;
+        number: string;
         name: string;
         takenInChannel: boolean;
         productConflict: boolean;

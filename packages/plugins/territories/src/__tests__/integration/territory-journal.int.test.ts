@@ -50,7 +50,7 @@ describe('territory journal', () => {
         await f.write.setAssignee(f.ctx, own, '3', '2020-01-01');
         const memberId = (
             await f.dataSource.query(
-                `SELECT "id" FROM "territory_member" WHERE "territoryId" = $1`,
+                `SELECT "id" FROM "partner_territory_member" WHERE "territoryId" = $1`,
                 [own],
             )
         )[0].id;
@@ -61,21 +61,23 @@ describe('territory journal', () => {
             )
         )[0].id;
         await entry('Territory', own, { name: { before: 'a', after: 'b' } });
-        await entry('TerritoryMember', memberId, {
+        await entry('PartnerTerritoryMember', memberId, {
             validTo: { before: null, after: '2030-01-01' },
         });
         await entry('TerritoryAssignee', assigneeId, {
             administratorId: { before: '2', after: '3' },
         });
         await entry('Territory', foreign, { name: { before: 'x', after: 'y' } });
-        await entry('TerritoryMember', 999999, { validTo: { before: null, after: '2030-01-01' } });
+        await entry('PartnerTerritoryMember', 999999, {
+            validTo: { before: null, after: '2030-01-01' },
+        });
 
         const page = await journal.entries(f.ctx, own, { take: 10 }, null);
         expect(page.totalItems).toBe(3);
         expect(page.items.map(i => i.entityType).sort()).toEqual([
+            'PartnerTerritoryMember',
             'Territory',
             'TerritoryAssignee',
-            'TerritoryMember',
         ]);
     });
 

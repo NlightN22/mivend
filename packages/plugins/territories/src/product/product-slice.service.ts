@@ -17,6 +17,10 @@ import { assertPairsWithinLimit } from './product-rule-validation';
 const STORED_RANGE = (territoryRef: string): string =>
     `(SELECT "productId", "validFrom", "validTo" FROM territory_product_range WHERE "territoryId" = ${territoryRef})`;
 
+// Every counterparty ever linked to the partners: their pair rows are rebuilt together.
+const partnersCounterpartiesSql = (partnersRef: string): string =>
+    `(SELECT "counterpartyId" FROM partner_counterparty WHERE "partnerId" = ANY(${partnersRef}::int[]))`;
+
 // The uniqueness table of a product territory: member periods crossed with range periods.
 @Injectable()
 export class ProductSliceService {
@@ -29,18 +33,18 @@ export class ProductSliceService {
     async refresh(
         ctx: RequestContext,
         territoryId: number,
-        counterpartyIds: readonly number[] | null,
+        partnerIds: readonly number[] | null,
     ): Promise<void> {
         const params = new SqlParams();
         const territoryRef = params.add(territoryId);
-        const idsRef = counterpartyIds ? params.add([...counterpartyIds]) : null;
-        const extra = idsRef ? ` AND m."counterpartyId" = ANY(${idsRef}::int[])` : '';
+        const idsRef = partnerIds ? partnersCounterpartiesSql(params.add([...partnerIds])) : null;
+        const extra = idsRef ? ` AND m."counterpartyId" IN ${idsRef}` : '';
         const cand = `cand AS (${pairsSelectSql(STORED_RANGE(territoryRef), territoryRef, extra)})`;
         const deleted = await ctxQuery<[SlicePair[], number]>(
             this.connection,
             ctx,
             `DELETE FROM territory_counterparty_product WHERE "territoryId" = ${territoryRef}${
-                idsRef ? ` AND "counterpartyId" = ANY(${idsRef}::int[])` : ''
+                idsRef ? ` AND "counterpartyId" IN ${idsRef}` : ''
             } RETURNING "counterpartyId", "productId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"`,
             params.values,
         );
@@ -112,7 +116,7 @@ export class ProductSliceService {
              SELECT ((SELECT count(*) FROM (SELECT 1 FROM cand WHERE ${countedPairSql('cand')} LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) a)
                    + (SELECT count(*) FROM (SELECT 1 FROM territory_counterparty_product
                         WHERE "territoryId" = ${territoryRef} AND ${countedPairSql('territory_counterparty_product')}${
-                            idsRef ? ` AND "counterpartyId" <> ALL(${idsRef}::int[])` : ''
+                            idsRef ? ` AND "counterpartyId" NOT IN ${idsRef}` : ''
                         } LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b))::int AS n`,
             values,
             1,

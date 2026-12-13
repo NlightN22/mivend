@@ -5,6 +5,7 @@ import { dropTestSchema } from 'shared';
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { derivedMembershipSql } from '../../partner-territory/derived-membership-sql';
 import { todayIso } from '../../date-rules';
+import { seedStored } from './stored-members';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the interval intersection and the full join of the parity are decided in SQL.
@@ -15,7 +16,7 @@ const day = todayIso();
 
 const cp = async (territoryId?: number): Promise<number> => {
     const id = Number((await f.counterparty(true)).id);
-    if (territoryId) await f.members.add(f.ctx, territoryId, [id], '2026-01-01');
+    if (territoryId) await seedStored(f, territoryId, [id], '2026-01-01');
     return id;
 };
 const partnerOf = async (name: string): Promise<number> =>

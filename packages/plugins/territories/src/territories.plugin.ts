@@ -23,6 +23,7 @@ import { partnerTerritorySchema } from './api/partner-territory.schema';
 import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfill-log.entity';
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
 import { PartnerTerritoryBackfillService } from './partner-territory/partner-territory-backfill.service';
+import { PartnerMembershipSyncService } from './partner-territory/partner-membership-sync.service';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
 import { TerritoryParityService } from './partner-territory/territory-parity.service';
@@ -87,7 +88,6 @@ import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryUnassignedFeedService } from './territory-unassigned-feed.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
-import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
@@ -146,8 +146,8 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryReadService,
         TerritoryWriteService,
         TerritoryLifecycleService,
-        TerritoryMemberService,
         PartnerTerritoryMemberService,
+        PartnerMembershipSyncService,
         PartnerTerritoryBackfillService,
         PartnerTerritoryReadService,
         TerritoryParityService,

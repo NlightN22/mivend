@@ -1,6 +1,7 @@
 import { type RequestContext } from '@vendure/core';
 import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
+import { PartnerScopeService } from '@mivend/plugin-partners';
 import { createTestConnection, testRequestContext } from 'shared';
 
 import { AdministratorDirectory } from '../../administrator-directory';
@@ -32,7 +33,7 @@ import { SalesChannelService } from '../../sales-channel.service';
 import { TerritoryControlService } from '../../territory-control.service';
 import { TerritoryCoverageService } from '../../territory-coverage.service';
 import { TerritoryFillService } from '../../territory-fill.service';
-import { TerritoryMemberService } from '../../territory-member.service';
+import { PartnerTerritoryMemberService } from '../../partner-territory/partner-territory-member.service';
 import { TerritoryPeopleService } from '../../territory-people.service';
 import { TerritoryReadService } from '../../territory-read.service';
 import { TerritoryCompositionService } from '../../territory-composition.service';
@@ -68,7 +69,7 @@ export async function createFixture(
     const { schema, dataSource } = await createFixtureDatabase(
         tag,
         options.journal ?? false,
-        options.mirror ?? true,
+        options.mirror ?? false,
     );
     const connection = createTestConnection(dataSource);
     const state = initialState();
@@ -114,7 +115,17 @@ export async function createFixture(
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const dates = new PinnedDates();
-    const members = new TerritoryMemberService(connection, scopes, counterparties, slices, dates);
+    const partnerScope = { all: true, administratorIds: [] as string[] };
+    const partnerScopes = Object.assign(Object.create(PartnerScopeService.prototype), {
+        resolve: async () => partnerScope,
+    }) as PartnerScopeService;
+    const members = new PartnerTerritoryMemberService(
+        connection,
+        scopes,
+        partnerScopes,
+        slices,
+        dates,
+    );
     const productRules = new ProductRulesService(
         connection,
         scopes,
@@ -171,7 +182,12 @@ export async function createFixture(
     const transferSql = new ProductTransferSqlService(connection);
     const transferPlans = new ProductTransferPlanService(transferSql, ranges, dates);
     const productApply = new ProductTransferApplyService(connection, transferPlans, ranges, slices);
-    const transferApply = new TerritoryTransferApplyService(connection, dates, productApply);
+    const transferApply = new TerritoryTransferApplyService(
+        connection,
+        dates,
+        productApply,
+        members,
+    );
     const pairs = new TransferPairService(connection, scopes);
     return {
         schema,
@@ -179,8 +195,17 @@ export async function createFixture(
         dataSource,
         channels: new SalesChannelService(connection),
         controls: new TerritoryControlService(connection),
-        members: datedMembers(dates, members),
-        partners: partnerFixture(dataSource, connection, scopes, dates),
+        members: datedMembers(dates, members, dataSource),
+        partners: partnerFixture(
+            dataSource,
+            connection,
+            scopes,
+            dates,
+            members,
+            partnerScope,
+            partnerScopes,
+            slices,
+        ),
         productRules: datedRules(dates, productRules),
         rangeChanges: new TerritoryRangeChangeService(connection),
         brands: new ManufacturerLookupService(connection),
@@ -201,7 +226,7 @@ export async function createFixture(
         coverage: new TerritoryCoverageService(connection, scopes),
         fill: datedFill(
             dates,
-            new TerritoryFillService(connection, scopes, counterparties, members),
+            new TerritoryFillService(connection, scopes, counterparties, partnerScopes, members),
         ),
         write: datedWrite(dates, new TerritoryWriteService(connection, scopes, directory, dates)),
         lifecycle: new TerritoryLifecycleService(connection, scopes),
@@ -217,7 +242,7 @@ export async function createFixture(
             new TerritoryTransferService(
                 connection,
                 scopes,
-                counterparties,
+                partnerScopes,
                 numbering,
                 directory,
                 transferApply,
@@ -225,6 +250,7 @@ export async function createFixture(
                 pairs,
                 productApply,
             ),
+            dataSource,
         ),
         productTransfers: new ProductTransferService(
             connection,
@@ -236,10 +262,14 @@ export async function createFixture(
             directory,
         ),
         transferApply,
-        transferRead: new TerritoryTransferReadService(connection, read),
+        transferRead: new TerritoryTransferReadService(connection, read, partnerScopes),
         targets: new TerritoryTransferTargetsService(connection),
         port,
         state,
-        reset: () => resetFixture(dataSource, state, sent, port),
+        reset: () => {
+            partnerScope.all = true;
+            partnerScope.administratorIds = [];
+            return resetFixture(dataSource, state, sent, port);
+        },
     };
 }

@@ -1,11 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { RequestContext } from '@vendure/core';
-import type { ProductRuleInput } from 'shared';
+import { mirrorPartnerOf, type ProductRuleInput } from 'shared';
+import type { DataSource } from 'typeorm';
 
 import { EffectiveDateService } from '../../effective-date.service';
 import type { ProductRulesService } from '../../product/product-rules.service';
 import type { TerritoryFillService } from '../../territory-fill.service';
-import type { TerritoryMemberService } from '../../territory-member.service';
+import type { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
+import type { PartnerTerritoryMemberService } from '../../partner-territory/partner-territory-member.service';
 import type { TerritoryTransferService } from '../../territory-transfer.service';
 import type { TerritoryWriteService } from '../../territory-write.service';
 import type { CreateTransferInput } from '../../transfer-types';
@@ -27,22 +29,32 @@ export class PinnedDates extends EffectiveDateService {
     }
 }
 
-type Members = TerritoryMemberService;
+type Members = PartnerTerritoryMemberService;
 type Write = TerritoryWriteService;
 type Rules = ProductRulesService;
 type Fill = TerritoryFillService;
 type Transfers = TerritoryTransferService;
 type Result<S, K extends keyof S> = S[K] extends (...args: never[]) => infer R ? R : never;
 
+// Counterparty-keyed seam over the partner writer: each counterparty stands for its mirror partner.
 export interface DatedMembers {
-    add(c: Ctx, t: number, ids: readonly number[], day?: string): Result<Members, 'add'>;
-    close(c: Ctx, t: number, ids: readonly number[], day?: string): Result<Members, 'close'>;
+    add(c: Ctx, t: number, ids: readonly number[], day?: string): Promise<PartnerTerritoryMember[]>;
+    close(
+        c: Ctx,
+        t: number,
+        ids: readonly number[],
+        day?: string,
+    ): Promise<PartnerTerritoryMember[]>;
 }
 
-export const datedMembers = (d: PinnedDates, s: Members): DatedMembers => ({
-    add: (c, t, ids, day) => d.on(day, () => s.add(c, t, ids)),
-    close: (c, t, ids, day) => d.on(day, () => s.close(c, t, ids)),
-});
+export const datedMembers = (d: PinnedDates, s: Members, db: DataSource): DatedMembers => {
+    const partners = (ids: readonly number[]): Promise<number[]> =>
+        Promise.all(ids.map(id => mirrorPartnerOf(db, id)));
+    return {
+        add: (c, t, ids, day) => d.on(day, async () => s.add(c, t, await partners(ids))),
+        close: (c, t, ids, day) => d.on(day, async () => s.close(c, t, await partners(ids))),
+    };
+};
 
 export interface DatedWrite extends Pick<
     Write,
@@ -111,13 +123,24 @@ export const datedFill = (d: PinnedDates, s: Fill): DatedFill => ({
 export interface DatedTransfers extends Pick<Transfers, 'preview' | 'submit' | 'cancel'> {
     create(
         c: Ctx,
-        input: CreateTransferInput & { effectiveDate?: string },
+        input: Omit<CreateTransferInput, 'partnerIds'> & {
+            counterpartyIds: Array<number | string>;
+            effectiveDate?: string;
+        },
     ): Result<Transfers, 'create'>;
 }
 
-export const datedTransfers = (d: PinnedDates, s: Transfers): DatedTransfers => ({
+export const datedTransfers = (d: PinnedDates, s: Transfers, db: DataSource): DatedTransfers => ({
     preview: s.preview.bind(s),
-    create: (c, input) => d.on(input.effectiveDate, () => s.create(c, input)),
+    create: (c, { counterpartyIds, ...input }) =>
+        d.on(input.effectiveDate, async () =>
+            s.create(c, {
+                ...input,
+                partnerIds: (
+                    await Promise.all(counterpartyIds.map(id => mirrorPartnerOf(db, Number(id))))
+                ).map(String),
+            }),
+        ),
     submit: s.submit.bind(s),
     cancel: s.cancel.bind(s),
 });

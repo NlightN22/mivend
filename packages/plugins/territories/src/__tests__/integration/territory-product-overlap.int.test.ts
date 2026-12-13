@@ -84,7 +84,7 @@ describe('product territories and the primary rule', () => {
         await f.members.add(f.ctx, a, [cp], '2026-01-01');
         await f.members.close(f.ctx, a, [cp], '2026-02-01');
         const rows = await f.dataSource.query(
-            `SELECT "validTo"::text AS "validTo" FROM "territory_member"`,
+            `SELECT "validTo"::text AS "validTo" FROM "partner_territory_member"`,
         );
         expect(rows[0].validTo).toBe('2026-02-01');
     });
@@ -125,7 +125,7 @@ describe('product overlap', () => {
         );
         expect(await sliceCount(b)).toBe(0);
         const members = await f.dataSource.query(
-            `SELECT 1 FROM "territory_member" WHERE "territoryId" = $1`,
+            `SELECT 1 FROM "partner_territory_member" WHERE "territoryId" = $1`,
             [b],
         );
         expect(members).toHaveLength(0);
@@ -187,7 +187,7 @@ describe('product overlap', () => {
         const failure = results.find(r => r.status === 'rejected') as PromiseRejectedResult;
         expect(String(failure.reason)).toMatch(/Product overlap/);
         expect(await sliceCount()).toBe(2);
-        const members = await f.dataSource.query(`SELECT 1 FROM "territory_member"`);
+        const members = await f.dataSource.query(`SELECT 1 FROM "partner_territory_member"`);
         expect(members).toHaveLength(1);
     });
 

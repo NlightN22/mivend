@@ -61,7 +61,7 @@ const assign = (territoryId: number, administratorId: string): Promise<Territory
         .save(new TerritoryAssignee({ territoryId, administratorId, validFrom: '2020-01-01' }));
 
 beforeAll(async () => {
-    f = await createFixture('territories_fading');
+    f = await createFixture('territories_fading', { mirror: true });
     server = await startEchoOrderMetricsServer('test-key');
     dir = await mkdtemp(join(tmpdir(), 'fading-key-'));
     await writeFile(join(dir, 'key'), 'test-key');

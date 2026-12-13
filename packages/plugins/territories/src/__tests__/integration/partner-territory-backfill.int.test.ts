@@ -5,6 +5,7 @@ import { dropTestSchema } from 'shared';
 import { PartnerTerritoryBackfillLog } from '../../entities/partner-territory-backfill-log.entity';
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
+import { seedStored } from './stored-members';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the derivation, the link dates and the unique indexes are decided in SQL.
@@ -15,7 +16,7 @@ let b2c: number;
 
 const cp = async (territoryId?: number): Promise<number> => {
     const id = Number((await f.counterparty(true)).id);
-    if (territoryId) await f.members.add(f.ctx, territoryId, [id], '2026-01-01');
+    if (territoryId) await seedStored(f, territoryId, [id], '2026-01-01');
     return id;
 };
 const rows = (): Promise<PartnerTerritoryMember[]> =>
@@ -139,8 +140,8 @@ describe('partner territory backfill', () => {
         const p2 = Number((await f.territory('p2', 'dept-1', 'b2b', '1', 'product')).id);
         const one = await cp(b2bA);
         const two = await cp(b2c);
-        await f.members.add(f.ctx, p1, [one], '2026-01-01');
-        await f.members.add(f.ctx, p2, [two], '2026-01-01');
+        await seedStored(f, p1, [one], '2026-01-01');
+        await seedStored(f, p2, [two], '2026-01-01');
         await f.partners.link(partner, one);
         await f.partners.link(partner, two);
 

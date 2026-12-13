@@ -56,7 +56,7 @@ describe('closeTerritory', () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, territory, [cp], '2026-01-01');
         await expect(f.lifecycle.close(f.ctx, territory)).rejects.toThrow(/1 customers/);
-        await f.dataSource.query(`UPDATE "territory_member" SET "validTo" = '2026-02-01'`);
+        await f.dataSource.query(`UPDATE "partner_territory_member" SET "validTo" = '2026-02-01'`);
         await f.lifecycle.close(f.ctx, territory);
         expect((await stored()).status).toBe('inactive');
     });
@@ -74,7 +74,7 @@ describe('deleteTerritory', () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, territory, [cp], '2026-01-01');
         await expect(f.lifecycle.remove(f.ctx, territory)).rejects.toThrow(/members.*close it/);
-        await f.dataSource.query(`DELETE FROM "territory_member"`);
+        await f.dataSource.query(`DELETE FROM "partner_territory_member"`);
         await f.dataSource.query(`INSERT INTO "sales_plan" ("territoryId") VALUES ($1)`, [
             territory,
         ]);
@@ -102,8 +102,11 @@ describe(
     () => {
         const memberCount = async (): Promise<number> =>
             Number(
-                (await f.dataSource.query(`SELECT count(*)::int AS n FROM "territory_member"`))[0]
-                    .n,
+                (
+                    await f.dataSource.query(
+                        `SELECT count(*)::int AS n FROM "partner_territory_member"`,
+                    )
+                )[0].n,
             );
         it('never leaves an inactive territory with an open member (close vs add)', async () => {
             for (let round = 0; round < 5; round += 1) {
@@ -147,7 +150,7 @@ describe(
                 ]);
                 const alive = await f.dataSource.getRepository(Territory).count();
                 const orphanMembers = await f.dataSource.query(
-                    `SELECT count(*)::int AS n FROM "territory_member" m WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = m."territoryId")`,
+                    `SELECT count(*)::int AS n FROM "partner_territory_member" m WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = m."territoryId")`,
                 );
                 const orphanRules = await f.dataSource.query(
                     `SELECT count(*)::int AS n FROM "territory_product_rule" r WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = r."territoryId")`,

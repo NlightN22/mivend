@@ -250,7 +250,7 @@ describe('preview and limits', () => {
         const ids: number[] = [];
         for (let i = 0; i < 51; i += 1) ids.push(Number((await f.counterparty(true)).id));
         await f.members.add(f.ctx, territory, ids, '2020-01-01');
-        await f.dataSource.query(`UPDATE "territory_member" SET "validTo" = '2020-06-01'`);
+        await f.dataSource.query(`UPDATE "partner_territory_member" SET "validTo" = '2020-06-01'`);
         const rules = [include({ namePart: 'bulk item' })];
         const preview = await f.productRules.preview(f.ctx, territory, rules, '2020-01-01');
         expect(preview).toMatchObject({ effectiveProducts: 10000, overPairsLimit: false });

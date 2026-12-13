@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { PartnerScopeService } from '@mivend/plugin-partners';
-import { clampSkip, clampTake, ctxQuery } from 'shared';
+import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
+import { clampSkip, clampTake, ctxQuery, findBounded } from 'shared';
+import { In } from 'typeorm';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from '../date-rules';
 import { PartnerTerritoryMember } from '../entities/partner-territory-member.entity';
+import { Territory } from '../entities/territory.entity';
 import { visibilityClause } from '../scope-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import type {
@@ -91,6 +93,53 @@ export class PartnerTerritoryReadService {
             clampSkip(skip ?? undefined),
         ]);
         return { items: await conflictDetails(this.connection, ctx, rows), totalItems: Number(n) };
+    }
+
+    // The written rows as the API shows them: the partner number and name only inside the caller's partner scope.
+    async describe(
+        ctx: RequestContext,
+        rows: readonly PartnerTerritoryMember[],
+    ): Promise<PartnerTerritoryMemberDto[]> {
+        const partnerScope = await this.partnerScopes.resolve(ctx);
+        const partners = await findBounded(
+            this.connection.getRepository(ctx, Partner),
+            {
+                where: { id: In([...new Set(rows.map(r => r.partnerId))]) },
+                select: { id: true, number: true, name: true, responsibleAdministratorId: true },
+            },
+            rows.length + 1,
+        );
+        const territories = await findBounded(
+            this.connection.getRepository(ctx, Territory),
+            {
+                where: { id: In([...new Set(rows.map(r => r.territoryId))]) },
+                select: { id: true, name: true },
+            },
+            rows.length + 1,
+        );
+        return rows.map(row => {
+            const partner = partners.find(p => Number(p.id) === row.partnerId);
+            const visible =
+                partner !== undefined &&
+                (partnerScope.all ||
+                    (partner.responsibleAdministratorId !== null &&
+                        partnerScope.administratorIds.includes(
+                            partner.responsibleAdministratorId,
+                        )));
+            return {
+                id: String(row.id),
+                uuid: row.uuid,
+                partnerId: String(row.partnerId),
+                partnerNumber: visible ? partner.number : null,
+                partnerName: visible ? partner.name : null,
+                territoryId: String(row.territoryId),
+                territoryName: territories.find(t => Number(t.id) === row.territoryId)?.name ?? '',
+                channelId: String(row.channelId),
+                kind: row.kind,
+                validFrom: row.validFrom,
+                validTo: row.validTo,
+            };
+        });
     }
 
     private async page(

@@ -4,6 +4,7 @@ import { dropTestSchema } from 'shared';
 
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
+import { seedStored } from './stored-members';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the channel lock, the partial unique index and the scope joins are decided in SQL.
@@ -83,7 +84,7 @@ describe('partner territory members', () => {
 
     it('a backfill racing a writer neither duplicates nor fails', async () => {
         const counterparty = Number((await f.counterparty(true)).id);
-        await f.members.add(f.ctx, b2bA, [counterparty], '2026-01-01');
+        await seedStored(f, b2bA, [counterparty], '2026-01-01');
         await f.partners.link(partner, counterparty);
         const results = await Promise.allSettled([
             f.partners.backfill.run(f.ctx, false),

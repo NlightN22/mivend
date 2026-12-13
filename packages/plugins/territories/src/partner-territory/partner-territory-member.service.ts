@@ -5,26 +5,34 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { Partner } from '@mivend/plugin-partners';
+import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
 import { findBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 
 import { EffectiveDateService } from '../effective-date.service';
+import { ProductSliceService } from '../product/product-slice.service';
 import { PartnerTerritoryMember } from '../entities/partner-territory-member.entity';
 import { Territory } from '../entities/territory.entity';
 import { channelLockKey, MEMBER_BATCH_LIMIT } from '../member-limits';
 import { TerritoryRefusalError } from '../territory-errors';
 import { TerritoryScopeService } from '../territory-scope.service';
+import { closeMembers } from './partner-member-close';
 import { overlapsExisting, type DerivedMember } from './partner-territory-rules';
 
-// Same lock as the counterparty members: one channel lock per write, taken before any read of the members.
+// The only writer of territory membership: one channel lock per write, taken before any read of the members.
 @Injectable()
 export class PartnerTerritoryMemberService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
+        private readonly partnerScopes: PartnerScopeService,
+        private readonly slices: ProductSliceService,
         private readonly dates: EffectiveDateService,
     ) {}
+
+    today(): string {
+        return this.dates.today();
+    }
 
     async add(
         ctx: RequestContext,
@@ -41,23 +49,66 @@ export class PartnerTerritoryMemberService {
                 .getRepository(txCtx, Territory)
                 .findOneByOrFail({ id: territoryId });
             if (territory.status !== 'active') throw new TerritoryRefusalError('territoryInactive');
-            await this.assertLivePartners(txCtx, ids);
-            const day = this.dates.today();
-            const rows = ids.map(partnerId => ({
-                partnerId,
-                territoryId,
-                channelId: territory.channelId,
-                kind: territory.type,
-                validFrom: day,
-            }));
-            const taken = await this.takenRows(txCtx, rows, day);
-            if (taken.length > 0) {
-                throw new UserInputError(
-                    `Partners already in a territory of this scope: ${taken.map(row => row.partnerId).join(', ')}`,
-                );
-            }
-            return this.saveRows(txCtx, rows);
+            await this.partnerScopes.assertCanWriteAll(
+                txCtx,
+                await this.assertLivePartners(txCtx, ids),
+            );
+            return this.insertStrict(txCtx, territory, ids, this.dates.today());
         });
+    }
+
+    // The caller holds the channel lock inside a transaction and has checked who may be written.
+    async addAllLocked(
+        txCtx: RequestContext,
+        territory: Territory,
+        ids: readonly number[],
+        validFrom: string,
+    ): Promise<number> {
+        let count = 0;
+        for (let start = 0; start < ids.length; start += MEMBER_BATCH_LIMIT) {
+            const batch = ids.slice(start, start + MEMBER_BATCH_LIMIT);
+            await this.assertLivePartners(txCtx, batch);
+            count += (await this.insertStrict(txCtx, territory, batch, validFrom, false)).length;
+        }
+        await this.refreshSlices(txCtx, territory, ids);
+        return count;
+    }
+
+    refreshSlices(
+        txCtx: RequestContext,
+        territory: Territory,
+        partnerIds: readonly number[] | null,
+    ): Promise<void> {
+        return territory.type === 'product'
+            ? this.slices.refresh(txCtx, Number(territory.id), partnerIds)
+            : Promise.resolve();
+    }
+
+    private async insertStrict(
+        txCtx: RequestContext,
+        territory: Territory,
+        ids: readonly number[],
+        day: string,
+        refresh = true,
+    ): Promise<PartnerTerritoryMember[]> {
+        const rows = ids.map(partnerId => ({
+            partnerId,
+            territoryId: Number(territory.id),
+            channelId: territory.channelId,
+            kind: territory.type,
+            validFrom: day,
+        }));
+        const taken = await this.takenRows(txCtx, rows, day);
+        if (taken.length > 0) {
+            const where =
+                territory.type === 'product' ? 'this territory' : 'a territory of this channel';
+            throw new UserInputError(
+                `Partners already in ${where}: ${taken.map(row => row.partnerId).join(', ')}`,
+            );
+        }
+        const saved = await this.saveRows(txCtx, rows);
+        if (refresh) await this.refreshSlices(txCtx, territory, ids);
+        return saved;
     }
 
     // The caller holds the channel locks of every row; rows that overlap an existing member are dropped and counted.
@@ -77,27 +128,24 @@ export class PartnerTerritoryMemberService {
         partnerIds: readonly number[],
     ): Promise<PartnerTerritoryMember[]> {
         const ids = [...new Set(partnerIds)];
+        if (ids.length === 0 || ids.length > MEMBER_BATCH_LIMIT || ids.some(id => !(id > 0))) {
+            throw new UserInputError(`Choose 1 to ${MEMBER_BATCH_LIMIT} partners`);
+        }
         const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
         return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
-            const day = this.dates.today();
-            const repo = this.connection.getRepository(txCtx, PartnerTerritoryMember);
-            const open = await findBounded(
-                repo,
-                { where: { territoryId, partnerId: In(ids) } },
-                MEMBER_BATCH_LIMIT * 20,
+            const territory = await this.connection
+                .getRepository(txCtx, Territory)
+                .findOneByOrFail({ id: territoryId });
+            await this.partnerScopes.assertCanWriteAll(txCtx, await this.partnersOf(txCtx, ids));
+            const closed = await closeMembers(
+                this.connection,
+                txCtx,
+                territory,
+                ids,
+                this.dates.today(),
             );
-            const live = open.filter(m => m.validTo === null || m.validTo > day);
-            const missing = ids.filter(id => !live.some(m => m.partnerId === id));
-            if (missing.length > 0) {
-                throw new UserInputError(
-                    `Not current members of this territory: ${missing.join(', ')}`,
-                );
-            }
-            const withdrawn = live.filter(m => m.validFrom >= day);
-            if (withdrawn.length > 0) await repo.remove(withdrawn);
-            const closing = live.filter(m => m.validFrom < day);
-            for (const m of closing) m.validTo = day;
-            return repo.save(closing);
+            await this.refreshSlices(txCtx, territory, ids);
+            return closed;
         });
     }
 
@@ -127,12 +175,17 @@ export class PartnerTerritoryMemberService {
         );
     }
 
-    private async assertLivePartners(txCtx: RequestContext, ids: readonly number[]): Promise<void> {
+    private async partnersOf(txCtx: RequestContext, ids: readonly number[]): Promise<Partner[]> {
         const found = await findBounded(
             this.connection.getRepository(txCtx, Partner),
             {
                 where: { id: In([...ids]) },
-                select: { id: true, status: true, retiredIntoPartnerId: true },
+                select: {
+                    id: true,
+                    status: true,
+                    retiredIntoPartnerId: true,
+                    responsibleAdministratorId: true,
+                },
             },
             MEMBER_BATCH_LIMIT,
         );
@@ -142,11 +195,20 @@ export class PartnerTerritoryMemberService {
                 ids.find(id => !found.some(p => Number(p.id) === id)) ?? 0,
             );
         }
+        return found;
+    }
+
+    private async assertLivePartners(
+        txCtx: RequestContext,
+        ids: readonly number[],
+    ): Promise<Partner[]> {
+        const found = await this.partnersOf(txCtx, ids);
         const dead = found.filter(p => p.status !== 'active' || p.retiredIntoPartnerId !== null);
         if (dead.length > 0) {
             throw new UserInputError(
                 `Inactive or retired partners cannot be added: ${dead.map(p => p.id).join(', ')}`,
             );
         }
+        return found;
     }
 }

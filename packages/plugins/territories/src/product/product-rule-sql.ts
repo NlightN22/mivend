@@ -1,4 +1,5 @@
 import { todayIso } from '../date-rules';
+import { derivedMembershipSql } from '../partner-territory/derived-membership-sql';
 
 // Where a materialized range lives: a territory's own range or the controlled range of a channel.
 export interface RangeTable {
@@ -28,11 +29,11 @@ export function finalRangeCte(
         UNION ALL SELECT "productId", "validFrom", "validTo" FROM eff_range)`;
 }
 
-// One row per member period crossed with a range period; `range` is a table or CTE with productId, validFrom, validTo.
+// One row per derived member period (partner member crossed with the link) crossed with a range period; `range` is a table or CTE with productId, validFrom, validTo.
 export const pairsSelectSql = (range: string, territoryRef: string, extraWhere = ''): string =>
     `SELECT m."counterpartyId", m."territoryId", m."channelId", r."productId",
             lower(x.i) AS "validFrom", upper(x.i) AS "validTo"
-     FROM territory_member m
+     FROM (${derivedMembershipSql()}) m
      JOIN ${range} r ON daterange(m."validFrom", m."validTo") && daterange(r."validFrom", r."validTo")
      CROSS JOIN LATERAL (SELECT daterange(m."validFrom", m."validTo") * daterange(r."validFrom", r."validTo") AS i) x
      WHERE m."territoryId" = ${territoryRef}${extraWhere}`;

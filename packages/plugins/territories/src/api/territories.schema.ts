@@ -73,6 +73,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         uuid: String!
         territoryId: ID!
         counterpartyId: ID!
+        "The partner that holds the territory for this counterparty; the unit members are added, closed and moved by."
+        partnerId: ID!
         counterpartyErpId: String!
         counterpartyName: String!
         validFrom: String!
@@ -193,7 +195,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
         search: String
     }
 
-    "The standard counterparty list conditions, applied on top of the caller's visibility."
+    "The standard counterparty list conditions, applied on top of the caller's visibility; the partners of the matching customers are filled."
     input TerritoryFillCriteriaInput {
         search: String
         readiness: String
@@ -204,7 +206,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
 
     type TerritoryFillPreviewItem {
         id: ID!
-        erpId: String!
+        "The partner number."
+        number: String!
         name: String!
         "Already in a territory of the channel: skipped on confirm."
         takenInChannel: Boolean!
@@ -293,16 +296,16 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "Watch or stop watching a group in a channel; repeating it changes nothing."
         setTerritoryControl(groupErpId: String!, channelId: ID!, controlled: Boolean!): Boolean!
         createTerritory(input: CreateTerritoryInput!): Territory!
-        "A primary member starts today, a product member at the start of the next plan period."
-        addTerritoryMembers(territoryId: ID!, counterpartyIds: [ID!]!): [TerritoryMember!]!
-        "Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since."
+        "A primary member starts today, a product member at the start of the next plan period; partners of the caller's partner scope only."
+        addTerritoryPartners(territoryId: ID!, partnerIds: [ID!]!): [PartnerTerritoryMember!]!
+        "Adds the previewed addable partners, at most fillCeiling by id; refused when their number changed since."
         fillTerritoryFromFilters(
             territoryId: ID!
             criteria: TerritoryFillCriteriaInput
             expectedCount: Int!
         ): Int!
-        "An inactive customer leaves a primary territory today; a product member ends at the next plan period."
-        closeTerritoryMembers(territoryId: ID!, counterpartyIds: [ID!]!): [TerritoryMember!]!
+        "A partner with no active customer leaves a primary territory today; a product member ends at the next plan period."
+        closeTerritoryPartners(territoryId: ID!, partnerIds: [ID!]!): [PartnerTerritoryMember!]!
         "The name is an optional field: it can be fixed at any time, plans already approved keep the name they froze."
         renameTerritory(territoryId: ID!, name: String!): Territory!
         "Closes a territory with no customers, range rules or transfers in progress; it stays in history."

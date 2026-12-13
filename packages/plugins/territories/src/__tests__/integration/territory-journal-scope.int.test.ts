@@ -4,6 +4,7 @@ import { createTestConnection, dropTestSchema } from 'shared';
 
 import { EntityVersionScopeRegistrar } from '../../entity-version-scope.registrar';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
+import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { createFixture, type Fixture } from './fixture';
 
@@ -13,6 +14,8 @@ let filters: Record<string, EntityVisibilityFilter>;
 let own: number;
 let foreign: number;
 let ownMember: string;
+let ownPartnerMember: string;
+let foreignPartnerMember: string;
 let foreignMember: string;
 let ownAssignee: string;
 let foreignAssignee: string;
@@ -78,6 +81,25 @@ beforeEach(async () => {
     };
     ownMember = await make(own, Number((await f.channel('b2b')).id));
     foreignMember = await make(foreign, Number((await f.channel('b2c')).id));
+    const partnerMember = async (territoryId: number, channelId: number): Promise<string> => {
+        const partner = await f.partners.partner(`p${territoryId}`);
+        return String(
+            (
+                await f.dataSource.getRepository(PartnerTerritoryMember).save(
+                    new PartnerTerritoryMember({
+                        territoryId,
+                        partnerId: Number(partner.id),
+                        channelId,
+                        kind: 'primary',
+                        validFrom: '2020-01-01',
+                        validTo: null,
+                    }),
+                )
+            ).id,
+        );
+    };
+    ownPartnerMember = await partnerMember(own, Number((await f.channel('b2b')).id));
+    foreignPartnerMember = await partnerMember(foreign, Number((await f.channel('b2c')).id));
 });
 
 afterAll(async () => {
@@ -94,6 +116,12 @@ describe('territory journal visibility', () => {
         expect([...(await filters.TerritoryMember(f.ctx, [ownMember, foreignMember]))]).toEqual([
             ownMember,
         ]);
+        expect([
+            ...(await filters.PartnerTerritoryMember(f.ctx, [
+                ownPartnerMember,
+                foreignPartnerMember,
+            ])),
+        ]).toEqual([ownPartnerMember]);
         expect([
             ...(await filters.TerritoryAssignee(f.ctx, [ownAssignee, foreignAssignee])),
         ]).toEqual([ownAssignee]);

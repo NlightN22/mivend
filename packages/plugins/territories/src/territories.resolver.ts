@@ -5,12 +5,14 @@ import type { ChangeJournalFilter, ChangeJournalPage } from '@mivend/plugin-chan
 
 import type { AssigneeCandidate } from './administrator-directory';
 import { entityId } from './entity-id';
+import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
+import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
+import type { PartnerTerritoryMemberDto } from './partner-territory/partner-territory-types';
 import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryLifecycleService } from './territory-lifecycle.service';
 import { TerritoryPeopleService, type TerritoryFilterPeople } from './territory-people.service';
-import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryWriteService } from './territory-write.service';
 import type {
@@ -28,30 +30,13 @@ import type {
 const READ = CustomPermission.ReadTerritories.Permission;
 const EDIT = CustomPermission.EditTerritories.Permission;
 
-const toMemberRef = (row: {
-    id: ID;
-    uuid: string;
-    territoryId: number;
-    counterpartyId: number;
-    validFrom: string;
-    validTo: string | null;
-}): TerritoryMemberDto => ({
-    id: String(row.id),
-    uuid: row.uuid,
-    territoryId: String(row.territoryId),
-    counterpartyId: String(row.counterpartyId),
-    counterpartyErpId: '',
-    counterpartyName: '',
-    validFrom: row.validFrom,
-    validTo: row.validTo,
-});
-
 @Resolver()
 export class TerritoriesResolver {
     constructor(
         private readonly read: TerritoryReadService,
         private readonly write: TerritoryWriteService,
-        private readonly members: TerritoryMemberService,
+        private readonly members: PartnerTerritoryMemberService,
+        private readonly partnerRead: PartnerTerritoryReadService,
         private readonly fill: TerritoryFillService,
         private readonly coverage: TerritoryCoverageService,
         private readonly journal: TerritoryJournalService,
@@ -170,16 +155,16 @@ export class TerritoriesResolver {
     @Mutation()
     @Transaction()
     @Allow(EDIT)
-    async addTerritoryMembers(
+    async addTerritoryPartners(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; counterpartyIds: ID[] },
-    ): Promise<TerritoryMemberDto[]> {
+        @Args() args: { territoryId: ID; partnerIds: ID[] },
+    ): Promise<PartnerTerritoryMemberDto[]> {
         const rows = await this.members.add(
             ctx,
             entityId(args.territoryId),
-            args.counterpartyIds.map(Number),
+            args.partnerIds.map(Number),
         );
-        return rows.map(toMemberRef);
+        return this.partnerRead.describe(ctx, rows);
     }
 
     @Mutation()
@@ -205,16 +190,16 @@ export class TerritoriesResolver {
     @Mutation()
     @Transaction()
     @Allow(EDIT)
-    async closeTerritoryMembers(
+    async closeTerritoryPartners(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; counterpartyIds: ID[] },
-    ): Promise<TerritoryMemberDto[]> {
+        @Args() args: { territoryId: ID; partnerIds: ID[] },
+    ): Promise<PartnerTerritoryMemberDto[]> {
         const rows = await this.members.close(
             ctx,
             entityId(args.territoryId),
-            args.counterpartyIds.map(Number),
+            args.partnerIds.map(Number),
         );
-        return rows.map(toMemberRef);
+        return this.partnerRead.describe(ctx, rows);
     }
 
     @Mutation()

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, installCounterpartyPartnerMirror, mirrorPartnerOf } from 'shared';
 
 import { todayIso } from '../../date-rules';
-import { TerritoryMember } from '../../entities/territory-member.entity';
+import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { FILL_CEILING } from '../../fill-rules';
-import { MEMBER_BATCH_LIMIT } from '../../territory-member.service';
+import { MEMBER_BATCH_LIMIT } from '../../member-limits';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the preview and the confirm share one query, the taken rule is decided in SQL under the channel lock.
@@ -14,7 +14,7 @@ let b2bB: number;
 let b2c: number;
 
 const countIn = (territoryId: number): Promise<number> =>
-    f.dataSource.getRepository(TerritoryMember).countBy({ territoryId });
+    f.dataSource.getRepository(PartnerTerritoryMember).countBy({ territoryId });
 
 const seedCounterparties = (n: number): Promise<unknown> =>
     f.dataSource.query(
@@ -34,6 +34,7 @@ const productTerritory = async (name: string, nth = 1): Promise<number> => {
 
 beforeAll(async () => {
     f = await createFixture('territories_fill');
+    await installCounterpartyPartnerMirror(f.dataSource);
 });
 
 beforeEach(async () => {
@@ -100,10 +101,11 @@ describe('territory fill by filters', () => {
     it('counts a counterparty as taken until its record has ended', async () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, b2bB, [cp], '2020-01-01');
-        const repo = f.dataSource.getRepository(TerritoryMember);
-        await repo.update({ counterpartyId: cp }, { validTo: '2999-03-01' });
+        const repo = f.dataSource.getRepository(PartnerTerritoryMember);
+        const partnerId = await mirrorPartnerOf(f.dataSource, cp);
+        await repo.update({ partnerId }, { validTo: '2999-03-01' });
         expect((await f.fill.preview(f.ctx, b2bA, {}, {})).addableCount).toBe(0);
-        await repo.update({ counterpartyId: cp }, { validTo: '2020-03-01' });
+        await repo.update({ partnerId }, { validTo: '2020-03-01' });
         const preview = await f.fill.preview(f.ctx, b2bA, {}, {});
         expect(preview).toMatchObject({ addableCount: 1, effectiveDate: todayIso() });
         expect(await f.fill.confirm(f.ctx, b2bA, {}, 1)).toBe(1);
@@ -123,14 +125,14 @@ describe('territory fill by filters', () => {
         await seedCounterparties(total);
         await f.dataSource.query(
             `CREATE FUNCTION fill_fail() RETURNS trigger LANGUAGE plpgsql AS
-             $$ BEGIN IF NEW."counterpartyId" = ${total} THEN RAISE EXCEPTION 'later batch'; END IF; RETURN NEW; END $$;
-             CREATE TRIGGER fill_fail BEFORE INSERT ON territory_member FOR EACH ROW EXECUTE FUNCTION fill_fail()`,
+             $$ BEGIN IF NEW."partnerId" = ${total} THEN RAISE EXCEPTION 'later batch'; END IF; RETURN NEW; END $$;
+             CREATE TRIGGER fill_fail BEFORE INSERT ON partner_territory_member FOR EACH ROW EXECUTE FUNCTION fill_fail()`,
         );
         try {
             await expect(f.fill.confirm(f.ctx, b2bA, {}, total)).rejects.toThrow(/later batch/);
         } finally {
             await f.dataSource.query(
-                'DROP TRIGGER fill_fail ON territory_member; DROP FUNCTION fill_fail()',
+                'DROP TRIGGER fill_fail ON partner_territory_member; DROP FUNCTION fill_fail()',
             );
         }
         expect(await countIn(b2bA)).toBe(0);
@@ -237,7 +239,7 @@ describe('territory fill by filters', () => {
 
         expect(await f.fill.confirm(f.ctx, b2bA, {}, total, start)).toBe(FILL_CEILING);
         const [{ last }] = await f.dataSource.query(
-            'SELECT max("counterpartyId")::int AS last FROM territory_member',
+            'SELECT max("partnerId")::int AS last FROM partner_territory_member',
         );
         expect(last).toBe(FILL_CEILING);
         // Members that start later are taken for the start day and for any earlier one.

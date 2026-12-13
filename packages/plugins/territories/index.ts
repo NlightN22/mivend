@@ -50,3 +50,4 @@ export { TerritoryProductSize } from './src/entities/territory-product-size.enti
 export { derivedMembershipSql } from './src/partner-territory/derived-membership-sql';
 export { PartnerTerritoryMember } from './src/entities/partner-territory-member.entity';
 export { PartnerTerritoryBackfillLog } from './src/entities/partner-territory-backfill-log.entity';
+export { PartnerTerritoryMemberService } from './src/partner-territory/partner-territory-member.service';

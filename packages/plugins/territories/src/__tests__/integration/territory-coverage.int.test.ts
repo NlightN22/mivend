@@ -90,10 +90,10 @@ describe('territory coverage', () => {
     it('counts a counterparty once when it has a closed and a future-ending record', async () => {
         const cp = Number((await f.counterparty(true, 'dept-1')).id);
         await f.members.add(f.ctx, territory, [cp], '2020-01-01');
-        await f.dataSource.query(`UPDATE "territory_member" SET "validTo" = '2999-01-01'`);
+        await f.dataSource.query(`UPDATE "partner_territory_member" SET "validTo" = '2999-01-01'`);
         await f.dataSource.query(
-            `INSERT INTO "territory_member" ("uuid","territoryId","counterpartyId","channelId","validFrom","validTo")
-             SELECT gen_random_uuid(), "territoryId", "counterpartyId", "channelId", '2010-01-01', '2011-01-01' FROM "territory_member"`,
+            `INSERT INTO "partner_territory_member" ("uuid","territoryId","partnerId","channelId",kind,"validFrom","validTo")
+             SELECT gen_random_uuid(), "territoryId", "partnerId", "channelId", kind, '2010-01-01', '2011-01-01' FROM "partner_territory_member"`,
         );
         const cards = await f.coverage.cards(f.ctx);
         const card = cards.find(c => c.groupErpId === 'grp-1' && c.channelId === String(b2b));

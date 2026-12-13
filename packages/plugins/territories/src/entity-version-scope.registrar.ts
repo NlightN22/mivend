@@ -5,6 +5,7 @@ import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
+import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryProductRule } from './entities/territory-product-rule.entity';
 import { TerritoryRangeGainApplication } from './entities/territory-range-gain-application.entity';
@@ -15,6 +16,7 @@ const ROW_CEILING = 100;
 
 type ChildEntity =
     | typeof TerritoryMember
+    | typeof PartnerTerritoryMember
     | typeof TerritoryAssignee
     | typeof TerritoryProductRule
     | typeof TerritoryRangeGainApplication;
@@ -32,6 +34,9 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
         this.registry.register('Territory', (ctx, ids) => this.visibleTerritories(ctx, ids));
         this.registry.register('TerritoryMember', (ctx, ids) =>
             this.visibleChildren(ctx, ids, TerritoryMember),
+        );
+        this.registry.register('PartnerTerritoryMember', (ctx, ids) =>
+            this.visibleChildren(ctx, ids, PartnerTerritoryMember),
         );
         this.registry.register('TerritoryAssignee', (ctx, ids) =>
             this.visibleChildren(ctx, ids, TerritoryAssignee),

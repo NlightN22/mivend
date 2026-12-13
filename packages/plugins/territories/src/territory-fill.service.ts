@@ -6,6 +6,7 @@ import {
     Counterparty,
     CounterpartyService,
 } from '@mivend/plugin-counterparty';
+import { PartnerScopeService } from '@mivend/plugin-partners';
 import { clampSkip, clampTake, withAggregateLock } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
@@ -14,7 +15,8 @@ import type { Territory } from './entities/territory.entity';
 import { assertFillMatchesPreview, assertFillNotEmpty, FILL_CEILING } from './fill-rules';
 import { conflictReasonSql, productConflictSql } from './product/fill-conflict-sql';
 import { TerritoryRefusalError } from './territory-errors';
-import { channelLockKey, TerritoryMemberService } from './territory-member.service';
+import { channelLockKey } from './member-limits';
+import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import type {
     TerritoryFillConflictDto,
@@ -23,21 +25,22 @@ import type {
 } from './types';
 
 // Primary: taken by any primary territory of the channel. Product: taken only by this territory.
-const TAKEN_SQL = `EXISTS (SELECT 1 FROM "territory_member" "tm" WHERE "tm"."counterpartyId" = c.id
+const TAKEN_SQL = `EXISTS (SELECT 1 FROM "partner_territory_member" "tm" WHERE "tm"."partnerId" = fp.id
     AND "tm"."channelId" = :fillChannel AND ("tm"."kind" = 'primary' AND :fillProduct = false
         OR "tm"."territoryId" = :fillTerritory AND :fillProduct = true)
     AND ("tm"."validTo" IS NULL OR "tm"."validTo" > :fillToday))`;
 
-const CONFLICT_SQL = productConflictSql('c.id');
+const CONFLICT_SQL = productConflictSql('fp.id');
 
-// Fills a territory from the standard counterparty filters; the preview and the confirm share one query.
+// Fills a territory with the partners of the customers the standard counterparty filters match; the preview and the confirm share one query.
 @Injectable()
 export class TerritoryFillService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
         private readonly counterparties: CounterpartyService,
-        private readonly members: TerritoryMemberService,
+        private readonly partnerScopes: PartnerScopeService,
+        private readonly members: PartnerTerritoryMemberService,
     ) {}
 
     async preview(
@@ -48,8 +51,8 @@ export class TerritoryFillService {
     ): Promise<TerritoryFillPreviewDto> {
         const territory = await this.scopes.loadWritable(ctx, territoryId);
         const qb = await this.matching(ctx, criteria, territory);
-        const totalMatching = await qb.clone().getCount();
-        const freeCount = await qb.clone().andWhere(`NOT ${TAKEN_SQL}`).getCount();
+        const totalMatching = await this.countPartners(qb);
+        const freeCount = await this.countPartners(qb.clone().andWhere(`NOT ${TAKEN_SQL}`));
         const day = this.members.today();
         const selection = await this.addable(qb, territory, day);
         const isProduct = territory.type === 'product';
@@ -59,19 +62,20 @@ export class TerritoryFillService {
                 ? []
                 : await qb
                       .clone()
-                      .select(['c.id AS "id"', 'c."erpId" AS "erpId"', 'c."shortName" AS "name"'])
+                      .select(['fp.id AS "id"', 'fp.number AS "number"', 'fp.name AS "name"'])
                       .addSelect(TAKEN_SQL, 'taken')
                       .addSelect(
                           isProduct ? `NOT ${TAKEN_SQL} AND ${CONFLICT_SQL}` : 'false',
                           'conflict',
                       )
-                      .orderBy('c."shortName"', 'ASC')
-                      .addOrderBy('c.id', 'ASC')
+                      .groupBy('fp.id')
+                      .orderBy('fp.name', 'ASC')
+                      .addOrderBy('fp.id', 'ASC')
                       .offset(clampSkip(page.skip ?? undefined))
                       .limit(take)
                       .getRawMany<{
                           id: number;
-                          erpId: string;
+                          number: string;
                           name: string;
                           taken: boolean;
                           conflict: boolean;
@@ -87,7 +91,7 @@ export class TerritoryFillService {
             conflicts: conflictCount > 0 && take > 0 ? await this.skipped(qb, take) : [],
             items: rows.map(row => ({
                 id: String(row.id),
-                erpId: row.erpId,
+                number: row.number,
                 name: row.name,
                 takenInChannel: row.taken,
                 productConflict: row.conflict,
@@ -126,9 +130,10 @@ export class TerritoryFillService {
         const free = qb.setParameter('fillDay', day).clone().andWhere(`NOT ${TAKEN_SQL}`);
         if (territory.type === 'product') free.andWhere(`NOT ${CONFLICT_SQL}`);
         const rows = await free
-            .select('c.id', 'id')
+            .select('fp.id', 'id')
             .addSelect('COUNT(*) OVER()', 'total')
-            .orderBy('c.id', 'ASC')
+            .groupBy('fp.id')
+            .orderBy('fp.id', 'ASC')
             .limit(FILL_CEILING)
             .getRawMany<{ id: number; total: string }>();
         return { ids: rows.map(row => Number(row.id)), total: Number(rows[0]?.total ?? 0) };
@@ -142,13 +147,14 @@ export class TerritoryFillService {
             .clone()
             .andWhere(`NOT ${TAKEN_SQL}`)
             .andWhere(CONFLICT_SQL)
-            .select(['c.id AS "id"', 'c."shortName" AS "name"']);
-        for (const [alias, sql] of Object.entries(conflictReasonSql('c.id'))) {
+            .select(['fp.id AS "id"', 'fp.name AS "name"'])
+            .groupBy('fp.id');
+        for (const [alias, sql] of Object.entries(conflictReasonSql('fp.id'))) {
             page.addSelect(sql, alias);
         }
         const rows = await page
-            .orderBy('c."shortName"', 'ASC')
-            .addOrderBy('c.id', 'ASC')
+            .orderBy('fp.name', 'ASC')
+            .addOrderBy('fp.id', 'ASC')
             .limit(take)
             .getRawMany<{
                 id: number;
@@ -174,7 +180,7 @@ export class TerritoryFillService {
         validFrom: string,
     ): Promise<number> {
         try {
-            return await this.members.addAllLocked(txCtx, Number(territory.id), ids, validFrom);
+            return await this.members.addAllLocked(txCtx, territory, ids, validFrom);
         } catch (error) {
             if (territory.type === 'product' && error instanceof UserInputError) {
                 throw new TerritoryRefusalError('fillProductRefused', error.message);
@@ -199,11 +205,32 @@ export class TerritoryFillService {
             true,
         );
         applyCounterpartyFilterParameter(qb, criteria?.filter ?? undefined);
+        const scope = await this.partnerScopes.resolve(ctx, true);
+        qb.innerJoin(
+            'partner_counterparty',
+            'fpl',
+            'fpl."counterpartyId" = c.id AND fpl."validTo" IS NULL',
+        ).innerJoin(
+            'partner',
+            'fp',
+            `fp.id = fpl."partnerId" AND fp.status = 'active' AND fp."retiredIntoPartnerId" IS NULL
+             AND (:fillAllPartners = true OR fp."responsibleAdministratorId" = ANY(:fillPartnerOwners))`,
+        );
         return qb.andWhere('c.isActive = true').setParameters({
+            fillAllPartners: scope.all,
+            fillPartnerOwners: scope.administratorIds,
             fillChannel: territory.channelId,
             fillTerritory: Number(territory.id),
             fillProduct: territory.type === 'product',
             fillToday: todayIso(),
         }) as SelectQueryBuilder<Counterparty>;
+    }
+
+    private async countPartners(qb: SelectQueryBuilder<Counterparty>): Promise<number> {
+        const row = await qb
+            .clone()
+            .select('COUNT(DISTINCT fp.id)', 'n')
+            .getRawOne<{ n: string }>();
+        return Number(row?.n ?? 0);
     }
 }

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ForbiddenError } from '@vendure/core';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, mirrorPartnerOf } from 'shared';
 
 import { todayIso } from '../../date-rules';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
-import { TerritoryMember } from '../../entities/territory-member.entity';
+import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the unique indexes, the channel lock, the close rule and the counterparty scope are decided in SQL.
@@ -13,10 +13,11 @@ let b2bA: number;
 let b2bB: number;
 let b2c: number;
 
-const rowsOf = async (counterpartyId: number, channel: string): Promise<TerritoryMember[]> =>
-    f.dataSource
-        .getRepository(TerritoryMember)
-        .findBy({ counterpartyId, channelId: Number((await f.channel(channel)).id) });
+const rowsOf = async (counterpartyId: number, channel: string): Promise<PartnerTerritoryMember[]> =>
+    f.dataSource.getRepository(PartnerTerritoryMember).findBy({
+        partnerId: await mirrorPartnerOf(f.dataSource, counterpartyId),
+        channelId: Number((await f.channel(channel)).id),
+    });
 
 beforeAll(async () => {
     f = await createFixture('territories_members');
@@ -35,7 +36,7 @@ afterAll(async () => {
 });
 
 describe('territory members', () => {
-    it('adds a counterparty once per channel and allows another channel', async () => {
+    it('adds a partner once per channel and allows another channel', async () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, b2bA, [cp], '2026-01-01');
         await expect(f.members.add(f.ctx, b2bB, [cp], '2026-01-01')).rejects.toThrow(
@@ -45,8 +46,10 @@ describe('territory members', () => {
         expect(await rowsOf(cp, 'b2b')).toHaveLength(1);
     });
 
-    it('refuses an inactive counterparty on add', async () => {
-        const cp = Number((await f.counterparty(false)).id);
+    it('refuses an inactive partner on add', async () => {
+        const cp = Number((await f.counterparty(true)).id);
+        await mirrorPartnerOf(f.dataSource, cp);
+        await f.dataSource.query(`UPDATE partner SET status = 'inactive'`);
         await expect(f.members.add(f.ctx, b2bA, [cp], '2026-01-01')).rejects.toThrow(/Inactive/);
     });
 
@@ -67,7 +70,7 @@ describe('territory members', () => {
         );
     });
 
-    it('refuses to close an active counterparty and one that is not a current member', async () => {
+    it('refuses to close a partner with an active counterparty and one that is not a current member', async () => {
         const active = Number((await f.counterparty(true)).id);
         const other = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, b2bA, [active, other], '2026-01-01');
@@ -84,6 +87,7 @@ describe('territory members', () => {
 
     it('one concurrent writer wins when two territories add the same counterparty', async () => {
         const cp = Number((await f.counterparty(true)).id);
+        await mirrorPartnerOf(f.dataSource, cp);
         const results = await Promise.allSettled([
             f.members.add(f.ctx, b2bA, [cp], '2026-01-01'),
             f.members.add(f.ctx, b2bB, [cp], '2026-01-01'),
@@ -94,21 +98,22 @@ describe('territory members', () => {
         expect(await rowsOf(cp, 'b2b')).toHaveLength(1);
     });
 
-    it('answers an invisible counterparty exactly like an unknown one and discloses nothing', async () => {
-        const mine = Number((await f.counterparty(true)).id);
-        const foreign = Number((await f.counterparty(true)).id);
-        await f.members.add(f.ctx, b2bB, [foreign], '2026-01-01');
-        f.state.scope = { kind: 'department', administratorId: '2' };
-        f.state.teams.set('2', ['2', '1']);
-        f.state.visible = [mine];
-        const unknown = await f.members.add(f.ctx, b2bA, [9999], '2026-01-01').catch(e => e);
-        const invisibleTaken = await f.members
-            .add(f.ctx, b2bA, [foreign], '2026-01-01')
-            .catch(e => e);
-        expect(invisibleTaken.message).toBe(unknown.message);
-        expect(invisibleTaken.message).toBe('Unknown counterparty');
-        await f.members.add(f.ctx, b2bA, [mine], '2026-01-01');
-        expect(await rowsOf(foreign, 'b2b')).toHaveLength(1);
+    it('refuses a partner outside the partner scope and writes nothing for it', async () => {
+        const mine = await f.partners.partner('mine', '2');
+        const foreign = await f.partners.partner('foreign', '9');
+        f.partners.scope.all = false;
+        f.partners.scope.administratorIds = ['2'];
+        await expect(f.partners.members.add(f.ctx, b2bA, [Number(foreign.id)])).rejects.toThrow(
+            ForbiddenError,
+        );
+        await expect(
+            f.partners.members.add(f.ctx, b2bA, [Number(mine.id), Number(foreign.id)]),
+        ).rejects.toThrow(ForbiddenError);
+        expect(await f.dataSource.getRepository(PartnerTerritoryMember).count()).toBe(0);
+        await f.partners.members.add(f.ctx, b2bA, [Number(mine.id)]);
+        await expect(f.partners.members.close(f.ctx, b2bA, [Number(foreign.id)])).rejects.toThrow(
+            ForbiddenError,
+        );
     });
 
     it('a head whose team does not lead the territory gets the not-found answer', async () => {
@@ -145,18 +150,20 @@ describe('territory members', () => {
 describe('database invariants', () => {
     it('allows one open member per counterparty and channel and one open assignee per territory', async () => {
         const cp = Number((await f.counterparty(true)).id);
-        const repo = f.dataSource.getRepository(TerritoryMember);
+        const repo = f.dataSource.getRepository(PartnerTerritoryMember);
         const channelId = Number((await f.channel('b2b')).id);
-        const row = (territoryId: number): TerritoryMember =>
-            new TerritoryMember({
+        const partnerId = await mirrorPartnerOf(f.dataSource, cp);
+        const row = (territoryId: number): PartnerTerritoryMember =>
+            new PartnerTerritoryMember({
                 territoryId,
-                counterpartyId: cp,
+                partnerId,
                 channelId,
+                kind: 'primary',
                 validFrom: '2026-01-01',
                 validTo: null,
             });
         await repo.save(row(b2bA));
-        await expect(repo.save(row(b2bB))).rejects.toThrow(/IDX_territory_member_open/);
+        await expect(repo.save(row(b2bB))).rejects.toThrow(/IDX_partner_territory_member_open/);
         const assignees = f.dataSource.getRepository(TerritoryAssignee);
         const person = (administratorId: string, validFrom: string): TerritoryAssignee =>
             new TerritoryAssignee({ territoryId: b2bA, administratorId, validFrom, validTo: null });
@@ -175,7 +182,7 @@ describe('dates nobody picks', () => {
         expect((await f.members.add(f.ctx, product, [cp]))[0].validFrom).toBe(todayIso());
         const rows = (): Promise<unknown[]> =>
             f.dataSource.query(
-                `SELECT "validFrom"::text AS "from", "validTo"::text AS "to" FROM territory_member
+                `SELECT "validFrom"::text AS "from", "validTo"::text AS "to" FROM partner_territory_member
                  WHERE kind = 'product' ORDER BY "validFrom"`,
             );
         // Added and closed on one day: a correction, it never covered a day.
