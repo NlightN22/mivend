@@ -52,7 +52,7 @@ async function openForm(page: Page, title: string): Promise<void> {
         timeout: 15000,
     });
     await page.getByRole('button', { name: 'Price type' }).click();
-    await page.getByTestId('search-select-option').first().click();
+    await page.getByTestId('search-select-option').nth(1).click();
     await expect(page.getByRole('button', { name: 'Price type' })).not.toHaveText(
         /Select a price type/,
     );
