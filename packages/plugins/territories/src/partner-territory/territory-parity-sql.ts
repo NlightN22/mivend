@@ -16,6 +16,9 @@ const JOINED = `WITH s AS (
             AND d."territoryId" = s."territoryId" AND d.kind = s.kind
     ), f AS (
         SELECT j.*, pc."partnerId" IS NOT NULL AS "hasLink",
+            EXISTS (SELECT 1 FROM j k WHERE k."counterpartyId" = j."counterpartyId" AND k."channelId" = j."channelId"
+                AND k."territoryId" = j."territoryId" AND k.kind <> j.kind AND k.side <> j.side
+                AND j.side <> 'both' AND k.side <> 'both') AS "kindDiffers",
             EXISTS (SELECT 1 FROM partner_territory_member ptm WHERE ptm."partnerId" = pc."partnerId"
                 AND ptm."channelId" = j."channelId" AND ptm."validFrom" <= $1::date
                 AND (ptm."validTo" IS NULL OR ptm."validTo" > $1::date)) AS "partnerHasTerritory"
@@ -24,11 +27,11 @@ const JOINED = `WITH s AS (
     )`;
 
 export const PARITY_COUNTS_SQL = `${JOINED}
-    SELECT "channelId", side, "hasLink", "partnerHasTerritory", count(*)::int AS n
-    FROM f GROUP BY "channelId", side, "hasLink", "partnerHasTerritory"`;
+    SELECT "channelId", side, "hasLink", "partnerHasTerritory", "kindDiffers", count(*)::int AS n
+    FROM f GROUP BY "channelId", side, "hasLink", "partnerHasTerritory", "kindDiffers"`;
 
 export const PARITY_SAMPLE_SQL = `${JOINED}
     SELECT f."counterpartyId", c."erpId" AS "counterpartyErpId", f."channelId", f."territoryId", f.kind, f.side,
-        f."hasLink", f."partnerHasTerritory"
+        f."hasLink", f."partnerHasTerritory", f."kindDiffers"
     FROM f JOIN counterparty c ON c.id = f."counterpartyId" WHERE f.side <> 'both'
     ORDER BY f."channelId", f."counterpartyId", f."territoryId", f.kind LIMIT $2`;

@@ -81,6 +81,8 @@ export const partnerTerritorySchema: DocumentNode = gql`
         partnerHasNoTerritory: Int!
         "Stored only: the partner is in another territory of the channel."
         otherTerritory: Int!
+        "Rows of both sides in the same territory that differ only by kind."
+        kindDiffers: Int!
         "Derived only: no stored member."
         derivedOnly: Int!
     }
@@ -93,7 +95,7 @@ export const partnerTerritorySchema: DocumentNode = gql`
         kind: String!
         "stored or derived: the side that holds the member."
         side: String!
-        "no-partner, partner-has-no-territory, partner-in-other-territory or not-in-stored."
+        "no-partner, partner-has-no-territory, partner-in-other-territory, kind-differs or not-in-stored."
         reason: String!
     }
 

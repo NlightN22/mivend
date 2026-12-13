@@ -38,6 +38,7 @@ export interface TerritoryParityChannelDto {
     noPartner: number;
     partnerHasNoTerritory: number;
     otherTerritory: number;
+    kindDiffers: number;
     derivedOnly: number;
 }
 

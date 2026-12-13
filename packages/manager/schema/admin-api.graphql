@@ -15360,6 +15360,9 @@ type TerritoryParityChannel {
 
   """Derived only: no stored member."""
   derivedOnly: Int!
+
+  """Rows of both sides in the same territory that differ only by kind."""
+  kindDiffers: Int!
   matching: Int!
 
   """Stored only: the counterparty has no partner on the day."""
@@ -15382,7 +15385,7 @@ type TerritoryParitySample {
   kind: String!
 
   """
-  no-partner, partner-has-no-territory, partner-in-other-territory or not-in-stored.
+  no-partner, partner-has-no-territory, partner-in-other-territory, kind-differs or not-in-stored.
   """
   reason: String!
 

@@ -14,6 +14,10 @@ import { parityReason, type ParityReason, type ParitySide } from './territory-pa
 import { PARITY_COUNTS_SQL, PARITY_SAMPLE_SQL } from './territory-parity-sql';
 import type { TerritoryParityDto } from './partner-territory-types';
 
+const isCalendarDay = (value: string): boolean =>
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
 const CHANNEL_CEILING = 1000;
 
 interface CountRow {
@@ -21,6 +25,7 @@ interface CountRow {
     side: ParitySide;
     hasLink: boolean;
     partnerHasTerritory: boolean;
+    kindDiffers: boolean;
     n: number;
 }
 
@@ -33,11 +38,12 @@ interface SampleRow extends Omit<CountRow, 'n'> {
 
 const REASON_FIELD: Record<
     ParityReason,
-    'noPartner' | 'partnerHasNoTerritory' | 'otherTerritory' | 'derivedOnly'
+    'noPartner' | 'partnerHasNoTerritory' | 'otherTerritory' | 'kindDiffers' | 'derivedOnly'
 > = {
     'no-partner': 'noPartner',
     'partner-has-no-territory': 'partnerHasNoTerritory',
     'partner-in-other-territory': 'otherTerritory',
+    'kind-differs': 'kindDiffers',
     'not-in-stored': 'derivedOnly',
 };
 
@@ -61,7 +67,7 @@ export class TerritoryParityService {
         ) {
             throw new ForbiddenError();
         }
-        if (asOf && !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw new UserInputError('Invalid day');
+        if (asOf && !isCalendarDay(asOf)) throw new UserInputError('Invalid day');
         const day = asOf || todayIso();
         const counts = await ctxQuery<CountRow[]>(this.connection, ctx, PARITY_COUNTS_SQL, [day]);
         const limit = clampTake(take ?? undefined);
@@ -109,6 +115,7 @@ export class TerritoryParityService {
             noPartner: 0,
             partnerHasNoTerritory: 0,
             otherTerritory: 0,
+            kindDiffers: 0,
             derivedOnly: 0,
         };
         for (const row of counts.filter(r => Number(r.channelId) === Number(channel.id))) {

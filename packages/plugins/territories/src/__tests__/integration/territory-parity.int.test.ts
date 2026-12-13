@@ -25,13 +25,14 @@ const member = (
     territoryId: number,
     from: string,
     to: string | null,
+    kind: 'primary' | 'product' = 'primary',
 ): Promise<PartnerTerritoryMember> =>
     f.dataSource.getRepository(PartnerTerritoryMember).save(
         new PartnerTerritoryMember({
             partnerId,
             territoryId,
             channelId: territoryId === b2bA || territoryId === b2bB ? b2bChannel : 0,
-            kind: 'primary',
+            kind,
             validFrom: from,
             validTo: to,
         }),
@@ -131,6 +132,21 @@ describe('territory cutover parity', () => {
         expect(report.sample.every(r => r.counterpartyErpId.length > 0)).toBe(true);
     });
 
+    it('the same territory held with another kind is one kind-differs pair, not other-territory', async () => {
+        const c = await cp(b2bA);
+        const p = await partnerOf('p');
+        await f.partners.link(p, c);
+        await member(p, b2bA, '2026-01-01', null, 'product');
+        const report = await f.partners.parity.report(f.ctx, day, 10);
+        expect(report.channels[0]).toMatchObject({
+            matching: 0,
+            otherTerritory: 0,
+            derivedOnly: 0,
+            kindDiffers: 2,
+        });
+        expect(report.sample.map(r => r.reason)).toEqual(['kind-differs', 'kind-differs']);
+    });
+
     it('reads another day: a link that ended before it leaves the counterparty without a partner', async () => {
         const c = await cp(b2bA);
         const p = await partnerOf('p');
@@ -176,8 +192,9 @@ describe('territory cutover parity', () => {
             ForbiddenError,
         );
         f.state.scope = { kind: 'all', administratorId: '1' };
-        await expect(f.partners.parity.report(f.ctx, '2026-13', 5)).rejects.toBeInstanceOf(
-            UserInputError,
-        );
+        for (const bad of ['2026-13', '2026-02-31'])
+            await expect(f.partners.parity.report(f.ctx, bad, 5)).rejects.toBeInstanceOf(
+                UserInputError,
+            );
     });
 });
