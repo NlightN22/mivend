@@ -35,13 +35,17 @@ export function useRebateDraftForm(
         { immediate: true },
     );
     if (editing) form.value = draftFromAgreement(editing);
-    watch(template, tpl => {
-        if (!tpl) return;
-        if (!tpl.metrics.includes(form.value.metric))
-            form.value.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
-        if (!tpl.intervals.includes(form.value.settlementInterval))
-            form.value.settlementInterval = '';
-    });
+    watch(
+        template,
+        tpl => {
+            if (!tpl) return;
+            if (!tpl.metrics.includes(form.value.metric))
+                form.value.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
+            if (!tpl.intervals.includes(form.value.settlementInterval))
+                form.value.settlementInterval = '';
+        },
+        { immediate: true },
+    );
 
     function addStep(): void {
         form.value.steps.push({ threshold: '', rate: '' });
