@@ -5,10 +5,16 @@ import { MvActionMenu, MvButton, MvNotice, MvStatusBadge } from '@mivend/ui-kit'
 import { structureOperations } from '../../api/partnerCardTabs';
 import type { PartnerCardData } from '../../api/partners';
 import { reviewReasonKey, type StructureKind } from '../../api/partnerStructure';
+import { usePartnerLifecycleStates } from '../../composables/usePartnerLifecycleStates';
+import PartnerLifecycleBadge from './PartnerLifecycleBadge.vue';
 
 const props = defineProps<{ partner: PartnerCardData; canStructure: boolean }>();
 const emit = defineEmits<{ operation: [kind: StructureKind] }>();
 const { t } = useI18n();
+const lifecycle = usePartnerLifecycleStates(computed(() => [props.partner.id]));
+const lifecycleState = computed(
+    () => lifecycle.byPartner.value.get(props.partner.id)?.state ?? null,
+);
 const operations = computed(() =>
     structureOperations(props.partner, props.partner.counterpartyCount),
 );
@@ -38,6 +44,10 @@ const canResolve = computed(() => props.canStructure && !!props.partner.reviewRe
                     <MvStatusBadge :variant="partner.status === 'active' ? 'success' : 'neutral'">{{
                         t(`partners.status.${partner.status}`)
                     }}</MvStatusBadge>
+                    <span v-if="lifecycleState" class="partner-header__manager">
+                        {{ t('partners.lifecycle.current') }}
+                        <PartnerLifecycleBadge :state="lifecycleState" />
+                    </span>
                     <span v-if="partner.responsibleName" class="partner-header__manager">
                         {{ t('partners.card.manager') }}
                         <strong>{{ partner.responsibleName }}</strong>

@@ -2,6 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { entityFilter } from '../../api/entityFilters';
 import { PARTNER_STATUSES } from '../../api/partners';
+import { LIFECYCLE_STATES } from '../../api/partnerLifecycle';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const TEXT_OPERATORS = ['contains', 'notContains', 'eq', 'notEq'] as const;
@@ -9,6 +10,9 @@ const col = (field: string): string => tr(`partners.list.columns.${field}`);
 
 const statusOptions = (): { value: string; label: string }[] =>
     PARTNER_STATUSES.map(value => ({ value, label: tr(`partners.status.${value}`) }));
+
+const lifecycleOptions = (): { value: string; label: string }[] =>
+    LIFECYCLE_STATES.map(value => ({ value, label: tr(`partners.lifecycle.states.${value}`) }));
 
 // Number first, then the name; the counterparties column only counts the linked ones.
 export function buildPartnerColumns(withCommitments = true): AdvancedDataTableColumn[] {
@@ -56,6 +60,17 @@ export function buildPartnerColumns(withCommitments = true): AdvancedDataTableCo
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: statusOptions(),
+            filterOperators: ['in', 'notIn'],
+        },
+        {
+            field: 'lifecycleState',
+            header: col('lifecycleState'),
+            width: 150,
+            minWidth: 130,
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOptions: lifecycleOptions(),
             filterOperators: ['in', 'notIn'],
         },
         {

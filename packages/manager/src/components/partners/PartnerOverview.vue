@@ -8,6 +8,7 @@ import { attentionIssues, type PartnerTab } from '../../api/partnerCardTabs';
 import type { PartnerCardData } from '../../api/partners';
 import { reviewReasonKey } from '../../api/partnerStructure';
 import PartnerForm from './PartnerForm.vue';
+import PartnerLifecycleBlock from './PartnerLifecycleBlock.vue';
 import PartnerOverviewCredit from './PartnerOverviewCredit.vue';
 import PartnerOverviewEvents from './PartnerOverviewEvents.vue';
 import PartnerOverviewPortal from './PartnerOverviewPortal.vue';
@@ -69,6 +70,7 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
                 :portal-link="linkFor('portal')"
             />
         </div>
+        <PartnerLifecycleBlock :partner-id="partner.id" :can-record="canEdit" />
         <div class="partner-overview__grid">
             <PartnerOverviewStructure
                 :partner-id="partner.id"

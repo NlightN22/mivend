@@ -7201,6 +7201,11 @@ type Mutation {
   recomputeOrderChecks(orderId: ID!): [CheckResult!]!
 
   """
+  Records the reason and action of a manager on a transition (EditPartners, partner write scope); append-only.
+  """
+  recordPartnerLifecycle(input: PartnerLifecycleRecordInput!): PartnerLifecycleRecord!
+
+  """
   Records a real Dispute/chargeback row for a payment — its own lifecycle, never folded into PaymentAttempt.paymentStatus.
   """
   recordPaymentDispute(amount: Int!, paymentId: ID!, status: String, type: String!): Dispute!
@@ -7220,6 +7225,11 @@ type Mutation {
   Raise the manual unit price of a placed order line toward its price without a discount. Never deepens a discount.
   """
   reduceOrderLineDiscount(justification: String, orderId: ID!, orderLineId: ID!, targetUnitPrice: Int!): Boolean!
+
+  """
+  Recomputes the state of every partner now (ManagePartnerStructure, whole-company scope).
+  """
+  refreshPartnerLifecycle: PartnerLifecycleRefreshResult!
 
   """
   Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. When lines with amounts would leave, nothing changes and COMPOSITION_DROPS_LINES lists them (extensions dropped, total, confirmation); sending that confirmation back as confirmDrop accepts exactly that loss.
@@ -9290,6 +9300,9 @@ input PartnerFilterParameter {
   counterpartyName: GroupStringOperators
   createdAt: DateOperators
   inn: StringOperators
+
+  """Computed relationship state; a partner without one matches isNull"""
+  lifecycleState: StringOperators
   name: StringOperators
   number: StringOperators
   responsibleId: StringOperators
@@ -9300,6 +9313,84 @@ input PartnerFilterParameter {
 input PartnerInput {
   name: String!
   status: String
+}
+
+type PartnerLifecycleMethod {
+  decliningPercent: Int!
+  isCurrent: Boolean!
+  lostAfterDays: Int!
+  newWithinDays: Int!
+  note: String
+  recoveredHoldDays: Int!
+  version: Int!
+  windowDays: Int!
+}
+
+type PartnerLifecycleReason {
+  code: String!
+  sortOrder: Int!
+}
+
+type PartnerLifecycleRecord {
+  actionText: String
+  authorName: String
+  comment: String
+  createdAt: DateTime!
+
+  """Calendar day YYYY-MM-DD the manager wants to look at the partner again"""
+  followUpOn: String
+  id: ID!
+  reasonCode: String!
+}
+
+input PartnerLifecycleRecordInput {
+  actionText: String
+  comment: String
+  followUpOn: String
+  reasonCode: String!
+  transitionId: ID!
+}
+
+type PartnerLifecycleRefreshResult {
+  changed: Int!
+
+  """
+  OK, NOT_CONFIGURED, TOO_LARGE or UNAVAILABLE: the analytics answer; nothing is written for a failed batch
+  """
+  outcome: String!
+  partners: Int!
+  skippedTooLarge: Int!
+}
+
+"""
+The computed commercial relationship state of a partner; the facts behind it are not exposed.
+"""
+type PartnerLifecycleState {
+  computedAt: DateTime!
+  methodVersion: Int!
+  partnerId: ID!
+
+  """Calendar day YYYY-MM-DD the partner entered this state"""
+  since: String!
+
+  """new, active, declining, fading, lost or recovered"""
+  state: String!
+}
+
+type PartnerLifecycleTransition {
+  fromState: String
+  id: ID!
+  methodVersion: Int!
+
+  """Newest first"""
+  records: [PartnerLifecycleRecord!]!
+  toState: String!
+  transitionDate: String!
+}
+
+type PartnerLifecycleTransitionList {
+  items: [PartnerLifecycleTransition!]!
+  totalItems: Int!
 }
 
 type PartnerList {
@@ -12387,6 +12478,20 @@ type Query {
 
   """Empty when the partner is outside the caller's scope."""
   partnerOwner(partnerId: ID!): PartnerOwner
+
+  """Method versions with their parameters, newest first"""
+  partnerLifecycleMethods: [PartnerLifecycleMethod!]!
+  partnerLifecycleReasons: [PartnerLifecycleReason!]!
+
+  """
+  States of the given partners inside the caller's partner scope (ReadPartners); a partner outside it or without a state is absent; at most 200 ids.
+  """
+  partnerLifecycleStates(partnerIds: [ID!]!): [PartnerLifecycleState!]!
+
+  """
+  Transitions of one partner with the manager records, newest first (ReadPartners and partner scope).
+  """
+  partnerLifecycleTransitions(partnerId: ID!, skip: Int, take: Int): PartnerLifecycleTransitionList!
 
   """
   Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included.
