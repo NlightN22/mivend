@@ -287,6 +287,7 @@ async function submit(): Promise<void> {
 
 .marketing-form__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
 }
