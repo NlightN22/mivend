@@ -14,6 +14,9 @@ import { RebateSettlementOutboundService } from './rebate-settlement-outbound.se
 import { RebateTransferStatusService } from './rebate-transfer-status.service';
 import { RebateApprovalPort } from './rebate-approval.port';
 import { RebateApprovalService } from './rebate-approval.service';
+import { RebateClientReadService } from './rebate-client-read.service';
+import { RebateShopResolver } from './rebate-shop.resolver';
+import { rebateShopSchema } from './rebate-shop.schema';
 import { RebateReadService } from './rebate-read.service';
 import { RebateResolver } from './rebate.resolver';
 import { rebateSchema } from './rebate.schema';
@@ -36,6 +39,7 @@ import { RebateTemplate } from './entities/rebate-template.entity';
         RebateApprovalService,
         RebateApprovalPort,
         RebateReadService,
+        RebateClientReadService,
         RebateTemplateCatalog,
         RebateFactPort,
     ],
@@ -52,6 +56,12 @@ import { RebateTemplate } from './entities/rebate-template.entity';
             ${rebateSchema}
         `,
         resolvers: [RebateResolver],
+    },
+    shopApiExtensions: {
+        schema: gql`
+            ${rebateShopSchema}
+        `,
+        resolvers: [RebateShopResolver],
     },
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [

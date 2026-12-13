@@ -7027,6 +7027,7 @@ type Mutation {
   Bottom-up: a line owner proposes an amount for an own line of a draft version.
   """
   proposeSalesPlanLines(proposals: [SalesPlanLineProposalInput!]!, versionId: ID!): SalesPlanVersion!
+  publishRebateAgreement(published: Boolean!, uuid: String!): RebateAgreement!
   reassignCounterpartyManager(administratorId: ID!, counterpartyId: ID!): Counterparty!
 
   """

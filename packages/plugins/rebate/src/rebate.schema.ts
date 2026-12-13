@@ -97,5 +97,6 @@ export const rebateSchema: DocumentNode = gql`
         suspendRebateAgreement(uuid: String!): RebateAgreement!
         resumeRebateAgreement(uuid: String!): RebateAgreement!
         endRebateAgreement(uuid: String!): RebateAgreement!
+        publishRebateAgreement(uuid: String!, published: Boolean!): RebateAgreement!
     }
 `;

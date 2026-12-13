@@ -25,6 +25,7 @@ export class RebateAgreementError extends Error {
             | 'APPROVAL_UNAVAILABLE'
             | 'NO_ERP_ID'
             | 'OVERLAP'
+            | 'NOT_PUBLISHABLE'
             | 'INVALID',
         readonly issues: DraftIssue[] = [],
     ) {
@@ -91,6 +92,22 @@ export class RebateAgreementService {
                 ],
             );
             return input.uuid as string;
+        });
+    }
+
+    // Only a filed-and-approved agreement is shown to the client; a draft or one in approval never is.
+    async setPublished(ctx: RequestContext, uuid: string, published: boolean): Promise<void> {
+        await withAggregateLock(this.connection, ctx, rebateLockKey(uuid), async txCtx => {
+            const row = await this.status(txCtx, uuid);
+            if (published && !['active', 'suspended', 'ended'].includes(row.status)) {
+                throw new RebateAgreementError('NOT_PUBLISHABLE');
+            }
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE rebate_agreement SET "publishedToClient" = $2, "updatedAt" = now() WHERE uuid = $1`,
+                [uuid, published],
+            );
         });
     }
 

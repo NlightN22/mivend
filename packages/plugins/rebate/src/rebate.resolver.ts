@@ -143,6 +143,19 @@ export class RebateResolver {
         return this.move(ctx, args.uuid, 'ended');
     }
 
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    publishRebateAgreement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string; published: boolean },
+    ): Promise<Record<string, unknown> | null> {
+        return guarded(async () => {
+            await this.agreements.setPublished(ctx, args.uuid, args.published);
+            return this.reads.agreement(ctx, args.uuid);
+        });
+    }
+
     private move(
         ctx: RequestContext,
         uuid: string,

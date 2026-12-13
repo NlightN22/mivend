@@ -225,6 +225,39 @@ input ClientNotificationInput {
   title: String
 }
 
+type ClientRebateAgreement {
+  currency: String!
+  goalAmount: Float
+  limitAmount: Float
+  metric: String!
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  scale: [RebateScaleStep!]!
+  settlementInterval: String!
+  status: String!
+  uuid: String!
+}
+
+type ClientRebateProgress {
+  currentStep: Int
+  dataDate: DateTime!
+  goalPercent: Int
+  nextRatePercent: Float
+  nextStep: Int
+  nextThreshold: Float
+  ratePercent: Float!
+}
+
+type ClientRebateSettlement {
+  amount: Float!
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  status: String!
+  uuid: String!
+}
+
 """A posted customer return from the ERP sales-document stream."""
 type ClientReturn {
   amount: Int
@@ -4499,6 +4532,9 @@ type Query {
   """Get a list of Products"""
   products(options: ProductListOptions): ProductList!
   proformaInvoice(id: ID!): ProformaInvoice
+  rebateAgreementsForMe: [ClientRebateAgreement!]!
+  rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
+  rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!
   reverseGeocode(latitude: Float!, longitude: Float!, provider: String): String
   saleProductIds(take: Int): [ID!]!
 
@@ -4514,6 +4550,11 @@ type Query {
   tradingPoint(id: ID!): TradingPoint
   twoFactorRequired: Boolean!
   twoFactorStatus: TwoFactorStatus!
+}
+
+type RebateScaleStep {
+  ratePercent: Float!
+  threshold: Float!
 }
 
 union RefreshCustomerVerificationResult = NativeAuthStrategyError | Success

@@ -57,7 +57,7 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-        "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, "updatedAt" timestamp default now())`);
+        "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
     service = new RebateAgreementService(createTestConnection(db), numbering as never);
 });
@@ -134,5 +134,21 @@ describe('RebateAgreementService on real Postgres', () => {
         ]);
         expect(['suspended', 'ended']).toContain(await status(uuid));
         expect(results.filter(r => r === 'ok').length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('publishes to the client only an approved agreement and can withdraw it', async () => {
+        const uuid = await service.saveDraft(ctx, input(), 7);
+        expect(await code(service.setPublished(ctx, uuid, true))).toBe('NOT_PUBLISHABLE');
+        await db.query(`UPDATE rebate_agreement SET status = 'active'`);
+        await service.setPublished(ctx, uuid, true);
+        expect(
+            (await db.query(`SELECT "publishedToClient" FROM rebate_agreement`))[0]
+                .publishedToClient,
+        ).toBe(true);
+        await service.setPublished(ctx, uuid, false);
+        expect(
+            (await db.query(`SELECT "publishedToClient" FROM rebate_agreement`))[0]
+                .publishedToClient,
+        ).toBe(false);
     });
 });
