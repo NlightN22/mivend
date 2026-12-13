@@ -32,6 +32,11 @@ import { PartnerCreditChangeRequest } from './entities/partner-credit-change-req
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
 import { PartnerStructureLog } from './entities/partner-structure-log.entity';
+import { PartnerLifecycleMethod } from './lifecycle/entities/partner-lifecycle-method.entity';
+import { PartnerLifecycleReason } from './lifecycle/entities/partner-lifecycle-reason.entity';
+import { PartnerLifecycleRecord } from './lifecycle/entities/partner-lifecycle-record.entity';
+import { PartnerLifecycleState } from './lifecycle/entities/partner-lifecycle-state.entity';
+import { PartnerLifecycleTransition } from './lifecycle/entities/partner-lifecycle-transition.entity';
 import { ContractLimitApplyService } from './limit-change/contract-limit-apply.service';
 import { ContractLimitChangeListService } from './limit-change/contract-limit-change-list.service';
 import { ContractLimitChangeResolver } from './limit-change/contract-limit-change.resolver';
@@ -104,6 +109,11 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerStructureLog,
         PartnerOwnerAssignment,
         StaffPosition,
+        PartnerLifecycleMethod,
+        PartnerLifecycleReason,
+        PartnerLifecycleState,
+        PartnerLifecycleTransition,
+        PartnerLifecycleRecord,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
         PartnerCreditChangeRequest,

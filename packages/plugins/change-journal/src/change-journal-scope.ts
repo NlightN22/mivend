@@ -17,6 +17,14 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     PartnerStructureLog: 'append-only audit of structure operations, itself the audit record',
     GrantFloorLine:
         'written once when the grant is applied, the positions and prices the approvers saw; the grant and its request are journaled',
+    PartnerLifecycleMethod:
+        'method versions seeded by a migration; an edit is a new version row, no editor exists yet',
+    PartnerLifecycleReason: 'reference seeded by a migration, no editor exists yet',
+    PartnerLifecycleState: 'derived current state, rebuilt by every refresh, never edited',
+    PartnerLifecycleTransition:
+        'append-only computed history of state changes, itself the audit record',
+    PartnerLifecycleRecord:
+        'append-only manager reason and action records with author and time, itself the audit record',
     PartnerTerritoryBackfillLog:
         'append-only record of the partner membership backfill command, itself the audit record',
     ContractAmendment: HISTORY,
