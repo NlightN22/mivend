@@ -1,0 +1,118 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { admin, DENIED, staffToken } from '../harness/actors';
+import { gqlOk, login } from '../harness/graphql';
+
+const UUID = randomUUID();
+const DRAFT = {
+    partnerUuid: UUID,
+    templateUuid: UUID,
+    currency: 'RUB',
+    periodFrom: '2027-01-01',
+    periodTo: '2027-12-31',
+    settlementInterval: 'quarter',
+    metric: 'turnover',
+    scale: [{ threshold: 100, ratePercent: 2 }],
+};
+
+const READS: Array<[string, string]> = [
+    ['rebateAgreement', `query($u: String!) { rebateAgreement(uuid: $u) { uuid } }`],
+    [
+        'rebateAgreementsOfPartner',
+        `query($u: String!) { rebateAgreementsOfPartner(partnerUuid: $u) { uuid } }`,
+    ],
+    ['rebateProgress', `query($u: String!) { rebateProgress(agreementUuid: $u) { ratePercent } }`],
+    ['rebateSettlements', `query($u: String!) { rebateSettlements(agreementUuid: $u) { uuid } }`],
+];
+const WRITES: Array<[string, string, Record<string, unknown>]> = [
+    [
+        'saveRebateAgreementDraft',
+        `mutation($i: SaveRebateAgreementDraftInput!) { saveRebateAgreementDraft(input: $i) { uuid } }`,
+        { i: DRAFT },
+    ],
+    [
+        'suspendRebateAgreement',
+        `mutation($u: String!) { suspendRebateAgreement(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
+    [
+        'resumeRebateAgreement',
+        `mutation($u: String!) { resumeRebateAgreement(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
+    [
+        'endRebateAgreement',
+        `mutation($u: String!) { endRebateAgreement(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
+];
+
+// ReadRebate opens the reads only; ManageRebateAgreement opens the writes; a role with neither sees nothing.
+describe('rebate API permissions', () => {
+    const base = (): string => inject('accessBaseUrl');
+    const password = 'access-test-password';
+    const created: { admins: string[]; roles: string[] } = { admins: [], roles: [] };
+    let root: string;
+    let none: string;
+    let readOnly: string;
+
+    const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
+        gqlOk<T>(base(), 'admin-api', query, variables, root);
+
+    async function actorWith(code: string, permissions: string[]): Promise<string> {
+        const role = await call<{ createRole: { id: string } }>(
+            `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
+            { i: { code, description: code, permissions } },
+        );
+        created.roles.push(role.createRole.id);
+        const email = `${code}@access.test`;
+        const made = await call<{ createAdministrator: { id: string } }>(
+            `mutation($i: CreateAdministratorInput!) { createAdministrator(input: $i) { id } }`,
+            {
+                i: {
+                    firstName: 'Rebate',
+                    lastName: code,
+                    emailAddress: email,
+                    password,
+                    roleIds: [role.createRole.id],
+                },
+            },
+        );
+        created.admins.push(made.createAdministrator.id);
+        return login(base(), 'admin-api', email, password);
+    }
+
+    beforeAll(async () => {
+        root = await staffToken('superadmin');
+        none = await actorWith('rebate-none', ['ReadCatalog']);
+        readOnly = await actorWith('rebate-read', ['ReadRebate']);
+    });
+
+    afterAll(async () => {
+        for (const id of created.admins)
+            await call(`mutation($id: ID!) { deleteAdministrator(id: $id) { result } }`, { id });
+        for (const id of created.roles)
+            await call(`mutation($id: ID!) { deleteRole(id: $id) { result } }`, { id });
+    });
+
+    it.each(READS)('refuses %s without ReadRebate', async (_name, query) => {
+        const result = await admin(none, query, { u: UUID });
+        expect(result.errors.join()).toMatch(DENIED);
+    });
+
+    it.each(WRITES)(
+        'refuses %s without ManageRebateAgreement, also with ReadRebate',
+        async (_name, query, variables) => {
+            for (const token of [none, readOnly]) {
+                const result = await admin(token, query, variables);
+                expect(result.errors.join()).toMatch(DENIED);
+            }
+        },
+    );
+
+    it.each(READS)('lets ReadRebate run %s', async (_name, query) => {
+        const result = await admin(readOnly, query, { u: UUID });
+        expect(result.errors).toEqual([]);
+    });
+});
