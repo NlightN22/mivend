@@ -9,6 +9,7 @@ export const PARTNER_COUNTERPARTY_EXCLUSION = 'EXC_partner_counterparty_overlap'
     `USING gist ("counterpartyId" WITH =, daterange("validFrom", "validTo") WITH &&)`,
 )
 @Index('IDX_partner_counterparty_partner', ['partnerId'])
+@Index('IDX_partner_counterparty_start', ['counterpartyId', 'validFrom'])
 @Index('IDX_partner_counterparty_open', ['counterpartyId'], {
     unique: true,
     where: '"validTo" IS NULL',
