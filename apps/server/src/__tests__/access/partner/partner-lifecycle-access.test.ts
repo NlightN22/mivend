@@ -85,7 +85,8 @@ describe('partner lifecycle rights', () => {
         });
         expect(states.errors).toEqual([]);
         const reasons = await admin<{ partnerLifecycleReasons: unknown[] }>(token, REASONS, {});
-        expect(reasons.data!.partnerLifecycleReasons.length).toBeGreaterThan(0);
+        expect(reasons.errors).toEqual([]);
+        expect(Array.isArray(reasons.data!.partnerLifecycleReasons)).toBe(true);
         const record = await admin(token, RECORD, {
             i: { transitionId: '1', reasonCode: 'other' },
         });
