@@ -136,8 +136,8 @@ beforeEach(async () => {
 
 const move = (decidedAt: string, status = 'approved', day = '2026-12-01'): Promise<unknown> =>
     dataSource.query(
-        `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
-         VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', 'r', $1, $2, '1', $3)`,
+        `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, partners, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
+         VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', '[{"partnerId": 1}]', 'r', $1, $2, '1', $3)`,
         [day, status, decidedAt],
     );
 
@@ -204,7 +204,7 @@ async function draft(versionNumber: number): Promise<{ manager: number; top: num
     };
     const top = await line('department', 'dept-1', null);
     const manager = await line('manager', 'erp-2', top);
-    await line('customer', 'cp-1', manager);
+    await line('partner', '00000000-0000-4000-8000-000000000001', manager);
     return { manager, top };
 }
 
@@ -230,8 +230,8 @@ async function decide(partId: number, outcome: 'approved' | 'returned'): Promise
 
 const moveNow = (): Promise<unknown> =>
     dataSource.query(
-        `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
-         VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', 'r', '2999-12-01', 'approved', '1', now())`,
+        `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, partners, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
+         VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', '[{"partnerId": 1}]', 'r', '2999-12-01', 'approved', '1', now())`,
     );
 
 describe('a transfer decided while a plan goes through its parts', () => {

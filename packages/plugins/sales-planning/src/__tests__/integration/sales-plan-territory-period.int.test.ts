@@ -66,7 +66,7 @@ const territory = (
     departmentErpId: 'dept-1',
     headAdministratorId: '2',
     assigneeAdministratorId: '3',
-    memberErpIds: ['c1', 'c2'],
+    memberPartnerUuids: ['c1', 'c2'],
     ...over,
 });
 
@@ -118,7 +118,7 @@ beforeEach(async () => {
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
     );
-    composition = { 1: territory(1), 2: territory(2, { memberErpIds: ['c9'] }) };
+    composition = { 1: territory(1), 2: territory(2, { memberPartnerUuids: ['c9'] }) };
 });
 
 const input = (territoryId: number): CreatePlanInput => ({

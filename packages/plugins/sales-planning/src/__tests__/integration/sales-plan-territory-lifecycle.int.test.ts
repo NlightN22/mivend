@@ -41,7 +41,7 @@ describe('line edits as GraphQL sends them', () => {
     it('edits a line and adds one below a named parent', async () => {
         const { versionId } = await h.create();
         h.as('head');
-        const kind = 'customer';
+        const kind = 'partner';
         const args = asGraphql(CHANGE, {
             versionId: String(versionId),
             parentLineId: String(await h.lineId('head-2')),
@@ -120,7 +120,7 @@ describe('a territory plan goes up to approved', () => {
     });
 
     it('does not make the head wait for an assignee without customers', async () => {
-        const { versionId } = await h.create({ memberErpIds: [] });
+        const { versionId } = await h.create({ memberPartnerUuids: [] });
         await goUp('head', 'head-2');
         await goUp('head', 'dept-1');
         expect(await h.statusOf(versionId)).toBe('approved');

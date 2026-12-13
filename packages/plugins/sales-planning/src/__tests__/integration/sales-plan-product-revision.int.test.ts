@@ -47,7 +47,7 @@ describe.each(['primary', 'product'])('revision of a %s territory plan', type =>
         const { plan, version } = await f.plans.createPlan(f.ctx, input);
         const lines = f.dataSource.getRepository(SalesPlanLine);
         await lines.update(
-            { versionId: version.id as number, subjectId: 'cp-1' },
+            { versionId: version.id as number, subjectId: await f.partnerUuid(1) },
             { amount: 500, targetAmount: 500 },
         );
         await f.dataSource.query(
@@ -62,17 +62,23 @@ describe.each(['primary', 'product'])('revision of a %s territory plan', type =>
 
         const next = await f.plans.revise(f.ctx, plan.id as number, 'a new member', '1');
 
-        expect(next.snapshot?.members).toEqual(['cp-1', 'cp-2']);
+        expect(next.snapshot?.members).toEqual(
+            [await f.partnerUuid(1), await f.partnerUuid(2)].sort(),
+        );
         const kept = await lines.findOneByOrFail({
             versionId: next.id as number,
-            subjectId: 'cp-1',
+            subjectId: await f.partnerUuid(1),
         });
         expect(Number(kept.amount)).toBe(500);
         const ranges = await f.dataSource.query(
-            `SELECT DISTINCT "customerErpId" FROM "sales_plan_version_range" WHERE "versionId" = $1 ORDER BY 1`,
+            `SELECT DISTINCT "partnerUuid"::text AS "partnerUuid" FROM "sales_plan_version_range" WHERE "versionId" = $1 ORDER BY 1`,
             [next.id],
         );
-        expect(ranges).toEqual([{ customerErpId: 'cp-1' }, { customerErpId: 'cp-2' }]);
+        expect(ranges).toEqual(
+            [await f.partnerUuid(1), await f.partnerUuid(2)]
+                .sort()
+                .map(partnerUuid => ({ partnerUuid })),
+        );
         await expect(f.plans.createPlan(f.ctx, input)).rejects.toMatchObject({
             extensions: { code: 'SALES_PLAN_PERIOD_OVERLAP' },
         });

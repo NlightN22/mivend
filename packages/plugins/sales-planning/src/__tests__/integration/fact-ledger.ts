@@ -4,6 +4,7 @@ import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { KpiFactSourceService } from '../../kpi-fact-source.service';
+import { PartnerLinksService } from '../../partner-links.service';
 import { SalesPlanFactService } from '../../sales-plan-fact.service';
 import { businessTimeZone, periodBounds } from '../../sales-plan-period';
 import type { CompositionFixture } from './composition-fixture';
@@ -67,7 +68,8 @@ export async function customerFact(f: CompositionFixture, versionId: number): Pr
         .getRepository(SalesPlan)
         .findOneByOrFail({ id: version.planId });
     const shown = await f.dataSource.getRepository(SalesPlanLine).findBy({ versionId });
-    const line = shown.find(l => l.kind === 'customer' && l.subjectId === 'cp-1');
+    const uuid = await f.partnerUuid(1);
+    const line = shown.find(l => l.kind === 'partner' && l.subjectId === uuid);
     if (!line) throw new Error('The plan has no line of the customer');
     const whole = periodBounds(plan.periodStart, plan.periodEnd, businessTimeZone());
     const service = new SalesPlanFactService(
@@ -77,6 +79,7 @@ export async function customerFact(f: CompositionFixture, versionId: number): Pr
         f.rows,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
+        new PartnerLinksService(f.connection),
         {} as never,
         {} as never,
     );

@@ -108,8 +108,8 @@ describe('plan review task close resolution', () => {
 
     it('closes the task of a dismissed transfer as not-affected and leaves the other one open', async () => {
         const [{ uuid }] = await dataSource.query(
-            `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
-             VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', 'r', '2026-12-05', 'approved', '1', now()) RETURNING uuid`,
+            `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, partners, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
+             VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', '[{"partnerId": 1}]', 'r', '2026-12-05', 'approved', '1', now()) RETURNING uuid`,
         );
         await plan();
         await dismiss('one customer', uuid);

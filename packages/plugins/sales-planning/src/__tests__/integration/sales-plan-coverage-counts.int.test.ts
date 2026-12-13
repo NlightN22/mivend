@@ -37,12 +37,12 @@ describe.each(['primary', 'product'])('coverage counters of %s territories', typ
             await total(),
             await total({ planState: { in: ['noPlan', 'cancelled'] } }),
             await total({ assignee: { eq: 'none' }, members: { gt: 0 } }),
-            await total({ outsideCustomers: { gt: 0 } }),
+            await total({ outsidePartners: { gt: 0 } }),
         ]);
     });
 
     it('gives the same total with a page, past its end and as a count alone', async () => {
-        for (const list of ['territories', 'customers'] as const) {
+        for (const list of ['territories', 'partners'] as const) {
             const read = (take: number, skip: number) =>
                 c.coverage[list](c.f.ctx, type, { take, skip });
             const [counted, page, past] = [await read(0, 0), await read(1, 0), await read(1, 50)];
@@ -58,8 +58,8 @@ describe.each(['primary', 'product'])('coverage counters of %s territories', typ
 
 describe('product drill-down totals', () => {
     it('keeps the total past the end and for a search without matches', async () => {
-        const [row] = (await c.coverage.customers(c.f.ctx, 'product', {})).items;
-        const args = { territoryId: product, counterpartyId: Number(row.counterpartyId) };
+        const [row] = (await c.coverage.partners(c.f.ctx, 'product', {})).items;
+        const args = { territoryId: product, partnerId: Number(row.partnerId) };
         const past = await c.products.products(c.f.ctx, { ...args, skip: 10 });
         expect([past.items.length, past.totalItems]).toEqual([0, 1]);
         expect((await c.products.products(c.f.ctx, { ...args, search: 'zzz' })).totalItems).toBe(0);

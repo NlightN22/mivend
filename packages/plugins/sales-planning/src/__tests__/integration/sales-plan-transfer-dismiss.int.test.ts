@@ -116,8 +116,8 @@ beforeEach(async () => {
     await approve(plan.id as number, version.id as number);
     await approve(other.id as number, version.id as number);
     [{ uuid: transfer }] = await dataSource.query(
-        `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
-         VALUES (gen_random_uuid(), '1', $1, $2, 1, '[{"counterpartyId": 1}]', 'r', '2026-12-05', 'approved', '1', now()) RETURNING uuid`,
+        `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, partners, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
+         VALUES (gen_random_uuid(), '1', $1, $2, 1, '[{"counterpartyId": 1}]', '[{"partnerId": 1}]', 'r', '2026-12-05', 'approved', '1', now()) RETURNING uuid`,
         [plan.territoryId, Number(target)],
     );
 });

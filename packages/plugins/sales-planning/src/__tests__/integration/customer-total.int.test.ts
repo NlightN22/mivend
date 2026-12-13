@@ -11,7 +11,7 @@ import { CustomerTotalService } from '../../totals/customer-total.service';
 import type { CustomerTotalDto } from '../../totals/customer-total.types';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
-// Real Postgres: primary plus product territory plans of one customer, per period and caller.
+// Real Postgres: primary plus product territory plans of one partner, per period and caller.
 let f: CompositionFixture;
 let totals: CustomerTotalService;
 let people: CustomerTotalPeopleService;
@@ -95,7 +95,7 @@ async function plan(
     });
     const versionId = version.id as number;
     await f.dataSource.query(
-        `UPDATE "sales_plan_line" SET "amount" = $1 WHERE "versionId" = $2 AND "kind" = 'customer'`,
+        `UPDATE "sales_plan_line" SET "amount" = $1 WHERE "versionId" = $2 AND "kind" = 'partner'`,
         [amount, versionId],
     );
     if (options.approve === false) return;
@@ -258,21 +258,24 @@ describe('visibility and hierarchy levels', () => {
 
         caller = { kind: 'department', administratorId: '3' };
         expect((await totals.list(f.ctx, JANUARY, null, {})).items).toEqual([]);
-        expect(await totals.forCustomers(f.ctx, JANUARY, [1, 2])).toEqual([]);
+        expect(await totals.forPartners(f.ctx, JANUARY, [1, 2])).toEqual([]);
     });
 
     it('filters, sorts and pages on the server', async () => {
         await f.addMember(2, f.ctx, '2026-02-01');
+        await f.dataSource.query(
+            `UPDATE partner p SET name = c."erpId" FROM partner_counterparty pc JOIN counterparty c ON c.id = pc."counterpartyId" WHERE pc."partnerId" = p.id`,
+        );
 
         const sorted = await totals.list(f.ctx, JANUARY, null, {
             sort: { total: 'DESC' },
             take: 1,
         });
         expect(sorted.totalItems).toBe(2);
-        expect(sorted.items.map(i => i.counterpartyName)).toEqual(['cp-1']);
+        expect(sorted.items.map(i => i.partnerName)).toEqual(['cp-1']);
         const missing = await totals.list(f.ctx, JANUARY, null, {
             filter: { missingProduct: { eq: true } },
         });
-        expect(missing.items.map(i => [i.counterpartyName, i.total])).toEqual([['cp-2', null]]);
+        expect(missing.items.map(i => [i.partnerName, i.total])).toEqual([['cp-2', null]]);
     });
 });

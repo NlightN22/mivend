@@ -17,6 +17,7 @@ import {
     createTestConnection,
     createTestSchema,
     installPartnerMemberMirror,
+    mirrorPartnerOf,
     dropTestSchema,
     testDataSourceConnectionOptions,
     testRequestContext,
@@ -25,10 +26,11 @@ import {
 
 import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
 import { SalesPlanVersionRule } from '../../entities/sales-plan-version-rule.entity';
+import { PartnerLinksService } from '../../partner-links.service';
 import { PlanRangeFreezeService } from '../../plan-range-freeze.service';
 import { TerritoryRangeRowsService } from '../../territory-range-rows.service';
 
-// Real Postgres: freezing the derived counterparty x product periods of a version and reading them back in ERP ids.
+// Real Postgres: freezing the product periods of the partners of a version and reading the units back in ERP ids.
 const { schema, extra } = testSchemaOptions('territory_range_rows');
 const ENTITIES = [
     SalesChannel,
@@ -135,7 +137,10 @@ beforeAll(async () => {
     await dataSource.query(
         `CREATE TABLE "product" ("id" serial PRIMARY KEY, "customFieldsExternalid" varchar)`,
     );
-    service = new TerritoryRangeRowsService(createTestConnection(dataSource));
+    service = new TerritoryRangeRowsService(
+        createTestConnection(dataSource),
+        new PartnerLinksService(createTestConnection(dataSource)),
+    );
     freeze = new PlanRangeFreezeService(createTestConnection(dataSource));
 });
 
@@ -156,18 +161,49 @@ beforeEach(async () => {
     productB = await product('product-b');
 });
 
+const partnerUuid = async (partnerId: number): Promise<string> =>
+    (await dataSource.query('SELECT uuid FROM partner WHERE id = $1', [partnerId]))[0].uuid;
+
+// A partner of its own with a dated link, for the counterparties that move between partners.
+const partner = async (name: string): Promise<{ id: number; uuid: string }> => {
+    const [row] = await dataSource.query(
+        `INSERT INTO partner (uuid, number, name, status) VALUES (gen_random_uuid(), $1, $1, 'active') RETURNING id, uuid`,
+        [name],
+    );
+    return { id: Number(row.id), uuid: row.uuid };
+};
+const link = (
+    partnerId: number,
+    counterpartyId: number,
+    from: string,
+    to: string | null,
+): Promise<unknown> =>
+    dataSource.query(
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom", "validTo") VALUES ($1, $2, $3, $4)`,
+        [partnerId, counterpartyId, from, to],
+    );
+
+// The mirror partner of a counterparty, as the territory writers of the tests create it.
+const mirror = async (counterpartyId: number): Promise<string> =>
+    partnerUuid(await mirrorPartnerOf(dataSource, counterpartyId));
+
 // Freezes version 1 from the live rows, then reads it back.
 const frozen = async (
     territoryId: number,
-    customers: string[],
+    partners: string[],
 ): ReturnType<TerritoryRangeRowsService['rangesFor']> => {
     await freeze.drop(ctx, 1);
-    await freeze.capture(ctx, 1, { territoryId, customers, period });
-    return service.rangesFor(ctx, territoryId, customers, period);
+    await freeze.capture(ctx, 1, { territoryId, partners, period });
+    return service.rangesFor(ctx, territoryId, partners, period);
 };
+const frozenRows = (): Promise<Array<Record<string, string | null>>> =>
+    dataSource.query(
+        `SELECT "partnerUuid"::text AS "partnerUuid", "productErpId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"
+         FROM "sales_plan_version_range" WHERE "versionId" = 1 ORDER BY 1, 2, 3`,
+    );
 
 describe('TerritoryRangeRowsService', () => {
-    it('a primary plan reads the ranges of the product territories of its customers in its channel', async () => {
+    it('a primary plan reads the ranges of the product territories of its partners in its channel, by the days of the link and the member', async () => {
         const c1 = await counterparty('c1');
         const product1 = await territory('product', 1);
         const otherChannel = await territory('product', 2);
@@ -178,34 +214,47 @@ describe('TerritoryRangeRowsService', () => {
              VALUES (gen_random_uuid(), $1, $2, 1, 'primary', '2026-01-01', '2026-12-15')`,
             [primary, c1],
         );
-        const found = await frozen(primary, ['c1']);
+        const uuid = await mirror(c1);
+        const found = await frozen(primary, [uuid]);
         expect(found).toEqual({
             mode: 'primary',
             rows: [
                 {
-                    customerErpId: 'c1',
+                    unit: `${uuid}|c1`,
                     productErpId: 'product-a',
                     productTerritoryId: product1,
                     validFrom: '2026-01-01',
                     validTo: null,
                 },
             ],
-            membership: new Map([['c1', [{ from: '2026-01-01', to: '2026-12-15' }]]]),
+            membership: new Map([[`${uuid}|c1`, [{ from: '2026-01-01', to: '2026-12-15' }]]]),
         });
+        expect(await frozenRows()).toEqual([
+            {
+                partnerUuid: uuid,
+                productErpId: 'product-a',
+                validFrom: '2026-01-01',
+                validTo: null,
+            },
+        ]);
     });
 
-    it('a product plan reads only its own ranges', async () => {
+    it('a product plan reads only its own ranges and counts a unit on the days of its link', async () => {
         const c1 = await counterparty('c1');
         const mine = await territory('product', 1);
         const theirs = await territory('product', 1);
         await slice(c1, 1, productA, mine, '2026-01-01', null);
         await slice(c1, 1, productB, theirs, '2026-01-01', null);
-        const found = await frozen(mine, ['c1']);
-        expect([found?.mode, found?.membership]).toEqual(['product', null]);
+        const uuid = await mirror(c1);
+        const found = await frozen(mine, [uuid]);
+        expect(found?.mode).toBe('product');
+        expect(found?.membership).toEqual(
+            new Map([[`${uuid}|c1`, [{ from: '1970-01-01', to: null }]]]),
+        );
         expect(found?.rows.map(r => r.productErpId)).toEqual(['product-a']);
     });
 
-    it('leaves out ranges outside the period, customers outside the list and products without an ERP id', async () => {
+    it('leaves out ranges outside the period, partners outside the list and products without an ERP id', async () => {
         const c1 = await counterparty('c1');
         const c2 = await counterparty('c2');
         const noErp = await product(null);
@@ -214,11 +263,85 @@ describe('TerritoryRangeRowsService', () => {
         await slice(c1, 1, productB, t, '2027-01-01', null);
         await slice(c1, 1, noErp, t, '2026-01-01', null);
         await slice(c2, 1, productA, t, '2026-01-01', null);
-        expect((await frozen(primary, ['c1']))?.rows).toEqual([]);
-        expect((await frozen(primary, ['c2']))?.rows).toHaveLength(1);
+        const [u1, u2] = [await mirror(c1), await mirror(c2)];
+        expect((await frozen(primary, [u1]))?.rows).toEqual([]);
+        expect((await frozen(primary, [u2]))?.rows).toHaveLength(1);
     });
 
-    it('answers null for no customers', async () => {
+    it('answers null for no partners', async () => {
         expect(await frozen(primary, [])).toBeNull();
+    });
+
+    it('freezes one row per partner and product when two counterparties of the partner hold the same range', async () => {
+        const [c1, c2] = [await counterparty('c1'), await counterparty('c2')];
+        const t = await territory('product', 1);
+        const p = await partner('shared');
+        await link(p.id, c1, '2026-01-01', null);
+        await link(p.id, c2, '2026-01-01', null);
+        await slice(c1, 1, productA, t, '2026-01-01', null);
+        await slice(c2, 1, productA, t, '2026-03-01', null);
+        const found = await frozen(t, [p.uuid]);
+        expect(found?.rows.map(r => r.unit).sort()).toEqual([`${p.uuid}|c1`, `${p.uuid}|c2`]);
+        expect(await frozenRows()).toEqual([
+            {
+                partnerUuid: p.uuid,
+                productErpId: 'product-a',
+                validFrom: '2026-01-01',
+                validTo: null,
+            },
+        ]);
+        expect(await freeze.matches(ctx, 1, { territoryId: t, partners: [p.uuid], period })).toBe(
+            true,
+        );
+    });
+
+    it('cuts the range of a counterparty that moved between partners at the day of the move', async () => {
+        const c1 = await counterparty('c1');
+        const t = await territory('product', 1);
+        const [a, b] = [await partner('a'), await partner('b')];
+        await link(a.id, c1, '2026-01-01', '2026-12-15');
+        await link(b.id, c1, '2026-12-15', null);
+        await slice(c1, 1, productA, t, '2026-01-01', null);
+        const found = await frozen(t, [a.uuid, b.uuid]);
+        const byUnit = (unit: string): unknown[] | undefined =>
+            found?.rows.filter(r => r.unit === unit);
+        expect(byUnit(`${a.uuid}|c1`)).toEqual([
+            expect.objectContaining({ validFrom: '2026-01-01', validTo: '2026-12-15' }),
+        ]);
+        expect(byUnit(`${b.uuid}|c1`)).toEqual([
+            expect.objectContaining({ validFrom: '2026-12-15', validTo: null }),
+        ]);
+        expect(found?.membership.get(`${a.uuid}|c1`)).toEqual([
+            { from: '2026-01-01', to: '2026-12-15' },
+        ]);
+        expect(found?.membership.get(`${b.uuid}|c1`)).toEqual([{ from: '2026-12-15', to: null }]);
+        expect(await frozenRows()).toEqual(
+            [
+                {
+                    partnerUuid: a.uuid,
+                    productErpId: 'product-a',
+                    validFrom: '2026-01-01',
+                    validTo: '2026-12-15',
+                },
+                {
+                    partnerUuid: b.uuid,
+                    productErpId: 'product-a',
+                    validFrom: '2026-12-15',
+                    validTo: null,
+                },
+            ].sort((x, y) => String(x.partnerUuid).localeCompare(String(y.partnerUuid))),
+        );
+    });
+
+    it('sees a change of the live range against the frozen one', async () => {
+        const c1 = await counterparty('c1');
+        const t = await territory('product', 1);
+        await slice(c1, 1, productA, t, '2026-01-01', null);
+        const uuid = await mirror(c1);
+        await frozen(t, [uuid]);
+        await slice(c1, 1, productB, t, '2026-01-01', null);
+        expect(await freeze.matches(ctx, 1, { territoryId: t, partners: [uuid], period })).toBe(
+            false,
+        );
     });
 });

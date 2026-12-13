@@ -39,6 +39,7 @@ const MEMBERSHIP = `CASE WHEN "m"."uuid"::text = ANY(:frozenMembers) THEN 'membe
 const config = (names: VisibleNames, sortName: string): ListQueryConfig => ({
     fields: {
         partner: { kind: 'string', sql: sortName },
+        partnerId: { kind: 'id', sql: names.id },
         membership: { kind: 'string', sql: MEMBERSHIP, operators: ['eq', 'notEq', 'in', 'notIn'] },
         amount: { kind: 'number', sql: '"l"."amount"' },
     },

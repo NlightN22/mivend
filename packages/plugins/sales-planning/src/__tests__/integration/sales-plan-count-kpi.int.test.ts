@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
-import { COUNT_CUSTOMER_LINE, COUNT_KPI_NEEDS_TERRITORY } from '../../count-kpi';
+import { COUNT_PARTNER_LINE, COUNT_KPI_NEEDS_TERRITORY } from '../../count-kpi';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
@@ -63,7 +63,7 @@ describe('count KPI in a plan', () => {
         expect(await f.dataSource.getRepository(SalesPlan).count()).toBe(0);
     });
 
-    it('freezes its parameters and composes no customer lines, through refresh and revision', async () => {
+    it('freezes its parameters and composes no partner lines, through refresh and revision', async () => {
         const versionId = await create();
         const version = await f.dataSource
             .getRepository(SalesPlanVersion)
@@ -76,7 +76,7 @@ describe('count KPI in a plan', () => {
         });
         const chain = ['department', 'head', 'manager'];
         expect(await kinds(versionId, code)).toEqual(chain);
-        expect(await kinds(versionId, 'turnover')).toEqual([...chain, 'customer']);
+        expect(await kinds(versionId, 'turnover')).toEqual([...chain, 'partner']);
         await f.addMember(2);
         await f.plans.refreshComposition(f.ctx, versionId);
         expect(await kinds(versionId, code)).toEqual(chain);
@@ -87,7 +87,7 @@ describe('count KPI in a plan', () => {
         expect(await kinds(next.id as number, code)).toEqual(chain);
     });
 
-    it('refuses a customer line and keeps the lines as they were', async () => {
+    it('refuses a partner line and keeps the lines as they were', async () => {
         const versionId = await create();
         const drafts = (await linesOf(versionId)).map(draftOf);
         const manager = drafts.find(l => l.metric === code && l.kind === 'manager')!;
@@ -98,11 +98,11 @@ describe('count KPI in a plan', () => {
                     ...manager,
                     key: 'x',
                     parentKey: manager.key,
-                    kind: 'customer',
-                    subjectId: 'cp-1',
+                    kind: 'partner',
+                    subjectId: await f.partnerUuid(1),
                 },
             ]),
-        ).rejects.toMatchObject({ extensions: { code: COUNT_CUSTOMER_LINE } });
+        ).rejects.toMatchObject({ extensions: { code: COUNT_PARTNER_LINE } });
         expect(await linesOf(versionId)).toHaveLength(drafts.length);
     });
 

@@ -25,6 +25,7 @@ import {
     PRODUCT_MANUFACTURER_COLUMN,
 } from 'shared';
 
+import { PartnerLinksService } from '../../partner-links.service';
 import { PlanRangeFreezeService } from '../../plan-range-freeze.service';
 import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import { SalesPlanPartService } from '../../sales-plan-part.service';
@@ -61,10 +62,12 @@ export interface CompositionFixture {
     submit: (versionId: number, kind?: 'manager' | 'head', ctx?: RequestContext) => Promise<number>;
     setBrand: (brand: number, from?: string, ctx?: RequestContext) => Promise<unknown>;
     addMember: (customer: 1 | 2, ctx?: RequestContext, from?: string) => Promise<unknown>;
-    addCustomerLine: (versionId: number, erpId: string) => Promise<void>;
+    // The uuid of the mirror partner of counterparty cp-1 or cp-2: the subject of its plan lines.
+    partnerUuid: (customer: 1 | 2) => Promise<string>;
+    addPartnerLine: (versionId: number, customer: 1 | 2) => Promise<void>;
 }
 
-// A primary territory with customer cp-1, a product territory holding cp-1 (and later cp-2) with the brand of the bolt.
+// A primary territory with counterparty cp-1 (each counterparty has its mirror partner), a product territory holding cp-1 (and later cp-2) with the brand of the bolt.
 export async function createCompositionFixture(tag: string): Promise<CompositionFixture> {
     const { schema, extra } = testSchemaOptions(tag);
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
@@ -175,7 +178,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
             partnerMembers,
         ),
         plans,
-        rows: new TerritoryRangeRowsService(connection),
+        rows: new TerritoryRangeRowsService(connection, new PartnerLinksService(connection)),
         members,
         rules,
         get primary() {
@@ -214,7 +217,15 @@ export async function createCompositionFixture(tag: string): Promise<Composition
                 .findOneByOrFail({ versionId, kind });
             return parts.submit(at, line.id as number);
         },
-        addCustomerLine: async (versionId, erpId) => {
+        partnerUuid: async customer => {
+            const partnerId = await mirrorPartnerOf(dataSource, ids.customers[customer - 1]);
+            const [row] = await dataSource.query('SELECT uuid FROM partner WHERE id = $1', [
+                partnerId,
+            ]);
+            return row.uuid;
+        },
+        addPartnerLine: async (versionId, customer) => {
+            const subjectId = await fixture.partnerUuid(customer);
             const drafts = (
                 await dataSource
                     .getRepository(SalesPlanLine)
@@ -236,8 +247,8 @@ export async function createCompositionFixture(tag: string): Promise<Composition
                     ...manager,
                     key: 'new',
                     parentKey: manager.key,
-                    kind: 'customer',
-                    subjectId: erpId,
+                    kind: 'partner',
+                    subjectId,
                 },
             ]);
         },

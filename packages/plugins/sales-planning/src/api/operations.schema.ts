@@ -25,7 +25,7 @@ export const operationsSdl = `
         salesPlanMetrics: [SalesPlanMetric!]!
         "The parts of a version the caller sees: one per visible department, head or manager line."
         salesPlanParts(versionId: ID!): [SalesPlanPart!]!
-        "Pick values for customer lines (at most 20): the customers the caller sees; other kinds are refused. subjectId is what the line stores."
+        "Pick values for partner lines (at most 20): the partners of the caller's partner scope; other kinds are refused. subjectId is what the line stores."
         salesPlanSubjectOptions(
             kind: SalesPlanLineKind!
             search: String
@@ -40,7 +40,7 @@ export const operationsSdl = `
         salesPlanFact(versionId: ID!, parentLineId: ID): SalesPlanFact!
         "Product range changes that took responsibility from the primary territory of the plan and no revision covers yet (empty for other plans)."
         salesPlanRangeChanges(planId: ID!): [SalesPlanRangeChange!]!
-        "Suggested amounts for the customer lines the pending range changes touch: the amount of the revision less the moved range's share of the last three months' fact. Nothing is saved; empty when the fact is unavailable."
+        "Suggested amounts for the partner lines the pending range changes touch: the amount of the revision less the moved range's share of the last three months' fact. Nothing is saved; empty when the fact is unavailable."
         salesPlanRangeSuggestions(versionId: ID!): [SalesPlanRangeSuggestion!]!
         salesPlanVersionDiff(fromVersionId: ID!, toVersionId: ID!): [SalesPlanVersionDiffRow!]!
     }

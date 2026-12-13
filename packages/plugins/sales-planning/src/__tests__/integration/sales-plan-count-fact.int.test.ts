@@ -2,10 +2,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { dropTestSchema } from 'shared';
 
 import { CountFactMembersService } from '../../count-fact-members.service';
+import { PartnerLinksService } from '../../partner-links.service';
 import { CountFactService } from '../../count-fact.service';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
-// Real Postgres: the customer set of a node per month end, and the sets the count call is asked with.
+// Real Postgres: the partner set of a node per month end, and the sets the count call is asked with.
 let f: CompositionFixture;
 
 beforeAll(async () => {
@@ -53,27 +54,71 @@ async function moveSecondCustomer(): Promise<void> {
     await member(other, 'cp-2', '2026-11-15', null);
 }
 
-describe('count fact customer sets', () => {
+describe('count fact partner sets', () => {
     it('holds the members of the territory on each day: the end is exclusive and other territories do not count', async () => {
         await moveSecondCustomer();
         await member(f.primary, 'cp-1', '2020-01-01', '2020-02-01', 'product');
-        const members = new CountFactMembersService(f.connection);
+        const members = new CountFactMembersService(
+            f.connection,
+            new PartnerLinksService(f.connection),
+        );
         const byDay = await members.onDays(f.ctx, f.primary, [
             '2026-10-31',
             '2026-11-14',
             '2026-11-15',
             '2026-12-10',
         ]);
+        const [u1, u2] = [await f.partnerUuid(1), await f.partnerUuid(2)];
+        const both = [
+            { partner: u1, ids: ['cp-1'] },
+            { partner: u2, ids: ['cp-2'] },
+        ].sort((a, b) => a.partner.localeCompare(b.partner));
         expect([...(byDay ?? [])]).toEqual([
-            ['2026-10-31', ['cp-1', 'cp-2']],
-            ['2026-11-14', ['cp-1', 'cp-2']],
-            ['2026-11-15', ['cp-1']],
-            ['2026-12-10', ['cp-1']],
+            ['2026-10-31', both],
+            ['2026-11-14', both],
+            ['2026-11-15', [{ partner: u1, ids: ['cp-1'] }]],
+            ['2026-12-10', [{ partner: u1, ids: ['cp-1'] }]],
+        ]);
+    });
+
+    it('lists the counterparties of one partner by the day of their link, and a partner without one with no ids', async () => {
+        const partner = await f.partnerUuid(1);
+        const [{ id: second }] = await f.dataSource.query(
+            `SELECT id FROM counterparty WHERE "erpId" = 'cp-2'`,
+        );
+        const [{ id: partnerId }] = await f.dataSource.query(
+            `SELECT id FROM partner WHERE uuid = $1`,
+            [partner],
+        );
+        await f.dataSource.query(`DELETE FROM partner_counterparty WHERE "counterpartyId" = $1`, [
+            second,
+        ]);
+        await f.dataSource.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES ($1, $2, '2026-11-01')`,
+            [partnerId, second],
+        );
+        const members = new CountFactMembersService(
+            f.connection,
+            new PartnerLinksService(f.connection),
+        );
+        const byDay = await members.onDays(f.ctx, f.primary, ['2026-10-31', '2026-11-30']);
+        expect([...(byDay ?? [])]).toEqual([
+            ['2026-10-31', [{ partner, ids: ['cp-1'] }]],
+            ['2026-11-30', [{ partner, ids: ['cp-1', 'cp-2'] }]],
+        ]);
+        await f.dataSource.query(`DELETE FROM partner_counterparty WHERE "partnerId" = $1`, [
+            partnerId,
+        ]);
+        expect([...((await members.onDays(f.ctx, f.primary, ['2026-11-30'])) ?? [])]).toEqual([
+            ['2026-11-30', [{ partner, ids: [] }]],
         ]);
     });
 
     it('has no set for a product territory', async () => {
-        const members = new CountFactMembersService(f.connection);
+        const members = new CountFactMembersService(
+            f.connection,
+            new PartnerLinksService(f.connection),
+        );
         expect(await members.onDays(f.ctx, f.primary + 1, ['2026-12-10'])).toBeNull();
     });
 });
@@ -102,7 +147,7 @@ describe('count fact over the sets of a territory', () => {
                     return { outcome: 'OK', rows: [] };
                 },
             } as never,
-            new CountFactMembersService(f.connection),
+            new CountFactMembersService(f.connection, new PartnerLinksService(f.connection)),
             f.rows,
         );
     }
@@ -120,7 +165,7 @@ describe('count fact over the sets of a territory', () => {
                             definitionVersion: 1,
                             filters: [],
                             count: {
-                                countingUnit: 'counterparty',
+                                countingUnit: 'partner',
                                 window: 'calendarMonth',
                                 thresholdAmount: null,
                             },
@@ -160,9 +205,13 @@ describe('count fact over the sets of a territory', () => {
         const asked: Array<Record<string, unknown>> = [];
         const outcome = await read(asked);
         expect(asked).toHaveLength(1);
+        const ofPartner = [
+            { partner: await f.partnerUuid(1), ids: ['cp-1'] },
+            { partner: await f.partnerUuid(2), ids: ['cp-2'] },
+        ].sort((a, b) => a.partner.localeCompare(b.partner));
         expect(asked[0].sets).toEqual([
-            { setId: 'r0', unitIds: ['cp-1', 'cp-2'] },
-            { setId: 'r1', unitIds: ['cp-1'] },
+            ...ofPartner.map((p, i) => ({ setId: `r0.${i}`, unitIds: p.ids })),
+            { setId: 'r1.0', unitIds: ['cp-1'] },
         ]);
         expect(outcome.count?.months.map(m => [m.month, m.fact, m.base])).toEqual([
             ['2026-10', 0, 2],

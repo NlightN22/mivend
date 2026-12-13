@@ -147,19 +147,22 @@ describe('readers derive the counterparty view from partner members', () => {
         ]);
     });
 
-    it('freezes the composition of a territory with the ERP ids of the partner counterparties', async () => {
+    it('freezes the composition of a territory with the uuids of its partners, whatever their links', async () => {
         const [c1, c2] = [await counterparty(), await counterparty()];
         const p1 = await partner('p1');
+        const p2 = await partner('p2');
         await f.partners.link(p1, c1);
-        await f.partners.link(p1, c2, '2026-05-01');
+        await f.partners.link(p2, c2, '2026-05-01');
         await member(p1, '2026-01-01');
-        const erp = async (id: number): Promise<string> =>
-            (await f.dataSource.query('SELECT "erpId" FROM counterparty WHERE id = $1', [id]))[0]
-                .erpId;
+        await member(p2, '2026-05-01');
+        const uuid = async (id: number): Promise<string> =>
+            (await f.dataSource.query('SELECT "uuid" FROM partner WHERE id = $1', [id]))[0].uuid;
         const mid = await f.composition.on(f.ctx, territory, '2026-02-01');
-        expect(mid.memberErpIds).toEqual([await erp(c1)]);
+        expect(mid.memberPartnerUuids).toEqual([await uuid(p1)]);
         const late = await f.composition.on(f.ctx, territory, '2026-06-01');
-        expect(late.memberErpIds).toEqual([await erp(c1), await erp(c2)].sort());
+        expect(late.memberPartnerUuids).toEqual([await uuid(p1), await uuid(p2)].sort());
+        const kept = await f.composition.on(f.ctx, territory, '2026-06-01', '2026-02-01');
+        expect(kept.memberPartnerUuids).toEqual(late.memberPartnerUuids);
     });
 
     it('the product coverage counts counterparties with a primary territory through the partner', async () => {

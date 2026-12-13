@@ -13,8 +13,8 @@ const lines = [
     line(1, null, 'department'),
     line(2, 1, 'head'),
     line(3, 2, 'manager'),
-    line(4, 3, 'customer'),
-    line(5, 3, 'customer'),
+    line(4, 3, 'partner'),
+    line(5, 3, 'partner'),
     line(6, 2, 'manager'),
     line(7, 1, 'head'),
 ];
@@ -27,7 +27,7 @@ const base = { lines, owned: true, versionIsDraft: true };
 describe('partKindOf', () => {
     it('only a department, a head and a manager line can anchor a part', () => {
         expect(partKindOf('head')).toBe('head');
-        expect(partKindOf('customer')).toBeNull();
+        expect(partKindOf('partner')).toBeNull();
     });
 });
 

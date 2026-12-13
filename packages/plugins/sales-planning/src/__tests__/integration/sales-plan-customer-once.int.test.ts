@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema, withAggregateLock } from 'shared';
 
-import { CUSTOMER_REPEATED } from '../../composition-errors';
+import { PARTNER_REPEATED } from '../../composition-errors';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { draftOf } from '../../line-writer-helpers';
 import type { LineDraft } from '../../line-tree';
@@ -9,7 +9,7 @@ import { SalesPlanLineWriterService } from '../../sales-plan-line-writer.service
 import { planLockKey } from '../../sales-plan.service';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
-// Real Postgres: a territory plan keeps a customer on one line per KPI in every line write, concurrent ones included.
+// Real Postgres: a territory plan keeps a partner on one line per KPI in every line write, concurrent ones included.
 let f: CompositionFixture;
 let writer: SalesPlanLineWriterService;
 
@@ -41,13 +41,13 @@ afterAll(async () => {
     await dropTestSchema(f.schema);
 });
 
-const repeated = { extensions: { code: CUSTOMER_REPEATED } };
+const repeated = { extensions: { code: PARTNER_REPEATED } };
 const linesOf = (versionId: number): Promise<SalesPlanLine[]> =>
     f.dataSource.getRepository(SalesPlanLine).find({ where: { versionId }, order: { id: 'ASC' } });
 const draftsOf = async (versionId: number): Promise<LineDraft[]> =>
     (await linesOf(versionId)).map(draftOf);
 const customers = async (versionId: number): Promise<SalesPlanLine[]> =>
-    (await linesOf(versionId)).filter(l => l.kind === 'customer');
+    (await linesOf(versionId)).filter(l => l.kind === 'partner');
 
 interface TwoManagers {
     planId: number;
@@ -64,7 +64,7 @@ async function twoManagers(keepCustomer: boolean): Promise<TwoManagers> {
     const head = drafts.find(l => l.kind === 'head')!;
     const manager = drafts.find(l => l.kind === 'manager')!;
     await f.plans.saveLines(f.ctx, plan.versionId, [
-        ...drafts.filter(l => keepCustomer || l.kind !== 'customer'),
+        ...drafts.filter(l => keepCustomer || l.kind !== 'partner'),
         { ...head, key: 'h2', parentKey: department.key, subjectId: 'erp-2' },
         { ...manager, key: 'm2', parentKey: 'h2', subjectId: 'erp-3' },
     ]);
@@ -74,7 +74,7 @@ async function twoManagers(keepCustomer: boolean): Promise<TwoManagers> {
     return { ...plan, first: managerOf('erp-1'), second: managerOf('erp-3') };
 }
 
-const add = (versionId: number, managerId: number, ctx = f.ctx): Promise<unknown> =>
+const add = async (versionId: number, managerId: number, ctx = f.ctx): Promise<unknown> =>
     writer.changeUnder(
         ctx,
         versionId,
@@ -82,8 +82,8 @@ const add = (versionId: number, managerId: number, ctx = f.ctx): Promise<unknown
         [
             {
                 key: 'n',
-                kind: 'customer',
-                subjectId: 'cp-1',
+                kind: 'partner',
+                subjectId: await f.partnerUuid(1),
                 metric: 'turnover',
                 targetAmount: 1,
                 amount: 1,
@@ -106,12 +106,12 @@ async function legacy(): Promise<TwoManagers> {
     return plan;
 }
 
-describe('a customer once per KPI in a territory plan', () => {
+describe('a partner once per KPI in a territory plan', () => {
     it('refuses a repeat under another manager line, by line change and by whole-tree save', async () => {
         const { versionId, second } = await twoManagers(true);
         await expect(add(versionId, second)).rejects.toMatchObject(repeated);
         const drafts = await draftsOf(versionId);
-        const customer = drafts.find(l => l.kind === 'customer')!;
+        const customer = drafts.find(l => l.kind === 'partner')!;
         const other = drafts.find(l => l.subjectId === 'erp-3')!;
         await expect(
             f.plans.saveLines(f.ctx, versionId, [
@@ -146,7 +146,7 @@ describe('a customer once per KPI in a territory plan', () => {
         );
         const next = await f.plans.revise(f.ctx, planId, null, '1');
         expect(await customers(next.id as number)).toMatchObject([
-            { subjectId: 'cp-1', amount: 1 },
+            { subjectId: await f.partnerUuid(1), amount: 1 },
         ]);
     });
 

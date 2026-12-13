@@ -43,7 +43,9 @@ describe('frozen composition', () => {
         expect(await productsOf(versionId)).toEqual(['cp-1:p-bolt']);
         const next = await f.plans.revise(f.ctx, planId, 'range moved', '7');
         expect(await productsOf(next.id as number)).toEqual(['cp-1:p-nut', 'cp-2:p-nut']);
-        expect(next.snapshot?.members).toEqual(['cp-1', 'cp-2']);
+        expect(next.snapshot?.members).toEqual(
+            [await f.partnerUuid(1), await f.partnerUuid(2)].sort(),
+        );
         // The period is ahead of today, so the revision composes on its start.
         expect(next.snapshot?.composedOn).toBe(PERIOD.from);
         const rules = await f.dataSource.query(
@@ -76,10 +78,10 @@ describe('frozen composition', () => {
         await expect(f.submit(versionId, 'head')).resolves.toEqual(expect.any(Number));
     });
 
-    it('refuses a new customer line outside the frozen members', async () => {
+    it('refuses a new partner line outside the frozen members', async () => {
         const { versionId } = await f.createPlan();
-        await expect(f.addCustomerLine(versionId, 'cp-2')).rejects.toMatchObject({
-            extensions: { code: 'CUSTOMER_OUTSIDE_COMPOSITION' },
+        await expect(f.addPartnerLine(versionId, 2)).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_OUTSIDE_COMPOSITION' },
         });
     });
 });

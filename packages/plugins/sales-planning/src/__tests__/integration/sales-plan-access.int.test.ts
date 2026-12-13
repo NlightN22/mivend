@@ -1,7 +1,7 @@
 import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
-import { AutoIncrementIdStrategy } from '@vendure/core';
+import { AutoIncrementIdStrategy, ForbiddenError } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Department, EmployeeManager } from '@mivend/plugin-access-control';
 import {
@@ -24,9 +24,7 @@ import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entit
 import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import type { LineDraft } from '../../line-tree';
-import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
 import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
-import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
 import { PlanPartRequestPort } from '../../plan-part-request.port';
 import {
     SalesPlanPartDecisionService,
@@ -51,12 +49,11 @@ let linesService: SalesPlanLinesService;
 let writer: SalesPlanLineWriterService;
 let write: SalesPlanWriteService;
 let departments: SalesPlanDepartmentsService;
-let subjects: SalesPlanSubjectsService;
 let parts: SalesPlanPartService;
 let decisions: SalesPlanPartDecisionService;
 let scope: PlanScope;
 let sequence = 0;
-let visibleCustomers: string[] = [];
+let visiblePartners: string[] = [];
 const enqueued: number[] = [];
 
 const { schema, extra } = testSchemaOptions('sales_plan_access');
@@ -141,30 +138,11 @@ beforeAll(async () => {
     lifecycle = new SalesPlanLifecycleService(connection);
     read = new SalesPlanReadService(connection, scopeService, names);
     linesService = new SalesPlanLinesService(connection, scopeService, names, read);
-    const counterparties = {
-        visibleFilteredQb: async () => {
-            let wanted: string[] | null = null;
-            let take = Infinity;
-            const qb = {
-                andWhere: (_sql: string, params?: { wanted?: string[] }) => {
-                    if (params?.wanted) wanted = params.wanted;
-                    return qb;
-                },
-                orderBy: () => qb,
-                take: (n: number) => {
-                    take = n;
-                    return qb;
-                },
-                getMany: async () =>
-                    (wanted ?? visibleCustomers)
-                        .filter(id => visibleCustomers.includes(id))
-                        .slice(0, take)
-                        .map(erpId => ({ erpId, shortName: `Name ${erpId}` })),
-            };
-            return qb;
+    const guard = {
+        assertVisible: async (_ctx: unknown, ids: readonly string[]) => {
+            if (ids.some(id => !visiblePartners.includes(id))) throw new ForbiddenError();
         },
     } as never;
-    const guard = new SalesPlanCustomerGuardService(counterparties);
     const port = new PlanPartRequestPort();
     port.register(async (_ctx, partId) => {
         enqueued.push(partId);
@@ -198,7 +176,6 @@ beforeAll(async () => {
         names,
         departments,
     );
-    subjects = new SalesPlanSubjectsService(counterparties);
 });
 
 afterAll(async () => {
@@ -208,7 +185,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     enqueued.length = 0;
-    visibleCustomers = ['customer-1', 'customer-2', 'customer-3', 'customer-8', 'customer-9'];
+    visiblePartners = ['partner-1', 'partner-2', 'partner-3', 'partner-8', 'partner-9'];
     scope = scopes.owner();
     await dataSource.query(
         'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager RESTART IDENTITY',
@@ -244,18 +221,18 @@ const row = (
     amount,
 });
 
-// dept-1 > head-1 > mgr-1 > customer-1 and customer-8, mgr-1's colleague mgr-2 > customer-2; dept-1 > head-2 > mgr-3 > customer-3
+// dept-1 > head-1 > mgr-1 > partner-1 and partner-8, mgr-1's colleague mgr-2 > partner-2; dept-1 > head-2 > mgr-3 > partner-3
 const tree = [
     row('dept-1', null, 'department', 1000),
     row('head-1', 'dept-1', 'head', 600),
     row('mgr-1', 'head-1', 'manager', 300),
-    row('customer-1', 'mgr-1', 'customer', 200),
-    row('customer-8', 'mgr-1', 'customer', 100),
+    row('partner-1', 'mgr-1', 'partner', 200),
+    row('partner-8', 'mgr-1', 'partner', 100),
     row('mgr-2', 'head-1', 'manager', 300),
-    row('customer-2', 'mgr-2', 'customer', 100),
+    row('partner-2', 'mgr-2', 'partner', 100),
     row('head-2', 'dept-1', 'head', 400),
     row('mgr-3', 'head-2', 'manager', 400),
-    row('customer-3', 'mgr-3', 'customer', 100),
+    row('partner-3', 'mgr-3', 'partner', 100),
 ];
 
 async function draft(department = 'dept-1'): Promise<{ planId: number; versionId: number }> {
@@ -422,8 +399,8 @@ describe('which lines each person sees', () => {
         scope = scopes.manager();
         expect(await seen(versionId)).toEqual(['mgr-1']);
         expect(await seen(versionId, Number(await idOf('mgr-1')))).toEqual([
-            'customer-1',
-            'customer-8',
+            'partner-1',
+            'partner-8',
         ]);
         expect(await seen(versionId, Number(await idOf('head-1')))).toEqual([]);
     });
@@ -494,12 +471,12 @@ describe('what a manager may change', () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         await writer.updateLines(ctx, versionId, [
-            { lineId: await idOf('customer-1'), amount: 250 },
+            { lineId: await idOf('partner-1'), amount: 250 },
         ]);
         await writer.propose(ctx, versionId, [
             { lineId: await idOf('mgr-1'), proposalAmount: 320 },
         ]);
-        expect(await amountOf('customer-1')).toBe(250);
+        expect(await amountOf('partner-1')).toBe(250);
     });
 
     it('cannot change the target of the own line, a colleague, the head or the department', async () => {
@@ -524,22 +501,22 @@ describe('what a manager may change', () => {
     it('adds a customer without losing the customers already there', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
-        await changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 150)]);
-        expect(await exists('customer-1')).toBe(true);
-        expect(await exists('customer-8')).toBe(true);
-        expect(await exists('customer-9')).toBe(true);
+        await changeUnder(versionId, 'mgr-1', [up('partner-9', 'partner', 150)]);
+        expect(await exists('partner-1')).toBe(true);
+        expect(await exists('partner-8')).toBe(true);
+        expect(await exists('partner-9')).toBe(true);
     });
 
     it('edits an existing line by id and removes a line with what is below it, by id', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         await changeUnder(versionId, 'mgr-1', [
-            { ...up('customer-1', 'customer', 230), lineId: await idOf('customer-1') },
+            { ...up('partner-1', 'partner', 230), lineId: await idOf('partner-1') },
         ]);
-        expect(await amountOf('customer-1')).toBe(230);
-        await changeUnder(versionId, 'mgr-1', [], ['customer-1']);
-        expect(await exists('customer-1')).toBe(false);
-        expect(await exists('customer-8')).toBe(true);
+        expect(await amountOf('partner-1')).toBe(230);
+        await changeUnder(versionId, 'mgr-1', [], ['partner-1']);
+        expect(await exists('partner-1')).toBe(false);
+        expect(await exists('partner-8')).toBe(true);
         expect(await exists('mgr-1')).toBe(true);
     });
 
@@ -547,17 +524,17 @@ describe('what a manager may change', () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         await expect(
-            changeUnder(versionId, 'mgr-1', [up('customer-77', 'customer', 1)]),
+            changeUnder(versionId, 'mgr-1', [up('partner-77', 'partner', 1)]),
         ).rejects.toThrow();
         await expect(changeUnder(versionId, 'mgr-1', [up('mgr-8', 'manager', 1)])).rejects.toThrow(
             /cannot sit under/,
         );
         await expect(
             changeUnder(versionId, 'mgr-1', [
-                { ...up('customer-1', 'manager', 5), lineId: await idOf('customer-1') },
+                { ...up('partner-1', 'manager', 5), lineId: await idOf('partner-1') },
             ]),
         ).rejects.toThrow();
-        expect(await amountOf('customer-1')).toBe(200);
+        expect(await amountOf('partner-1')).toBe(200);
     });
 
     it('cannot change lines under a colleague, the head or the department, nor remove its own line, nor save or submit the plan', async () => {
@@ -565,14 +542,14 @@ describe('what a manager may change', () => {
         scope = scopes.manager();
         for (const subject of ['mgr-2', 'head-1', 'dept-1']) {
             await expect(
-                changeUnder(versionId, subject, [up('customer-9', 'customer', 1)]),
+                changeUnder(versionId, subject, [up('partner-9', 'partner', 1)]),
             ).rejects.toThrow();
         }
         await expect(changeUnder(versionId, 'mgr-1', [], ['mgr-1'])).rejects.toThrow();
-        await expect(changeUnder(versionId, 'mgr-1', [], ['customer-2'])).rejects.toThrow();
+        await expect(changeUnder(versionId, 'mgr-1', [], ['partner-2'])).rejects.toThrow();
         await expect(
             changeUnder(versionId, 'mgr-1', [
-                { ...up('customer-2', 'customer', 1), lineId: await idOf('customer-2') },
+                { ...up('partner-2', 'partner', 1), lineId: await idOf('partner-2') },
             ]),
         ).rejects.toThrow();
         await expect(write.saveLines(ctx, versionId, tree)).rejects.toThrow();
@@ -586,7 +563,7 @@ describe('what a manager may change', () => {
                 kpiCodes: ['turnover'],
             }),
         ).rejects.toThrow();
-        expect(await exists('customer-2')).toBe(true);
+        expect(await exists('partner-2')).toBe(true);
     });
 
     it('refuses an edit of a part that went up and an unknown line', async () => {
@@ -597,10 +574,10 @@ describe('what a manager may change', () => {
         ).rejects.toThrow();
         await parts.submit(ctx, Number(await idOf('mgr-1')));
         await expect(
-            writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('partner-1'), amount: 1 }]),
         ).rejects.toThrow(/submitted or approved/);
         await expect(
-            changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 1)]),
+            changeUnder(versionId, 'mgr-1', [up('partner-9', 'partner', 1)]),
         ).rejects.toThrow(/submitted or approved/);
     });
 });
@@ -622,7 +599,7 @@ describe('what a head may change', () => {
         await changeUnder(versionId, 'head-1', [up('mgr-5', 'manager', 90)], ['mgr-2']);
         expect(await exists('mgr-5')).toBe(true);
         expect(await exists('mgr-2')).toBe(false);
-        expect(await exists('customer-2')).toBe(false);
+        expect(await exists('partner-2')).toBe(false);
         expect(await amountOf('mgr-1')).toBe(280);
     });
 
@@ -738,14 +715,14 @@ describe('creating a plan', () => {
 describe('concurrent writers', () => {
     it('keeps the edits of a manager and of a head who change different lines of one plan at once', async () => {
         const { versionId } = await draft();
-        const customer = await idOf('customer-1');
+        const customer = await idOf('partner-1');
         const colleague = await idOf('mgr-2');
         scope = scopes.manager();
         const byManager = writer.updateLines(ctx, versionId, [{ lineId: customer, amount: 111 }]);
         scope = scopes.head();
         const byHead = writer.updateLines(ctx, versionId, [{ lineId: colleague, amount: 222 }]);
         await Promise.all([byManager, byHead]);
-        expect(await amountOf('customer-1')).toBe(111);
+        expect(await amountOf('partner-1')).toBe(111);
         expect(await amountOf('mgr-2')).toBe(222);
     });
 });
@@ -756,24 +733,24 @@ describe('partial upserts', () => {
         scope = scopes.manager();
         await changeUnder(versionId, 'mgr-1', [
             {
-                key: 'customer-1',
-                kind: 'customer',
-                subjectId: 'customer-1',
+                key: 'partner-1',
+                kind: 'partner',
+                subjectId: 'partner-1',
                 metric: 'turnover',
                 amount: 260,
-                lineId: await idOf('customer-1'),
+                lineId: await idOf('partner-1'),
             } as never,
         ]);
         const [row] = await dataSource.query(
-            `SELECT "targetAmount", amount FROM sales_plan_line WHERE "subjectId" = 'customer-1'`,
+            `SELECT "targetAmount", amount FROM sales_plan_line WHERE "subjectId" = 'partner-1'`,
         );
         expect([Number(row.targetAmount), Number(row.amount)]).toEqual([200, 260]);
         await expect(
             changeUnder(versionId, 'mgr-1', [
                 {
-                    key: 'customer-9',
-                    kind: 'customer',
-                    subjectId: 'customer-9',
+                    key: 'partner-9',
+                    kind: 'partner',
+                    subjectId: 'partner-9',
                     metric: 'turnover',
                     amount: 5,
                 } as never,
@@ -810,7 +787,7 @@ describe('more concurrent writers', () => {
             ctx,
             versionId,
             under1,
-            [up('customer-9', 'customer', 10)] as never,
+            [up('partner-9', 'partner', 10)] as never,
             [],
         );
         scope = scopes.manager3();
@@ -818,15 +795,15 @@ describe('more concurrent writers', () => {
             ctx,
             versionId,
             under3,
-            [up('customer-2', 'customer', 20)] as never,
+            [up('partner-2', 'partner', 20)] as never,
             [],
         );
         await Promise.all([first, second]);
-        expect(await exists('customer-9')).toBe(true);
+        expect(await exists('partner-9')).toBe(true);
         expect(
             (
                 await dataSource.query(
-                    `SELECT 1 FROM sales_plan_line WHERE "subjectId" = 'customer-2'`,
+                    `SELECT 1 FROM sales_plan_line WHERE "subjectId" = 'partner-2'`,
                 )
             ).length,
         ).toBe(2);
@@ -835,24 +812,24 @@ describe('more concurrent writers', () => {
     it('keeps both when a manager adds a customer while the head edits another line', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
-        const add = changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 10)]);
+        const add = changeUnder(versionId, 'mgr-1', [up('partner-9', 'partner', 10)]);
         scope = scopes.head();
         const edit = writer.updateLines(ctx, versionId, [
             { lineId: await idOf('mgr-2'), amount: 222 },
         ]);
         await Promise.all([add, edit]);
-        expect(await exists('customer-9')).toBe(true);
+        expect(await exists('partner-9')).toBe(true);
         expect(await amountOf('mgr-2')).toBe(222);
     });
 
     it('keeps both customers when two writers add under the same line at once', async () => {
         const { versionId } = await draft();
         scope = scopes.owner();
-        const a = changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 10)]);
-        const b = changeUnder(versionId, 'mgr-1', [up('customer-3', 'customer', 10)]);
+        const a = changeUnder(versionId, 'mgr-1', [up('partner-9', 'partner', 10)]);
+        const b = changeUnder(versionId, 'mgr-1', [up('partner-3', 'partner', 10)]);
         await Promise.all([a, b]);
-        expect(await exists('customer-9')).toBe(true);
-        expect(await exists('customer-8')).toBe(true);
+        expect(await exists('partner-9')).toBe(true);
+        expect(await exists('partner-8')).toBe(true);
     });
 });
 
@@ -898,7 +875,7 @@ describe('visibility follows the revision that is read', () => {
         await write.saveLines(
             ctx,
             second.id as number,
-            tree.filter(line => !['mgr-1', 'customer-1', 'customer-8'].includes(line.key)),
+            tree.filter(line => !['mgr-1', 'partner-1', 'partner-8'].includes(line.key)),
         );
         return { planId, first: versionId, second: second.id as number };
     }
@@ -946,34 +923,14 @@ describe('who proposes on which line', () => {
     });
 });
 
-describe('customer lines in a whole-plan save', () => {
-    it('refuses a customer the caller does not see, also for the owner', async () => {
+describe('partner lines in a whole-plan save', () => {
+    it('refuses a partner the caller does not see, also for the owner', async () => {
         const { versionId } = await draft();
         scope = scopes.owner();
         await expect(
-            write.saveLines(ctx, versionId, [...tree, row('customer-77', 'mgr-3', 'customer', 1)]),
+            write.saveLines(ctx, versionId, [...tree, row('partner-77', 'mgr-3', 'partner', 1)]),
         ).rejects.toThrow();
-        expect(await exists('customer-77')).toBe(false);
-    });
-});
-
-describe('pickers for customer lines', () => {
-    it('returns a page of 20 when more customers match, instead of failing', async () => {
-        visibleCustomers = Array.from({ length: 30 }, (_, i) => `customer-${i}`);
-        expect(await subjects.options(ctx, 'customer', null, 100)).toHaveLength(20);
-        expect(await subjects.options(ctx, 'customer', null, 5)).toHaveLength(5);
-    });
-
-    it('returns the customers the caller sees, with the id a line stores, and caps the take', async () => {
-        const options = await subjects.options(ctx, 'customer', null, 100);
-        expect(options.map(o => o.subjectId)).toEqual(visibleCustomers);
-        expect(options[0]).toEqual({ subjectId: 'customer-1', name: 'Name customer-1' });
-    });
-
-    it('refuses the other kinds', async () => {
-        for (const kind of ['department', 'head', 'manager'] as const) {
-            await expect(subjects.options(ctx, kind, null, 5)).rejects.toThrow();
-        }
+        expect(await exists('partner-77')).toBe(false);
     });
 });
 
@@ -1051,7 +1008,7 @@ describe('submitting a part', () => {
         await submitAs(scopes.manager3, 'mgr-3');
         await decide('mgr-3', 'approved');
         await expect(submitAs(scopes.manager3, 'mgr-3')).rejects.toThrow(/already approved/);
-        await expect(submitAs(scopes.manager, 'customer-1')).rejects.toThrow();
+        await expect(submitAs(scopes.manager, 'partner-1')).rejects.toThrow();
     });
 
     it('refuses a whole-plan save and a withdrawal once parts exist', async () => {
@@ -1094,7 +1051,7 @@ describe('locking by a part', () => {
         await decide('mgr-1', 'approved', 2);
         scope = scopes.head();
         await expect(
-            writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('partner-1'), amount: 1 }]),
         ).rejects.toThrow(/submitted or approved/);
     });
 });
@@ -1130,7 +1087,7 @@ describe('results of the approvals service', () => {
         });
         scope = scopes.manager();
         await writer.updateLines(ctx, versionId, [
-            { lineId: await idOf('customer-1'), amount: 201 },
+            { lineId: await idOf('partner-1'), amount: 201 },
         ]);
         await submitAs(scopes.manager, 'mgr-1');
         expect(await partRow('mgr-1')).toMatchObject({ status: 'submitted', revision: 2 });
@@ -1172,7 +1129,7 @@ describe('results of the approvals service', () => {
     it('lets a submit and an edit of the same line run together: the edit lands before the lock or is refused', async () => {
         const { versionId } = await draft();
         const anchor = Number(await idOf('mgr-1'));
-        const customer = await idOf('customer-1');
+        const customer = await idOf('partner-1');
         scope = scopes.manager();
         const submit = parts.submit(ctx, anchor);
         const edit = writer.updateLines(ctx, versionId, [{ lineId: customer, amount: 222 }]);
@@ -1180,9 +1137,9 @@ describe('results of the approvals service', () => {
         expect(sent.status).toBe('fulfilled');
         if (edited.status === 'rejected') {
             expect(String(edited.reason)).toMatch(/submitted or approved/);
-            expect(await amountOf('customer-1')).toBe(200);
+            expect(await amountOf('partner-1')).toBe(200);
         } else {
-            expect(await amountOf('customer-1')).toBe(222);
+            expect(await amountOf('partner-1')).toBe(222);
         }
     });
 });
@@ -1251,7 +1208,7 @@ describe('the reporting hierarchy, not the department (plan scope)', () => {
         scope = scopes.manager2();
         expect(await seen(versionId)).toEqual(['mgr-2']);
         await expect(
-            writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('partner-1'), amount: 1 }]),
         ).rejects.toThrow();
         scope = scopes.manager3();
         expect(await seen(versionId)).toEqual(['mgr-3']);

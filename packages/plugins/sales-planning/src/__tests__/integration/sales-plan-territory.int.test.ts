@@ -66,7 +66,7 @@ const territory = (
     departmentErpId: 'dept-1',
     headAdministratorId: '2',
     assigneeAdministratorId: '3',
-    memberErpIds: ['c1', 'c2'],
+    memberPartnerUuids: ['c1', 'c2'],
     ...over,
 });
 
@@ -118,7 +118,7 @@ beforeEach(async () => {
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
     );
-    composition = { 1: territory(1), 2: territory(2, { memberErpIds: ['c9'] }) };
+    composition = { 1: territory(1), 2: territory(2, { memberPartnerUuids: ['c9'] }) };
 });
 
 const input = (territoryId: number): CreatePlanInput => ({
@@ -148,8 +148,8 @@ describe('territory plan creation', () => {
             'department:dept-1',
             'head:head-2',
             'manager:mgr-3',
-            'customer:c1',
-            'customer:c2',
+            'partner:c1',
+            'partner:c2',
         ]);
         expect(version.snapshot).toMatchObject({
             territory: { id: '1', name: 'Territory 1', channel: 'b2b' },
@@ -181,7 +181,7 @@ describe('territory plan creation', () => {
     it('does not follow later composition changes until a revision', async () => {
         const { version } = await plans.createPlan(ctx, input(1));
         composition[1] = territory(1, {
-            memberErpIds: ['c1', 'c2', 'c3'],
+            memberPartnerUuids: ['c1', 'c2', 'c3'],
             assigneeAdministratorId: '4',
         });
         expect((await linesOf(version.id as number)).map(l => l.subjectId)).toEqual([
@@ -203,7 +203,7 @@ describe('territory plan revision', () => {
         );
         await lifecycle.cancelDraft(ctx, version.id as number);
         composition[1] = territory(1, {
-            memberErpIds: ['c1', 'c3'],
+            memberPartnerUuids: ['c1', 'c3'],
             assigneeAdministratorId: '4',
             headAdministratorId: '6',
         });
@@ -212,10 +212,7 @@ describe('territory plan revision', () => {
         const lines = await linesOf(next.id as number);
         expect(lines.find(l => l.kind === 'head')?.subjectId).toBe('head-6');
         expect(lines.find(l => l.kind === 'manager')?.subjectId).toBe('mgr-4');
-        expect(lines.filter(l => l.kind === 'customer').map(l => l.subjectId)).toEqual([
-            'c1',
-            'c3',
-        ]);
+        expect(lines.filter(l => l.kind === 'partner').map(l => l.subjectId)).toEqual(['c1', 'c3']);
         expect(lines.find(l => l.subjectId === 'c1')?.amount).toBe(500);
         expect(next.snapshot?.members).toEqual(['c1', 'c3']);
         const submitted = await lifecycle.submit(ctx, next.id as number, {

@@ -180,7 +180,7 @@ export async function territoryHarness(name: string) {
                 departmentErpId: 'dept-1',
                 headAdministratorId: '2',
                 assigneeAdministratorId: '3',
-                memberErpIds: ['c1', 'c2'],
+                memberPartnerUuids: ['c1', 'c2'],
                 ...over,
             };
             const { version } = await plans.createPlan(ctx, {

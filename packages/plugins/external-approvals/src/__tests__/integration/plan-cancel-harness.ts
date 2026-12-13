@@ -167,7 +167,7 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
         );
         await h.dataSource.query(
             `INSERT INTO sales_plan_line ("versionId", "parentLineId", kind, "subjectId", metric, "targetAmount", amount)
-             VALUES ($1, $2, 'customer', 'cp-1', 'turnover', 100000, 100000)`,
+             VALUES ($1, $2, 'partner', '00000000-0000-4000-8000-000000000001', 'turnover', 100000, 100000)`,
             [versionId, top],
         );
         return { planId, versionId, uuid };

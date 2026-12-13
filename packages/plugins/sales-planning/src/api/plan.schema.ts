@@ -19,7 +19,7 @@ export const planSdl = `
         department
         head
         manager
-        customer
+        partner
     }
 
     "Amounts are minor units of the plan currency."
@@ -97,7 +97,7 @@ export const planSdl = `
         "Only the company-wide scope may name another owner; everyone else owns what they create."
         ownerAdministratorId: String
         parentPlanId: ID
-        "Plan of one territory: the department, the manager line and the customer lines come from it (composition on the period start, frozen in the plan)."
+        "Plan of one territory: the department, the manager line and the partner lines come from it (composition on the period start, frozen in the plan)."
         territoryId: ID
         basis: SalesPlanBasis!
         "The KPIs the plan is measured by; their definitions and slice members for the plan period are frozen into the plan."

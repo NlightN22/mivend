@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { CountFactMembersService } from '../../count-fact-members.service';
+import { PartnerLinksService } from '../../partner-links.service';
 import { CountFactService } from '../../count-fact.service';
 import { deliveryPointBase } from '../../count-fact-points';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
@@ -81,7 +82,7 @@ describe('delivery-point fact against its base', () => {
                     ],
                 }),
             } as never,
-            new CountFactMembersService(f.connection),
+            new CountFactMembersService(f.connection, new PartnerLinksService(f.connection)),
             f.rows,
         );
         const outcome = (

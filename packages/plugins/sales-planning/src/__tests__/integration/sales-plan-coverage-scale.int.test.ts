@@ -20,6 +20,11 @@ beforeAll(async () => {
         c.f.dataSource.query(sql, values);
     await q(`INSERT INTO "counterparty" ("erpId", "legalName", "shortName", "isActive")
              SELECT 's-' || n, 's-' || n, 's-' || n, true FROM generate_series(1, ${CUSTOMERS}) n`);
+    await q(`INSERT INTO "partner" ("uuid", "number", "name", "status")
+             SELECT gen_random_uuid(), 's' || n, 's-' || n, 'active' FROM generate_series(1, ${CUSTOMERS}) n`);
+    await q(`INSERT INTO "partner_counterparty" ("partnerId", "counterpartyId", "validFrom")
+             SELECT p."id", c."id", '2026-01-01' FROM "partner" p JOIN "counterparty" c ON c."erpId" = p."name"
+             WHERE p."number" LIKE 's%'`);
     await q(
         `INSERT INTO "product" ("customFieldsExternalid") SELECT 'sp-' || n FROM generate_series(1, ${PRODUCTS}) n`,
     );
@@ -30,9 +35,9 @@ beforeAll(async () => {
         [product, c.f.channel],
     );
     await q(
-        `INSERT INTO "sales_plan_version_range" ("versionId", "customerErpId", "productErpId", "productTerritoryId", "validFrom")
-         SELECT $1, 's-' || n, 'sp-' || m, $2, '2026-01-01'
-         FROM generate_series(1, ${CUSTOMERS}) n, generate_series(1, ${PLANNED_PRODUCTS}) m`,
+        `INSERT INTO "sales_plan_version_range" ("versionId", "partnerUuid", "productErpId", "productTerritoryId", "validFrom")
+         SELECT $1, p."uuid", 'sp-' || m, $2, '2026-01-01'
+         FROM "partner" p, generate_series(1, ${PLANNED_PRODUCTS}) m WHERE p."number" LIKE 's%'`,
         [plan.versionId, product],
     );
     await q(`ANALYZE`);
@@ -47,7 +52,7 @@ describe('product coverage cost', () => {
     it('counts and pages the outside pairs of a large territory within seconds', async () => {
         const started = Date.now();
         const summary = await c.coverage.summary(c.f.ctx, 'product');
-        const page = await c.coverage.customers(c.f.ctx, 'product', { take: 25 });
+        const page = await c.coverage.partners(c.f.ctx, 'product', { take: 25 });
         const elapsed = Date.now() - started;
         // The member of the fixture holds no slice of the synthetic set.
         expect(summary.outsidePairs).toBe(CUSTOMERS * (PRODUCTS - PLANNED_PRODUCTS));

@@ -48,7 +48,7 @@ export const linesSdl = `
         coverage: GrossProfitCoverage
         "Count KPIs: the month (YYYY-MM) fact is of, the latest started one; null for other KPIs."
         factMonth: String
-        "Count KPIs: the customers the node held on the day counted in factMonth (the base the coverage is measured on)."
+        "Count KPIs: the partners the node held on the day counted in factMonth (the base the coverage is measured on)."
         factBase: Int
         "Count KPIs: one figure per started month of the plan, never added up; null for other KPIs."
         months: [SalesPlanFactMonth!]

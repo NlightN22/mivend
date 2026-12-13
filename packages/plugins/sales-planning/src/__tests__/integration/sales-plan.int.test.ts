@@ -112,7 +112,7 @@ const tree = [
     line({ key: 'dept' }),
     line({ key: 'head', parentKey: 'dept', kind: 'head', amount: 600, targetAmount: 600 }),
     line({ key: 'mgr', parentKey: 'head', kind: 'manager', amount: 600, targetAmount: 600 }),
-    line({ key: 'cust', parentKey: 'mgr', kind: 'customer', amount: 250, targetAmount: 250 }),
+    line({ key: 'cust', parentKey: 'mgr', kind: 'partner', amount: 250, targetAmount: 250 }),
 ];
 
 const snapshot = { method: 'manual' as const, filters: { region: 'north' }, baseline: null };
@@ -189,7 +189,7 @@ describe('plan creation and lines', () => {
     it('stores a level wider than one INSERT can bind in chunks', async () => {
         const { version } = await plans.createPlan(ctx, input());
         const customers = Array.from({ length: 9000 }, (_, i) =>
-            line({ key: `c${i}`, parentKey: 'mgr', kind: 'customer', amount: 1, targetAmount: 1 }),
+            line({ key: `c${i}`, parentKey: 'mgr', kind: 'partner', amount: 1, targetAmount: 1 }),
         );
         await plans.saveLines(ctx, version.id as number, [
             line({ key: 'dept', amount: 9000, targetAmount: 9000 }),

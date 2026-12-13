@@ -40,8 +40,8 @@ const unassign = (): Promise<unknown> => f.dataSource.query(`DELETE FROM "territ
 const leavePrimary = (erpId: string): Promise<unknown> =>
     f.dataSource.query(
         `DELETE FROM "partner_territory_member" WHERE "territoryId" = $1
-            AND "partnerId" = (SELECT pc."partnerId" FROM "partner_counterparty" pc
-                                JOIN "counterparty" c ON c.id = pc."counterpartyId" WHERE c."erpId" = $2)`,
+            AND "partnerId" IN (SELECT pc."partnerId" FROM "partner_counterparty" pc
+                JOIN "counterparty" c ON c."id" = pc."counterpartyId" WHERE c."erpId" = $2)`,
         [f.primary, erpId],
     );
 const amounts = (versionId: number): Promise<Array<{ kind: string; amount: string }>> =>
@@ -61,14 +61,21 @@ const refusalOf = async (run: Promise<unknown>): Promise<CompositionDropsLinesEr
 describe('refresh that would drop amounts', () => {
     it('is refused without changing anything and goes through with the confirmation of what it showed', async () => {
         const { versionId } = await f.createPlan();
-        await setAmount(versionId, 'customer', 500);
+        await setAmount(versionId, 'partner', 500);
         await leavePrimary('cp-1');
         const before = await amounts(versionId);
 
         const error = await refusalOf(f.plans.refreshComposition(f.ctx, versionId));
         expect(error.extensions).toMatchObject({
             total: 1,
-            dropped: [{ kind: 'customer', subjectId: 'cp-1', metric: 'turnover', amount: 500 }],
+            dropped: [
+                {
+                    kind: 'partner',
+                    subjectId: await f.partnerUuid(1),
+                    metric: 'turnover',
+                    amount: 500,
+                },
+            ],
         });
         expect(await amounts(versionId)).toEqual(before);
 
@@ -80,18 +87,18 @@ describe('refresh that would drop amounts', () => {
         ]);
     });
 
-    it('names the manager and customer lines when nobody is assigned', async () => {
+    it('names the manager and partner lines when nobody is assigned', async () => {
         const { versionId } = await f.createPlan();
         await setAmount(versionId, 'manager', 900);
-        await setAmount(versionId, 'customer', 500);
+        await setAmount(versionId, 'partner', 500);
         await unassign();
         const error = await refusalOf(f.plans.refreshComposition(f.ctx, versionId));
-        expect(error.dropped.map(l => l.kind).sort()).toEqual(['customer', 'manager']);
+        expect(error.dropped.map(l => l.kind).sort()).toEqual(['manager', 'partner']);
     });
 
     it('refuses a confirmation given for a smaller loss', async () => {
         const { versionId } = await f.createPlan();
-        await setAmount(versionId, 'customer', 500);
+        await setAmount(versionId, 'partner', 500);
         await unassign();
         const first = await refusalOf(f.plans.refreshComposition(f.ctx, versionId));
         await setAmount(versionId, 'manager', 900);
@@ -114,7 +121,7 @@ describe('refresh that would drop amounts', () => {
         let refresh: Promise<unknown> | undefined;
         let settled = false;
         await withAggregateLock(f.connection, f.ctx, planLockKey(planId), async txCtx => {
-            await setAmount(versionId, 'customer', 500, txCtx);
+            await setAmount(versionId, 'partner', 500, txCtx);
             refresh = f.plans.refreshComposition(f.ctx, versionId).finally(() => (settled = true));
             refresh.catch(() => undefined);
             await new Promise(resolve => setTimeout(resolve, 300));
@@ -125,7 +132,7 @@ describe('refresh that would drop amounts', () => {
     });
 });
 
-describe('a kept customer line outside the members', () => {
+describe('a kept partner line outside the members', () => {
     // cp-2 stays in the product territory only; its line sits below a sub-department, which a retake keeps.
     async function planWithKeptLine(): Promise<{ planId: number; versionId: number }> {
         await f.addMember(2);
@@ -139,7 +146,7 @@ describe('a kept customer line outside the members', () => {
             ['department', 'dept-2'],
             ['head', 'erp-5'],
             ['manager', 'erp-6'],
-            ['customer', 'cp-2'],
+            ['partner', await f.partnerUuid(2)],
         ]) {
             [{ id: parent }] = await f.dataSource.query(
                 `INSERT INTO "sales_plan_line" ("versionId", "parentLineId", "kind", "subjectId", "metric", "targetAmount", "amount")
@@ -172,11 +179,13 @@ describe('a kept customer line outside the members', () => {
     it('is not refused when its ranges were backfilled', async () => {
         const { versionId } = await planWithKeptLine();
         await f.dataSource.query(
-            `INSERT INTO "sales_plan_version_range" ("versionId", "customerErpId", "productErpId", "productTerritoryId", "validFrom", "validTo")
-             SELECT $1, "customerErpId", "productErpId", "productTerritoryId", "validFrom", "validTo"
-               FROM (SELECT c."erpId" AS "customerErpId", p."customFieldsExternalid" AS "productErpId", cp."territoryId" AS "productTerritoryId", cp."validFrom", cp."validTo"
+            `INSERT INTO "sales_plan_version_range" ("versionId", "partnerUuid", "productErpId", "productTerritoryId", "validFrom", "validTo")
+             SELECT $1, "partnerUuid", "productErpId", "productTerritoryId", "validFrom", "validTo"
+               FROM (SELECT pt."uuid" AS "partnerUuid", p."customFieldsExternalid" AS "productErpId", cp."territoryId" AS "productTerritoryId", cp."validFrom", cp."validTo"
                        FROM "territory_counterparty_product" cp
                        JOIN "counterparty" c ON c."id" = cp."counterpartyId"
+                       JOIN "partner_counterparty" pc ON pc."counterpartyId" = c."id"
+                       JOIN "partner" pt ON pt."id" = pc."partnerId"
                        JOIN "product" p ON p."id" = cp."productId"
                       WHERE c."erpId" = 'cp-2' AND cp."territoryId" <> $2) s`,
             [versionId, f.primary],

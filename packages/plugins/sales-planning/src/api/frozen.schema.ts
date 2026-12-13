@@ -22,7 +22,8 @@ export const frozenSdl = `
     }
 
     input SalesPlanFrozenPartnerFilterParameter {
-        partner: StringOperators
+        "By partner id; a partner outside the caller's partner scope never matches."
+        partnerId: IDOperators
         "member or added."
         membership: StringOperators
         amount: NumberOperators
@@ -77,7 +78,8 @@ export const frozenSdl = `
     }
 
     input SalesPlanFrozenPairFilterParameter {
-        partner: StringOperators
+        "By partner id; a partner outside the caller's partner scope never matches."
+        partnerId: IDOperators
         productName: StringOperators
         productCode: StringOperators
         productTerritoryId: IDOperators

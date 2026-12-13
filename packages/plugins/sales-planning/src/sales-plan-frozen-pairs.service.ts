@@ -54,6 +54,7 @@ const PRODUCT_CODE = `(SELECT "pv"."sku" FROM "product" "pr"
 const config = (names: VisibleNames, sort?: boolean): ListQueryConfig => ({
     fields: {
         partner: { kind: 'string', sql: sort ? '"visibleName"' : names.name },
+        partnerId: { kind: 'id', sql: names.id },
         productName: { kind: 'string', sql: sort ? '"productName"' : PRODUCT_NAME },
         productCode: { kind: 'string', sql: PRODUCT_CODE },
         productTerritoryId: { kind: 'id', sql: '"r"."productTerritoryId"' },

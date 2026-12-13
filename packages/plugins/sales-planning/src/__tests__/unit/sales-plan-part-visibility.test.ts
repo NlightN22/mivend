@@ -18,7 +18,7 @@ const lines = [
     line(1, null, 'department', 'dept-1'),
     line(2, 1, 'head', 'head-1'),
     line(3, 2, 'manager', 'mgr-1'),
-    line(4, 3, 'customer', 'customer-1'),
+    line(4, 3, 'partner', 'partner-1'),
     line(5, 2, 'manager', 'mgr-2'),
     line(6, 1, 'head', 'head-2'),
     line(7, 6, 'manager', 'mgr-3'),

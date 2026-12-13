@@ -16,11 +16,11 @@ export const rangeChangesSdl = `
         canDismiss: Boolean!
     }
 
-    "A suggested amount for one customer line; the manager applies it or edits it, nothing is saved by the server."
+    "A suggested amount for one partner line; the manager applies it or edits it, nothing is saved by the server."
     type SalesPlanRangeSuggestion {
         lineId: ID!
         subjectId: String!
-        "The customer's name when known; the id is shown otherwise."
+        "The partner's name when known; the id is shown otherwise."
         subjectName: String
         metric: String!
         previousAmount: Money!

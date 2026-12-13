@@ -30,11 +30,18 @@ afterAll(async () => {
     await dropTestSchema(c.f.schema);
 });
 
-const customers = async (type: string): Promise<Array<[string, number | null]>> =>
-    (await c.coverage.customers(c.f.ctx, type, {})).items.map(row => [
-        row.counterpartyName,
+// The mirror partners take the ERP id of their counterparty as the name, so a row reads like the counterparty.
+const named = (): Promise<unknown> =>
+    c.f.dataSource.query(
+        `UPDATE partner p SET name = cp."erpId" FROM partner_counterparty pc JOIN counterparty cp ON cp.id = pc."counterpartyId" WHERE pc."partnerId" = p.id`,
+    );
+const customers = async (type: string): Promise<Array<[string | null, number | null]>> => {
+    await named();
+    return (await c.coverage.partners(c.f.ctx, type, {})).items.map(row => [
+        row.partnerName,
         row.outsidePairs,
     ]);
+};
 
 const states = async (type: string): Promise<string[]> =>
     (await c.coverage.territories(c.f.ctx, type, {})).items.map(row => row.planState);
@@ -47,7 +54,7 @@ describe('coverage outside the approved plan', () => {
             territories: 1,
             noPlan: 1,
             cancelled: 0,
-            outsideCustomers: 0,
+            outsidePartners: 0,
         });
     });
 
@@ -63,7 +70,7 @@ describe('coverage outside the approved plan', () => {
         expect(await customers('product')).toEqual([['cp-2', 1]]);
         expect(await c.coverage.summary(c.f.ctx, 'product')).toMatchObject({
             planned: 1,
-            outsideCustomers: 1,
+            outsidePartners: 1,
             outsidePairs: 1,
         });
     });
@@ -72,11 +79,12 @@ describe('coverage outside the approved plan', () => {
         await c.approvePlan(product);
         await c.f.dates.on(TODAY, () => c.f.setBrand(20, TODAY));
 
-        const [row] = (await c.coverage.customers(c.f.ctx, 'product', {})).items;
-        expect(row).toMatchObject({ counterpartyName: 'cp-1', outsidePairs: 1 });
+        await named();
+        const [row] = (await c.coverage.partners(c.f.ctx, 'product', {})).items;
+        expect(row).toMatchObject({ partnerName: 'cp-1', outsidePairs: 1 });
         const args = {
             territoryId: product,
-            counterpartyId: Number(row.counterpartyId),
+            partnerId: Number(row.partnerId),
         };
         const page = await c.products.products(c.f.ctx, args);
         expect(page.items.map(p => p.code)).toEqual(['p-nut']);
@@ -94,7 +102,7 @@ describe('coverage outside the approved plan', () => {
         expect(await customers('primary')).toEqual([]);
         expect((await c.coverage.territories(c.f.ctx, 'primary', {})).items[0]).toMatchObject({
             members: 1,
-            outsideCustomers: 0,
+            outsidePartners: 0,
         });
     });
 
@@ -144,31 +152,55 @@ describe('coverage outside the approved plan', () => {
     it('answers a drill-down into an unseen territory as missing', async () => {
         await c.approvePlan(product);
         await c.f.addMember(2, c.f.ctx, TODAY);
-        const [row] = (await c.coverage.customers(c.f.ctx, 'product', {})).items;
+        await named();
+        const [row] = (await c.coverage.partners(c.f.ctx, 'product', {})).items;
         c.as({ kind: 'department', administratorId: '13' });
         await expect(
             c.products.products(c.f.ctx, {
                 territoryId: product,
-                counterpartyId: Number(row.counterpartyId),
+                partnerId: Number(row.partnerId),
             }),
         ).rejects.toThrow();
+    });
+
+    it('lists the partner of an outside row by territory scope but names it only inside the partner scope', async () => {
+        await c.approvePlan(c.f.primary);
+        await c.f.addMember(2, c.f.ctx, TODAY);
+        await named();
+        const uuid = await c.f.partnerUuid(2);
+        await c.f.dataSource.query(
+            `UPDATE partner SET "responsibleAdministratorId" = '7' WHERE uuid = $1`,
+            [uuid],
+        );
+        c.partnerScope(false, ['8']);
+        const [hidden] = (await c.coverage.partners(c.f.ctx, 'primary', {})).items;
+        expect(hidden).toMatchObject({ partnerId: null, partnerName: null, partnerNumber: null });
+        expect((await c.coverage.partners(c.f.ctx, 'primary', { search: 'cp-2' })).totalItems).toBe(
+            0,
+        );
+        c.partnerScope(false, ['7']);
+        const [shown] = (await c.coverage.partners(c.f.ctx, 'primary', {})).items;
+        expect(shown).toMatchObject({ partnerName: 'cp-2' });
+        expect(shown.partnerId).not.toBeNull();
+        c.partnerScope(true);
     });
 
     it('pages, sorts and searches on the server and refuses unknown filters', async () => {
         await c.approvePlan(c.f.primary);
         await c.f.addMember(2, c.f.ctx, TODAY);
-        const page = await c.coverage.customers(c.f.ctx, 'primary', {
+        await named();
+        const page = await c.coverage.partners(c.f.ctx, 'primary', {
             take: 1,
             search: 'cp-',
             filter: { since: { after: '2026-01-02' }, territoryName: { contains: "prim' OR 1=1" } },
-            sort: { counterpartyName: 'ASC' },
+            sort: { partnerName: 'ASC' },
         });
         expect(page.totalItems).toBe(0);
         expect(
-            (await c.coverage.customers(c.f.ctx, 'primary', { take: 1, search: 'cp-2' })).items,
+            (await c.coverage.partners(c.f.ctx, 'primary', { take: 1, search: 'cp-2' })).items,
         ).toHaveLength(1);
         await expect(
-            c.coverage.customers(c.f.ctx, 'primary', { filter: { secret: { eq: '1' } } }),
+            c.coverage.partners(c.f.ctx, 'primary', { filter: { secret: { eq: '1' } } }),
         ).rejects.toThrow();
         await expect(c.coverage.summary(c.f.ctx, 'other')).rejects.toThrow();
     });

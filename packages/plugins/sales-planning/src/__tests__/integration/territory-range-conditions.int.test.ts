@@ -67,7 +67,7 @@ const rule = (territory: number, filter: object, exclude = false): Promise<unkno
     });
 
 const row = (customer: string, erp: string, territory = 5): FrozenRangeRow => ({
-    customerErpId: customer,
+    unit: customer,
     productErpId: erp,
     productTerritoryId: territory,
     validFrom: '2026-01-01',

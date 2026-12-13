@@ -6,6 +6,7 @@ import { PlanCoverageProductsService } from '../../coverage/plan-coverage-produc
 import { PlanCoverageService } from '../../coverage/plan-coverage.service';
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { SalesPlanPartnerAccessService } from '../../sales-plan-partner-access.service';
 import { SalesPlanCancellationDecisionService } from '../../sales-plan-cancellation-decision.service';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
@@ -27,6 +28,8 @@ export interface CoverageFixture {
     coverage: PlanCoverageService;
     products: PlanCoverageProductsService;
     as: (caller: Caller) => void;
+    // Who may read partners by name: the whole company, or the partners owned by these administrators.
+    partnerScope: (all: boolean, administratorIds?: string[]) => void;
     productTerritory: () => Promise<number>;
     approvePlan: (territoryId: number) => Promise<{ planId: number; versionId: number }>;
     cancelPlan: (plan: { planId: number; versionId: number }) => Promise<void>;
@@ -47,7 +50,14 @@ export async function createCoverageFixture(tag: string): Promise<CoverageFixtur
         {} as never,
         new ReportingHierarchyService(f.connection),
     );
-    const coverage = new PlanCoverageService(f.connection, scopes);
+    let partnerScope = { all: true, administratorIds: [] as string[] };
+    const coverage = new PlanCoverageService(
+        f.connection,
+        scopes,
+        new SalesPlanPartnerAccessService(f.connection, {
+            resolve: async () => partnerScope,
+        } as never),
+    );
     const lifecycle = new SalesPlanLifecycleService(f.connection);
     return {
         f,
@@ -55,6 +65,9 @@ export async function createCoverageFixture(tag: string): Promise<CoverageFixtur
         products: new PlanCoverageProductsService(f.connection, coverage),
         as: next => {
             caller = next;
+        },
+        partnerScope: (all, administratorIds = []) => {
+            partnerScope = { all, administratorIds };
         },
         productTerritory: async () =>
             Number(
