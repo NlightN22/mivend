@@ -7,6 +7,7 @@ import {
     toPartnerCreditChangeView,
 } from './partner-credit-change-list.service';
 import type { PartnerCreditChangeView } from './partner-credit-change-list.service';
+import { maskPartnerCreditView } from './partner-credit-mask';
 import { PartnerCreditChangeService } from './partner-credit-change.service';
 import type { PartnerCreditChangeInput, PartnerCreditPlan } from './partner-credit-plan';
 
@@ -16,22 +17,6 @@ const CREDIT = CustomPermission.ReadCounterpartyCredit.Permission;
 
 function requireCredit(ctx: RequestContext): void {
     if (!ctx.userHasPermissions([CREDIT])) throw new ForbiddenError();
-}
-
-// The figures are credit data: sending or previewing needs the right to see them, the list masks them.
-function mask(view: PartnerCreditChangeView): PartnerCreditChangeView {
-    const hidden =
-        view.statusReasonCode === 'CAP_EXCEEDED' || view.statusReasonCode === 'BASELINE_CHANGED';
-    return {
-        ...view,
-        currentAmount: null,
-        requestedAmount: null,
-        currentTermDays: null,
-        requestedTermDays: null,
-        statusReason: hidden ? null : view.statusReason,
-        statusReasonFacts:
-            view.statusReasonFacts?.map(f => ({ ...f, exceededBy: undefined })) ?? null,
-    };
 }
 
 @Resolver()
@@ -59,7 +44,7 @@ export class PartnerCreditChangeResolver {
         @Args() args: { partnerId: string },
     ): Promise<PartnerCreditChangeView[]> {
         const rows = await this.list.list(ctx, args.partnerId);
-        return ctx.userHasPermissions([CREDIT]) ? rows : rows.map(mask);
+        return ctx.userHasPermissions([CREDIT]) ? rows : rows.map(maskPartnerCreditView);
     }
 
     @Transaction()

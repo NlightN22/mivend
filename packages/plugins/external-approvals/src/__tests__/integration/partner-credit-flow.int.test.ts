@@ -245,6 +245,22 @@ describe('applying the result', () => {
         expect(await logRows()).toHaveLength(0);
     });
 
+    it('an amount-only request keeps a term another writer set between filing and approval', async () => {
+        await h.dataSource.query(TRUNCATE);
+        await seed('5000.00', null);
+        const uuid = await file({ requestedAmount: '6000' });
+        await h.dataSource.query(`UPDATE partner SET "creditTermDays" = 45`);
+        expect(await h.results.tryHandle(ctx, resultFor(uuid))).toBe('applied');
+        expect(await partner()).toMatchObject({ creditLimitAmount: '6000.00', creditTermDays: 45 });
+    });
+
+    it('a term-only request keeps an amount another writer set between filing and approval', async () => {
+        const uuid = await file({ requestedAmount: null, requestedTermDays: 90 });
+        await h.dataSource.query(`UPDATE partner SET "creditLimitAmount" = 5500`);
+        expect(await h.results.tryHandle(ctx, resultFor(uuid))).toBe('applied');
+        expect(await partner()).toMatchObject({ creditLimitAmount: '5500.00', creditTermDays: 90 });
+    });
+
     it('goes stale when the partner was retired after the request', async () => {
         const uuid = await file();
         await h.dataSource.query(`UPDATE partner SET status = 'inactive'`);

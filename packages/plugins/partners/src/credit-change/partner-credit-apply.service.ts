@@ -102,14 +102,19 @@ export class PartnerCreditApplyService {
         );
     }
 
-    // Saved through the entity so the change journal records the figure change.
+    // Only the figures the request changes are assigned; the other keeps the value read under the lock, and the entity save writes the changed columns.
     private async write(
         ctx: RequestContext,
         partner: Partner,
         row: PartnerCreditChangeRequest,
     ): Promise<void> {
-        partner.creditLimitAmount = row.payload.requestedAmount;
-        partner.creditTermDays = row.payload.requestedTermDays;
+        const { payload } = row;
+        if (payload.requestedAmount !== payload.currentAmount) {
+            partner.creditLimitAmount = payload.requestedAmount;
+        }
+        if (payload.requestedTermDays !== payload.currentTermDays) {
+            partner.creditTermDays = payload.requestedTermDays;
+        }
         await this.connection.getRepository(ctx, Partner).save(partner);
         await this.log.record(ctx, {
             operation: 'credit-change',
