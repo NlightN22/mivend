@@ -1,7 +1,10 @@
+import { derivedMembershipSql } from '@mivend/plugin-territories';
+
 import { NUMBER_OPERATORS, slice, type SliceDefinition } from './slice-definition';
 
+// Territories the counterparty is in through its partner, running or scheduled (no end yet).
 const openMember = (column: string): string =>
-    `ARRAY(SELECT tm."${column}"::text FROM territory_member tm
+    `ARRAY(SELECT tm."${column}"::text FROM (${derivedMembershipSql()}) tm
         WHERE tm."counterpartyId" = c.id AND tm."validTo" IS NULL)`;
 
 const UNREACHABLE_COMMITMENT = `EXISTS (SELECT 1 FROM contract_commitment cc

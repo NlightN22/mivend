@@ -25,12 +25,12 @@ CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar);
 CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
   "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,
   "isActive" boolean default true, "creditLimit" bigint default 0);
-CREATE TABLE territory_member (id serial primary key, "territoryId" int, "counterpartyId" int, "channelId" int, "validTo" date);
+CREATE TABLE partner_territory_member (id serial primary key, uuid uuid default gen_random_uuid(), "partnerId" int, "territoryId" int, "channelId" int, kind varchar default 'primary', "validFrom" date default '2020-01-01', "validTo" date);
 CREATE TABLE contract (id serial primary key, "counterpartyId" varchar);
 CREATE TABLE contract_commitment (id serial primary key, "contractId" int, "isActive" boolean default true);
 CREATE TABLE contract_commitment_fact (id serial primary key, "commitmentId" int, unreachable boolean, "updatedAt" timestamp default now());
 CREATE TABLE partner (id serial primary key, name varchar, status varchar default 'active');
-CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validTo" date);
+CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date default '2020-01-01', "validTo" date);
 CREATE TABLE product (id serial primary key, "deletedAt" timestamp, "${PRODUCT_MANUFACTURER_COLUMN}" int);
 CREATE TABLE product_translation (id serial primary key, "baseId" int, name varchar);
 CREATE TABLE product_variant (id serial primary key, "productId" int, "deletedAt" timestamp);
@@ -123,7 +123,7 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
 
 // Groups G1 > G2, G3 apart; five counterparties, two partners, three products, two orders.
 export async function seedBase(db: DataSource): Promise<void> {
-    await db.query(`TRUNCATE counterparty_group_erp, counterparty, territory_member, contract, contract_commitment,
+    await db.query(`TRUNCATE counterparty_group_erp, counterparty, partner_territory_member, contract, contract_commitment,
         contract_commitment_fact, partner, partner_counterparty, product, product_translation, product_variant,
         collection_product_variants_product_variant, "order" RESTART IDENTITY`);
     await db.query(
@@ -135,8 +135,6 @@ export async function seedBase(db: DataSource): Promise<void> {
         ('e3', 'Gamma', 'G3', 'b2', 'retail', 0, true),
         ('e4', 'Delta', NULL, NULL, 'retail', 0, true),
         ('e5', 'Epsilon', 'G1', 'b3', 'retail', 0, false)`);
-    await db.query(`INSERT INTO territory_member ("territoryId", "counterpartyId", "channelId", "validTo") VALUES
-        (10, 1, 1, NULL), (11, 1, 1, NULL), (10, 2, 1, '2026-01-01')`);
     await db.query(`INSERT INTO contract ("counterpartyId") VALUES ('1'), ('3')`);
     await db.query(`INSERT INTO contract_commitment ("contractId") VALUES (1), (2)`);
     await db.query(`INSERT INTO contract_commitment_fact ("commitmentId", unreachable, "updatedAt") VALUES
@@ -144,6 +142,8 @@ export async function seedBase(db: DataSource): Promise<void> {
     await db.query(`INSERT INTO partner (name) VALUES ('P1'), ('P2')`);
     await db.query(`INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validTo") VALUES
         (1, 1, NULL), (1, 2, NULL), (2, 3, NULL)`);
+    await db.query(`INSERT INTO partner_territory_member ("partnerId", "territoryId", "channelId", "validTo") VALUES
+        (1, 10, 1, NULL), (1, 11, 1, NULL), (2, 10, 1, '2026-01-01')`);
     await db.query(`INSERT INTO product ("deletedAt", "${PRODUCT_MANUFACTURER_COLUMN}") VALUES
         (NULL, 5), (NULL, 6), (now(), 5)`);
     await db.query(

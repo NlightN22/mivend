@@ -32,6 +32,25 @@ describe('previewScope', () => {
         expect(result.totalCapped).toBe(false);
     });
 
+    it('the territory and channel slices follow the partner membership, an ended one does not count', async () => {
+        for (const slice of [
+            crit('counterparty.territory', 'in', ['10']),
+            crit('counterparty.channel', 'in', ['1']),
+        ]) {
+            const result = await scopes.preview.preview(ctx, 'counterparty', tree([slice]));
+            expect(labels(result.sample)).toEqual(['Alpha', 'Beta']);
+        }
+        await scopes.db.query(
+            `UPDATE partner_counterparty SET "validFrom" = '2999-01-01' WHERE "counterpartyId" = 2`,
+        );
+        const later = await scopes.preview.preview(
+            ctx,
+            'counterparty',
+            tree([crit('counterparty.territory', 'in', ['10'])]),
+        );
+        expect(labels(later.sample)).toEqual(['Alpha']);
+    });
+
     it('an exclusion wins over an inclusion, and the sample says why each member is in', async () => {
         const result = await scopes.preview.preview(
             ctx,
