@@ -64,6 +64,26 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'varchar', nullable: true })
     justification!: string | null;
 
+    // Special terms: a snapshot of what the request was given against, written when it is filed (the request row holds the same).
+    @Column({ type: 'varchar', length: 200, nullable: true })
+    title!: string | null;
+
+    @Column({ type: 'int', nullable: true })
+    contractCommitmentId!: number | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    contractNumber!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    commitmentNumber!: string | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    commitmentExceptionReason!: string | null;
+
+    // The request asked to sell under the floor price (stored as asked; the approvals decide).
+    @Column({ type: 'boolean', default: false })
+    allowsBelowFloor!: boolean;
+
     // Denormalized copy of counterpartyIds so the list can resolve names without a per-row query.
     // Source of truth stays in DiscountGrant / ApprovalRequest payload; null means company-wide.
     @Column({ type: 'simple-json', nullable: true })

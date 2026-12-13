@@ -51,6 +51,19 @@ const FIELDS: Record<string, FieldSpec> = {
     validFrom: { kind: 'date', sql: `${E}."validFrom"` },
     validTo: { kind: 'date', sql: `${E}."validTo"` },
     status: { kind: 'string', sql: REGISTRY_STATUS_SQL },
+    title: { kind: 'string', sql: `${E}."title"` },
+    contract: { kind: 'string', sql: `${E}."contractNumber"`, normalize: normalizeDocumentNumber },
+    commitment: {
+        kind: 'string',
+        sql: `${E}."commitmentNumber"`,
+        normalize: normalizeDocumentNumber,
+    },
+    hasCommitment: {
+        kind: 'boolean',
+        sql: `(${E}."contractCommitmentId" IS NOT NULL)`,
+        operators: ['eq'],
+    },
+    belowFloor: { kind: 'boolean', sql: `${E}."allowsBelowFloor"`, operators: ['eq'] },
 };
 
 export const CONFIG: ListQueryConfig = {
@@ -65,6 +78,9 @@ export const CONFIG: ListQueryConfig = {
         'validFrom',
         'validTo',
         'status',
+        'title',
+        'contract',
+        'commitment',
     ],
     paramPrefix: 'discFilter',
     defaultSql: `${E}."createdAt"`,

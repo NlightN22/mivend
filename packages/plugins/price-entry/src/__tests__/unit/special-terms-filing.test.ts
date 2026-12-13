@@ -100,16 +100,16 @@ describe('filing special terms evaluates the commitment check', () => {
     });
 
     it('refuses an unknown commitment and a foreign one with the same message', async () => {
-        const resolve = (h: ReturnType<typeof setup>): Promise<number | null> =>
+        const resolve = (h: ReturnType<typeof setup>): Promise<unknown> =>
             (
                 h.service as unknown as {
-                    resolveCommitmentId(
+                    resolveCommitment(
                         c: RequestContext,
                         id: string,
                         ids: string[],
-                    ): Promise<number | null>;
+                    ): Promise<unknown>;
                 }
-            ).resolveCommitmentId(ctx, '7', ['1']);
+            ).resolveCommitment(ctx, '7', ['1']);
         const unknown = setup({ findings: [], strongestConsequence: null });
         const foreign = setup(
             { findings: [], strongestConsequence: null },
@@ -119,5 +119,21 @@ describe('filing special terms evaluates the commitment check', () => {
         const b = await resolve(foreign).catch((e: Error) => e.message);
         expect(a).toMatch(/unknown, inactive or not one of the picked/);
         expect(a).toBe(b);
+    });
+
+    it('names the commitment and its contract by number for the registry row', async () => {
+        const ok = setup(
+            { findings: [], strongestConsequence: null },
+            {
+                commitment: { id: 7, contractId: 3, number: '1000000001' },
+                contract: { id: 3, counterpartyId: 1, number: '2000000005' },
+            },
+        );
+        const found = await (
+            ok.service as unknown as {
+                resolveCommitment(c: RequestContext, id: string, ids: string[]): Promise<unknown>;
+            }
+        ).resolveCommitment(ctx, '7', ['1']);
+        expect(found).toEqual({ id: 7, number: '1000000001', contractNumber: '2000000005' });
     });
 });

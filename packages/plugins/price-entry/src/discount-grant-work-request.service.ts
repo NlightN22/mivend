@@ -110,7 +110,8 @@ export class DiscountGrantWorkRequestService {
             );
         }
         validateSpecialTerms(input, rules);
-        const commitmentId = await this.resolveCommitmentId(ctx, input.contractCommitmentId, ids);
+        const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
+        const commitmentId = commitment?.id ?? null;
         const known = ids.length
             ? await this.connection
                   .getRepository(ctx, Counterparty)
@@ -163,15 +164,21 @@ export class DiscountGrantWorkRequestService {
             validTo: new Date(input.validTo),
             justification: input.justification,
             counterpartyIds: ids,
+            title: request.title,
+            contractCommitmentId: commitmentId,
+            contractNumber: commitment?.contractNumber ?? null,
+            commitmentNumber: commitment?.number ?? null,
+            commitmentExceptionReason: request.commitmentExceptionReason,
+            allowsBelowFloor: request.allowsBelowFloor,
         });
         return { request, entry };
     }
 
-    private async resolveCommitmentId(
+    private async resolveCommitment(
         ctx: RequestContext,
         commitmentId: string | null | undefined,
         counterpartyIds: string[],
-    ): Promise<number | null> {
+    ): Promise<{ id: number; number: string; contractNumber: string } | null> {
         if (!commitmentId) return null;
         const commitment = await this.connection
             .getRepository(ctx, ContractCommitment)
@@ -188,6 +195,10 @@ export class DiscountGrantWorkRequestService {
         ) {
             throw new UserInputError(COMMITMENT_REFUSED);
         }
-        return Number(commitment.id);
+        return {
+            id: Number(commitment.id),
+            number: commitment.number,
+            contractNumber: contract.number,
+        };
     }
 }

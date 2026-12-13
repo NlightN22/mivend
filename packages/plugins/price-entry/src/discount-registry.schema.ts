@@ -23,6 +23,14 @@ export const discountRegistrySchema = gql`
         validTo: DateTime!
         justification: String
         counterpartyIds: [String!]
+        title: String
+        contractCommitmentId: ID
+        "Numbers of the contract and the commitment the terms were given against, as they were when filed."
+        contractNumber: String
+        commitmentNumber: String
+        commitmentExceptionReason: String
+        "The request asked to sell under the floor price."
+        allowsBelowFloor: Boolean!
     }
 
     # The registry entry a filed grant request starts as; its status follows the approval.
@@ -63,6 +71,11 @@ export const discountRegistrySchema = gql`
         validTo: DateOperators
         "active | expiring-soon | expired | pending | rejected"
         status: StringOperators
+        title: StringOperators
+        contract: StringOperators
+        commitment: StringOperators
+        hasCommitment: BooleanOperators
+        belowFloor: BooleanOperators
         _and: [DiscountRegistryFilterParameter!]
         _or: [DiscountRegistryFilterParameter!]
     }
@@ -77,5 +90,8 @@ export const discountRegistrySchema = gql`
         validFrom: SortOrder
         validTo: SortOrder
         status: SortOrder
+        title: SortOrder
+        contract: SortOrder
+        commitment: SortOrder
     }
 `;

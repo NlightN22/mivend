@@ -216,6 +216,8 @@ export const adminApiSchema: DocumentNode = gql`
         priceEntriesForVariants(variantIds: [ID!]!, priceTypeCode: String!): [VariantPriceEntry!]!
         # Real server-side pagination + filtering for the /discounts registry (issue #39), one unified list.
         discountRegistryPage(options: DiscountRegistryListOptions): DiscountRegistryEntryList!
+        "One registry row by id inside the caller's visible price types; null when it is not visible."
+        discountRegistryEntry(id: ID!): DiscountRegistryEntry
     }
 
     extend type Mutation {

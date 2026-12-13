@@ -26,6 +26,12 @@ export class TestRegistryEntry {
     @Column({ type: 'varchar', nullable: true }) justification!: string | null;
     @Column({ type: 'simple-json', nullable: true }) counterpartyIds!: string[] | null;
     @Column({ type: 'varchar', nullable: true }) customerNamesForSearch!: string | null;
+    @Column({ type: 'varchar', nullable: true }) title!: string | null;
+    @Column({ type: 'int', nullable: true }) contractCommitmentId!: number | null;
+    @Column({ type: 'varchar', nullable: true }) contractNumber!: string | null;
+    @Column({ type: 'varchar', nullable: true }) commitmentNumber!: string | null;
+    @Column({ type: 'varchar', nullable: true }) commitmentExceptionReason!: string | null;
+    @Column({ type: 'boolean', default: false }) allowsBelowFloor!: boolean;
 }
 
 @Entity('counterparty')

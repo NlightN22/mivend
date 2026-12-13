@@ -58,6 +58,12 @@ export interface DiscountRegistryEntryInput {
     validTo: Date;
     justification: string | null;
     counterpartyIds: string[] | null;
+    title?: string | null;
+    contractCommitmentId?: number | null;
+    contractNumber?: string | null;
+    commitmentNumber?: string | null;
+    commitmentExceptionReason?: string | null;
+    allowsBelowFloor?: boolean;
 }
 
 export interface DiscountRuleForRegistry {
@@ -113,6 +119,12 @@ export class DiscountRegistryService {
             validTo: input.validTo,
             justification: input.justification,
             counterpartyIds: input.counterpartyIds,
+            title: input.title ?? null,
+            contractCommitmentId: input.contractCommitmentId ?? null,
+            contractNumber: input.contractNumber ?? null,
+            commitmentNumber: input.commitmentNumber ?? null,
+            commitmentExceptionReason: input.commitmentExceptionReason ?? null,
+            allowsBelowFloor: input.allowsBelowFloor ?? false,
             customerNamesForSearch: await this.resolveCustomerNamesForSearch(
                 ctx,
                 input.counterpartyIds,
@@ -158,6 +170,18 @@ export class DiscountRegistryService {
         await markGrantRequestEntry(this.connection, ctx, grantRequestId, status, discountRuleId);
     }
 
+    // Visible only inside the price types the viewer may see, like the list.
+    async findVisibleById(
+        ctx: RequestContext,
+        id: ID,
+        allowedPriceTypeCodes: string[],
+    ): Promise<DiscountRegistryEntry | null> {
+        const entry = await this.connection
+            .getRepository(ctx, DiscountRegistryEntry)
+            .findOne({ where: { id: Number(id) } });
+        return entry && allowedPriceTypeCodes.includes(entry.priceTypeCode) ? entry : null;
+    }
+
     async findAllPaginated(
         ctx: RequestContext,
         options: DiscountRegistryListOptions = {},
@@ -198,7 +222,8 @@ export class DiscountRegistryService {
                     })
                         .orWhere('entry.priceTypeCode ILIKE :term', { term })
                         .orWhere('entry.facetValueCode ILIKE :term', { term })
-                        .orWhere('entry.facetCode ILIKE :term', { term });
+                        .orWhere('entry.facetCode ILIKE :term', { term })
+                        .orWhere('entry.title ILIKE :term', { term });
                     if (!options.counterpartyId) {
                         bqb.orWhere('entry.customerNamesForSearch ILIKE :term', { term });
                     }
