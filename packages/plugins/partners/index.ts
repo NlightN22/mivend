@@ -40,3 +40,7 @@ export type { PartnerMembershipHandlers } from './src/partner-membership.port';
 export { PartnerOwnerLookupService } from './src/owner/partner-owner-lookup.service';
 export { PartnerOwnerAssignment } from './src/entities/partner-owner-assignment.entity';
 export { StaffPosition } from './src/entities/staff-position.entity';
+export { LifecycleRefreshService } from './src/lifecycle/lifecycle-refresh.service';
+export { LifecycleApplyService } from './src/lifecycle/lifecycle-apply.service';
+export { PartnerLifecycleState } from './src/lifecycle/entities/partner-lifecycle-state.entity';
+export { PARTNER_LIFECYCLE_STATES } from './src/lifecycle/lifecycle-states';

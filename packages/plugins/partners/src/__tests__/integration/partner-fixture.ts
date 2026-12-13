@@ -51,6 +51,14 @@ import { PartnerStructureService } from '../../partner-structure.service';
 import { PartnerScopeService } from '../../partner-scope.service';
 import { PartnerCandidateService } from '../../partner-candidate.service';
 import { PartnerWriteService } from '../../partner-write.service';
+import { PartnerLifecycleMethod } from '../../lifecycle/entities/partner-lifecycle-method.entity';
+import { PartnerLifecycleReason } from '../../lifecycle/entities/partner-lifecycle-reason.entity';
+import { PartnerLifecycleRecord } from '../../lifecycle/entities/partner-lifecycle-record.entity';
+import { PartnerLifecycleState } from '../../lifecycle/entities/partner-lifecycle-state.entity';
+import { PartnerLifecycleTransition } from '../../lifecycle/entities/partner-lifecycle-transition.entity';
+import { LifecycleApplyService } from '../../lifecycle/lifecycle-apply.service';
+import { LifecycleReadService } from '../../lifecycle/lifecycle-read.service';
+import { LifecycleRecordService } from '../../lifecycle/lifecycle-record.service';
 
 const ENTITIES = [
     Contract,
@@ -60,6 +68,11 @@ const ENTITIES = [
     PartnerStructureLog,
     PartnerOwnerAssignment,
     StaffPosition,
+    PartnerLifecycleMethod,
+    PartnerLifecycleReason,
+    PartnerLifecycleState,
+    PartnerLifecycleTransition,
+    PartnerLifecycleRecord,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
@@ -125,6 +138,9 @@ export interface PartnerFixture {
     log: PartnerStructureLogService;
     credit: PartnerCreditInitService;
     creditBackfill: PartnerCreditBackfillService;
+    lifecycleApply: LifecycleApplyService;
+    lifecycleRead: LifecycleReadService;
+    lifecycleRecord: LifecycleRecordService;
     scopes: PartnerScopeService;
     owners: PartnerOwnerService;
     lookup: PartnerOwnerLookupService;
@@ -288,6 +304,9 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             membership,
         ),
         membership,
+        lifecycleApply: new LifecycleApplyService(connection),
+        lifecycleRead: new LifecycleReadService(connection, read),
+        lifecycleRecord: new LifecycleRecordService(connection, scopes),
         scopes,
         owners,
         lookup,
@@ -333,7 +352,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
+                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_lifecycle_record", "partner_lifecycle_transition", "partner_lifecycle_state", "partner_lifecycle_reason", "partner_lifecycle_method", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,

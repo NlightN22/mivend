@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AMOUNT_WINDOW_DAYS, dayWindow } from '../../customer-base/day-window';
+import { AMOUNT_WINDOW_DAYS, dayWindow, dayWindowOf } from '../../customer-base/day-window';
 
 describe('dayWindow', () => {
     it('cuts whole local days: the window ends after today and as-of is the start of today', () => {
@@ -15,5 +15,14 @@ describe('dayWindow', () => {
         const morning = dayWindow(new Date('2026-12-06T01:00:00Z'), 'UTC');
         const evening = dayWindow(new Date('2026-12-06T23:59:00Z'), 'UTC');
         expect(evening).toEqual(morning);
+    });
+
+    it('a window that ended before today is the same length and ends where the later one starts', () => {
+        const now = new Date('2026-12-06T10:00:00Z');
+        const current = dayWindowOf(now, 'UTC', 30, 0);
+        const before = dayWindowOf(now, 'UTC', 30, 30);
+        expect(before.to).toEqual(current.from);
+        expect(before.asOf).toEqual(current.asOf);
+        expect(dayWindowOf(now, 'UTC', AMOUNT_WINDOW_DAYS, 0)).toEqual(dayWindow(now, 'UTC'));
     });
 });

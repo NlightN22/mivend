@@ -67,6 +67,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         name: StringOperators
         status: StringOperators
         reviewReason: StringOperators
+        "Computed relationship state; a partner without one matches isNull"
+        lifecycleState: StringOperators
         responsibleId: StringOperators
         inn: StringOperators
         "contains by name, inGroup/notInGroup by the group of an open counterparty the caller sees (a group means its subtree)"
