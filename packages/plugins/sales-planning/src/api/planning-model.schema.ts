@@ -70,5 +70,9 @@ export const planningModelSdl = `
     extend type Mutation {
         "The code is generated; the dimensions are checked against the rules of the kind."
         createPlanningModel(input: CreatePlanningModelInput!): PlanningModel!
+        "Rename a model; a system model is refused. The dimensions of a model do not change."
+        updatePlanningModel(id: ID!, name: String!): PlanningModel!
+        "Deactivate or reactivate a model; a system model is refused. Plans already made keep their model."
+        setPlanningModelActive(id: ID!, active: Boolean!): PlanningModel!
     }
 `;

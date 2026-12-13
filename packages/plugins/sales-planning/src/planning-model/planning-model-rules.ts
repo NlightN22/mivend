@@ -1,6 +1,7 @@
 import { UserInputError } from '@vendure/core';
 
 export const PERIOD_GRANULARITY = 'month';
+export const MAX_MODEL_NAME = 200;
 
 export interface KindDimensionRule {
     dimension: string;

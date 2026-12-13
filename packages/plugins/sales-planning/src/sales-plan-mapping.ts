@@ -34,6 +34,12 @@ export function planWarnings(snapshot: PlanSnapshot | null): string[] {
     return snapshot.assignee.erpId ? [] : ['ASSIGNEE_WITHOUT_ERP_ID'];
 }
 
+export interface PlanModelSummary {
+    name: string;
+    kindCode: string;
+    granularity: string;
+}
+
 export function toPlanDto(
     plan: SalesPlan,
     latest: SalesPlanVersion,
@@ -41,6 +47,7 @@ export function toPlanDto(
     owners: ReadonlyMap<string, string>,
     // wholeRead: the caller reads the whole plan, so the owner and the justification are shown.
     may: { whole: boolean; lines: boolean; wholeRead: boolean; cancellationPending: boolean },
+    model: PlanModelSummary | null = null,
 ): SalesPlanDto {
     return {
         id: String(plan.id),
@@ -53,6 +60,10 @@ export function toPlanDto(
         ownerAdministratorId: may.wholeRead ? plan.ownerAdministratorId : null,
         ownerName: may.wholeRead ? (owners.get(plan.ownerAdministratorId) ?? null) : null,
         parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),
+        modelId: plan.modelId === null ? null : String(plan.modelId),
+        modelName: model?.name ?? null,
+        modelKindCode: model?.kindCode ?? null,
+        modelGranularity: model?.granularity ?? null,
         territoryId: plan.territoryId === null ? null : String(plan.territoryId),
         territoryName: latest.snapshot?.territory?.name ?? null,
         territoryChannelName: latest.snapshot?.territory?.channel ?? null,

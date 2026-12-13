@@ -14,6 +14,7 @@ import { resolveCode } from '../kpi-rules';
 import { PlanningModelKindService } from './planning-model-kind.service';
 import {
     assertDimensions,
+    MAX_MODEL_NAME,
     PERIOD_GRANULARITY,
     type ModelDimensionInput,
 } from './planning-model-rules';
@@ -46,7 +47,6 @@ export interface CreatePlanningModelInput {
 }
 
 export const MODEL_CODE_LOCK = 'planning-model-code';
-const MAX_NAME = 200;
 const DIMENSIONS_PER_MODEL = 20;
 
 @Injectable()
@@ -103,7 +103,7 @@ export class PlanningModelService {
     async create(ctx: RequestContext, input: CreatePlanningModelInput): Promise<PlanningModelDto> {
         const name = input.name.trim();
         if (!name) throw new UserInputError('A model needs a name');
-        if (name.length > MAX_NAME) throw new UserInputError('The model name is too long');
+        if (name.length > MAX_MODEL_NAME) throw new UserInputError('The model name is too long');
         const { kindId, rules } = await this.kinds.rulesOf(ctx, input.kindCode);
         assertDimensions(rules, input.dimensions);
         const ids = new Map(rules.map(rule => [rule.dimension, rule.dimensionKindId]));

@@ -15,8 +15,11 @@ describe('planning model permissions', () => {
     });
 
     it('keeps the write on the owner of the plan KPIs', () => {
-        expect(gate('createPlanningModel')).toEqual([
-            CustomPermission.ManageSalesPlanKpis.Permission,
-        ]);
+        for (const method of [
+            'createPlanningModel',
+            'updatePlanningModel',
+            'setPlanningModelActive',
+        ] as const)
+            expect(gate(method), method).toEqual([CustomPermission.ManageSalesPlanKpis.Permission]);
     });
 });

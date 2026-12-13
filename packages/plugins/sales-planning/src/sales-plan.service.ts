@@ -4,9 +4,8 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
-import { PlanningModel } from './entities/planning-model.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
-import { SYSTEM_MODEL_CODE } from './planning-model/planning-model-seed';
+import { modelForNewPlan } from './planning-model/plan-model-choice';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountPlanHasTerritory } from './count-kpi';
@@ -32,6 +31,7 @@ export interface CreatePlanInput {
     periodEnd: string;
     departmentErpId: string;
     ownerAdministratorId: string;
+    modelId?: number | null;
     parentPlanId?: number | null;
     basis: PlanBasis;
     // A plan of one territory: the department, manager line and customer lines come from its composition on the period start.
@@ -82,13 +82,10 @@ export class SalesPlanService {
                           frozen.sets,
                       );
             const number = await this.numbering.next(txCtx, 'sales-plan');
-            const model = await this.connection
-                .getRepository(txCtx, PlanningModel)
-                .findOneBy({ code: SYSTEM_MODEL_CODE });
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
                     number,
-                    modelId: model ? Number(model.id) : null,
+                    modelId: await modelForNewPlan(this.connection, txCtx, input.modelId),
                     periodStart: input.periodStart,
                     periodEnd: input.periodEnd,
                     departmentErpId: composed?.composition.departmentErpId ?? input.departmentErpId,

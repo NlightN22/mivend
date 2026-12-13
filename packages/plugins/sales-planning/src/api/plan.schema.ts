@@ -57,6 +57,11 @@ export const planSdl = `
         ownerAdministratorId: String
         ownerName: String
         parentPlanId: ID
+        "The planning model the plan is built on; the name and the grain shown in the card header."
+        modelId: ID
+        modelName: String
+        modelKindCode: String
+        modelGranularity: String
         "Set for a plan of one territory; the department is then the territory department."
         territoryId: ID
         territoryName: String
@@ -97,6 +102,8 @@ export const planSdl = `
         "Only the company-wide scope may name another owner; everyone else owns what they create."
         ownerAdministratorId: String
         parentPlanId: ID
+        "An active planning model of the territory kind; omitted, the system model."
+        modelId: ID
         "Plan of one territory: the department, the manager line and the partner lines come from it (composition on the period start, frozen in the plan)."
         territoryId: ID
         basis: SalesPlanBasis!

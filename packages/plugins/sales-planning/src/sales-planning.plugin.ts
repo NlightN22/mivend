@@ -13,6 +13,7 @@ import { PlanCoverageService } from './coverage/plan-coverage.service';
 import { PLANNING_MODEL_ENTITIES } from './entities/planning-model-entities';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { PlanningModelBootstrapService } from './planning-model/planning-model-bootstrap.service';
+import { PlanningModelEditService } from './planning-model/planning-model-edit.service';
 import { PlanningModelKindService } from './planning-model/planning-model-kind.service';
 import { PlanningModelResolver } from './planning-model/planning-model.resolver';
 import { PlanningModelService } from './planning-model/planning-model.service';
@@ -116,6 +117,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
     ],
     providers: [
         PlanningModelService,
+        PlanningModelEditService,
         PlanningModelKindService,
         PlanningModelBootstrapService,
         SalesPlanService,

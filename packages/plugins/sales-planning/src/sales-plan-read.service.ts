@@ -13,6 +13,7 @@ import { SalesPlanNamesService } from './sales-plan-names.service';
 import { readsWholePlan, writesWholePlan } from './line-scope';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { toPlanDto, toVersionDto } from './sales-plan-mapping';
+import { planModelSummaries } from './planning-model/plan-model-summaries';
 import type {
     SalesPlanDto,
     SalesPlanListOptions,
@@ -254,6 +255,7 @@ export class SalesPlanReadService {
             plans.map(p => p.ownerAdministratorId),
         );
         const awaiting = await plansAwaitingCancellation(this.connection, ctx, plans);
+        const models = await planModelSummaries(this.connection, ctx, plans);
         const byId = new Map(plans.map(plan => [plan.id as number, plan]));
         return planIds.flatMap(id => {
             const plan = byId.get(id);
@@ -261,12 +263,19 @@ export class SalesPlanReadService {
             if (!plan || !version) return [];
             const access = accessOf(scope, plan);
             return [
-                toPlanDto(plan, version, departments, owners, {
-                    whole: writesWholePlan(access) && canEditRight,
-                    lines: canEditRight,
-                    wholeRead: readsWholePlan(access),
-                    cancellationPending: awaiting.has(id),
-                }),
+                toPlanDto(
+                    plan,
+                    version,
+                    departments,
+                    owners,
+                    {
+                        whole: writesWholePlan(access) && canEditRight,
+                        lines: canEditRight,
+                        wholeRead: readsWholePlan(access),
+                        cancellationPending: awaiting.has(id),
+                    },
+                    plan.modelId === null ? null : (models.get(plan.modelId) ?? null),
+                ),
             ];
         });
     }

@@ -13,6 +13,7 @@ const plan = {
     departmentErpId: 'dept-1',
     ownerAdministratorId: '7',
     parentPlanId: null,
+    modelId: null,
     effectiveVersionId: null,
     createdAt: new Date(),
 } as unknown as SalesPlan;
@@ -31,6 +32,28 @@ const departments = new Map([['dept-1', 'Sales']]);
 const owners = new Map([['7', 'Boss Owner']]);
 
 describe('toPlanDto', () => {
+    it('names the planning model and its grain, null for a plan without one', () => {
+        const may = { whole: true, lines: true, wholeRead: true, cancellationPending: false };
+        const withModel = toPlanDto(
+            { ...plan, modelId: 4 } as unknown as SalesPlan,
+            version,
+            departments,
+            owners,
+            may,
+            { name: 'Territory plan', kindCode: 'territory', granularity: 'month' },
+        );
+        expect(withModel).toMatchObject({
+            modelId: '4',
+            modelName: 'Territory plan',
+            modelKindCode: 'territory',
+            modelGranularity: 'month',
+        });
+        expect(toPlanDto(plan, version, departments, owners, may)).toMatchObject({
+            modelId: null,
+            modelName: null,
+        });
+    });
+
     it('shows the owner and the justification to a reader of the whole plan', () => {
         const dto = toPlanDto(plan, version, departments, owners, {
             whole: true,

@@ -35,6 +35,7 @@ export interface CreateSalesPlanArgs {
     territoryId?: string | null;
     ownerAdministratorId?: string | null;
     parentPlanId?: string | null;
+    modelId?: string | null;
     basis: PlanBasis;
     kpiCodes: string[];
 }
@@ -110,6 +111,7 @@ export class SalesPlanWriteService {
             territoryId,
             ownerAdministratorId: owner,
             parentPlanId,
+            modelId: args.modelId ? Number(args.modelId) : null,
             basis: args.basis,
             kpiCodes: args.kpiCodes,
             createdByAdministratorId: actor,

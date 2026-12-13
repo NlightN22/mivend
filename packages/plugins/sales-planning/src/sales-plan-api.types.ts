@@ -31,6 +31,10 @@ export interface SalesPlanDto {
     ownerAdministratorId: string | null;
     ownerName: string | null;
     parentPlanId: string | null;
+    modelId: string | null;
+    modelName: string | null;
+    modelKindCode: string | null;
+    modelGranularity: string | null;
     territoryId: string | null;
     territoryName: string | null;
     territoryChannelName: string | null;

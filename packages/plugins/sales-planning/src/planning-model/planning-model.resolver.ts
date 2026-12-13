@@ -2,6 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { PlanningModelEditService } from './planning-model-edit.service';
 import { PlanningModelKindService, type PlanningModelKindDto } from './planning-model-kind.service';
 import {
     PlanningModelService,
@@ -22,6 +23,7 @@ export class PlanningModelResolver {
     constructor(
         private readonly models: PlanningModelService,
         private readonly kinds: PlanningModelKindService,
+        private readonly edits: PlanningModelEditService,
     ) {}
 
     @Query()
@@ -56,5 +58,25 @@ export class PlanningModelResolver {
         @Args() args: { input: CreatePlanningModelInput },
     ): Promise<PlanningModelDto> {
         return this.models.create(ctx, args.input);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    updatePlanningModel(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; name: string },
+    ): Promise<PlanningModelDto> {
+        return this.edits.rename(ctx, args.id, args.name);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    setPlanningModelActive(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; active: boolean },
+    ): Promise<PlanningModelDto> {
+        return this.edits.setActive(ctx, args.id, args.active);
     }
 }
