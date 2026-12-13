@@ -50,7 +50,6 @@ const rows = computed(() =>
         name: m.partnerName ?? '',
         number: m.partnerNumber ?? '',
         kind: t(`territories.type.${m.kind}`),
-        counterpartyCount: m.counterpartyCount,
         member: m,
         validFrom:
             m.validFrom > today
@@ -133,10 +132,21 @@ watch(
         </template>
         <template #cell-counterparties="{ data }">
             <MvButton
+                v-if="(data as Row).member.visibleCounterpartyCount !== null"
                 variant="ghost"
                 native-type="button"
                 @click="viewing = (data as Row).member"
-                >{{ (data as Row).counterpartyCount }}</MvButton
+                >{{
+                    t(
+                        (data as Row).member.hiddenCounterpartyCount
+                            ? 'territories.members.behind.cellHidden'
+                            : 'territories.members.behind.cell',
+                        {
+                            visible: (data as Row).member.visibleCounterpartyCount,
+                            hidden: (data as Row).member.hiddenCounterpartyCount,
+                        },
+                    )
+                }}</MvButton
             >
         </template>
 

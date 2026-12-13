@@ -6,7 +6,9 @@ import type { TerritoryMemberItem } from '../../api/territories';
 const props = defineProps<{ member: TerritoryMemberItem }>();
 const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
-const more = props.member.counterpartyCount - props.member.counterparties.length;
+const visible = props.member.visibleCounterpartyCount ?? 0;
+const hidden = props.member.hiddenCounterpartyCount ?? 0;
+const more = visible - props.member.counterparties.length;
 </script>
 
 <template>
@@ -17,7 +19,7 @@ const more = props.member.counterpartyCount - props.member.counterparties.length
     >
         <div class="territory-behind">
             <p class="territory-behind__hint">
-                {{ t('territories.members.behind.hint', { n: member.counterpartyCount }) }}
+                {{ t('territories.members.behind.hint', { n: visible }) }}
             </p>
             <ul v-if="member.counterparties.length" class="territory-behind__list">
                 <li v-for="c in member.counterparties" :key="c.id" class="territory-behind__row">
@@ -31,6 +33,9 @@ const more = props.member.counterpartyCount - props.member.counterparties.length
                     }}</span>
                 </li>
             </ul>
+            <MvNotice v-if="hidden > 0" variant="info">{{
+                t('territories.members.behind.hidden', { n: hidden })
+            }}</MvNotice>
             <MvNotice v-if="more > 0" variant="info">
                 {{ t('territories.members.behind.more', { n: more }) }}
                 <RouterLink :to="`/partners/${member.partnerId}`">{{
