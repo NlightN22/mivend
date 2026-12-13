@@ -227,6 +227,15 @@ export const CustomPermission = {
         description:
             'Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)',
     }),
+    ReadRebate: new PermissionDefinition({
+        name: 'ReadRebate',
+        description: 'See rebate agreements, their accrual progress and settlements (#484)',
+    }),
+    ManageRebateAgreement: new PermissionDefinition({
+        name: 'ManageRebateAgreement',
+        description:
+            'Draft, edit, suspend and end rebate agreements; the approval itself belongs to the external approvals service (#484)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

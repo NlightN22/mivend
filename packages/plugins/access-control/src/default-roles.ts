@@ -189,6 +189,8 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageSalesPlanKpis',
             'ManageSalesChannels',
             'ManageCommercialScope',
+            'ReadRebate',
+            'ManageRebateAgreement',
         ],
         accessScopeConfig: {
             counterparty: 'all',

@@ -17,12 +17,16 @@
         "@nestjs/common": "^11.0.0",
         "@vendure/common": "^3.7.3",
         "@vendure/core": "^3.7.3",
+        "@nestjs/graphql": "^13.0.0",
+        "graphql": "^16.0.0",
         "typeorm": "^0.3.0",
         "typescript": "^5.4.0",
         "vitest": "^4.1.9"
     },
     "dependencies": {
+        "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-commercial-scope": "workspace:*",
+        "graphql-tag": "^2.12.6",
         "@mivend/plugin-numbering": "workspace:*",
         "shared": "workspace:*"
     }

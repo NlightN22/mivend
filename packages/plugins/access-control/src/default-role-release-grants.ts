@@ -98,6 +98,8 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     })),
     { release: '1.1.149', roleCode: 'general-director', permission: 'ManagePartnerStructure' },
     { release: '1.1.169', roleCode: 'general-director', permission: 'ManageCommercialScope' },
+    { release: '1.1.175', roleCode: 'general-director', permission: 'ReadRebate' },
+    { release: '1.1.175', roleCode: 'general-director', permission: 'ManageRebateAgreement' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

@@ -1,0 +1,126 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, RequestContext, Transaction, UserInputError } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import {
+    RebateAgreementError,
+    RebateAgreementService,
+    type SaveDraftInput,
+} from './rebate-agreement.service';
+import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
+import { RebateReadService } from './rebate-read.service';
+
+const READ = CustomPermission.ReadRebate.Permission;
+const MANAGE = CustomPermission.ManageRebateAgreement.Permission;
+
+async function guarded<T>(work: () => Promise<T>): Promise<T> {
+    try {
+        return await work();
+    } catch (error) {
+        if (error instanceof RebateAgreementError) {
+            throw new UserInputError(
+                `rebate.${error.code}${error.issues.length ? `:${error.issues.join(',')}` : ''}`,
+            );
+        }
+        throw error;
+    }
+}
+
+@Resolver()
+export class RebateResolver {
+    constructor(
+        private readonly agreements: RebateAgreementService,
+        private readonly reads: RebateReadService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    rebateAgreement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown> | null> {
+        return this.reads.agreement(ctx, args.uuid);
+    }
+
+    @Query()
+    @Allow(READ)
+    rebateAgreementsOfPartner(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerUuid: string; take?: number },
+    ): Promise<Array<Record<string, unknown>>> {
+        return this.reads.agreementsOfPartner(ctx, args.partnerUuid, args.take);
+    }
+
+    @Query()
+    @Allow(READ)
+    rebateSettlements(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { agreementUuid: string; take?: number },
+    ): Promise<Array<Record<string, unknown>>> {
+        return this.reads.settlements(ctx, args.agreementUuid, args.take);
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    saveRebateAgreementDraft(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: SaveDraftInput },
+    ): Promise<Record<string, unknown> | null> {
+        const { input } = args;
+        return guarded(async () => {
+            const uuid = await this.agreements.saveDraft(
+                ctx,
+                {
+                    ...input,
+                    limitAmount: input.limitAmount ?? null,
+                    goalAmount: input.goalAmount ?? null,
+                    goalCommitmentUuid: input.goalCommitmentUuid ?? null,
+                },
+                ctx.activeUserId ? Number(ctx.activeUserId) : null,
+            );
+            return this.reads.agreement(ctx, uuid);
+        });
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    suspendRebateAgreement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown> | null> {
+        return this.move(ctx, args.uuid, 'suspended');
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    resumeRebateAgreement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown> | null> {
+        return this.move(ctx, args.uuid, 'active');
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    endRebateAgreement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown> | null> {
+        return this.move(ctx, args.uuid, 'ended');
+    }
+
+    private move(
+        ctx: RequestContext,
+        uuid: string,
+        to: RebateAgreementStatus,
+    ): Promise<Record<string, unknown> | null> {
+        return guarded(async () => {
+            await this.agreements.transition(ctx, uuid, to);
+            return this.reads.agreement(ctx, uuid);
+        });
+    }
+}

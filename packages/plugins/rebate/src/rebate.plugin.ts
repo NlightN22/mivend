@@ -6,6 +6,13 @@ import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { RebateSettlementService } from './rebate-settlement.service';
+import gql from 'graphql-tag';
+import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { RebateAgreementService } from './rebate-agreement.service';
+import { RebateTemplateCatalog } from './rebate-template-catalog';
+import { RebateReadService } from './rebate-read.service';
+import { RebateResolver } from './rebate.resolver';
+import { rebateSchema } from './rebate.schema';
 import { RebateAccrualRunService } from './rebate-accrual-run.service';
 import { createRebateAccrualTask, type RebateOptions } from './rebate-accrual.scheduled-task';
 import { RebateAccrualService } from './rebate-accrual.service';
@@ -13,15 +20,24 @@ import { RebateFactPort } from './rebate-fact-source';
 import { RebateTemplate } from './entities/rebate-template.entity';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, NumberingPlugin],
+    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
     entities: [RebateTemplate, RebateAgreement, RebateAccrualSlice, RebateSettlement],
     providers: [
         RebateAccrualService,
         RebateAccrualRunService,
         RebateSettlementService,
+        RebateAgreementService,
+        RebateReadService,
+        RebateTemplateCatalog,
         RebateFactPort,
     ],
     exports: [RebateAccrualService, RebateSettlementService, RebateFactPort],
+    adminApiExtensions: {
+        schema: gql`
+            ${rebateSchema}
+        `,
+        resolvers: [RebateResolver],
+    },
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),

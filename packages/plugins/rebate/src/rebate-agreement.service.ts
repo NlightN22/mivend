@@ -1,0 +1,174 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { NumberingService } from '@mivend/plugin-numbering';
+import { ctxQuery, withAggregateLock } from 'shared';
+
+import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
+import { canTransition, isEditable } from './rebate-agreement-state';
+import {
+    validateDraft,
+    type DraftIssue,
+    type RebateAgreementDraft,
+    type RebateTemplateRules,
+} from './rebate-agreement-validate';
+import { rebateLockKey } from './rebate-accrual.service';
+
+export class RebateAgreementError extends Error {
+    constructor(
+        readonly code:
+            | 'NOT_FOUND'
+            | 'TEMPLATE_UNAVAILABLE'
+            | 'PARTNER_NOT_FOUND'
+            | 'NOT_EDITABLE'
+            | 'STALE'
+            | 'BAD_TRANSITION'
+            | 'INVALID',
+        readonly issues: DraftIssue[] = [],
+    ) {
+        super(code);
+    }
+}
+
+export interface SaveDraftInput extends RebateAgreementDraft {
+    uuid?: string | null;
+    expectedVersion?: number | null;
+}
+
+interface StatusRow {
+    uuid: string;
+    version: number;
+    status: RebateAgreementStatus;
+}
+
+// Only a draft is edited in place; every other change goes through a lifecycle transition or a new version.
+@Injectable()
+export class RebateAgreementService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly numbering: NumberingService,
+    ) {}
+
+    async saveDraft(
+        ctx: RequestContext,
+        input: SaveDraftInput,
+        userId: number | null,
+    ): Promise<string> {
+        const rules = await this.templateRules(ctx, input.templateUuid);
+        const issues = validateDraft(input, rules.rules);
+        if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
+        await this.assertPartner(ctx, input.partnerUuid);
+        if (!input.uuid) return this.create(ctx, input, rules.version, userId);
+        return withAggregateLock(this.connection, ctx, rebateLockKey(input.uuid), async txCtx => {
+            const row = await this.status(txCtx, input.uuid as string);
+            if (!isEditable(row.status)) throw new RebateAgreementError('NOT_EDITABLE');
+            if (input.expectedVersion != null && input.expectedVersion !== row.version) {
+                throw new RebateAgreementError('STALE');
+            }
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE rebate_agreement SET "partnerUuid" = $2, "templateUuid" = $3, "templateVersion" = $4, currency = $5,
+                        "periodFrom" = $6, "periodTo" = $7, "settlementInterval" = $8, metric = $9, scale = $10,
+                        "limitAmount" = $11, "goalCommitmentUuid" = $12, "goalAmount" = $13, "updatedAt" = now()
+                  WHERE uuid = $1`,
+                [
+                    input.uuid,
+                    input.partnerUuid,
+                    input.templateUuid,
+                    rules.version,
+                    input.currency,
+                    input.periodFrom,
+                    input.periodTo,
+                    input.settlementInterval,
+                    input.metric,
+                    JSON.stringify(input.scale),
+                    input.limitAmount,
+                    input.goalCommitmentUuid,
+                    input.goalAmount,
+                ],
+            );
+            return input.uuid as string;
+        });
+    }
+
+    async transition(ctx: RequestContext, uuid: string, to: RebateAgreementStatus): Promise<void> {
+        await withAggregateLock(this.connection, ctx, rebateLockKey(uuid), async txCtx => {
+            const row = await this.status(txCtx, uuid);
+            if (!canTransition(row.status, to)) throw new RebateAgreementError('BAD_TRANSITION');
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE rebate_agreement SET status = $2, "updatedAt" = now() WHERE uuid = $1`,
+                [uuid, to],
+            );
+        });
+    }
+
+    private async create(
+        ctx: RequestContext,
+        input: SaveDraftInput,
+        templateVersion: number,
+        userId: number | null,
+    ): Promise<string> {
+        const number = await this.numbering.next(ctx, 'rebate-agreement');
+        const [row] = await ctxQuery<Array<{ uuid: string }>>(
+            this.connection,
+            ctx,
+            `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", "templateUuid", "templateVersion", currency, "periodFrom",
+                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalCommitmentUuid", "goalAmount", "createdByUserId")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING uuid`,
+            [
+                number,
+                input.partnerUuid,
+                input.templateUuid,
+                templateVersion,
+                input.currency,
+                input.periodFrom,
+                input.periodTo,
+                input.settlementInterval,
+                input.metric,
+                JSON.stringify(input.scale),
+                input.limitAmount,
+                input.goalCommitmentUuid,
+                input.goalAmount,
+                userId,
+            ],
+        );
+        return row.uuid;
+    }
+
+    private async status(ctx: RequestContext, uuid: string): Promise<StatusRow> {
+        const [row] = await ctxQuery<StatusRow[]>(
+            this.connection,
+            ctx,
+            `SELECT uuid, version, status FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            [uuid],
+        );
+        if (!row) throw new RebateAgreementError('NOT_FOUND');
+        return row;
+    }
+
+    private async assertPartner(ctx: RequestContext, partnerUuid: string): Promise<void> {
+        const rows = await ctxQuery<unknown[]>(
+            this.connection,
+            ctx,
+            `SELECT 1 FROM partner WHERE uuid = $1 LIMIT 1`,
+            [partnerUuid],
+        );
+        if (rows.length === 0) throw new RebateAgreementError('PARTNER_NOT_FOUND');
+    }
+
+    private async templateRules(
+        ctx: RequestContext,
+        templateUuid: string,
+    ): Promise<{ rules: RebateTemplateRules; version: number }> {
+        const [row] = await ctxQuery<Array<{ version: number; definition: RebateTemplateRules }>>(
+            this.connection,
+            ctx,
+            `SELECT version, definition FROM rebate_template WHERE uuid = $1 AND status = 'published' LIMIT 1`,
+            [templateUuid],
+        );
+        if (!row) throw new RebateAgreementError('TEMPLATE_UNAVAILABLE');
+        return { rules: row.definition, version: row.version };
+    }
+}
