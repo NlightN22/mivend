@@ -65,6 +65,8 @@ Paths are under `packages/plugins/` unless noted.
 
 ## Portals
 
+Scope rule (owner 2026-12-13): a control is a rule that blocks, holds or sends something for approval; its consequence belongs to a policy. A portal highlight of a fact (an overdue amount in red, an "expiring soon" label, a data-quality badge) is display and stays as it is; portal rows that mirror a server control follow the server row, which decides.
+
 S = `packages/storefront/src`, M = `packages/manager/src`, U = `packages/ui-kit/src/components`.
 Rows 21 and 27 (warehouse shortage) are addressed by the check `order.warehouse-stock`.
 
@@ -87,9 +89,9 @@ Rows 21 and 27 (warehouse shortage) are addressed by the check `order.warehouse-
 |15|S/utils/creditLimit.ts:2-6; pages/account/BalancePage.vue:32-34; BalanceRestrictions.vue; balanceView.ts:95-99|hardcoded: less than 20% limit left|"Nearly used" restriction note|Done (#463): one configurable threshold, yellow from it, red above the limit|
 |16|S/pages/account/BalanceLimit.vue:81; balanceView.ts:83-91|same threshold per contract, debt recomputed client-side|Warning pill "nearly used"|Done (#463): one configurable threshold, yellow from it, red above the limit|
 |17|S/pages/account/AccountTradingPointInfo.vue:14-17,72-85|same threshold|"Almost reached" notice; a warning icon shows even in the else branch|Done (#463): one configurable threshold, yellow from it, red above the limit|
-|18|S/pages/account/balanceView.ts:58-60; BalancePayments.vue:59|dueDate < browser now|Hand-set `danger` "overdue" pill|Server overdue flag (ERP fact, one clock); tone from `credit.limit` overdue policy|
-|19|S/pages/account/contractPayment.ts:11-25; BalancePayPanel.vue:112-117|own overdue sum per contract|Overdue amount highlighted|Server-provided figure; same as #18|
-|20|S/pages/settlements/SettlementBalanceCards.vue:31,74; settlementChips.ts:27|overdue > 0 / overdue chip|Orange card label, `danger` chip (two colours for one fact)|Fact is server data; tone from the shared mapping|
+|18|S/pages/account/balanceView.ts:58-60; BalancePayments.vue:59|dueDate < browser now|Hand-set `danger` "overdue" pill|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
+|19|S/pages/account/contractPayment.ts:11-25; BalancePayPanel.vue:112-117|own overdue sum per contract|Overdue amount highlighted|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
+|20|S/pages/settlements/SettlementBalanceCards.vue:31,74; settlementChips.ts:27|overdue > 0 / overdue chip|Orange card label, `danger` chip (two colours for one fact)|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
 |21|M/utils/orderLineProblems.ts:76-91 (+orderLineChecks.ts:73)|own `stockShort` (warehouse < quantity) when no org-stock finding|Warning note/stripe in Available|Replace with existing `order.warehouse-stock` finding; delete own condition (tone already `warn` on this branch)|
 |22|M/utils/orderLineRows.ts:83; orderLineProblems.ts:79-94|own `reserveShort`: reserved < needed|"Reserved partly" warning|Check `order.reserved-partly`|
 |23|M/utils/orderPanelNotes.ts:50|reservation failure hardcoded as `hold`|Red cell/order notes|Check `order.reservation-failed` with policy (default hold)|
@@ -111,16 +113,16 @@ Rows 21 and 27 (warehouse shortage) are addressed by the check `order.warehouse-
 |39|M/components/order-detail/OrderLinesTotals.vue:65-70,84; OrderOverpaymentNotice.vue:10|paid > total|Hand-set `warning` overpayment notice|Done (#463): check `order.overpaid` (stage `on-edit`, default `warn`); the notice is shown only for its finding and takes its tone from the policy|
 |40|M/components/order-detail/OrderHeader.vue:54-59|server booleans creditLimitExceeded/creditOverdue|Always `warning` badges, even if policy is hold|Done (#463): the badge tone is the consequence of the `credit.limit` checkout policy|
 |41|M/components/orders/ordersListRows.ts:65-68|same booleans|The list shows flags only as a `+N` count with a text title, so no tone is displayed|Nothing to colour (re-checked in #463); the count stays|
-|42|M/components/orders/ordersListRows.ts:71-74; api/orders-list.ts:52-56|reserve failed / any check findings fixed `warning`; view chips own tones (overdue `danger`)|Chips ignore worst consequence|Server returns worst consequence per order; shared mapping|
-|43|M/components/orders/ordersListRows.ts:78-79|state PaymentSettled|"Shipment overdue" attention text with no date test|Check `order.shipment-overdue` with a real term|
+|42|M/components/orders/ordersListRows.ts:71-74; api/orders-list.ts:52-56|reserve failed / any check findings fixed `warning`; view chips own tones (overdue `danger`)|Chips ignore worst consequence|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
+|43|M/components/orders/ordersListRows.ts:78-79|state PaymentSettled|"Shipment overdue" attention text with no date test|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
 |44|M/components/orders/ordersListRows.ts:69-70; order-detail/OrderErpRegistration.vue:38-55|ERP rejected / not registered|`danger` / `warning` badges|Rejected: planned `erp.registration-rejected` finding (inventory row 11); not-registered: keep as status|
 |45|M/components/order-detail/OrderHeader.vue:29-34,60-62; utils/confirmationHold.ts:29|AWAITING_CONFIRMATION + placement metadata|`warning` badge although consequence is hold|Done (#463): the badge tone is the consequence of the `payment.confirmation.*` placement policy|
 |46|M/components/order-detail/ProformaInvoicesPanel.vue:115 (customer: S ProformaInvoiceVersionNotice.vue)|server orderChangedDifference not null|`warning` "order changed" notice|Keep (owner 2026-12-13): the notice stays in the screen; it shows only for a `paid` proforma whose order changed (`paid` is set by `SettlementEntryService.allocate`; prod has no allocated payment facts yet), not critical|
 |47|M/components/order-detail/PaymentReceivedPanel.vue:14-37|manual method + Authorized|`warning` "awaiting payment" + confirm|Keep (payment state, not a control)|
-|48|M/components/order-detail/OrderCustomerSummary.vue:33-41|overdue amount > 0|Highlighted overdue sum and days|`credit.limit` overdue finding for tone|
+|48|M/components/order-detail/OrderCustomerSummary.vue:33-41|overdue amount > 0|Highlighted overdue sum and days|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
 |49|M/components/customers/customersRows.ts:63-66; CustomersListTable.vue:277|hardcoded 70% warn, 90% danger|Coloured credit usage bar|Done (#463): one configurable threshold, yellow from it, red above the limit|
 |50|M/pages/customers/CustomersPage.vue:51-79; plugins/counterparty/src/counterparty-credit-queries.ts:21|"risk"/"exceeded" tags hand-set `danger`; server threshold is a hardcoded 80% (differs from 70/90 and storefront 80% used)|Needs-attention panel, KPI caption|Done (#463): one configurable threshold, yellow from it, red above the limit|
-|51|M/pages/customers/CustomersPage.vue:41,69; composables/useDashboard.ts:24; components/discounts/discountsRows.ts:32-41|14-day "expiring soon" duplicated in client|`warning` tags/banner/status|Server status only; threshold as setting or `discount.expiring` check|
+|51|M/pages/customers/CustomersPage.vue:41,69; composables/useDashboard.ts:24; components/discounts/discountsRows.ts:32-41|14-day "expiring soon" duplicated in client|`warning` tags/banner/status|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
 |52|M/pages/customers/CustomerDetailPage.vue:144-156; customersRows.ts:69-73|innStatus missing/duplicate; `duplicate` is danger in list, warning on card|INN badges|Customer check `customer.portal-inn` (info/warn); binding refusal stays (inventory row 78)|
-|53|M/components/customers/CustomerContractsTab.vue:103,189; CustomersListTable.vue:249|active contract without scan|`warning` badge/chip|Check `customer.contract-scan-missing`|
-|54|M/components/customers/CustomerTradingPoints.vue:93-102|server defect codes, !customerUsable|`warning` badges, "unusable"|Customer check for trading point defects|
+|53|M/components/customers/CustomerContractsTab.vue:103,189; CustomersListTable.vue:249|active contract without scan|`warning` badge/chip|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
+|54|M/components/customers/CustomerTradingPoints.vue:93-102|server defect codes, !customerUsable|`warning` badges, "unusable"|Keep (owner 2026-12-13): shows a fact, not a control; nothing is blocked, held or approved here, so no policy|
