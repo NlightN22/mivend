@@ -18,6 +18,7 @@ const LEASE_MS = 5 * 60_000;
 interface ClaimedGrantRequest {
     id: number;
     grantRequestId: number;
+    component: 'grant' | 'floor';
     documentVersion: number;
     idempotencyKey: string;
     requestBody: Record<string, unknown>;
@@ -60,7 +61,7 @@ export class GrantRequestSenderService {
                  UPDATE external_grant_approval_request r
                     SET status = 'sent', "nextRetryAt" = $2, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
-                 RETURNING r.id, r."grantRequestId", r."documentVersion", r."idempotencyKey",
+                 RETURNING r.id, r."grantRequestId", r.component, r."documentVersion", r."idempotencyKey",
                            r."requestBody", r."retryCount", r."firstFailedAt")
                  SELECT * FROM claimed`,
                 [now, new Date(now.getTime() + LEASE_MS)],
@@ -125,6 +126,7 @@ export class GrantRequestSenderService {
                 outcome: plan.decision,
                 comment: plan.status === 'failed' ? reason : null,
                 approvalId: plan.approvalId,
+                component: row.component,
             });
         });
     }

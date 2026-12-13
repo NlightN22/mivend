@@ -1,0 +1,181 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import { GrantFloorCoverageService } from '../../grant-floor-coverage.service';
+import { GrantFloorScanService } from '../../grant-floor-scan.service';
+
+const ctx = testRequestContext;
+const { schema, extra } = testSchemaOptions('price_entry_grant_below_floor');
+let dataSource: DataSource;
+let scan: GrantFloorScanService;
+let coverage: GrantFloorCoverageService;
+
+const REFERENCE = 10_000;
+const prices = {
+    getForVariants: async (_c: unknown, ids: string[]) => new Map(ids.map(id => [id, REFERENCE])),
+};
+const floorOf = new Map<string, number | null>();
+const floors = {
+    detailsForVariants: async (_c: unknown, ids: string[]) =>
+        new Map(
+            ids
+                .filter(id => floorOf.has(id))
+                .map(id => [id, { floorPrice: floorOf.get(id) ?? null, purchasePrice: 7_000 }]),
+        ),
+};
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: [],
+    });
+    await dataSource.initialize();
+    const q = (sql: string): Promise<unknown> => dataSource.query(sql);
+    await q(`CREATE TABLE product (id serial PRIMARY KEY)`);
+    await q(
+        `CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int, "deletedAt" timestamp, enabled boolean DEFAULT true)`,
+    );
+    await q(`CREATE TABLE facet (id serial PRIMARY KEY, code varchar)`);
+    await q(`CREATE TABLE facet_value (id serial PRIMARY KEY, "facetId" int, code varchar)`);
+    await q(`CREATE TABLE product_facet_values_facet_value ("productId" int, "facetValueId" int)`);
+    await q(
+        `CREATE TABLE product_variant_facet_values_facet_value ("productVariantId" int, "facetValueId" int)`,
+    );
+    await q(
+        `CREATE TABLE discount_rule (id serial PRIMARY KEY, "priceTypeCode" varchar, "facetCode" varchar, "facetValueCode" varchar, percent int, "validFrom" timestamp)`,
+    );
+    await q(
+        `CREATE TABLE discount_grant (id serial PRIMARY KEY, "discountRuleId" varchar, "validTo" timestamp, "allowsBelowFloor" boolean DEFAULT false)`,
+    );
+    await q(
+        `CREATE TABLE discount_grant_counterparty ("discountGrantId" int, "counterpartyId" int)`,
+    );
+    const connection = createTestConnection(dataSource);
+    scan = new GrantFloorScanService(connection, floors as never, prices as never);
+    coverage = new GrantFloorCoverageService(connection, prices as never);
+});
+
+afterEach(async () => {
+    floorOf.clear();
+    await dataSource.query(
+        `TRUNCATE product, product_variant, facet, facet_value, product_facet_values_facet_value,
+         product_variant_facet_values_facet_value, discount_rule, discount_grant, discount_grant_counterparty RESTART IDENTITY`,
+    );
+});
+
+afterAll(async () => {
+    await dataSource.destroy();
+    await dropTestSchema(schema);
+});
+
+// Variants: 1 (brand acme via the product), 2 (acme via the variant itself), 3 (another brand), 4 (acme but disabled), 5 (acme but deleted).
+async function seedCatalog(): Promise<void> {
+    const q = (sql: string): Promise<unknown> => dataSource.query(sql);
+    await q(`INSERT INTO facet (code) VALUES ('brand')`);
+    await q(`INSERT INTO facet_value ("facetId", code) VALUES (1, 'acme'), (1, 'other')`);
+    await q(`INSERT INTO product DEFAULT VALUES`);
+    await q(`INSERT INTO product DEFAULT VALUES`);
+    await q(`INSERT INTO product_variant ("productId", enabled, "deletedAt") VALUES
+        (1, true, NULL), (2, true, NULL), (2, true, NULL), (1, false, NULL), (1, true, now())`);
+    await q(`INSERT INTO product_facet_values_facet_value VALUES (1, 1)`);
+    await q(`INSERT INTO product_variant_facet_values_facet_value VALUES (2, 1), (3, 2)`);
+}
+
+describe('the positions of a grant under the floor (real SQL)', () => {
+    it('reads the positions of the facet value by product or by variant, enabled and not deleted only', async () => {
+        await seedCatalog();
+        for (const id of ['1', '2', '3', '4', '5']) floorOf.set(id, 9_500);
+        const found = await scan.scan(ctx, {
+            priceTypeCode: 'WHOLESALE',
+            facetCode: 'brand',
+            facetValueCode: 'acme',
+            percent: 7,
+        });
+        expect(found.outcome).toBe('ok');
+        if (found.outcome === 'ok') {
+            expect(found.lines.map(l => l.variantId)).toEqual(['1', '2']);
+            expect(found.lines[0]).toMatchObject({
+                unitPrice: 9_300,
+                floorPrice: 9_500,
+                reason: 'below-floor',
+            });
+        }
+    });
+
+    it('is empty when the discounted price stays at or above every floor', async () => {
+        await seedCatalog();
+        floorOf.set('1', 9_300);
+        floorOf.set('2', 8_000);
+        const found = await scan.scan(ctx, {
+            priceTypeCode: 'WHOLESALE',
+            facetCode: 'brand',
+            facetValueCode: 'acme',
+            percent: 7,
+        });
+        expect(found).toEqual({ outcome: 'ok', lines: [] });
+    });
+});
+
+async function seedGrant(
+    over: {
+        validTo?: string;
+        allows?: boolean;
+        percent?: number;
+        counterparty?: number;
+        facetValue?: string;
+    } = {},
+): Promise<void> {
+    const q = (sql: string): Promise<unknown> => dataSource.query(sql);
+    await q(`INSERT INTO discount_rule ("priceTypeCode", "facetCode", "facetValueCode", percent, "validFrom")
+        VALUES ('WHOLESALE', 'brand', '${over.facetValue ?? 'acme'}', ${over.percent ?? 7}, now() - interval '1 day')`);
+    const [{ id: ruleId }] = (await dataSource.query(
+        `SELECT max(id) AS id FROM discount_rule`,
+    )) as Array<{ id: number }>;
+    await q(`INSERT INTO discount_grant ("discountRuleId", "validTo", "allowsBelowFloor")
+        VALUES ('${ruleId}', '${over.validTo ?? '2099-01-01'}', ${over.allows ?? true})`);
+    const [{ id: grantId }] = (await dataSource.query(
+        `SELECT max(id) AS id FROM discount_grant`,
+    )) as Array<{ id: number }>;
+    await q(
+        `INSERT INTO discount_grant_counterparty VALUES (${grantId}, ${over.counterparty ?? 10})`,
+    );
+}
+
+describe('the price an approved below-floor grant allows (real SQL)', () => {
+    it('covers the positions of the grant facet for its counterparty only', async () => {
+        await seedCatalog();
+        await seedGrant();
+        const mine = await coverage.approvedPrices(ctx, 10, ['1', '2', '3']);
+        expect([...mine.entries()]).toEqual([
+            ['1', 9_300],
+            ['2', 9_300],
+        ]);
+        expect((await coverage.approvedPrices(ctx, 11, ['1', '2', '3'])).size).toBe(0);
+    });
+
+    it('ignores an ended grant and a grant that does not allow it', async () => {
+        await seedCatalog();
+        await seedGrant({ validTo: '2020-01-01' });
+        await seedGrant({ allows: false });
+        expect((await coverage.approvedPrices(ctx, 10, ['1', '2'])).size).toBe(0);
+    });
+
+    it('takes the lowest price when two grants cover a position', async () => {
+        await seedCatalog();
+        await seedGrant({ percent: 7 });
+        await seedGrant({ percent: 15 });
+        expect((await coverage.approvedPrices(ctx, 10, ['1'])).get('1')).toBe(8_500);
+    });
+});

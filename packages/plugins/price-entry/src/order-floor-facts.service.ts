@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ID, Order, OrderLine, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, findBounded, KEYSET_CEILING } from 'shared';
 
+import { CounterpartyService } from '@mivend/plugin-counterparty';
+
 import { FloorPriceService } from './floor-price.service';
+import { GrantFloorCoverageService } from './grant-floor-coverage.service';
 import { lineUnitPrice } from './floor-rule';
 import { LineDiscountService } from './line-discount.service';
 
@@ -27,14 +30,17 @@ export class OrderFloorFactsService {
         private connection: TransactionalConnection,
         private floorPriceService: FloorPriceService,
         private lineDiscounts: LineDiscountService,
+        private grantCoverage: GrantFloorCoverageService,
+        private counterparties: CounterpartyService,
     ) {}
 
     // An order that comes from the ERP is not checked: no facts.
     async forOrder(ctx: RequestContext, orderId: ID): Promise<LineFloorFact[]> {
-        const [origin] = await ctxQuery<Array<{ external: boolean }>>(
+        const [origin] = await ctxQuery<Array<{ external: boolean; customerId: number | null }>>(
             this.connection,
             ctx,
-            `SELECT (COALESCE("customFieldsIsexternal", false) OR "customFieldsErporderid" IS NOT NULL) AS external
+            `SELECT (COALESCE("customFieldsIsexternal", false) OR "customFieldsErporderid" IS NOT NULL) AS external,
+                    "customerId"
                FROM "order" WHERE id = $1`,
             [orderId],
         );
@@ -52,6 +58,11 @@ export class OrderFloorFactsService {
         const references = new Map(
             (await this.lineDiscounts.forOrderId(ctx, orderId)).map(d => [d.lineId, d.reference]),
         );
+        const covered = await this.approvedByGrants(
+            ctx,
+            origin.customerId,
+            lines.map(l => String(l.productVariantId)),
+        );
         return lines.map(line => {
             const variantId = String(line.productVariantId);
             const d = details.get(variantId);
@@ -66,13 +77,31 @@ export class OrderFloorFactsService {
                 referencePrice: references.get(String(line.id)) ?? null,
                 floorPrice,
                 purchasePrice: d?.purchasePrice ?? null,
-                status:
-                    floorPrice === null
-                        ? 'no-floor'
-                        : unitPrice < floorPrice
-                          ? 'below-floor'
-                          : 'ok',
+                status: statusOf(floorPrice, unitPrice, covered.get(variantId)),
             };
         });
     }
+
+    // A line under the floor is covered when a grant approved for this counterparty allows a price at or below the line's price.
+    private async approvedByGrants(
+        ctx: RequestContext,
+        customerId: number | null,
+        variantIds: string[],
+    ): Promise<Map<string, number>> {
+        const counterparty = customerId
+            ? await this.counterparties.getForCustomer(ctx, customerId)
+            : null;
+        if (!counterparty) return new Map();
+        return this.grantCoverage.approvedPrices(ctx, Number(counterparty.id), variantIds);
+    }
+}
+
+function statusOf(
+    floorPrice: number | null,
+    unitPrice: number,
+    grantPrice: number | undefined,
+): FloorStatus {
+    if (floorPrice !== null && unitPrice >= floorPrice) return 'ok';
+    if (grantPrice !== undefined && unitPrice >= grantPrice) return 'ok';
+    return floorPrice === null ? 'no-floor' : 'below-floor';
 }

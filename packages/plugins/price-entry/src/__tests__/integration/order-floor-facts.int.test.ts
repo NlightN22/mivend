@@ -30,12 +30,14 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE "order" (id serial PRIMARY KEY,
-        "customFieldsIsexternal" boolean, "customFieldsErporderid" varchar)`);
+        "customFieldsIsexternal" boolean, "customFieldsErporderid" varchar, "customerId" integer)`);
     const connection = createTestConnection(dataSource);
     service = new OrderFloorFactsService(
         connection,
         new FloorPriceService(connection, new PriceEntryService(connection)),
         { forOrderId: async () => [] } as never,
+        { approvedPrices: async () => new Map() } as never,
+        { getForCustomer: async () => null } as never,
     );
 });
 

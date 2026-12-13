@@ -84,6 +84,7 @@ beforeAll(async () => {
         registry,
         port,
         { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
+        { plan: async () => null } as never,
     );
     seeds = new DiscountGrantSeedService(connection, work, apply);
 });

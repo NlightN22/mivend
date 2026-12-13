@@ -17,11 +17,13 @@ interface GrantRequestRow {
     uuid: string;
     grantRequestId: number;
     documentUuid: string;
+    documentKey: string | null;
+    component: 'grant' | 'floor';
     documentVersion: number;
     status: string;
 }
 
-const COLUMNS = `id, uuid, "grantRequestId", "documentUuid", "documentVersion", status`;
+const COLUMNS = `id, uuid, "grantRequestId", "documentUuid", "documentKey", component, "documentVersion", status`;
 const FIND = `SELECT ${COLUMNS} FROM external_grant_approval_request
     WHERE "approvalId" = $1
        OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
@@ -65,6 +67,7 @@ export class GrantResultHandler {
                 outcome: event.payload.outcome,
                 comment,
                 approvalId: event.payload.approvalId,
+                component: request.component,
             });
             if (!decision.applied) {
                 const reason = `Decision ignored: ${decision.reason}`;
@@ -115,7 +118,7 @@ export class GrantResultHandler {
         request: GrantRequestRow,
     ): { status: 'stale' | 'rejected'; reason: string } | null {
         if (
-            event.entityId !== request.documentUuid ||
+            event.entityId !== (request.documentKey ?? request.documentUuid) ||
             event.entityVersion !== request.documentVersion
         ) {
             return {

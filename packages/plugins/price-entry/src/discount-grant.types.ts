@@ -2,6 +2,7 @@ import { ID } from '@vendure/common/lib/shared-types';
 
 import { DiscountGrantScopeType } from './discount-grant.entity';
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
+import type { GrantFloorLine } from './grant-floor-scan';
 
 // Returns only materialized DiscountGrant rows, never pending or rejected approval requests.
 // So there is no pending/rejected state to filter by (unlike DiscountRegistryFilterStatus).
@@ -71,4 +72,6 @@ export interface DiscountGrantInput {
 
 export interface DiscountGrantPayload extends DiscountGrantInput {
     requestedByJustification: string;
+    // The positions under the floor at filing time; what the floor approvals are asked about.
+    floorLines?: GrantFloorLine[];
 }

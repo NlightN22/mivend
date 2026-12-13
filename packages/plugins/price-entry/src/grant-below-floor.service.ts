@@ -1,0 +1,44 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, UserInputError } from '@vendure/core';
+
+import type { DiscountGrantInput } from './discount-grant.types';
+import { MAX_BELOW_FLOOR_COUNTERPARTIES, type GrantFloorLine } from './grant-floor-scan';
+import { GrantFloorScanService } from './grant-floor-scan.service';
+
+// Below the floor is only for a named list of customers and one facet value: a company-wide or whole-assortment grant never goes under it.
+@Injectable()
+export class GrantBelowFloorService {
+    constructor(private readonly scan: GrantFloorScanService) {}
+
+    // Null when the grant does not ask for it; otherwise the positions that need the floor approval (empty: nothing is under the floor).
+    async plan(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+        counterpartyIds: string[],
+    ): Promise<GrantFloorLine[] | null> {
+        if (!input.allowsBelowFloor) return null;
+        if (
+            counterpartyIds.length === 0 ||
+            counterpartyIds.length > MAX_BELOW_FLOOR_COUNTERPARTIES
+        ) {
+            throw new UserInputError(
+                `A grant below the floor price needs a list of 1 to ${MAX_BELOW_FLOOR_COUNTERPARTIES} counterparties`,
+            );
+        }
+        if (!input.facetCode || !input.facetValueCode) {
+            throw new UserInputError('A grant below the floor price needs a product group');
+        }
+        const found = await this.scan.scan(ctx, {
+            priceTypeCode: input.priceTypeCode,
+            facetCode: input.facetCode,
+            facetValueCode: input.facetValueCode,
+            percent: input.percent,
+        });
+        if (found.outcome === 'too-many') {
+            throw new UserInputError(
+                `More than ${found.limit} positions would fall under the floor price: narrow the product group`,
+            );
+        }
+        return found.lines;
+    }
+}

@@ -30,6 +30,9 @@ import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
 import { DiscountGrantSeedService } from './discount-grant-seed.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
+import { GrantBelowFloorService } from './grant-below-floor.service';
+import { GrantFloorCoverageService } from './grant-floor-coverage.service';
+import { GrantFloorScanService } from './grant-floor-scan.service';
 import { GrantRequestPort } from './grant-request.port';
 import { GrantedDiscount } from './granted-discount.entity';
 import {
@@ -163,6 +166,9 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrantService,
         DiscountGrantApplyService,
         DiscountGrantWorkRequestService,
+        GrantBelowFloorService,
+        GrantFloorCoverageService,
+        GrantFloorScanService,
         DiscountGrantSeedService,
         GrantRequestPort,
         DiscountRegistryService,

@@ -13,15 +13,31 @@ import { loggerCtx } from './types';
 
 export type GrantOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
+export type GrantComponent = 'grant' | 'floor';
+
 export interface GrantDecision {
     requestId: number;
     version: number;
     outcome: GrantOutcome;
     comment: string | null;
     approvalId?: string | null;
+    // The grant's own approval or one of its floor approvals; a grant that may go below the floor applies when all are approved.
+    component?: GrantComponent;
 }
 
 export type GrantDecisionResult = { applied: true } | { applied: false; reason: string };
+
+// Counts one approved component; true when the grant has every approval it needs.
+export function allApproved(
+    row: Pick<DiscountGrantRequest, 'floorRequired' | 'floorApproved' | 'grantApproved'>,
+    component: GrantComponent,
+): boolean {
+    if (component === 'floor') row.floorApproved += 1;
+    else row.grantApproved = true;
+    return row.floorRequired === 0
+        ? row.grantApproved
+        : row.grantApproved && row.floorApproved >= row.floorRequired;
+}
 
 const MAX_REASON = 1000;
 const EXPIRED_REASON = 'The approval finished after the validity end, the grant was not created';
@@ -55,6 +71,15 @@ export class DiscountGrantApplyService {
             }
             if (row.version !== input.version) {
                 return { applied: false, reason: 'The result is for another version' };
+            }
+            const component = input.component ?? 'grant';
+            if (
+                input.outcome === 'approved' &&
+                row.floorRequired > 0 &&
+                !allApproved(row, component)
+            ) {
+                await repo.save(row);
+                return { applied: true };
             }
             row.decidedAt = new Date();
             row.approvalId = input.approvalId ?? row.approvalId;
@@ -115,6 +140,7 @@ export class DiscountGrantApplyService {
                 validTo: new Date(payload.validTo),
                 sourceApprovalRequestId: row.uuid,
                 counterparties,
+                allowsBelowFloor: row.allowsBelowFloor,
             }),
         );
         return Number(rule.id);

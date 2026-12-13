@@ -40,6 +40,8 @@ export interface GrantHarness {
     apply: DiscountGrantApplyService;
     answer: { status: number; body: unknown };
     hooks: { beforeAnswer: (() => Promise<void>) | null };
+    // What the below-floor scan returns for a grant that asks for it; null means the scan finds nothing to plan.
+    floor: { lines: unknown[] | null };
     sender: GrantRequestSenderService;
 }
 
@@ -83,6 +85,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
     requests.onApplicationBootstrap();
     const answer = { status: 201, body: {} as unknown };
     const hooks = { beforeAnswer: null as (() => Promise<void>) | null };
+    const floor = { lines: null as unknown[] | null };
     const harness = {
         dataSource,
         schema,
@@ -90,6 +93,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         apply,
         answer,
         hooks,
+        floor,
         work: new DiscountGrantWorkRequestService(
             connection,
             actorScope('staff-1') as never,
@@ -97,6 +101,10 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
             registry,
             port,
             { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
+            {
+                plan: async (_c: unknown, input: { allowsBelowFloor?: boolean }) =>
+                    input.allowsBelowFloor ? floor.lines : null,
+            } as never,
         ),
         results: new GrantResultHandler(connection, apply),
         sender: new GrantRequestSenderService(
@@ -160,8 +168,9 @@ export async function fileGrant(
     h: GrantHarness,
     ids: string[],
     over: Record<string, unknown> = {},
+    withCtx: typeof ctx = ctx,
 ): Promise<Filed> {
-    await h.work.file(ctx, grantInput(ids, over) as never, ids);
+    await h.work.file(withCtx, grantInput(ids, over) as never, ids);
     const [row] = await h.dataSource.query(
         `SELECT id, uuid, "ruleErpId" FROM discount_grant_request ORDER BY id DESC LIMIT 1`,
     );

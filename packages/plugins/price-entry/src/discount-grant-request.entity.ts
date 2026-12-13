@@ -38,6 +38,16 @@ export class DiscountGrantRequest extends UuidEntity {
     @Column({ type: 'boolean', default: false })
     allowsBelowFloor!: boolean;
 
+    // The grant needs one floor approval per counterparty besides its own approval; it applies when all are approved.
+    @Column({ type: 'int', default: 0 })
+    floorRequired!: number;
+
+    @Column({ type: 'int', default: 0 })
+    floorApproved!: number;
+
+    @Column({ type: 'boolean', default: false })
+    grantApproved!: boolean;
+
     // The contract commitment the terms are given against (ContractCommitment.id); a missing link needs an exception reason.
     @Index('IDX_discount_grant_request_commitment')
     @Column({ type: 'int', nullable: true })

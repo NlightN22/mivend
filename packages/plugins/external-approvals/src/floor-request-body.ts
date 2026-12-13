@@ -20,6 +20,8 @@ export interface FloorApprovalBody extends TurnoverLinks {
     documentVersion: number;
     initiator: UserRef;
     documentNumber?: string;
+    // Contract 6.20.0: absent means an order; the approver's card words the document by it.
+    documentKind?: 'order' | 'discount-grant';
     counterparty: CounterpartyPart;
     currency: string;
     documentUrl?: string;

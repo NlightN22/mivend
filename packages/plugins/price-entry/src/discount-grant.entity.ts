@@ -31,6 +31,10 @@ export class DiscountGrant extends UuidEntity {
     @Column({ type: 'varchar' })
     sourceApprovalRequestId!: string;
 
+    // Approved to sell under the floor price down to the grant's own price, for its counterparties until validTo.
+    @Column({ type: 'boolean', default: false })
+    allowsBelowFloor!: boolean;
+
     @ManyToMany(() => Counterparty)
     @JoinTable({ name: 'discount_grant_counterparty' })
     counterparties!: Counterparty[];

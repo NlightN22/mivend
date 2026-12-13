@@ -33,6 +33,7 @@
         "documentId": { "$ref": "#/$defs/t128" },
         "documentVersion": { "type": "integer", "minimum": 0 },
         "documentNumber": { "$ref": "#/$defs/t100" },
+        "documentKind": { "enum": ["order", "discount-grant"] },
         "initiator": { "$ref": "#/$defs/userRef" },
         "counterparty": {
             "type": "object",
@@ -125,6 +126,7 @@
                         "documentId",
                         "documentVersion",
                         "documentNumber",
+                        "documentKind",
                         "initiator",
                         "counterparty",
                         "currency",

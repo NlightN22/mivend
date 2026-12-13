@@ -9,6 +9,8 @@ import { ctxQuery } from 'shared';
 import { ExternalGrantApprovalRequest } from '../entities/external-grant-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { buildGrantFloorBody, floorDocumentKey } from './grant-floor-request-body';
+import type { GrantFloorLineFacts } from './grant-floor-request-body';
 import { buildGrantRequestBody } from './grant-request-body';
 
 interface FactsRow {
@@ -24,7 +26,17 @@ interface FactsRow {
         justification: string;
         counterpartyIds: string[] | null;
         supersedesDiscountRuleId: string | null;
+        floorLines?: FloorLine[];
     };
+}
+
+interface FloorLine {
+    variantId: string;
+    referencePrice: number;
+    unitPrice: number;
+    floorPrice: number | null;
+    purchasePrice: number | null;
+    reason: 'below-floor' | 'no-floor';
 }
 
 // Writes the outbox row inside the filing transaction; the sender task does the HTTP call later.
@@ -54,10 +66,10 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
             throw new UserInputError('The discount grant request is not submitted');
         }
         const ids = row.payload.counterpartyIds ?? [];
-        const counterparties = await ctxQuery<Array<{ erpId: string; name: string }>>(
+        const counterparties = await ctxQuery<Array<{ id: number; erpId: string; name: string }>>(
             this.connection,
             ctx,
-            `SELECT "erpId", COALESCE(NULLIF("shortName", ''), "legalName") AS name
+            `SELECT id, "erpId", COALESCE(NULLIF("shortName", ''), "legalName") AS name
                FROM counterparty WHERE id = ANY($1::int[]) ORDER BY id`,
             [ids.map(Number)],
         );
@@ -72,7 +84,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 ruleErpId: row.ruleErpId,
                 percent: row.payload.percent,
                 validTo: new Date(row.payload.validTo).toISOString().slice(0, 10),
-                counterparties,
+                counterparties: counterparties.map(c => ({ erpId: c.erpId, name: c.name })),
                 justification: row.payload.justification,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
@@ -98,5 +110,93 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
             })
             .orIgnore()
             .execute();
+        const floorLines = row.payload.floorLines ?? [];
+        if (floorLines.length > 0) {
+            await this.enqueueFloor(ctx, grantRequestId, row, counterparties, floorLines);
+        }
+    }
+
+    // One price.below-floor approval per counterparty, filed in the same transaction as the grant's own request.
+    private async enqueueFloor(
+        ctx: RequestContext,
+        grantRequestId: number,
+        row: FactsRow,
+        counterparties: Array<{ id: number; erpId: string; name: string }>,
+        floorLines: FloorLine[],
+    ): Promise<void> {
+        const products = await this.productsOf(ctx, floorLines);
+        const lines: GrantFloorLineFacts[] = floorLines.map(l => {
+            const product = products.get(l.variantId);
+            if (!product?.externalId) {
+                throw new UserInputError(
+                    `The product ${product?.name ?? l.variantId} has no ERP id, so the floor approval cannot be sent`,
+                );
+            }
+            return {
+                productId: product.externalId,
+                productName: product.name,
+                referencePrice: l.referencePrice,
+                unitPrice: l.unitPrice,
+                floorPrice: l.floorPrice,
+                purchasePrice: l.purchasePrice,
+                reason: l.reason,
+            };
+        });
+        const options = {
+            sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
+            managerPublicUrl: this.options.managerPublicUrl,
+        };
+        const repo = this.connection.getRepository(ctx, ExternalGrantApprovalRequest);
+        for (const counterparty of counterparties) {
+            const body = buildGrantFloorBody(
+                {
+                    grantRequestUuid: row.uuid,
+                    version: row.version,
+                    number: row.number,
+                    initiatorErpId: row.initiatorErpId,
+                    currency: ctx.channel.defaultCurrencyCode,
+                    counterparty,
+                    lines,
+                },
+                options,
+            );
+            await repo
+                .createQueryBuilder()
+                .insert()
+                .values({
+                    uuid: randomUUID(),
+                    grantRequestId,
+                    documentUuid: row.uuid,
+                    documentVersion: row.version,
+                    component: 'floor',
+                    counterpartyId: counterparty.id,
+                    documentKey: floorDocumentKey(row.uuid, counterparty.id),
+                    requestBody: body as never,
+                    idempotencyKey: randomUUID(),
+                    status: 'queued',
+                    nextRetryAt: new Date(),
+                })
+                .orIgnore()
+                .execute();
+        }
+    }
+
+    private async productsOf(
+        ctx: RequestContext,
+        lines: FloorLine[],
+    ): Promise<Map<string, { externalId: string | null; name: string }>> {
+        const rows = await ctxQuery<
+            Array<{ variantId: string; externalId: string | null; name: string }>
+        >(
+            this.connection,
+            ctx,
+            `SELECT pv.id::text AS "variantId", p."customFieldsExternalid" AS "externalId",
+                    COALESCE((SELECT pt.name FROM product_translation pt WHERE pt."baseId" = p.id
+                               ORDER BY (pt."languageCode" = $2) DESC, pt.id LIMIT 1), pv.sku) AS name
+               FROM product_variant pv INNER JOIN product p ON p.id = pv."productId"
+              WHERE pv.id = ANY($1::int[])`,
+            [lines.map(l => Number(l.variantId)), ctx.languageCode],
+        );
+        return new Map(rows.map(r => [r.variantId, r]));
     }
 }

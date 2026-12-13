@@ -12,6 +12,7 @@ import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.types';
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { GrantBelowFloorService } from './grant-below-floor.service';
 import { GrantRequestPort } from './grant-request.port';
 import type { SpecialTermsFilingParams } from './special-terms-commitment.check';
 import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
@@ -39,6 +40,7 @@ export class DiscountGrantWorkRequestService {
         private readonly registry: DiscountRegistryService,
         private readonly port: GrantRequestPort,
         private readonly checks: ChecksService,
+        private readonly belowFloor: GrantBelowFloorService,
     ) {}
 
     async file(
@@ -117,6 +119,8 @@ export class DiscountGrantWorkRequestService {
         if (known !== ids.length)
             throw new UserInputError('A counterparty of the grant is unknown');
 
+        const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
+        const needsFloorApproval = floorLines.length > 0;
         const uuid = randomUUID();
         const number = await this.numbering.next(ctx, 'discount-grant');
         const payload: DiscountGrantPayload = {
@@ -128,6 +132,8 @@ export class DiscountGrantWorkRequestService {
             supersedesDiscountRuleId: input.supersedesDiscountRuleId ?? null,
             counterpartyIds: ids,
             requestedByJustification: input.justification,
+            allowsBelowFloor: needsFloorApproval,
+            ...(needsFloorApproval && { floorLines }),
         };
         const request = await this.connection.getRepository(ctx, DiscountGrantRequest).save(
             new DiscountGrantRequest({
@@ -139,7 +145,8 @@ export class DiscountGrantWorkRequestService {
                 ruleErpId: ruleErpId ?? `portal-${uuid}`,
                 initiatorErpId,
                 title: input.title?.trim() || null,
-                allowsBelowFloor: input.allowsBelowFloor ?? false,
+                allowsBelowFloor: needsFloorApproval,
+                floorRequired: needsFloorApproval ? ids.length : 0,
                 contractCommitmentId: commitmentId,
                 commitmentExceptionReason: input.commitmentExceptionReason?.trim() || null,
             }),

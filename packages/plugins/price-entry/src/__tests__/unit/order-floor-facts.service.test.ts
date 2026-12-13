@@ -36,7 +36,13 @@ function facts(
     const discounts = {
         forOrderId: vi.fn(async () => [{ lineId: '1', reference: 150 }]),
     };
-    const svc = new OrderFloorFactsService(connection as never, floors, discounts as never);
+    const svc = new OrderFloorFactsService(
+        connection as never,
+        floors,
+        discounts as never,
+        { approvedPrices: async () => new Map() } as never,
+        { getForCustomer: async () => null } as never,
+    );
     return svc.forOrder(ctx, '1');
 }
 

@@ -11,9 +11,11 @@ export type ExternalGrantApprovalRequestStatus =
 
 // Outbox row of one filed discount grant; documentUuid and documentVersion are the approval documentId and documentVersion.
 @Entity()
-@Index('IDX_external_grant_approval_request_doc', ['documentUuid', 'documentVersion'], {
-    unique: true,
-})
+@Index(
+    'IDX_external_grant_approval_request_doc',
+    ['documentUuid', 'documentVersion', 'component', 'counterpartyId'],
+    { unique: true },
+)
 @Index('IDX_external_grant_approval_request_sweep', ['nextRetryAt'], {
     where: `"status" IN ('queued', 'sent')`,
 })
@@ -24,6 +26,18 @@ export class ExternalGrantApprovalRequest extends UuidEntity {
 
     @Column({ type: 'int' })
     grantRequestId!: number;
+
+    // 'grant' is the grant's own approval; 'floor' is one price.below-floor approval for one counterparty of the same grant request.
+    @Column({ type: 'varchar', default: 'grant' })
+    component!: 'grant' | 'floor';
+
+    // 0 for the grant's own row.
+    @Column({ type: 'int', default: 0 })
+    counterpartyId!: number;
+
+    // The approval documentId when it is not the request uuid itself (a floor approval: uuid:counterpartyId).
+    @Column({ type: 'varchar', length: 128, nullable: true })
+    documentKey!: string | null;
 
     @Column({ type: 'uuid' })
     documentUuid!: string;
