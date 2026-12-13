@@ -77,6 +77,9 @@ export default {
             'hold: a manager confirms such an order before it goes on (when the credit limit is not exceeded)',
         captionPlacementRelease:
             'such an order goes on to the ERP now (when the credit limit is not exceeded)',
+        captionCreditPlacementHold: 'hold: a manager confirms such an order before it goes on',
+        captionCreditPlacementRelease:
+            'such an order goes on to the ERP now unless its confirmation matrix case holds it',
         captionCreditHold: 'hold: the order is placed and waits for manager confirmation',
         captionCreditRelease:
             'the order goes on to the ERP now once the counterparty acknowledges the limit',

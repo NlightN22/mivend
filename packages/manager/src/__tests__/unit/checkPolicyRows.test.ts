@@ -113,6 +113,19 @@ describe('buildPolicyRows', () => {
         expect(policyCaption({ ...matrix, consequence: 'warn' })).toContain('goes on to the ERP');
     });
 
+    it('captions a credit placement row by its consequence', () => {
+        const credit = {
+            checkCode: 'payment.credit.limit-exceeded',
+            stage: 'placement',
+            consequence: 'hold' as const,
+        };
+        expect(policyCaption(credit)).toContain('manager confirms');
+        expect(policyCaption({ ...credit, consequence: 'warn' })).toContain(
+            'confirmation matrix case',
+        );
+        expect(policyCaption({ ...credit, stage: 'checkout' })).toBeNull();
+    });
+
     it('shows a manager control with its stage-only consequence and the subject type', () => {
         const manager = {
             ...defs[0],

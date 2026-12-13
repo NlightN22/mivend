@@ -76,6 +76,33 @@ describe('confirmation matrix at placement (real Postgres)', () => {
         expect((await branchOrder('branch-b')).decision.route).toBe('erp-now');
     });
 
+    describe('a softened credit row (limit exceeded, policy warn)', () => {
+        const matrixCase = PLACEMENT_CASES.find(
+            c => c.form === 'cash' && c.fulfillment === 'pickup' && c.terms === 'deferred',
+        ) as PlacementCase;
+        const exceededOrder = async (): Promise<PlacementResult> => {
+            const buyer = await h.addBuyer(100, 0, 14);
+            await h.addShippingLine(ORDER_ID, 'pickup');
+            return h.place(buyer, 1_000, 'cash', ORDER_ID);
+        };
+
+        it('goes to the ERP when no matrix case holds it', async () => {
+            await h.setCasePolicy('payment.credit.limit-exceeded', 'warn');
+            const { decision } = await exceededOrder();
+            expect(decision).toMatchObject({ route: 'erp-now', creditLimitExceeded: true });
+        });
+
+        it('still waits for a manager when the matrix case of the order holds it', async () => {
+            await h.setCasePolicy('payment.credit.limit-exceeded', 'warn');
+            await h.setCasePolicy(matrixCase.code, 'hold');
+            const { decision } = await exceededOrder();
+            expect(decision).toMatchObject({
+                route: 'manager-confirmation',
+                creditLimitExceeded: true,
+            });
+        });
+    });
+
     it('records the matrix case and the hold in the placement metadata', async () => {
         const c = PLACEMENT_CASES[0];
         await h.setCasePolicy(c.code, 'hold');
