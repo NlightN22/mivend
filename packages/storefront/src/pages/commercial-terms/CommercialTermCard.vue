@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
+import { formatDate } from '../../i18n/format';
+import type { CommercialTerm } from './useCommercialTerms';
+
+const props = defineProps<{ term: CommercialTerm }>();
+const { t } = useI18n();
+
+const VARIANT = { active: 'success', upcoming: 'info', ended: 'neutral' } as const;
+const variant = computed(() => VARIANT[props.term.status as keyof typeof VARIANT] ?? 'neutral');
+const number = computed(() => formatDocumentNumber(props.term.number));
+</script>
+
+<template>
+    <article class="term-card" data-testid="commercial-term">
+        <header class="term-card__head">
+            <h2 class="term-card__title">
+                {{ term.title || t('commercialTerms.untitled', { number }) }}
+            </h2>
+            <MvStatusBadge :variant="variant">{{
+                t(`commercialTerms.status.${term.status}`)
+            }}</MvStatusBadge>
+        </header>
+        <div class="term-card__percent">
+            {{ t('commercialTerms.percent', { percent: term.percent }) }}
+        </div>
+        <dl class="term-card__facts">
+            <div>
+                <dt>{{ t('commercialTerms.productGroup') }}</dt>
+                <dd>{{ term.productGroupName ?? t('commercialTerms.allProducts') }}</dd>
+            </div>
+            <div>
+                <dt>{{ t('commercialTerms.period') }}</dt>
+                <dd>{{ formatDate(term.validFrom) }} – {{ formatDate(term.validTo) }}</dd>
+            </div>
+            <div>
+                <dt>{{ t('commercialTerms.number') }}</dt>
+                <dd>{{ number }}</dd>
+            </div>
+        </dl>
+    </article>
+</template>
+
+<style scoped>
+.term-card {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 20px;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border-glass);
+    border-radius: 20px;
+    box-shadow: 0 14px 36px var(--app-ink-08);
+}
+
+.term-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.term-card__title {
+    margin: 0;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 950;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+}
+
+.term-card__percent {
+    font-size: 30px;
+    font-weight: 950;
+    letter-spacing: -0.045em;
+}
+
+.term-card__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 18px;
+    margin: 0;
+}
+
+.term-card__facts dt {
+    color: var(--app-nav-label);
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.term-card__facts dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .term-card__facts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

@@ -50,6 +50,7 @@ const customerLinks = computed<NavItem[]>(() => [
     { to: '/account', key: 'home' },
     { to: '/orders', key: 'orders', count: orderCount.value },
     { to: '/settlements', key: 'statement' },
+    { to: '/account/terms', key: 'myTerms' },
 ]);
 const documentLinks = computed<NavItem[]>(() =>
     withoutDemoOnly(DOCUMENT_LINKS, demoAllowed).map(link =>

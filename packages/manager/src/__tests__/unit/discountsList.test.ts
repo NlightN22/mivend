@@ -154,6 +154,7 @@ describe('toDiscountRows', () => {
         commitmentNumber: null,
         commitmentExceptionReason: null,
         allowsBelowFloor: false,
+        publishedToClient: false,
         ...over,
     });
 

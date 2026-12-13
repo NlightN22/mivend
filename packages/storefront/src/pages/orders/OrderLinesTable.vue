@@ -6,6 +6,7 @@ import { MvLineChangeCell, MvStatusBadge } from '@mivend/ui-kit';
 import type { OrderDetail } from './useOrderDetail';
 import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import { formatAmount } from './orderFormat';
+import LinePriceExplanation from './LinePriceExplanation.vue';
 import { useLineChanges } from './useLineChanges';
 
 const props = defineProps<{ order: OrderDetail }>();
@@ -90,6 +91,7 @@ function formatUntil(iso: string): string {
                     </td>
                     <td class="olt-num">
                         {{ formatAmount(line.discountedUnitPriceWithTax, order.currencyCode) }}
+                        <LinePriceExplanation :order-line-id="line.id" />
                     </td>
                     <td class="olt-num olt-bold">
                         {{ formatAmount(line.discountedLinePriceWithTax, order.currencyCode) }}

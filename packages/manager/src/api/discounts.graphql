@@ -19,6 +19,7 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     contractNumber
     commitmentNumber
     allowsBelowFloor
+    publishedToClient
 }
 
 # The internal reason of an exception is on the card only, not in the list rows.
@@ -135,5 +136,12 @@ query DiscountCounterpartySearch($search: String!) {
             id
             legalName
         }
+    }
+}
+
+mutation PublishSpecialTerms($id: ID!, $published: Boolean!) {
+    publishSpecialTerms(id: $id, published: $published) {
+        id
+        publishedToClient
     }
 }

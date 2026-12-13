@@ -88,6 +88,11 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'account/terms',
+                    component: () => import('../pages/commercial-terms/CommercialTermsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'account/balance',
                     component: () => import('../pages/account/BalancePage.vue'),
                     meta: { requiresAuth: true },

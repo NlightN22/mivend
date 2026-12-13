@@ -32,6 +32,12 @@ export default {
         approvalRejected: 'Отклонено',
         approvalReturned: 'Возвращено на доработку',
         approvalCancelled: 'Отменено',
+        shownToCustomer: 'Показано клиенту',
+        shown: 'Показаны названным клиентам в их кабинете',
+        notShown: 'Клиентам не показаны',
+        publish: 'Показать клиентам',
+        unpublish: 'Перестать показывать клиентам',
+        publishFailed: 'Не удалось изменить, что видят клиенты',
         approvalExpired: 'Решение пришло после окончания срока, ничего не создано',
     },
 };

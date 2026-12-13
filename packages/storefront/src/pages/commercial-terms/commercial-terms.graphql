@@ -1,0 +1,15 @@
+query MyCommercialTerms($options: CommercialTermsOptions) {
+    myCommercialTerms(options: $options) {
+        items {
+            uuid
+            number
+            title
+            status
+            percent
+            productGroupName
+            validFrom
+            validTo
+        }
+        totalItems
+    }
+}

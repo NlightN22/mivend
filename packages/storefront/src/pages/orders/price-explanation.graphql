@@ -1,0 +1,10 @@
+query PriceExplanation($orderLineId: ID!) {
+    priceExplanation(orderLineId: $orderLineId) {
+        sourceKind
+        sourceNumber
+        sourceTitle
+        percent
+        referencePrice
+        price
+    }
+}

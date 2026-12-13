@@ -146,5 +146,28 @@ export default {
                 REGISTRATION_REJECTED: 'The order was not accepted; cancellation is unavailable.',
             },
         },
+        explain: {
+            link: 'Why this price?',
+            none: 'There is no price explanation for this line.',
+            failed: 'The explanation could not load.',
+            list: { plain: 'This is the list price.' },
+            personal: {
+                plain: 'This price comes from your personal discount.',
+                percent: 'Your personal discount of {percent}% applies.',
+                named: 'Your personal discount of {percent}% applies under {name}.',
+            },
+            marketing: {
+                plain: 'This price comes from a marketing activity.',
+                percent: 'A marketing activity discount of {percent}% applies.',
+            },
+            volume: {
+                plain: 'This price comes from the volume discount.',
+                percent: 'A volume discount of {percent}% applies.',
+            },
+            promo: {
+                plain: 'This price comes from a promotion.',
+                percent: 'A promotion discount of {percent}% applies.',
+            },
+        },
     },
 };

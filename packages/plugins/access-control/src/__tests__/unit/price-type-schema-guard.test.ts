@@ -54,6 +54,16 @@ const INVENTORY: Record<string, string> = {
     'price-entry/src/price-entry.schema.ts::price':
         'value of an entry the caller was allowed to request',
     'price-entry/src/price-entry.schema.ts::priceEntriesForVariants': 'assertCodeAllowed',
+    'price-entry/src/client-terms.schema.ts::price':
+        'storefront: the winner of an own order line, the order own type, owner scope only',
+    'price-entry/src/client-terms.schema.ts::priceExplanation':
+        'storefront: only a line of an order of the caller own counterparty, winner only',
+    'price-entry/src/client-terms.schema.ts::referencePrice':
+        'storefront: the list price the customer already sees on its own order line',
+    'price-entry/src/discount-registry.schema.ts::allowsBelowFloor':
+        'RequestDiscountGrantApproval request flag shown on the registry row, no price value',
+    'price-entry/src/discount-registry.schema.ts::belowFloor':
+        'registry filter by the below-floor request flag, no price value',
     'price-entry/src/discount-registry.schema.ts::priceType':
         'registry filter/sort by price type code, rows already filtered by allowed codes',
     'price-entry/src/discount-registry.schema.ts::priceTypeCode':

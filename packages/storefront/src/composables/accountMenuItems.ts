@@ -3,6 +3,7 @@ import {
     IconBell,
     IconBuildingStore,
     IconCoins,
+    IconDiscount2,
     IconFileText,
     IconHeadset,
     IconHeart,
@@ -38,6 +39,7 @@ const LINKS_BEFORE_DOCUMENTS: AccountMenuLink[] = [
     { key: 'home', to: '/account', icon: IconHome },
     { key: 'orders', to: '/orders', icon: IconClipboardList },
     { key: 'statement', to: '/settlements', icon: IconReceipt },
+    { key: 'myTerms', to: '/account/terms', icon: IconDiscount2 },
 ];
 
 const LINKS_AFTER_DOCUMENTS: AccountMenuLink[] = [

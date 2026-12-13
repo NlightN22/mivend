@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { i18n, setLocale } from '../../i18n';
+import { useAuthStore } from '../../stores/auth';
 
-const api = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock('../../api/specialTerms', () => ({ fetchSpecialTerms: api.fetch }));
+const api = vi.hoisted(() => ({ fetch: vi.fn(), publish: vi.fn() }));
+vi.mock('../../api/specialTerms', () => ({
+    fetchSpecialTerms: api.fetch,
+    publishSpecialTerms: api.publish,
+}));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: '5' } }) }));
 
 import SpecialTermsDetailPage from '../../pages/special-terms/SpecialTermsDetailPage.vue';
@@ -31,6 +36,7 @@ const entry = (over: object = {}) => ({
     commitmentNumber: '1000000001',
     commitmentExceptionReason: null,
     allowsBelowFloor: false,
+    publishedToClient: false,
     ...over,
 });
 
@@ -43,6 +49,8 @@ describe('special terms detail', () => {
     beforeEach(() => {
         setLocale('en');
         api.fetch.mockReset();
+        api.publish.mockReset();
+        setActivePinia(createPinia());
     });
 
     it('shows the card: title, counterparties, contract, commitment and the approval state', async () => {
@@ -97,5 +105,63 @@ describe('special terms detail', () => {
         const broken = mountPage();
         await flushPromises();
         expect(broken.text()).toContain('could not load');
+    });
+
+    describe('publishing to the customer', () => {
+        const allow = (): void => {
+            const auth = useAuthStore();
+            (auth as unknown as { administrator: unknown }).administrator = {
+                user: { roles: [{ permissions: ['RequestDiscountGrantApproval'] }] },
+            };
+        };
+        const settled = { entry: entry({ status: 'materialized' }), customers: [] };
+
+        it('offers the action only with the right and a settled row', async () => {
+            api.fetch.mockResolvedValue(settled);
+            const without = mountPage();
+            await flushPromises();
+            expect(without.find('[data-testid=special-terms-publish]').exists()).toBe(false);
+            allow();
+            api.fetch.mockResolvedValue({ entry: entry(), customers: [] });
+            const pending = mountPage();
+            await flushPromises();
+            expect(pending.find('[data-testid=special-terms-publish]').exists()).toBe(false);
+            expect(pending.get('[data-testid=special-terms-published]').text()).toBe(
+                'Not shown to the customers',
+            );
+        });
+
+        it('publishes and then withdraws, showing the flag on the card', async () => {
+            allow();
+            api.fetch.mockResolvedValue(settled);
+            api.publish.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+            const w = mountPage();
+            await flushPromises();
+            await w.get('[data-testid=special-terms-publish]').trigger('click');
+            await flushPromises();
+            expect(api.publish).toHaveBeenLastCalledWith('5', true);
+            expect(w.get('[data-testid=special-terms-published]').text()).toContain(
+                'Shown to the named customers',
+            );
+            expect(w.get('[data-testid=special-terms-publish]').text()).toContain('Stop showing');
+            await w.get('[data-testid=special-terms-publish]').trigger('click');
+            await flushPromises();
+            expect(api.publish).toHaveBeenLastCalledWith('5', false);
+        });
+
+        it('keeps the flag and says so when the server refuses', async () => {
+            allow();
+            api.fetch.mockResolvedValue(settled);
+            api.publish.mockRejectedValue(new Error('no'));
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            const w = mountPage();
+            await flushPromises();
+            await w.get('[data-testid=special-terms-publish]').trigger('click');
+            await flushPromises();
+            expect(w.text()).toContain('Could not change what the customers see');
+            expect(w.get('[data-testid=special-terms-published]').text()).toBe(
+                'Not shown to the customers',
+            );
+        });
     });
 });

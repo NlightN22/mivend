@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
+    MvButton,
     MvErrorState,
     MvNotice,
     MvPanel,
@@ -11,6 +12,7 @@ import {
     formatDocumentNumber,
 } from '@mivend/ui-kit';
 import { fetchSpecialTerms, type SpecialTermsDetail } from '../../api/specialTerms';
+import { useSpecialTermsPublish } from '../../composables/useSpecialTermsPublish';
 import { toDiscountRows } from '../../components/discounts/discountsRows';
 import { formatDate } from '../../i18n/format';
 
@@ -19,6 +21,20 @@ const route = useRoute();
 const detail = ref<SpecialTermsDetail | null>(null);
 const loading = ref(true);
 const failed = ref(false);
+
+const publish = useSpecialTermsPublish(() => String(route.params.id));
+const canToggle = computed(
+    () =>
+        publish.allowed.value &&
+        !!detail.value &&
+        (detail.value.entry.publishedToClient || detail.value.entry.status === 'materialized'),
+);
+
+async function togglePublished(): Promise<void> {
+    if (!detail.value) return;
+    const next = await publish.set(!detail.value.entry.publishedToClient);
+    if (next !== null) detail.value.entry.publishedToClient = next;
+}
 
 const row = computed(() =>
     detail.value
@@ -75,6 +91,22 @@ onMounted(load);
                 {{ detail.entry.title || formatDocumentNumber(detail.entry.number) }}
             </h1>
             <MvPanel>
+                <div v-if="canToggle" class="special-terms-detail__actions">
+                    <MvButton
+                        :variant="detail.entry.publishedToClient ? 'secondary' : 'primary'"
+                        :disabled="publish.busy.value"
+                        data-testid="special-terms-publish"
+                        @click="togglePublished"
+                        >{{
+                            detail.entry.publishedToClient
+                                ? t('specialTerms.detail.unpublish')
+                                : t('specialTerms.detail.publish')
+                        }}</MvButton
+                    >
+                    <MvNotice v-if="publish.error.value" variant="error">{{
+                        publish.error.value
+                    }}</MvNotice>
+                </div>
                 <dl class="special-terms-detail__facts">
                     <div>
                         <dt>{{ t('specialTerms.detail.number') }}</dt>
@@ -154,6 +186,16 @@ onMounted(load);
                             {{ t(`specialTerms.detail.${approvalKey}`) }}
                         </dd>
                     </div>
+                    <div>
+                        <dt>{{ t('specialTerms.detail.shownToCustomer') }}</dt>
+                        <dd data-testid="special-terms-published">
+                            {{
+                                detail.entry.publishedToClient
+                                    ? t('specialTerms.detail.shown')
+                                    : t('specialTerms.detail.notShown')
+                            }}
+                        </dd>
+                    </div>
                     <div v-if="detail.entry.justification" class="special-terms-detail__wide">
                         <dt>{{ t('specialTerms.detail.justification') }}</dt>
                         <dd>{{ detail.entry.justification }}</dd>
@@ -180,6 +222,14 @@ onMounted(load);
     font-size: 26px;
     letter-spacing: -0.03em;
     overflow-wrap: anywhere;
+}
+
+.special-terms-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
 }
 
 .special-terms-detail__facts {

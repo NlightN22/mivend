@@ -32,6 +32,12 @@ export default {
         approvalRejected: 'Rejected',
         approvalReturned: 'Returned for changes',
         approvalCancelled: 'Cancelled',
+        shownToCustomer: 'Shown to the customer',
+        shown: 'Shown to the named customers in their portal',
+        notShown: 'Not shown to the customers',
+        publish: 'Show to the customers',
+        unpublish: 'Stop showing to the customers',
+        publishFailed: 'Could not change what the customers see',
         approvalExpired: 'The approval came after the validity ended, nothing was created',
     },
 };

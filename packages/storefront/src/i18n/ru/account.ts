@@ -138,6 +138,7 @@ const ru: typeof en = {
         home: 'Главная',
         orders: 'Заказы',
         statement: 'Выписка по счёту',
+        myTerms: 'Мои условия',
         documents: 'Документы',
         proformaInvoices: 'Счета на оплату',
         contracts: 'Договоры',

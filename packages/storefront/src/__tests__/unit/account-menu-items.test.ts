@@ -9,6 +9,7 @@ describe('buildAccountMenu', () => {
             'home',
             'orders',
             'statement',
+            'myTerms',
             'documents',
             'favorites',
             'requests',

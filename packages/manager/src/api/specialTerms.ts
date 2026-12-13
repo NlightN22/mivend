@@ -1,5 +1,5 @@
 import { adminApi } from './client';
-import { DiscountRegistryEntryDocument } from './generated/graphql';
+import { DiscountRegistryEntryDocument, PublishSpecialTermsDocument } from './generated/graphql';
 import { fetchCounterpartyNames } from './customers';
 import type { DiscountRegistryItem } from './discountsList';
 
@@ -18,4 +18,12 @@ export async function fetchSpecialTerms(id: string): Promise<SpecialTermsDetail 
         entry: discountRegistryEntry,
         customers: ids.map(cid => ({ id: cid, name: names.get(cid) ?? cid })),
     };
+}
+
+export async function publishSpecialTerms(id: string, published: boolean): Promise<boolean> {
+    const { publishSpecialTerms: entry } = await adminApi(PublishSpecialTermsDocument, {
+        id,
+        published,
+    });
+    return entry.publishedToClient;
 }

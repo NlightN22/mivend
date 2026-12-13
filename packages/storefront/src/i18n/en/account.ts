@@ -132,6 +132,7 @@ export default {
         home: 'Home',
         orders: 'Orders',
         statement: 'Account statement',
+        myTerms: 'My terms',
         documents: 'Documents',
         proformaInvoices: 'Proforma invoices',
         contracts: 'Contracts',
