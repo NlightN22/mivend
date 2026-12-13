@@ -12,7 +12,7 @@ the source of truth, no plan, transfer, coverage page or control reads the new t
 - **Backfill**: `backfillPartnerTerritoryMembers(dryRun)` (`EditTerritories`, whole-company territory and partner scope)
   derives members from the open counterparty members (`validTo` null) of the counterparties linked to a live partner by the
   `partner_counterparty` link valid on the run day. A member starts on the run day (a scheduled future start is kept).
-  Batches of 200 partners, at most 50 per call (`hasMore`); every batch locks `partner-unlink:<partner>` and all channel
+  Batches of at most 200 partners and at most 50000 counterparty rows (the first partner of a batch always stays), at most 50 batches per call (`hasMore`); every batch locks `partner-unlink:<partner>` and all channel
   locks first, reads after, commits on its own and writes one `partner_territory_backfill_log` row (actor, day, partners,
   member count). A rerun writes nothing that exists (`alreadyPresent`). A dry run writes nothing.
 - **Conflicts** (owner decision: no partner is left with a territory conflict): when the open primary members of a
@@ -28,8 +28,17 @@ the source of truth, no plan, transfer, coverage page or control reads the new t
 - **Differences** (`partnerTerritoryConflicts`, whole-company territory and partner scope, read-only): per partner and
   channel, the partner member territory and the other territories that still hold counterparties of the partner with
   their counterparty counts: exactly the counterparties that change territory at the read switch. It is empty before
-  the first backfill. The cutover parity check (`territoryCutoverParity`) will show `otherTerritory` for exactly these
-  counterparties, so its gate must compare against this list (and the resolved-conflict sample), not demand zero.
+  the first backfill.
+- **Cutover gate (the numeric rule; the release steps live only in the section "Read switch")**: after the backfill, on
+  the same day, `territoryCutoverParity` summed over its channels must show `otherTerritory` equal to the sum of
+  `counterpartyCount` over the `territories` of every item of `partnerTerritoryConflicts` (read the whole list, it is
+  paged), which equals the sum of `movedCounterpartyCount` over all resolved partners. `resolvedConflicts` of the backfill
+  result is a sample of 5, not the list, and `resolvedConflictPartners` is only the partner count. `kindDiffers` and
+  `partnerHasNoTerritory` must be 0; `noPartner` is the only other allowed difference. `derivedOnly` must equal
+  `otherTerritory` plus the product spread: every moved counterparty has its derived twin in the chosen territory, and a
+  partner product member also covers the partner's other counterparties (pairs with `kind` product and reason
+  `not-in-stored` in the parity sample; the owner reads them). Any other number blocks the release. Pinned by
+  `partner-territory-gate.int.test.ts`.
 - **Reads** (`ReadTerritories`): `territoryPartnerMembers(territoryId)` and `partnerTerritoryMembers(partnerId)` return only
   members of territories the caller sees (an invisible territory answers as missing); the partner number and name are
   shown only to a caller whose partner scope covers the partner (`asOf` and `includeClosed` as for counterparty members).
