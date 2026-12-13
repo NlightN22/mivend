@@ -20,6 +20,9 @@ import { rebateShopSchema } from './rebate-shop.schema';
 import { RebateReadService } from './rebate-read.service';
 import { RebateResolver } from './rebate.resolver';
 import { rebateSchema } from './rebate.schema';
+import { rebateRegisterSchema } from './rebate-register.schema';
+import { RebateRegisterResolver } from './rebate-register.resolver';
+import { RebateRegisterService } from './rebate-register.service';
 import { RebateAccrualRunService } from './rebate-accrual-run.service';
 import { createRebateAccrualTask, type RebateOptions } from './rebate-accrual.scheduled-task';
 import { RebateAccrualService } from './rebate-accrual.service';
@@ -40,6 +43,7 @@ import { RebateTemplate } from './entities/rebate-template.entity';
         RebateApprovalPort,
         RebateReadService,
         RebateClientReadService,
+        RebateRegisterService,
         RebateTemplateCatalog,
         RebateFactPort,
     ],
@@ -54,8 +58,9 @@ import { RebateTemplate } from './entities/rebate-template.entity';
     adminApiExtensions: {
         schema: gql`
             ${rebateSchema}
+            ${rebateRegisterSchema}
         `,
-        resolvers: [RebateResolver],
+        resolvers: [RebateResolver, RebateRegisterResolver],
     },
     shopApiExtensions: {
         schema: gql`

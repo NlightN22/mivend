@@ -60,6 +60,14 @@ makes the agreement active; rejected, returned and cancelled return it to a draf
 on the outbox row; a result for another version is ignored. Not yet built: narrowing a manager to the partners of their reporting
 subtree.
 
+## Registries (#488)
+
+The manager portal section "Commercial terms" (`/commercial-terms`, pages listed in `api/commercialTerms.ts`) holds the
+registries over all partners: `rebateAgreements(options)` and `rebateSettlementsRegister(options)`, both on the shared list
+filter engine (`rebate-register-query.ts`; the order comes from `listSortSql`) behind `ReadRebate`. Rate, step and goal
+come from the latest accrual slice and stay empty, never zero, until the first accrual. `take` is clamped, `totalItems`
+stops at the capped-count ceiling (`totalItemsCapped`). A row opens the finance tab of the partner card.
+
 ## Source of truth of the amount
 
 mivend computes the amount (owner, 2026-12-13). The ERP does not recalculate an agreement of this kind; how the posting

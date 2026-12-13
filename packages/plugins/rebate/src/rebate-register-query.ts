@@ -1,0 +1,108 @@
+import {
+    listFilterClause,
+    listSortSql,
+    normalizeDocumentNumber,
+    type FieldSpec,
+    type ListFilter,
+    type ListQueryConfig,
+    type ListSort,
+} from 'shared';
+
+export interface RegisterListInput {
+    skip?: number | null;
+    take?: number | null;
+    filter?: ListFilter | null;
+    sort?: ListSort | null;
+}
+
+const SELECT_OPERATORS = ['eq', 'notEq', 'in', 'notIn'] as const;
+const NUMBER_OPERATORS = ['eq', 'notEq', 'contains', 'notContains'] as const;
+const select = (sql: string): FieldSpec => ({ kind: 'string', sql, operators: SELECT_OPERATORS });
+const documentNumber = (sql: string): FieldSpec => ({
+    kind: 'string',
+    sql,
+    normalize: normalizeDocumentNumber,
+    operators: NUMBER_OPERATORS,
+});
+
+const A = '"a"';
+const P = '"p"';
+const S = '"st"';
+
+const PARTNER_NAME: FieldSpec = {
+    kind: 'string',
+    sql: `${P}."name"`,
+    operators: ['contains', 'notContains'],
+};
+const PARTNER_ID = select(`${P}."id"::text`);
+
+const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
+    number: documentNumber(`${A}."number"`),
+    partnerName: PARTNER_NAME,
+    partnerId: PARTNER_ID,
+    status: select(`${A}."status"`),
+    currency: select(`${A}."currency"`),
+    settlementInterval: select(`${A}."settlementInterval"`),
+    responsibleId: select(`${P}."responsibleAdministratorId"`),
+    periodFrom: { kind: 'date', sql: `${A}."periodFrom"` },
+    periodTo: { kind: 'date', sql: `${A}."periodTo"` },
+};
+
+const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
+    number: documentNumber(`${S}."number"`),
+    agreementNumber: documentNumber(`${A}."number"`),
+    partnerName: PARTNER_NAME,
+    partnerId: PARTNER_ID,
+    status: select(`${S}."status"`),
+    erpTransferStatus: select(`${S}."erpTransferStatus"`),
+    periodFrom: { kind: 'date', sql: `${S}."periodFrom"` },
+    periodTo: { kind: 'date', sql: `${S}."periodTo"` },
+    amount: { kind: 'number', sql: `${S}."amount"` },
+};
+
+const LIMITS = { maxConditions: 20, maxValues: 100, maxTextLength: 200 };
+
+export const AGREEMENT_CONFIG: ListQueryConfig = {
+    fields: AGREEMENT_FIELDS,
+    sortable: ['number', 'partnerName', 'status', 'periodFrom', 'periodTo'],
+    paramPrefix: 'rbaf',
+    defaultSql: `${A}."id"`,
+    tiebreakerSql: `${A}."id"`,
+    allowOr: false,
+    limits: LIMITS,
+};
+
+export const SETTLEMENT_CONFIG: ListQueryConfig = {
+    fields: SETTLEMENT_FIELDS,
+    sortable: ['number', 'periodTo', 'amount', 'status'],
+    paramPrefix: 'rbsf',
+    defaultSql: `${S}."periodTo"`,
+    tiebreakerSql: `${S}."id"`,
+    allowOr: false,
+    limits: LIMITS,
+};
+
+export interface BuiltList {
+    where: string;
+    orderBy: string;
+    values: unknown[];
+}
+
+// The engine binds `:name`; the raw runner wants `$n`.
+export function buildList(config: ListQueryConfig, input: RegisterListInput): BuiltList {
+    const built = listFilterClause(config, input.filter ?? undefined);
+    const values: unknown[] = [];
+    const position = new Map<string, number>();
+    const where = built
+        ? built.sql.replace(/(?<!:):([a-z]+\d+)/g, (_all, name: string) => {
+              let index = position.get(name);
+              if (index === undefined) {
+                  values.push(built.params[name]);
+                  index = values.length;
+                  position.set(name, index);
+              }
+              return `$${index}`;
+          })
+        : 'true';
+    return { where, orderBy: listSortSql(config, input.sort ?? undefined), values };
+}

@@ -1,0 +1,110 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { CAPPED_COUNT_CEILING, clampSkip, clampTake, ctxQuery, QueryTooLargeError } from 'shared';
+
+import {
+    AGREEMENT_CONFIG,
+    SETTLEMENT_CONFIG,
+    buildList,
+    type BuiltList,
+    type RegisterListInput,
+} from './rebate-register-query';
+import { toAgreementItem, type AgreementRow } from './rebate-register-item';
+
+const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p"."uuid" = "a"."partnerUuid"`;
+const SETTLEMENT_FROM = `FROM rebate_settlement "st" JOIN rebate_agreement "a" ON "a"."uuid" = "st"."agreementUuid"
+    LEFT JOIN partner "p" ON "p"."uuid" = "a"."partnerUuid"`;
+
+export interface RegisterPage<T> {
+    items: T[];
+    totalItems: number;
+    totalItemsCapped: boolean;
+}
+
+@Injectable()
+export class RebateRegisterService {
+    constructor(private readonly connection: TransactionalConnection) {}
+
+    async agreements(
+        ctx: RequestContext,
+        input: RegisterListInput | null | undefined,
+    ): Promise<RegisterPage<Record<string, unknown>>> {
+        const list = buildList(AGREEMENT_CONFIG, input ?? {});
+        const total = await this.count(ctx, AGREEMENT_FROM, list, input);
+        const rows = await this.page<AgreementRow>(
+            ctx,
+            `SELECT "a"."uuid", "a"."number", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+                    "p"."responsibleAdministratorId", "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
+                    "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a"."scale", "a"."goalAmount"::float8 AS "goalAmount",
+                    "sl"."factBase"::float8 AS "factBase", "ls"."number" AS "lastSettlementNumber",
+                    "ls"."periodFrom"::text AS "lastSettlementPeriodFrom", "ls"."periodTo"::text AS "lastSettlementPeriodTo",
+                    "ls"."amount"::float8 AS "lastSettlementAmount"
+               ${AGREEMENT_FROM}
+               LEFT JOIN LATERAL (SELECT "factBase" FROM rebate_accrual_slice "s"
+                    WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."kind" = 'accrual'
+                    ORDER BY "s"."sliceTo" DESC, "s"."id" DESC LIMIT 1) "sl" ON true
+               LEFT JOIN LATERAL (SELECT "number", "periodFrom", "periodTo", "amount" FROM rebate_settlement "t"
+                    WHERE "t"."agreementUuid" = "a"."uuid" ORDER BY "t"."periodTo" DESC, "t"."id" DESC LIMIT 1) "ls" ON true`,
+            list,
+            input,
+        );
+        return { ...total, items: rows.map(toAgreementItem) };
+    }
+
+    async settlements(
+        ctx: RequestContext,
+        input: RegisterListInput | null | undefined,
+    ): Promise<RegisterPage<Record<string, unknown>>> {
+        const list = buildList(SETTLEMENT_CONFIG, input ?? {});
+        const total = await this.count(ctx, SETTLEMENT_FROM, list, input);
+        const items = await this.page<Record<string, unknown>>(
+            ctx,
+            `SELECT "st"."uuid", "st"."number", "a"."uuid" AS "agreementUuid", "a"."number" AS "agreementNumber",
+                    "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+                    "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
+                    "a"."currency", "st"."amount"::float8 AS "amount", "st"."status", "st"."erpTransferStatus"
+               ${SETTLEMENT_FROM}`,
+            list,
+            input,
+        );
+        return { ...total, items };
+    }
+
+    private async count(
+        ctx: RequestContext,
+        from: string,
+        list: BuiltList,
+        input: RegisterListInput | null | undefined,
+    ): Promise<{ totalItems: number; totalItemsCapped: boolean }> {
+        if (clampSkip(input?.skip ?? undefined) > CAPPED_COUNT_CEILING)
+            throw new QueryTooLargeError(CAPPED_COUNT_CEILING);
+        const [row] = await ctxQuery<Array<{ total: string }>>(
+            this.connection,
+            ctx,
+            `SELECT count(*) AS total FROM (SELECT 1 ${from} WHERE ${list.where} LIMIT ${CAPPED_COUNT_CEILING + 1}) "capped"`,
+            list.values,
+        );
+        const counted = Number(row?.total ?? 0);
+        return {
+            totalItems: Math.min(counted, CAPPED_COUNT_CEILING),
+            totalItemsCapped: counted > CAPPED_COUNT_CEILING,
+        };
+    }
+
+    private async page<T>(
+        ctx: RequestContext,
+        select: string,
+        list: BuiltList,
+        input: RegisterListInput | null | undefined,
+    ): Promise<T[]> {
+        const take = clampTake(input?.take ?? undefined);
+        if (take === 0) return [];
+        const n = list.values.length;
+        return ctxQuery<T[]>(
+            this.connection,
+            ctx,
+            `${select} WHERE ${list.where} ORDER BY ${list.orderBy} LIMIT $${n + 1} OFFSET $${n + 2}`,
+            [...list.values, take, clampSkip(input?.skip ?? undefined)],
+        );
+    }
+}

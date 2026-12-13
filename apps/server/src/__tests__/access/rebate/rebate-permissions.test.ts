@@ -25,6 +25,14 @@ const READS: Array<[string, string]> = [
     ],
     ['rebateProgress', `query($u: String!) { rebateProgress(agreementUuid: $u) { ratePercent } }`],
     ['rebateSettlements', `query($u: String!) { rebateSettlements(agreementUuid: $u) { uuid } }`],
+    [
+        'rebateAgreements',
+        `query { rebateAgreements(options: { take: 1 }) { totalItems items { uuid } } }`,
+    ],
+    [
+        'rebateSettlementsRegister',
+        `query { rebateSettlementsRegister(options: { take: 1 }) { totalItems items { uuid } } }`,
+    ],
 ];
 const WRITES: Array<[string, string, Record<string, unknown>]> = [
     [
