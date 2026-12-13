@@ -11,6 +11,8 @@ import { stepperMin } from '../../composables/orderLineStepper';
 import { referencePrice } from '../../utils/lineValueModel';
 import { quantityUnitHint } from '../../utils/quantityUnit';
 import { useOrderLineAdd } from '../../composables/useOrderLineAdd';
+import { useAuthStore } from '../../stores/auth';
+import { useOrderLineTrace } from '../../composables/useOrderLineTrace';
 import { useOrderLineEditing } from '../../composables/useOrderLineEditing';
 import type { LineBonus } from '../../composables/useOrderRetroBonus';
 import type { useOrderLineEdit } from '../../composables/useOrderLineEdit';
@@ -26,6 +28,7 @@ import OrderAddRow from './OrderAddRow.vue';
 import OrderLineDiscount from './OrderLineDiscount.vue';
 import OrderLineDiscountEdit from './OrderLineDiscountEdit.vue';
 import OrderLinePrice from './OrderLinePrice.vue';
+import OrderLinePriceExplain from './OrderLinePriceExplain.vue';
 import OrderLinePriceEdit from './OrderLinePriceEdit.vue';
 import OrderLineProduct from './OrderLineProduct.vue';
 import OrderLineReserve from './OrderLineReserve.vue';
@@ -58,6 +61,9 @@ const props = defineProps<{
 const emit = defineEmits<{ confirm: []; reject: [] }>();
 
 const edit = props.edit;
+const authStore = useAuthStore();
+const canExplain = computed(() => authStore.hasPermission('ReadOrder'));
+const traces = useOrderLineTrace(() => props.orderId);
 const adder = useOrderLineAdd(() => props.orderId, edit.apply);
 const selection = useLineSelection(computed(() => props.lines.map(l => l.id)));
 const pendingDelete = ref<string[]>([]);
@@ -237,6 +243,13 @@ async function confirmDelete(): Promise<void> {
                 <OrderLinePrice
                     :price="money(row.row.line.discountedUnitPriceWithTax)"
                     :adjustment="row.row.adjustment"
+                />
+                <OrderLinePriceExplain
+                    v-if="canExplain"
+                    :line-id="row.id"
+                    :sku="row.row.line.productVariant.sku"
+                    :currency-code="currencyCode"
+                    :traces="traces"
                 />
             </template>
         </template>

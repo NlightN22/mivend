@@ -10896,6 +10896,14 @@ type PriceDecisionCandidate {
   reason: String!
   ruleId: String!
   ruleVersion: String!
+
+  """
+  special-terms, marketing or operative; empty on a trace stored before steps existed.
+  """
+  step: String
+
+  """The largest benefit of its step, whether or not that step won overall."""
+  stepWinner: Boolean
 }
 
 type PriceEntry {

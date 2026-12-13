@@ -11,6 +11,10 @@ export const priceDecisionTraceSchema = gql`
         reason: String!
         have: Float
         need: Float
+        "special-terms, marketing or operative; empty on a trace stored before steps existed."
+        step: String
+        "The largest benefit of its step, whether or not that step won overall."
+        stepWinner: Boolean
     }
 
     """

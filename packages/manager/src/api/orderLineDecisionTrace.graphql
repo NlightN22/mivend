@@ -1,0 +1,36 @@
+query OrderLineDecisionTrace($orderId: ID!, $allSets: Boolean) {
+    orderLineDecisionTrace(orderId: $orderId, allSets: $allSets) {
+        orderLineId
+        confirmationNo
+        confirmedAt
+        isCurrentSet
+        kind
+        ruleId
+        ruleVersion
+        setterErpId
+        priceTypeCode
+        basePrice
+        percent
+        unitPrice
+        storedUnitPrice
+        captureMismatch
+        matchesCurrentPrice
+        setMatchesCurrentPrices
+        quantity
+        unitAmount
+        lineAmount
+        candidatesTruncated
+        candidates {
+            kind
+            ruleId
+            ruleVersion
+            percent
+            applicable
+            reason
+            have
+            need
+            step
+            stepWinner
+        }
+    }
+}
