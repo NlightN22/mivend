@@ -4,7 +4,9 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
-import { RebateAccrualService, rebateLockKey } from './rebate-accrual.service';
+import { rebateLockKey } from './rebate-accrual.service';
+import { RebateFactPort } from './rebate-fact-source';
+import { accrualDelta, type RebateScaleStep } from './rebate-scale';
 import { dueSettlementPeriods, type SettlementInterval } from './rebate-periods';
 
 interface AgreementRow {
@@ -14,23 +16,21 @@ interface AgreementRow {
     periodFrom: string;
     periodTo: string;
     settlementInterval: SettlementInterval;
+    partnerUuid: string;
+    currency: string;
+    scale: RebateScaleStep[];
+    limitAmount: string | null;
 }
 
-interface SliceRow {
-    uuid: string;
-    amountAccrued: string;
-    factBase: string;
-    ratePercent: string;
-}
-
-// One settlement per agreement and period: the accrued slices not settled yet up to the period end; the unique period key makes a repeat run a no-op.
+// One settlement per agreement and period. Its amount is the accrual on the turnover up to the period end minus what earlier
+// settlements paid, never a sum of the slices (a slice booked after the period end must not shift it); the unique period key makes a repeat a no-op.
 @Injectable()
 export class RebateSettlementService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly eventBus: EventBus,
-        private readonly accrual: RebateAccrualService,
+        private readonly facts: RebateFactPort,
     ) {}
 
     async settleDue(ctx: RequestContext, agreementUuid: string, today: string): Promise<string[]> {
@@ -42,7 +42,8 @@ export class RebateSettlementService {
                 const [agreement] = await ctxQuery<AgreementRow[]>(
                     this.connection,
                     txCtx,
-                    `SELECT uuid, version, status, "periodFrom"::text, "periodTo"::text, "settlementInterval"
+                    `SELECT uuid, version, status, "periodFrom"::text, "periodTo"::text, "settlementInterval", "partnerUuid", currency, scale,
+                          "limitAmount"::text
                    FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
                     [agreementUuid],
                 );
@@ -76,25 +77,24 @@ export class RebateSettlementService {
             [agreement.uuid, from, to],
         );
         if (existing) return null;
-        // The last days up to the period end are accrued first; an unknown fact settles nothing, never zero.
-        if ((await this.accrual.accrue(ctx, agreement.uuid, to)) === 'unknown') return null;
-        const slices = await ctxQuery<SliceRow[]>(
-            this.connection,
+        const turnover = await this.facts.turnover(
             ctx,
-            `SELECT uuid, "amountAccrued"::text, "factBase"::text, "ratePercent"::text FROM rebate_accrual_slice
-              WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 AND "settlementUuid" IS NULL AND "sliceTo" <= $3::date
-              ORDER BY "sliceTo", id LIMIT 5000`,
-            [agreement.uuid, agreement.version, to],
+            agreement.partnerUuid,
+            agreement.currency,
+            agreement.periodFrom,
+            to,
         );
-        const amount = slices.reduce((sum, s) => sum + Number(s.amountAccrued), 0);
-        if (slices.length === 0 || amount <= 0) return null;
+        if (!turnover) return null;
         const [{ before }] = await ctxQuery<Array<{ before: string }>>(
             this.connection,
             ctx,
             `SELECT COALESCE(SUM(amount), 0)::text AS before FROM rebate_settlement WHERE "agreementUuid" = $1`,
             [agreement.uuid],
         );
-        const last = slices[slices.length - 1];
+        const limit = agreement.limitAmount === null ? null : Number(agreement.limitAmount);
+        const accrual = accrualDelta(agreement.scale, turnover.amount, 0, limit);
+        const amount = accrual.cumulative - Number(before);
+        if (amount <= 0) return null;
         const number = await this.numbering.next(ctx, 'rebate-settlement');
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
@@ -108,8 +108,8 @@ export class RebateSettlementService {
                 agreement.version,
                 from,
                 to,
-                last.factBase,
-                last.ratePercent,
+                turnover.amount,
+                accrual.ratePercent,
                 before,
                 amount,
             ],
@@ -118,8 +118,9 @@ export class RebateSettlementService {
         await ctxQuery(
             this.connection,
             ctx,
-            `UPDATE rebate_accrual_slice SET "settlementUuid" = $1 WHERE uuid = ANY($2::uuid[])`,
-            [row.uuid, slices.map(s => s.uuid)],
+            `UPDATE rebate_accrual_slice SET "settlementUuid" = $1
+              WHERE "agreementUuid" = $2 AND "settlementUuid" IS NULL AND "sliceTo" <= $3::date`,
+            [row.uuid, agreement.uuid, to],
         );
         await this.eventBus.publish(new RebateSettlementCreatedEvent(ctx, row.uuid));
         return row.uuid;

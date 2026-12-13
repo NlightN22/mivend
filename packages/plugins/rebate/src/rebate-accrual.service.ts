@@ -72,6 +72,7 @@ export class RebateAccrualService {
                   WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
                     [agreement.uuid, agreement.version],
                 );
+                if (last && last.sliceTo > to) return 'skipped';
                 const accrued = Number(totals.accrued);
                 const limit = agreement.limitAmount === null ? null : Number(agreement.limitAmount);
                 const result = accrualDelta(agreement.scale, turnover.amount, accrued, limit);

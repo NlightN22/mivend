@@ -227,6 +227,36 @@ describe('the decision of the approvals service', () => {
         },
     );
 
+    it('a result racing a submit of the same agreement and another one of the partner never deadlocks', async () => {
+        await submitted();
+        const other = await h.agreements.saveDraft(
+            ctx,
+            {
+                partnerUuid: PARTNER,
+                templateUuid: TEMPLATE,
+                currency: 'RUB',
+                periodFrom: '2028-01-01',
+                periodTo: '2028-12-31',
+                settlementInterval: 'quarter',
+                metric: 'turnover',
+                scale: [{ threshold: 100_000, ratePercent: 2 }],
+                limitAmount: null,
+                goalCommitmentUuid: null,
+                goalAmount: null,
+            },
+            7,
+        );
+        const settled = await Promise.allSettled([
+            h.approvals.submit(ctx, uuid),
+            h.approvals.submit(ctx, other),
+            h.results.tryHandle(ctx, resultFor(uuid, 'approved')),
+            h.results.tryHandle(ctx, resultFor(uuid, 'approved')),
+        ]);
+        const text = settled.map(r => (r.status === 'rejected' ? String(r.reason) : '')).join(' ');
+        expect(text).not.toMatch(/deadlock/i);
+        expect((await agreement()).status).toBe('active');
+    });
+
     it('stores a result for another version as stale and changes nothing', async () => {
         await submitted();
         expect(

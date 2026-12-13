@@ -41,7 +41,18 @@ export class RebateApprovalService {
         private readonly accessScope: AccessScopeService,
     ) {}
 
+    // Every caller takes the partner lock first, then the agreement lock; both are re-entrant inside one transaction.
     withAgreementLock<T>(
+        ctx: RequestContext,
+        agreementUuid: string,
+        work: (txCtx: RequestContext) => Promise<T>,
+    ): Promise<T> {
+        return this.withPartnerLock(ctx, agreementUuid, txCtx =>
+            this.lockAgreement(txCtx, agreementUuid, work),
+        );
+    }
+
+    private lockAgreement<T>(
         ctx: RequestContext,
         agreementUuid: string,
         work: (txCtx: RequestContext) => Promise<T>,
@@ -49,7 +60,6 @@ export class RebateApprovalService {
         return withAggregateLock(this.connection, ctx, rebateLockKey(agreementUuid), work);
     }
 
-    // Partner lock first, then the agreement lock, in every path.
     private async withPartnerLock<T>(
         ctx: RequestContext,
         agreementUuid: string,
@@ -92,7 +102,7 @@ export class RebateApprovalService {
         agreementUuid: string,
         initiatorErpId: string,
     ): Promise<void> {
-        await this.withAgreementLock(ctx, agreementUuid, async txCtx => {
+        await this.lockAgreement(ctx, agreementUuid, async txCtx => {
             const row = await this.load(txCtx, agreementUuid);
             if (!canTransition(row.status, 'checking') || !canTransition('checking', 'approval')) {
                 throw new RebateAgreementError('BAD_TRANSITION');
@@ -126,7 +136,7 @@ export class RebateApprovalService {
         ctx: RequestContext,
         input: RebateApprovalDecision,
     ): Promise<RebateApprovalDecisionResult> {
-        return this.withAgreementLock(ctx, input.agreementUuid, async txCtx => {
+        return this.lockAgreement(ctx, input.agreementUuid, async txCtx => {
             const [row] = await ctxQuery<Array<{ version: number; status: string }>>(
                 this.connection,
                 txCtx,
