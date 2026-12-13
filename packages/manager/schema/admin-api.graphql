@@ -6672,7 +6672,6 @@ type MultipleOrderError implements ErrorResult {
 type Mutation {
   acceptTradingPointChange(id: ID!): TradingPointChange!
   activateCounterpartyPortalAccess(counterpartyId: ID!): Customer!
-  activateRebateProgram(uuid: String!): RebateProgram!
   addCounterpartyTeamMember(administratorId: ID!, counterpartyId: ID!, phone: String, role: String!): CounterpartyTeamMember!
 
   """Add Customers to a CustomerGroup"""

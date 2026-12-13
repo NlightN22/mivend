@@ -68,7 +68,6 @@ export const rebateProgramSchema: DocumentNode = gql`
 
     extend type Mutation {
         saveRebateProgramDraft(input: SaveRebateProgramDraftInput!): RebateProgram!
-        activateRebateProgram(uuid: String!): RebateProgram!
         suspendRebateProgram(uuid: String!): RebateProgram!
         endRebateProgram(uuid: String!): RebateProgram!
         joinRebateProgram(

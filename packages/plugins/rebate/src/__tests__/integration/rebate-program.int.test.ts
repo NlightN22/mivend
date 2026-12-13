@@ -67,7 +67,7 @@ const addScope = (programUuid: string): Promise<unknown> =>
 async function activeProgram(patch: Partial<SaveProgramInput> = {}): Promise<string> {
     const uuid = await programs.saveDraft(ctx, input(patch), 1);
     await addScope(uuid);
-    await programs.transition(ctx, uuid, 'active');
+    await programs.activateApproved(ctx, uuid);
     return uuid;
 }
 const join = (
@@ -160,11 +160,14 @@ describe('RebateProgramService on real Postgres', () => {
         expect(await code(programs.saveDraft(ctx, input(), 1))).toBe('TEMPLATE_UNAVAILABLE');
     });
 
-    it('activates only with a saved partner scope and then follows the lifecycle', async () => {
+    it('activates only through the approved path with a saved partner scope and then follows the lifecycle', async () => {
         const uuid = await programs.saveDraft(ctx, input(), 1);
-        expect(await code(programs.transition(ctx, uuid, 'active'))).toBe('SCOPE_MISSING');
+        expect(await code(programs.transition(ctx, uuid, 'active'))).toBe(
+            'ACTIVATION_NEEDS_APPROVAL',
+        );
+        expect(await code(programs.activateApproved(ctx, uuid))).toBe('SCOPE_MISSING');
         await addScope(uuid);
-        await programs.transition(ctx, uuid, 'active');
+        await programs.activateApproved(ctx, uuid);
         await programs.transition(ctx, uuid, 'suspended');
         await programs.transition(ctx, uuid, 'ended');
         expect(await status(uuid)).toBe('ended');
@@ -199,7 +202,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
 
     it('refuses joining a draft, a suspended program, an unknown partner and invalid figures', async () => {
         const draftUuid = await programs.saveDraft(ctx, input(), 1);
-        expect(await code(join(draftUuid))).toBe('SCOPE_MISSING');
+        expect(await code(join(draftUuid))).toBe('PROGRAM_NOT_ACTIVE');
         const uuid = await activeProgram();
         await programs.transition(ctx, uuid, 'suspended');
         expect(await code(join(uuid))).toBe('PROGRAM_NOT_ACTIVE');
@@ -269,5 +272,19 @@ describe('RebateProgramReadService progress', () => {
         await join(uuid);
         expect((await reads.programs(ctx, 1)).length).toBe(1);
         expect(await reads.participants(ctx, uuid, 0)).toEqual([]);
+    });
+
+    it('refuses to join a program whose period is over and checks the exit date', async () => {
+        const over = await activeProgram({
+            periodFrom: '2020-01-01',
+            periodTo: '2020-12-31',
+            basePeriodFrom: null,
+            basePeriodTo: null,
+        });
+        expect(await code(join(over))).toBe('PROGRAM_ENDED');
+        const uuid = await activeProgram();
+        await join(uuid);
+        expect(await code(joins.exit(ctx, uuid, PARTNER_A, '2000-01-01'))).toBe('INVALID');
+        expect(await code(joins.exit(ctx, uuid, PARTNER_A, '2999-01-01'))).toBe('INVALID');
     });
 });

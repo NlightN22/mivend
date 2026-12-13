@@ -20,6 +20,7 @@ export interface JoinInput {
 interface ProgramRow {
     version: number;
     status: RebateProgramStatus;
+    periodTo: string;
     goalAmount: string | null;
     joiningModes: string[] | null;
 }
@@ -38,7 +39,6 @@ export class RebateProgramJoinService {
         const issues = validateJoin(input.goalAmount, input.baseAmount);
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         const partnerId = await this.partnerId(ctx, input.partnerUuid);
-        await this.assertInsideScope(ctx, input.programUuid, partnerId);
         return withAggregateLock(
             this.connection,
             ctx,
@@ -49,6 +49,10 @@ export class RebateProgramJoinService {
                 if (existing?.status === 'exited') throw new RebateProgramError('ALREADY_EXITED');
                 if (existing) return existing.uuid;
                 if (program.status !== 'active') throw new RebateProgramError('PROGRAM_NOT_ACTIVE');
+                if (program.periodTo < new Date().toISOString().slice(0, 10)) {
+                    throw new RebateProgramError('PROGRAM_ENDED');
+                }
+                await this.assertInsideScope(txCtx, input.programUuid, partnerId);
                 if (!(program.joiningModes ?? []).includes(MODE)) {
                     throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
                 }
@@ -87,16 +91,19 @@ export class RebateProgramJoinService {
         if (exitDate !== null && !validDay(exitDate))
             throw new RebateProgramError('INVALID', ['EXIT_DATE_INVALID']);
         await withAggregateLock(this.connection, ctx, programLockKey(programUuid), async txCtx => {
-            await this.program(txCtx, programUuid);
+            const program = await this.program(txCtx, programUuid);
             const row = await this.participation(txCtx, { programUuid, partnerUuid });
             if (!row) throw new RebateProgramError('NOT_JOINED');
             if (row.status === 'exited') return;
+            if (exitDate !== null && (exitDate < row.joinedOn || exitDate > program.periodTo)) {
+                throw new RebateProgramError('INVALID', ['EXIT_DATE_OUT_OF_RANGE']);
+            }
             await ctxQuery(
                 this.connection,
                 txCtx,
-                `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = COALESCE($3::date, current_date), "updatedAt" = now()
+                `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = COALESCE($3::date, LEAST(current_date, $4::date)), "updatedAt" = now()
                   WHERE "programUuid" = $1 AND "partnerUuid" = $2`,
-                [programUuid, partnerUuid, exitDate],
+                [programUuid, partnerUuid, exitDate, program.periodTo],
             );
         });
     }
@@ -131,7 +138,7 @@ export class RebateProgramJoinService {
         const [row] = await ctxQuery<ProgramRow[]>(
             this.connection,
             ctx,
-            `SELECT p.version, p.status, p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
+            `SELECT p.version, p.status, p."periodTo"::text AS "periodTo", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
                FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
             [uuid],
         );
@@ -142,11 +149,13 @@ export class RebateProgramJoinService {
     private async participation(
         ctx: RequestContext,
         key: { programUuid: string; partnerUuid: string },
-    ): Promise<{ uuid: string; status: RebateParticipationStatus } | undefined> {
-        const [row] = await ctxQuery<Array<{ uuid: string; status: RebateParticipationStatus }>>(
+    ): Promise<{ uuid: string; status: RebateParticipationStatus; joinedOn: string } | undefined> {
+        const [row] = await ctxQuery<
+            Array<{ uuid: string; status: RebateParticipationStatus; joinedOn: string }>
+        >(
             this.connection,
             ctx,
-            `SELECT uuid, status FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
+            `SELECT uuid, status, "joinedAt"::date::text AS "joinedOn" FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
             [key.programUuid, key.partnerUuid],
         );
         return row;

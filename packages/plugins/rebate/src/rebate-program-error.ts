@@ -12,7 +12,9 @@ export type RebateProgramErrorCode =
     | 'SCOPE_UNKNOWN'
     | 'ALREADY_EXITED'
     | 'NOT_JOINED'
-    | 'JOINING_MODE_NOT_ALLOWED';
+    | 'JOINING_MODE_NOT_ALLOWED'
+    | 'ACTIVATION_NEEDS_APPROVAL'
+    | 'PROGRAM_ENDED';
 
 export class RebateProgramError extends Error {
     constructor(

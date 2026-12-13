@@ -91,7 +91,7 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
         `mutation($i: SaveRebateProgramDraftInput!) { saveRebateProgramDraft(input: $i) { uuid } }`,
         { i: PROGRAM_DRAFT },
     ],
-    ...['activate', 'suspend', 'end'].map((verb): [string, string, Record<string, unknown>] => [
+    ...['suspend', 'end'].map((verb): [string, string, Record<string, unknown>] => [
         `${verb}RebateProgram`,
         `mutation($u: String!) { ${verb}RebateProgram(uuid: $u) { uuid } }`,
         { u: UUID },

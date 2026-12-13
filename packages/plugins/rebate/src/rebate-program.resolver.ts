@@ -96,16 +96,6 @@ export class RebateProgramResolver {
     @Transaction()
     @Mutation()
     @Allow(MANAGE)
-    activateRebateProgram(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { uuid: string },
-    ): Promise<Row> {
-        return this.move(ctx, args.uuid, 'active');
-    }
-
-    @Transaction()
-    @Mutation()
-    @Allow(MANAGE)
     suspendRebateProgram(@Ctx() ctx: RequestContext, @Args() args: { uuid: string }): Promise<Row> {
         return this.move(ctx, args.uuid, 'suspended');
     }

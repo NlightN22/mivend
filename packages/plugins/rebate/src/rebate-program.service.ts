@@ -61,11 +61,29 @@ export class RebateProgramService {
         });
     }
 
+    // Activating a draft is a decision on commercial terms: only the approvals service decides it (activateApproved).
     async transition(ctx: RequestContext, uuid: string, to: RebateProgramStatus): Promise<void> {
+        await this.move(ctx, uuid, to, false);
+    }
+
+    // Called only by the result of the approval of the program; not reachable from the API.
+    async activateApproved(ctx: RequestContext, uuid: string): Promise<void> {
+        await this.move(ctx, uuid, 'active', true);
+    }
+
+    private async move(
+        ctx: RequestContext,
+        uuid: string,
+        to: RebateProgramStatus,
+        approved: boolean,
+    ): Promise<void> {
         await withAggregateLock(this.connection, ctx, programLockKey(uuid), async txCtx => {
             const row = await this.status(txCtx, uuid);
             if (!canMoveProgram(row.status, to)) throw new RebateProgramError('BAD_TRANSITION');
-            if (to === 'active' && row.status === 'draft') await this.assertScope(txCtx, uuid);
+            if (to === 'active' && row.status === 'draft') {
+                if (!approved) throw new RebateProgramError('ACTIVATION_NEEDS_APPROVAL');
+                await this.assertScope(txCtx, uuid);
+            }
             await ctxQuery(
                 this.connection,
                 txCtx,

@@ -121,3 +121,8 @@ Not built (second slice and later): accrual and settlement for participations, l
 budget exhaustion behavior, base period and zero-base logic, goal kinds other than the single threshold, client
 confirmation and automatic joining, the approval kind in Work (until then `activateRebateProgram` is a direct move under
 `ManageRebateAgreement`: the code path is `RebateProgramService.transition`), rejoining after an exit, UI.
+
+- **Program activation.** A draft program is never activated from the API: activating it is a decision on commercial terms and belongs to the approvals service. Until the Work approval kind for programs exists, no program is active, so nobody can join and no accrual exists; `activateApproved` is the single entry the approval result will call.
+- **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
+- **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
+- **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
