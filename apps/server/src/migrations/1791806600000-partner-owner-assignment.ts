@@ -1,6 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #471 P3.3: the account owner as a dated position assignment; the interim owner column becomes assignments and goes.
+// Runs in one transaction (TypeORM's default migrationsTransactionMode 'all'): a failed verification rolls everything back.
 export class PartnerOwnerAssignment1791806600000 implements MigrationInterface {
     name = 'PartnerOwnerAssignment1791806600000';
 
@@ -45,10 +46,34 @@ export class PartnerOwnerAssignment1791806600000 implements MigrationInterface {
              SELECT gen_random_uuid(), p."id", sp."id", CURRENT_DATE
              FROM "partner" p JOIN "staff_position" sp ON sp."administratorId" = p."responsibleAdministratorId"`,
         );
+        await this.verifyCopied(queryRunner);
         await queryRunner.query(`DROP INDEX "IDX_partner_responsible"`);
         await queryRunner.query(`ALTER TABLE "partner" DROP COLUMN "responsibleAdministratorId"`);
     }
 
+    // Every owner value must have become one open assignment, same partner and same person, before the column goes.
+    private async verifyCopied(queryRunner: QueryRunner): Promise<void> {
+        const [{ expected, created }] = await queryRunner.query(
+            `SELECT (SELECT count(*) FROM "partner" WHERE "responsibleAdministratorId" IS NOT NULL)::int AS expected,
+                    (SELECT count(*) FROM "partner_owner_assignment" WHERE "validTo" IS NULL)::int AS created`,
+        );
+        const pairs = `SELECT "id" AS "partnerId", "responsibleAdministratorId" AS "administratorId" FROM "partner" WHERE "responsibleAdministratorId" IS NOT NULL`;
+        const copied = `SELECT oa."partnerId", sp."administratorId" FROM "partner_owner_assignment" oa
+             JOIN "staff_position" sp ON sp."id" = oa."positionId" WHERE oa."validTo" IS NULL`;
+        const [lost] = await queryRunner.query(
+            `SELECT "partnerId" FROM (${pairs} EXCEPT ${copied}) d LIMIT 1`,
+        );
+        const [extra] = await queryRunner.query(
+            `SELECT "partnerId" FROM (${copied} EXCEPT ${pairs}) d LIMIT 1`,
+        );
+        if (expected !== created || lost || extra) {
+            throw new Error(
+                `partner owner copy failed: ${expected} owners, ${created} assignments, first uncopied partner ${lost?.partnerId ?? 'none'}, first unexpected partner ${extra?.partnerId ?? 'none'}`,
+            );
+        }
+    }
+
+    // Not reversible without loss: the column comes back empty, the assignment history is dropped.
     public async down(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
             `ALTER TABLE "partner" ADD "responsibleAdministratorId" character varying`,
