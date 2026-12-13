@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRef } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
@@ -13,12 +13,36 @@ import {
 import { hasNoCreditFigures } from '../../api/partnerCreditView';
 import { useCurrency } from '../../composables/useCurrency';
 import { usePartnerCredit } from '../../composables/usePartnerCredit';
+import { usePartnerCreditRequests } from '../../composables/usePartnerCreditRequests';
+import { useAuthStore } from '../../stores/auth';
 import { formatDecimal } from '../contracts/contractFormat';
+import PartnerCreditChangeModal from './credit/PartnerCreditChangeModal.vue';
+import PartnerCreditRequestsPanel from './credit/PartnerCreditRequestsPanel.vue';
 
 const props = defineProps<{ partnerId: string }>();
 const { t } = useI18n();
 const { currencyCode } = useCurrency();
 const credit = usePartnerCredit(toRef(props, 'partnerId'));
+const authStore = useAuthStore();
+const requests = usePartnerCreditRequests(() => props.partnerId);
+const modalOpen = ref(false);
+const canChange = computed(
+    () =>
+        authStore.hasPermission('EditPartners') &&
+        authStore.hasPermission('ReadCounterpartyCredit'),
+);
+const hasOpen = computed(() => requests.items.value.some(r => r.status === 'submitted'));
+const hint = computed(() =>
+    !canChange.value
+        ? t('partners.view.finance.changeHint')
+        : hasOpen.value
+          ? t('partners.credit.change.openHint')
+          : '',
+);
+function sent(): void {
+    modalOpen.value = false;
+    void requests.reload();
+}
 const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
 </script>
 
@@ -69,21 +93,31 @@ const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
                 </div>
             </dl>
             <div class="partner-credit__actions">
-                <template v-for="key in ['changeLimit', 'changeTerm', 'createApproval']" :key="key">
-                    <MvButton
-                        variant="secondary"
-                        native-type="button"
-                        disabled
-                        :title="t('partners.view.finance.changeHint')"
-                        :aria-label="`${t(`partners.view.finance.${key}`)}. ${t('partners.view.finance.changeHint')}`"
-                        >{{ t(`partners.view.finance.${key}`) }}</MvButton
-                    >
-                </template>
+                <MvButton
+                    v-for="key in ['changeLimit', 'changeTerm', 'createApproval']"
+                    :key="key"
+                    variant="secondary"
+                    native-type="button"
+                    :disabled="!canChange || hasOpen"
+                    :title="hint"
+                    :data-testid="`partner-credit-${key}`"
+                    @click="modalOpen = true"
+                    >{{ t(`partners.view.finance.${key}`) }}</MvButton
+                >
                 <MvInDevelopment :badge="t('common.inDevelopment')" placeholder="" />
             </div>
             <MvNotice variant="info">{{ t('partners.credit.hint') }}</MvNotice>
+            <PartnerCreditChangeModal
+                v-if="modalOpen"
+                :partner-id="partnerId"
+                :current="credit.figures.value"
+                :currency="currencyCode"
+                @close="modalOpen = false"
+                @sent="sent"
+            />
         </template>
     </MvPanel>
+    <PartnerCreditRequestsPanel v-if="canChange || requests.items.value.length" :state="requests" />
 </template>
 
 <style scoped>

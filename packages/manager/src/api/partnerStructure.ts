@@ -28,6 +28,7 @@ const OPERATIONS = [
     'merge',
     'review-resolve',
     'credit-init',
+    'credit-change',
     'populate',
     'populate-rollback',
 ];

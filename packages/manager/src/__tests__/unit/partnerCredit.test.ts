@@ -6,8 +6,20 @@ import { i18n, setLocale } from '../../i18n';
 import enPartners from '../../i18n/en/partners';
 import ruPartners from '../../i18n/ru/partners';
 
-const api = vi.hoisted(() => ({ fetch: vi.fn() }));
+const api = vi.hoisted(() => ({
+    fetch: vi.fn(),
+    requests: vi.fn(),
+    permissions: new Set<string>(),
+}));
 vi.mock('../../api/partners', () => ({ fetchPartnerCredit: api.fetch }));
+vi.mock('../../api/partnerCreditChange', () => ({
+    fetchPartnerCreditRequests: api.requests,
+    previewPartnerCreditChange: vi.fn(),
+    requestPartnerCreditChange: vi.fn(),
+}));
+vi.mock('../../stores/auth', () => ({
+    useAuthStore: () => ({ hasPermission: (name: string) => api.permissions.has(name) }),
+}));
 vi.mock('../../composables/useCurrency', () => ({
     useCurrency: () => ({ currencyCode: ref('USD') }),
 }));
@@ -26,6 +38,8 @@ async function render(): Promise<ReturnType<typeof mount>> {
 describe('PartnerCredit', () => {
     beforeEach(() => {
         api.fetch.mockReset();
+        api.requests.mockReset().mockResolvedValue([]);
+        api.permissions.clear();
         setLocale('en');
     });
 
@@ -51,13 +65,53 @@ describe('PartnerCredit', () => {
         expect(wrapper.get('[data-testid=partner-credit-term]').text()).not.toBe('Not set');
     });
 
-    it('offers no way to edit the figures in place: the change buttons stay disabled', async () => {
+    it('offers no way to edit the figures in place: the buttons open the request form, which needs both rights', async () => {
         api.fetch.mockResolvedValue({ amount: '10.00', termDays: 5 });
         const wrapper = await render();
         const buttons = wrapper.findAll('button');
         expect(buttons).toHaveLength(3);
         for (const b of buttons) expect(b.attributes('disabled')).toBeDefined();
         expect(wrapper.find('input').exists()).toBe(false);
+    });
+
+    it('enables the three buttons for a holder of EditPartners and ReadCounterpartyCredit and opens the form', async () => {
+        api.permissions.add('EditPartners').add('ReadCounterpartyCredit');
+        api.fetch.mockResolvedValue({ amount: '10.00', termDays: 5 });
+        const wrapper = await render();
+        for (const key of ['changeLimit', 'changeTerm', 'createApproval']) {
+            expect(
+                wrapper.get(`[data-testid=partner-credit-${key}]`).attributes('disabled'),
+            ).toBeUndefined();
+        }
+        await wrapper.get('[data-testid=partner-credit-changeLimit]').trigger('click');
+        expect(document.body.querySelector('[data-testid=partner-credit-form]')).not.toBeNull();
+    });
+
+    it('disables the buttons while a request of the partner waits for approval', async () => {
+        api.permissions.add('EditPartners').add('ReadCounterpartyCredit');
+        api.requests.mockResolvedValue([
+            {
+                id: 'r1',
+                number: '1',
+                status: 'submitted',
+                currency: 'USD',
+                createdAt: '2026-01-01T00:00:00Z',
+                decidedAt: null,
+                statusReason: null,
+                statusReasonCode: null,
+                statusReasonFacts: null,
+                currentAmount: '10.00',
+                requestedAmount: '20.00',
+                currentTermDays: 5,
+                requestedTermDays: 5,
+            },
+        ]);
+        api.fetch.mockResolvedValue({ amount: '10.00', termDays: 5 });
+        const wrapper = await render();
+        const button = wrapper.get('[data-testid=partner-credit-changeTerm]');
+        expect(button.attributes('disabled')).toBeDefined();
+        expect(button.attributes('title')).toContain('already waiting for approval');
+        expect(wrapper.get('[data-testid=partner-credit-request-1]').text()).toContain('Limit');
     });
 
     it('marks a partner without figures as limit not set and the missing aggregates as in development', async () => {
@@ -83,7 +137,7 @@ describe('PartnerCredit', () => {
         expect(wrapper.find('[data-testid=partner-credit-state]').exists()).toBe(false);
         for (const b of wrapper.findAll('button'))
             expect(b.attributes('title')).toBe(
-                'Partner-level credit change requests are in development',
+                'Changing the partner credit figures needs the rights to edit partners and to see credit data',
             );
     });
 

@@ -1,0 +1,49 @@
+fragment PartnerCreditChangeFields on PartnerCreditChange {
+    id
+    number
+    status
+    partnerId
+    currency
+    justification
+    currentAmount
+    requestedAmount
+    currentTermDays
+    requestedTermDays
+    statusReason
+    statusReasonCode
+    statusReasonFacts {
+        figure
+        capLevel
+        exceededBy
+    }
+    createdAt
+    decidedAt
+}
+
+query PartnerCreditChangeRequests($partnerId: ID!) {
+    partnerCreditChangeRequests(partnerId: $partnerId) {
+        ...PartnerCreditChangeFields
+    }
+}
+
+query PartnerCreditChangePreview($input: PartnerCreditChangeInput!) {
+    partnerCreditChangePreview(input: $input) {
+        valid
+        currency
+        currentAmount
+        requestedAmount
+        currentTermDays
+        requestedTermDays
+        violations {
+            code
+            figure
+            exceededBy
+        }
+    }
+}
+
+mutation RequestPartnerCreditChange($input: PartnerCreditChangeInput!) {
+    requestPartnerCreditChange(input: $input) {
+        ...PartnerCreditChangeFields
+    }
+}

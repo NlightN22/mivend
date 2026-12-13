@@ -38,7 +38,8 @@ export default {
     },
     finance: {
         state: { notSet: 'Limit not set' },
-        changeHint: 'Partner-level credit change requests are in development',
+        changeHint:
+            'Changing the partner credit figures needs the rights to edit partners and to see credit data',
         used: 'Used',
         available: 'Available',
         overdue: 'Overdue debt',
