@@ -93,6 +93,7 @@ export const rebateSchema: DocumentNode = gql`
 
     extend type Mutation {
         saveRebateAgreementDraft(input: SaveRebateAgreementDraftInput!): RebateAgreement!
+        submitRebateAgreement(uuid: String!): RebateAgreement!
         suspendRebateAgreement(uuid: String!): RebateAgreement!
         resumeRebateAgreement(uuid: String!): RebateAgreement!
         endRebateAgreement(uuid: String!): RebateAgreement!

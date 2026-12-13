@@ -12,6 +12,8 @@ import { RebateAgreementService } from './rebate-agreement.service';
 import { RebateTemplateCatalog } from './rebate-template-catalog';
 import { RebateSettlementOutboundService } from './rebate-settlement-outbound.service';
 import { RebateTransferStatusService } from './rebate-transfer-status.service';
+import { RebateApprovalPort } from './rebate-approval.port';
+import { RebateApprovalService } from './rebate-approval.service';
 import { RebateReadService } from './rebate-read.service';
 import { RebateResolver } from './rebate.resolver';
 import { rebateSchema } from './rebate.schema';
@@ -31,6 +33,8 @@ import { RebateTemplate } from './entities/rebate-template.entity';
         RebateTransferStatusService,
         RebateSettlementOutboundService,
         RebateAgreementService,
+        RebateApprovalService,
+        RebateApprovalPort,
         RebateReadService,
         RebateTemplateCatalog,
         RebateFactPort,
@@ -40,6 +44,8 @@ import { RebateTemplate } from './entities/rebate-template.entity';
         RebateSettlementService,
         RebateSettlementOutboundService,
         RebateFactPort,
+        RebateApprovalService,
+        RebateApprovalPort,
     ],
     adminApiExtensions: {
         schema: gql`

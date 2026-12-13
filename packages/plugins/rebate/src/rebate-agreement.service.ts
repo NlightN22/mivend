@@ -22,6 +22,8 @@ export class RebateAgreementError extends Error {
             | 'NOT_EDITABLE'
             | 'STALE'
             | 'BAD_TRANSITION'
+            | 'APPROVAL_UNAVAILABLE'
+            | 'NO_ERP_ID'
             | 'INVALID',
         readonly issues: DraftIssue[] = [],
     ) {
@@ -158,7 +160,7 @@ export class RebateAgreementService {
         if (rows.length === 0) throw new RebateAgreementError('PARTNER_NOT_FOUND');
     }
 
-    private async templateRules(
+    async templateRules(
         ctx: RequestContext,
         templateUuid: string,
     ): Promise<{ rules: RebateTemplateRules; version: number }> {

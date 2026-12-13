@@ -12,3 +12,12 @@ export { RebateSettlementOutboundService } from './src/rebate-settlement-outboun
 export type { RebateSettlementOutbound } from './src/rebate-settlement-outbound.service';
 export { RebateTransferStatusService } from './src/rebate-transfer-status.service';
 export type { TransferFact } from './src/rebate-transfer-fact';
+export { RebateApprovalPort } from './src/rebate-approval.port';
+export type { RebateApprovalSender } from './src/rebate-approval.port';
+export { RebateApprovalService } from './src/rebate-approval.service';
+export type {
+    RebateApprovalDecision,
+    RebateApprovalDecisionResult,
+    RebateApprovalOutcome,
+} from './src/rebate-approval.service';
+export { RebateAgreementError, RebateAgreementService } from './src/rebate-agreement.service';

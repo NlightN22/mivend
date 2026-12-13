@@ -54,7 +54,10 @@ are summed; an amount of zero or below creates nothing; the unique period key ma
 ## Rights
 
 `ReadRebate` and `ManageRebateAgreement`, granted to the general director from release 1.1.175. The approval itself
-belongs to the external approvals service. Not yet built: narrowing a manager to the partners of their reporting
+belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
+`rebate.agreement` request (outbox `external_rebate_agreement_approval_request`, unique agreement uuid + version). Approved
+makes the agreement active; rejected, returned and cancelled return it to a draft as the next version, with the comment kept
+on the outbox row; a result for another version is ignored. Not yet built: narrowing a manager to the partners of their reporting
 subtree.
 
 ## Source of truth of the amount

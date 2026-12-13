@@ -8,6 +8,7 @@ import {
     type SaveDraftInput,
 } from './rebate-agreement.service';
 import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
+import { RebateApprovalService } from './rebate-approval.service';
 import { RebateReadService } from './rebate-read.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
@@ -30,6 +31,7 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
 export class RebateResolver {
     constructor(
         private readonly agreements: RebateAgreementService,
+        private readonly approvals: RebateApprovalService,
         private readonly reads: RebateReadService,
     ) {}
 
@@ -95,6 +97,19 @@ export class RebateResolver {
                 ctx.activeUserId ? Number(ctx.activeUserId) : null,
             );
             return this.reads.agreement(ctx, uuid);
+        });
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(MANAGE)
+    submitRebateAgreement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown> | null> {
+        return guarded(async () => {
+            await this.approvals.submit(ctx, args.uuid);
+            return this.reads.agreement(ctx, args.uuid);
         });
     }
 
