@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { RequestContext } from '@vendure/core';
+import { MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
+import type { ChecksService } from '@mivend/plugin-checks';
+
+import { DiscountGrantWorkRequestService } from '../../discount-grant-work-request.service';
+import type { DiscountGrantInput } from '../../discount-grant.types';
+
+const ctx = {} as RequestContext;
+const input = (over: Partial<DiscountGrantInput> = {}): DiscountGrantInput => ({
+    priceTypeCode: 'WHOLESALE',
+    percent: 5,
+    validFrom: '2026-01-01T00:00:00.000Z',
+    validTo: '2099-01-01T00:00:00.000Z',
+    justification: 'why',
+    ...over,
+});
+
+function setup(result: { findings: unknown[]; strongestConsequence: string | null }) {
+    const evaluate = vi.fn().mockResolvedValue(result);
+    const enqueue = vi.fn();
+    const service = new DiscountGrantWorkRequestService(
+        {} as never,
+        {
+            getActorErpId: async () => 'actor-1',
+            getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
+        } as never,
+        {} as never,
+        {} as never,
+        { enqueue } as never,
+        { evaluate } as unknown as ChecksService,
+    );
+    const create = vi.spyOn(service, 'create').mockResolvedValue({
+        request: { id: '1', number: '10' },
+        entry: { id: 2, status: 'pending' },
+    } as never);
+    return { service, evaluate, create, enqueue };
+}
+
+describe('filing special terms evaluates the commitment check', () => {
+    it('asks the check at the file-special-terms stage when there is no link', async () => {
+        const { service, evaluate } = setup({ findings: [], strongestConsequence: null });
+        await service.file(ctx, input(), []);
+        expect(evaluate).toHaveBeenCalledWith(
+            ctx,
+            MANAGER_SUBJECT_TYPE,
+            expect.objectContaining({ params: { hasCommitmentLink: false } }),
+            MANAGER_STAGES.fileSpecialTerms,
+        );
+    });
+
+    it('refuses under block and stores nothing', async () => {
+        const { service, create, enqueue } = setup({
+            findings: [{}],
+            strongestConsequence: 'block',
+        });
+        await expect(service.file(ctx, input(), [])).rejects.toThrow(/commitment/);
+        expect(create).not.toHaveBeenCalled();
+        expect(enqueue).not.toHaveBeenCalled();
+    });
+
+    it('under warn asks create to require a reason', async () => {
+        const { service, create } = setup({ findings: [{}], strongestConsequence: 'warn' });
+        await service.file(ctx, input(), []);
+        expect(create.mock.calls[0][5]).toEqual({
+            requireOpenPeriod: true,
+            requireCommitment: true,
+        });
+    });
+
+    it('with the check off no reason is required', async () => {
+        const { service, create } = setup({ findings: [], strongestConsequence: null });
+        await service.file(ctx, input(), []);
+        expect(create.mock.calls[0][5]).toEqual({
+            requireOpenPeriod: true,
+            requireCommitment: false,
+        });
+    });
+
+    it('with a link the check is not asked', async () => {
+        const { service, evaluate, create } = setup({
+            findings: [{}],
+            strongestConsequence: 'block',
+        });
+        await service.file(ctx, input({ contractCommitmentId: '7' }), ['c1']);
+        expect(evaluate).not.toHaveBeenCalled();
+        expect(create.mock.calls[0][5]).toEqual({
+            requireOpenPeriod: true,
+            requireCommitment: false,
+        });
+    });
+});

@@ -176,6 +176,6 @@ export class DiscountGrantWorkRequestService {
                 'The commitment does not belong to a counterparty of the terms',
             );
         }
-        return commitment.id;
+        return Number(commitment.id);
     }
 }
