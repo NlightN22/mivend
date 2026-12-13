@@ -7,7 +7,7 @@ Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 3
 
 | Screen | Shows | Source |
 |---|---|---|
-| "My terms" (storefront, account) | the signed-in counterparty's (and its partner's) published special terms and marketing activities that are active or coming, with period, discount, product group, what they need to do (a commitment is a condition, never shown as an internal control) | new shop queries below |
+| "My terms" (storefront, account) | the published special terms and marketing activities whose list of counterparties contains the signed-in customer's own counterparty (or a group of the counterparty tree) and that are active or coming, with period, discount, product group, what they need to do (a commitment is a condition, never shown as an internal control) | new shop queries below |
 | Rebate progress | existing (`rebateProgressForMe`): current rate, step, goal percent, data date; never the turnover amount or the distance to the next step | 330's client view |
 | "Why this price?" on a cart, checkout or order line | one plain sentence naming the source of the price: list price, a personal discount (special terms number), a marketing activity (title), a volume ladder; and the discount percent in force | new shop query below |
 
@@ -15,30 +15,32 @@ Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 3
 
 Purchase price, the floor price and whether a line is under it, the rebate reserve, margins, approval state and approvers, the list of other counterparties of a grant,
 the justification and the exception reason, `allowsBelowFloor`, trace rows of rules that did not win (a lost candidate may be somebody else's term), the decision trace itself.
-A schema guard test (in the style of the price-type guard) fails when any response type of these queries contains `purchasePrice`, `floorPrice`, `reserve`, `margin`, `approver`, `justification`, `allowsBelowFloor`, `candidates` or `trace`.
+A schema guard test (in the style of the price-type guard) fails when any field name of the response types of these queries contains, case-insensitively, one of the substrings `floor`, `purchase`, `cost`, `reserve`, `margin`, `approv`, `justification`, `exception`, `candidate`, `trace`, `scope` or `counterpart` (so a new `counterpartyIds`, `approvalId` or `costPrice` fails the guard too); the one allowed place for a counterparty is the caller's own, which is not a field of these types.
 
 ## Shop API (to be agreed with 330)
 
-All read-only, scoped by the signed-in customer's counterparty and its partner at the call time (the same scope rule as `rebateAgreementsForMe`); a customer with no counterparty gets empty lists, never an error naming another customer.
+All read-only, scoped to the signed-in customer's OWN counterparty (the visibility rules of orders and prices already in the shop, a group means the group and its subgroups); a term issued to another counterparty of the same partner is never shown: special terms are a price given to a named list, so a neighbour's term is a foreign price. Partner-wide visibility would be a separate decision of the owner, quoted here if it is ever taken (none so far; the owner's decision about rebate steps in docs/rebate.md "Client view" covers rebates only). A customer with no counterparty gets empty lists, never an error naming another customer.
 
 - `myCommercialTerms(options: {take, skip, kind: special-terms|marketing|all}) : { items: [CustomerTerm!]!, totalItems }`.
   `CustomerTerm { uuid, kind, number, title, status: active|upcoming|ended, percent, productGroupName, validFrom, validTo, summary }`.
   Only entries with `publishedToClient` true and a settled approval (`materialized`): a pending or rejected request is invisible. Titles are the person-written `title`; a missing title is shown as "Terms <number>".
   `publishedToClient` is set by a manager (a button on the registry card, like `publishRebateAgreement`).
 - `priceExplanation(orderLineId: ID!) : PriceExplanation` and `priceExplanationForVariant(variantId: ID!)`:
-  `PriceExplanation { sourceKind: list|personal|marketing|volume|promo, sourceNumber, sourceTitle, percent, referencePrice, price }` for the line's price type; derived from the stored decision trace (#481) by a server projection that keeps only the winner and drops costs and losers.
+  for an order line the answer is derived from the stored decision trace (#481), which exists per order; for a variant outside any order there is no trace, so the answer is a live calculation of the winner by the same pricing code for the caller's counterparty, with no trace and no losers, and it returns only the winner too.
+  
+  `PriceExplanation { sourceKind: list|personal|marketing|volume|promo, sourceNumber, sourceTitle, percent, referencePrice, price }` for the line's price type; a server projection that keeps only the winner and drops costs and losers.
   Prices are in the customer's own units; `referencePrice` is the list price the customer already sees.
 
-- `priceExplanation` checks that the line belongs to an order of the caller (its counterparty, or its partner by the current link); a foreign line gives an empty answer, never an error.
+- `priceExplanation` checks that the line belongs to an order the caller may see by the existing order visibility rules of the shop (the caller's own counterparty, no partner rule for orders); a foreign line gives an empty answer, never an error.
 - A personal discount shows its `sourceNumber` and `sourceTitle` only when it has `publishedToClient`; otherwise only `sourceKind: personal`.
 - Module ownership: both queries live in price-entry (they read its registries). Rebates keep their own module in the rebate plugin; the storefront links "My terms" and "Bonuses" in the navigation but never merges their data, and `rebate` is not a kind of `CustomerTerm`. The partner-level visibility rule of rebates is in docs/rebate.md "Client view" and is not repeated here.
 
 ## Access and privacy rules
 
-1. Scope: counterparty or partner of the caller; a group of counterparties means the whole subtree (skill counterparty-groups).
+1. Scope: the caller's own counterparty; a group of counterparties means the group and all its subgroups (skill counterparty-groups); never the partner's other counterparties.
 2. A bounded read: lists take at most 50, no per-row queries (join in SQL, or one batched read).
 3. Wording is generic and translated by the portal from codes (`sourceKind`), the server sends no sentences.
-4. Terms of a counterparty that left the partner stop showing from the date of the move (the dated link), earlier ones are history in the trace, not on this screen.
+4. A term shows while its list names the caller's counterparty; moving a counterparty to another partner changes nothing here.
 
 ## Tests
 
