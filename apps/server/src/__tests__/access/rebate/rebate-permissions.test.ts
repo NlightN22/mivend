@@ -48,6 +48,11 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
         { u: UUID },
     ],
     [
+        'publishRebateAgreement',
+        `mutation($u: String!) { publishRebateAgreement(uuid: $u, published: true) { uuid } }`,
+        { u: UUID },
+    ],
+    [
         'endRebateAgreement',
         `mutation($u: String!) { endRebateAgreement(uuid: $u) { uuid } }`,
         { u: UUID },
