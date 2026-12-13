@@ -1,6 +1,6 @@
 # Commercial terms in the client portal (design, #487 and #484, ADR-010)
 
-Status: a design for review, no code. Owners: shop contracts are 330's (rebate client view exists: `rebateAgreementsForMe`, `rebateProgressForMe`,
+Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 330's (rebate client view exists: `rebateAgreementsForMe`, `rebateProgressForMe`,
 `rebateSettlementsForMe`); this document adds special terms, marketing activities and the price explanation for the customer.
 
 ## What the customer sees
@@ -15,7 +15,7 @@ Status: a design for review, no code. Owners: shop contracts are 330's (rebate c
 
 Purchase price, the floor price and whether a line is under it, the rebate reserve, margins, approval state and approvers, the list of other counterparties of a grant,
 the justification and the exception reason, `allowsBelowFloor`, trace rows of rules that did not win (a lost candidate may be somebody else's term), the decision trace itself.
-A test per query asserts that none of these keys is in the response type or the data (a schema guard in the style of the price-type guard).
+A schema guard test (in the style of the price-type guard) fails when any response type of these queries contains `purchasePrice`, `floorPrice`, `reserve`, `margin`, `approver`, `justification`, `allowsBelowFloor`, `candidates` or `trace`.
 
 ## Shop API (to be agreed with 330)
 
@@ -29,6 +29,10 @@ All read-only, scoped by the signed-in customer's counterparty and its partner a
   `PriceExplanation { sourceKind: list|personal|marketing|volume|promo, sourceNumber, sourceTitle, percent, referencePrice, price }` for the line's price type; derived from the stored decision trace (#481) by a server projection that keeps only the winner and drops costs and losers.
   Prices are in the customer's own units; `referencePrice` is the list price the customer already sees.
 
+- `priceExplanation` checks that the line belongs to an order of the caller (its counterparty, or its partner by the current link); a foreign line gives an empty answer, never an error.
+- A personal discount shows its `sourceNumber` and `sourceTitle` only when it has `publishedToClient`; otherwise only `sourceKind: personal`.
+- Module ownership: both queries live in price-entry (they read its registries). Rebates keep their own module in the rebate plugin; the storefront links "My terms" and "Bonuses" in the navigation but never merges their data, and `rebate` is not a kind of `CustomerTerm`. The partner-level visibility rule of rebates is in docs/rebate.md "Client view" and is not repeated here.
+
 ## Access and privacy rules
 
 1. Scope: counterparty or partner of the caller; a group of counterparties means the whole subtree (skill counterparty-groups).
@@ -40,8 +44,7 @@ All read-only, scoped by the signed-in customer's counterparty and its partner a
 
 Unit: the projection drops every forbidden key; sentence selection by `sourceKind`. Integration on real Postgres: scope isolation (another customer's and another partner's terms never appear), unpublished and pending rows invisible, bounded take, deleted/ended rules. Access test row for the new queries (customer role only). Storefront e2e: one route (a customer with a published term sees it; the line explanation shows the source), screenshots ru/en light/dark/390px.
 
-## Open questions for 330
+## Decisions (330, 2026-12-14)
 
-1. Does `myCommercialTerms` belong beside `rebateAgreementsForMe` in one `commercial-terms` shop module, or in price-entry? (Proposal: price-entry owns it, it reads the registries there.)
-2. Do we show a rebate in the same list as a term (kind `rebate`)? (Proposal: no, rebates keep their own screen.)
-3. `publishedToClient` for special terms: a column on the registry row plus a manager action `publishSpecialTerms(id, published)` with the same right as filing; for marketing activities the same on `marketing_activity`.
+1. Both queries in price-entry; rebates are not in the list.
+2. `publishedToClient` of special terms: a column on the registry row and `publishSpecialTerms(id, published)` with the same right as filing; publishing only after the approval has settled (`materialized`), unpublishing always; idempotent and written to the change journal. The same for `marketing_activity`.
