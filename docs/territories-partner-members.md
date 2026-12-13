@@ -23,3 +23,25 @@ the source of truth, no plan, transfer, coverage page or control reads the new t
   members of territories the caller sees (an invisible territory answers as missing); the partner number and name are
   shown only to a caller whose partner scope covers the partner (`asOf` and `includeClosed` as for counterparty members).
 
+
+## Derived counterparty view and parity (#471, P3.2 package A)
+
+Read-side foundation of the cutover; no reader uses it yet and no write changes.
+
+- **Derived view**: `derivedMembershipSql(dayParam?)` (`partner-territory/derived-membership-sql.ts`) is the one shared
+  SQL fragment. A counterparty belongs to a territory while a `partner_counterparty` link and a `partner_territory_member`
+  of the same partner overlap; rows carry `counterpartyId`, `partnerId`, `territoryId`, `channelId`, `kind` and the
+  intersected `[validFrom, validTo)` (null = open). Touching periods share no day. With a day placeholder only rows valid on
+  that day come back. Nothing is stored or materialized. Index `IDX_partner_counterparty_start`
+  (`counterpartyId`, `validFrom`) serves the join.
+- **Unassigned reasons**: a counterparty with no link on the day is `no-partner`; a linked partner without a member in the
+  channel is `partner-has-no-territory`; a linked partner sitting in another territory than the stored member is
+  `partner-in-other-territory`; a derived member without a stored twin is `not-in-stored` (`territory-parity-rules.ts`).
+- **Parity**: `territoryCutoverParity(asOf, take)` (`ReadTerritories`, whole-company territory and partner scope, like
+  `partnerTerritoryConflicts`) compares the stored `territory_member` rows valid on the day (default today) with the derived
+  rows per channel, keyed by counterparty, channel, territory and kind. It returns counts per channel (`stored`, `derived`,
+  `matching`, `noPartner`, `partnerHasNoTerritory`, `otherTerritory`, `derivedOnly`) and a sample of differences
+  (`take` clamped like the other lists, the counterparty ERP id and the reason). Read-only; a fixed number of statements
+  whatever the number of differences. Before the write step the difference must equal the no-partner list.
+- **Lock order** for the later writers (merge, split, transfer): partner locks (`partner-unlink:<id>` ascending, then
+  `partner-link:<counterparty>`) before `territory-channel:<id>` ascending; the backfill already takes them in this order.
