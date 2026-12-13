@@ -14,9 +14,11 @@ import { parityReason, type ParityReason, type ParitySide } from './territory-pa
 import { PARITY_COUNTS_SQL, PARITY_SAMPLE_SQL } from './territory-parity-sql';
 import type { TerritoryParityDto } from './partner-territory-types';
 
-const isCalendarDay = (value: string): boolean =>
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+const isCalendarDay = (value: string): boolean => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 const CHANNEL_CEILING = 1000;
 

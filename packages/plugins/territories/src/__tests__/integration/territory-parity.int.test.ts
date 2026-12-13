@@ -192,7 +192,7 @@ describe('territory cutover parity', () => {
             ForbiddenError,
         );
         f.state.scope = { kind: 'all', administratorId: '1' };
-        for (const bad of ['2026-13', '2026-02-31'])
+        for (const bad of ['2026-13', '2026-02-31', '2026-13-01', '2026-00-10', '2026-12-32'])
             await expect(f.partners.parity.report(f.ctx, bad, 5)).rejects.toBeInstanceOf(
                 UserInputError,
             );
