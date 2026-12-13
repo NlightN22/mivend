@@ -4,7 +4,7 @@ import { ctxQuery } from 'shared';
 
 import { seedPlanningModels } from './planning-model-seed';
 
-// Contours on synchronize get no migration: the same idempotent seed makes sure the reference rows and the system model exist.
+// Only synchronize contours (not production) get no migration, so they seed here. A failed seed stops startup: plans would get no model.
 @Injectable()
 export class PlanningModelBootstrapService implements OnApplicationBootstrap {
     constructor(
@@ -13,7 +13,7 @@ export class PlanningModelBootstrapService implements OnApplicationBootstrap {
     ) {}
 
     async onApplicationBootstrap(): Promise<void> {
-        if (this.processContext.isWorker) return;
+        if (this.processContext.isWorker || process.env.NODE_ENV === 'production') return;
         const ctx = RequestContext.empty();
         try {
             await seedPlanningModels((sql, params) => ctxQuery(this.connection, ctx, sql, params));

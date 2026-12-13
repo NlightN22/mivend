@@ -59,7 +59,7 @@ manager line carries the manager's.
   (`planning_model_kind`, `planning_dimension_kind`, `planning_model_kind_dimension`), seeded idempotently by the migration
   and by the bootstrap of synchronize contours. Every plan has `modelId`; all plans made so far are on the system model
   `system-territory` (month, department required, territory optional). Admin API: `planningModelKinds`, `planningModels`,
-  `planningModel` (`ReadSalesPlans`), `createPlanningModel` (`ManageSalesPlanKpis`). Nothing reads the model yet.
+  `planningModel` (`ReadSalesPlans`), `createPlanningModel` (`ManageSalesPlanKpis`, a shared right that is temporary until a dedicated planning-model right exists). Production gets the seed from the migration only (a frozen copy of the SQL); the bootstrap seeds synchronize contours and is skipped when `NODE_ENV=production`. Nothing reads the model yet.
 
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
