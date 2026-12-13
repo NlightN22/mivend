@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MvActionMenu } from '@mivend/ui-kit';
 
 import PrintFormsMenu from '../../components/proforma-detail/PrintFormsMenu.vue';
@@ -26,6 +26,11 @@ function keys(value: unknown, prefix = ''): string[] {
     if (typeof value !== 'object' || value === null) return [prefix];
     return Object.entries(value).flatMap(([k, v]) => keys(v, prefix ? `${prefix}.${k}` : k));
 }
+
+beforeAll(async () => {
+    await setLocale('ru');
+    await setLocale('en');
+}, 30_000);
 
 afterEach(async () => {
     await setLocale('en');
