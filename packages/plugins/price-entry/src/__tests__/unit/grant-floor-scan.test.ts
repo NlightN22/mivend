@@ -7,6 +7,12 @@ const floors = (entries: Array<[string, number | null, number]>) =>
     new Map(entries.map(([id, floorPrice, purchasePrice]) => [id, { floorPrice, purchasePrice }]));
 
 describe('discountedPrice', () => {
+    it('is always a whole number of minor units, whatever the reference price is', () => {
+        for (const reference of [999.5, 10_000.25, 1, 3])
+            for (const percent of [0.5, 7, 33.3333, 99.99])
+                expect(Number.isInteger(discountedPrice(reference, percent))).toBe(true);
+    });
+
     it('rounds like the catalog resolution', () => {
         expect(discountedPrice(10_000, 7)).toBe(9_300);
         expect(discountedPrice(999, 10)).toBe(899);

@@ -17,7 +17,9 @@ export interface GrantFloorLine {
 
 // The price a customer pays under a percent grant: the same rounding as the catalog resolution.
 export function discountedPrice(referencePrice: number, percent: number): number {
-    return priceAfterBestPercent(referencePrice, [percent]).customerPrice ?? referencePrice;
+    return Math.round(
+        priceAfterBestPercent(referencePrice, [percent]).customerPrice ?? referencePrice,
+    );
 }
 
 // A position is flagged when the discounted price falls under the floor, or when the position has no floor at all
