@@ -28,6 +28,8 @@ import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { usePartnerCommitments } from '../../composables/usePartnerCommitments';
 import { partnerCommitmentView } from '../../utils/partnerCommitmentView';
+import { usePartnerLifecycleStates } from '../../composables/usePartnerLifecycleStates';
+import PartnerLifecycleBadge from './PartnerLifecycleBadge.vue';
 import { buildPartnerColumns } from './partnersColumns';
 
 const props = defineProps<{ list: PartnersListState; administratorId: string }>();
@@ -93,6 +95,10 @@ const commitments = usePartnerCommitments(
     () => canReadCommitments,
 );
 
+const lifecycle = usePartnerLifecycleStates(
+    computed(() => list.items.value.map(item => String(item.id))),
+);
+
 const rows = computed(() =>
     list.items.value.map(item => ({
         id: item.id,
@@ -100,6 +106,7 @@ const rows = computed(() =>
         name: item.name,
         responsible: item.responsibleName ?? '',
         status: item.status,
+        lifecycleState: lifecycle.byPartner.value.get(String(item.id))?.state ?? '',
         reviewReason: item.reviewReason ?? '',
         counterparties: item.counterpartyCount,
         commitments: commitments.byPartner.value.get(String(item.id)) ?? null,
@@ -240,6 +247,13 @@ function applyView(state: TableViewState): void {
             <MvStatusBadge v-else-if="commitments.failed.value" variant="neutral">{{
                 t('contracts.commitments.fulfilment.state.NO_DATA')
             }}</MvStatusBadge>
+        </template>
+        <template #cell-lifecycleState="{ data }">
+            <PartnerLifecycleBadge
+                v-if="(data as Row).lifecycleState"
+                :state="(data as Row).lifecycleState"
+            />
+            <template v-else>—</template>
         </template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="(data as Row).status === 'active' ? 'success' : 'neutral'">{{

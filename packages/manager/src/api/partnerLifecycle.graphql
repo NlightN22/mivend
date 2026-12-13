@@ -1,0 +1,44 @@
+query PartnerLifecycleStates($partnerIds: [ID!]!) {
+    partnerLifecycleStates(partnerIds: $partnerIds) {
+        partnerId
+        state
+        since
+        methodVersion
+        computedAt
+    }
+}
+
+query PartnerLifecycleTransitions($partnerId: ID!, $take: Int, $skip: Int) {
+    partnerLifecycleTransitions(partnerId: $partnerId, take: $take, skip: $skip) {
+        totalItems
+        items {
+            id
+            fromState
+            toState
+            transitionDate
+            methodVersion
+            records {
+                id
+                reasonCode
+                actionText
+                comment
+                followUpOn
+                authorName
+                createdAt
+            }
+        }
+    }
+}
+
+query PartnerLifecycleReasons {
+    partnerLifecycleReasons {
+        code
+        sortOrder
+    }
+}
+
+mutation RecordPartnerLifecycle($input: PartnerLifecycleRecordInput!) {
+    recordPartnerLifecycle(input: $input) {
+        id
+    }
+}

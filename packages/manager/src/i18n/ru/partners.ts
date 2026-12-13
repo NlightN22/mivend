@@ -3,6 +3,7 @@ import commitments from './partnerCommitments';
 import rebate from './partnerRebate';
 import portalUsers from './partnerPortalUsers';
 import card from './partnerCard';
+import lifecycle from './partnerLifecycle';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
 import taxIdDefects from './partnerTaxIdDefects';
@@ -26,6 +27,7 @@ export default {
             status: 'Статус',
             counterparties: 'Контрагенты',
             commitments: 'Обязательства',
+            lifecycleState: 'Отношения',
             reviewReason: 'Проверка',
             createdAt: 'Создан',
         },
@@ -190,6 +192,7 @@ export default {
     defects,
     commitments,
     rebate,
+    lifecycle,
     portalUsers,
     view: card,
     errors: {
