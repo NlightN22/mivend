@@ -117,4 +117,47 @@ describe('CustomerBaseAnalyticsService', () => {
         const { service } = serviceOver([new OrderMetricsError('INVALID_ARGUMENT', 'bad')]);
         await expect(service.listUnits(input())).rejects.toThrow('bad');
     });
+
+    describe('listAllUnits', () => {
+        const ask = (over = {}) => ({
+            counterpartyErpIds: ['x'],
+            days: 30,
+            endsDaysAgo: 30,
+            timeZone: 'UTC',
+            now: NOW,
+            ...over,
+        });
+
+        it('walks every page and sends the shifted window', async () => {
+            const { service, calls } = serviceOver([page(['a', 'b'], 't1'), page(['c'])]);
+            const result = await service.listAllUnits(ask());
+            expect(result.rows.map(r => r.unitId)).toEqual(['a', 'b', 'c']);
+            expect(calls.map(c => c.pageToken)).toEqual(['', 't1']);
+            expect(calls[0].to.toISOString()).toBe('2026-11-07T00:00:00.000Z');
+            expect(calls[0].from.toISOString()).toBe('2026-10-08T00:00:00.000Z');
+        });
+
+        it('answers nothing for no ids and TOO_LARGE over the ceiling', async () => {
+            const { service } = serviceOver([]);
+            expect(await service.listAllUnits(ask({ counterpartyErpIds: [] }))).toMatchObject({
+                outcome: 'OK',
+                rows: [],
+            });
+            const many = Array.from({ length: 50_001 }, (_, i) => String(i));
+            expect(await service.listAllUnits(ask({ counterpartyErpIds: many }))).toMatchObject({
+                outcome: 'TOO_LARGE',
+            });
+        });
+
+        it('a failure on a later page answers no rows, never a part', async () => {
+            const { service } = serviceOver([
+                page(['a'], 't1'),
+                new OrderMetricsError('UNAVAILABLE', 'x'),
+            ]);
+            expect(await service.listAllUnits(ask())).toMatchObject({
+                outcome: 'UNAVAILABLE',
+                rows: [],
+            });
+        });
+    });
 });

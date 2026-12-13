@@ -30,6 +30,11 @@ export const PARTNER_ERROR_CODES = {
     ownerUnchanged: 'PARTNER_OWNER_UNCHANGED',
     ownerNotAssigned: 'PARTNER_OWNER_NOT_ASSIGNED',
     ownerUnknown: 'PARTNER_OWNER_UNKNOWN',
+    lifecycleReasonUnknown: 'PARTNER_LIFECYCLE_REASON_UNKNOWN',
+    lifecycleTransitionUnknown: 'PARTNER_LIFECYCLE_TRANSITION_UNKNOWN',
+    lifecycleRecordEmpty: 'PARTNER_LIFECYCLE_RECORD_EMPTY',
+    lifecycleFollowUpPast: 'PARTNER_LIFECYCLE_FOLLOW_UP_PAST',
+    lifecycleTextTooLong: 'PARTNER_LIFECYCLE_TEXT_TOO_LONG',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -62,6 +67,11 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     ownerUnchanged: 'The partner already has this account owner',
     ownerNotAssigned: 'The partner has no individual account owner to clear',
     ownerUnknown: 'The account owner does not exist',
+    lifecycleReasonUnknown: 'The reason is not in the reference or is switched off',
+    lifecycleTransitionUnknown: 'The transition does not belong to this partner',
+    lifecycleRecordEmpty: 'Choose a reason',
+    lifecycleFollowUpPast: 'The follow-up date must not be in the past',
+    lifecycleTextTooLong: 'The text is too long',
 };
 
 export class PartnerRefusalError extends GraphQLError {

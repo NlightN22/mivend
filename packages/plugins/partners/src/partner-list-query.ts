@@ -32,6 +32,11 @@ export const partnerListFields = (
         sql: `${P}."reviewReason"`,
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
+    lifecycleState: {
+        kind: 'string',
+        sql: `(SELECT "ls"."state" FROM "partner_lifecycle_state" "ls" WHERE "ls"."partnerId" = ${P}."id")`,
+        operators: ['eq', 'notEq', 'in', 'notIn', 'isNull', 'notNull'],
+    },
     responsibleId: {
         kind: 'string',
         sql: partnerOwnerSql(`${P}."id"`),

@@ -37,8 +37,18 @@ function dayStart(year: number, month: number, day: number, timeZone: string): D
 
 // Whole local days, so every page of one list sends the same request and the service cache answers it.
 export function dayWindow(now: Date, timeZone: string): DayWindow {
+    return dayWindowOf(now, timeZone, AMOUNT_WINDOW_DAYS, 0);
+}
+
+// The window of `days` whole days ending `endsDaysAgo` days before the end of today.
+export function dayWindowOf(
+    now: Date,
+    timeZone: string,
+    days: number,
+    endsDaysAgo: number,
+): DayWindow {
     const today = parts(now.getTime(), timeZone);
     const at = (offset: number): Date =>
         dayStart(today.year, today.month, today.day + offset, timeZone);
-    return { from: at(1 - AMOUNT_WINDOW_DAYS), to: at(1), asOf: at(0) };
+    return { from: at(1 - endsDaysAgo - days), to: at(1 - endsDaysAgo), asOf: at(0) };
 }
