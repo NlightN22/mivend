@@ -129,6 +129,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         ContractLimitApplyService,
         ContractLimitRequestPort,
         PartnerEnsureService,
+        PartnerScopeService,
         PartnerSyncSettingsService,
     ],
     configuration: (config: RuntimeVendureConfig): RuntimeVendureConfig => {

@@ -22,3 +22,5 @@ export {
 } from './src/sync/partner-ensure.service';
 export type { EnsureResult, NotEligibleReason } from './src/sync/partner-sync-rules';
 export { PartnerSyncSettingsService } from './src/sync/partner-sync-settings.service';
+export { PartnerScopeService } from './src/partner-scope.service';
+export { unlinkLockKey } from './src/partner-link.service';
