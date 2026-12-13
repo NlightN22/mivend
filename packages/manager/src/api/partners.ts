@@ -1,4 +1,5 @@
 import { AdminApiError, adminApi } from './client';
+import { OWNER_ERRORS } from './partnerOwner';
 import { STRUCTURE_ERRORS } from './partnerStructure';
 import {
     CreatePartnerDocument,
@@ -42,6 +43,7 @@ const REASONS = new Map<string, string>(
         PARTNER_TOO_MANY_SITES: 'partners.wizard.errors.tooManySites',
         FORBIDDEN: 'partners.errors.forbidden',
         ...STRUCTURE_ERRORS,
+        ...OWNER_ERRORS,
     }),
 );
 

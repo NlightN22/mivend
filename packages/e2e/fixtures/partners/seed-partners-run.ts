@@ -5,7 +5,13 @@ import {
     PARTNER_OVERLAP_B,
     PARTNER_UNMANAGED,
 } from '../seed-partners';
-import { createPartner, linkCounterparty, managerId, partnerIdByName, setPartner } from './setup';
+import {
+    createPartner,
+    linkCounterparty,
+    managerId,
+    partnerIdByName,
+    setPartnerOwner,
+} from './setup';
 
 // Partners cannot be imported, so they are made through the Admin API after the counterparties are in.
 export async function seedPartners(): Promise<void> {
@@ -18,9 +24,5 @@ export async function seedPartners(): Promise<void> {
     const [only] = PARTNER_UNMANAGED.counterparties;
     await createPartner(only.erpId, PARTNER_UNMANAGED.name, manager);
     const id = await partnerIdByName(PARTNER_UNMANAGED.name);
-    await setPartner(id, {
-        name: PARTNER_UNMANAGED.name,
-        status: 'active',
-        responsibleAdministratorId: null,
-    });
+    await setPartnerOwner(id, null);
 }

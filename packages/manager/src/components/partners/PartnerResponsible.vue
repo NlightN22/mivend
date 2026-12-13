@@ -1,77 +1,94 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvNotice, MvPanel, MvSelect, MvStatusBadge } from '@mivend/ui-kit';
-import {
-    fetchResponsibleCandidates,
-    partnerErrorKey,
-    updatePartner,
-    type PartnerCardData,
-} from '../../api/partners';
+import { MvButton, MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
+import { formatDate } from '../../i18n/format';
+import { fetchPartnerOwner, type PartnerOwnerCard } from '../../api/partnerOwner';
+import type { PartnerCardData } from '../../api/partners';
+import PartnerOwnerDialog from './PartnerOwnerDialog.vue';
+import PartnerOwnerHistory from './PartnerOwnerHistory.vue';
 
 const props = defineProps<{ partner: PartnerCardData; canEdit: boolean }>();
 const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
-const people = ref<Array<{ value: string; label: string }>>([]);
-const picked = ref('');
-const saving = ref(false);
-const error = ref('');
+const card = ref<PartnerOwnerCard | null>(null);
+const failed = ref(false);
+const changing = ref(false);
+const showHistory = ref(false);
+let request = 0;
 
-onMounted(() => {
-    if (!props.canEdit) return;
-    fetchResponsibleCandidates()
-        .then(list => {
-            people.value = list;
-        })
-        .catch(e => console.warn('[partners] could not load the managers:', e));
-});
-
-async function assign(): Promise<void> {
-    if (!picked.value) return;
-    saving.value = true;
-    error.value = '';
+async function load(): Promise<void> {
+    const mine = ++request;
     try {
-        await updatePartner(props.partner.id, {
-            name: props.partner.name,
-            responsibleAdministratorId: picked.value,
-        });
-        emit('saved');
+        const loaded = await fetchPartnerOwner(props.partner.id);
+        if (mine === request) card.value = loaded;
+        failed.value = false;
     } catch (e) {
-        console.warn('[partners] could not assign the manager:', e);
-        error.value = partnerErrorKey(e, 'partners.responsible.failed');
-    } finally {
-        saving.value = false;
+        console.warn('[partners] could not load the account owner:', e);
+        if (mine === request) failed.value = true;
     }
+}
+
+watch(() => props.partner.id, load, { immediate: true });
+
+function changed(): void {
+    changing.value = false;
+    load();
+    emit('saved');
 }
 </script>
 
 <template>
     <MvPanel>
-        <div class="partner-responsible">
+        <div class="partner-responsible" data-testid="partner-owner">
             <h2 class="partner-responsible__title">{{ t('partners.responsible.title') }}</h2>
-            <p class="partner-responsible__current">
-                <strong v-if="partner.responsibleName">{{ partner.responsibleName }}</strong>
-                <MvStatusBadge v-else variant="warning">{{
-                    t('partners.responsible.none')
+            <MvNotice v-if="failed" variant="warning">{{
+                t('partners.owner.loadFailed')
+            }}</MvNotice>
+            <template v-else-if="card">
+                <p class="partner-responsible__current">
+                    <strong v-if="card.ownerName">{{ card.ownerName }}</strong>
+                    <MvStatusBadge v-else variant="warning">{{
+                        t(card.source ? 'partners.owner.vacant' : 'partners.responsible.none')
+                    }}</MvStatusBadge>
+                </p>
+                <p v-if="card.source === 'override'" class="partner-responsible__source">
+                    {{
+                        t('partners.owner.fromOverride', {
+                            position: card.positionName,
+                            date: formatDate(card.since ?? ''),
+                        })
+                    }}
+                </p>
+                <p v-else-if="card.source === 'territory'" class="partner-responsible__source">
+                    {{ t('partners.owner.fromTerritory', { name: card.territoryName }) }}
+                </p>
+                <MvStatusBadge variant="neutral" data-testid="partner-owner-scope">{{
+                    t(`partners.owner.via.${card.visibleVia}`)
                 }}</MvStatusBadge>
-            </p>
-            <div v-if="canEdit" class="partner-responsible__edit">
-                <MvSelect
-                    v-model="picked"
-                    :options="[
-                        { value: '', label: t('partners.responsible.choose') },
-                        ...people.filter(p => p.value !== partner.responsibleAdministratorId),
-                    ]"
-                />
-                <MvButton :disabled="!picked" :loading="saving" @click="assign">{{
-                    t(
-                        partner.responsibleName
-                            ? 'partners.responsible.change'
-                            : 'partners.responsible.assign',
-                    )
-                }}</MvButton>
-            </div>
-            <MvNotice v-if="error" variant="warning">{{ t(error) }}</MvNotice>
+                <div class="partner-responsible__edit">
+                    <MvButton v-if="canEdit" @click="changing = true">{{
+                        t('partners.owner.change')
+                    }}</MvButton>
+                    <MvButton
+                        v-if="card.history.length"
+                        variant="secondary"
+                        @click="showHistory = !showHistory"
+                        >{{
+                            t(showHistory ? 'partners.owner.hideHistory' : 'partners.owner.history')
+                        }}</MvButton
+                    >
+                </div>
+                <PartnerOwnerHistory v-if="showHistory" :history="card.history" />
+            </template>
+            <PartnerOwnerDialog
+                v-if="changing && card"
+                :partner-id="partner.id"
+                :current-id="card.ownerAdministratorId"
+                :has-override="card.source === 'override'"
+                @close="changing = false"
+                @changed="changed"
+            />
         </div>
     </MvPanel>
 </template>
@@ -80,6 +97,7 @@ async function assign(): Promise<void> {
 .partner-responsible {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 12px;
     max-width: 640px;
 }
@@ -89,7 +107,8 @@ async function assign(): Promise<void> {
     font-size: 16px;
 }
 
-.partner-responsible__current {
+.partner-responsible__current,
+.partner-responsible__source {
     margin: 0;
 }
 

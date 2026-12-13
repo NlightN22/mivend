@@ -61,14 +61,16 @@ test.describe('edit a partner @on:manager-general-director', () => {
         await openPartner(page, PARTNER_UNMANAGED.name);
         const responsible = page.getByRole('main').locator('.partner-responsible');
         await expect(responsible.getByText('Not assigned')).toBeVisible();
-        await choose(page, responsible, MANAGER_NAME);
+        await responsible.getByRole('button', { name: 'Change owner' }).click();
+        const dialog = page.getByRole('dialog');
+        await choose(page, dialog, MANAGER_NAME);
         await clickAndAwait(
             page,
-            responsible.getByRole('button', { name: 'Assign' }),
-            'updatePartner',
+            dialog.getByRole('button', { name: 'Assign' }),
+            'setPartnerOwner',
         );
         await expect(responsible.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
-        await expect(responsible.getByRole('button', { name: 'Change' })).toBeVisible();
+        await expect(responsible.getByRole('button', { name: 'Change owner' })).toBeVisible();
         await expect
             .poll(async () => (await partnerState(unmanagedId)).responsibleAdministratorId)
             .not.toBeNull();

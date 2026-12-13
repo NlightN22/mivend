@@ -18,9 +18,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         await expect(header.getByText(/^Partner number \d+$/)).toBeVisible();
         await expect(header.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
         const responsible = page.getByRole('main').locator('.partner-responsible');
-        await expect(
-            responsible.getByRole('heading', { name: 'Responsible manager' }),
-        ).toBeVisible();
+        await expect(responsible.getByRole('heading', { name: 'Account owner' })).toBeVisible();
         await expect(responsible.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
     });
 
@@ -61,7 +59,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         await expect(page.getByTestId('partner-header').getByText('Not assigned')).toBeVisible();
         const main = page.getByRole('main');
         await expect(main.locator('.partner-responsible').getByText('Not assigned')).toBeVisible();
-        await expect(main.getByRole('button', { name: 'Assign' })).toBeDisabled();
+        await expect(main.getByRole('button', { name: 'Change owner' })).toHaveCount(0);
         await expect(page.getByTestId('partner-attention')).toContainText(
             'No responsible manager is assigned.',
         );

@@ -92,7 +92,23 @@ export async function partnerState(id: string): Promise<PartnerState> {
 export async function setPartner(id: string, state: PartnerState): Promise<void> {
     await director(
         'mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }',
-        { id, i: state },
+        { id, i: { name: state.name, status: state.status } },
+    );
+    await setPartnerOwner(id, state.responsibleAdministratorId);
+}
+
+// The account owner is an individual assignment from today; null returns the partner to its territory owner.
+export async function setPartnerOwner(id: string, administratorId: string | null): Promise<void> {
+    if ((await partnerState(id)).responsibleAdministratorId === administratorId) return;
+    if (administratorId === null) {
+        await director('mutation($p: ID!) { clearPartnerOwner(partnerId: $p) { source } }', {
+            p: id,
+        });
+        return;
+    }
+    await director(
+        'mutation($p: ID!, $a: ID!) { setPartnerOwner(partnerId: $p, administratorId: $a) { source } }',
+        { p: id, a: administratorId },
     );
 }
 
