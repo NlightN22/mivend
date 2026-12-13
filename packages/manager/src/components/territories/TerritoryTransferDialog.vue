@@ -4,12 +4,12 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { useTerritoryTransferDialog } from '../../composables/useTerritoryTransferDialog';
 
-const props = defineProps<{ territoryId: string; channelId: string; counterpartyIds: string[] }>();
+const props = defineProps<{ territoryId: string; channelId: string; partnerIds: string[] }>();
 const emit = defineEmits<{ close: []; done: [] }>();
 const { t } = useI18n();
 const form = useTerritoryTransferDialog(
     { id: props.territoryId, channelId: props.channelId },
-    props.counterpartyIds,
+    props.partnerIds,
 );
 const targetOptions = computed(() => [
     { value: '', label: t('territories.transfer.targetPlaceholder') },
@@ -32,7 +32,7 @@ async function submit(): Promise<void> {
         @close="emit('close')"
     >
         <form class="territory-transfer" novalidate @submit.prevent="submit">
-            <p>{{ t('territories.transfer.hint', { n: counterpartyIds.length }) }}</p>
+            <p>{{ t('territories.transfer.hint', { n: partnerIds.length }) }}</p>
             <MvFormField :label="t('territories.transfer.target')">
                 <MvSelect v-model="form.targetId.value" :options="targetOptions" />
             </MvFormField>

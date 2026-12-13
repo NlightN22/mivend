@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } fro
 import { useLatestRequest } from '@mivend/ui-kit/src/composables/useLatestRequest';
 import { fetchCustomersPage, type CustomerListItem } from '../api/customers';
 import { conditionsToCustomersFilter } from '../api/customersFilter';
-import { addTerritoryMembers } from '../api/territories';
+import { addTerritoryPartners } from '../api/territories';
 import { serverMessage } from '../api/territoryProductRules';
 import { useTerritoryFill, type TerritoryFillState } from './useTerritoryFill';
 
@@ -66,13 +66,20 @@ export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMe
     onBeforeUnmount(() => clearTimeout(timer));
 
     const picked = ref(new Map<string, string>());
+    const partnerOf = new Map<string, string>();
     const saving = ref(false);
     const saveFailed = ref(false);
     const saveMessage = ref('');
 
     function toggle(customer: CustomerListItem): void {
+        const partnerId = customer.currentPartner?.id;
+        if (!partnerId) return;
         const next = new Map(picked.value);
-        if (!next.delete(customer.id)) next.set(customer.id, customer.shortName);
+        if (next.delete(customer.id)) partnerOf.delete(customer.id);
+        else {
+            next.set(customer.id, customer.shortName);
+            partnerOf.set(customer.id, partnerId);
+        }
         picked.value = next;
     }
 
@@ -82,7 +89,7 @@ export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMe
         if (picked.value.size === 0) return false;
         saving.value = true;
         try {
-            await addTerritoryMembers(territoryId.value, [...picked.value.keys()]);
+            await addTerritoryPartners(territoryId.value, [...new Set(partnerOf.values())]);
             return true;
         } catch (e) {
             console.warn('[territories] could not add the members:', e);

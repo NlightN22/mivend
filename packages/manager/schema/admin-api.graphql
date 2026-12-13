@@ -2544,8 +2544,8 @@ input CreateTerritoryProductTransferInput {
 }
 
 input CreateTerritoryTransferInput {
-  counterpartyIds: [ID!]!
   fromTerritoryId: ID!
+  partnerIds: [ID!]!
   reason: String!
   toTerritoryId: ID!
 }
@@ -6559,9 +6559,9 @@ type Mutation {
   addSalesSliceMembers(members: [SalesSliceMemberInput!]!, setId: ID!): [SalesSliceMember!]!
 
   """
-  A primary member starts today, a product member at the start of the next plan period.
+  A primary member starts today, a product member at the start of the next plan period; partners of the caller's partner scope only.
   """
-  addTerritoryMembers(counterpartyIds: [ID!]!, territoryId: ID!): [TerritoryMember!]!
+  addTerritoryPartners(partnerIds: [ID!]!, territoryId: ID!): [PartnerTerritoryMember!]!
 
   """
   Adjusts a draft OrderLine. If custom fields are defined on the OrderLine entity, a third argument 'customFields' of type `OrderLineCustomFieldsInput` will be available.
@@ -6651,9 +6651,9 @@ type Mutation {
   closeTerritory(territoryId: ID!): Territory!
 
   """
-  An inactive customer leaves a primary territory today; a product member ends at the next plan period.
+  A partner with no active customer leaves a primary territory today; a product member ends at the next plan period.
   """
-  closeTerritoryMembers(counterpartyIds: [ID!]!, territoryId: ID!): [TerritoryMember!]!
+  closeTerritoryPartners(partnerIds: [ID!]!, territoryId: ID!): [PartnerTerritoryMember!]!
   completeOidcSignIn(code: String!, state: String!): OidcSignInResult!
   completeTwoFactorRecovery(password: String!, token: String!): CompleteTwoFactorRecoveryResult!
 
@@ -6958,7 +6958,7 @@ type Mutation {
   extendOrderReservation(justification: String!, newEndDate: String!, orderId: ID!): ReservationTermRequest!
 
   """
-  Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since.
+  Adds the previewed addable partners, at most fillCeiling by id; refused when their number changed since.
   """
   fillTerritoryFromFilters(criteria: TerritoryFillCriteriaInput, expectedCount: Int!, territoryId: ID!): Int!
   flushBufferedJobs(bufferIds: [String!]): Success!
@@ -15301,7 +15301,7 @@ type TerritoryFillConflict {
 }
 
 """
-The standard counterparty list conditions, applied on top of the caller's visibility.
+The standard counterparty list conditions, applied on top of the caller's visibility; the partners of the matching customers are filled.
 """
 input TerritoryFillCriteriaInput {
   filter: CounterpartyFilterParameter
@@ -15334,9 +15334,11 @@ type TerritoryFillPreview {
 }
 
 type TerritoryFillPreviewItem {
-  erpId: String!
   id: ID!
   name: String!
+
+  """The partner number."""
+  number: String!
 
   """
   Another product territory holds products of this territory's range for it: skipped on confirm.
@@ -15384,6 +15386,11 @@ type TerritoryMember {
   counterpartyId: ID!
   counterpartyName: String!
   id: ID!
+
+  """
+  The partner that holds the territory for this counterparty; the unit members are added, closed and moved by.
+  """
+  partnerId: ID!
   territoryId: ID!
 
   """
@@ -15897,6 +15904,15 @@ input TerritoryTransferListOptions {
   take: Int
 }
 
+type TerritoryTransferPartner {
+  name: String
+
+  """Null outside the caller's partner scope."""
+  number: String
+  partnerId: ID!
+  partnerUuid: String!
+}
+
 """
 Every move goes to the approvals service; the head of the target territory decides.
 """
@@ -15925,6 +15941,8 @@ type TerritoryTransferRequest {
   The card of the approval in the approvals service, once it has an approval id.
   """
   approvalUrl: String
+
+  """The customers behind the partners on the request day, as information."""
   counterparties: [TerritoryTransferCounterparty!]!
   counterpartyCount: Int!
   createdAt: DateTime!
@@ -15937,6 +15955,12 @@ type TerritoryTransferRequest {
   """counterparty or product."""
   kind: String!
   number: String!
+  partnerCount: Int!
+
+  """
+  The partners that move; empty on a request made before the write switch, which cannot be applied.
+  """
+  partners: [TerritoryTransferPartner!]!
 
   """Product kind: the size of the moved range."""
   productCount: Int!

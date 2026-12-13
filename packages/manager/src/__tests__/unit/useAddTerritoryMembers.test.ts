@@ -68,4 +68,25 @@ describe('useAddTerritoryMembers', () => {
         await settle();
         expect(form.fill.preview.value).toBeNull();
     });
+
+    it('adds the partners of the picked customers once each and ignores a customer with no partner', async () => {
+        adminApi.mockResolvedValueOnce({
+            counterparties: {
+                totalItems: 3,
+                items: [
+                    { id: '1', shortName: 'A', tradingPoints: [], currentPartner: { id: '7' } },
+                    { id: '2', shortName: 'B', tradingPoints: [], currentPartner: { id: '7' } },
+                    { id: '3', shortName: 'C', tradingPoints: [], currentPartner: null },
+                ],
+            },
+        });
+        const form = useAddTerritoryMembers(ref('1'));
+        form.fill.myTeam.value = true;
+        await settle();
+        form.results.value.forEach(customer => form.toggle(customer));
+        expect([...form.picked.value.keys()]).toEqual(['1', '2']);
+        adminApi.mockResolvedValueOnce({ addTerritoryPartners: [] });
+        expect(await form.submit()).toBe(true);
+        expect(adminApi.mock.calls.at(-1)?.[1]).toEqual({ territoryId: '1', partnerIds: ['7'] });
+    });
 });

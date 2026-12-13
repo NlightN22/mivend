@@ -51,6 +51,7 @@ async function submit(): Promise<void> {
                     <MvCheckbox
                         :model-value="form.picked.value.has(customer.id)"
                         :label="customer.shortName"
+                        :disabled="!customer.currentPartner?.id"
                         @update:model-value="form.toggle(customer)"
                     />
                 </li>

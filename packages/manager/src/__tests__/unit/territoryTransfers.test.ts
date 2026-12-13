@@ -46,7 +46,7 @@ describe('requestTerritoryTransfer', () => {
         const status = await requestTerritoryTransfer({
             fromTerritoryId: '1',
             toTerritoryId: '2',
-            counterpartyIds: ['10'],
+            partnerIds: ['10'],
             reason: 'Rebalance',
         });
         expect(status).toBe('submitted');

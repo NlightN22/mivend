@@ -1,7 +1,7 @@
 import { adminApi } from './client';
 import type { ChangeJournalEntry } from './changeJournal';
 import {
-    AddTerritoryMembersDocument,
+    AddTerritoryPartnersDocument,
     CreateTerritoryDocument,
     SetTerritoryAssigneeDocument,
     CloseTerritoryDocument,
@@ -89,11 +89,11 @@ export async function createTerritory(input: CreateTerritoryInput): Promise<stri
     return (await adminApi(CreateTerritoryDocument, { input })).createTerritory.id;
 }
 
-export async function addTerritoryMembers(
+export async function addTerritoryPartners(
     territoryId: string,
-    counterpartyIds: string[],
+    partnerIds: string[],
 ): Promise<void> {
-    await adminApi(AddTerritoryMembersDocument, { territoryId, counterpartyIds });
+    await adminApi(AddTerritoryPartnersDocument, { territoryId, partnerIds });
 }
 
 export async function setTerritoryAssignee(

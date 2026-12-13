@@ -44,6 +44,7 @@ const today = new Date().toLocaleDateString('en-CA');
 const rows = computed(() =>
     state.items.value.map(m => ({
         id: m.counterpartyId,
+        partnerId: m.partnerId,
         name: m.counterpartyName,
         erpId: m.counterpartyErpId,
         validFrom:
@@ -59,6 +60,10 @@ type Row = (typeof rows.value)[number];
 const adding = ref(false);
 const transferring = ref(false);
 const filling = ref(props.canEdit && useRoute().query.fill === '1');
+
+const selectedPartnerIds = computed(() => [
+    ...new Set(rows.value.filter(r => state.selected.value.has(r.id)).map(r => r.partnerId)),
+]);
 
 function onSelected(ids: Set<string>): void {
     state.selected.value = ids;
@@ -159,7 +164,7 @@ watch(
         v-if="transferring"
         :territory-id="territoryId"
         :channel-id="channelId"
-        :counterparty-ids="[...state.selected.value]"
+        :partner-ids="selectedPartnerIds"
         @close="transferring = false"
         @done="
             transferring = false;

@@ -59,7 +59,7 @@ export async function fetchTransferPreview(
 export interface TransferDraft {
     fromTerritoryId: string;
     toTerritoryId: string;
-    counterpartyIds: string[];
+    partnerIds: string[];
     reason: string;
 }
 

@@ -48,6 +48,7 @@ query TerritoryMembersPage($territoryId: ID!, $options: TerritoryMemberListOptio
         items {
             id
             counterpartyId
+            partnerId
             counterpartyErpId
             counterpartyName
             validFrom
@@ -82,8 +83,8 @@ mutation CreateTerritory($input: CreateTerritoryInput!) {
     }
 }
 
-mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!) {
-    addTerritoryMembers(territoryId: $territoryId, counterpartyIds: $counterpartyIds) {
+mutation AddTerritoryPartners($territoryId: ID!, $partnerIds: [ID!]!) {
+    addTerritoryPartners(territoryId: $territoryId, partnerIds: $partnerIds) {
         id
     }
 }
@@ -116,7 +117,7 @@ query TerritoryFillPreview(
         }
         items {
             id
-            erpId
+            number
             name
             takenInChannel
             productConflict

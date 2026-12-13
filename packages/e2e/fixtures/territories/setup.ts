@@ -43,18 +43,26 @@ export async function createTerritory(
 
 export async function addMember(territoryId: string, counterpartyErpId: string): Promise<string> {
     const found = await director<{
-        counterparties: { items: { id: string; shortName: string }[] };
+        counterparties: {
+            items: {
+                id: string;
+                shortName: string;
+                currentPartner: { id: string | null } | null;
+            }[];
+        };
     }>(
-        'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { id shortName } } }',
+        'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { id shortName currentPartner { id } } } }',
         { ids: [counterpartyErpId] },
     );
     const counterparty = found.counterparties.items[0];
     if (!counterparty) throw new Error(`Seeded counterparty ${counterpartyErpId} not found`);
+    const partnerId = counterparty.currentPartner?.id;
+    if (!partnerId) throw new Error(`Seeded counterparty ${counterpartyErpId} has no partner`);
     await director(
-        `mutation($t: ID!, $c: [ID!]!) {
-            addTerritoryMembers(territoryId: $t, counterpartyIds: $c) { id }
+        `mutation($t: ID!, $p: [ID!]!) {
+            addTerritoryPartners(territoryId: $t, partnerIds: $p) { id }
         }`,
-        { t: territoryId, c: [counterparty.id] },
+        { t: territoryId, p: [partnerId] },
     );
     return counterparty.shortName;
 }

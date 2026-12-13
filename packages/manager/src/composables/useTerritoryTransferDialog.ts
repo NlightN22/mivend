@@ -27,7 +27,7 @@ export interface TerritoryTransferDialogState {
 // The picker lists the active territories of the channel from every department; the server checks the rest.
 export function useTerritoryTransferDialog(
     from: { id: string; channelId: string },
-    counterpartyIds: string[],
+    partnerIds: string[],
 ): TerritoryTransferDialogState {
     const targets = ref<TransferTarget[]>([]);
     const targetId = ref('');
@@ -59,7 +59,7 @@ export function useTerritoryTransferDialog(
     });
 
     const canSubmit = computed(
-        () => counterpartyIds.length > 0 && targetId.value !== '' && reason.value.trim() !== '',
+        () => partnerIds.length > 0 && targetId.value !== '' && reason.value.trim() !== '',
     );
 
     async function submit(): Promise<boolean> {
@@ -70,7 +70,7 @@ export function useTerritoryTransferDialog(
             await requestTerritoryTransfer({
                 fromTerritoryId: from.id,
                 toTerritoryId: targetId.value,
-                counterpartyIds,
+                partnerIds,
                 reason: reason.value.trim(),
             });
             return true;
