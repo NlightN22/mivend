@@ -5,6 +5,8 @@ export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';
 export { RebateFactPort } from './src/rebate-fact-source';
+export { RebateScopePort } from './src/rebate-scope-port';
+export type { PartnerScopeVerdict, RebateScopeEvaluator } from './src/rebate-scope-port';
 export type { RebateFactSource, RebateTurnover } from './src/rebate-fact-source';
 export { RebateSettlementService } from './src/rebate-settlement.service';
 export { RebateSettlementCreatedEvent } from './src/rebate-settlement-created.event';

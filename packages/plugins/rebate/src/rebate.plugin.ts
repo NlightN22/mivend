@@ -35,10 +35,10 @@ import { RebateProgramJoinService } from './rebate-program-join.service';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramResolver } from './rebate-program.resolver';
 import { rebateProgramSchema } from './rebate-program.schema';
-import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
+import { RebateScopePort } from './rebate-scope-port';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin, CommercialScopePlugin],
+    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
     entities: [
         RebateTemplate,
         RebateAgreement,
@@ -64,12 +64,14 @@ import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
         RebateProgramService,
         RebateProgramJoinService,
         RebateProgramReadService,
+        RebateScopePort,
     ],
     exports: [
         RebateAccrualService,
         RebateSettlementService,
         RebateSettlementOutboundService,
         RebateFactPort,
+        RebateScopePort,
         RebateApprovalService,
         RebateApprovalPort,
     ],

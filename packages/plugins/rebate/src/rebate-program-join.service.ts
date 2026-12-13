@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ScopeSavedEvaluationService } from '@mivend/plugin-commercial-scope';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateParticipationStatus } from './entities/rebate-program-participation.entity';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
+import { RebateScopePort } from './rebate-scope-port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import { programScopeUuid } from './rebate-program-scope';
 import { validateJoin } from './rebate-program-validate';
@@ -32,7 +32,7 @@ const MODE = 'manager';
 export class RebateProgramJoinService {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly scopes: ScopeSavedEvaluationService,
+        private readonly scopes: RebateScopePort,
     ) {}
 
     async join(ctx: RequestContext, input: JoinInput, userId: number | null): Promise<string> {
@@ -115,10 +115,7 @@ export class RebateProgramJoinService {
     ): Promise<void> {
         const scopeUuid = await programScopeUuid(this.connection, ctx, programUuid);
         if (!scopeUuid) throw new RebateProgramError('SCOPE_MISSING');
-        const answer = await this.scopes.evaluate(ctx, scopeUuid, [partnerId], {
-            enforceAccess: true,
-        });
-        const result = answer.subjects[0]?.result;
+        const result = await this.scopes.evaluatePartner(ctx, scopeUuid, partnerId);
         if (result === 'matched') return;
         throw new RebateProgramError(result === 'not_matched' ? 'OUT_OF_SCOPE' : 'SCOPE_UNKNOWN');
     }

@@ -1,5 +1,6 @@
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { RebatePlugin } from '@mivend/plugin-rebate';
 import gql from 'graphql-tag';
 
 import { ApplicabilityScope } from './entities/applicability-scope.entity';
@@ -11,6 +12,7 @@ import { ScopeSliceVersion } from './entities/scope-slice-version.entity';
 import { ScopeSlice } from './entities/scope-slice.entity';
 import { commercialScopeSchema } from './commercial-scope.schema';
 import { CommercialScopeResolver } from './commercial-scope.resolver';
+import { RebateScopeAdapter } from './rebate-scope.adapter';
 import { ScopeEvaluationService } from './scope-evaluation.service';
 import { ScopeFreezeService } from './scope-freeze.service';
 import { ScopePreviewService } from './scope-preview.service';
@@ -20,7 +22,7 @@ import { SliceCatalogService } from './slice-catalog.service';
 import { SliceFreshnessService } from './slice-freshness.service';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, AccessControlPlugin],
+    imports: [PluginCommonModule, AccessControlPlugin, RebatePlugin],
     entities: [
         ApplicabilityScope,
         ScopeCriterion,
@@ -31,6 +33,7 @@ import { SliceFreshnessService } from './slice-freshness.service';
         ScopeSliceVersion,
     ],
     providers: [
+        RebateScopeAdapter,
         ScopeEvaluationService,
         ScopeFreezeService,
         ScopePreviewService,

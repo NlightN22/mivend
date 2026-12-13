@@ -99,9 +99,7 @@ beforeAll(async () => {
         "updatedAt" timestamp default now(), UNIQUE ("programUuid", "partnerUuid"))`);
     const connection = createTestConnection(db);
     const numbering = { next: async () => `200${String(++counter).padStart(7, '0')}` };
-    const scopes = {
-        evaluate: async () => ({ subjects: [{ subjectId: 1, result: verdict }] }),
-    };
+    const scopes = { evaluatePartner: async () => verdict };
     const facts = { turnover: async () => turnover };
     programs = new RebateProgramService(connection, numbering as never);
     joins = new RebateProgramJoinService(connection, scopes as never);
