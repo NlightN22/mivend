@@ -14,7 +14,8 @@ const row = (id: string, partnerName: string): object => ({
     kind: 'primary',
     validFrom: '2026-01-01',
     validTo: null,
-    counterpartyCount: 2,
+    visibleCounterpartyCount: 2,
+    hiddenCounterpartyCount: 1,
     counterparties: [],
 });
 

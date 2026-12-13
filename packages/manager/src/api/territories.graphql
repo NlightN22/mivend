@@ -53,7 +53,8 @@ query TerritoryPartnerMembersPage($territoryId: ID!, $options: PartnerTerritoryM
             kind
             validFrom
             validTo
-            counterpartyCount
+            visibleCounterpartyCount
+            hiddenCounterpartyCount
             counterparties {
                 id
                 erpId

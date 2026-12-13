@@ -113,7 +113,10 @@ export default {
         },
         behind: {
             title: 'Counterparties of {name}',
-            hint: 'Counterparties linked to the partner in this territory: {n}. The territory holds them through the partner.',
+            hint: 'Counterparties of the partner that you can see in this territory: {n}.',
+            cell: '{visible}',
+            cellHidden: '{visible} (+{hidden} hidden)',
+            hidden: '{n} more are not visible to you.',
             inn: 'tax ID {inn}',
             more: 'Showing the first ones; {n} more.',
             openPartner: 'Open the partner',
