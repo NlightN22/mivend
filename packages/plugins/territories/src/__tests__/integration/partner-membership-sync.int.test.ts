@@ -166,6 +166,78 @@ describe('channel locks', () => {
     });
 });
 
+describe('a member added while the structure changes', () => {
+    it('is refused as retired when the merge came first', async () => {
+        await f.partners.merge(f.ctx, source, target);
+        await expect(f.partners.members.add(f.ctx, b2bA, [source])).rejects.toThrow(
+            /Inactive or retired/,
+        );
+        expect(await live(source)).toEqual([]);
+    });
+
+    it('is moved by the merge when the add came first', async () => {
+        await f.partners.members.add(f.ctx, b2bA, [source]);
+        await f.partners.merge(f.ctx, source, target);
+        expect(await live(source)).toEqual([]);
+        expect((await live(target)).map(r => r.territoryId)).toEqual([b2bA]);
+    });
+
+    it('never stays on the source of a merge of an empty source racing an add', async () => {
+        const outcomes = new Set<string>();
+        for (let round = 0; round < 8; round += 1) {
+            await f.reset();
+            b2bA = Number((await f.territory('a', 'dept-1', 'b2b')).id);
+            source = Number((await f.partners.partner('source')).id);
+            target = Number((await f.partners.partner('target')).id);
+            const [, added] = await Promise.allSettled([
+                f.partners.merge(f.ctx, source, target),
+                f.partners.members.add(f.ctx, b2bA, [source]),
+            ]);
+            expect(await live(source)).toEqual([]);
+            if (added.status === 'fulfilled') {
+                expect((await live(target)).map(r => r.territoryId)).toEqual([b2bA]);
+                outcomes.add('moved');
+            } else {
+                expect(String(added.reason)).toMatch(/Inactive or retired/);
+                expect(await live(target)).toEqual([]);
+                outcomes.add('refused');
+            }
+        }
+        expect(outcomes.size).toBeGreaterThan(0);
+    });
+
+    it('is copied by a split that came after it and stays out of one that came first', async () => {
+        const created = Number((await f.partners.partner('created')).id);
+        const other = Number((await f.partners.partner('other')).id);
+        const split = (id: number): Promise<void> =>
+            f.partners.structure(f.ctx, [source], tx => f.partners.sync.split(tx, source, id));
+        await split(other);
+        await f.partners.members.add(f.ctx, b2bA, [source]);
+        expect(await live(other)).toEqual([]);
+        await split(created);
+        expect((await live(created)).map(r => r.territoryId)).toEqual([b2bA]);
+    });
+
+    it('is either copied by a racing split of an empty source or comes after it, never half', async () => {
+        for (let round = 0; round < 8; round += 1) {
+            await f.reset();
+            b2bA = Number((await f.territory('a', 'dept-1', 'b2b')).id);
+            source = Number((await f.partners.partner('source')).id);
+            const created = Number((await f.partners.partner('created')).id);
+            await Promise.all([
+                f.partners.structure(f.ctx, [source], tx =>
+                    f.partners.sync.split(tx, source, created),
+                ),
+                f.partners.members.add(f.ctx, b2bA, [source]),
+            ]);
+            const onSource = (await live(source)).map(r => r.territoryId);
+            const onCreated = (await live(created)).map(r => r.territoryId);
+            expect(onSource).toEqual([b2bA]);
+            expect(onCreated.length === 0 || onCreated[0] === b2bA).toBe(true);
+        }
+    });
+});
+
 describe('split', () => {
     it('gives the new partner the current members of the source from today', async () => {
         const created = Number((await f.partners.partner('created')).id);

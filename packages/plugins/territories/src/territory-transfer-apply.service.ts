@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
-import { findBounded, withAggregateLock } from 'shared';
+import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { Territory } from './entities/territory.entity';
@@ -9,7 +9,8 @@ import { PartnerTerritoryMember } from './entities/partner-territory-member.enti
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { EffectiveDateService } from './effective-date.service';
 import { ProductTransferApplyService } from './product/product-transfer-apply.service';
-import { channelLockKey, MEMBER_BATCH_LIMIT } from './member-limits';
+import { MEMBER_BATCH_LIMIT } from './member-limits';
+import { withPartnerAndChannelLocks } from './partner-territory/partner-write-lock';
 import { planMove } from './transfer-rules';
 import { counterpartiesBehind, sameCounterparties } from './transfer-counterparties';
 import {
@@ -43,7 +44,7 @@ export class TerritoryTransferApplyService {
         return this.dates.today();
     }
 
-    // Takes the lock of the channel the request moves counterparties in, then runs the work in its transaction.
+    // Takes the locks of the request's partners, then of the channel it moves them in, and runs the work in that transaction.
     async withTransferLock<T>(
         ctx: RequestContext,
         transferId: number,
@@ -51,8 +52,17 @@ export class TerritoryTransferApplyService {
     ): Promise<T> {
         const row = await this.connection
             .getRepository(ctx, TerritoryTransferRequest)
-            .findOneOrFail({ where: { id: transferId }, select: { id: true, channelId: true } });
-        return withAggregateLock(this.connection, ctx, channelLockKey(row.channelId), work);
+            .findOneOrFail({
+                where: { id: transferId },
+                select: { id: true, channelId: true, partners: true },
+            });
+        return withPartnerAndChannelLocks(
+            this.connection,
+            ctx,
+            row.partners.map(p => p.partnerId),
+            row.channelId,
+            work,
+        );
     }
 
     async lockRow(txCtx: RequestContext, transferId: number): Promise<TerritoryTransferRequest> {

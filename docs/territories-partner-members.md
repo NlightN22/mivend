@@ -124,6 +124,12 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
   ascending), then the locks of the channels the source has members in (hash order; none for a source without members), then the
   rows are read again under them. A partner turned inactive by the population sync
   keeps its members until a person closes or merges them.
+- **Member writers take the partner locks too**: add, close, the fill, a transfer decision and the structure writers all take
+  `partner-unlink:<id>` (hash order, one statement) before the channel lock. A member added to a partner that a merge or split
+  is changing therefore waits for it and then sees the partner retired, or the structure change waits for the add and moves
+  it: no member is left behind on a retired partner. The fill reads its partners once without a lock to know whose locks to
+  take (at most `FILL_CEILING`, 2000, so one transaction holds a bounded number of advisory locks) and refuses with
+  `fillSetChanged` when the set read under the locks has a partner it did not lock.
 - **Product slices** (`territory_counterparty_product`) are still counterparty keyed in this package; they are built from the
   derived fragment and rebuilt for every counterparty ever linked to the changed partners. Package C2 re-keys them to the partner.
 - Test seam: fixtures drive the real writers through a mirror partner per counterparty (`mirrorPartnerOf`); the stored-table

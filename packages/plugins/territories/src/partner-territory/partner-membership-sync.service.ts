@@ -58,8 +58,8 @@ export class PartnerMembershipSyncService implements OnApplicationBootstrap {
         await this.refreshProducts(ctx, rows, [sourceId, newId]);
     }
 
-    // Locks only the channels the source has members in, then reads them again under the locks (a new channel is locked too).
-    // A member added to a source without any between the read and the commit is an orphan on a retired partner and shows nowhere.
+    // Every member writer takes the partner lock the structure service holds, so a member lands before this read or after the commit.
+    // Then only the channels the source is in are locked and the members read again under them.
     private async lockedSource(
         ctx: RequestContext,
         sourceId: number,

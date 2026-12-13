@@ -27,6 +27,8 @@ export interface PartnerFixture {
         partnerIds: number[],
         work: (tx: RequestContext) => Promise<void>,
     ) => Promise<void>;
+    // What mergePartners does to the source before the hook: retire it, in the structure transaction.
+    merge: (ctx: RequestContext, source: number, target: number) => Promise<void>;
     backfill: PartnerTerritoryBackfillService;
     read: PartnerTerritoryReadService;
     parity: TerritoryParityService;
@@ -60,15 +62,23 @@ export function partnerFixture(
         keys.length === 0
             ? work(ctx)
             : withAggregateLock(connection, ctx, keys[0], tx => lock(tx, keys.slice(1), work));
+    const sync = new PartnerMembershipSyncService(
+        connection,
+        new PartnerMembershipPort(),
+        members,
+        slices,
+        dates,
+    );
     return {
         members,
-        sync: new PartnerMembershipSyncService(
-            connection,
-            new PartnerMembershipPort(),
-            members,
-            slices,
-            dates,
-        ),
+        sync,
+        merge: (ctx, source, target) =>
+            lock(ctx, [source, target].sort((a, b) => a - b).map(unlinkLockKey), async tx => {
+                await connection
+                    .getRepository(tx, Partner)
+                    .update({ id: source }, { retiredIntoPartnerId: target, status: 'inactive' });
+                await sync.merge(tx, source, target);
+            }),
         structure: (ctx, partnerIds, work) =>
             lock(ctx, [...partnerIds].sort((a, b) => a - b).map(unlinkLockKey), work),
         backfill: new PartnerTerritoryBackfillService(

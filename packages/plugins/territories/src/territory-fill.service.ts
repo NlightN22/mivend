@@ -7,15 +7,20 @@ import {
     CounterpartyService,
 } from '@mivend/plugin-counterparty';
 import { PartnerScopeService } from '@mivend/plugin-partners';
-import { clampSkip, clampTake, withAggregateLock } from 'shared';
+import { clampSkip, clampTake } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from './date-rules';
 import type { Territory } from './entities/territory.entity';
-import { assertFillMatchesPreview, assertFillNotEmpty, FILL_CEILING } from './fill-rules';
+import {
+    assertFillMatchesPreview,
+    assertFillNotEmpty,
+    assertFillWithinLocked,
+    FILL_CEILING,
+} from './fill-rules';
 import { conflictReasonSql, productConflictSql } from './product/fill-conflict-sql';
 import { TerritoryRefusalError } from './territory-errors';
-import { channelLockKey } from './member-limits';
+import { withPartnerAndChannelLocks } from './partner-territory/partner-write-lock';
 import { PartnerTerritoryMemberService } from './partner-territory/partner-territory-member.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import type {
@@ -107,15 +112,24 @@ export class TerritoryFillService {
     ): Promise<number> {
         const territory = await this.scopes.loadWritable(ctx, territoryId);
         assertFillNotEmpty(expectedCount);
-        return withAggregateLock(
+        // The partners are read once before any lock to know whose locks to take, then again under the locks.
+        const probe = await this.addable(
+            await this.matching(ctx, criteria, territory),
+            territory,
+            this.members.today(),
+        );
+        const locked = new Set(probe.ids);
+        return withPartnerAndChannelLocks(
             this.connection,
             ctx,
-            channelLockKey(territory.channelId),
+            probe.ids,
+            territory.channelId,
             async txCtx => {
                 const qb = await this.matching(txCtx, criteria, territory);
                 const day = this.members.today();
                 const found = await this.addable(qb, territory, day);
                 assertFillMatchesPreview(expectedCount, found.total);
+                assertFillWithinLocked(found.ids, locked);
                 return this.addAll(txCtx, territory, found.ids, day);
             },
         );

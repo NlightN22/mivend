@@ -6,20 +6,21 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
-import { findBounded, withAggregateLock } from 'shared';
+import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { EffectiveDateService } from '../effective-date.service';
 import { ProductSliceService } from '../product/product-slice.service';
 import { PartnerTerritoryMember } from '../entities/partner-territory-member.entity';
 import { Territory } from '../entities/territory.entity';
-import { channelLockKey, MEMBER_BATCH_LIMIT } from '../member-limits';
+import { MEMBER_BATCH_LIMIT } from '../member-limits';
 import { TerritoryRefusalError } from '../territory-errors';
 import { TerritoryScopeService } from '../territory-scope.service';
 import { closeMembers } from './partner-member-close';
+import { withPartnerAndChannelLocks } from './partner-write-lock';
 import { overlapsExisting, type DerivedMember } from './partner-territory-rules';
 
-// The only writer of territory membership: one channel lock per write, taken before any read of the members.
+// The only writer of territory membership: the partner locks, then one channel lock per write, taken before any read of the members.
 @Injectable()
 export class PartnerTerritoryMemberService {
     constructor(
@@ -44,7 +45,7 @@ export class PartnerTerritoryMemberService {
             throw new UserInputError(`Choose 1 to ${MEMBER_BATCH_LIMIT} partners`);
         }
         const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
-        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
+        return withPartnerAndChannelLocks(this.connection, ctx, ids, channelId, async txCtx => {
             const territory = await this.connection
                 .getRepository(txCtx, Territory)
                 .findOneByOrFail({ id: territoryId });
@@ -132,7 +133,7 @@ export class PartnerTerritoryMemberService {
             throw new UserInputError(`Choose 1 to ${MEMBER_BATCH_LIMIT} partners`);
         }
         const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
-        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
+        return withPartnerAndChannelLocks(this.connection, ctx, ids, channelId, async txCtx => {
             const territory = await this.connection
                 .getRepository(txCtx, Territory)
                 .findOneByOrFail({ id: territoryId });
