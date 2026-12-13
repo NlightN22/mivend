@@ -16182,6 +16182,11 @@ type UnassignedCounterparty {
   groupName: String
   id: ID!
   name: String!
+
+  """
+  no-partner: the counterparty has no partner on the day; partner-has-no-territory: its partner has no territory in the channel.
+  """
+  reason: String!
 }
 
 input UnassignedCounterpartyFilterParameter {
