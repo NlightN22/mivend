@@ -66,18 +66,9 @@ import { GrantRequestSenderService } from './grant/grant-request-sender.service'
 import { GrantResultHandler } from './grant/grant-result.handler';
 import { ExternalCreditTermApprovalRequest } from './entities/external-credit-term-approval-request.entity';
 import { CreditTermApprovalRequestService } from './credit-term/credit-term-request.service';
-import { ContractLimitApprovalRequestService } from './contract-limit/contract-limit-request.service';
-import { ContractLimitRequestSenderService } from './contract-limit/contract-limit-request-sender.service';
-import { ContractLimitResultHandler } from './contract-limit/contract-limit-result.handler';
-import { CreditQualityService } from './contract-limit/credit-quality.service';
 import { ContractLimitContextResolver } from './contract-limit/contract-limit-context.resolver';
 import { contractLimitContextSchema } from './contract-limit/contract-limit-context.schema';
-import { ContractLimitContextService } from './contract-limit/contract-limit-context.service';
-import { ExternalContractLimitApprovalRequest } from './entities/external-contract-limit-approval-request.entity';
-import { ExternalPartnerCreditApprovalRequest } from './entities/external-partner-credit-approval-request.entity';
-import { PartnerCreditApprovalRequestService } from './partner-credit/partner-credit-request.service';
-import { PartnerCreditRequestSenderService } from './partner-credit/partner-credit-request-sender.service';
-import { PartnerCreditResultHandler } from './partner-credit/partner-credit-result.handler';
+import { creditLimitEntities, creditLimitProviders } from './credit-limit.registrations';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
@@ -162,8 +153,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
-        ExternalContractLimitApprovalRequest,
-        ExternalPartnerCreditApprovalRequest,
+        ...creditLimitEntities,
         ExternalReservationApprovalRequest,
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
@@ -242,14 +232,7 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermApprovalRequestService,
         CreditTermRequestSenderService,
         CreditTermResultHandler,
-        CreditQualityService,
-        ContractLimitContextService,
-        ContractLimitApprovalRequestService,
-        ContractLimitRequestSenderService,
-        ContractLimitResultHandler,
-        PartnerCreditApprovalRequestService,
-        PartnerCreditRequestSenderService,
-        PartnerCreditResultHandler,
+        ...creditLimitProviders,
         ReservationTermApprovalRequestService,
         ReservationTermSenderService,
         ReservationTermCancelService,
