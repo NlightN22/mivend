@@ -44,6 +44,7 @@ const form = reactive({
     priceTypeCode: '',
     facetCode: '',
     facetValueCode: '',
+    title: '',
     percent: '',
     validFrom: '',
     validTo: '',
@@ -124,6 +125,7 @@ async function submit(): Promise<void> {
             priceTypeCode: form.priceTypeCode,
             facetCode: form.facetCode || null,
             facetValueCode: form.facetValueCode || null,
+            title: form.title.trim() || null,
             percent: Number(form.percent),
             validFrom: new Date(form.validFrom).toISOString(),
             validTo: new Date(form.validTo).toISOString(),
@@ -154,6 +156,17 @@ async function submit(): Promise<void> {
                 <span v-if="renewFrom.justification">{{ renewFrom.justification }}</span>
             </div>
         </div>
+
+        <label class="discount-grant-form__title">
+            {{ t('discounts.form.title') }}
+            <MvInput
+                size="sm"
+                :model-value="form.title"
+                :maxlength="200"
+                :placeholder="t('discounts.form.titleHint')"
+                @update:model-value="form.title = $event"
+            />
+        </label>
 
         <div class="discount-grant-form__grid">
             <label>

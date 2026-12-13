@@ -105,6 +105,8 @@ const discounts: typeof en = {
         justification: 'Обоснование',
         contract: 'Договор',
         noContract: 'Без договора',
+        title: 'Название',
+        titleHint: 'Необязательное название условий, видно в списке и согласующему',
         commitment: 'Обязательство',
         noCommitment: 'Без обязательства',
         contractsFailed: 'Не удалось загрузить договоры',
