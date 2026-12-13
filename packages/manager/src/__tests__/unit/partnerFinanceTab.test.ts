@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 import { i18n, setLocale } from '../../i18n';
 
 const api = vi.hoisted(() => ({ credit: vi.fn(), list: vi.fn() }));
@@ -20,6 +21,7 @@ import PartnerFinanceTab from '../../components/partners/PartnerFinanceTab.vue';
 
 describe('partner finance tab', () => {
     beforeEach(() => {
+        setActivePinia(createPinia());
         setLocale('en');
         api.credit.mockResolvedValue({ amount: '50000.00', termDays: 30 });
         api.list.mockResolvedValue({
