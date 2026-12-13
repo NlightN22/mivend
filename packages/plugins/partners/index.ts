@@ -24,3 +24,14 @@ export type { EnsureResult, NotEligibleReason } from './src/sync/partner-sync-ru
 export { PartnerSyncSettingsService } from './src/sync/partner-sync-settings.service';
 export { PartnerScopeService } from './src/partner-scope.service';
 export { unlinkLockKey } from './src/partner-link.service';
+export { PartnerCreditChangeRequest } from './src/entities/partner-credit-change-request.entity';
+export type {
+    PartnerCreditChangePayload,
+    PartnerCreditStaleFact,
+} from './src/entities/partner-credit-change-request.entity';
+export { PartnerCreditApplyService } from './src/credit-change/partner-credit-apply.service';
+export { PartnerCreditChangeService } from './src/credit-change/partner-credit-change.service';
+export { PartnerCreditRequestPort } from './src/credit-change/partner-credit-request.port';
+export type { PartnerCreditOutcome } from './src/credit-change/partner-credit-apply.service';
+export { PartnerCreditStateService } from './src/credit-change/partner-credit-state.service';
+export { PartnerStructureLogService } from './src/partner-structure-log.service';

@@ -1,0 +1,69 @@
+import { UserInputError } from '@vendure/core';
+
+import { parseLimitMinor } from '../limit-change/contract-limit-caps';
+import { evaluatePartnerCreditChange } from './partner-credit-caps';
+import type { PartnerCreditState, PartnerCreditViolation } from './partner-credit-caps';
+
+export const MAX_TERM_DAYS = 36_500;
+const AMOUNT_FORMAT = /^[0-9]{1,15}(\.[0-9]{1,2})?$/;
+
+export interface PartnerCreditChangeInput {
+    partnerId: string;
+    requestedAmount?: string | null;
+    requestedTermDays?: number | null;
+    justification?: string | null;
+}
+
+export interface PartnerCreditPlan {
+    currency: string;
+    currentAmount: string | null;
+    requestedAmount: string | null;
+    currentTermDays: number | null;
+    requestedTermDays: number | null;
+    violations: PartnerCreditViolation[];
+}
+
+const minorOf = (value: string): number => Math.round(Number(value) * 100);
+
+// A figure left out keeps its stored value; a first figure may be set, an existing one is never cleared.
+export function buildPartnerCreditPlan(
+    state: PartnerCreditState,
+    stored: { amount: string | null; termDays: number | null },
+    input: PartnerCreditChangeInput,
+    currency: string,
+): PartnerCreditPlan {
+    const amount = input.requestedAmount ?? null;
+    const days = input.requestedTermDays ?? null;
+    if (amount === null && days === null) {
+        throw new UserInputError('Request an amount or a term');
+    }
+    if (amount !== null && !AMOUNT_FORMAT.test(amount)) {
+        throw new UserInputError('The amount must be non-negative with up to 2 decimals');
+    }
+    if (days !== null && !(Number.isInteger(days) && days >= 0 && days <= MAX_TERM_DAYS)) {
+        throw new UserInputError(
+            `The term must be a whole number of days from 0 to ${MAX_TERM_DAYS}`,
+        );
+    }
+    const requestedAmount = amount === null ? stored.amount : Number(amount).toFixed(2);
+    const requestedTermDays = days ?? stored.termDays;
+    const amountChanged =
+        amount !== null &&
+        (stored.amount === null || minorOf(amount) !== parseLimitMinor(stored.amount));
+    const termChanged = days !== null && days !== stored.termDays;
+    if (!amountChanged && !termChanged) {
+        throw new UserInputError('The request changes nothing');
+    }
+    const violations = evaluatePartnerCreditChange(state, {
+        ...(amountChanged && amount !== null && { amountMinor: minorOf(amount) }),
+        ...(termChanged && days !== null && { termDays: days }),
+    });
+    return {
+        currency,
+        currentAmount: stored.amount,
+        requestedAmount,
+        currentTermDays: stored.termDays,
+        requestedTermDays,
+        violations,
+    };
+}

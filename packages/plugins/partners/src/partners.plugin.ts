@@ -5,6 +5,7 @@ import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 
+import { partnerCreditChangeApiExtensions } from './api/partner-credit-change.schema';
 import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
@@ -19,6 +20,7 @@ import { partnersApiExtensions } from './api/partners.schema';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
 import { Partner } from './entities/partner.entity';
+import { PartnerCreditChangeRequest } from './entities/partner-credit-change-request.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
 import { PartnerStructureLog } from './entities/partner-structure-log.entity';
@@ -28,6 +30,12 @@ import { ContractLimitChangeResolver } from './limit-change/contract-limit-chang
 import { ContractLimitChangeService } from './limit-change/contract-limit-change.service';
 import { ContractLimitRequestPort } from './limit-change/contract-limit-request.port';
 import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
+import { PartnerCreditApplyService } from './credit-change/partner-credit-apply.service';
+import { PartnerCreditChangeListService } from './credit-change/partner-credit-change-list.service';
+import { PartnerCreditChangeResolver } from './credit-change/partner-credit-change.resolver';
+import { PartnerCreditChangeService } from './credit-change/partner-credit-change.service';
+import { PartnerCreditRequestPort } from './credit-change/partner-credit-request.port';
+import { PartnerCreditStateService } from './credit-change/partner-credit-state.service';
 import { PartnerCreditBackfillService } from './partner-credit-backfill.service';
 import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerLinkService } from './partner-link.service';
@@ -87,6 +95,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerStructureLog,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
+        PartnerCreditChangeRequest,
     ],
     providers: [
         PartnerScopeService,
@@ -123,11 +132,18 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         ContractLimitChangeListService,
         ContractLimitApplyService,
         ContractLimitRequestPort,
+        PartnerCreditStateService,
+        PartnerCreditChangeService,
+        PartnerCreditChangeListService,
+        PartnerCreditApplyService,
+        PartnerCreditRequestPort,
         PortalPartnerSourceService,
     ],
     exports: [
         ContractLimitApplyService,
         ContractLimitRequestPort,
+        PartnerCreditApplyService,
+        PartnerCreditRequestPort,
         PartnerEnsureService,
         PartnerScopeService,
         PartnerSyncSettingsService,
@@ -149,6 +165,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerStructureApiExtensions,
             partnerPopulationApiExtensions,
             contractLimitChangeApiExtensions,
+            partnerCreditChangeApiExtensions,
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
             partnerDefectWorklistsApiExtensions,
@@ -163,6 +180,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerStructureResolver,
             PartnerPopulationResolver,
             ContractLimitChangeResolver,
+            PartnerCreditChangeResolver,
             PartnerSiteResolver,
             PartnerTaxIdWorklistResolver,
             PartnerSyncSettingsResolver,
