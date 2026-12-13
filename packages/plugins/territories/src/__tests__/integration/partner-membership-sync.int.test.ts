@@ -113,6 +113,59 @@ describe('merge', () => {
     });
 });
 
+// Holds one channel lock in another session while the structure change runs: it finishes only if it does not need that lock.
+async function whileChannelLocked<T>(
+    channelId: number,
+    run: () => Promise<T>,
+): Promise<T | 'blocked'> {
+    const holder = f.dataSource.createQueryRunner();
+    await holder.connect();
+    await holder.startTransaction();
+    await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `territory-channel:${channelId}`,
+    ]);
+    const pending = run();
+    const outcome = await Promise.race([
+        pending,
+        new Promise<'blocked'>(resolve => setTimeout(() => resolve('blocked'), 3000)),
+    ]);
+    await holder.rollbackTransaction();
+    await holder.release();
+    if (outcome === 'blocked') await pending;
+    return outcome;
+}
+
+describe('channel locks', () => {
+    it('a merge or split of a source without members takes no channel lock', async () => {
+        const created = Number((await f.partners.partner('created')).id);
+        await f.partners.members.add(f.ctx, b2bA, [target]);
+        const channel = Number((await f.channel('b2b')).id);
+        expect(await whileChannelLocked(channel, merge)).toBeUndefined();
+        expect(
+            await whileChannelLocked(channel, () =>
+                f.partners.structure(f.ctx, [source], tx =>
+                    f.partners.sync.split(tx, source, created),
+                ),
+            ),
+        ).toBeUndefined();
+    });
+
+    it('locks only the channels the source is in', async () => {
+        await f.partners.members.add(f.ctx, b2bA, [source]);
+        await aged();
+        const other = Number((await f.channel('b2c')).id);
+        expect(await whileChannelLocked(other, merge)).toBeUndefined();
+        expect((await live(target)).map(r => r.territoryId)).toEqual([b2bA]);
+    });
+
+    it('waits for the channel the source is in', async () => {
+        await f.partners.members.add(f.ctx, b2bA, [source]);
+        await aged();
+        const channel = Number((await f.channel('b2b')).id);
+        expect(await whileChannelLocked(channel, merge)).toBe('blocked');
+    });
+});
+
 describe('split', () => {
     it('gives the new partner the current members of the source from today', async () => {
         const created = Number((await f.partners.partner('created')).id);

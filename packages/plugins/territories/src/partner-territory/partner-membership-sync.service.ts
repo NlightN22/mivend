@@ -1,7 +1,7 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { PartnerMembershipPort } from '@mivend/plugin-partners';
-import { ctxQueryBounded, findBounded, lockAggregates } from 'shared';
+import { findBounded, lockAggregates } from 'shared';
 
 import { EffectiveDateService } from '../effective-date.service';
 import { PartnerTerritoryMember } from '../entities/partner-territory-member.entity';
@@ -11,7 +11,7 @@ import { endMembers } from './partner-member-close';
 import { planMerge, planSplit } from './partner-merge-rules';
 import { PartnerTerritoryMemberService } from './partner-territory-member.service';
 
-const CHANNELS_CEILING = 1_000;
+const LOCK_ROUNDS = 4;
 
 // Merge and split keep territory membership with the partners: the structure service has taken the partner
 // locks, the channel locks come here (partner locks first, then channels), and members are read under them.
@@ -34,8 +34,7 @@ export class PartnerMembershipSyncService implements OnApplicationBootstrap {
 
     async merge(ctx: RequestContext, sourceId: number, targetId: number): Promise<void> {
         const day = this.dates.today();
-        await this.lockChannels(ctx);
-        const source = await this.live(ctx, [sourceId], day);
+        const source = await this.lockedSource(ctx, sourceId, day);
         if (source.length === 0) return;
         const target = await this.live(ctx, [targetId], day);
         const plan = planMerge(source, target, targetId, day);
@@ -52,27 +51,32 @@ export class PartnerMembershipSyncService implements OnApplicationBootstrap {
 
     async split(ctx: RequestContext, sourceId: number, newId: number): Promise<void> {
         const day = this.dates.today();
-        await this.lockChannels(ctx);
-        const source = await this.live(ctx, [sourceId], day);
+        const source = await this.lockedSource(ctx, sourceId, day);
         if (source.length === 0) return;
         const rows = planSplit(source, newId, day);
         await this.members.insertLocked(ctx, rows, day);
         await this.refreshProducts(ctx, rows, [sourceId, newId]);
     }
 
-    private async lockChannels(ctx: RequestContext): Promise<void> {
-        const channels = await ctxQueryBounded<{ id: number }>(
-            this.connection,
-            ctx,
-            'SELECT id FROM sales_channel',
-            [],
-            CHANNELS_CEILING,
-        );
-        await lockAggregates(
-            this.connection,
-            ctx,
-            channels.map(channel => channelLockKey(Number(channel.id))),
-        );
+    // Locks only the channels the source has members in, then reads them again under the locks (a new channel is locked too).
+    // A member added to a source without any between the read and the commit is an orphan on a retired partner and shows nowhere.
+    private async lockedSource(
+        ctx: RequestContext,
+        sourceId: number,
+        day: string,
+    ): Promise<PartnerTerritoryMember[]> {
+        const locked = new Set<number>();
+        let rows = await this.live(ctx, [sourceId], day);
+        for (let attempt = 0; attempt < LOCK_ROUNDS; attempt += 1) {
+            const missing = [...new Set(rows.map(row => row.channelId))].filter(
+                c => !locked.has(c),
+            );
+            if (missing.length === 0) return rows;
+            await lockAggregates(this.connection, ctx, missing.map(channelLockKey));
+            missing.forEach(c => locked.add(c));
+            rows = await this.live(ctx, [sourceId], day);
+        }
+        throw new UserInputError('The partner members changed while the structure changed: repeat');
     }
 
     private async live(

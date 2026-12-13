@@ -112,7 +112,8 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
 - **Close rule**: a primary member of a partner with an active counterparty on an open link can only be moved, not closed (the
   old "active counterparty" rule); a product member always closes.
 - **Transfers** snapshot `partners` (id, uuid, number, name; number and name only inside the reader's partner scope) and the
-  counterparties behind them at the request day as information; the approval payload is unchanged. A request that has no
+  counterparties behind them as information, rebuilt at submit; the approval payload is unchanged. The move compares the
+  counterparties behind the partners with that list and fails the request with `TRANSFER_COUNTERPARTIES_CHANGED` when they differ. A request that has no
   partners (made before the switch) is refused at submit and fails on a decision with `TRANSFER_LEGACY_KEY`: the owner applies
   or cancels open requests before the release.
 - **Structure writers** run inside the partners plugin transaction through `PartnerMembershipPort` (registered by the
@@ -120,7 +121,8 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
   ends the source ones, refusing two different primary territories of one channel (the owner resolves first); **split** copies
   the current source members to the new partner. A **move** of one counterparty writes nothing: it follows the link, and falls
   out of the territory when the target partner has no member in the channel. Lock order: partner locks (`partner-unlink:<id>`
-  ascending), then every channel lock (hash order), then the rows are read. A partner turned inactive by the population sync
+  ascending), then the locks of the channels the source has members in (hash order; none for a source without members), then the
+  rows are read again under them. A partner turned inactive by the population sync
   keeps its members until a person closes or merges them.
 - **Product slices** (`territory_counterparty_product`) are still counterparty keyed in this package; they are built from the
   derived fragment and rebuilt for every counterparty ever linked to the changed partners. Package C2 re-keys them to the partner.
