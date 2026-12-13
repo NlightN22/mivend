@@ -1,0 +1,47 @@
+# Commercial terms in the client portal (design, #487 and #484, ADR-010)
+
+Status: a design for review, no code. Owners: shop contracts are 330's (rebate client view exists: `rebateAgreementsForMe`, `rebateProgressForMe`,
+`rebateSettlementsForMe`); this document adds special terms, marketing activities and the price explanation for the customer.
+
+## What the customer sees
+
+| Screen | Shows | Source |
+|---|---|---|
+| "My terms" (storefront, account) | the signed-in counterparty's (and its partner's) published special terms and marketing activities that are active or coming, with period, discount, product group, what they need to do (a commitment is a condition, never shown as an internal control) | new shop queries below |
+| Rebate progress | existing (`rebateProgressForMe`): current rate, step, goal percent, data date; never the turnover amount or the distance to the next step | 330's client view |
+| "Why this price?" on a cart, checkout or order line | one plain sentence naming the source of the price: list price, a personal discount (special terms number), a marketing activity (title), a volume ladder; and the discount percent in force | new shop query below |
+
+## Never reaches the customer
+
+Purchase price, the floor price and whether a line is under it, the rebate reserve, margins, approval state and approvers, the list of other counterparties of a grant,
+the justification and the exception reason, `allowsBelowFloor`, trace rows of rules that did not win (a lost candidate may be somebody else's term), the decision trace itself.
+A test per query asserts that none of these keys is in the response type or the data (a schema guard in the style of the price-type guard).
+
+## Shop API (to be agreed with 330)
+
+All read-only, scoped by the signed-in customer's counterparty and its partner at the call time (the same scope rule as `rebateAgreementsForMe`); a customer with no counterparty gets empty lists, never an error naming another customer.
+
+- `myCommercialTerms(options: {take, skip, kind: special-terms|marketing|all}) : { items: [CustomerTerm!]!, totalItems }`.
+  `CustomerTerm { uuid, kind, number, title, status: active|upcoming|ended, percent, productGroupName, validFrom, validTo, summary }`.
+  Only entries with `publishedToClient` true and a settled approval (`materialized`): a pending or rejected request is invisible. Titles are the person-written `title`; a missing title is shown as "Terms <number>".
+  `publishedToClient` is set by a manager (a button on the registry card, like `publishRebateAgreement`).
+- `priceExplanation(orderLineId: ID!) : PriceExplanation` and `priceExplanationForVariant(variantId: ID!)`:
+  `PriceExplanation { sourceKind: list|personal|marketing|volume|promo, sourceNumber, sourceTitle, percent, referencePrice, price }` for the line's price type; derived from the stored decision trace (#481) by a server projection that keeps only the winner and drops costs and losers.
+  Prices are in the customer's own units; `referencePrice` is the list price the customer already sees.
+
+## Access and privacy rules
+
+1. Scope: counterparty or partner of the caller; a group of counterparties means the whole subtree (skill counterparty-groups).
+2. A bounded read: lists take at most 50, no per-row queries (join in SQL, or one batched read).
+3. Wording is generic and translated by the portal from codes (`sourceKind`), the server sends no sentences.
+4. Terms of a counterparty that left the partner stop showing from the date of the move (the dated link), earlier ones are history in the trace, not on this screen.
+
+## Tests
+
+Unit: the projection drops every forbidden key; sentence selection by `sourceKind`. Integration on real Postgres: scope isolation (another customer's and another partner's terms never appear), unpublished and pending rows invisible, bounded take, deleted/ended rules. Access test row for the new queries (customer role only). Storefront e2e: one route (a customer with a published term sees it; the line explanation shows the source), screenshots ru/en light/dark/390px.
+
+## Open questions for 330
+
+1. Does `myCommercialTerms` belong beside `rebateAgreementsForMe` in one `commercial-terms` shop module, or in price-entry? (Proposal: price-entry owns it, it reads the registries there.)
+2. Do we show a rebate in the same list as a term (kind `rebate`)? (Proposal: no, rebates keep their own screen.)
+3. `publishedToClient` for special terms: a column on the registry row plus a manager action `publishSpecialTerms(id, published)` with the same right as filing; for marketing activities the same on `marketing_activity`.
