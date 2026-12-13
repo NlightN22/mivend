@@ -43,8 +43,8 @@ const scrollEl = ref<HTMLElement | null>(null);
 const fade = useHorizontalScrollFade(() => scrollEl.value);
 
 const depthStyle = (depth: number): Record<string, number> => ({ '--depth': depth });
-const childKindOf = (line: SalesPlanLine): 'customer' | null =>
-    line.kind === 'manager' ? 'customer' : null;
+const childKindOf = (line: SalesPlanLine): 'partner' | null =>
+    line.kind === 'manager' ? 'partner' : null;
 const editorLine = ref<SalesPlanLine | null>(null);
 async function onEditorSaved(): Promise<void> {
     editorLine.value = null;

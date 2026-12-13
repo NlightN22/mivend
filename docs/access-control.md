@@ -310,10 +310,10 @@ Partner account owner (ADR-003, #471 P3.3): the owner is never stored on the par
 
 `Counterparty.currentPartner` (counterparties list column, `hasPartner` filter, #471) shows the partner id, number and name only to a caller who holds `ReadPartners` and whose partner scope covers the partner; any other caller with `ReadCounterparty` gets `{id, number, name}` all null (the counterparty has a partner, which one stays hidden), and the `hasPartner` filter still counts it. Pinned by `access/partner/partner-column-access.test.ts`.
 
-`customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per customer, read
-only, #446) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
+`customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per partner, read
+only, #446, #471 P4.1) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
 territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the
-caller's reporting team answers as missing. Details: `docs/sales-planning.md`.
+caller's reporting team answers as missing. Plan lines name a partner (list, picker, write guard) only inside the caller's partner scope: `salesPlanFrozenPartners`, `salesPlanSubjectOptions(kind: partner)`, the line writers and `territoryOutsidePlanPartners` show no name, number or id of a partner outside it, and a filter by its id never matches (`SalesPlanPartnerAccessService`, pinned by `sales-plan-partner-access.int.test.ts` and the frozen and coverage integration tests). Details: `docs/sales-planning.md`.
 
 ### Bulk operations (#337)
 

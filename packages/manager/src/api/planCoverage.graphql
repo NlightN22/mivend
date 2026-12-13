@@ -6,7 +6,7 @@ query TerritoryPlanCoverage($type: String!) {
         cancelled
         withoutAssignee
         territoriesOutside
-        outsideCustomers
+        outsidePartners
         outsidePairs
     }
 }
@@ -21,25 +21,26 @@ query TerritoryPlanStates($type: String!, $options: TerritoryPlanStateListOption
             planState
             members
             assignee
-            outsideCustomers
+            outsidePartners
             outsidePairs
         }
         totalItems
     }
 }
 
-query TerritoryOutsidePlanCustomers(
+query TerritoryOutsidePlanPartners(
     $type: String!
-    $options: TerritoryOutsidePlanCustomerListOptions
+    $options: TerritoryOutsidePlanPartnerListOptions
 ) {
-    territoryOutsidePlanCustomers(type: $type, options: $options) {
+    territoryOutsidePlanPartners(type: $type, options: $options) {
         items {
             territoryId
             territoryName
             channelId
             channelName
-            counterpartyId
-            counterpartyName
+            partnerId
+            partnerName
+            partnerNumber
             since
             outsidePairs
         }
@@ -49,14 +50,14 @@ query TerritoryOutsidePlanCustomers(
 
 query TerritoryOutsidePlanProducts(
     $territoryId: ID!
-    $counterpartyId: ID!
+    $partnerId: ID!
     $search: String
     $skip: Int
     $take: Int
 ) {
     territoryOutsidePlanProducts(
         territoryId: $territoryId
-        counterpartyId: $counterpartyId
+        partnerId: $partnerId
         search: $search
         skip: $skip
         take: $take

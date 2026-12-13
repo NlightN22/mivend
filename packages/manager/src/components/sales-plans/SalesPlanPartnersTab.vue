@@ -4,9 +4,9 @@ import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvStatusBadge, useLatestRequest } from '@mivend/ui-kit';
 import {
-    fetchFrozenCustomers,
+    fetchFrozenPartners,
     fetchLineFacts,
-    type FrozenCustomer,
+    type FrozenPartner,
     type LineFact,
 } from '../../api/salesPlanFrozen';
 import { useFrozenList } from '../../composables/useFrozenList';
@@ -16,28 +16,28 @@ import { useCurrency } from '../../composables/useCurrency';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { customerRowFigures } from '../../utils/salesPlanRowFact';
 import SalesPlanFrozenTable from './SalesPlanFrozenTable.vue';
-import { buildFrozenCustomerColumns } from './salesPlanFrozenColumns';
+import { buildFrozenPartnerColumns } from './salesPlanFrozenColumns';
 
 const props = defineProps<{
     versionId: string;
     metric: string;
-    // The plan period and basis the consolidated customer total is read for; null without the rights.
+    // The plan period and basis the consolidated total is read for; null without the rights.
     totalPeriod: PlanPeriod | null;
-    // A count KPI: the customers are its total base, without targets or facts of their own.
+    // A count KPI: the partners are its total base, without targets or facts of their own.
     count: boolean;
 }>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
 const withTotal = props.totalPeriod !== null && !props.count;
-const columns = buildFrozenCustomerColumns(withTotal, props.count);
+const columns = buildFrozenPartnerColumns(withTotal, props.count);
 const list = useFrozenList({
     urlPrefix: 'fc',
     columns,
     key: () => `${props.versionId}:${props.metric}`,
-    load: request => fetchFrozenCustomers(props.versionId, props.metric, request),
+    load: request => fetchFrozenPartners(props.versionId, props.metric, request),
 });
 
-const items = computed<FrozenCustomer[]>(() => list.result.value?.items ?? []);
+const items = computed<FrozenPartner[]>(() => list.result.value?.items ?? []);
 const facts = ref(new Map<string, LineFact>());
 const factFailed = ref(false);
 const { run: runFacts } = useLatestRequest(
@@ -47,7 +47,7 @@ const { run: runFacts } = useLatestRequest(
         try {
             return await fetchLineFacts(props.versionId, ids);
         } catch (e) {
-            console.warn('[sales-plans] could not load the fact of the customers:', e);
+            console.warn('[sales-plans] could not load the fact of the partners:', e);
             return null;
         }
     },
@@ -65,7 +65,7 @@ const linesWithoutVat = computed(() => [...facts.value.values()].some(f => f.lin
 
 const totals = usePlanCustomerTotals(
     () => (withTotal ? { ...props.totalPeriod!, metric: props.metric } : null),
-    () => items.value.flatMap(c => (c.customerId ? [c.customerId] : [])),
+    () => items.value.flatMap(c => (c.partnerId ? [c.partnerId] : [])),
 );
 
 const money = (value: unknown): string =>
@@ -76,14 +76,14 @@ const rows = computed(() =>
         const figures = customerRowFigures(c.amount, fact?.fact);
         return {
             id: c.id,
-            customer: c.customerName ?? c.id,
-            customerId: c.customerId,
+            partner: c.partnerName ?? t('salesPlanFrozen.partners.hidden'),
+            partnerId: c.partnerId,
             membership: c.member ? 'member' : 'added',
             amount: money(c.amount),
             proposal: money(c.proposalAmount),
             fact: money(figures.fact),
             gap: money(figures.gap),
-            customerTotal: money(totals.of(c.customerId)?.total),
+            customerTotal: money(totals.of(c.partnerId)?.total),
             reason: fact && fact.fact === null ? t(factReasonKey(fact.unavailableReason)) : null,
         };
     }),
@@ -105,18 +105,18 @@ type Row = (typeof rows.value)[number];
         :columns="columns"
         :rows="rows"
         :total-items="list.result.value?.totalItems ?? 0"
-        :views-key="count ? 'sales-plan-frozen-base' : 'sales-plan-frozen-customers'"
-        :search-placeholder="t('salesPlanFrozen.customers.search')"
-        :empty-text="t('salesPlanFrozen.customers.empty')"
+        :views-key="count ? 'sales-plan-frozen-base' : 'sales-plan-frozen-partners'"
+        :search-placeholder="t('salesPlanFrozen.partners.search')"
+        :empty-text="t('salesPlanFrozen.partners.empty')"
     >
-        <template #cell-customer="{ data }">
+        <template #cell-partner="{ data }">
             <RouterLink
-                v-if="(data as Row).customerId"
+                v-if="(data as Row).partnerId"
                 class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).customerId}`"
-                >{{ (data as Row).customer }}</RouterLink
+                :to="`/partners/${(data as Row).partnerId}`"
+                >{{ (data as Row).partner }}</RouterLink
             >
-            <template v-else>{{ (data as Row).customer }}</template>
+            <template v-else>{{ (data as Row).partner }}</template>
         </template>
         <template #cell-membership="{ data }">
             <MvStatusBadge :variant="(data as Row).membership === 'member' ? 'neutral' : 'info'">{{
@@ -128,10 +128,10 @@ type Row = (typeof rows.value)[number];
         </template>
         <template #cell-customerTotal="{ data }">
             <button
-                v-if="totals.of((data as Row).customerId)"
+                v-if="totals.of((data as Row).partnerId)"
                 type="button"
                 class="mv-cell-link plan-customer-total"
-                @click.stop="totals.open((data as Row).customerId)"
+                @click.stop="totals.open((data as Row).partnerId)"
             >
                 {{ (data as Row).customerTotal }}
             </button>
@@ -140,7 +140,7 @@ type Row = (typeof rows.value)[number];
     </SalesPlanFrozenTable>
     <PlanTotalPartsDialog
         v-if="totals.opened.value"
-        :customer="totals.opened.value"
+        :partner="totals.opened.value"
         @close="totals.close"
     />
 </template>

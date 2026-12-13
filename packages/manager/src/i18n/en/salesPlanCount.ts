@@ -1,17 +1,17 @@
 export default {
-    unit: { label: 'Unit', money: 'Money', count: 'Number of active counterparties' },
+    unit: { label: 'Unit', money: 'Money', count: 'Number of active partners' },
     definition:
-        'Counts counterparties with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned in territory plans only, on department, head and manager lines; never summed.',
+        'Counts partners with a positive shipment net of returns (no VAT, no services) in a calendar month. Planned in territory plans only, on department, head and manager lines; never summed.',
     threshold: {
         label: 'Amount threshold',
-        hint: 'Empty: any positive net shipment makes a counterparty active.',
+        hint: 'Empty: any positive net shipment makes a partner active.',
         line: 'Threshold {amount}',
         any: 'Any positive net shipment',
     },
     params: {
         countingUnit: 'Counted unit',
         'delivery-point': 'Delivery point',
-        counterparty: 'Counterparty',
+        partner: 'Partner',
         window: 'Window',
         calendarMonth: 'Calendar month',
     },
@@ -23,13 +23,13 @@ export default {
     totalBasePoints: 'Total base (points)',
     coverage: 'Planned coverage',
     aboveBase: 'Above the total base of {base}',
-    badValue: 'Enter a whole number of counterparties.',
-    territoryOnly: 'KPIs counting active counterparties can be planned in territory plans only.',
+    badValue: 'Enter a whole number of partners.',
+    territoryOnly: 'KPIs counting active partners can be planned in territory plans only.',
     customersNote:
-        'These counterparties form the total base. A KPI counting active counterparties has no targets per counterparty.',
+        'These partners form the total base. A KPI counting active partners has no targets per partner.',
     fact: {
         pointsBase: 'of {base} delivery points',
-        base: 'of {base} counterparties',
+        base: 'of {base} partners',
         coverage: 'coverage {value}',
         month: 'Month {month}',
         series: 'By month',
@@ -39,10 +39,10 @@ export default {
         none: 'No split',
         by: { brand: 'Brand', productCategory: 'Category', manager: 'Manager' },
         missing: { brand: 'No brand', productCategory: 'No category', manager: 'No manager' },
-        customers: 'Active counterparties',
-        empty: 'No active counterparties in this month.',
+        customers: 'Active partners',
+        empty: 'No active partners in this month.',
         failed: 'Could not load the split.',
         overlap:
-            'A counterparty can be active in several values, so the rows do not add up to the total.',
+            'A partner can be active in several values, so the rows do not add up to the total.',
     },
 };

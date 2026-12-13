@@ -1,12 +1,12 @@
 import { computed, onMounted, ref, type Ref } from 'vue';
 import {
     PLAN_STATE_VIEWS,
-    fetchOutsideCustomers,
+    fetchOutsidePartners,
     fetchPlanCoverage,
     fetchPlanStates,
     planStateCounts,
     type CoverageType,
-    type OutsideCustomer,
+    type OutsidePartner,
     type PlanCoverageSummary,
     type PlanStateCounts,
     type PlanStateItem,
@@ -25,7 +25,7 @@ export interface PlanCoverageState {
     counts: Ref<PlanStateCounts | null>;
     view: Ref<PlanStateView>;
     states: PlanCoverageListState<PlanStateItem>;
-    outside: PlanCoverageListState<OutsideCustomer>;
+    outside: PlanCoverageListState<OutsidePartner>;
     reloadSummary: () => Promise<void>;
 }
 
@@ -38,14 +38,14 @@ export function usePlanCoverage(type: CoverageType): PlanCoverageState {
         fetch: (query, chip) => fetchPlanStates(type, query, chip as PlanStateView),
     });
     const view = states.view as Ref<PlanStateView>;
-    const outside = usePlanCoverageList<OutsideCustomer>({
+    const outside = usePlanCoverageList<OutsidePartner>({
         urlPrefix: 'po',
         columns: buildOutsideColumns(type),
         defaultSort:
             type === 'product'
                 ? { field: 'outsidePairs', dir: 'DESC' }
                 : { field: 'since', dir: 'DESC' },
-        fetch: query => fetchOutsideCustomers(type, query),
+        fetch: query => fetchOutsidePartners(type, query),
     });
 
     const summary = ref<PlanCoverageSummary | null>(null);

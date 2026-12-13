@@ -45,8 +45,8 @@ const count = (field: string, label: string): AdvancedDataTableColumn => ({
     filterOperators: [...NUMBER_OPERATORS],
 });
 
-export const outsideField = (type: CoverageType): 'outsideCustomers' | 'outsidePairs' =>
-    type === 'product' ? 'outsidePairs' : 'outsideCustomers';
+export const outsideField = (type: CoverageType): 'outsidePartners' | 'outsidePairs' =>
+    type === 'product' ? 'outsidePairs' : 'outsidePartners';
 
 export function buildPlanStateColumns(type: CoverageType): AdvancedDataTableColumn[] {
     return [
@@ -84,7 +84,7 @@ export function buildPlanStateColumns(type: CoverageType): AdvancedDataTableColu
 
 export function buildOutsideColumns(type: CoverageType): AdvancedDataTableColumn[] {
     return [
-        name('customer', 'counterpartyName'),
+        name('partner', 'partnerName'),
         {
             field: 'territory',
             header: col('territory'),

@@ -11,8 +11,9 @@ fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
 }
 
 fragment CustomerPlanTotalFields on CustomerPlanTotal {
-    counterpartyId
-    counterpartyName
+    partnerId
+    partnerName
+    partnerNumber
     total
     primaryAmount
     productAmount
@@ -91,8 +92,8 @@ query CustomerPlanTotals(
     }
 }
 
-query CustomerPlanTotalsFor($period: CustomerPlanTotalPeriod!, $counterpartyIds: [ID!]!) {
-    customerPlanTotalsFor(period: $period, counterpartyIds: $counterpartyIds) {
+query CustomerPlanTotalsFor($period: CustomerPlanTotalPeriod!, $partnerIds: [ID!]!) {
+    customerPlanTotalsFor(period: $period, partnerIds: $partnerIds) {
         ...CustomerPlanTotalFields
     }
 }

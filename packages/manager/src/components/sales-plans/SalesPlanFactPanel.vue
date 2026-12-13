@@ -24,7 +24,7 @@ const props = defineProps<{
     metric: VersionKpi;
     // The lines shown at the top of the tree; the fact table starts with these.
     lines: SalesPlanLine[];
-    // Lines open down to the customers; a territory plan has the customers tab instead.
+    // Lines open down to the partners; a territory plan has the partners tab instead.
     expandable: boolean;
 }>();
 

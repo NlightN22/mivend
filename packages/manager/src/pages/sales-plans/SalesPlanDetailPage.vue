@@ -12,7 +12,7 @@ import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { isCountKpi, isPointsKpi } from '../../utils/salesPlanCount';
 import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
-import SalesPlanCustomersTab from '../../components/sales-plans/SalesPlanCustomersTab.vue';
+import SalesPlanPartnersTab from '../../components/sales-plans/SalesPlanPartnersTab.vue';
 import SalesPlanProductsTab from '../../components/sales-plans/SalesPlanProductsTab.vue';
 import { SALES_PLAN_TABS, useSalesPlanTab } from '../../composables/useSalesPlanTab';
 import SalesPlanDropConfirm from '../../components/sales-plans/SalesPlanDropConfirm.vue';
@@ -173,13 +173,13 @@ const part = computed(() => {
             @select="selectTab"
         />
 
-        <template v-if="tab === 'customers' && state.version.value && state.metric.value">
+        <template v-if="tab === 'partners' && state.version.value && state.metric.value">
             <MvFilterChips
                 :chips="metricChips"
                 :active="state.metric.value"
                 @select="state.selectMetric"
             />
-            <SalesPlanCustomersTab
+            <SalesPlanPartnersTab
                 :key="`${composed}:${countMetric}`"
                 :version-id="state.version.value.id"
                 :metric="state.metric.value"

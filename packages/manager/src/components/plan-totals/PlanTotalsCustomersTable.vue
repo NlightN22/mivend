@@ -39,8 +39,8 @@ const { tableState, captureView, applyView, openedWithLink } = useCardTabTable({
 const money = (value: number | null): string => (value === null ? '—' : formatMinorExact(value));
 const rows = computed(() =>
     list.items.value.map(item => ({
-        id: item.counterpartyId,
-        customer: item.counterpartyName,
+        id: item.partnerId,
+        customer: item.partnerName,
         total: money(item.total),
         primaryAmount: money(item.primaryAmount),
         productAmount: money(item.productAmount),
@@ -121,5 +121,5 @@ function clear(): void {
             />
         </template>
     </MvAdvancedDataTable>
-    <PlanTotalPartsDialog v-if="opened" :customer="opened" @close="opened = null" />
+    <PlanTotalPartsDialog v-if="opened" :partner="opened" @close="opened = null" />
 </template>

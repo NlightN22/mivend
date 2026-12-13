@@ -18,7 +18,7 @@ const props = defineProps<{
     versionId: string;
     metric: string;
     parent: SalesPlanLine;
-    childKind: 'customer';
+    childKind: 'partner';
 }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 
@@ -109,7 +109,7 @@ async function save(): Promise<void> {
             <MvNotice v-if="editor.outsideComposition.value" variant="warning">{{
                 t('salesPlans.composition.outside')
             }}</MvNotice>
-            <MvNotice v-if="editor.repeatedCustomer.value" variant="warning">{{
+            <MvNotice v-if="editor.repeatedPartner.value" variant="warning">{{
                 t('salesPlans.composition.repeated')
             }}</MvNotice>
             <MvButton

@@ -72,7 +72,7 @@ history, so earlier days stay with the former holder. `EffectiveDateService` is 
   before it, and a territory with any of them cannot be closed. A range rule closed before it started is hidden.
 - The coverage views count a customer with a running or scheduled primary record as covered.
 - Plans do not follow by themselves: approved amounts and frozen compositions stay; a primary plan fact counts each
-  customer on its member days and on the unheld days before them (`docs/sales-planning.md`, "Fact by membership days").
+  partner (its counterparties by the link) on its member days and on the unheld days before them (`docs/sales-planning.md`, "Fact by membership days").
 
 ## Rules added by the audit
 
@@ -99,14 +99,14 @@ with a clear error.
 
 The department head creates the territories and the plan of each territory. A territory has a head (`headAdministratorId`, required, the creator by default, changed
 with `setTerritoryHead` under `EditTerritories`, inside the caller's team like the assignee): the head owns and authors the plans of the territory and is
-the head line of every plan. The plan tree is department, head, manager (the assignee), customers (the members). The fact is counted by the territory members,
+the head line of every plan. The plan tree is department, head, manager (the assignee), partners (the members). The fact is counted by the territory members (the counterparties of the partners by their dated link, `docs/sales-planning.md`, "Partner lines"),
 and the assignee's turnover outside the members is shown separately.
 
 One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the head line is the
-territory head, the manager line is the assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
+territory head, the manager line is the assignee on the period start, the partner lines are the members on that date (partner uuids), and the composition is stored in the plan snapshot. An approved plan never
 changes; a revision re-takes the composition on the later of the period start and today (`docs/sales-planning.md`, "Frozen composition"). A plan without an assignee on the date has no manager line and carries a warning. A counterparty
 added later shows on the coverage pages as outside the approved plan ("Outside the approved plan") until a revision. The manager of a counterparty is derived from its
-territory; the initial fill comes from the current assignments. The plan reads the composition through `TerritoryCompositionService`, which takes
+territory; the initial fill comes from the current assignments. The plan reads the composition (the partner uuids of the members) through `TerritoryCompositionService`, which takes
 `territory-channel:<channelId>` then `territory:<id>` (alphabetical order) so the members and the assignee come from one consistent state.
 
 ## Access

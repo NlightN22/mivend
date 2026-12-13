@@ -13,7 +13,7 @@ const refusal = new AdminApiError('drops lines', {
     code: 'COMPOSITION_DROPS_LINES',
     confirmation: 'token',
     total: 1,
-    dropped: [{ kind: 'customer', subjectId: 'c1', metric: 'turnover', amount: 500 }],
+    dropped: [{ kind: 'partner', subjectId: 'c1', metric: 'turnover', amount: 500 }],
 });
 
 describe('useCompositionRefresh', () => {

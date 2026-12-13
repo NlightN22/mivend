@@ -40,8 +40,8 @@ test.describe.serial('frozen composition of a territory plan @on:manager-general
         if (channelId) await deactivateChannel(channelId);
     });
 
-    test('the customers tab keeps the members of the composition day', async ({ page }) => {
-        await page.goto(`/sales-plans/${plan?.planId}?tab=customers`);
+    test('the partners tab keeps the members of the composition day', async ({ page }) => {
+        await page.goto(`/sales-plans/${plan?.planId}?tab=partners`);
         const main = page.getByRole('main');
         const row = main.getByRole('row').filter({ hasText: frozen });
         await expect(row.getByText('Territory member')).toBeVisible();

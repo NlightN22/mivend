@@ -34,8 +34,8 @@ Plan, forecast, fact and potential are independent entities. A change of forecas
 
 ## Model
 
-The tree is fixed: department, then the department head (`head`), then the manager and the customer. A department
-splits into departments and heads, a head into managers, a manager into customers; the top is
+The tree is fixed: department, then the department head (`head`), then the manager and the partner. A department
+splits into departments and heads, a head into managers, a manager into partners; the top is
 always a department line and every child keeps the KPI of its parent (every line is per KPI, the KPI code is in `metric`). A head line carries the ERP id of the head, like a
 manager line carries the manager's.
 
@@ -44,7 +44,7 @@ manager line carries the manager's.
   `parentPlanId` (the plan of the parent department; null at the top).
 - **PlanVersion**: one revision. `versionNumber`, `status`, `basis` (`orders` or `sales`), `justification`,
   `createdBy`, `approvedBy`, `approvedAt`, `previousVersionId`, and a **snapshot**.
-- **PlanLine**: `versionId`, `parentLineId`, `kind` (`department`, `head`, `manager`, `customer`), the subject id of
+- **PlanLine**: `versionId`, `parentLineId`, `kind` (`department`, `head`, `manager`, `partner`), the subject id of
   that kind, `metric` (the KPI code, e.g. `turnover`), `unit`, `currency`, and three amounts: `target` (from above),
   `proposal` (from the line owner, bottom-up), `amount` (the value that counts; defaults to `target`).
 - **Snapshot**: written when the plan is created and kept through revisions: `kpis`, the KPI definitions the plan picked
@@ -113,34 +113,34 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   dimension the basis cannot take, gives no figure and the row says `unsupported filter`; a set with no members in the period says `empty slice set`; a KPI
   without a source `no fact source`. Never zero.
 
-### Count KPIs (active customer base, #464)
+### Count KPIs (active partner base, #464)
 
-Unit `count`, fact source `activeUnits`, never additive. It counts counterparties with a positive shipment net of
+Unit `count`, fact source `activeUnits`, never additive. It counts partners, a partner being active when any counterparty linked to it has a positive shipment net of
 returns (no VAT, no services) in a calendar month, restricted to the KPI slice sets; an optional amount threshold
 (minor units, empty = any positive net shipment) is a filter for the analytics service. Counting unit, window and
 threshold are frozen with the KPI (`count`).
 
 - **Territory plans only** (`COUNT_KPI_NEEDS_TERRITORY`). Lines hold whole numbers (0 to 999999999) in the amount
-  fields on department, head and manager lines; there are no customer lines (`COUNT_CUSTOMER_LINE`). Nothing is summed
+  fields on department, head and manager lines; there are no partner lines (`COUNT_PARTNER_LINE`). Nothing is summed
   across levels, months or slices.
 - **Total base** of a line (`SalesPlanLine.totalBase`) is the number of frozen members for the composed chain (top
   department, territory head, assignee) and 0 for a line outside it. Planned coverage is computed from it by the
   portal and not stored; a figure above the base only warns.
-- **Fact** (stage 2) is the number of distinct active customers of the plan node per started calendar month, from
+- **Fact** (stage 2) is the number of distinct active partners of the plan node per started calendar month, from
   analytics `GetActiveUnitCount` (`docs/analytics.md`, "Active unit count"); never derived from turnover.
   - Counting rule: net sales without VAT, no services, the window is the calendar month, `criteria.threshold` is the
     KPI's frozen threshold (unset = any positive net). The frozen slice sets map to the call exactly as the money slices
     map (brands, product groups, customer groups, organizations through `planFactFilters`; product rules through the same
     compiled selection). The call has one include condition and independent exclude lists, so rules with several include
     alternatives, a compound exclude or a change inside the month give `unsupported filter`, never a different figure.
-  - The node's customer set is the territory's primary members on the month's last day (today for a running month): a
-    customer who moved during the month counts where he is at month end, with the whole month. The department, head and
+  - The node's partner set is the territory's primary members on the month's last day (today for a running month): a
+    partner who moved during the month counts where he is at month end, with the whole month. The department, head and
     manager lines of the composed chain share one set and one figure; a line outside the chain has none (`no customer set`).
   - Per month a row has the figure and `base`, the members that day (the fact total base; coverage = figure / base is
     shown beside the frozen base). `fact` of the line is the latest started month, `months` is the series; counts are
     never summed across months, levels or children, and plans with several months show every month.
   - Calls: months with the same members share one set, sets are packed into calls under 50,000 ids, calls of one read
-    share the call budget of the fact read and go one by one (about 3-5 s each); no call per customer. An exhausted
+    share the call budget of the fact read and go one by one (about 3-5 s each); no call per partner. An exhausted
     budget or a too large answer is `fact request too large`.
   - Null with a translated reason, never a partial count: the viewer's scope hides any member of the node
     (`customers hidden`); analytics unknown, failed or unconfigured (`analytics unavailable`); no month started
@@ -150,15 +150,15 @@ threshold are frozen with the KPI (`count`).
     territories give the same reason.
 - **Split of the fact (stage 4)**: the plan card can split the fact of one count line, KPI and month by brand,
   product category or counterparty manager (`salesPlanCountSplit`, same permission and scope as `salesPlanFact`; a
-  viewer who cannot see the line gets nothing). It shows the fact only: the same customers, KPI filters, threshold, id
+  viewer who cannot see the line gets nothing). It shows the fact only: the same partners, KPI filters, threshold, id
   limit and failure rules as the count fact (the split is one more call of the same read, restricted to the month), one
-  row per value sorted by customers, a customer without a brand, category or manager as an unnamed row the portal labels.
-  A KPI that already restricts the dimension splits inside its filter. A customer can be active in several values, so
+  row per value sorted by partners, a partner without a brand, category or manager as an unnamed row the portal labels.
+  A KPI that already restricts the dimension splits inside its filter. A partner can be active in several values, so
   rows are never added up and nothing is planned per value; the plan stays on the total. Any failure is a reason with
-  no rows, never partial rows. The split is of the plan's customer set like the count fact itself (every line of the
+  no rows, never partial rows. The split is of the plan's partner set like the count fact itself (every line of the
   chain shows the same number), so the line only decides whether the viewer may see it. Manager names are shown for any
   manager linked to a visible customer, as on the customer card.
-- **Approval** (Work contract 5.2.0): a part anchored on a count line sends one total `active-customers`, an integer
+- **Approval** (Work contract 5.2.0): a part anchored on a count line sends one total `active-partners`, an integer
   string of at most nine digits (the currency does not apply). A cancellation sends it only when the version has exactly
   one count top line and omits it otherwise; counts are never summed, and money and count totals may mix.
 
@@ -169,6 +169,27 @@ threshold are frozen with the KPI (`count`).
 - The same holds at every level: the target of a department is split between its sub-departments and heads, the target of a head between its managers, then customers and brands; the remainder is shown at each level.
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
+
+## Partner lines (#471 P4.1, ADR-004)
+
+A plan line of the lowest level is a **partner line** (`kind` `partner`, `subjectId` = the partner `uuid`); there is no counterparty line.
+Nothing is converted at run time: the migration `1791806500000` turned every stored customer line into the line of the partner its
+counterparty is linked to now (lines of two counterparties of one partner under one parent are added), rewrote `snapshot.members` and the count
+unit to partners, and keyed `sales_plan_version_range` by `partnerUuid`. It fails, naming the counterparties, when one has no open partner link.
+
+- **Unit of a fact.** Analytics knows counterparties, so a fact read counts units: one counterparty on the days it is linked to one partner
+  (`partner_counterparty`, dated). The figure of a partner line is the sum of its units; a counterparty that moved from one partner to another
+  inside the period counts for the former one up to the move day and for the new one from it, even when both are lines of one plan.
+  A primary territory plan also cuts the units to the days the partner was a member of the territory (`partner_territory_member`).
+  Plans without a territory count the link days alone. The cuts, ranges and slices use the unit as their key; the analytics contract is unchanged.
+- **Count KPI.** The set of a node is its partners on the counted day, one analytics set per partner holding the counterparties linked that day;
+  a partner is active when its set has an active unit and counts once. The base is the number of partners that day, a partner without a live
+  counterparty included. A delivery-point KPI counts the points of the counterparties of the partners.
+- **Frozen ranges.** `sales_plan_version_range` holds one row per partner, product and product territory (the ranges of its counterparties merged).
+- **Access.** A partner is named, picked and written into a line only inside the caller's partner scope (account owner and reporting subtree, or the
+  whole company); outside it the line shows no name and the list filters cannot match it. The plan tree itself still follows the reporting hierarchy of the lines.
+- **Totals and coverage.** The consolidated total (`customerPlanTotals*`) and the plan coverage pages are per partner; the operation names of the total keep `customer`.
+- **Approval contracts.** `composition.customerCount` of a cancellation is the number of partner lines; no contract field changed.
 
 ## Territory plans (#433)
 
@@ -183,42 +204,42 @@ plans without a territory, which have no overlap rule. Primary and product terri
 
 **Model.** The department head creates the territories and the plan of each territory. The head of the territory (`Territory.headAdministratorId`, chosen at
 creation, the creator by default) is the plan owner and author and the head line of the tree. The tree of a territory plan is the documented one: department,
-then the head, then the manager (the assignee), then customers (the members); every other rule of the tree is unchanged. The fact is counted by the territory
-members: a customer line reads its own figure, the manager line is the sum of its customer lines, the head line the sum of its managers, the department the sum
+then the head, then the manager (the assignee), then partners (the members); every other rule of the tree is unchanged. The fact is counted by the territory
+members: a partner line reads its own figure, the manager line is the sum of its partner lines, the head line the sum of its managers, the department the sum
 of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`). The fact is split by membership days and product range, see "Fact and plan against fact".
 
 - **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the head line (the ERP user id of the territory head), the manager line of the assignee on the **period start**
-  (`subjectId` = the assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids).
-- **Snapshot** (`territory {id, name, channel}`, `head {administratorId, erpId}`, `assignee {administratorId, erpId} | null`, `members` as counterparty ERP ids, `composedOn`) is stored with the KPIs; the
+  (`subjectId` = the assignee's ERP user id), and one partner line per member on that date (`subjectId` = the partner uuid).
+- **Snapshot** (`territory {id, name, channel}`, `head {administratorId, erpId}`, `assignee {administratorId, erpId} | null`, `members` as partner uuids, `composedOn`) is stored with the KPIs; the
   members count against the 50,000-id limit of the snapshot together with the slice sets, and members times KPIs may not exceed the line ceiling. The composition is
   read under the territory locks (`docs/territories.md`).
-- **A head without an ERP user id**: no head, manager or customer lines; warning `HEAD_WITHOUT_ERP_ID`.
-- **No assignee** on the date, or an assignee without an ERP user id: no manager line and no customer lines are created (the head line stays); the plan carries the warning
+- **A head without an ERP user id**: no head, manager or partner lines; warning `HEAD_WITHOUT_ERP_ID`.
+- **No assignee** on the date, or an assignee without an ERP user id: no manager line and no partner lines are created (the head line stays); the plan carries the warning
   `NO_ASSIGNEE` or `ASSIGNEE_WITHOUT_ERP_ID` (`SalesPlan.warnings`, translated by the client).
 - **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on
   the later of the period start and today (members: everyone who was one on some day from the period start to it): the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left before the period started
   are removed with their lines; lines the owner added elsewhere stay. A revision taken while nobody is assigned (or the assignee has no ERP user id), or while the head has no ERP user id,
-  drops the manager and customer lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
-- **Frozen composition (decision of 2026-12-04).** A version freezes its customers (`snapshot.members`) and their product ranges: `sales_plan_version_range`
-  (customer and product ERP ids, product territory, dates) and the rules behind them (`sales_plan_version_rule`), filled set-based when the version is composed
+  drops the manager and partner lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
+- **Frozen composition (decision of 2026-12-04).** A version freezes its partners (`snapshot.members`) and their product ranges: `sales_plan_version_range`
+  (partner uuid, product ERP id, product territory, dates; the days of a partner are those of its counterparties by their dated link) and the rules behind them (`sales_plan_version_rule`), filled set-based when the version is composed
   (creation, revision, refresh) under the territory channel lock. These rows are the composition the version was approved with (tabs, submit check,
   rule conditions); the fact is cut by the range history instead (owner, 2026-12-05, "Fact by membership days").
 - **Check at the first part submit.** Under the plan lock and then the channel lock (territory writers never take the plan lock) the composition of `composedOn`
-  is read again: head, assignee, members, and the days of the period each (customer, product, product territory) range covers. A difference refuses the submit with
+  is read again: head, assignee, members, and the days of the period each (partner, product, product territory) range covers. A difference refuses the submit with
   `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision;
   a change made on the day of `composedOn` or inside the range days of the period is seen by this check.
 - **Refresh.** `refreshSalesPlanComposition(versionId)` (`EditSalesPlans`, plan owner) retakes the composition of a draft like a revision does; once a part exists it
   is refused with `COMPOSITION_LOCKED` (withdraw the draft, then revise).
   When lines with entered figures would leave, nothing changes and `COMPOSITION_DROPS_LINES` lists them; the same call with the returned
-  confirmation as `confirmDrop` accepts exactly that loss. Customer lines kept outside the members are frozen with their ranges too.
-  A territory plan refuses new customer lines outside the frozen members (`CUSTOMER_OUTSIDE_COMPOSITION`).
-- **A customer once per KPI.** A territory plan holds a customer on one line of a KPI, whichever manager line it hangs under, because
-  the head and department facts add customer lines up. `saveSalesPlanLines` refuses a tree with a repeat, and adding a line under a line refuses a
-  customer the plan keeps already (`CUSTOMER_REPEATED`); a move removes and adds in one call. A revision or refresh adds no member line for a
-  customer that stays on another line. Repeats stored before the rule are carried over and their lines stay editable; removing the extra line clears
+  confirmation as `confirmDrop` accepts exactly that loss. Partner lines kept outside the members are frozen with their ranges too.
+  A territory plan refuses new partner lines outside the frozen members (`PARTNER_OUTSIDE_COMPOSITION`).
+- **A partner once per KPI.** A territory plan holds a partner on one line of a KPI, whichever manager line it hangs under, because
+  the head and department facts add partner lines up. `saveSalesPlanLines` refuses a tree with a repeat, and adding a line under a line refuses a
+  partner the plan keeps already (`PARTNER_REPEATED`); a move removes and adds in one call. A revision or refresh adds no member line for a
+  partner that stays on another line. Repeats stored before the rule are carried over and their lines stay editable; removing the extra line clears
   one (a whole-tree save must leave it out). Until then their turnover counts twice above them. Non-territory plans have no such rule.
 - **Backfill (best effort).** Territory versions that were `draft`, `submitted` or `approved` at the migration got ranges and rules from the live data of that moment,
-  for the snapshot members and the customer lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows; their composition tabs show no pairs.
+  for the snapshot members and the partner lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows; their composition tabs show no pairs.
 - **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read
   without the territory scope, so a reviser who does not see the territory (for example the plan owner) still gets the same composition as the head.
 - The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
@@ -232,12 +253,12 @@ by day ("Fact by membership days").
 
 ### Composition tabs
 
-A territory plan card has the tabs Plan lines, Customers and Products (`?tab=`), reading the frozen composition of the opened revision
-with server paging, sort and the list filter engine. Customers (`salesPlanFrozenCustomers`, one metric) are the customers of the visible
-customer lines; readers of the whole plan also see every frozen member without a line. Products (`salesPlanFrozenPairs`) are the frozen
-(customer, product) pairs of those customers: the range of a product plan, or what a primary plan gave to product territories (the
+A territory plan card has the tabs Plan lines, Partners and Products (`?tab=`), reading the frozen composition of the opened revision
+with server paging, sort and the list filter engine. Partners (`salesPlanFrozenPartners`, one metric) are the partners of the visible
+partner lines; readers of the whole plan also see every frozen member without a line. Products (`salesPlanFrozenPairs`) are the frozen
+(partner, product) pairs of those partners: the range of a product plan, or what a primary plan gave to product territories (the
 remainder is not listed). A customer outside the caller's counterparty visibility stays unnamed and cannot be matched by name. The fact of
-a customers page is read with `salesPlanLineFacts` (see "Fact and plan against fact").
+a partners page is read with `salesPlanLineFacts` (see "Fact and plan against fact").
 
 ## Consolidated total per customer (#446)
 
@@ -259,15 +280,15 @@ column "Customer total" on the customers tab of a territory plan (over the plan 
   visible primary or product territory (member in the period, or a plan line) and no added plan there is marked, and
   months with a day no added plan covers are listed.
 - **Visibility.** The territory scope by the reporting hierarchy: only parts of territories the caller sees are shown
-  and added, and overlaps are judged among them. A customer with anything in another territory carries only the mark
+  and added, and overlaps are judged among them. A partner with anything in another territory carries only the mark
   `otherTerritory`: no amount, name or plan state of it leaves the server.
-- **Customer names.** The totals name and search customers by the territory scope alone (as the territory members list
+- **Partner names.** The totals name and search partners by the territory scope alone (as the territory members list
   does), while the composition tabs of a plan hide the name of a customer outside the caller's counterparty visibility;
-  on those tabs such a customer also gets no total.
-- **Hierarchy levels.** A customer sits on one person: the plan manager (else the current assignee, else the territory
-  head) of its first visible part, the primary one first, taken inside the caller's team. A level sums the customers of
+  on those tabs such a partner also gets no total.
+- **Hierarchy levels.** A partner sits on one person: the plan manager (else the current assignee, else the territory
+  head) of its first visible part, the primary one first, taken inside the caller's team. A level sums the partners of
   the person and everybody below, so nothing is counted twice, also with several heads.
-- **Reads.** One SQL aggregate grouped by person for the levels, one server page for the customers; more than 5,000
+- **Reads.** One SQL aggregate grouped by person for the levels, one server page for the partners; more than 5,000
   people is an error, never a partial sum.
 - **Not built: plan against fact** for the total. The fact reads are per plan version and its frozen members and ranges;
   a consolidated fact would need new analytics calls per plan and period, so it is left out.
@@ -350,7 +371,7 @@ is a label (grouping, filters, one plan per department and period), not a gate.
 
 | Who | Sees | Changes amounts of | Proposes / adds lines under | Plan as a whole |
 | --- | --- | --- | --- | --- |
-| Manager (`own`) | own manager line and its customers | customer lines below the own line | own line and below | none; creates no plan |
+| Manager (`own`) | own manager line and its partners | partner lines below the own line | own line and below | none; creates no plan |
 | Head of a group (team scope, own `head` line) | own head line and everything below, not a peer head, not the department | manager lines below the own head line, the lines of every subordinate of the team in any plan, and what is below them | own head line, team lines and below | none |
 | Head of a sub-department (team scope) | the sub-department line whose people are all in the own team, and below | everything below that line | that line and below | none |
 | Plan owner (team scope) | the whole plan | every line, the top line included | every line | save, revise, withdraw, submit |
@@ -358,8 +379,8 @@ is a label (grouping, filters, one plan per department and period), not a gate.
 | General director (`all`), superadmin | every plan | every line | every line | everything; may name another owner |
 
 Limits by design: a head cannot give the first manager to a sub-department line that has nobody under it yet (the department is only a
-label, so the line is nobody's before a person is planned there); the plan owner or the company-wide scope fills it. Customer names
-under a subordinate of another branch are readable, because a customer of the reporting team is visible read-only across branches (#467); a customer
+label, so the line is nobody's before a person is planned there); the plan owner or the company-wide scope fills it. Partner names
+under a subordinate of another branch are readable, because a partner of the reporting team is visible read-only across branches (#467); a partner
 without an assigned manager of the team stays masked by the branch scope. A team and a department list
 are bounded at 5000 people; a larger team fails closed with a query-too-large error.
 
@@ -380,12 +401,12 @@ are bounded at 5000 people; a larger team fails closed with a query-too-large er
 - Line-level writes (`updateSalesPlanLines`, `proposeSalesPlanLines`, `changeSalesPlanLinesUnder`) check every line against
   the table under the plan lock and validate the whole tree again. `changeSalesPlanLinesUnder` touches only the named lines
   (edit by `lineId`, create with a `key`, remove by id with what is below), so a client with a stale view cannot delete rows
-  it did not name. A customer line may be placed only on a customer the caller sees, in every write path, whole-plan save included;
-  `salesPlanSubjectOptions` offers exactly those customers (at most 20). `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
+  it did not name. A partner line may be placed only on a partner the caller sees, in every write path, whole-plan save included;
+  `salesPlanSubjectOptions` offers exactly those partners (at most 20). `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
 
 Subjects are ERP ids: a department line carries the department ERP id, a head and a manager line the person's ERP user id,
-a customer line the counterparty ERP id, so the same keys serve the analytics service
-and a later seed from the ERP. Deciding belongs to the approvals service, not to a mivend right.
+a partner line the partner uuid (the analytics service is asked for the counterparties of the partner by the dated link, see "Partner lines"),
+so the keys serve a later seed from the ERP. Deciding belongs to the approvals service, not to a mivend right.
 
 ## Fact and plan against fact
 
@@ -393,42 +414,42 @@ The portal asks the analytics service for the fact of the plan's basis over the 
 fact and the expected gap next to each other with the computation time. Nothing is stored back. A fact the service
 cannot return yet (gross profit) is shown as unavailable, not as zero.
 
-`salesPlanFact` returns the rows of the top-level lines (or the children of a given line). Manager and customer lines
+`salesPlanFact` returns the rows of the top-level lines (or the children of a given line). Manager and partner lines
 read their own figure from the analytics service (dimension counterparty manager or customer, for the plan basis); a
-department and head lines are the sum of the lines below them (managers, heads); a customer is the lowest level. Amounts of one currency only (the one
+department and head lines are the sum of the lines below them (managers, heads); a partner is the lowest level. Amounts of one currency only (the one
 with the largest total) are converted to minor units. Which metrics have a fact is data: `sales_plan_metric.factSource`
 names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
 `ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
 caller's visible lines get a row. `gap` is fact minus plan. In a plan without a territory the portal's fact panel opens a line
-down to its customers, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the customers tab.
+down to its partners, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the partners tab.
 
-**Fact by membership days (primary territory plans; owner, 2026-12-05).** A customer line counts only the days of the
-plan period on which the customer was a member of the territory, plus the unheld days below: until the move day the sales stay with the former
+**Fact by membership days (primary territory plans; owner, 2026-12-05).** A partner line counts only the days of the
+plan period on which the partner was a member of the territory, plus the unheld days below: until the move day the sales stay with the former
 holder, from it they go to the new one. The days come from the membership history at the time of the read; the frozen
 composition, the lines and the amounts do not change. It holds for every version, approved ones included.
 
 - **Unheld days (owner, 2026-12-05).** Days of the plan period on which no primary territory of the same channel held the
-  customer go to the territory that takes the customer next, so a first assignment made mid-period counts from the period
+  partner go to the territory that takes the partner next, so a first assignment made mid-period counts from the period
   start. This also covers a gap after a former holder (the former holder keeps its own days) and a gap before a return to
   the same territory. Records of other channels and of product territories hold nothing; a removed or empty record never
-  held anything. Days after which nobody took the customer inside the period count for nobody. Membership records are not
+  held anything. Days after which nobody took the partner inside the period count for nobody. Membership records are not
   backdated. Product territory plans have no such rule (open point).
-- A customer without a line in the plan of the new holder is outside that plan until a revision. A customer with a line
-  and no member day in the period reads zero (a customer line kept outside the members counts only its member days).
+- A partner without a line in the plan of the new holder is outside that plan until a revision. A partner with a line
+  and no member day in the period reads zero (a partner line kept outside the members counts only its member days).
 - A revision, a refresh and the creation take as members everyone who was a member on some day from the period start to
-  the composition day, so the former holder keeps the line of a moved customer and the new holder gets one.
-- When every customer of the read was a member for the whole of a month segment, the read is the same as before. Otherwise,
-  on the plain path, customers with the same member days share one read of those days (both bases, same measure as the
+  the composition day, so the former holder keeps the line of a moved partner and the new holder gets one.
+- When every partner of the read was a member for the whole of a month segment, the read is the same as before. Otherwise,
+  on the plain path, partners with the same member days share one read of those days (both bases, same measure as the
   whole period); days nobody was a member are not asked. Over lines (product ranges or product rules), the all-lines slice
-  and the subtracted range slices of a customer are cut to the same days, so nothing is subtracted outside them.
-- The plain analytics calls take one period for the whole request, and only the slices call takes dates per customer. The slices
+  and the subtracted range slices of a partner are cut to the same days, so nothing is subtracted outside them.
+- The plain analytics calls take one period for the whole request, and only the slices call takes dates per partner. The slices
   measure is another one (order-line amounts; sales as revenue without VAT, services not counted) with 4 sales calls per
   fact read, so a plain-path plan keeps its measure and pays one more call per extra stretch of member days, per KPI and
   month segment. The added reads count toward the 200 plain calls of one fact read; on the sales basis at most 25 added reads,
   summed over all KPIs. Consequence: on the sales basis a plan with many different move or join days (for example two KPIs
   with more than 13 stretches each) shows `fact request too large` for the KPI that passes the limit and those after it;
-  a figure shown is always whole. Over lines, member days are slice dates and add no calls unless a customer left and came
+  a figure shown is always whole. Over lines, member days are slice dates and add no calls unless a partner left and came
   back, which takes one more slice.
 - `outsideFact` stays the assignee's whole turnover of the period minus the member-day figures.
 
@@ -439,24 +460,24 @@ from it; a product gained today enters the product plan and leaves the primary p
 twice or lost between the two. Compositions, lines and amounts stay. A customer without a line in a product plan is
 outside it although the primary plan already subtracts its range.
 
-**Fact by product range (territory plans).** A territory plan counts a customer line over order (or sale) lines split by
+**Fact by product range (territory plans).** A territory plan counts a partner line over order (or sale) lines split by
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices
-call (`docs/analytics.md`). For a primary territory plan the customer's figure is all its lines minus the lines in the
+call (`docs/analytics.md`). For a primary territory plan the partner's figure is all its lines minus the lines in the
 ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
 range. The ranges are those of the history at the read (member periods crossed with range periods, ERP product ids), cut by
 each fact segment; they are sent as the frozen rules' conditions while those still give the
-saved range, otherwise as ids (`docs/product-selection.md`, "Territory facts"). One slice per customer is sent (the call answers per slice, so a customer line cannot
-share a slice with other customers, and customers with identical ranges are not merged).
+saved range, otherwise as ids (`docs/product-selection.md`, "Territory facts"). One slice per partner is sent (the call answers per slice, so a partner line cannot
+share a slice with other partners, and partners with identical ranges are not merged).
 
-- **One basis per plan.** When any member has a range in the period, every customer of the plan is read over order lines
-  through slices (a customer without a range gets its all-lines slice only), never over the order-header turnover. The
-  manager, head and department lines are the sums of the customer figures (no separate manager-dimension call), so the
+- **One basis per plan.** When any member has a range in the period, every partner of the plan is read over order lines
+  through slices (a partner without a range gets its all-lines slice only), never over the order-header turnover. The
+  manager, head and department lines are the sums of the partner figures (no separate manager-dimension call), so the
   product manager gets only the range and the primary manager the rest, and the whole plan has one definition. Because the
   manager's whole turnover is not available over lines, `outsideFact` is empty (`null`) for such a plan.
 - A primary plan whose members have no range inside the period takes the plain path with no extra call: the result is the same.
   A product plan is always read over lines; without a range day it counts nothing.
 - **Limits of one fact read.** All slice calls of one `salesPlanFact` read (all KPIs, months and levels) share one counter
-  of 25 calls; past it every figure answers `fact request too large`, never a part. The viewer's visible customers are read
+  of 25 calls; past it every figure answers `fact request too large`, never a part. The viewer's visible partners are read
   once per fact read.
 - The KPI's brand, product category, customer group and organization filters go into every slice (brands and categories
   in the product condition together with the range products, customer groups beside the customer id; the service expands
@@ -465,7 +486,7 @@ share a slice with other customers, and customers with identical ranges are not 
 - Basis `sales` is read through the same slices over sale lines (`docs/analytics.md`): the figure is revenue without VAT,
   net of returns, services not counted, and the row says so (`linesWithoutVat`). It therefore differs by definition from
   the unsplit sales fact (document amounts). Range-change suggestions stay on the orders basis.
-- A viewer limited to some customers gets no figure for a customer the analytics scope hides (never zero).
+- A viewer limited to some partners gets no figure for a partner the analytics scope hides (never zero).
 - Not built: the plans themselves are not split by range (a plan amount stays one per member line); only the fact is.
 - A split territory plan (primary plus product territories) on the sales basis has plan, fact and gap; the e2e spec `manager/territories/split-sales-fact` checks it against sale lines seeded in the analytics test double (`docs/e2e-testing.md`, group `manager-territories`).
 
@@ -492,8 +513,8 @@ covering revision acknowledged and the dismissed ones (`salesPlanRangeChanges(pl
   composition and fact are cut by membership days whatever was answered.
 - **Answered list.** `salesPlanDismissedChanges(planId)` shows every reader of the plan what was dismissed (range changes
   and transfers, as they read at that moment), by whom, when and the comment, newest first; past 1000 rows it is refused.
-- **Suggested number.** `salesPlanRangeSuggestions(versionId)`, draft only: for each customer line of an affected customer, the
-  line amount times the share left after the moved range in the customer's fact of the last three months (two bounded slice
+- **Suggested number.** `salesPlanRangeSuggestions(versionId)`, draft only: for each partner line of an affected partner, the
+  line amount times the share left after the moved range in the partner's fact of the last three months (two bounded slice
   reads on one `SliceCallBudget`, product mode and primary mode). KPIs with slice filters, a non-orders basis, a fact the caller cannot read or a
   viewer-limited answer give no suggestion, never an error. Nothing is saved; the form applies it as an ordinary amount edit.
 - **Who sees what.** The list names the product territory to every reader of the plan, whether or not the reader sees that territory. At most 500 uncovered changes are listed; beyond that the card and the submit are refused with `TOO_MANY_RANGE_CHANGES` (translated in the portal) instead of a partial list. A change reads back only the pairs it gained (customer and product ids stored on the record), never later slices of the territory. The read joins the stored customer ids and product ids as a cross product, so one refresh that gains (C1, A) and (C2, B) may also count (C1, B) or (C2, A) when the territory already held them; this is rare and far smaller than reading all pairs.
@@ -508,19 +529,19 @@ revenue without VAT minus the cost of the sold lines, net of returns, services n
 - **Sales basis only.** A plan on the orders basis shows no fact (`unavailableReason` = `sales basis only`), never zero.
 - **Coverage.** Every figure carries `coverage` (`linesTotal`, `linesWithCost`, `linesEstimated`) and the portal shows it
   next to the figure. The figure covers only lines with a cost; lines without one are never counted as zero cost. When
-  lines exist and none has a cost the line has no fact (`no cost`). Coverage of a territory manager line adds its customers.
+  lines exist and none has a cost the line has no fact (`no cost`). Coverage of a territory manager line adds its partners.
 - **Currency.** A row outside the management currency comes back without cost and profit; the read then has no figure
   (`other currency`).
 - **Level.** The call reads per customer (dimension `COUNTERPARTY`), cut to the viewer's visible customers. Customer lines,
-  and manager lines of a territory plan (the sum of the member customers), have a figure; manager, department and head lines of
+  and manager lines of a territory plan (the sum of the member partners), have a figure; manager, department and head lines of
   a plan without a territory have none (`manager level unavailable`): the call's manager dimension is the responsible person
-  of the document, not the customer's manager.
+  of the document, not the partner's manager.
 - **Scope.** Brand, product category, customer group and organization sets, and product sets (id lists, property conditions) go
   to the call as request filters; membership days cut the period like for turnover. A selection that does not fit one
   condition (several includes that are not product-id lists, a list the KPI and the selection both set, an exclude with
   several lists or a property) gives no fact (`unsupported filter`), never a wider request. Territory plans with product
   ranges have no gross profit fact yet (the call has no per-customer product windows).
-- **Budget.** One call per customer part (1000 customers or product ids per call), membership window, selection period
+- **Budget.** One call per partner part (1000 partners or product ids per call), membership window, selection period
   and 12-month part; calls share the sales budget of a fact read (4); over it the answer is `fact request too large`.
 
 ## Stages

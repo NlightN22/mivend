@@ -8,7 +8,7 @@ const summary = {
     cancelled: 1,
     withoutAssignee: 3,
     territoriesOutside: 2,
-    outsideCustomers: 5,
+    outsidePartners: 5,
     outsidePairs: 0,
 };
 

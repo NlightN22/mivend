@@ -10,7 +10,7 @@ vi.mock('../../api/salesPlanFrozen', () => ({ fetchLineFacts: api.facts }));
 
 import { drillRows, useSalesPlanFactDrill } from '../../composables/useSalesPlanFactDrill';
 
-const line = (id: string) => ({ id, kind: 'customer' });
+const line = (id: string) => ({ id, kind: 'partner' });
 const fact = (lineId: string, value: number) => ({ lineId, fact: value });
 
 beforeEach(() => {

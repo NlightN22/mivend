@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { draftOf, kpiInput, type SalesPlanKpi } from '../../api/salesPlanKpis';
-import { buildFrozenCustomerColumns } from '../../components/sales-plans/salesPlanFrozenColumns';
+import { buildFrozenPartnerColumns } from '../../components/sales-plans/salesPlanFrozenColumns';
 import en from '../../i18n/en/salesPlanCount';
 import ru from '../../i18n/ru/salesPlanCount';
 import { exceedsBase, parseCount, plannedCoverage } from '../../utils/salesPlanCount';
@@ -49,9 +49,9 @@ describe('counts in plans', () => {
         expect(kpiInput({ ...draft, threshold: ' ' }).countThresholdAmount).toBeNull();
     });
 
-    it('lists the total base without figures per customer', () => {
-        expect(buildFrozenCustomerColumns(false, true).map(c => c.field)).toEqual([
-            'customer',
+    it('lists the total base without figures per partner', () => {
+        expect(buildFrozenPartnerColumns(false, true).map(c => c.field)).toEqual([
+            'partner',
             'membership',
         ]);
     });

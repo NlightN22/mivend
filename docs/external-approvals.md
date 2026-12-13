@@ -309,7 +309,7 @@ Body: `documentId` the uuid of the effective plan version, `documentVersion` 1, 
 `documentNumber` the cancellation number, `initiator`, optional https `documentUrl`, `currency` only with a money total, and
 `salesPlanCancellation`: `number` (`<plan>-NN`), `period`, `department`, `scope` (kind `department`), `reason`, `totals`
 (the top lines of the `turnover` and `gross-profit` KPIs, plus `active-customers` when the version has exactly one count top line; omitted when none applies; `currency` only with a money total), `composition`
-(`customerCount`: distinct customer lines; `productTerritoryCount`: territory plans only, from the frozen ranges), `planUrl`.
+(`customerCount`: distinct partner lines (the field name is the published contract's); `productTerritoryCount`: territory plans only, from the frozen ranges), `planUrl`.
 
 Sender, retry and result routing are the plan part ones. `approved` cancels the version, clears `effectiveVersionId` and the
 next planner pass closes open `plan.review` tasks; the redo is the normal `reviseSalesPlan`. `rejected` keeps the plan active

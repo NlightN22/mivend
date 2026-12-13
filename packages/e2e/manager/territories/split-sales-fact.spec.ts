@@ -89,7 +89,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
     });
 
     test('the primary plan counts the sales outside the product range', () => {
-        expect(rows.primary.some(r => r.kind === 'customer')).toBe(true);
+        expect(rows.primary.some(r => r.kind === 'partner')).toBe(true);
         expect(factsOf(rows.primary).every(f => f === FILTER_MINOR)).toBe(true);
         for (const row of rows.primary) {
             expect(row.plan).toBe(PRIMARY_PLAN_MINOR);
@@ -98,7 +98,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
     });
 
     test('the product plan counts the sales of its range', () => {
-        expect(rows.product.some(r => r.kind === 'customer')).toBe(true);
+        expect(rows.product.some(r => r.kind === 'partner')).toBe(true);
         expect(factsOf(rows.product).every(f => f === OIL_MINOR)).toBe(true);
         for (const row of rows.product) {
             expect(row.plan).toBe(PRODUCT_PLAN_MINOR);
@@ -106,8 +106,8 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         }
     });
 
-    test('the customers tab shows plan, fact and the gap of the split plan', async ({ page }) => {
-        await page.goto(`/sales-plans/${plans[0].planId}?tab=customers`);
+    test('the partners tab shows plan, fact and the gap of the split plan', async ({ page }) => {
+        await page.goto(`/sales-plans/${plans[0].planId}?tab=partners`);
         const row = page
             .getByRole('main')
             .getByRole('row')

@@ -10,7 +10,7 @@ import {
 import {
     fetchOutsideProducts,
     type CoverageType,
-    type OutsideCustomer,
+    type OutsidePartner,
 } from '../../api/planCoverage';
 import { withEntityOptions } from '../../api/entityFilters';
 import { formatDate } from '../../i18n/format';
@@ -42,8 +42,8 @@ const { tableState, captureView, applyView, openedWithLink } = useCardTabTable({
 
 const rows = computed(() =>
     list.items.value.map(item => ({
-        id: `${item.territoryId}:${item.counterpartyId}`,
-        customer: item.counterpartyName,
+        id: `${item.territoryId}:${item.partnerId ?? item.partnerNumber ?? item.territoryName}:${item.since}`,
+        partner: item.partnerName ?? t('planCoverage.partnerHidden'),
         territory: item.territoryName,
         channel: item.channelName,
         since: item.since ? formatDate(item.since) : '—',
@@ -53,12 +53,18 @@ const rows = computed(() =>
 );
 type Row = (typeof rows.value)[number];
 
-const drill = ref<OutsideCustomer | null>(null);
-const loadDrill = (page: { search: string; skip: number; take: number }) =>
-    fetchOutsideProducts(drill.value as OutsideCustomer, page);
+const drill = ref<OutsidePartner | null>(null);
+const loadDrill = (page: { search: string; skip: number; take: number }) => {
+    const opened = drill.value as OutsidePartner;
+    return fetchOutsideProducts(
+        { territoryId: opened.territoryId, partnerId: opened.partnerId as string },
+        page,
+    );
+};
 function open(event: AdvancedDataTableRowClickPayload<Row>): void {
+    if (!event.row.item.partnerId) return;
     if (props.type === 'product') drill.value = event.row.item;
-    else void router.push(`/customers/${event.row.item.counterpartyId}`);
+    else void router.push(`/partners/${event.row.item.partnerId}`);
 }
 
 function clear(): void {
@@ -78,7 +84,7 @@ function clear(): void {
         data-key="id"
         :row-height-px="56"
         :header-height-px="65"
-        :search="{ filterKey: 'search', placeholder: t('planCoverage.searchCustomer') }"
+        :search="{ filterKey: 'search', placeholder: t('planCoverage.searchPartner') }"
         :conditions="list.conditions.value"
         :default-filters="{ search: '' }"
         :empty-message="t('planCoverage.noOutside')"
@@ -88,13 +94,15 @@ function clear(): void {
         @clear-filters="clear"
         @row-click="open"
     >
-        <template #cell-customer="{ data }">
+        <template #cell-partner="{ data }">
             <RouterLink
+                v-if="(data as Row).item.partnerId"
                 class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).item.counterpartyId}`"
+                :to="`/partners/${(data as Row).item.partnerId}`"
                 @click.stop
-                >{{ (data as Row).customer }}</RouterLink
+                >{{ (data as Row).partner }}</RouterLink
             >
+            <template v-else>{{ (data as Row).partner }}</template>
         </template>
         <template #cell-territory="{ data }">
             <RouterLink
@@ -129,7 +137,7 @@ function clear(): void {
     </MvAdvancedDataTable>
     <TerritoryProductListDialog
         v-if="drill"
-        :title="t('planCoverage.drillTitle', { customer: drill.counterpartyName })"
+        :title="t('planCoverage.drillTitle', { partner: drill.partnerName })"
         :load="loadDrill"
         @close="drill = null"
     />

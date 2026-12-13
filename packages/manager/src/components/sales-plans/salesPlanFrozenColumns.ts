@@ -6,16 +6,16 @@ const NOT_FILTERED = { type: 'none' } as const;
 const TEXT = ['contains', 'notContains', 'eq', 'notEq'] as const;
 const col = (field: string): string => tr(`salesPlanFrozen.columns.${field}`);
 
-const customer = (width: number): AdvancedDataTableColumn => ({
-    field: 'customer',
-    header: col('customer'),
-    sortField: 'customer',
+const partner = (width: number): AdvancedDataTableColumn => ({
+    field: 'partner',
+    header: col('partner'),
+    sortField: 'partner',
     width,
     minWidth: 180,
     priority: 10,
     required: true,
     filterConfig: NOT_FILTERED,
-    ...entityFilter('customer'),
+    ...entityFilter('partner'),
     mobile: { primary: true },
 });
 
@@ -29,13 +29,13 @@ const money = (field: string, priority: number, width: number): AdvancedDataTabl
     filterConfig: NOT_FILTERED,
 });
 
-// A count KPI has no figures per customer: the list is the total base only.
-export function buildFrozenCustomerColumns(
+// A count KPI has no figures per partner: the list is the total base only.
+export function buildFrozenPartnerColumns(
     withTotal = false,
     count = false,
 ): AdvancedDataTableColumn[] {
     const columns: AdvancedDataTableColumn[] = [
-        customer(220),
+        partner(220),
         {
             field: 'membership',
             header: col('membership'),
@@ -76,7 +76,7 @@ export function buildFrozenPairColumns(): AdvancedDataTableColumn[] {
         filterConfig: NOT_FILTERED,
     });
     return [
-        customer(220),
+        partner(220),
         {
             field: 'productName',
             header: col('product'),

@@ -84,7 +84,7 @@ describe('sales plan tree roots', () => {
         fetchLines.mockReset();
         fetchLines.mockImplementation(async (_v, _m, parent: string | null) => {
             if (parent === null) return [line('m', 'manager')];
-            if (parent === 'm') return [line('c', 'customer', 'm')];
+            if (parent === 'm') return [line('c', 'partner', 'm')];
             return [];
         });
         const tree = useSalesPlanTree(

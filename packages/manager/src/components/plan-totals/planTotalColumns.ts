@@ -38,9 +38,9 @@ export function buildCustomerTotalColumns(): AdvancedDataTableColumn[] {
     return [
         {
             ...name('customer', 'customer'),
-            sortField: 'counterpartyName',
+            sortField: 'partnerName',
             filterType: 'string',
-            filterField: 'counterpartyName',
+            filterField: 'partnerName',
             filterOperators: ['contains', 'notContains', 'eq', 'notEq'],
         },
         { ...money('total', 180, 9), sortField: 'total' },

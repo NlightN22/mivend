@@ -1,13 +1,14 @@
-query SalesPlanFrozenCustomers(
+query SalesPlanFrozenPartners(
     $versionId: ID!
     $metric: String!
-    $options: SalesPlanFrozenCustomerListOptions
+    $options: SalesPlanFrozenPartnerListOptions
 ) {
-    salesPlanFrozenCustomers(versionId: $versionId, metric: $metric, options: $options) {
+    salesPlanFrozenPartners(versionId: $versionId, metric: $metric, options: $options) {
         items {
             id
-            customerId
-            customerName
+            partnerId
+            partnerNumber
+            partnerName
             member
             lineId
             amount
@@ -22,9 +23,10 @@ query SalesPlanFrozenPairs($versionId: ID!, $options: SalesPlanFrozenPairListOpt
         territoryType
         items {
             id
-            customerErpId
-            customerId
-            customerName
+            partnerUuid
+            partnerId
+            partnerNumber
+            partnerName
             productErpId
             productName
             productCode

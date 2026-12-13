@@ -28,7 +28,7 @@ const props = defineProps<{
     planId: string;
     line: SalesPlanLine;
     figures: FactFigures & { plan: number };
-    // Null: the table does not open lines (a territory plan lists its customers on their own tab).
+    // Null: the table does not open lines (a territory plan lists its partners on their own tab).
     drill: SalesPlanFactDrill | null;
     count: boolean;
     points?: boolean;
@@ -86,7 +86,7 @@ const rows = computed(() => [
                 <div class="sales-plan-fact__name">
                     <template v-if="drill">
                         <SalesPlanRowToggle
-                            v-if="row.line.kind !== 'customer'"
+                            v-if="row.line.kind !== 'partner'"
                             :expanded="drill.nodes.get(row.line.id)?.open ?? false"
                             @toggle="drill.toggle(row.line.id)"
                         />

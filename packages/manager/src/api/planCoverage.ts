@@ -5,11 +5,11 @@ import {
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { adminApi } from './client';
 import {
-    TerritoryOutsidePlanCustomersDocument,
+    TerritoryOutsidePlanPartnersDocument,
     TerritoryOutsidePlanProductsDocument,
     TerritoryPlanCoverageDocument,
     TerritoryPlanStatesDocument,
-    type TerritoryOutsidePlanCustomersQuery,
+    type TerritoryOutsidePlanPartnersQuery,
     type TerritoryPlanCoverageQuery,
     type TerritoryPlanStateFilterParameter,
     type TerritoryPlanStatesQuery,
@@ -20,8 +20,8 @@ import type { DraftProductPage } from './territoryProduct';
 export type CoverageType = 'primary' | 'product';
 export type PlanCoverageSummary = TerritoryPlanCoverageQuery['territoryPlanCoverage'];
 export type PlanStateItem = TerritoryPlanStatesQuery['territoryPlanStates']['items'][number];
-export type OutsideCustomer =
-    TerritoryOutsidePlanCustomersQuery['territoryOutsidePlanCustomers']['items'][number];
+export type OutsidePartner =
+    TerritoryOutsidePlanPartnersQuery['territoryOutsidePlanPartners']['items'][number];
 
 export const PLAN_STATE_VIEWS = ['all', 'withoutPlan', 'withoutAssignee', 'outside'] as const;
 export type PlanStateView = (typeof PLAN_STATE_VIEWS)[number];
@@ -40,7 +40,7 @@ const VIEW_FILTERS: Record<PlanStateView, TerritoryPlanStateFilterParameter | nu
     all: null,
     withoutPlan: { planState: { in: ['noPlan', 'cancelled'] } },
     withoutAssignee: { assignee: { eq: 'none' }, members: { gt: 0 } },
-    outside: { outsideCustomers: { gt: 0 } },
+    outside: { outsidePartners: { gt: 0 } },
 };
 
 export interface CoverageListQuery {
@@ -95,23 +95,23 @@ export async function fetchPlanStates(
     return (await adminApi(TerritoryPlanStatesDocument, { type, options })).territoryPlanStates;
 }
 
-export async function fetchOutsideCustomers(
+export async function fetchOutsidePartners(
     type: CoverageType,
     query: CoverageListQuery,
-): Promise<{ items: OutsideCustomer[]; totalItems: number }> {
+): Promise<{ items: OutsidePartner[]; totalItems: number }> {
     const options = { ...base(query), filter: toVendureFilter(query.conditions, query.columns) };
-    return (await adminApi(TerritoryOutsidePlanCustomersDocument, { type, options }))
-        .territoryOutsidePlanCustomers;
+    return (await adminApi(TerritoryOutsidePlanPartnersDocument, { type, options }))
+        .territoryOutsidePlanPartners;
 }
 
 export async function fetchOutsideProducts(
-    customer: { territoryId: string; counterpartyId: string },
+    partner: { territoryId: string; partnerId: string },
     page: { search: string; skip: number; take: number },
 ): Promise<DraftProductPage> {
     return (
         await adminApi(TerritoryOutsidePlanProductsDocument, {
-            territoryId: customer.territoryId,
-            counterpartyId: customer.counterpartyId,
+            territoryId: partner.territoryId,
+            partnerId: partner.partnerId,
             search: page.search.trim() || undefined,
             skip: page.skip,
             take: page.take,

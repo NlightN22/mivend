@@ -7,7 +7,7 @@ import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import { monthLabel } from '../../utils/totalPeriodLabel';
 
-defineProps<{ customer: CustomerTotal }>();
+defineProps<{ partner: CustomerTotal }>();
 defineEmits<{ close: [] }>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
@@ -17,23 +17,23 @@ const months = (values: string[]): string => values.map(monthLabel).join(', ');
 
 <template>
     <MvModal
-        :title="t('planTotals.parts.title', { customer: customer.counterpartyName })"
+        :title="t('planTotals.parts.title', { partner: partner.partnerName })"
         :close-label="t('planTotals.parts.close')"
         @close="$emit('close')"
     >
         <div class="plan-total-parts">
             <div class="plan-total-parts__total">
                 <span>{{ t('planTotals.columns.total') }}</span>
-                <strong>{{ money(customer.total) }}</strong>
+                <strong>{{ money(partner.total) }}</strong>
             </div>
-            <MvNotice v-if="customer.otherTerritory" variant="info">{{
+            <MvNotice v-if="partner.otherTerritory" variant="info">{{
                 t('planTotals.parts.otherTerritory')
             }}</MvNotice>
-            <p v-if="customer.uncoveredMonths.length" class="plan-total-parts__months">
-                {{ t('planTotals.parts.uncovered', { months: months(customer.uncoveredMonths) }) }}
+            <p v-if="partner.uncoveredMonths.length" class="plan-total-parts__months">
+                {{ t('planTotals.parts.uncovered', { months: months(partner.uncoveredMonths) }) }}
             </p>
             <section
-                v-for="part in customer.parts"
+                v-for="part in partner.parts"
                 :key="part.territoryId"
                 class="plan-total-parts__part"
             >

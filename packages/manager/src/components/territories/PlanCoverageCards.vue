@@ -20,16 +20,16 @@ const { t, n } = useI18n();
     <MvKpiCarousel v-else>
         <MvKpiCard
             :label="t(`planCoverage.cards.outside.${type}`)"
-            :value="n(type === 'product' ? summary.outsidePairs : summary.outsideCustomers)"
+            :value="n(type === 'product' ? summary.outsidePairs : summary.outsidePartners)"
             :caption="
                 type === 'product'
-                    ? t('planCoverage.cards.customersCaption', { n: n(summary.outsideCustomers) })
+                    ? t('planCoverage.cards.partnersCaption', { n: n(summary.outsidePartners) })
                     : t('planCoverage.cards.plannedCaption', {
                           planned: n(summary.planned),
                           total: n(summary.territories),
                       })
             "
-            :accent="summary.outsideCustomers > 0"
+            :accent="summary.outsidePartners > 0"
         />
         <MvKpiCard
             :label="t('planCoverage.cards.noPlan')"

@@ -20,10 +20,10 @@ export interface ChildrenEditor {
     hasMore: Ref<boolean>;
     saving: Ref<boolean>;
     saveFailed: Ref<boolean>;
-    // The refused customer is not part of the frozen composition of the territory plan.
+    // The refused partner is not part of the frozen composition of the territory plan.
     outsideComposition: Ref<boolean>;
-    // The refused customer already has a line of this KPI in the territory plan.
-    repeatedCustomer: Ref<boolean>;
+    // The refused partner already has a line of this KPI in the territory plan.
+    repeatedPartner: Ref<boolean>;
     dirty: ComputedRef<boolean>;
     term: Ref<string>;
     matches: Ref<SubjectOption[]>;
@@ -38,13 +38,13 @@ export interface ChildrenEditor {
 
 const num = (value: unknown): number => Number(value);
 
-// Edits the customers under a manager line. Only what changed is
+// Edits the partners under a manager line. Only what changed is
 // sent: added and re-priced rows as upserts, removed ones by id, so lines never shown stay untouched.
 export function useChildrenEditor(
     versionId: string,
     metric: string,
     parent: SalesPlanLine,
-    childKind: 'customer',
+    childKind: 'partner',
 ): ChildrenEditor {
     const stored = ref<SalesPlanLine[]>([]);
     const added = ref<ChildRow[]>([]);
@@ -56,7 +56,7 @@ export function useChildrenEditor(
     const saving = ref(false);
     const saveFailed = ref(false);
     const outsideComposition = ref(false);
-    const repeatedCustomer = ref(false);
+    const repeatedPartner = ref(false);
     const {
         term,
         results: matches,
@@ -154,7 +154,7 @@ export function useChildrenEditor(
         saving.value = true;
         saveFailed.value = false;
         outsideComposition.value = false;
-        repeatedCustomer.value = false;
+        repeatedPartner.value = false;
         const upserts = [
             ...stored.value
                 .filter(line => edited.value.has(line.id) && !removed.value.has(line.id))
@@ -181,9 +181,9 @@ export function useChildrenEditor(
         } catch (e) {
             console.warn('[sales-plans] could not save the lines:', e);
             const code = e instanceof AdminApiError ? e.code : null;
-            outsideComposition.value = code === 'CUSTOMER_OUTSIDE_COMPOSITION';
-            repeatedCustomer.value = code === 'CUSTOMER_REPEATED';
-            saveFailed.value = !outsideComposition.value && !repeatedCustomer.value;
+            outsideComposition.value = code === 'PARTNER_OUTSIDE_COMPOSITION';
+            repeatedPartner.value = code === 'PARTNER_REPEATED';
+            saveFailed.value = !outsideComposition.value && !repeatedPartner.value;
             return false;
         } finally {
             saving.value = false;
@@ -198,7 +198,7 @@ export function useChildrenEditor(
         saving,
         saveFailed,
         outsideComposition,
-        repeatedCustomer,
+        repeatedPartner,
         dirty,
         term,
         matches,

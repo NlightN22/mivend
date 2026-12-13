@@ -14,7 +14,7 @@ import { useChildrenEditor, type ChildrenEditor } from '../../composables/useChi
 const line = (id: string, amount: number, proposal: number | null = null): SalesPlanLine =>
     ({
         id,
-        kind: 'customer',
+        kind: 'partner',
         parentLineId: 'm',
         subjectId: `s${id}`,
         subjectName: `Name ${id}`,
@@ -27,7 +27,7 @@ const line = (id: string, amount: number, proposal: number | null = null): Sales
 const parent = { id: 'm', kind: 'manager' } as unknown as SalesPlanLine;
 
 async function loaded(): Promise<ChildrenEditor> {
-    const editor = useChildrenEditor('v1', 'turnover', parent, 'customer');
+    const editor = useChildrenEditor('v1', 'turnover', parent, 'partner');
     await editor.load();
     return editor;
 }
@@ -52,7 +52,7 @@ describe('children editor', () => {
         const editor = await loaded();
         editor.setAmount('c1', 120);
         editor.remove('c2');
-        editor.add({ subjectId: 'cx', name: 'New customer' });
+        editor.add({ subjectId: 'cx', name: 'New partner' });
         expect(editor.dirty.value).toBe(true);
         expect(await editor.save()).toBe(true);
         expect(children.changeLinesUnder).toHaveBeenCalledWith(
@@ -61,7 +61,7 @@ describe('children editor', () => {
             [
                 {
                     lineId: 'c1',
-                    kind: 'customer',
+                    kind: 'partner',
                     subjectId: 'sc1',
                     metric: 'turnover',
                     amount: 120,
@@ -69,7 +69,7 @@ describe('children editor', () => {
                 {
                     key: 'new:cx',
                     parentLineId: 'm',
-                    kind: 'customer',
+                    kind: 'partner',
                     subjectId: 'cx',
                     metric: 'turnover',
                     targetAmount: 0,

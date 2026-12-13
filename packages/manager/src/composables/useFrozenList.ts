@@ -39,7 +39,7 @@ interface Options<R> {
 const URL_DEFAULTS = {
     search: '',
     filters: '',
-    sortField: 'customer',
+    sortField: 'partner',
     sortDir: 'ASC',
     pageSize: '10',
 };
@@ -52,7 +52,7 @@ export function useFrozenList<R>(options: Options<R>): FrozenListState<R> {
     const page = ref(1);
     fromQuery(url, page);
 
-    const defaultSort: FrozenSort = { field: 'customer', dir: 'ASC' };
+    const defaultSort: FrozenSort = { field: 'partner', dir: 'ASC' };
     const sortFields = options.columns.flatMap(c => (c.sortField ? [c.sortField] : []));
     const filters = shallowRef<FrozenFilters>({
         search: url.search,

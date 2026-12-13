@@ -35,8 +35,8 @@ const columns = computed(() =>
 const rows = computed(() =>
     (list.result.value?.items ?? []).map((p: FrozenPair) => ({
         id: p.id,
-        customer: p.customerName ?? p.customerErpId,
-        customerId: p.customerId,
+        partner: p.partnerName ?? t('salesPlanFrozen.partners.hidden'),
+        partnerId: p.partnerId,
         productName: p.productName ?? p.productErpId,
         productCode: p.productCode ?? '—',
         productTerritory: p.productTerritoryName ?? p.productTerritoryId,
@@ -62,14 +62,14 @@ const kind = computed(() => list.result.value?.territoryType ?? null);
         :search-placeholder="t('salesPlanFrozen.products.search')"
         :empty-text="t('salesPlanFrozen.products.empty')"
     >
-        <template #cell-customer="{ data }">
+        <template #cell-partner="{ data }">
             <RouterLink
-                v-if="(data as Row).customerId"
+                v-if="(data as Row).partnerId"
                 class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).customerId}`"
-                >{{ (data as Row).customer }}</RouterLink
+                :to="`/partners/${(data as Row).partnerId}`"
+                >{{ (data as Row).partner }}</RouterLink
             >
-            <template v-else>{{ (data as Row).customer }}</template>
+            <template v-else>{{ (data as Row).partner }}</template>
         </template>
         <template #cell-productTerritory="{ data }">
             <RouterLink

@@ -2478,7 +2478,7 @@ input CreateSalesPlanInput {
   periodStart: DateTime!
 
   """
-  Plan of one territory: the department, the manager line and the customer lines come from it (composition on the period start, frozen in the plan).
+  Plan of one territory: the department, the manager line and the partner lines come from it (composition on the period start, frozen in the plan).
   """
   territoryId: ID
 }
@@ -3316,8 +3316,6 @@ input CustomerListOptions {
 }
 
 type CustomerPlanTotal {
-  counterpartyId: ID!
-  counterpartyName: String!
   draftOnly: Boolean!
   missingPrimary: Boolean!
   missingProduct: Boolean!
@@ -3327,6 +3325,9 @@ type CustomerPlanTotal {
   Part of the customer belongs to a territory the caller may not see; nothing else is told about it.
   """
   otherTerritory: Boolean!
+  partnerId: ID!
+  partnerName: String!
+  partnerNumber: String!
   parts: [CustomerPlanTotalPart!]!
   primaryAmount: Money
   productAmount: Money
@@ -3345,12 +3346,12 @@ type CustomerPlanTotal {
 input CustomerPlanTotalFilterParameter {
   _and: [CustomerPlanTotalFilterParameter!]
   _or: [CustomerPlanTotalFilterParameter!]
-  counterpartyName: StringOperators
   draftOnly: BooleanOperators
   missingPrimary: BooleanOperators
   missingProduct: BooleanOperators
   notAdded: BooleanOperators
   otherTerritory: BooleanOperators
+  partnerName: StringOperators
   total: NumberOperators
 }
 
@@ -3438,7 +3439,7 @@ type CustomerPlanTotalPlan {
 }
 
 input CustomerPlanTotalSortParameter {
-  counterpartyName: SortOrder
+  partnerName: SortOrder
   total: SortOrder
 }
 
@@ -11944,7 +11945,7 @@ type Query {
   customerPlanTotals(options: CustomerPlanTotalListOptions, period: CustomerPlanTotalPeriod!, person: String): CustomerPlanTotalList!
 
   """At most 200 customers; one with no visible part is left out."""
-  customerPlanTotalsFor(counterpartyIds: [ID!]!, period: CustomerPlanTotalPeriod!): [CustomerPlanTotal!]!
+  customerPlanTotalsFor(partnerIds: [ID!]!, period: CustomerPlanTotalPeriod!): [CustomerPlanTotal!]!
   customers(options: CustomerListOptions): CustomerList!
 
   """Get metrics for the given date range and metric types."""
@@ -12447,14 +12448,14 @@ type Query {
   salesPlanFact(parentLineId: ID, versionId: ID!): SalesPlanFact!
 
   """
-  Customers of the frozen composition inside the caller's visible lines; empty for a plan without a territory.
-  """
-  salesPlanFrozenCustomers(metric: String!, options: SalesPlanFrozenCustomerListOptions, versionId: ID!): SalesPlanFrozenCustomerList!
-
-  """
-  Frozen (customer, product) pairs of product territories for the visible customers: the own range of a product plan, the carved-out part of a primary plan.
+  Frozen (partner, product) pairs of product territories for the visible partners: the own range of a product plan, the carved-out part of a primary plan.
   """
   salesPlanFrozenPairs(options: SalesPlanFrozenPairListOptions, versionId: ID!): SalesPlanFrozenPairList!
+
+  """
+  Partners of the frozen composition inside the caller's visible lines; empty for a plan without a territory.
+  """
+  salesPlanFrozenPartners(metric: String!, options: SalesPlanFrozenPartnerListOptions, versionId: ID!): SalesPlanFrozenPartnerList!
 
   """KPI definitions; inactive ones only for a caller who manages KPIs."""
   salesPlanKpis(includeInactive: Boolean, search: String): [SalesPlanKpi!]!
@@ -12479,7 +12480,7 @@ type Query {
   salesPlanRangeChanges(planId: ID!): [SalesPlanRangeChange!]!
 
   """
-  Suggested amounts for the customer lines the pending range changes touch: the amount of the revision less the moved range's share of the last three months' fact. Nothing is saved; empty when the fact is unavailable.
+  Suggested amounts for the partner lines the pending range changes touch: the amount of the revision less the moved range's share of the last three months' fact. Nothing is saved; empty when the fact is unavailable.
   """
   salesPlanRangeSuggestions(versionId: ID!): [SalesPlanRangeSuggestion!]!
 
@@ -12489,7 +12490,7 @@ type Query {
   salesPlanStatusCounts(options: SalesPlanListOptions): [SalesPlanStatusCount!]!
 
   """
-  Pick values for customer lines (at most 20): the customers the caller sees; other kinds are refused. subjectId is what the line stores.
+  Pick values for partner lines (at most 20): the partners of the caller's partner scope; other kinds are refused. subjectId is what the line stores.
   """
   salesPlanSubjectOptions(kind: SalesPlanLineKind!, search: String, take: Int): [SalesPlanSubjectOption!]!
   salesPlanTransferChanges(planId: ID!): [SalesPlanTransferChange!]!
@@ -12620,12 +12621,12 @@ type Query {
   """
   territoryJournal(filter: ChangeJournalFilter, skip: Int, take: Int, territoryId: ID!): ChangeJournalPage!
   territoryMembers(options: TerritoryMemberListOptions, territoryId: ID!): TerritoryMemberList!
-  territoryOutsidePlanCustomers(options: TerritoryOutsidePlanCustomerListOptions, type: String!): TerritoryOutsidePlanCustomerList!
+  territoryOutsidePlanPartners(options: TerritoryOutsidePlanPartnerListOptions, type: String!): TerritoryOutsidePlanPartnerList!
 
   """
-  Products of one customer of a product territory outside its approved plan; a page of at most 50.
+  Products of one partner of a product territory outside its approved plan; a page of at most 50.
   """
-  territoryOutsidePlanProducts(counterpartyId: ID!, search: String, skip: Int, take: Int, territoryId: ID!): TerritoryOutsidePlanProductList!
+  territoryOutsidePlanProducts(partnerId: ID!, search: String, skip: Int, take: Int, territoryId: ID!): TerritoryOutsidePlanProductList!
 
   """Partners of a territory the caller sees (ReadTerritories)."""
   territoryPartnerMembers(options: PartnerTerritoryMemberListOptions, territoryId: ID!): PartnerTerritoryMemberList!
@@ -13487,7 +13488,7 @@ type SalesPlanFactRow {
   fact: Money
 
   """
-  Count KPIs: the customers the node held on the day counted in factMonth (the base the coverage is measured on).
+  Count KPIs: the partners the node held on the day counted in factMonth (the base the coverage is measured on).
   """
   factBase: Int
 
@@ -13543,68 +13544,14 @@ input SalesPlanFilterParameter {
 }
 
 """
-A customer of the composition a territory plan version froze, with the caller's visible lines of one metric.
-"""
-type SalesPlanFrozenCustomer {
-  amount: Money
-
-  """
-  Null when the customer is outside the caller's counterparty visibility.
-  """
-  customerId: ID
-  customerName: String
-
-  """The customer ERP id; the row key."""
-  id: ID!
-
-  """The customer line of the metric, null when there is none."""
-  lineId: ID
-
-  """
-  True for a member of the frozen territory composition, false for a customer added by a line.
-  """
-  member: Boolean!
-  proposalAmount: Money
-}
-
-input SalesPlanFrozenCustomerFilterParameter {
-  _and: [SalesPlanFrozenCustomerFilterParameter!]
-  _or: [SalesPlanFrozenCustomerFilterParameter!]
-  amount: NumberOperators
-  customer: GroupStringOperators
-
-  """member or added."""
-  membership: StringOperators
-}
-
-type SalesPlanFrozenCustomerList {
-  items: [SalesPlanFrozenCustomer!]!
-  totalItems: Int!
-}
-
-input SalesPlanFrozenCustomerListOptions {
-  filter: SalesPlanFrozenCustomerFilterParameter
-
-  """Substring match against the customer name."""
-  search: String
-  skip: Int
-  sort: SalesPlanFrozenCustomerSortParameter
-  take: Int
-}
-
-input SalesPlanFrozenCustomerSortParameter {
-  amount: SortOrder
-  customer: SortOrder
-}
-
-"""
-A (customer, product) pair a version froze as the range of a product territory.
+A (partner, product) pair a version froze as the range of a product territory.
 """
 type SalesPlanFrozenPair {
-  customerErpId: String!
-  customerId: ID
-  customerName: String
   id: ID!
+  partnerId: ID
+  partnerName: String
+  partnerNumber: String
+  partnerUuid: String!
   productCode: String
   productErpId: String!
   productName: String
@@ -13621,7 +13568,11 @@ type SalesPlanFrozenPair {
 input SalesPlanFrozenPairFilterParameter {
   _and: [SalesPlanFrozenPairFilterParameter!]
   _or: [SalesPlanFrozenPairFilterParameter!]
-  customer: GroupStringOperators
+
+  """
+  By partner id; a partner outside the caller's partner scope never matches.
+  """
+  partnerId: IDOperators
   productCode: StringOperators
   productName: StringOperators
   productTerritoryId: IDOperators
@@ -13643,7 +13594,7 @@ input SalesPlanFrozenPairListOptions {
   filter: SalesPlanFrozenPairFilterParameter
 
   """
-  Substring match against the customer name, the product name and the product code.
+  Substring match against the partner name, the product name and the product code.
   """
   search: String
   skip: Int
@@ -13652,9 +13603,67 @@ input SalesPlanFrozenPairListOptions {
 }
 
 input SalesPlanFrozenPairSortParameter {
-  customer: SortOrder
+  partner: SortOrder
   productName: SortOrder
   validFrom: SortOrder
+}
+
+"""
+A partner of the composition a territory plan version froze, with the caller's visible lines of one metric.
+"""
+type SalesPlanFrozenPartner {
+  amount: Money
+
+  """The partner uuid; the row key."""
+  id: ID!
+
+  """The partner line of the metric, null when there is none."""
+  lineId: ID
+
+  """
+  True for a member of the frozen territory composition, false for a partner added by a line.
+  """
+  member: Boolean!
+
+  """Null when the partner is outside the caller's partner scope."""
+  partnerId: ID
+  partnerName: String
+  partnerNumber: String
+  proposalAmount: Money
+}
+
+input SalesPlanFrozenPartnerFilterParameter {
+  _and: [SalesPlanFrozenPartnerFilterParameter!]
+  _or: [SalesPlanFrozenPartnerFilterParameter!]
+  amount: NumberOperators
+
+  """member or added."""
+  membership: StringOperators
+
+  """
+  By partner id; a partner outside the caller's partner scope never matches.
+  """
+  partnerId: IDOperators
+}
+
+type SalesPlanFrozenPartnerList {
+  items: [SalesPlanFrozenPartner!]!
+  totalItems: Int!
+}
+
+input SalesPlanFrozenPartnerListOptions {
+  filter: SalesPlanFrozenPartnerFilterParameter
+
+  """Substring match against the partner name."""
+  search: String
+  skip: Int
+  sort: SalesPlanFrozenPartnerSortParameter
+  take: Int
+}
+
+input SalesPlanFrozenPartnerSortParameter {
+  amount: SortOrder
+  partner: SortOrder
 }
 
 type SalesPlanFrozenTerritory {
@@ -13798,10 +13807,10 @@ input SalesPlanLineInput {
 }
 
 enum SalesPlanLineKind {
-  customer
   department
   head
   manager
+  partner
 }
 
 input SalesPlanLineProposalInput {
@@ -13932,7 +13941,7 @@ type SalesPlanRangeChange {
 }
 
 """
-A suggested amount for one customer line; the manager applies it or edits it, nothing is saved by the server.
+A suggested amount for one partner line; the manager applies it or edits it, nothing is saved by the server.
 """
 type SalesPlanRangeSuggestion {
   lineId: ID!
@@ -13940,7 +13949,7 @@ type SalesPlanRangeSuggestion {
   previousAmount: Money!
   subjectId: String!
 
-  """The customer's name when known; the id is shown otherwise."""
+  """The partner's name when known; the id is shown otherwise."""
   subjectName: String
   suggestedAmount: Money!
 }
@@ -15549,14 +15558,17 @@ input TerritoryMemberListOptions {
   take: Int
 }
 
-type TerritoryOutsidePlanCustomer {
+type TerritoryOutsidePlanPartner {
   channelId: ID!
   channelName: String!
-  counterpartyId: ID!
-  counterpartyName: String!
 
   """Null for primary territories."""
   outsidePairs: Int
+
+  """Null for a partner outside the caller's partner scope."""
+  partnerId: ID
+  partnerName: String
+  partnerNumber: String
 
   """ISO date the current membership started."""
   since: String
@@ -15564,34 +15576,34 @@ type TerritoryOutsidePlanCustomer {
   territoryName: String!
 }
 
-input TerritoryOutsidePlanCustomerFilterParameter {
-  _and: [TerritoryOutsidePlanCustomerFilterParameter!]
-  _or: [TerritoryOutsidePlanCustomerFilterParameter!]
+input TerritoryOutsidePlanPartnerFilterParameter {
+  _and: [TerritoryOutsidePlanPartnerFilterParameter!]
+  _or: [TerritoryOutsidePlanPartnerFilterParameter!]
   channelId: StringOperators
-  counterpartyName: StringOperators
   outsidePairs: NumberOperators
+  partnerName: StringOperators
   since: DateOperators
   territoryName: StringOperators
 }
 
-type TerritoryOutsidePlanCustomerList {
-  items: [TerritoryOutsidePlanCustomer!]!
+type TerritoryOutsidePlanPartnerList {
+  items: [TerritoryOutsidePlanPartner!]!
   totalItems: Int!
 }
 
-input TerritoryOutsidePlanCustomerListOptions {
-  filter: TerritoryOutsidePlanCustomerFilterParameter
+input TerritoryOutsidePlanPartnerListOptions {
+  filter: TerritoryOutsidePlanPartnerFilterParameter
 
-  """Substring match against the customer name and ERP id."""
+  """Substring match against the partner name and number."""
   search: String
   skip: Int
-  sort: TerritoryOutsidePlanCustomerSortParameter
+  sort: TerritoryOutsidePlanPartnerSortParameter
   take: Int
 }
 
-input TerritoryOutsidePlanCustomerSortParameter {
-  counterpartyName: SortOrder
+input TerritoryOutsidePlanPartnerSortParameter {
   outsidePairs: SortOrder
+  partnerName: SortOrder
   since: SortOrder
   territoryName: SortOrder
 }
@@ -15670,18 +15682,18 @@ type TerritoryPlanCoverage {
   noPlan: Int!
 
   """
-  Primary: current members absent from the approved composition. Product: customers with a pair outside it.
-  """
-  outsideCustomers: Int!
-
-  """
-  Product territories: current (customer, product) pairs absent from the frozen rows; 0 for primary.
+  Product territories: current (partner, product) pairs absent from the frozen rows; 0 for primary.
   """
   outsidePairs: Float!
+
+  """
+  Primary: current members absent from the approved composition. Product: partners with a pair outside it.
+  """
+  outsidePartners: Int!
   planned: Int!
   territories: Int!
 
-  """Territories with at least one customer outside the plan."""
+  """Territories with at least one partner outside the plan."""
   territoriesOutside: Int!
 
   """Territories with current members and no current assignee."""
@@ -15694,10 +15706,10 @@ type TerritoryPlanState {
   channelId: ID!
   channelName: String!
   members: Int!
+  outsidePairs: Int
 
   """Null unless planned."""
-  outsideCustomers: Int
-  outsidePairs: Int
+  outsidePartners: Int
 
   """planned, noPlan or cancelled."""
   planState: String!
@@ -15711,8 +15723,8 @@ input TerritoryPlanStateFilterParameter {
   assignee: StringOperators
   channelId: StringOperators
   members: NumberOperators
-  outsideCustomers: NumberOperators
   outsidePairs: NumberOperators
+  outsidePartners: NumberOperators
   planState: StringOperators
   territoryName: StringOperators
 }
@@ -15734,8 +15746,8 @@ input TerritoryPlanStateListOptions {
 
 input TerritoryPlanStateSortParameter {
   members: SortOrder
-  outsideCustomers: SortOrder
   outsidePairs: SortOrder
+  outsidePartners: SortOrder
   territoryName: SortOrder
 }
 

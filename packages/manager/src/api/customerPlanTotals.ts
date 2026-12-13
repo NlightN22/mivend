@@ -77,8 +77,8 @@ export async function fetchCustomerTotals(
 
 export async function fetchTotalsFor(
     period: TotalPeriodInput,
-    counterpartyIds: string[],
+    partnerIds: string[],
 ): Promise<CustomerTotal[]> {
-    return (await adminApi(CustomerPlanTotalsForDocument, { period, counterpartyIds }))
+    return (await adminApi(CustomerPlanTotalsForDocument, { period, partnerIds }))
         .customerPlanTotalsFor;
 }

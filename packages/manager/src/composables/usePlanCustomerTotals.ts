@@ -9,14 +9,14 @@ import {
 export type PlanPeriod = Omit<TotalPeriodInput, 'metric'>;
 
 export interface PlanCustomerTotals {
-    of: (counterpartyId: string | null) => CustomerTotal | undefined;
+    of: (partnerId: string | null) => CustomerTotal | undefined;
     failed: Ref<boolean>;
     opened: ShallowRef<CustomerTotal | null>;
-    open: (counterpartyId: string | null) => void;
+    open: (partnerId: string | null) => void;
     close: () => void;
 }
 
-// The consolidated totals of the customers on one page of a territory plan, over the plan period.
+// The consolidated totals of the partners on one page of a territory plan, over the plan period.
 export function usePlanCustomerTotals(
     period: () => TotalPeriodInput | null,
     ids: () => string[],
@@ -32,13 +32,13 @@ export function usePlanCustomerTotals(
             try {
                 return await fetchTotalsFor(at, wanted);
             } catch (e) {
-                console.warn('[sales-plans] could not load the customer totals:', e);
+                console.warn('[sales-plans] could not load the partner totals:', e);
                 return null;
             }
         },
         loaded => {
             failed.value = loaded === null;
-            rows.value = new Map((loaded ?? []).map(row => [row.counterpartyId, row]));
+            rows.value = new Map((loaded ?? []).map(row => [row.partnerId, row]));
         },
     );
     watch(

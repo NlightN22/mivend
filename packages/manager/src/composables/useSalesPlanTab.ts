@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from 'vue';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 
-export const SALES_PLAN_TABS = ['lines', 'customers', 'products'] as const;
+export const SALES_PLAN_TABS = ['lines', 'partners', 'products'] as const;
 export type SalesPlanTab = (typeof SALES_PLAN_TABS)[number];
 
 // The open tab lives in the URL; the revision and metric stay, a left tab's own table keys are dropped.

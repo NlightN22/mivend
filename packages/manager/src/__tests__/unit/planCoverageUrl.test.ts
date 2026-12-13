@@ -12,7 +12,7 @@ vi.mock('../../api/planCoverage', async original => ({
     ...(await original<typeof import('../../api/planCoverage')>()),
     fetchPlanCoverage: vi.fn(),
     fetchPlanStates: vi.fn(async () => ({ items: [], totalItems: 0 })),
-    fetchOutsideCustomers: vi.fn(async () => ({ items: [], totalItems: 0 })),
+    fetchOutsidePartners: vi.fn(async () => ({ items: [], totalItems: 0 })),
 }));
 
 import { fetchPlanStates } from '../../api/planCoverage';

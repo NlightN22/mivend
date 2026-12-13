@@ -5,7 +5,7 @@ import enFrozen from '../../i18n/en/salesPlanFrozen';
 import ruFrozen from '../../i18n/ru/salesPlanFrozen';
 import { frozenOptions } from '../../api/salesPlanFrozen';
 import {
-    buildFrozenCustomerColumns,
+    buildFrozenPartnerColumns,
     buildFrozenPairColumns,
 } from '../../components/sales-plans/salesPlanFrozenColumns';
 import { SALES_PLAN_TABS } from '../../composables/useSalesPlanTab';
@@ -47,8 +47,8 @@ describe('frozen composition tabs', () => {
                 search: '',
                 conditions: [{ columnKey: 'amount', operator: 'gt', value: '12' }],
             },
-            columns: toFilterColumns(buildFrozenCustomerColumns()),
-            sort: { field: 'customer', dir: 'ASC' },
+            columns: toFilterColumns(buildFrozenPartnerColumns()),
+            sort: { field: 'partner', dir: 'ASC' },
             take: 10,
             skip: 0,
         });
@@ -57,7 +57,7 @@ describe('frozen composition tabs', () => {
     });
 
     it('keeps the composition column beside the customer total on a 1280 px screen', () => {
-        const { dropped } = fitColumnWidths(buildFrozenCustomerColumns(true), 1008);
+        const { dropped } = fitColumnWidths(buildFrozenPartnerColumns(true), 1008);
         expect([...dropped]).toEqual(['proposal']);
     });
 });

@@ -2,14 +2,15 @@ export default {
     title: 'Approved plans of today',
     hint: {
         primary:
-            'Current counterparties that the approved plan covering today does not hold. A territory without an approved plan is listed by its state, its counterparties are not counted as outside.',
+            'Current partners that the approved plan covering today does not hold. A territory without an approved plan is listed by its state, its partners are not counted as outside.',
         product:
-            'Current counterparty and product pairs that the approved plan covering today does not hold. A territory without an approved plan is listed by its state, its pairs are not counted as outside.',
+            'Current partner and product pairs that the approved plan covering today does not hold. A territory without an approved plan is listed by its state, its pairs are not counted as outside.',
     },
     outsideTitle: 'Outside the plan',
     territoriesTitle: 'Territories: plan and assignee',
-    drillTitle: 'Products outside the plan: {customer}',
-    searchCustomer: 'Search by counterparty name or ERP id',
+    drillTitle: 'Products outside the plan: {partner}',
+    partnerHidden: 'Partner outside your access',
+    searchPartner: 'Search by partner name or ERP id',
     searchTerritory: 'Search by territory name',
     noOutside: 'Nothing is outside the approved plans',
     noTerritories: 'No territories',
@@ -17,8 +18,8 @@ export default {
     failedTitle: 'The plan coverage could not load',
     failedMessage: 'Try again in a moment.',
     cards: {
-        outside: { primary: 'Counterparties outside the plan', product: 'Pairs outside the plan' },
-        customersCaption: 'Counterparties: {n}',
+        outside: { primary: 'Partners outside the plan', product: 'Pairs outside the plan' },
+        partnersCaption: 'Partners: {n}',
         plannedCaption: 'Territories with a plan: {planned} of {total}',
         noPlan: 'Territories without a plan',
         cancelled: 'Territories with a cancelled plan',
@@ -33,14 +34,14 @@ export default {
     state: { any: 'Any', planned: 'Approved plan', noPlan: 'No plan', cancelled: 'Plan cancelled' },
     assignee: { any: 'Any', assigned: 'Assigned', none: 'Nobody' },
     columns: {
-        customer: 'Counterparty',
+        partner: 'Partner',
         territory: 'Territory',
         channel: 'Channel',
         since: 'Member since',
         planState: 'Plan',
-        members: 'Counterparties',
+        members: 'Partners',
         assignee: 'Assignee',
-        outsideCustomers: 'Outside the plan',
+        outsidePartners: 'Outside the plan',
         outsidePairs: 'Pairs outside',
     },
 };
