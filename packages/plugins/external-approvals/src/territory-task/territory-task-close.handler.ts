@@ -22,6 +22,7 @@ interface ClosedEvent {
 export function parseClosed(
     value: string | null,
     kind: string = TERRITORY_TASK_KIND,
+    extraOutcomes: readonly string[] = [],
 ): ClosedEvent | 'invalid' | null {
     if (!value) return null;
     let raw: unknown;
@@ -37,7 +38,9 @@ export function parseClosed(
     if (!payload || payload.kind !== kind) return null;
     const { businessKey, outcome } = payload;
     if (typeof businessKey !== 'string' || typeof outcome !== 'string') return 'invalid';
-    return OUTCOMES.includes(outcome) ? { businessKey, outcome } : 'invalid';
+    return OUTCOMES.includes(outcome) || extraOutcomes.includes(outcome)
+        ? { businessKey, outcome }
+        : 'invalid';
 }
 
 // The closing of the Work task marks the episode closed; whether a new one starts is decided by the next daily pass.

@@ -57,6 +57,10 @@ async function saved(): Promise<void> {
                                 t('partners.lifecycle.followUpOn', { date: record.followUpOn })
                             }}</span
                         >
+                        <span v-if="record.followUpOutcome">
+                            ·
+                            {{ t(`partners.lifecycle.outcomes.${record.followUpOutcome}`) }}</span
+                        >
                         <span class="lifecycle__method">
                             · {{ record.authorName || '—' }}
                             <MvDateTimeCell :value="record.createdAt" />

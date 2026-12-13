@@ -13,6 +13,10 @@ export class PartnerLifecycleReason extends UuidEntity {
     @Column({ type: 'varchar' })
     code!: string;
 
+    // The business name Work shows to the assignee of a follow-up task; the portal translates the code itself.
+    @Column({ type: 'varchar', default: '' })
+    title!: string;
+
     @Column({ type: 'int', default: 0 })
     sortOrder!: number;
 

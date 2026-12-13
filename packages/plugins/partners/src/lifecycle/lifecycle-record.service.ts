@@ -77,6 +77,7 @@ export class LifecycleRecordService {
             actionText,
             comment,
             followUpOn,
+            followUpOutcome: null,
             authorName: null,
             createdAt: saved.createdAt,
         };

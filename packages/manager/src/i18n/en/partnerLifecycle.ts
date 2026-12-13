@@ -8,6 +8,7 @@ export default {
     followUpOn: 'follow up on {date}',
     more: 'Showing {shown} of {total} changes.',
     current: 'Relationship state',
+    outcomes: { completed: 'Follow-up done', 'not-needed': 'Follow-up not needed' },
     states: {
         new: 'New',
         active: 'Active',

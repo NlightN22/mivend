@@ -23,6 +23,7 @@ query PartnerLifecycleTransitions($partnerId: ID!, $take: Int, $skip: Int) {
                 actionText
                 comment
                 followUpOn
+                followUpOutcome
                 authorName
                 createdAt
             }

@@ -25,6 +25,7 @@ export interface LifecycleRecordDto {
     actionText: string | null;
     comment: string | null;
     followUpOn: string | null;
+    followUpOutcome: string | null;
     authorName: string | null;
     createdAt: Date;
 }
@@ -137,7 +138,7 @@ export class LifecycleReadService {
             this.connection,
             ctx,
             `SELECT r."id", r."transitionId", q."code" AS "reasonCode", r."actionText", r."comment",
-                to_char(r."followUpOn", 'YYYY-MM-DD') AS "followUpOn",
+                to_char(r."followUpOn", 'YYYY-MM-DD') AS "followUpOn", r."followUpOutcome",
                 trim(concat(a."firstName", ' ', a."lastName")) AS "authorName", r."createdAt"
             FROM "partner_lifecycle_record" r
             JOIN "partner_lifecycle_reason" q ON q."id" = r."reasonId"
