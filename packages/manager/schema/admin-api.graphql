@@ -15385,6 +15385,10 @@ type TerritoryMember {
   counterpartyName: String!
   id: ID!
   territoryId: ID!
+
+  """
+  On derived rows the uuid of the partner member, shared by every counterparty of that partner; not a row identity.
+  """
   uuid: String!
   validFrom: String!
   validTo: String

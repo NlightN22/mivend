@@ -69,6 +69,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
 
     type TerritoryMember {
         id: ID!
+        "On derived rows the uuid of the partner member, shared by every counterparty of that partner; not a row identity."
         uuid: String!
         territoryId: ID!
         counterpartyId: ID!

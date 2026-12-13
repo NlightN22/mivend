@@ -69,6 +69,11 @@ Read-side foundation of the cutover; no reader uses it yet and no write changes.
 
 ## Read switch (#471, P3.2 package B)
 
+**Package B MUST NOT be released without package C (the write switch) in the same release.** The readers derive from the
+partner tables, while the legacy writers still write only `territory_member`, so a territory edit made after the switch
+would stay invisible. The release owner must not take B alone. The backfill rerun around the release closes only the
+window before the release, not a later edit.
+
 The readers of the stored counterparty member use `derivedMembershipSql` (exported from the territories index); the legacy
 writers are still the only writers and the stored tables stay. The code has no flag, so it ships only after the gate below.
 
@@ -76,7 +81,7 @@ writers are still the only writers and the stored tables stay. The code has no f
   (with `reason`: `no-partner` or `partner-has-no-territory`), the composition a plan freezes, the fading base, the product
   coverage, the range-change summaries, the product-transfer customer preview, the plan coverage, the count-fact members, the
   range rows, the customer totals, and the plan-review facts. The rows of
-  the member list are derived: `id` is `<partner member id>:<counterparty id>:<start>` and `uuid` is the partner member's.
+  the member list are derived: `id` is `<partner member id>:<counterparty id>:<start>` and `uuid` is the partner member's and is shared by all counterparties of that partner, so it is not a row identity.
 - **Not switched, left for package C or coordinated separately**: the commercial slice "territory of the counterparty" (another session's area; it keeps reading the stored table, which the old writers still write).
 - **Not switched, left for package C** (they feed or sit inside a writer): the fill candidate filter, the close and transfer
   planning, the product slice refresh and `territory_counterparty_product` with its readers (the violations, the uncovered
@@ -90,4 +95,7 @@ writers are still the only writers and the stored tables stay. The code has no f
      `otherTerritory`, `kindDiffers`, `derivedOnly` or `partnerHasNoTerritory` blocks the release.
   5. Rerun the backfill and the parity right before the release, and again right after the new code starts: the legacy writers
      keep writing the stored table during the window, the backfill is idempotent.
+  6. After the backfill, on the prod copy, run `EXPLAIN (ANALYZE)` of the `OPEN_MEMBER_SQL` check (the coverage list) and of the
+     without-territory feed query, and read the plans and timings (release and owner step; the derived join is unmeasured at
+     prod size).
   Counterparties without a partner leave their territory at the switch and show as `no-partner` in the "without territory" list.
