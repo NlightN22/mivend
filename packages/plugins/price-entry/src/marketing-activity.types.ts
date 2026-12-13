@@ -1,0 +1,50 @@
+import type { ID } from '@vendure/common/lib/shared-types';
+
+import type {
+    MarketingActivityFilter,
+    MarketingActivitySort,
+} from './marketing-activity-list-query';
+
+export interface MarketingActivityListOptions {
+    take?: number;
+    skip?: number;
+    search?: string;
+    status?: string;
+    filter?: MarketingActivityFilter;
+    sort?: MarketingActivitySort;
+}
+
+export interface CreateMarketingActivityInput {
+    title: string;
+    priceTypeCode: string;
+    facetCode: string;
+    facetValueCode: string;
+    percent: number;
+    periodFrom: string;
+    periodTo: string;
+    counterpartyIds?: ID[] | null;
+    justification: string;
+}
+
+export interface MarketingActivityView {
+    id: ID;
+    uuid: string;
+    number: string;
+    createdAt: Date;
+    title: string;
+    kind: string;
+    status: string;
+    periodFrom: Date;
+    periodTo: Date;
+    scope: string;
+    percent: number;
+    facetCode: string | null;
+    productGroup: string | null;
+    priceTypeCode: string;
+    counterpartyIds: string[] | null;
+    justification: string | null;
+    publishedToClient: boolean;
+    createdBy: string;
+    registryEntryId: ID;
+    grantRequestNumber: string;
+}

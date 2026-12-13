@@ -27,6 +27,10 @@ import {
 import { DiscountGrant } from './discount-grant.entity';
 import { GrantFloorLine } from './grant-floor-line.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
+import { MarketingActivity } from './marketing-activity.entity';
+import { MarketingActivityResolver } from './marketing-activity.resolver';
+import { marketingActivitySchema } from './marketing-activity.schema';
+import { MarketingActivityService } from './marketing-activity.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
 import { DiscountGrantSeedService } from './discount-grant-seed.service';
@@ -116,6 +120,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrant,
         GrantFloorLine,
         DiscountRegistryEntry,
+        MarketingActivity,
         DiscountGrantRequest,
         GrantedDiscount,
         PriceDecisionTrace,
@@ -130,6 +135,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             orderLineDiscountSchema,
             discountSetupSchema,
             discountRegistrySchema,
+            marketingActivitySchema,
             priceDecisionTraceSchema,
         ]),
         resolvers: [
@@ -138,6 +144,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             PriceAdjustmentResolver,
             DiscountGrantResolver,
             DiscountRegistryResolver,
+            MarketingActivityResolver,
             OrderLineDiscountAdminResolver,
             DiscountSetupResolver,
             PriceDecisionTraceResolver,
@@ -145,6 +152,7 @@ import { GrantedDiscountService } from './granted-discount.service';
     },
     providers: [
         DiscountRegistrySearchProvider,
+        MarketingActivityService,
         VariantPriceCheck,
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
         PriceEntryService,

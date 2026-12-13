@@ -1,0 +1,152 @@
+import { Injectable } from '@nestjs/common';
+import type { ID } from '@vendure/common/lib/shared-types';
+import {
+    PaginatedList,
+    RequestContext,
+    TransactionalConnection,
+    UserInputError,
+} from '@vendure/core';
+import { Brackets, SelectQueryBuilder } from 'typeorm';
+import { NumberingService } from '@mivend/plugin-numbering';
+import { clampSkip, clampTake, likeTerm, normalizeDocumentNumber } from 'shared';
+
+import { DiscountRegistryService } from './discount-registry.service';
+import { REGISTRY_STATUS_SQL } from './discount-registry-list-query';
+import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
+import { MarketingActivity } from './marketing-activity.entity';
+import { applyListFilter, applyListSort } from './marketing-activity-list-query';
+import type {
+    CreateMarketingActivityInput,
+    MarketingActivityListOptions,
+    MarketingActivityView,
+} from './marketing-activity.types';
+import { toMarketingActivityView } from './marketing-activity-view';
+
+const MAX_TITLE_LENGTH = 200;
+const ENTRY_JOIN = '"entry"."id" = "activity"."registryEntryId"';
+
+@Injectable()
+export class MarketingActivityService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly numbering: NumberingService,
+        private readonly grantRequests: DiscountGrantWorkRequestService,
+        private readonly registry: DiscountRegistryService,
+    ) {}
+
+    // The grant request, its registry entry, the outbox row and the activity commit together; a refusal stores nothing.
+    async create(
+        ctx: RequestContext,
+        input: CreateMarketingActivityInput,
+    ): Promise<MarketingActivityView> {
+        const title = input.title?.trim();
+        if (!title) throw new UserInputError('A title is required');
+        if (title.length > MAX_TITLE_LENGTH) {
+            throw new UserInputError(`The title is at most ${MAX_TITLE_LENGTH} characters`);
+        }
+        const counterpartyIds = [...new Set((input.counterpartyIds ?? []).map(String))];
+        const { request, entry } = await this.grantRequests.fileRequest(
+            ctx,
+            {
+                priceTypeCode: input.priceTypeCode,
+                facetCode: input.facetCode,
+                facetValueCode: input.facetValueCode,
+                percent: input.percent,
+                validFrom: input.periodFrom,
+                validTo: input.periodTo,
+                justification: input.justification,
+                title,
+            },
+            counterpartyIds,
+            true,
+        );
+        const activity = await this.connection.getRepository(ctx, MarketingActivity).save(
+            new MarketingActivity({
+                number: await this.numbering.next(ctx, 'marketing-activity'),
+                title,
+                kind: 'discount',
+                periodFrom: new Date(input.periodFrom),
+                periodTo: new Date(input.periodTo),
+                scope: counterpartyIds.length ? 'customers' : 'all',
+                grantRequestId: String(request.id),
+                registryEntryId: Number(entry.id),
+                createdBy: request.initiatorErpId,
+                publishedToClient: false,
+            }),
+        );
+        activity.registryEntry = entry;
+        return toMarketingActivityView(activity, new Date());
+    }
+
+    async findOne(
+        ctx: RequestContext,
+        id: ID,
+        allowedPriceTypeCodes: string[],
+    ): Promise<MarketingActivityView | null> {
+        const numericId = Number(id);
+        if (!Number.isSafeInteger(numericId)) return null;
+        const qb = this.baseQuery(ctx, allowedPriceTypeCodes).andWhere('"activity"."id" = :id', {
+            id: numericId,
+        });
+        const [activity] = await this.withEntries(ctx, await qb.limit(1).getMany());
+        return activity ? toMarketingActivityView(activity, new Date()) : null;
+    }
+
+    async findAllPaginated(
+        ctx: RequestContext,
+        options: MarketingActivityListOptions,
+        allowedPriceTypeCodes: string[],
+    ): Promise<PaginatedList<MarketingActivityView>> {
+        const qb = this.baseQuery(ctx, allowedPriceTypeCodes);
+        if (options.status) {
+            qb.andWhere(`${REGISTRY_STATUS_SQL} = :statusView`, { statusView: options.status });
+        }
+        if (options.search) {
+            const term = likeTerm(options.search);
+            qb.andWhere(
+                new Brackets(b => {
+                    b.where('"activity"."number" ILIKE :numberTerm', {
+                        numberTerm: likeTerm(normalizeDocumentNumber(options.search as string)),
+                    })
+                        .orWhere('"activity"."title" ILIKE :term', { term })
+                        .orWhere('"entry"."facetValueCode" ILIKE :term', { term });
+                }),
+            );
+        }
+        applyListFilter(qb, options.filter);
+        const now = new Date();
+        const totalItems = await qb.getCount();
+        const take = clampTake(options.take);
+        if (take === 0) return { items: [], totalItems };
+        applyListSort(qb, options.sort);
+        const rows = await qb.limit(take).offset(clampSkip(options.skip)).getMany();
+        const items = await this.withEntries(ctx, rows);
+        return { items: items.map(a => toMarketingActivityView(a, now)), totalItems };
+    }
+
+    private async withEntries(
+        ctx: RequestContext,
+        rows: MarketingActivity[],
+    ): Promise<MarketingActivity[]> {
+        const entries = await this.registry.findEntriesByIds(
+            ctx,
+            rows.map(r => r.registryEntryId),
+        );
+        for (const row of rows) row.registryEntry = entries.get(row.registryEntryId);
+        return rows;
+    }
+
+    private baseQuery(
+        ctx: RequestContext,
+        allowedPriceTypeCodes: string[],
+    ): SelectQueryBuilder<MarketingActivity> {
+        const qb = this.connection
+            .getRepository(ctx, MarketingActivity)
+            .createQueryBuilder('activity');
+        return this.registry
+            .joinEntry(qb, ENTRY_JOIN)
+            .where('"entry"."priceTypeCode" IN (:...allowedPriceTypeCodes)', {
+                allowedPriceTypeCodes: allowedPriceTypeCodes.length ? allowedPriceTypeCodes : [''],
+            });
+    }
+}

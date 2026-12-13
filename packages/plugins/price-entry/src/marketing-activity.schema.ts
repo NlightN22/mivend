@@ -1,0 +1,98 @@
+import gql from 'graphql-tag';
+
+export const marketingActivitySchema = gql`
+    "A named, time-bounded promotion. Its mechanic (percent on a product group) is a discount grant request; the status follows that request."
+    type MarketingActivity {
+        id: ID!
+        uuid: String!
+        number: String!
+        createdAt: DateTime!
+        title: String!
+        kind: String!
+        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        status: String!
+        periodFrom: DateTime!
+        periodTo: DateTime!
+        "all | customers"
+        scope: String!
+        percent: Int!
+        facetCode: String
+        productGroup: String
+        priceTypeCode: String!
+        counterpartyIds: [String!]
+        justification: String
+        publishedToClient: Boolean!
+        createdBy: String!
+        "The registry entry of the filed discount grant request."
+        registryEntryId: ID!
+        grantRequestNumber: String!
+    }
+
+    type MarketingActivityList {
+        items: [MarketingActivity!]!
+        totalItems: Int!
+    }
+
+    input MarketingActivityListOptions {
+        take: Int
+        skip: Int
+        "Substring match against the number, title and product group."
+        search: String
+        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        status: String
+        filter: MarketingActivityFilterParameter
+        sort: MarketingActivitySortParameter
+    }
+
+    "Filtered on the server; field names are a fixed whitelist."
+    input MarketingActivityFilterParameter {
+        number: StringOperators
+        createdAt: DateOperators
+        title: StringOperators
+        kind: StringOperators
+        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        status: StringOperators
+        periodFrom: DateOperators
+        periodTo: DateOperators
+        scope: StringOperators
+        percent: NumberOperators
+        productGroup: StringOperators
+        _and: [MarketingActivityFilterParameter!]
+        _or: [MarketingActivityFilterParameter!]
+    }
+
+    input MarketingActivitySortParameter {
+        number: SortOrder
+        createdAt: SortOrder
+        title: SortOrder
+        kind: SortOrder
+        status: SortOrder
+        periodFrom: SortOrder
+        periodTo: SortOrder
+        scope: SortOrder
+        percent: SortOrder
+        productGroup: SortOrder
+    }
+
+    input CreateMarketingActivityInput {
+        title: String!
+        priceTypeCode: String!
+        facetCode: String!
+        facetValueCode: String!
+        percent: Int!
+        periodFrom: DateTime!
+        periodTo: DateTime!
+        "Empty or omitted means all customers."
+        counterpartyIds: [ID!]
+        justification: String!
+    }
+
+    extend type Query {
+        marketingActivityPage(options: MarketingActivityListOptions): MarketingActivityList!
+        marketingActivity(id: ID!): MarketingActivity
+    }
+
+    extend type Mutation {
+        createMarketingActivity(input: CreateMarketingActivityInput!): MarketingActivity!
+    }
+`;

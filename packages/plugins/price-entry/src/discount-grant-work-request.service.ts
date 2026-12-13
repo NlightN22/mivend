@@ -48,25 +48,29 @@ export class DiscountGrantWorkRequestService {
         input: DiscountGrantInput,
         counterpartyIds: string[],
     ): Promise<DiscountGrantRequestResult> {
+        const { request, entry } = await this.fileRequest(ctx, input, counterpartyIds, false);
+        return { id: String(entry.id), number: request.number, status: entry.status };
+    }
+
+    // A promotion is not tied to a contract commitment, so the commitment policy is not asked.
+    async fileRequest(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+        counterpartyIds: string[],
+        commitmentFree: boolean,
+    ): Promise<{ request: DiscountGrantRequest; entry: DiscountRegistryEntry }> {
         const initiatorErpId = await this.accessScope.getActorErpId(ctx);
         if (!initiatorErpId) {
             throw new UserInputError(
                 'Your account has no ERP id, so a discount grant cannot be sent for approval',
             );
         }
-        const { request, entry } = await this.create(
-            ctx,
-            input,
-            counterpartyIds,
-            initiatorErpId,
-            undefined,
-            {
-                requireOpenPeriod: true,
-                requireCommitment: await this.needsExceptionReason(ctx, input),
-            },
-        );
-        await this.port.enqueue(ctx, Number(request.id));
-        return { id: String(entry.id), number: request.number, status: entry.status };
+        const created = await this.create(ctx, input, counterpartyIds, initiatorErpId, undefined, {
+            requireOpenPeriod: true,
+            requireCommitment: commitmentFree ? false : await this.needsExceptionReason(ctx, input),
+        });
+        await this.port.enqueue(ctx, Number(created.request.id));
+        return created;
     }
 
     // No link: the policy decides; `block` refuses, a softer consequence asks for a reason, no finding asks for nothing.

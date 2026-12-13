@@ -7,7 +7,7 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { Brackets, In, WhereExpressionBuilder } from 'typeorm';
+import { Brackets, In, SelectQueryBuilder, WhereExpressionBuilder } from 'typeorm';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import {
@@ -212,6 +212,25 @@ export class DiscountRegistryService {
                 return this.connection.getRepository(txCtx, DiscountRegistryEntry).save(entry);
             },
         );
+    }
+
+    // Lets another read model filter and sort on the registry entry (alias `entry`); limit/offset, never take/skip, with this join.
+    joinEntry<T extends object>(
+        qb: SelectQueryBuilder<T>,
+        condition: string,
+    ): SelectQueryBuilder<T> {
+        return qb.innerJoin(DiscountRegistryEntry, 'entry', condition);
+    }
+
+    async findEntriesByIds(
+        ctx: RequestContext,
+        ids: number[],
+    ): Promise<Map<number, DiscountRegistryEntry>> {
+        if (ids.length === 0) return new Map();
+        const entries = await this.connection
+            .getRepository(ctx, DiscountRegistryEntry)
+            .findBy({ id: In(ids) });
+        return new Map(entries.map(e => [Number(e.id), e]));
     }
 
     async findAllPaginated(

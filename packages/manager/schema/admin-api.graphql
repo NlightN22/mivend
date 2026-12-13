@@ -2351,6 +2351,19 @@ input CreateGroupOptionInput {
   translations: [ProductOptionGroupTranslationInput!]!
 }
 
+input CreateMarketingActivityInput {
+  """Empty or omitted means all customers."""
+  counterpartyIds: [ID!]
+  facetCode: String!
+  facetValueCode: String!
+  justification: String!
+  percent: Int!
+  periodFrom: DateTime!
+  periodTo: DateTime!
+  priceTypeCode: String!
+  title: String!
+}
+
 input CreatePaymentMethodInput {
   checker: ConfigurableOperationInput
   code: String!
@@ -6495,6 +6508,93 @@ type Manufacturer {
   name: String
 }
 
+"""
+A named, time-bounded promotion. Its mechanic (percent on a product group) is a discount grant request; the status follows that request.
+"""
+type MarketingActivity {
+  counterpartyIds: [String!]
+  createdAt: DateTime!
+  createdBy: String!
+  facetCode: String
+  grantRequestNumber: String!
+  id: ID!
+  justification: String
+  kind: String!
+  number: String!
+  percent: Int!
+  periodFrom: DateTime!
+  periodTo: DateTime!
+  priceTypeCode: String!
+  productGroup: String
+  publishedToClient: Boolean!
+
+  """The registry entry of the filed discount grant request."""
+  registryEntryId: ID!
+
+  """all | customers"""
+  scope: String!
+
+  """
+  active | expiring-soon | expired | pending | rejected | returned | cancelled
+  """
+  status: String!
+  title: String!
+  uuid: String!
+}
+
+"""Filtered on the server; field names are a fixed whitelist."""
+input MarketingActivityFilterParameter {
+  _and: [MarketingActivityFilterParameter!]
+  _or: [MarketingActivityFilterParameter!]
+  createdAt: DateOperators
+  kind: StringOperators
+  number: StringOperators
+  percent: NumberOperators
+  periodFrom: DateOperators
+  periodTo: DateOperators
+  productGroup: StringOperators
+  scope: StringOperators
+
+  """
+  active | expiring-soon | expired | pending | rejected | returned | cancelled
+  """
+  status: StringOperators
+  title: StringOperators
+}
+
+type MarketingActivityList {
+  items: [MarketingActivity!]!
+  totalItems: Int!
+}
+
+input MarketingActivityListOptions {
+  filter: MarketingActivityFilterParameter
+
+  """Substring match against the number, title and product group."""
+  search: String
+  skip: Int
+  sort: MarketingActivitySortParameter
+
+  """
+  active | expiring-soon | expired | pending | rejected | returned | cancelled
+  """
+  status: String
+  take: Int
+}
+
+input MarketingActivitySortParameter {
+  createdAt: SortOrder
+  kind: SortOrder
+  number: SortOrder
+  percent: SortOrder
+  periodFrom: SortOrder
+  periodTo: SortOrder
+  productGroup: SortOrder
+  scope: SortOrder
+  status: SortOrder
+  title: SortOrder
+}
+
 type MimeTypeError implements ErrorResult {
   errorCode: ErrorCode!
   fileName: String!
@@ -6772,6 +6872,7 @@ type Mutation {
   """Create one or more FacetValues"""
   createFacetValues(input: [CreateFacetValueInput!]!): [FacetValue!]!
   createLegalNameAbbreviation(input: LegalNameAbbreviationInput!): LegalNameAbbreviation!
+  createMarketingActivity(input: CreateMarketingActivityInput!): MarketingActivity!
   createPartner(input: PartnerCreateInput!): Partner!
 
   """Create existing PaymentMethod"""
@@ -12136,6 +12237,8 @@ type Query {
   Brands a product rule can filter on: by ids (at most 200) or a name search; one page of at most 50.
   """
   manufacturers(ids: [ID!], search: String, take: Int): [TerritoryBrand!]!
+  marketingActivity(id: ID!): MarketingActivity
+  marketingActivityPage(options: MarketingActivityListOptions): MarketingActivityList!
   me: CurrentUser
   mySessions: [SessionSummary!]!
   mySignInSettings: SignInSettings!

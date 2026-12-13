@@ -1,0 +1,262 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import { AutoIncrementIdStrategy } from '@vendure/core';
+import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import { Counterparty } from '@mivend/plugin-counterparty';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext as ctx,
+    testSchemaOptions,
+} from 'shared';
+
+import { DiscountGrantRequest } from '../../discount-grant-request.entity';
+import { DiscountGrantWorkRequestService } from '../../discount-grant-work-request.service';
+import { DiscountRegistryEntry } from '../../../index';
+import { DiscountRegistryService } from '../../discount-registry.service';
+import { GrantRequestPort } from '../../grant-request.port';
+import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityService } from '../../marketing-activity.service';
+import type { CreateMarketingActivityInput } from '../../marketing-activity.types';
+
+const ENTITIES = [Counterparty, DiscountGrantRequest, DiscountRegistryEntry, MarketingActivity];
+const { schema, extra } = testSchemaOptions('marketing_activity');
+const ALL_TYPES = ['price-type-wholesale', 'price-type-retail'];
+const day = (n: number): string => new Date(Date.now() + n * 86_400_000).toISOString();
+
+let dataSource: DataSource;
+let service: MarketingActivityService;
+let connection: ReturnType<typeof createTestConnection>;
+let enqueued = 0;
+let failEnqueue = false;
+
+const input = (over: Partial<CreateMarketingActivityInput> = {}): CreateMarketingActivityInput => ({
+    title: 'Spring promotion',
+    priceTypeCode: 'price-type-wholesale',
+    facetCode: 'group',
+    facetValueCode: 'group-a',
+    percent: 7,
+    periodFrom: day(-1),
+    periodTo: day(60),
+    counterpartyIds: [],
+    justification: 'seasonal',
+    ...over,
+});
+const count = async (table: string): Promise<number> =>
+    Number((await dataSource.query(`SELECT count(*) FROM ${table}`))[0].count);
+const titles = async (
+    options: Parameters<MarketingActivityService['findAllPaginated']>[1],
+): Promise<string[]> =>
+    (await service.findAllPaginated(ctx, options, ALL_TYPES)).items.map(i => i.title);
+
+beforeAll(async () => {
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: ENTITIES,
+        synchronize: true,
+    });
+    await dataSource.initialize();
+    connection = createTestConnection(dataSource);
+    let sequence = 1000;
+    const numbering = { next: async () => String(++sequence) } as never;
+    const port = new GrantRequestPort();
+    port.register({
+        enqueue: async () => {
+            if (failEnqueue) throw new Error('outbox down');
+            enqueued++;
+        },
+    });
+    const grants = new DiscountGrantWorkRequestService(
+        connection,
+        { getActorErpId: async () => 'manager-1' } as never,
+        numbering,
+        new DiscountRegistryService(connection, numbering),
+        port,
+        { evaluate: async () => ({ findings: [], strongestConsequence: 'block' }) } as never,
+    );
+    service = new MarketingActivityService(
+        connection,
+        numbering,
+        grants,
+        new DiscountRegistryService(connection, numbering),
+    );
+});
+
+afterAll(async () => {
+    await dataSource.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    enqueued = 0;
+    failEnqueue = false;
+    await dataSource.query(
+        `TRUNCATE marketing_activity, discount_grant_request, discount_registry_entry, counterparty RESTART IDENTITY CASCADE`,
+    );
+    await dataSource.getRepository(Counterparty).save(
+        ['cp-1', 'cp-2'].map(
+            erpId =>
+                new Counterparty({
+                    erpId,
+                    legalName: erpId,
+                    shortName: erpId,
+                    isActive: true,
+                } as never),
+        ),
+    );
+});
+
+describe('MarketingActivityService.create', () => {
+    it('files the grant request, its registry entry and the activity together, once', async () => {
+        const view = await service.create(ctx, input({ counterpartyIds: ['1', '1', '2'] }));
+        expect([await count('marketing_activity'), await count('discount_grant_request')]).toEqual([
+            1, 1,
+        ]);
+        expect(await count('discount_registry_entry')).toBe(1);
+        expect(enqueued).toBe(1);
+        expect(view).toMatchObject({
+            title: 'Spring promotion',
+            kind: 'discount',
+            status: 'pending',
+            scope: 'customers',
+            percent: 7,
+            productGroup: 'group-a',
+            publishedToClient: false,
+            createdBy: 'manager-1',
+        });
+        expect(view.counterpartyIds).toEqual(['1', '2']);
+        expect(view.number).toMatch(/^\d+$/);
+    });
+
+    it('no customers means all customers; no commitment is asked even when the policy blocks it', async () => {
+        const view = await service.create(ctx, input());
+        expect(view.scope).toBe('all');
+        const [row] = await dataSource.query(
+            `SELECT "contractCommitmentId" FROM discount_grant_request`,
+        );
+        expect(row.contractCommitmentId).toBeNull();
+    });
+
+    it.each([
+        ['an empty title', { title: '  ' }],
+        ['a percent above 100', { percent: 101 }],
+        ['an ended period', { periodFrom: day(-30), periodTo: day(-10) }],
+        ['an unknown customer', { counterpartyIds: ['999'] }],
+    ])('refuses %s and stores nothing', async (_name, over) => {
+        await expect(service.create(ctx, input(over))).rejects.toThrow();
+        for (const table of [
+            'marketing_activity',
+            'discount_grant_request',
+            'discount_registry_entry',
+        ]) {
+            expect(await count(table)).toBe(0);
+        }
+        expect(enqueued).toBe(0);
+    });
+
+    it('rolls everything back when the approvals outbox refuses', async () => {
+        failEnqueue = true;
+        await expect(
+            connection.withTransaction(ctx, txCtx => service.create(txCtx, input())),
+        ).rejects.toThrow('outbox down');
+        for (const table of [
+            'marketing_activity',
+            'discount_grant_request',
+            'discount_registry_entry',
+        ]) {
+            expect(await count(table)).toBe(0);
+        }
+    });
+});
+
+describe('MarketingActivityService list and card', () => {
+    beforeEach(async () => {
+        await service.create(ctx, input({ title: 'Alpha', percent: 5, facetValueCode: 'group-a' }));
+        await service.create(ctx, input({ title: 'Beta', percent: 15, facetValueCode: 'group-b' }));
+        await service.create(
+            ctx,
+            input({
+                title: 'Gamma',
+                percent: 10,
+                priceTypeCode: 'price-type-retail',
+                periodTo: day(5),
+            }),
+        );
+        await dataSource.query(
+            `UPDATE discount_registry_entry SET status = 'materialized' WHERE "percent" IN (10, 15)`,
+        );
+    });
+
+    it('derives the status from the registry entry and the period', async () => {
+        const page = await service.findAllPaginated(ctx, { sort: { percent: 'ASC' } }, ALL_TYPES);
+        expect(page.items.map(i => [i.title, i.status])).toEqual([
+            ['Alpha', 'pending'],
+            ['Gamma', 'expiring-soon'],
+            ['Beta', 'active'],
+        ]);
+    });
+
+    it('filters by the derived status, in the option and in the filter', async () => {
+        expect(await titles({ status: 'active' })).toEqual(['Beta']);
+        expect(
+            await titles({ filter: { status: { in: ['pending', 'expiring-soon'] } } }),
+        ).toHaveLength(2);
+        expect(
+            (await service.findAllPaginated(ctx, { take: 0, status: 'pending' }, ALL_TYPES))
+                .totalItems,
+        ).toBe(1);
+    });
+
+    it('sorts by a joined column across pages', async () => {
+        const first = await service.findAllPaginated(
+            ctx,
+            { take: 2, skip: 0, sort: { percent: 'DESC' } },
+            ALL_TYPES,
+        );
+        const second = await service.findAllPaginated(
+            ctx,
+            { take: 2, skip: 2, sort: { percent: 'DESC' } },
+            ALL_TYPES,
+        );
+        expect([...first.items, ...second.items].map(i => i.title)).toEqual([
+            'Beta',
+            'Gamma',
+            'Alpha',
+        ]);
+        expect(first.totalItems).toBe(3);
+    });
+
+    it('filters by product group and percent, and searches the title, number and group', async () => {
+        expect(await titles({ filter: { productGroup: { eq: 'group-b' } } })).toEqual(['Beta']);
+        expect(await titles({ filter: { percent: { gt: 6 } } })).toHaveLength(2);
+        expect(await titles({ search: 'alph' })).toEqual(['Alpha']);
+        expect(await titles({ search: 'group-b' })).toEqual(['Beta']);
+    });
+
+    it('refuses a field outside the whitelist and treats hostile text as a value', async () => {
+        await expect(titles({ filter: { createdBy: { eq: 'x' } } as never })).rejects.toThrow();
+        await expect(titles({ sort: { grantRequestId: 'ASC' } as never })).rejects.toThrow();
+        expect(await titles({ search: "'; DROP TABLE marketing_activity; --" })).toEqual([]);
+        expect(await count('marketing_activity')).toBe(3);
+    });
+
+    it('hides activities of price types the viewer cannot see, in the list and the card', async () => {
+        const visible = ['price-type-wholesale'];
+        const page = await service.findAllPaginated(ctx, {}, visible);
+        expect(page.items.map(i => i.title).sort()).toEqual(['Alpha', 'Beta']);
+        const [{ id }] = await dataSource.query(
+            `SELECT a.id FROM marketing_activity a WHERE a.title = 'Gamma'`,
+        );
+        expect(await service.findOne(ctx, id, visible)).toBeNull();
+        expect(await service.findOne(ctx, id, ALL_TYPES)).toMatchObject({ title: 'Gamma' });
+        expect(await service.findOne(ctx, id, [])).toBeNull();
+        expect(await service.findOne(ctx, 'not-a-number', ALL_TYPES)).toBeNull();
+    });
+});
