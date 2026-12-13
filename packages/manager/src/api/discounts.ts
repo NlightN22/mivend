@@ -53,6 +53,10 @@ export interface DiscountGrantInput {
     justification: string;
     supersedesDiscountRuleId?: string | null;
     counterpartyIds?: string[] | null;
+    title?: string | null;
+    allowsBelowFloor?: boolean | null;
+    contractCommitmentId?: string | null;
+    commitmentExceptionReason?: string | null;
 }
 
 export async function fetchPriceTypeCodes(): Promise<string[]> {
