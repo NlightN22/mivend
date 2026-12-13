@@ -68,7 +68,7 @@ export function isRowDirty(row: PolicyRow): boolean {
     );
 }
 
-// `credit.limit` at `checkout` and the `payment.confirmation.*` matrix at `placement` are read by the placement
+// `credit.limit` at `checkout` and the `payment.confirmation.*` matrix and `payment.credit.*` rows at `placement` are read by the placement
 // decision, not by the staff-confirmation hold.
 export function policyCaption(
     row: Pick<PolicyRow, 'checkCode' | 'stage' | 'consequence'>,
@@ -77,6 +77,11 @@ export function policyCaption(
         return row.consequence === 'hold'
             ? tr('settingsSystem.policies.captionPlacementHold')
             : tr('settingsSystem.policies.captionPlacementRelease');
+    }
+    if (row.stage === 'placement' && row.checkCode.startsWith('payment.credit.')) {
+        return row.consequence === 'hold'
+            ? tr('settingsSystem.policies.captionCreditPlacementHold')
+            : tr('settingsSystem.policies.captionCreditPlacementRelease');
     }
     if (row.checkCode !== 'credit.limit' || row.stage !== 'checkout') return null;
     return row.consequence === 'hold'

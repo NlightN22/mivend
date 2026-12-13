@@ -95,10 +95,13 @@ export class CreditPlacementService {
             : null;
         const evaluate = async (txCtx: RequestContext): Promise<PlacementResult> => {
             const assessment = (await this.assessmentService.assess(txCtx, order)) ?? NO_LIMIT;
-            const matrix = await this.matrixCase(txCtx, order, form, assessment);
+            const credit = await this.creditHolds(txCtx, order, form, assessment);
+            const creditDecides =
+                (assessment.exceeded && credit.limitHold) ||
+                (assessment.overdue && credit.overdueHold);
+            const matrix = await this.matrixCase(txCtx, order, form, assessment, creditDecides);
             const confirmationHold = matrix?.hold === true;
             const floorApproval = form !== 'card' && (await this.needsFloorApproval(txCtx, order));
-            const credit = await this.creditHolds(txCtx, order, form, assessment);
             const decision = decidePlacement({
                 form,
                 limitControlled: assessment.limitControlled,
@@ -189,14 +192,15 @@ export class CreditPlacementService {
         return holds;
     }
 
-    // Layer 2: only when the limit does not decide; the case's policy (hold) sends the order to a manager.
+    // Layer 2: only when the credit rows do not already hold; the case's policy (hold) sends the order to a manager.
     private async matrixCase(
         ctx: RequestContext,
         order: Order,
         form: PaymentForm,
         assessment: DeferredCreditAssessment,
+        creditDecides: boolean,
     ): Promise<{ code: string; hold: boolean } | null> {
-        if (form === 'card' || assessment.exceeded || assessment.overdue) return null;
+        if (form === 'card' || creditDecides) return null;
         const methods = await ctxQueryBounded<{ code: string }>(
             this.connection,
             ctx,
