@@ -60,6 +60,7 @@ export const ENTITY_TYPE_LABELS = lazyLabels('changeJournal.entityType', [
     'User',
     'Territory',
     'TerritoryMember',
+    'PartnerTerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',
     'TerritoryRangeGainApplication',

@@ -12,6 +12,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     PriceDecisionTrace:
         'append-only record of the price decision of a confirmed order, itself the audit record',
     PartnerStructureLog: 'append-only audit of structure operations, itself the audit record',
+    PartnerTerritoryBackfillLog:
+        'append-only record of the partner membership backfill command, itself the audit record',
     ContractAmendment: HISTORY,
     ContractFile:
         'uploaded file record; it carries its own uploader and time, a replacement is a new row',
@@ -304,6 +306,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'TerritoryControl',
     'Territory',
     'TerritoryMember',
+    'PartnerTerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',
     'TerritoryRangeGainApplication',

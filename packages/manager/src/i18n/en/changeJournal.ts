@@ -49,6 +49,7 @@ export default {
         User: 'User',
         Territory: 'Territory',
         TerritoryMember: 'Territory member',
+        PartnerTerritoryMember: 'Partner territory member',
         TerritoryAssignee: 'Territory assignee',
         TerritoryProductRule: 'Territory product rule',
         TerritoryRangeGainApplication: 'Applied range gain',
