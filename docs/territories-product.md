@@ -143,7 +143,7 @@ bounded before anything is written:
 ### Slice 1: what is built
 
 - Plugin `territories`, migration `1791619000000-territory-product-ranges.ts` (also creates `btree_gist`).
-- `territory.type`, `territory_member.kind`; the open-member unique index covers `kind = 'primary'` only. The primary
+- `territory.type`, `partner_territory_member.kind`; the open-member unique index covers `kind = 'primary'` only. The primary
   queries (add, fill, coverage cards, "without territory", the daily task feed, transfers) read primary members only.
 - `territory_product_rule`: `exclude`, `validFrom`, `validTo`, `filter` (jsonb). The filter has `collectionIds` (any),
   `manufacturerIds` (any; the source is `product.customFieldsManufacturerid`), `properties` (one list of facet value

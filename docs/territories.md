@@ -15,7 +15,7 @@ if the product sets do not overlap; slice 2 adds the product coverage violations
 the product coverage KPIs; slice 3 is the portal, slice 4 the plans (frozen composition, effective dates, product range
 transfers, range gains). The concept, the hard cuts (department x channel x counterparty x product x period),
 the model, the limits and the API are in `docs/territories-product.md`. The rule "one open member per counterparty per
-channel" is the primary-territory rule (`territory_member.kind = 'primary'`); product members do not count in it, in the
+channel" is the primary-territory rule (`partner_territory_member.kind = 'primary'`); product members do not count in it, in the
 "without territory" control, in the coverage cards or in counterparty transfers (a product territory transfers parts of
 its range instead, "Product range transfers"). Partner-keyed membership (additive, #471): `docs/territories-partner-members.md`.
 
