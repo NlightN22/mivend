@@ -35,6 +35,19 @@ describe('FloorPriceService.forVariants', () => {
         expect(reserve.unitReserves).toHaveBeenCalledWith(ctx, ['v1', 'v2']);
     });
 
+    it.each([-1, 0.5, NaN])(
+        'refuses the floor when the provider returns the reserve %s',
+        async bad => {
+            const reserve = { unitReserves: vi.fn(async () => new Map([['v1', bad]])) };
+            const svc = make(
+                { code: 'p', ceilingMultiplier: 1.5 },
+                new Map([['v1', 100]]),
+                reserve,
+            );
+            await expect(svc.forVariants(ctx, ['v1'])).rejects.toThrow(/Rebate reserve/);
+        },
+    );
+
     it('has no floor for a variant without a purchase entry', async () => {
         const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, new Map());
         expect((await svc.forVariants(ctx, ['v1'])).size).toBe(0);

@@ -38,6 +38,13 @@ export class FloorPriceService {
         const reserves = multiplier
             ? await this.rebateReserve.unitReserves(ctx, variantIds)
             : new Map<string, number>();
+        for (const reserve of reserves.values()) {
+            if (!Number.isInteger(reserve) || reserve < 0) {
+                throw new Error(
+                    `Rebate reserve must be a non-negative whole minor-unit amount, got ${reserve}`,
+                );
+            }
+        }
         const details = new Map<string, VariantFloorDetails>();
         for (const [variantId, purchasePrice] of purchase) {
             details.set(variantId, {
