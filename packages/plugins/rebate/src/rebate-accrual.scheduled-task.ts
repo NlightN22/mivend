@@ -17,7 +17,11 @@ export function createRebateAccrualTask(options: RebateOptions): ScheduledTask {
             if (options.instanceType !== 'central') return { skipped: true };
             const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
             const today = new Date().toISOString().slice(0, 10);
-            const result = await injector.get(RebateAccrualRunService).run(ctx, today);
+            const runner = injector.get(RebateAccrualRunService);
+            const result = {
+                ...(await runner.run(ctx, today)),
+                settlements: await runner.settleAll(ctx, today),
+            };
             Logger.verbose(`Rebate accrual pass: ${JSON.stringify(result)}`, 'Rebate');
             return { ...result };
         },

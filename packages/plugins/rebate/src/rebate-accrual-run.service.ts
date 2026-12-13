@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import { RebateAccrualService, type AccrualOutcome } from './rebate-accrual.service';
+import { RebateSettlementService } from './rebate-settlement.service';
 
 const BATCH = 100;
 
@@ -14,6 +15,7 @@ export class RebateAccrualRunService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly accrual: RebateAccrualService,
+        private readonly settlements: RebateSettlementService,
     ) {}
 
     async run(ctx: RequestContext, today: string): Promise<AccrualRunResult> {
@@ -38,6 +40,26 @@ export class RebateAccrualRunService {
                 afterId = row.id;
             }
             if (batch.length < BATCH) return result;
+        }
+    }
+
+    // Settles every period that has ended; a repeat run creates nothing because a period is unique per agreement.
+    async settleAll(ctx: RequestContext, today: string): Promise<number> {
+        let created = 0;
+        let afterId = 0;
+        for (;;) {
+            const batch = await ctxQuery<Array<{ id: number; uuid: string }>>(
+                this.connection,
+                ctx,
+                `SELECT id, uuid FROM rebate_agreement
+                  WHERE status IN ('active', 'suspended', 'ended') AND id > $1 ORDER BY id LIMIT ${BATCH}`,
+                [afterId],
+            );
+            for (const row of batch) {
+                created += (await this.settlements.settleDue(ctx, row.uuid, today)).length;
+                afterId = row.id;
+            }
+            if (batch.length < BATCH) return created;
         }
     }
 

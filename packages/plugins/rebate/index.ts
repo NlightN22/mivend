@@ -6,3 +6,4 @@ export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';
 export { RebateFactPort } from './src/rebate-fact-source';
 export type { RebateFactSource, RebateTurnover } from './src/rebate-fact-source';
+export { RebateSettlementService } from './src/rebate-settlement.service';
