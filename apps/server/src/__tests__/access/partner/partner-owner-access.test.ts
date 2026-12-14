@@ -64,9 +64,13 @@ describe('partner owner card visibility', () => {
         },
     );
 
-    it('is refused to a role without ReadPartners', async () => {
-        const result = await card(await staffToken('operator-a'), ids.own);
-        expect(result.errors.join()).toMatch(DENIED);
+    it('gives a linked reader no owner card', async () => {
+        const token = await staffToken('operator-a');
+        for (const id of Object.values(ids)) {
+            const result = await card(token, id);
+            expect(result.errors).toEqual([]);
+            expect(result.data!.partnerOwner).toBeNull();
+        }
     });
 });
 

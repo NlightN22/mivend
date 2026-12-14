@@ -114,8 +114,13 @@ describe('partner credit change access', () => {
         expect(list.data!.partnerCreditChangeRequests).toEqual([]);
     });
 
-    it('a role without ReadPartners is refused the list', async () => {
-        const result = await admin(await staffToken('operator-a'), LIST, { id: partnerId });
-        expect(result.errors.join()).toMatch(DENIED);
+    it('a linked reader gets no credit change request', async () => {
+        const result = await admin<{ partnerCreditChangeRequests: unknown[] }>(
+            await staffToken('operator-a'),
+            LIST,
+            { id: partnerId },
+        );
+        expect(result.errors).toEqual([]);
+        expect(result.data!.partnerCreditChangeRequests).toEqual([]);
     });
 });
