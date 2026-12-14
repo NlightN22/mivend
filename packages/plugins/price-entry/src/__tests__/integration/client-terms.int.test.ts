@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi, type Mock } from 'vitest';
 import { DataSource } from 'typeorm';
 import type { RequestContext } from '@vendure/core';
 import {
@@ -26,6 +26,7 @@ const NOBODY = as(4);
 let dataSource: DataSource;
 let terms: ClientTermsReadService;
 let explain: PriceExplanationService;
+let winnerFor: Mock;
 let registry: DiscountRegistryService;
 let seq = 0;
 
@@ -115,7 +116,14 @@ beforeAll(async () => {
     `);
     const connection = createTestConnection(dataSource);
     terms = new ClientTermsReadService(connection);
-    explain = new PriceExplanationService(connection, terms);
+    winnerFor = vi.fn(async () => ({
+        kind: 'grant',
+        ruleId: 'rule-v',
+        percent: 7,
+        basePrice: 1000,
+        storedUnitPrice: 930,
+    }));
+    explain = new PriceExplanationService(connection, terms, { winnerFor } as never);
     registry = new DiscountRegistryService(mapEntity(connection), sequentialNumbering());
 });
 
@@ -290,6 +298,44 @@ describe('priceExplanation', () => {
         expect(await explain.forOrderLine(ME, '9999999999')).toBeNull();
         expect(await explain.forOrderLine(NOBODY, 3000)).toBeNull();
         expect(await explain.forOrderLine(as(null), 1000)).toBeNull();
+    });
+});
+
+describe('priceExplanationForVariant', () => {
+    it('names the published special term of the caller and nothing of the loser', async () => {
+        await term({ ruleErpId: 'rule-v', title: 'Autumn', counterpartyIds: ['10'] });
+        const result = await explain.forVariant(ME, 55);
+        expect(result).toMatchObject({ sourceKind: 'personal', sourceTitle: 'Autumn', price: 930 });
+        expect(Object.keys(result ?? {}).sort()).toEqual([
+            'percent',
+            'price',
+            'referencePrice',
+            'sourceKind',
+            'sourceNumber',
+            'sourceTitle',
+        ]);
+    });
+
+    it('does not name a term of another counterparty, an unpublished or a pending one', async () => {
+        await dataSource.query(`DELETE FROM discount_registry_entry`);
+        await term({ ruleErpId: 'rule-v', title: 'Foreign', counterpartyIds: ['11'] });
+        await term({ ruleErpId: 'rule-v', title: 'Hidden', publishedToClient: false });
+        await term({ ruleErpId: 'rule-v', title: 'Pending', status: 'pending' });
+        expect(await explain.forVariant(ME, 55)).toMatchObject({
+            sourceKind: 'personal',
+            sourceNumber: null,
+            sourceTitle: null,
+        });
+        await term({ ruleErpId: 'rule-v', title: 'Mine', counterpartyIds: ['11'] });
+        expect((await explain.forVariant(NEIGHBOUR, 55))?.sourceTitle).toBe('Mine');
+        expect((await explain.forVariant(ME, 55))?.sourceTitle).toBeNull();
+    });
+
+    it('answers null for a customer without a counterparty and when there is no price', async () => {
+        expect(await explain.forVariant(NOBODY, 55)).toBeNull();
+        expect(await explain.forVariant(as(null), 55)).toBeNull();
+        winnerFor.mockResolvedValueOnce(null as never);
+        expect(await explain.forVariant(ME, 55)).toBeNull();
     });
 });
 

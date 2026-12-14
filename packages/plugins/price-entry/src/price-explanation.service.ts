@@ -4,13 +4,13 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import { ClientTermsReadService, OWN_COUNTERPARTY, SHOWN } from './client-terms-read.service';
-import { explainWinner, type PriceExplanation, type PublishedSource } from './price-explanation';
-import type { PriceDecisionTrace } from './price-decision-trace.entity';
-
-type WinnerRow = Pick<
-    PriceDecisionTrace,
-    'kind' | 'ruleId' | 'percent' | 'basePrice' | 'storedUnitPrice'
->;
+import {
+    explainWinner,
+    type PriceExplanation,
+    type PublishedSource,
+    type WinnerRow,
+} from './price-explanation';
+import { VariantWinnerService } from './variant-winner.service';
 
 const MAX_INT4 = 2_147_483_647;
 
@@ -19,6 +19,7 @@ export class PriceExplanationService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly terms: ClientTermsReadService,
+        private readonly variantWinners: VariantWinnerService,
     ) {}
 
     // The line must belong to an order of the caller's own counterparty; anything else, and a line without a stored trace, answers null.
@@ -41,6 +42,17 @@ export class PriceExplanationService {
               ORDER BY t."confirmationNo" DESC LIMIT 1`,
             [lineId, counterparty],
         );
+        if (!winner) return null;
+        return explainWinner(winner, await this.shownSource(ctx, winner, counterparty));
+    }
+
+    // The price the caller sees now for the variant (their active cart line when it has one); no price for the caller answers null.
+    async forVariant(ctx: RequestContext, variantId: ID): Promise<PriceExplanation | null> {
+        const id = String(variantId);
+        if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > MAX_INT4) return null;
+        const counterparty = await this.terms.counterpartyOf(ctx);
+        if (!counterparty) return null;
+        const winner = await this.variantWinners.winnerFor(ctx, id);
         if (!winner) return null;
         return explainWinner(winner, await this.shownSource(ctx, winner, counterparty));
     }

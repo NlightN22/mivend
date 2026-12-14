@@ -25,7 +25,7 @@ export const clientTermsSchema: DocumentNode = gql`
         totalItems: Int!
     }
 
-    "The winner of the price of one order line; the number and title only of special terms shown to the customer."
+    "The winner of the price of one order line or of the price the caller sees for a variant; the number and title only of special terms shown to the customer."
     type PriceExplanation {
         "list | personal | marketing | volume | promo"
         sourceKind: String!
@@ -39,5 +39,6 @@ export const clientTermsSchema: DocumentNode = gql`
     extend type Query {
         myCommercialTerms(options: CommercialTermsOptions): CustomerTermList!
         priceExplanation(orderLineId: ID!): PriceExplanation
+        priceExplanationForVariant(variantId: ID!): PriceExplanation
     }
 `;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { explainWinner, sourceKindOf } from '../../price-explanation';
+import { explainWinner, sourceKindOf, winnerRowOf } from '../../price-explanation';
 
 const row = { kind: 'grant', ruleId: 'rule-a', percent: 7, basePrice: 1000, storedUnitPrice: 930 };
 
@@ -46,5 +46,41 @@ describe('price explanation projection', () => {
         ['unknown', 'list'],
     ])('%s is %s', (kind, expected) => {
         expect(sourceKindOf(kind)).toBe(expected);
+    });
+});
+
+describe('winner row of a live trace', () => {
+    const trace = {
+        priceTypeCode: 'price-type-wholesale',
+        basePrice: 1000,
+        percent: 7,
+        customerPrice: 930,
+        winner: {
+            kind: 'setup' as const,
+            ruleId: 'rule-a',
+            ruleVersion: 'v',
+            percent: 7,
+            applicable: true,
+            reason: 'won',
+        },
+        candidates: [],
+        truncated: false,
+    };
+
+    it('keeps the winner only and never the price type or the candidates', () => {
+        expect(winnerRowOf(trace)).toEqual({
+            kind: 'setup',
+            ruleId: 'rule-a',
+            percent: 7,
+            basePrice: 1000,
+            storedUnitPrice: 930,
+        });
+    });
+
+    it('is a list price when no rule won', () => {
+        expect(winnerRowOf({ ...trace, winner: null, percent: null })).toMatchObject({
+            kind: 'none',
+            ruleId: null,
+        });
     });
 });
