@@ -20,6 +20,7 @@ describe('planning model permissions', () => {
             'updatePlanningModel',
             'setPlanningModelActive',
             'setPlanningModelCompositionPolicy',
+            'setPlanningModelReserveAllowed',
         ] as const)
             expect(gate(method), method).toEqual([CustomPermission.ManageSalesPlanKpis.Permission]);
     });
