@@ -1,0 +1,103 @@
+fragment PartnerCommitmentHeader on PartnerCommitment {
+    id
+    number
+    partnerId
+    kind
+    scope
+    brandManufacturerId
+    productCategoryId
+    currency
+    target
+    mode
+    validFrom
+    validTo
+    status
+    version
+}
+
+fragment PartnerFactFields on CommitmentConsumption {
+    state
+    consumed
+    remaining
+    percent
+}
+
+query PartnerCommitmentList($partnerId: ID!) {
+    partnerCommitments(partnerId: $partnerId) {
+        ...PartnerCommitmentHeader
+    }
+}
+
+query PartnerCommitmentTreeView($id: ID!) {
+    partnerCommitment(id: $id) {
+        commitment {
+            ...PartnerCommitmentHeader
+        }
+        partiallyVisible
+        distributed
+        undistributed
+        surplus
+        fact {
+            ...PartnerFactFields
+        }
+        parts {
+            id
+            counterpartyId
+            counterpartyName
+            linked
+            scope
+            brandManufacturerId
+            productCategoryId
+            target
+            fact {
+                ...PartnerFactFields
+            }
+            contracts {
+                id
+                contractId
+                contractName
+                contractNumber
+                contractActive
+                scope
+                brandManufacturerId
+                productCategoryId
+                target
+                validFrom
+                validTo
+                fact {
+                    ...PartnerFactFields
+                }
+            }
+        }
+    }
+}
+
+mutation CreatePartnerCommitment($input: CreatePartnerCommitmentInput!) {
+    createPartnerCommitment(input: $input) {
+        ...PartnerCommitmentHeader
+    }
+}
+
+mutation UpdatePartnerCommitment($input: UpdatePartnerCommitmentInput!) {
+    updatePartnerCommitment(input: $input) {
+        ...PartnerCommitmentHeader
+    }
+}
+
+mutation SavePartnerCommitmentDistribution($input: PartnerCommitmentDistributionInput!) {
+    savePartnerCommitmentDistribution(input: $input) {
+        ...PartnerCommitmentHeader
+    }
+}
+
+mutation ActivatePartnerCommitment($id: ID!, $expectedVersion: Int!, $reason: String) {
+    activatePartnerCommitment(id: $id, expectedVersion: $expectedVersion, reason: $reason) {
+        ...PartnerCommitmentHeader
+    }
+}
+
+mutation CancelPartnerCommitment($id: ID!, $expectedVersion: Int!, $reason: String) {
+    cancelPartnerCommitment(id: $id, expectedVersion: $expectedVersion, reason: $reason) {
+        ...PartnerCommitmentHeader
+    }
+}

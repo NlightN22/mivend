@@ -12,6 +12,8 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import {
     ContactPerson,
     Contract,
+    ContractAmendment,
+    ContractCommitment,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
@@ -29,6 +31,8 @@ import {
 } from 'shared';
 
 import { Partner } from '../../entities/partner.entity';
+import { PartnerCommitment } from '../../entities/partner-commitment.entity';
+import { PartnerCommitmentPart } from '../../entities/partner-commitment-part.entity';
 import { PartnerOwnerAssignment } from '../../entities/partner-owner-assignment.entity';
 import { StaffPosition } from '../../entities/staff-position.entity';
 import { PartnerOwnerLookupService } from '../../owner/partner-owner-lookup.service';
@@ -54,6 +58,10 @@ import { PartnerWriteService } from '../../partner-write.service';
 
 const ENTITIES = [
     Contract,
+    ContractAmendment,
+    ContractCommitment,
+    PartnerCommitment,
+    PartnerCommitmentPart,
     Partner,
     PartnerCounterparty,
     PartnerSite,
@@ -157,7 +165,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     });
     await dataSource.initialize();
     await dataSource.query(
-        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp);
+        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp, "userId" integer);
          CREATE TABLE "territory" ("id" integer PRIMARY KEY, "headAdministratorId" varchar NOT NULL, "name" varchar NOT NULL DEFAULT '');
          CREATE TABLE "territory_assignee" ("id" serial PRIMARY KEY, "territoryId" integer NOT NULL, "administratorId" varchar NOT NULL, "validFrom" date NOT NULL, "validTo" date);
          CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "partnerId" integer NOT NULL, "territoryId" integer NOT NULL, "channelId" integer NOT NULL DEFAULT 1, "kind" varchar NOT NULL DEFAULT 'primary', "validFrom" date NOT NULL, "validTo" date);
@@ -333,7 +341,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
+                'TRUNCATE "contract", "contract_amendment", "contract_commitment", "partner_commitment", "partner_commitment_part", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,

@@ -674,6 +674,9 @@ importers:
       '@mivend/plugin-counterparty':
         specifier: workspace:*
         version: link:../counterparty
+      '@mivend/plugin-partners':
+        specifier: workspace:*
+        version: link:../partners
       '@mivend/plugin-rebate':
         specifier: workspace:*
         version: link:../rebate

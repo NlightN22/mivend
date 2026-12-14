@@ -151,6 +151,7 @@ const contracts: typeof en = {
         consumed: 'Выбрано',
         remaining: 'Осталось',
         period: 'Период',
+        ofPartner: 'Часть обязательства партнёра: меняется в карточке партнёра',
         wholeTerm: 'Весь срок договора',
         inactive: 'Отключено',
         edit: 'Изменить',

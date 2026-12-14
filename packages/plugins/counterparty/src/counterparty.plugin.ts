@@ -366,6 +366,7 @@ const adminResolvers = [
         CounterpartyVersionService,
         ContactPointService,
         ContractCommitmentConsumptionService,
+        ContractCommitmentService,
         ContractConsumptionPort,
         CounterpartyTurnoverPort,
         ErpContactPersonService,

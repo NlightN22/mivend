@@ -58,6 +58,8 @@ export default {
         TerritoryProductControlRule: 'Channel controlled range rule',
         Contract: 'Contract',
         ContractCommitment: 'Contract commitment',
+        PartnerCommitment: 'Partner commitment',
+        PartnerCommitmentPart: 'Partner commitment part',
         ContractErp: 'Contract (ERP data)',
         TerritoryTransferRequest: 'Territory transfer request',
         PlanningModel: 'Planning model',

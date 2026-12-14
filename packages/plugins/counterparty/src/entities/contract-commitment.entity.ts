@@ -47,4 +47,8 @@ export class ContractCommitment extends UuidEntity {
 
     @Column({ type: 'boolean', default: true })
     isActive!: boolean;
+
+    // Set when the row is a part of a partner commitment; only that owner may change it.
+    @Column({ type: 'int', nullable: true })
+    partnerCommitmentId!: number | null;
 }

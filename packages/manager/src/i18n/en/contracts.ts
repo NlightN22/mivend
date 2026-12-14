@@ -150,6 +150,7 @@ export default {
         remaining: 'Remaining',
         period: 'Period',
         wholeTerm: 'Whole contract term',
+        ofPartner: 'A part of a partner commitment: it is changed on the partner card',
         inactive: 'Deactivated',
         edit: 'Edit',
         deactivate: 'Deactivate',

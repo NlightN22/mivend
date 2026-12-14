@@ -86,7 +86,13 @@ const stateText = computed(() => {
         <MvProgressBar v-if="read" :value="percent" :max="100" :label="`${percent}%`" />
         <p v-else class="commitment__state" data-testid="consumption-state">{{ stateText }}</p>
         <CommitmentFulfilment v-if="c.isActive" :commitment="c" :can-decide="canManage" />
-        <footer v-if="canManage && c.isActive" class="commitment__actions">
+        <p v-if="c.partnerCommitmentId" class="commitment__state">
+            {{ t('contracts.commitments.ofPartner') }}
+        </p>
+        <footer
+            v-if="canManage && c.isActive && !c.partnerCommitmentId"
+            class="commitment__actions"
+        >
             <MvButton size="sm" variant="secondary" @click="$emit('edit')">{{
                 t('contracts.commitments.edit')
             }}</MvButton>

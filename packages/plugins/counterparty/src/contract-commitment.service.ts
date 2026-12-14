@@ -77,7 +77,11 @@ export class ContractCommitmentService {
         return row && (await this.edits.findVisible(ctx, row.contractId)) ? row : null;
     }
 
-    async create(ctx: RequestContext, input: CommitmentCreateInput): Promise<ContractCommitment> {
+    async create(
+        ctx: RequestContext,
+        input: CommitmentCreateInput,
+        partnerCommitmentId: number | null = null,
+    ): Promise<ContractCommitment> {
         const visible = await this.edits.findVisible(ctx, input.contractId);
         if (!visible) throw new UserInputError('Contract not found');
         return withAggregateLock(this.connection, ctx, `contract:${visible.id}`, async tx => {
@@ -107,6 +111,7 @@ export class ContractCommitmentService {
                     validFrom: input.validFrom ?? null,
                     validTo: input.validTo ?? null,
                     isActive: true,
+                    partnerCommitmentId,
                 }),
             );
             await this.amend(tx, contract, flat(number, {}), flat(number, saved), input.reason);
@@ -114,7 +119,11 @@ export class ContractCommitmentService {
         });
     }
 
-    async update(ctx: RequestContext, input: CommitmentUpdateInput): Promise<ContractCommitment> {
+    async update(
+        ctx: RequestContext,
+        input: CommitmentUpdateInput,
+        partnerCommitmentId: number | null = null,
+    ): Promise<ContractCommitment> {
         const visible = await this.findVisible(ctx, input.id);
         if (!visible) throw new UserInputError(NOT_FOUND);
         return withAggregateLock(
@@ -126,6 +135,11 @@ export class ContractCommitmentService {
                 const repo = this.connection.getRepository(tx, ContractCommitment);
                 const row = await repo.findOne({ where: { id: visible.id } });
                 if (!row) throw new UserInputError(NOT_FOUND);
+                if (row.partnerCommitmentId && row.partnerCommitmentId !== partnerCommitmentId) {
+                    throw new UserInputError(
+                        'This commitment is a part of a partner commitment, change it there',
+                    );
+                }
                 const before = flat(row.number, row);
                 const previous = { ...row };
                 Object.assign(row, definedOnly(input));
@@ -169,7 +183,7 @@ export class ContractCommitmentService {
         });
     }
 
-    private async assertReferences(
+    async assertReferences(
         ctx: RequestContext,
         refs: { brandManufacturerId?: string | null; productCategoryId?: string | null },
     ): Promise<void> {
