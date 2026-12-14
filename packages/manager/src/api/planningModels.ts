@@ -6,6 +6,7 @@ import {
     PlanningModelsDocument,
     SetPlanningModelActiveDocument,
     SetPlanningModelCompositionPolicyDocument,
+    SetPlanningModelReserveAllowedDocument,
     UpdatePlanningModelDocument,
     type PlanningModelFieldsFragment,
     type PlanningModelKindsQuery,
@@ -64,4 +65,12 @@ export async function setPlanningModelCompositionPolicy(
 ): Promise<PlanningModel> {
     return (await adminApi(SetPlanningModelCompositionPolicyDocument, { id, policy }))
         .setPlanningModelCompositionPolicy;
+}
+
+export async function setPlanningModelReserveAllowed(
+    id: string,
+    reserveAllowed: boolean,
+): Promise<PlanningModel> {
+    return (await adminApi(SetPlanningModelReserveAllowedDocument, { id, reserveAllowed }))
+        .setPlanningModelReserveAllowed;
 }

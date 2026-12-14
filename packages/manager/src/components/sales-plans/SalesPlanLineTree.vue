@@ -9,6 +9,7 @@ import {
     MvNotice,
     MvSkeleton,
 } from '@mivend/ui-kit';
+import SalesPlanAllocationDialog from './SalesPlanAllocationDialog.vue';
 import SalesPlanChildrenEditor from './SalesPlanChildrenEditor.vue';
 import SalesPlanTreeRow from './SalesPlanTreeRow.vue';
 import { useCurrency } from '../../composables/useCurrency';
@@ -48,6 +49,12 @@ const childKindOf = (line: SalesPlanLine): 'partner' | null =>
 const editorLine = ref<SalesPlanLine | null>(null);
 async function onEditorSaved(): Promise<void> {
     editorLine.value = null;
+    await tree.reload();
+}
+
+const allocationLine = ref<SalesPlanLine | null>(null);
+async function onAllocated(): Promise<void> {
+    allocationLine.value = null;
     await tree.reload();
 }
 
@@ -144,6 +151,7 @@ watch(
                             @edit-amount="emit('edit-amount', row.node.line, $event)"
                             @edit-proposal="emit('edit-proposal', row.node.line, $event)"
                             @open-editor="editorLine = row.node.line"
+                            @open-allocation="allocationLine = row.node.line"
                         />
                     </template>
                 </tbody>
@@ -156,6 +164,13 @@ watch(
             @scroll-right="fade.scrollBy(1)"
         />
     </div>
+    <SalesPlanAllocationDialog
+        v-if="allocationLine"
+        :version-id="versionId"
+        :parent="allocationLine"
+        @close="allocationLine = null"
+        @saved="onAllocated"
+    />
     <SalesPlanChildrenEditor
         v-if="editorLine && childKindOf(editorLine)"
         :version-id="versionId"
