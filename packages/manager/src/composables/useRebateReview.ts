@@ -48,7 +48,12 @@ export function useRebateReview(onChanged: () => void) {
         } catch (e) {
             const code = rebateErrorParts(e)?.code;
             fail(code ?? 'FAILED');
-            if (code === 'STALE' || code === 'ALREADY_CONFIRMED' || code === 'ON_APPROVAL') {
+            if (
+                code === 'STALE' ||
+                code === 'ALREADY_CONFIRMED' ||
+                code === 'ON_APPROVAL' ||
+                code === 'NOT_REJECTED'
+            ) {
                 pending.value = null;
                 onChanged();
             }

@@ -62,7 +62,7 @@ facts, then `submit` (status `approval`). The decision is taken only in the appr
 Work 6.28.0; the approver roles are a routing rule of Work): approved makes it `confirmed` (final), rejected makes it
 `returned` with the approver's comment; after rework it is submitted again with a higher version. mivend has no confirm
 button. A total of zero cannot be submitted
-(`NOTHING_PAYABLE`). Only the approval sends the `ready` event; a confirmed settlement whose event was
+(`NOTHING_PAYABLE`). Only the approval sends the `ready` event (and a resend of a refused one, see "Facts back"); a confirmed settlement whose event was
 lost is published again by the scheduled run.
 
 - Nothing waits for the ERP: approval, sending, period close and the next calculation ignore the transfer
@@ -92,6 +92,14 @@ dedup by `eventId`); `RebateSettlementHandler` hands the fact to `RebateTransfer
 monotonic under the settlement lock. An unknown settlement and a stale or repeated fact are processed no-ops; an unlisted
 `type` is skipped; a malformed message is dead-lettered like any other stream.
 
+**Resend of a refused settlement.** `resendRebateSettlement` (`ReviewRebateSettlement`, the button "Send to the ERP
+again" on the settlement page) works only on a `confirmed` settlement the ERP `rejected` (`NOT_REJECTED` otherwise). It
+queues a copy of the last sent `ready` event through the outbox: same data, uuid and version, new `eventId`; nothing is
+rebuilt, so the recipient and every figure stay as the ERP first saw them. The settlement returns to `not_sent`, so the
+answer about the new delivery (`accepted` included) applies; `posted` stays final. It runs under the lock of the
+incoming facts, so a double click queues one event. Changing the recipient or other data before a resend is not built
+(owner decision pending).
+
 ## Rights
 
 Each role of ADR-010 has its own right (actions, not roles; roles are data edited in the admin UI):
@@ -101,7 +109,7 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 | `ReadRebate` | rebate reads and registries | general director, marketer |
 | `ManageRebateAgreement` | individual agreements | general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
-| `ReviewRebateSettlement` | prepare and submit a settlement for approval | general director |
+| `ReviewRebateSettlement` | prepare and submit a settlement for approval, send a refused one to the ERP again | general director |
 | `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
 | `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
 | `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
@@ -171,6 +179,7 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
 - The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
   without one the event is skipped with that reason.
+- The approver of a settlement (`rebate.settlement`) reads it at the start of `basis.name`, again for want of a field.
 - The approver reads it in `counterpartyScope.name` of `rebate.agreement` ("Получатель бонуса: ..."), since the pinned
   contract has no field for it. Without counted-counterparty rules that block describes all counterparties of the partner.
   Rules whose match is unknown leave no place for the name, so the filing is refused (`SCOPE_UNKNOWN`).

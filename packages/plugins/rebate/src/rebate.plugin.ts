@@ -10,6 +10,8 @@ import { rebateReviewSchema } from './rebate-review.schema';
 import { RebateReviewService } from './rebate-review.service';
 import { RebateSettlementApprovalPort } from './rebate-settlement-approval.port';
 import { RebateSettlementApprovalService } from './rebate-settlement-approval.service';
+import { RebateSettlementResendPort } from './rebate-settlement-resend.port';
+import { RebateSettlementResendService } from './rebate-settlement-resend.service';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { RebateSettlementService } from './rebate-settlement.service';
 import gql from 'graphql-tag';
@@ -83,6 +85,8 @@ import {
         RebateReviewService,
         RebateSettlementApprovalService,
         RebateSettlementApprovalPort,
+        RebateSettlementResendService,
+        RebateSettlementResendPort,
         RebateTransferStatusService,
         RebateSettlementOutboundService,
         RebateAgreementService,
@@ -118,6 +122,7 @@ import {
         RebateProgramApprovalPort,
         RebateSettlementApprovalService,
         RebateSettlementApprovalPort,
+        RebateSettlementResendPort,
     ],
     adminApiExtensions: {
         schema: gql`

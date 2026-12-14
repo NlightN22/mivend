@@ -12,7 +12,10 @@ export type RebateReviewErrorCode =
     | 'ADJUSTMENT_OVER_LIMIT'
     | 'NOT_LATEST'
     | 'BASIS_UNAVAILABLE'
-    | 'FACT_UNKNOWN';
+    | 'FACT_UNKNOWN'
+    | 'NOT_REJECTED'
+    | 'NOTHING_SENT'
+    | 'EXCHANGE_UNAVAILABLE';
 
 export class RebateReviewError extends Error {
     constructor(readonly code: RebateReviewErrorCode) {

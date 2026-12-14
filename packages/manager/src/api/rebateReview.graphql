@@ -20,3 +20,9 @@ mutation RecalculateRebateSettlement($uuid: String!, $revision: Int!) {
         uuid
     }
 }
+
+mutation ResendRebateSettlement($uuid: String!) {
+    resendRebateSettlement(uuid: $uuid) {
+        uuid
+    }
+}

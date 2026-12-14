@@ -6,6 +6,7 @@ import { RebateRegisterService } from './rebate-register.service';
 import { RebateReviewError } from './rebate-review-error';
 import { RebateReviewService } from './rebate-review.service';
 import { RebateSettlementApprovalService } from './rebate-settlement-approval.service';
+import { RebateSettlementResendService } from './rebate-settlement-resend.service';
 
 const REVIEW = CustomPermission.ReviewRebateSettlement.Permission;
 
@@ -21,6 +22,7 @@ export class RebateReviewResolver {
         private readonly review: RebateReviewService,
         private readonly approval: RebateSettlementApprovalService,
         private readonly register: RebateRegisterService,
+        private readonly resend: RebateSettlementResendService,
     ) {}
 
     @Transaction()
@@ -49,6 +51,16 @@ export class RebateReviewResolver {
         return this.run(ctx, args.uuid, () =>
             this.review.recalculate(ctx, args.uuid, args.revision),
         );
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(REVIEW)
+    resendRebateSettlement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Card> {
+        return this.run(ctx, args.uuid, () => this.resend.resend(ctx, args.uuid));
     }
 
     private async run(ctx: RequestContext, uuid: string, work: () => Promise<void>): Promise<Card> {

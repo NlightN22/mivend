@@ -86,12 +86,14 @@ export default {
             submit: 'Send for approval',
             adjust: 'Adjust',
             recalculate: 'Recalculate',
+            resend: 'Send to the ERP again',
         },
         hints: {
             submit: 'After approval the amount becomes final and is sent to the ERP.',
             adjust: 'A positive amount adds to the grant, a negative one takes away. The next period does not undo it.',
             recalculate:
                 'The amount is computed again from the current sales data. Adjustments stay.',
+            resend: 'The ERP rejected this settlement. It is sent again with the same data and version.',
         },
         text: {
             adjust: 'Reason',
@@ -112,6 +114,9 @@ export default {
             BASIS_UNAVAILABLE:
                 'The terms of this calculation have changed, it cannot be recalculated.',
             FACT_UNKNOWN: 'Sales data is not available now. Try again later.',
+            NOT_REJECTED: 'Only a settlement the ERP rejected can be sent again.',
+            NOTHING_SENT: 'This settlement was never sent to the ERP.',
+            EXCHANGE_UNAVAILABLE: 'The exchange with the ERP is not connected.',
             FAILED: 'The action failed. Try again.',
         },
     },

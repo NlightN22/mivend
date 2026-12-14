@@ -131,6 +131,7 @@ const REVIEWS: Array<[string, string]> = [
         'adjustRebateSettlement(uuid: $u, revision: 0, amount: 1, reason: "r")',
     ],
     ['recalculateRebateSettlement', 'recalculateRebateSettlement(uuid: $u, revision: 0)'],
+    ['resendRebateSettlement', 'resendRebateSettlement(uuid: $u)'],
 ].map(([name, call]) => [name, `mutation($u: String!) { ${call} { uuid } }`]);
 
 // ReadRebate opens the reads only; agreement and program writes have their own rights; a role with none sees nothing.

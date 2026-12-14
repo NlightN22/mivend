@@ -35,6 +35,8 @@ export type {
     RebateSettlementFiling,
 } from './src/rebate-settlement-approval.port';
 export { RebateSettlementApprovalService } from './src/rebate-settlement-approval.service';
+export { RebateSettlementResendPort } from './src/rebate-settlement-resend.port';
+export { RebateSettlementResendService } from './src/rebate-settlement-resend.service';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';
 export type { RebateSettlementOutbound } from './src/rebate-settlement-outbound.service';
 export { RebateTransferStatusService } from './src/rebate-transfer-status.service';

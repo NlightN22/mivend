@@ -15,8 +15,11 @@ const { pending, text, amount, busy, failure, open, submit } = useRebateReview((
 );
 
 const actions = computed<RebateReviewAction[]>(() => {
-    const open = props.card.status === 'created' || props.card.status === 'returned';
-    if (!props.canReview || !open) return [];
+    if (!props.canReview) return [];
+    if (props.card.status === 'confirmed') {
+        return props.card.erpTransferStatus === 'rejected' ? ['resend'] : [];
+    }
+    if (props.card.status !== 'created' && props.card.status !== 'returned') return [];
     return props.card.canRecalculate ? ['submit', 'adjust', 'recalculate'] : ['submit', 'adjust'];
 });
 </script>
@@ -46,7 +49,7 @@ const actions = computed<RebateReviewAction[]>(() => {
             <MvButton
                 v-for="action in actions"
                 :key="action"
-                :variant="action === 'submit' ? 'primary' : 'secondary'"
+                :variant="action === 'submit' || action === 'resend' ? 'primary' : 'secondary'"
                 native-type="button"
                 :data-testid="`rebate-review-${action}`"
                 @click="open(action)"

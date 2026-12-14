@@ -34,5 +34,7 @@ export const rebateReviewSchema: DocumentNode = gql`
             reason: String!
         ): RebateSettlementCard
         recalculateRebateSettlement(uuid: String!, revision: Int!): RebateSettlementCard
+        "Sends a settlement the ERP refused again, with the same data and version."
+        resendRebateSettlement(uuid: String!): RebateSettlementCard
     }
 `;
