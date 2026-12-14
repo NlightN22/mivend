@@ -45,6 +45,9 @@ import { TerritoryTransferReadService } from '../../territory-transfer-read.serv
 import { TerritoryTransferTargetsService } from '../../territory-transfer-targets.service';
 import { TerritoryTransferService } from '../../territory-transfer.service';
 import { TerritoryWriteService } from '../../territory-write.service';
+import { PositionAccessService } from '../../positions/position-access.service';
+import { StaffPositionReadService } from '../../positions/staff-position-read.service';
+import { StaffPositionWriteService } from '../../positions/staff-position-write.service';
 import { TransferRequestPort } from '../../transfer-request.port';
 import {
     datedFill,
@@ -123,6 +126,8 @@ export async function createFixture(
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const dates = new PinnedDates();
+    const access = new PositionAccessService(connection);
+    const writer = new TerritoryWriteService(connection, scopes, directory, dates, access);
     const partnerScope = { all: true, administratorIds: [] as string[] };
     const partnerScopes = Object.assign(Object.create(PartnerScopeService.prototype), {
         resolve: async () => partnerScope,
@@ -239,7 +244,12 @@ export async function createFixture(
             dates,
             new TerritoryFillService(connection, scopes, counterparties, partnerScopes, members),
         ),
-        write: datedWrite(dates, new TerritoryWriteService(connection, scopes, directory, dates)),
+        write: datedWrite(dates, writer),
+        positions: {
+            read: new StaffPositionReadService(connection, scopes, directory),
+            write: new StaffPositionWriteService(connection, scopes, directory, access, dates),
+            assign: writer.setAssigneePosition.bind(writer),
+        },
         lifecycle: new TerritoryLifecycleService(connection, scopes),
         read,
         people: new TerritoryPeopleService(

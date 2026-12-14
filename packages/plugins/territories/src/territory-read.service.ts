@@ -10,6 +10,7 @@ import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { derivedMembershipSql } from 'shared';
+import { positionNames } from './positions/position-names';
 import { canWriteTerritory, visibilityClause } from './scope-rules';
 import { applyTerritoryFilter, applyTerritorySort } from './territory-list-query';
 import { TerritoryScopeService } from './territory-scope.service';
@@ -171,16 +172,25 @@ export class TerritoryReadService {
         ctx: RequestContext,
         rows: TerritoryAssignee[],
     ): Promise<TerritoryAssigneeDto[]> {
+        const positions = await positionNames(
+            this.connection,
+            ctx,
+            rows.flatMap(row => row.positionId ?? []),
+        );
         const names = await this.directory.names(
             ctx,
-            rows.map(row => row.administratorId),
+            rows.flatMap(row => row.administratorId ?? []),
         );
         return rows.map(row => ({
             id: String(row.id),
             uuid: row.uuid,
             territoryId: String(row.territoryId),
+            positionId: row.positionId === null ? null : String(row.positionId),
+            positionName: row.positionId === null ? null : (positions.get(row.positionId) ?? ''),
             administratorId: row.administratorId,
-            administratorName: names.get(row.administratorId) ?? '',
+            administratorName:
+                row.administratorId === null ? null : (names.get(row.administratorId) ?? ''),
+            vacant: row.positionId !== null && row.administratorId === null,
             validFrom: row.validFrom,
             validTo: row.validTo,
         }));
@@ -230,7 +240,17 @@ export class TerritoryReadService {
             ids.length,
         );
         const countOf = new Map(counts.map(row => [row.territoryId, Number(row.count)]));
-        const assigneeOf = new Map(assignees.map(a => [a.territoryId, a.administratorId]));
+        const positionOf = new Map(
+            assignees.flatMap(a =>
+                a.positionId === null ? [] : [[a.territoryId, a.positionId] as const],
+            ),
+        );
+        const assigneeOf = new Map(
+            assignees.flatMap(a =>
+                a.administratorId === null ? [] : [[a.territoryId, a.administratorId] as const],
+            ),
+        );
+        const positions = await positionNames(this.connection, ctx, [...positionOf.values()]);
         const names = await this.directory.names(ctx, [
             ...rows.map(row => row.headAdministratorId),
             ...assigneeOf.values(),
@@ -248,6 +268,11 @@ export class TerritoryReadService {
             headName: names.get(row.headAdministratorId) ?? '',
             currentAssigneeId: assigneeOf.get(Number(row.id)) ?? null,
             currentAssigneeName: names.get(assigneeOf.get(Number(row.id)) ?? '') ?? null,
+            currentPositionId: positionOf.has(Number(row.id))
+                ? String(positionOf.get(Number(row.id)))
+                : null,
+            currentPositionName: positions.get(positionOf.get(Number(row.id)) ?? -1) ?? null,
+            assigneeVacant: positionOf.has(Number(row.id)) && !assigneeOf.has(Number(row.id)),
             currentMemberCount: countOf.get(Number(row.id)) ?? 0,
             canEdit: canWriteTerritory(scope, row),
         }));

@@ -58,6 +58,10 @@ export const territoriesApiExtensions: DocumentNode = gql`
         headName: String!
         currentAssigneeId: ID
         currentAssigneeName: String
+        currentPositionId: ID
+        currentPositionName: String
+        "The responsible position has no holder today."
+        assigneeVacant: Boolean!
         currentMemberCount: Int!
         canEdit: Boolean!
     }
@@ -100,8 +104,13 @@ export const territoriesApiExtensions: DocumentNode = gql`
         id: ID!
         uuid: String!
         territoryId: ID!
-        administratorId: ID!
-        administratorName: String!
+        "Empty when a person is assigned directly, without a position."
+        positionId: ID
+        positionName: String
+        "Empty when the position is vacant."
+        administratorId: ID
+        administratorName: String
+        vacant: Boolean!
         validFrom: String!
         validTo: String
     }
@@ -313,7 +322,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "Deletes a territory nothing was ever recorded under (customers, range, transfers, violations, plans)."
         deleteTerritory(territoryId: ID!): Boolean!
         setTerritoryHead(territoryId: ID!, administratorId: ID!): Territory!
-        "The new assignee counts from today."
+        "The person becomes responsible from today, through the position the person holds if there is one."
         setTerritoryAssignee(territoryId: ID!, administratorId: ID!): TerritoryAssignee!
     }
 `;

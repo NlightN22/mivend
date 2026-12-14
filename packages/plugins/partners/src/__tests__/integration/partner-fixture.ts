@@ -31,6 +31,7 @@ import {
 import { Partner } from '../../entities/partner.entity';
 import { PartnerOwnerAssignment } from '../../entities/partner-owner-assignment.entity';
 import { StaffPosition } from '../../entities/staff-position.entity';
+import { StaffPositionHolder } from '../../entities/staff-position-holder.entity';
 import { PartnerOwnerLookupService } from '../../owner/partner-owner-lookup.service';
 import { PartnerOwnerService } from '../../owner/partner-owner.service';
 import { StaffPositionService } from '../../owner/staff-position.service';
@@ -73,6 +74,7 @@ const ENTITIES = [
     PartnerLifecycleState,
     PartnerLifecycleTransition,
     PartnerLifecycleRecord,
+    StaffPositionHolder,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,

@@ -12,6 +12,11 @@ import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { staffPositionSchema } from './api/positions.schema';
+import { PositionAccessService } from './positions/position-access.service';
+import { StaffPositionReadService } from './positions/staff-position-read.service';
+import { StaffPositionResolver } from './positions/staff-position.resolver';
+import { StaffPositionWriteService } from './positions/staff-position-write.service';
 import { productControlSchema } from './api/product-control.schema';
 import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
@@ -170,6 +175,9 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryTransferReadService,
         TerritoryTransferTargetsService,
         TerritoryPeopleService,
+        PositionAccessService,
+        StaffPositionReadService,
+        StaffPositionWriteService,
         TransferRequestPort,
         EffectiveDateService,
         ProductRangeService,
@@ -219,9 +227,11 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             productPassSchema,
             fadingSchema,
             partnerTerritorySchema,
+            staffPositionSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
+            StaffPositionResolver,
             SalesChannelResolver,
             TerritoryTransferResolver,
             TerritoryProductResolver,

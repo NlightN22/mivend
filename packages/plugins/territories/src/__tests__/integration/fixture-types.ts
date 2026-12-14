@@ -1,3 +1,6 @@
+import type { StaffPositionReadService } from '../../positions/staff-position-read.service';
+import type { StaffPositionWriteService } from '../../positions/staff-position-write.service';
+import type { TerritoryWriteService } from '../../territory-write.service';
 import type { ProductTransferService } from '../../product/product-transfer.service';
 import { DataSource } from 'typeorm';
 import type { RangeGainFeedService } from '../../product/range-gain-feed.service';
@@ -72,6 +75,11 @@ export interface Fixture {
     channels: SalesChannelService;
     controls: TerritoryControlService;
     write: DatedWrite;
+    positions: {
+        read: StaffPositionReadService;
+        write: StaffPositionWriteService;
+        assign: TerritoryWriteService['setAssigneePosition'];
+    };
     lifecycle: TerritoryLifecycleService;
     read: TerritoryReadService;
     people: TerritoryPeopleService;

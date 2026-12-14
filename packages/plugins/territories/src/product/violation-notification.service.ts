@@ -41,7 +41,7 @@ export class ViolationNotificationService {
             ctx,
             `SELECT "headAdministratorId" AS "administratorId" FROM territory WHERE id = ANY($1)
              UNION SELECT "administratorId" FROM territory_assignee
-             WHERE "territoryId" = ANY($1) AND "validFrom" <= $2
+             WHERE "territoryId" = ANY($1) AND "administratorId" IS NOT NULL AND "validFrom" <= $2
                AND ("validTo" IS NULL OR "validTo" > $2)`,
             [ids, todayIso()],
             RECIPIENT_CEILING,

@@ -9,6 +9,7 @@ import {
     PartnerCounterparty,
     PartnerOwnerAssignment,
     StaffPosition,
+    StaffPositionHolder,
 } from '@mivend/plugin-partners';
 import {
     createTestSchema,
@@ -49,6 +50,7 @@ const ENTITIES = [
     PartnerCounterparty,
     PartnerOwnerAssignment,
     StaffPosition,
+    StaffPositionHolder,
     TerritoryAssignee,
     TerritoryTransferRequest,
     TerritoryProductRule,
