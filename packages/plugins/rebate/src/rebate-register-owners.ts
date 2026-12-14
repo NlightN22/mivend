@@ -17,8 +17,9 @@ export async function registerOwners(
                 NULLIF(trim(concat("ad"."firstName", ' ', "ad"."lastName")), '') AS "responsibleName"
            FROM (SELECT "p"."uuid" AS "partnerUuid", ${partnerOwnerSql('"p"."id"')} AS "responsibleId"
                    FROM partner "p" WHERE "p"."uuid" = ANY($1::uuid[])) "own"
-           LEFT JOIN administrator "ad" ON "ad"."id"::text = "own"."responsibleId"::text`,
-        [partnerUuids],
+           LEFT JOIN administrator "ad" ON "ad"."id"::text = "own"."responsibleId"::text
+          LIMIT $2`,
+        [partnerUuids, partnerUuids.length],
     );
     return new Map(rows.map(({ partnerUuid, ...owner }) => [partnerUuid, owner]));
 }

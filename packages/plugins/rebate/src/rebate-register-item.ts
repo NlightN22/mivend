@@ -63,18 +63,21 @@ function commitmentPercent(row: AgreementRow): number | null {
     return Math.min(100, Math.floor((consumed * 100) / target));
 }
 
+const COMPUTATION_ONLY = [
+    'scale',
+    'goalAmount',
+    'commitmentKind',
+    'commitmentTarget',
+    'commitmentCurrency',
+    'commitmentConsumed',
+    'commitmentState',
+];
+
 // No accrual slice yet means the rate, step and bonus are unknown, never zero.
 export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Record<string, unknown> {
-    const {
-        scale,
-        goalAmount,
-        commitmentKind,
-        commitmentTarget,
-        commitmentCurrency,
-        commitmentConsumed,
-        commitmentState,
-        ...shown
-    } = row;
+    const { scale, goalAmount } = row;
+    const shown: Record<string, unknown> = { ...row };
+    for (const key of COMPUTATION_ONLY) delete shown[key];
     const progress = row.factBase === null ? null : progressOf(scale, row.factBase, goalAmount);
     return {
         ...shown,
