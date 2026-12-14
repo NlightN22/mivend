@@ -97,6 +97,7 @@ export default {
             adjust: 'Reason',
         },
         errors: {
+            NOTHING_PAYABLE: 'Nothing is payable: the total is zero.',
             ON_APPROVAL: 'The calculation is on approval.',
             APPROVAL_UNAVAILABLE: 'The approvals service is not connected.',
             NO_ERP_ID: 'Your login has no ERP identifier.',

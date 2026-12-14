@@ -225,12 +225,20 @@ describe('approval of a settlement', () => {
         expect((await stored(second)).amount).toBe(5_000);
     });
 
-    it('confirms an approved calculation adjusted to nothing without sending it', async () => {
+    it('refuses to submit a calculation adjusted to nothing', async () => {
         const uuid = await firstQuarter();
         await review.adjust(ctx, uuid, 0, -20_000, 'x');
-        await approve(uuid);
-        expect(published).toEqual([]);
-        expect(await outbound.load(ctx, uuid)).toBeNull();
+        expect(await code(approval.submit(ctx, uuid, 1))).toBe('NOTHING_PAYABLE');
+        expect(await stored(uuid)).toMatchObject({ status: 'created', revision: 1 });
+        expect(filed).toEqual([]);
+    });
+
+    it('lets an unchanged returned calculation be submitted again', async () => {
+        const uuid = await firstQuarter();
+        await approval.submit(ctx, uuid, 0);
+        await decide(uuid, 1, 'rejected', 'explain');
+        await approval.submit(ctx, uuid, 2);
+        expect(await stored(uuid)).toMatchObject({ status: 'approval', revision: 3 });
     });
 
     it('recalculates the latest unconfirmed period from the current facts only', async () => {

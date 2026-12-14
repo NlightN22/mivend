@@ -97,6 +97,7 @@ export default {
             adjust: 'Причина',
         },
         errors: {
+            NOTHING_PAYABLE: 'Начислять нечего: итоговая сумма равна нулю.',
             ON_APPROVAL: 'Расчёт на согласовании.',
             APPROVAL_UNAVAILABLE: 'Сервис согласований не подключён.',
             NO_ERP_ID: 'У вашей учётной записи нет идентификатора ERP.',

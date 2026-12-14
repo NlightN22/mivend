@@ -3,6 +3,7 @@ export type RebateReviewErrorCode =
     | 'STALE'
     | 'ALREADY_CONFIRMED'
     | 'ON_APPROVAL'
+    | 'NOTHING_PAYABLE'
     | 'APPROVAL_UNAVAILABLE'
     | 'NO_ERP_ID'
     | 'COMMENT_REQUIRED'

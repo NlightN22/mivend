@@ -61,7 +61,8 @@ mivend) prepares it: `adjust` (signed manual correction with a reason, rows are 
 facts, then `submit` (status `approval`). The decision is taken only in the approvals service (`rebate.settlement`,
 Work 6.28.0; the approver roles are a routing rule of Work): approved makes it `confirmed` (final), rejected makes it
 `returned` with the approver's comment; after rework it is submitted again with a higher version. mivend has no confirm
-button. Only the approval sends the `ready` event (nothing for an amount of zero); a confirmed settlement whose event was
+button. A total of zero cannot be submitted
+(`NOTHING_PAYABLE`). Only the approval sends the `ready` event; a confirmed settlement whose event was
 lost is published again by the scheduled run.
 
 - Nothing waits for the ERP: approval, sending, period close and the next calculation ignore the transfer

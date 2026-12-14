@@ -43,6 +43,9 @@ export class RebateSettlementApprovalService {
         if (!initiatorErpId) throw new RebateReviewError('NO_ERP_ID');
         await this.withLock(ctx, uuid, async (txCtx, settlement) => {
             assertOpen(settlement, revision);
+            if (settlement.amount + settlement.adjustmentAmount <= 0) {
+                throw new RebateReviewError('NOTHING_PAYABLE');
+            }
             settlement.status = 'approval';
             settlement.reviewNote = null;
             await saveReviewed(this.connection, txCtx, settlement, ctx);
@@ -65,7 +68,7 @@ export class RebateSettlementApprovalService {
             settlement.status = approved ? 'confirmed' : 'returned';
             settlement.reviewNote = approved ? null : input.comment;
             await saveReviewed(this.connection, txCtx, settlement, ctx);
-            if (approved && settlement.amount + settlement.adjustmentAmount > 0) {
+            if (approved) {
                 await this.eventBus.publish(
                     new RebateSettlementConfirmedEvent(txCtx, settlement.uuid),
                 );
