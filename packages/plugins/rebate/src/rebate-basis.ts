@@ -93,7 +93,7 @@ async function budgetTakenByOthers(
                  SELECT "agreementUuid", 0, amount
                    FROM rebate_settlement WHERE "programUuid" = $1 AND "agreementUuid" <> $2
              ) booked GROUP BY basis
-         ) per_participant`,
+         ) per_participant LIMIT 1`,
         [programUuid, participationUuid],
     );
     return Number(row.taken);
