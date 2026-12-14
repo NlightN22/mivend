@@ -59,9 +59,10 @@ describe('partners without a manager', () => {
         await restoreToSeedPartner(director, made);
     });
 
-    it('a role without ReadPartners is refused', async () => {
-        const result = await admin(await staffToken('operator-a'), UNMANAGED);
-        expect(result.errors.join()).toMatch(DENIED);
+    it('a linked reader learns nothing about partners without a manager', async () => {
+        const result = await admin<Unmanaged>(await staffToken('operator-a'), UNMANAGED);
+        expect(result.errors).toEqual([]);
+        expect(result.data!.partnersWithoutManager).toEqual({ totalItems: 0, items: [] });
     });
 
     it('the whole-company scope sees every unmanaged partner', async () => {
