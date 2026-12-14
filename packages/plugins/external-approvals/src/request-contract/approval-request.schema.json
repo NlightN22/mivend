@@ -607,7 +607,8 @@
                     "properties": {
                         "id": { "$ref": "#/$defs/t128" },
                         "name": { "type": ["string", "null"], "maxLength": 200 },
-                        "number": { "type": "string", "minLength": 1, "maxLength": 64 }
+                        "number": { "type": "string", "minLength": 1, "maxLength": 64 },
+                        "url": { "$ref": "#/$defs/link" }
                     }
                 },
                 "creditLimit": {
@@ -639,7 +640,9 @@
                             "id": { "$ref": "#/$defs/t128" },
                             "name": { "$ref": "#/$defs/t200" },
                             "poolAmount": { "$ref": "#/$defs/decimal" },
-                            "mainContractTermDays": { "$ref": "#/$defs/days" }
+                            "mainContractTermDays": { "$ref": "#/$defs/days" },
+                            "url": { "$ref": "#/$defs/link" },
+                            "mainContractUrl": { "$ref": "#/$defs/link" }
                         }
                     }
                 },
@@ -729,7 +732,16 @@
             "required": ["customer", "limitChanges", "creditQuality", "justification"],
             "additionalProperties": false,
             "properties": {
-                "customer": { "$ref": "#/$defs/idName" },
+                "customer": {
+                    "type": "object",
+                    "required": ["id", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" },
+                        "url": { "$ref": "#/$defs/link" }
+                    }
+                },
                 "limitChanges": {
                     "type": "array",
                     "minItems": 1,
@@ -753,7 +765,8 @@
                             "currentLimit": { "$ref": "#/$defs/amount" },
                             "requestedLimit": { "$ref": "#/$defs/amount" },
                             "currentDebtDays": { "$ref": "#/$defs/days" },
-                            "requestedDebtDays": { "$ref": "#/$defs/days" }
+                            "requestedDebtDays": { "$ref": "#/$defs/days" },
+                            "url": { "$ref": "#/$defs/link" }
                         }
                     }
                 },

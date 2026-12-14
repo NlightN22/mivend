@@ -70,6 +70,22 @@ describe('buildContractLimitBody', () => {
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 
+    it('links the customer and each line to its manager portal page', () => {
+        const [head, line] = facts.lines;
+        const body = buildContractLimitBody(
+            { ...facts, lines: [head, { ...line, contractId: 7 }] },
+            options,
+        );
+        const base = 'https://manager.example.com';
+        expect(body.contractCreditChange.customer.url).toBe(`${base}/customers/41`);
+        expect(body.contractCreditChange.limitChanges.map(l => l.url)).toEqual([
+            `${base}/customers/41`,
+            `${base}/contracts/7`,
+        ]);
+        expect(body.contractCreditChange.limitChanges[1]).not.toHaveProperty('contractId');
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
     it('is refused by the contract for a repeated subject, no contract line or no change', () => {
         const [head, line] = facts.lines;
         const repeated = buildContractLimitBody({ ...facts, lines: [head, line, line] }, options);
