@@ -19,6 +19,7 @@ import {
 } from '../../api/discounts';
 import { createMarketingActivity } from '../../api/marketing';
 import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
+import { MAX_GOAL_LENGTH, parseBudgetMinor } from '../../utils/marketingBudget';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
 
 const emit = defineEmits<{ created: [id: string]; cancel: [] }>();
@@ -42,6 +43,8 @@ const form = reactive({
     periodFrom: '',
     periodTo: '',
     justification: '',
+    goal: '',
+    budget: '',
     counterpartyIds: [] as string[],
     contractCommitmentId: '',
     commitmentExceptionReason: '',
@@ -101,10 +104,21 @@ async function submit(): Promise<void> {
         error.value = t('marketing.form.periodInvalid');
         return;
     }
+    if (form.goal.trim().length > MAX_GOAL_LENGTH) {
+        error.value = t('marketing.form.goalTooLong');
+        return;
+    }
+    const budget = parseBudgetMinor(form.budget);
+    if (budget === 'invalid') {
+        error.value = t('marketing.form.budgetInvalid');
+        return;
+    }
     submitting.value = true;
     try {
         const { id } = await createMarketingActivity({
             title: form.title.trim(),
+            goal: form.goal.trim() || null,
+            budget,
             priceTypeCode: form.priceTypeCode,
             facetCode: form.facetCode,
             facetValueCode: form.facetValueCode,
@@ -141,6 +155,29 @@ async function submit(): Promise<void> {
                 @update:model-value="form.title = $event"
             />
         </label>
+
+        <div class="marketing-form__pair">
+            <label class="marketing-form__field">
+                {{ t('marketing.form.goal') }}
+                <MvInput
+                    size="sm"
+                    :model-value="form.goal"
+                    :maxlength="MAX_GOAL_LENGTH"
+                    :placeholder="t('marketing.form.goalHint')"
+                    @update:model-value="form.goal = $event"
+                />
+            </label>
+            <label class="marketing-form__field">
+                {{ t('marketing.form.budget') }}
+                <MvInput
+                    size="sm"
+                    inputmode="decimal"
+                    :model-value="form.budget"
+                    :placeholder="t('marketing.form.budgetHint')"
+                    @update:model-value="form.budget = $event"
+                />
+            </label>
+        </div>
 
         <div class="marketing-form__grid">
             <label class="marketing-form__field">
@@ -252,6 +289,12 @@ async function submit(): Promise<void> {
     gap: 14px;
 }
 
+.marketing-form__pair {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 14px;
+}
+
 .marketing-form__period {
     grid-column: span 2;
 }
@@ -301,7 +344,8 @@ async function submit(): Promise<void> {
 }
 
 @media (max-width: 800px) {
-    .marketing-form__grid {
+    .marketing-form__grid,
+    .marketing-form__pair {
         grid-template-columns: minmax(0, 1fr);
     }
 

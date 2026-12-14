@@ -28,6 +28,7 @@ import {
 import type { MarketingListState } from '../../composables/useMarketingList';
 import type { TableViewState } from '../../composables/tableViewState';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
+import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildMarketingColumns, MARKETING_HIDDEN_BY_DEFAULT } from './marketingColumns';
@@ -40,6 +41,7 @@ const props = defineProps<{
 const emit = defineEmits<{ new: [] }>();
 const list = props.list;
 const { t } = useI18n();
+const { formatMinor } = useCurrency();
 const router = useRouter();
 
 const baseColumns = buildMarketingColumns();
@@ -214,6 +216,14 @@ function applyView(state: TableViewState): void {
                 (data as Row).title
             }}</span>
         </template>
+        <template #cell-goal="{ data }">
+            <span class="mv-cell-secondary" :title="(data as Row).goal ?? ''">{{
+                (data as Row).goal || '—'
+            }}</span>
+        </template>
+        <template #cell-budget="{ data }">{{
+            (data as Row).budget === null ? '—' : formatMinor((data as Row).budget as number)
+        }}</template>
         <template #cell-createdAt="{ data }">
             <MvDateTimeCell :value="String((data as Row).createdAt)" />
         </template>

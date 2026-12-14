@@ -8,6 +8,10 @@ export const marketingActivitySchema = gql`
         number: String!
         createdAt: DateTime!
         title: String!
+        "Short free-text goal of the activity."
+        goal: String
+        "Planned spend in minor units."
+        budget: Float
         kind: String!
         "active | expiring-soon | expired | pending | rejected | returned | cancelled"
         status: String!
@@ -49,6 +53,8 @@ export const marketingActivitySchema = gql`
         number: StringOperators
         createdAt: DateOperators
         title: StringOperators
+        goal: StringOperators
+        budget: NumberOperators
         kind: StringOperators
         "active | expiring-soon | expired | pending | rejected | returned | cancelled"
         status: StringOperators
@@ -65,6 +71,8 @@ export const marketingActivitySchema = gql`
         number: SortOrder
         createdAt: SortOrder
         title: SortOrder
+        goal: SortOrder
+        budget: SortOrder
         kind: SortOrder
         status: SortOrder
         periodFrom: SortOrder
@@ -76,6 +84,9 @@ export const marketingActivitySchema = gql`
 
     input CreateMarketingActivityInput {
         title: String!
+        goal: String
+        "Planned spend in minor units, a whole number not below 0."
+        budget: Float
         priceTypeCode: String!
         facetCode: String!
         facetValueCode: String!

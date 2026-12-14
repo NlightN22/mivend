@@ -29,6 +29,8 @@ const item = {
     number: '2000002',
     createdAt: '2026-12-01T10:00:00.000Z',
     title: 'Clearance of group B',
+    goal: 'Clear the stock',
+    budget: 500000,
     kind: 'discount',
     status: 'expiring-soon',
     periodFrom: '2026-12-01T00:00:00.000Z',
@@ -85,6 +87,8 @@ describe('MarketingActivitiesPage', () => {
         expect(text).toContain('Clearance of group B');
         expect(text).toContain('Group B');
         expect(text).toContain('12%');
+        expect(text).toContain('Budget');
+        expect(text).toContain('5,000');
         expect(text).toContain('Ending soon');
         expect(api.list).toHaveBeenCalled();
         const [filters, page, pageSize] = api.list.mock.calls[0];

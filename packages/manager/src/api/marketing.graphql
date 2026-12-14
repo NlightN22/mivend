@@ -4,6 +4,8 @@ fragment MarketingActivityFields on MarketingActivity {
     number
     createdAt
     title
+    goal
+    budget
     kind
     status
     periodFrom
