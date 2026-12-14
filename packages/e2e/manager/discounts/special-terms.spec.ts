@@ -11,6 +11,7 @@ let contractName = '';
 
 test.beforeAll(async () => {
     const contract = await findSeededContract(LIMIT_CONTRACT_ERP_ID);
+    counterpartyId = contract.counterpartyId;
     const added = await adminGql<{ createContractCommitment: { id: string } }>(
         `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id } }`,
         {
@@ -43,52 +44,58 @@ test.afterAll(async () => {
     );
 });
 
-async function openForm(page: Page, title: string): Promise<void> {
-    await page.goto('/discounts?source=requests');
-    await page.getByRole('button', { name: 'New discount grant' }).click();
-    await page.getByPlaceholder('Optional name of the terms', { exact: false }).fill(title);
-    await page.locator('input[type="number"]').fill('3');
-    await expect(page.locator('.discount-grant-form select option')).not.toHaveCount(1, {
-        timeout: 15000,
+const NEW_PAGE = '/commercial-terms/special-terms/new';
+const DETAIL_URL = /\/commercial-terms\/special-terms\/(?!new)[^/?]+$/;
+
+let counterpartyId = '';
+
+const field = (page: Page, name: string) => page.locator(`#special-terms-field-${name}`);
+const pickedCounterparty = (page: Page) =>
+    field(page, 'counterpartyIds').getByRole('checkbox', {
+        name: new RegExp(CONTRACTS_COUNTERPARTY.shortName),
     });
-    await page.getByRole('button', { name: 'Price type' }).click();
+
+const ddmmyyyy = (offset: number): string =>
+    new Date(Date.now() + offset * 86_400_000)
+        .toISOString()
+        .slice(0, 10)
+        .split('-')
+        .reverse()
+        .join('.');
+
+async function fillForm(page: Page, title: string): Promise<void> {
+    await page.goto(`${NEW_PAGE}?counterparty=${counterpartyId}`);
+    await expect(pickedCounterparty(page)).toBeChecked({ timeout: 15000 });
+    await page.getByPlaceholder('Optional name of the terms').fill(title);
+    await field(page, 'percent').locator('input').fill('3');
+    const priceType = field(page, 'priceTypeCode').getByRole('button');
+    await priceType.click();
     await page.getByTestId('search-select-option').nth(1).click();
-    await expect(page.getByRole('button', { name: 'Price type' })).not.toHaveText(
-        /Select a price type/,
-    );
+    await expect(priceType).not.toHaveText(/Select a price type/);
     const dates = page.locator('.mv-date-field__input');
-    const ddmmyyyy = (offset: number): string =>
-        new Date(Date.now() + offset * 86_400_000)
-            .toISOString()
-            .slice(0, 10)
-            .split('-')
-            .reverse()
-            .join('.');
     await dates.first().fill(ddmmyyyy(0));
     await dates.last().fill(ddmmyyyy(30));
-    await page
-        .getByPlaceholder('Search by counterparty name or INN...')
-        .fill(CONTRACTS_COUNTERPARTY.shortName);
-    await page.getByText(`${CONTRACTS_COUNTERPARTY.shortName} LLC`).first().click();
-    await page.getByPlaceholder('Required', { exact: false }).last().fill('e2e special terms');
+    await field(page, 'justification').locator('textarea').fill('e2e special terms');
 }
 
 test('a filing with neither a commitment nor a reason is refused with the reason in words @on:manager-general-director', async ({
     page,
 }) => {
     await page.goto('/discounts?source=requests');
+    await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });
     const before = await page.locator(ROWS).count();
-    await openForm(page, 'e2e-no-link');
-    await page.getByRole('button', { name: 'Submit for approval' }).click();
+    await fillForm(page, 'e2e-no-link');
+    await page.getByRole('button', { name: 'Send for approval' }).click();
     await expect(page.getByText(/commitment link or a reason/i)).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/\/special-terms\/new\?/);
     await page.goto('/discounts?source=requests');
     await expect(page.locator(ROWS)).toHaveCount(before);
 });
 
-test('a filing with a commitment of the picked counterparty is accepted and listed @on:manager-general-director', async ({
+test('a filing with a commitment of the picked counterparty is accepted and opens its page @on:manager-general-director', async ({
     page,
 }) => {
-    await openForm(page, 'e2e-with-link');
+    await fillForm(page, 'e2e-with-link');
     await page.getByRole('button', { name: 'Contract', exact: true }).click();
     await page
         .getByTestId('search-select-option')
@@ -98,17 +105,25 @@ test('a filing with a commitment of the picked counterparty is accepted and list
     const commitments = page.locator('.discount-grant-commitment select');
     await expect(commitments).toBeVisible({ timeout: 15000 });
     await commitments.selectOption(commitmentId);
-    await page.getByRole('button', { name: 'Submit for approval' }).click();
-    await expect(page.getByText(/commitment link or a reason/i)).toHaveCount(0);
-    await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Send for approval' }).click();
+    await expect(page).toHaveURL(DETAIL_URL, { timeout: 15000 });
+    await expect(page.getByText('e2e special terms').first()).toBeVisible({ timeout: 15000 });
+});
+
+test('the customer card opens the new page with that counterparty picked @on:manager-general-director @read-only', async ({
+    page,
+}) => {
+    await page.goto(`/customers/${counterpartyId}?tab=discounts&discounts.source=requests`);
+    await page.getByRole('button', { name: 'New discount grant' }).click();
+    await expect(page).toHaveURL(new RegExp(`${NEW_PAGE}\\?counterparty=${counterpartyId}$`));
+    await expect(pickedCounterparty(page)).toBeChecked({ timeout: 15000 });
 });
 
 test('the form has no horizontal scroll on a phone @on:manager-general-director @read-only', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/discounts?source=requests');
-    await page.getByRole('button', { name: 'New discount grant' }).click();
+    await page.goto(`${NEW_PAGE}?counterparty=${counterpartyId}`);
     await expect(page.getByText('Reason for terms without a commitment')).toBeVisible({
         timeout: 15000,
     });
