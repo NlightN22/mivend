@@ -161,4 +161,16 @@ describe('the vacancy worklist', () => {
             /outside your area/,
         );
     });
+
+    it('a head cannot replace a holder from outside the own team', async () => {
+        const position = await holdPosition('5');
+        await sql(`UPDATE staff_position SET "headAdministratorId" = '1' WHERE id = $1`, [
+            position,
+        ]);
+        f.state.scope = { kind: 'department', administratorId: '1' };
+        f.state.teams.set('1', ['1', '3']);
+        await expect(f.positions.write.setHolder(f.ctx, position, null)).rejects.toThrow(
+            /not in your team/,
+        );
+    });
 });
