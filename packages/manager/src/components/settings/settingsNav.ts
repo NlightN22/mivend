@@ -104,6 +104,16 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
                 visible: has => has('ReadRebate'),
             },
             {
+                label: 'compatibility',
+                to: '/settings/commercial-terms/compatibility',
+                visible: has => has('ManageCommercialScope'),
+            },
+            {
+                label: 'limits',
+                to: '/settings/commercial-terms/limits',
+                visible: has => has('ManageCommercialScope'),
+            },
+            {
                 label: 'scopeSlices',
                 to: '/settings/commercial-terms/slices',
                 visible: has => has('ManageCommercialScope'),

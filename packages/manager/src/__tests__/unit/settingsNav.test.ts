@@ -14,7 +14,7 @@ describe('buildSettingsNav', () => {
             'Commercial terms',
             'System',
         ]);
-        expect(groups.flatMap(g => g.items)).toHaveLength(21);
+        expect(groups.flatMap(g => g.items)).toHaveLength(23);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
@@ -68,7 +68,11 @@ describe('buildSettingsNav', () => {
 
     it('gates each commercial terms catalogue by the right its query requires', () => {
         expect(labels(p => p === 'ReadRebate')).toEqual(['Retro bonus templates']);
-        expect(labels(p => p === 'ManageCommercialScope')).toEqual(['Slice catalogue']);
+        expect(labels(p => p === 'ManageCommercialScope')).toEqual([
+            'Compatibility rules',
+            'Limits',
+            'Slice catalogue',
+        ]);
         expect(labels(p => p === 'ManageRebateAgreement')).toEqual([]);
     });
 

@@ -22,6 +22,8 @@ const settingsSystem: typeof en = {
         checkPolicies: 'Контроли и политики',
         notifications: 'Уведомления',
         rebateTemplates: 'Шаблоны ретробонусов',
+        compatibility: 'Правила совместимости',
+        limits: 'Лимиты',
         scopeSlices: 'Каталог срезов',
         systemHealth: 'Состояние системы',
         dataDrift: 'Расхождения данных',

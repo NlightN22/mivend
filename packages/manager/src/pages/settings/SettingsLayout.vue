@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router';
 import SettingsSideNav from '../../components/settings/SettingsSideNav.vue';
+
+const route = useRoute();
 </script>
 
 <template>
     <div class="settings-layout">
         <SettingsSideNav class="settings-layout__nav" />
         <div class="settings-layout__content">
-            <RouterView />
+            <!-- The two policy kinds and their cards share components: a path change must remount them. -->
+            <RouterView :key="route.meta.policyKind ? route.path : undefined" />
         </div>
     </div>
 </template>

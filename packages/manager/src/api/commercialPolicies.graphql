@@ -1,0 +1,82 @@
+fragment CommercialPolicyVersionFields on CommercialPolicyVersion {
+    id
+    uuid
+    policyUuid
+    number
+    kind
+    version
+    revision
+    status
+    name
+    validFrom
+    validTo
+    precedence
+    enforcement
+    publishedAt
+    retiredAt
+    scope {
+        customers {
+            kind
+            refs {
+                id
+                label
+            }
+        }
+        products {
+            kind
+            refs {
+                id
+                label
+            }
+        }
+    }
+    rules {
+        mode
+        stepOrder
+        capPercent
+        steps
+        type
+        percent
+        amount
+        count
+        onExhaustion
+    }
+}
+
+query CommercialPolicyVersions($kind: String!, $options: CommercialPolicyVersionListOptions) {
+    commercialPolicyVersions(kind: $kind, options: $options) {
+        items {
+            ...CommercialPolicyVersionFields
+        }
+        totalItems
+    }
+}
+
+query CommercialPolicyCard($uuid: String!) {
+    commercialPolicy(uuid: $uuid) {
+        uuid
+        number
+        kind
+        versions {
+            ...CommercialPolicyVersionFields
+        }
+    }
+}
+
+mutation SaveCommercialPolicyDraft($input: SaveCommercialPolicyDraftInput!) {
+    saveCommercialPolicyDraft(input: $input) {
+        uuid
+    }
+}
+
+mutation PublishCommercialPolicy($uuid: String!, $expectedRevision: Int!) {
+    publishCommercialPolicy(uuid: $uuid, expectedRevision: $expectedRevision) {
+        uuid
+    }
+}
+
+mutation RetireCommercialPolicy($uuid: String!) {
+    retireCommercialPolicy(uuid: $uuid) {
+        uuid
+    }
+}

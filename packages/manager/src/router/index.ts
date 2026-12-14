@@ -509,6 +509,72 @@ export const router = createRouter({
                             meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
                         },
                         {
+                            path: 'commercial-terms/compatibility',
+                            name: 'settings-commercial-compatibility-list',
+                            component: () => import('../pages/settings/CommercialPoliciesPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                                policyKind: 'compatibility',
+                                policyPath: 'compatibility',
+                            },
+                        },
+                        {
+                            path: 'commercial-terms/compatibility/new',
+                            name: 'settings-commercial-compatibility-new',
+                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                                policyKind: 'compatibility',
+                                policyPath: 'compatibility',
+                            },
+                        },
+                        {
+                            path: 'commercial-terms/compatibility/:uuid',
+                            name: 'settings-commercial-compatibility-card',
+                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                                policyKind: 'compatibility',
+                                policyPath: 'compatibility',
+                            },
+                        },
+                        {
+                            path: 'commercial-terms/limits',
+                            name: 'settings-commercial-limits-list',
+                            component: () => import('../pages/settings/CommercialPoliciesPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                                policyKind: 'limit',
+                                policyPath: 'limits',
+                            },
+                        },
+                        {
+                            path: 'commercial-terms/limits/new',
+                            name: 'settings-commercial-limits-new',
+                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                                policyKind: 'limit',
+                                policyPath: 'limits',
+                            },
+                        },
+                        {
+                            path: 'commercial-terms/limits/:uuid',
+                            name: 'settings-commercial-limits-card',
+                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                                policyKind: 'limit',
+                                policyPath: 'limits',
+                            },
+                        },
+                        {
                             path: 'commercial-terms/slices',
                             name: 'settings-scope-slices',
                             component: () => import('../pages/settings/ScopeSlicesPage.vue'),

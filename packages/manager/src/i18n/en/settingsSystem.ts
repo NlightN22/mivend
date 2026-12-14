@@ -20,6 +20,8 @@ export default {
         checkPolicies: 'Controls and policies',
         notifications: 'Notifications',
         rebateTemplates: 'Retro bonus templates',
+        compatibility: 'Compatibility rules',
+        limits: 'Limits',
         scopeSlices: 'Slice catalogue',
         systemHealth: 'System health',
         dataDrift: 'Data drift reports',
