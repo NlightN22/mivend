@@ -105,6 +105,7 @@ export default {
     },
     error: {
         generic: 'The request failed. Try again in a moment.',
+        SCOPE_OWNER_LOCKED: 'The terms are on approval or in force, the scope cannot be changed.',
         SCOPE_EMPTY: 'Add at least one condition or choose everything.',
         SCOPE_TOO_DEEP: 'Condition groups are nested too deeply.',
         SCOPE_TOO_MANY_CRITERIA: 'There are too many conditions.',

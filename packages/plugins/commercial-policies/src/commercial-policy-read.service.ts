@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import { today } from './commercial-policy.service';
 import {
@@ -58,8 +58,7 @@ export class CommercialPolicyReadService {
 
     private published(ctx: RequestContext, at: string, memo?: Memo): Promise<ActivePolicy[]> {
         return this.cached(memo, `cpol:${at}`, () =>
-            // unbounded-ok: published policies are a handful of administrator-made settings
-            ctxQuery<ActivePolicy[]>(
+            ctxQueryBounded<ActivePolicy>(
                 this.connection,
                 ctx,
                 `SELECT p.uuid, p.number, p.kind, v.version, v.precedence, v."publishedAt", v.scope, v.rules
@@ -89,8 +88,7 @@ export class CommercialPolicyReadService {
     }
 
     private async parties(ctx: RequestContext, counterpartyId: number): Promise<Parties> {
-        // unbounded-ok: one group and its ancestors
-        const groups = await ctxQuery<Array<{ gid: string }>>(
+        const groups = await ctxQueryBounded<{ gid: string }>(
             this.connection,
             ctx,
             `WITH RECURSIVE up(gid) AS (
@@ -102,8 +100,7 @@ export class CommercialPolicyReadService {
              SELECT gid FROM up`,
             [counterpartyId],
         );
-        // unbounded-ok: the live partner link of one counterparty
-        const partners = await ctxQuery<Array<{ uuid: string }>>(
+        const partners = await ctxQueryBounded<{ uuid: string }>(
             this.connection,
             ctx,
             `SELECT CAST(p.uuid AS text) AS uuid FROM partner_counterparty l
