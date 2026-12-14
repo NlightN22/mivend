@@ -73,6 +73,8 @@ export interface DiscountGrantInput {
     // Omitted/empty means company-wide (scopeType 'all'); otherwise scopeType 'customer'.
     // All scoped counterparties share the same validTo.
     counterpartyIds?: string[] | null;
+    // The partner chosen in the form; every named counterparty must belong to it.
+    partnerId?: string | null;
     title?: string | null;
     allowsBelowFloor?: boolean;
     contractCommitmentId?: string | null;

@@ -31,6 +31,8 @@ export const adminApiSchema = gql`
         priceType: String
         isActive: Boolean!
         assignedManagerId: String
+        "ERP id of the main contract, null when the ERP marked none"
+        mainContractId: String
         "Raw ERP manager id (the ERP) — fallback display when assignedManagerId hasn't resolved yet, see issue #133."
         managerErpId: String
         "The linked Customer's id, if any (read-only; the write path is issue #120's activation mutation)."

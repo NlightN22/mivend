@@ -52,6 +52,7 @@ export class DiscountGrantService {
         // Vendure's ID scalar coerces [ID!] input to a number under the default id strategy.
         // Stringify explicitly so it matches the string ids returned by counterparties().
         const counterpartyIds = (input.counterpartyIds ?? []).map(String);
+        await this.workRequests.assertParties(ctx, counterpartyIds, input.partnerId, true);
         return this.workRequests.file(ctx, input, counterpartyIds);
     }
 

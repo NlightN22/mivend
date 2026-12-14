@@ -13,6 +13,7 @@ import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { GrantBelowFloorService } from './grant-below-floor.service';
+import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
 import type { SpecialTermsFilingParams } from './special-terms-commitment.check';
 import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
@@ -218,6 +219,19 @@ export class DiscountGrantWorkRequestService {
             allowsBelowFloor: request.allowsBelowFloor,
         });
         return { request, entry };
+    }
+
+    // The caller's own filing: the counterparties must be visible and, with a partner chosen, its own.
+    async assertParties(
+        ctx: RequestContext,
+        ids: string[],
+        partnerId: string | null | undefined,
+        sending: boolean,
+    ): Promise<void> {
+        if (sending && partnerId && ids.length === 0) {
+            throw new UserInputError('Pick counterparties of the chosen partner');
+        }
+        await assertNamedParties(this.connection, this.accessScope, ctx, ids, partnerId);
     }
 
     async assertCounterparties(ctx: RequestContext, ids: string[]): Promise<void> {

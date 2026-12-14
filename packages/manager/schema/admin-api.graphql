@@ -1624,6 +1624,9 @@ type Counterparty implements Node {
   """
   linkedCustomerId: ID
 
+  """ERP id of the main contract, null when the ERP marked none"""
+  mainContractId: String
+
   """
   Raw ERP manager id (the ERP) — fallback display when assignedManagerId hasn't resolved yet, see issue #133.
   """
@@ -1787,6 +1790,9 @@ input CounterpartyFilterParameter {
   The linked Customer's id, if any (read-only; the write path is issue #120's activation mutation).
   """
   linkedCustomerId: IDOperators
+
+  """ERP id of the main contract, null when the ERP marked none"""
+  mainContractId: StringOperators
   managerErpId: StringOperators
   officialEmail: StringOperators
   paymentDelayDays: NumberOperators
@@ -1999,6 +2005,9 @@ input CounterpartySortParameter {
   The linked Customer's id, if any (read-only; the write path is issue #120's activation mutation).
   """
   linkedCustomerId: SortOrder
+
+  """ERP id of the main contract, null when the ERP marked none"""
+  mainContractId: SortOrder
   managerErpId: SortOrder
   officialEmail: SortOrder
   paymentDelayDays: SortOrder
@@ -3689,6 +3698,9 @@ input DiscountGrantDraftInput {
   facetCode: String
   facetValueCode: String
   justification: String
+
+  """The chosen partner; named counterparties must be linked to it today."""
+  partnerId: ID
   percent: Int
   priceTypeCode: String
   supersedesDiscountRuleId: String
@@ -3746,6 +3758,9 @@ input DiscountGrantInput {
   justification: String!
   minAmount: Int
   minWeightKg: Float
+
+  """The chosen partner; named counterparties must be linked to it today."""
+  partnerId: ID
   percent: Int!
   priceTypeCode: String!
   supersedesDiscountRuleId: String

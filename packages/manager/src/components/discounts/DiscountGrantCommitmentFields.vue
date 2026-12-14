@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvSelect, MvNotice, MvTextarea } from '@mivend/ui-kit';
 import { fetchCounterpartyContractTerms } from '../../api/contracts';
 import { fetchContractCommitments, type CommitmentView } from '../../api/contractCommitments';
+import { fetchCounterpartyParty } from '../../api/specialTermsParties';
 import { formatDecimal } from '../contracts/contractFormat';
 
 const MAX_PICKER_COUNTERPARTIES = 20;
@@ -35,7 +36,20 @@ function commitmentLabel(c: CommitmentView): string {
     ].join(' · ');
 }
 
+// The only active contract of the single counterparty, or its main one.
+async function defaultContract(
+    active: Array<{ id: string; erpId: string | null }>,
+): Promise<string | null> {
+    if (props.counterpartyIds.length !== 1) return null;
+    if (active.length < 2) return active[0]?.id ?? null;
+    const { mainContractId } = await fetchCounterpartyParty(props.counterpartyIds[0]);
+    return active.find(c => !!c.erpId && c.erpId === mainContractId)?.id ?? null;
+}
+
+let generation = 0;
+
 async function loadContracts(initial = false): Promise<void> {
+    const mine = ++generation;
     contractId.value = '';
     const saved = initial ? commitmentId.value : '';
     commitmentId.value = saved;
@@ -45,12 +59,19 @@ async function loadContracts(initial = false): Promise<void> {
     if (!pickerAvailable.value) return;
     try {
         const lists = await Promise.all(props.counterpartyIds.map(fetchCounterpartyContractTerms));
-        contracts.value = lists
-            .flat()
-            .filter(c => c.isActive)
-            .map(c => ({ id: c.id, number: c.number, label: `${c.number} · ${c.name}` }));
+        if (mine !== generation) return;
+        const active = lists.flat().filter(c => c.isActive);
+        contracts.value = active.map(c => ({
+            id: c.id,
+            number: c.number,
+            label: `${c.number} · ${c.name}`,
+        }));
         const found = saved && contracts.value.find(c => c.number === props.initialContractNumber);
-        if (found) await loadCommitments(found.id);
+        if (found) return await loadCommitments(found.id);
+        // A saved draft or a written reason stays as the author left it.
+        if (saved || reason.value || (initial && props.initialContractNumber)) return;
+        const preset = await defaultContract(active);
+        if (preset && mine === generation && !contractId.value) await loadCommitments(preset);
     } catch {
         loadFailed.value = true;
     }

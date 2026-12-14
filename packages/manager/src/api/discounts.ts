@@ -67,6 +67,7 @@ export interface DiscountGrantInput {
     justification: string;
     supersedesDiscountRuleId?: string | null;
     counterpartyIds?: string[] | null;
+    partnerId?: string | null;
     title?: string | null;
     allowsBelowFloor?: boolean | null;
     contractCommitmentId?: string | null;
