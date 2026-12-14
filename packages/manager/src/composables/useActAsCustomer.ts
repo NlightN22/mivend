@@ -10,7 +10,10 @@ export interface UseActAsCustomer {
     start: () => Promise<void>;
 }
 
-export function useActAsCustomer(counterpartyId: () => string): UseActAsCustomer {
+export function useActAsCustomer(
+    counterpartyId: () => string,
+    tradingPointId: () => string | null = () => null,
+): UseActAsCustomer {
     const auth = useAuthStore();
     const allowed = computed(() => auth.hasPermission('CreateOrder'));
     const starting = ref(false);
@@ -23,7 +26,7 @@ export function useActAsCustomer(counterpartyId: () => string): UseActAsCustomer
         starting.value = true;
         error.value = '';
         try {
-            const url = await startActingSession(counterpartyId());
+            const url = await startActingSession(counterpartyId(), tradingPointId());
             if (tab) tab.location.href = url;
             else window.open(url, '_blank');
         } catch (e) {

@@ -5,10 +5,13 @@ export function actingStorefrontUrl(storefrontUrl: string, ticket: string): stri
     return `${storefrontUrl.replace(/\/+$/, '')}/acting#ticket=${encodeURIComponent(ticket)}`;
 }
 
-export async function startActingSession(counterpartyId: string): Promise<string> {
+export async function startActingSession(
+    counterpartyId: string,
+    tradingPointId: string | null = null,
+): Promise<string> {
     const { startActingSession: started } = await adminApi(StartActingSessionDocument, {
         counterpartyId,
-        tradingPointId: null,
+        tradingPointId,
     });
     return actingStorefrontUrl(started.storefrontUrl, started.ticket);
 }
