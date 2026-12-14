@@ -12,6 +12,7 @@ import CommercialTermsPage from '../../pages/commercial-terms/CommercialTermsPag
 
 const term = (over: object = {}): Record<string, unknown> => ({
     uuid: 'u1',
+    kind: 'special-terms',
     number: '2000000001',
     title: 'Spring volume',
     status: 'active',
@@ -57,12 +58,34 @@ describe('My terms page', () => {
         expect(cards[1].text()).toContain('Upcoming');
     });
 
+    it('marks a marketing activity with its kind chip and its own untitled label', async () => {
+        api.shopApi.mockResolvedValue({
+            myCommercialTerms: {
+                items: [term(), term({ uuid: 'u3', kind: 'marketing', title: null })],
+                totalItems: 2,
+            },
+        });
+        const w = mountPage();
+        await flushPromises();
+        const kinds = w.findAll('[data-testid=commercial-term-kind]').map(k => k.text());
+        expect(kinds).toEqual(['Special terms', 'Promotion']);
+        expect(w.findAll('[data-testid=commercial-term]')[1].text()).toContain(
+            'Promotion 200-0000001',
+        );
+        await setLocale('ru');
+        await flushPromises();
+        expect(w.findAll('[data-testid=commercial-term-kind]').map(k => k.text())).toEqual([
+            'Особые условия',
+            'Акция',
+        ]);
+    });
+
     it('says so in Russian when there are none, and when the read fails', async () => {
         await setLocale('ru');
         api.shopApi.mockResolvedValue({ myCommercialTerms: { items: [], totalItems: 0 } });
         const empty = mountPage();
         await flushPromises();
-        expect(empty.text()).toContain('пока не согласовано');
+        expect(empty.text()).toContain('пока нет особых условий и акций');
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         api.shopApi.mockRejectedValue(new Error('x'));
         const broken = mountPage();

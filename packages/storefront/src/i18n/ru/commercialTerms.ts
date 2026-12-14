@@ -3,10 +3,11 @@ import type en from '../en/commercialTerms';
 export default {
     commercialTerms: {
         title: 'Мои условия',
-        subtitle: 'Особые условия, которые менеджер согласовал для вашей компании.',
-        empty: 'Для вашей компании пока не согласовано особых условий.',
+        subtitle: 'Особые условия и акции, доступные вашей компании.',
+        empty: 'Для вашей компании пока нет особых условий и акций.',
         failed: 'Не удалось загрузить условия. Попробуйте позже.',
-        untitled: 'Условия {number}',
+        untitled: { 'special-terms': 'Условия {number}', marketing: 'Акция {number}' },
+        kind: { 'special-terms': 'Особые условия', marketing: 'Акция' },
         percent: 'Скидка {percent}%',
         productGroup: 'Группа товаров',
         allProducts: 'Все товары',
