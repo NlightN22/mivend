@@ -103,7 +103,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ScopeHistory: 'append-only history of scopes',
     ScopeSlice: 'catalog metadata synced from code at start',
     ScopeSliceVersion: 'append-only history of slice definitions',
-    RebateTemplate: 'code-owned catalog seeded at start, a published version is immutable',
+    MechanismTemplate:
+        'every change is a new immutable version row carrying its author and publication time',
     RebateAccrualSlice:
         'append-only accrual rows booked by the accrual run, themselves the audit record',
     Notification: 'user notifications and read flags, high volume',

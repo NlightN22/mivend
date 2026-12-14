@@ -23,7 +23,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 
 ## Model
 
-- `rebate_template`: key + version, allowed metrics and settlement intervals as data (`definition`), status. A change is a new version.
+- `rebate_template` holds the mechanism templates (see "Mechanism templates" below); rebate documents read `definition` of a published row.
 - `rebate_agreement`: the partner owns it. Terms: currency, period, settlement interval, metric, scale, optional limit
   (null = explicitly none), goal (a linked contract commitment or a figure, never both). Only a draft is edited in
   place; a significant change later is a new version with a new approval.
@@ -213,3 +213,15 @@ applicability scope -> belongs to a program or a special term (no page yet; edit
 - A settlement belongs to exactly one agreement and period; its page links back to the agreement and the partner.
 - Entries without a page are text in the block until their pages exist.
 
+## Mechanism templates (ADR-010)
+
+Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep their references). Portal: Settings, Commercial terms, Templates.
+
+- One row per version, each with its own uuid; versions of a template share `key` and the human `number`.
+- Status `draft`, `published`, `retired`. Only a draft row is edited. At most one draft and one published version per key (partial unique indexes plus an advisory lock). Publishing retires the version published before it.
+- Retire withdraws the whole template from new documents. Documents keep the version they were made from.
+- A rebate draft on a superseded version has to pick the current one before it can be saved or submitted.
+- Rights: writes and drafts need `ManageCommercialScope`; `ReadRebate` reads published and retired versions.
+- Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
+- The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.
+- Read by documents today: metrics, intervals, goal kinds, budget policies, joining modes and the maximum rate, for rebate agreements and programs. Not read yet: allowed roles, field rules other than that maximum, control level, compatibility; special terms and marketing activities read no template.

@@ -1,6 +1,10 @@
 export { RebatePlugin } from './src/rebate.plugin';
 export { RebateAgreement } from './src/entities/rebate-agreement.entity';
-export { RebateTemplate } from './src/entities/rebate-template.entity';
+export { MechanismTemplate } from './src/entities/mechanism-template.entity';
+export {
+    MechanismTemplateError,
+    MechanismTemplateService,
+} from './src/templates/mechanism-template.service';
 export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';

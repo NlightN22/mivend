@@ -25,25 +25,30 @@ export class RebateReadService {
         return row ?? null;
     }
 
+    // What a new rebate document may choose from: the published version of each rebate template.
     async templates(ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
         const rows = await ctxQuery<
             Array<{
                 uuid: string;
                 key: string;
                 version: number;
-                nameKey: string;
+                nameKey: string | null;
+                name: string | null;
                 definition: RebateTemplateRules;
             }>
         >(
             this.connection,
             ctx,
-            `SELECT uuid, key, version, "nameKey", definition FROM rebate_template WHERE status = 'published' ORDER BY key, version DESC LIMIT 100`,
+            `SELECT uuid, key, version, "nameKey", name, definition FROM rebate_template
+              WHERE status = 'published' AND coalesce(definition->>'kind', 'agreement') IN ('agreement', 'program')
+              ORDER BY key, version DESC LIMIT 100`,
         );
         return rows.map(r => ({
             uuid: r.uuid,
             key: r.key,
             version: r.version,
             nameKey: r.nameKey,
+            name: r.name,
             metrics: r.definition.metrics,
             intervals: r.definition.intervals,
             kind: r.definition.kind ?? 'agreement',
