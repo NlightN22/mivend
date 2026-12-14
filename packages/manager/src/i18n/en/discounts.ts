@@ -6,6 +6,8 @@ export default {
         date: 'Date',
         customer: 'Counterparty',
         scope: 'Applies to',
+        partner: 'Partner',
+        initiator: 'Initiator',
         priceType: 'Price type',
         productGroup: 'Product group',
         percent: 'Discount %',

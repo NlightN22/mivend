@@ -3788,12 +3788,22 @@ type DiscountRegistryEntry {
   facetCode: String
   facetValueCode: String
   id: ID!
+
+  """Who filed the request, as it was when filed; null for ERP rules."""
+  initiatorAdministratorId: String
+  initiatorName: String
   justification: String
 
   """
   Human-facing business number, taken when the request is filed; the grant it becomes keeps it.
   """
   number: String!
+
+  """
+  The partners the named customers belonged to when the request was filed.
+  """
+  partnerIds: [String!]
+  partnerNames: String
   percent: Int!
   priceTypeCode: String!
 
@@ -3828,7 +3838,15 @@ input DiscountRegistryFilterParameter {
   createdAt: DateOperators
   customer: GroupStringOperators
   hasCommitment: BooleanOperators
+
+  """Administrator ids of who filed the request."""
+  initiator: StringOperators
+  initiatorName: StringOperators
   number: StringOperators
+
+  """Partner ids; a request matches when one of its partners is picked."""
+  partner: StringOperators
+  partnerName: StringOperators
   percent: NumberOperators
   priceType: StringOperators
   productGroup: StringOperators
@@ -3863,7 +3881,9 @@ input DiscountRegistrySortParameter {
   contract: SortOrder
   createdAt: SortOrder
   customer: SortOrder
+  initiatorName: SortOrder
   number: SortOrder
+  partnerName: SortOrder
   percent: SortOrder
   priceType: SortOrder
   productGroup: SortOrder

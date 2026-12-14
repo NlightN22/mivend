@@ -1,7 +1,11 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, PaginatedList, Permission, RequestContext, Transaction } from '@vendure/core';
-import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
+import {
+    AccessScopeService,
+    CustomPermission,
+    PriceTypeAccessService,
+} from '@mivend/plugin-access-control';
 
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryListOptions, DiscountRegistryService } from './discount-registry.service';
@@ -11,7 +15,12 @@ export class DiscountRegistryResolver {
     constructor(
         private discountRegistryService: DiscountRegistryService,
         private priceTypeAccess: PriceTypeAccessService,
+        private accessScope: AccessScopeService,
     ) {}
+
+    private async viewerId(ctx: RequestContext): Promise<string | null> {
+        return (await this.accessScope.getActorAdministrator(ctx))?.id ?? null;
+    }
 
     @Query()
     @Allow(Permission.ReadCatalog)
@@ -25,6 +34,7 @@ export class DiscountRegistryResolver {
             ...rest,
             priceTypeCode,
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
+            viewerAdministratorId: await this.viewerId(ctx),
         });
     }
 
@@ -38,6 +48,7 @@ export class DiscountRegistryResolver {
             ctx,
             args.id,
             await this.priceTypeAccess.allowedCodes(ctx),
+            await this.viewerId(ctx),
         );
     }
 

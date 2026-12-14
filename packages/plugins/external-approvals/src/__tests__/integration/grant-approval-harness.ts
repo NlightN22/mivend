@@ -3,9 +3,11 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     DiscountGrant,
     DiscountGrantApplyService,
+    DiscountGrantDraftService,
     DiscountGrantRequest,
     DiscountGrantWorkRequestService,
     DiscountRegistryEntry,
@@ -37,6 +39,9 @@ export interface GrantHarness {
     schema: string;
     requests: GrantApprovalRequestService;
     work: DiscountGrantWorkRequestService;
+    drafts: DiscountGrantDraftService;
+    // Who is saving a draft; tests switch the administrator to check ownership.
+    actor: { administratorId: string };
     results: GrantResultHandler;
     apply: DiscountGrantApplyService;
     answer: { status: number; body: unknown };
@@ -55,12 +60,20 @@ const ENTITIES = [
     DiscountRegistryEntry,
     ExternalGrantApprovalRequest,
     ExternalApprovalResult,
+    Partner,
+    PartnerCounterparty,
 ];
 
 export async function startHarness(schemaName: string): Promise<GrantHarness> {
     const { schema, extra } = testSchemaOptions(schemaName);
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
     await createTestSchema(schema);
+    const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
+    await bootstrap.initialize();
+    await bootstrap.query('SELECT pg_advisory_lock(470001)');
+    await bootstrap.query('CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA public');
+    await bootstrap.query('SELECT pg_advisory_unlock(470001)');
+    await bootstrap.destroy();
     const dataSource = new DataSource({
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
@@ -96,6 +109,8 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         answer,
         hooks,
         floor,
+        actor: { administratorId: '41' },
+        drafts: null as unknown as DiscountGrantDraftService,
         work: new DiscountGrantWorkRequestService(
             connection,
             actorScope('staff-1') as never,
@@ -121,6 +136,20 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
             { create: async () => ctx } as never,
         ),
     };
+    harness.drafts = new DiscountGrantDraftService(
+        connection,
+        {
+            getActorErpId: async () => 'staff-1',
+            getActorAdministrator: async () => ({
+                id: harness.actor.administratorId,
+                name: 'Maria Manager',
+            }),
+        } as never,
+        numbering,
+        registry,
+        port,
+        harness.work,
+    );
     return harness;
 }
 
@@ -186,5 +215,6 @@ export function actorScope(erpId: string | null): object {
     return {
         getActorErpId: async () => erpId,
         getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
+        getActorAdministrator: async () => null,
     };
 }

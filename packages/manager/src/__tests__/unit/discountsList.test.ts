@@ -115,6 +115,7 @@ describe('discounts columns', () => {
             'number',
             'createdAt',
             'customer',
+            'partner',
             'priceType',
             'productGroup',
             'percent',
@@ -125,6 +126,7 @@ describe('discounts columns', () => {
             'contract',
             'commitment',
             'belowFloor',
+            'initiator',
         ]);
     });
 });
@@ -154,6 +156,10 @@ describe('toDiscountRows', () => {
         commitmentNumber: null,
         allowsBelowFloor: false,
         publishedToClient: false,
+        initiatorAdministratorId: null,
+        initiatorName: null,
+        partnerIds: null,
+        partnerNames: null,
         ...over,
     });
 
@@ -183,6 +189,17 @@ describe('toDiscountRows', () => {
             commitment: null,
             belowFloor: false,
         });
+    });
+
+    it('shows who filed the request and the partners, a dash when unknown', () => {
+        const [row] = toDiscountRows(
+            [item({ initiatorName: 'Maria Manager', partnerNames: 'partner-a, partner-b' })],
+            new Map(),
+            NOW,
+        );
+        expect(row).toMatchObject({ initiator: 'Maria Manager', partner: 'partner-a, partner-b' });
+        const [plain] = toDiscountRows([item({})], new Map(), NOW);
+        expect(plain).toMatchObject({ initiator: '—', partner: '—' });
     });
 
     it('derives the status of a materialized entry from validTo and keeps stored ones', () => {

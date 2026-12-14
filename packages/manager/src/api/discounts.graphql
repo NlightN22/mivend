@@ -20,6 +20,10 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     commitmentNumber
     allowsBelowFloor
     publishedToClient
+    initiatorAdministratorId
+    initiatorName
+    partnerIds
+    partnerNames
 }
 
 # The internal reason of an exception is on the card only, not in the list rows.

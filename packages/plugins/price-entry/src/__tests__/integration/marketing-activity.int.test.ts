@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     createTestConnection,
     createTestSchema,
@@ -21,7 +22,14 @@ import { MarketingActivity } from '../../marketing-activity.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import type { CreateMarketingActivityInput } from '../../marketing-activity.types';
 
-const ENTITIES = [Counterparty, DiscountGrantRequest, DiscountRegistryEntry, MarketingActivity];
+const ENTITIES = [
+    Counterparty,
+    Partner,
+    PartnerCounterparty,
+    DiscountGrantRequest,
+    DiscountRegistryEntry,
+    MarketingActivity,
+];
 const { schema, extra } = testSchemaOptions('marketing_activity');
 const ALL_TYPES = ['price-type-wholesale', 'price-type-retail'];
 const day = (n: number): string => new Date(Date.now() + n * 86_400_000).toISOString();
@@ -58,6 +66,12 @@ const titles = async (
 beforeAll(async () => {
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
     await createTestSchema(schema);
+    const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
+    await bootstrap.initialize();
+    await bootstrap.query('SELECT pg_advisory_lock(470001)');
+    await bootstrap.query('CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA public');
+    await bootstrap.query('SELECT pg_advisory_unlock(470001)');
+    await bootstrap.destroy();
     dataSource = new DataSource({
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
@@ -82,6 +96,7 @@ beforeAll(async () => {
         {
             getActorErpId: async () => 'manager-1',
             getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
+            getActorAdministrator: async () => null,
         } as never,
         numbering,
         new DiscountRegistryService(connection, numbering),

@@ -67,7 +67,7 @@ export class DiscountGrantApplyService {
                 where: { id: input.requestId },
                 lock: { mode: 'pessimistic_write' },
             });
-            if (row.status !== 'submitted') {
+            if (row.status !== 'submitted' || !row.payload) {
                 return { applied: false, reason: `The request is already ${row.status}` };
             }
             if (row.version !== input.version) {
@@ -108,7 +108,8 @@ export class DiscountGrantApplyService {
     }
 
     private async materialize(txCtx: RequestContext, row: DiscountGrantRequest): Promise<number> {
-        const payload = row.payload;
+        const { payload } = row;
+        if (!payload) throw new Error(`Grant request ${String(row.id)} has no payload`);
         const rule = await this.rules.upsert(txCtx, {
             erpId: row.ruleErpId,
             priceTypeCode: payload.priceTypeCode,

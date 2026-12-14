@@ -35,6 +35,8 @@ import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
 import { DiscountGrantSeedService } from './discount-grant-seed.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
+import { DiscountGrantDraftResolver } from './discount-grant-draft.resolver';
+import { DiscountGrantDraftService } from './discount-grant-draft.service';
 import { GrantBelowFloorService } from './grant-below-floor.service';
 import { GrantFloorCoverageService } from './grant-floor-coverage.service';
 import { GrantFloorScanService } from './grant-floor-scan.service';
@@ -144,6 +146,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             DiscountRuleAdminResolver,
             PriceAdjustmentResolver,
             DiscountGrantResolver,
+            DiscountGrantDraftResolver,
             DiscountRegistryResolver,
             MarketingActivityResolver,
             OrderLineDiscountAdminResolver,
@@ -181,6 +184,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrantService,
         DiscountGrantApplyService,
         DiscountGrantWorkRequestService,
+        DiscountGrantDraftService,
         GrantBelowFloorService,
         GrantFloorCoverageService,
         GrantFloorScanService,

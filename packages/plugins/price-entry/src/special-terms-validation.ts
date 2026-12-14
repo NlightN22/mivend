@@ -1,6 +1,6 @@
 import { UserInputError } from '@vendure/core';
 
-import type { DiscountGrantInput } from './discount-grant.types';
+import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_COMMITMENT_REASON_LENGTH = 500;
@@ -18,9 +18,10 @@ export function validateSpecialTerms(
     rules: SpecialTermsRules,
     now: Date = new Date(),
 ): void {
-    if (!(input.percent > 0 && input.percent <= 100)) {
-        throw new UserInputError('The percent must be above 0 and at most 100');
+    if (!input.priceTypeCode?.trim()) {
+        throw new UserInputError('A price type is required');
     }
+    assertPercent(input.percent);
     const validFrom = new Date(input.validFrom);
     const validTo = new Date(input.validTo);
     if (Number.isNaN(validFrom.getTime()) || Number.isNaN(validTo.getTime())) {
@@ -35,6 +36,20 @@ export function validateSpecialTerms(
     if (!input.justification?.trim()) {
         throw new UserInputError('A justification is required');
     }
+    assertTexts(input);
+    const reason = input.commitmentExceptionReason?.trim();
+    if (rules.requireCommitment && !input.contractCommitmentId && !reason) {
+        throw new UserInputError('The terms need a commitment link or a reason for the exception');
+    }
+}
+
+function assertPercent(percent: number): void {
+    if (!(percent > 0 && percent <= 100)) {
+        throw new UserInputError('The percent must be above 0 and at most 100');
+    }
+}
+
+function assertTexts(input: DiscountGrantDraftInput): void {
     const title = input.title?.trim();
     if (title && title.length > MAX_TITLE_LENGTH) {
         throw new UserInputError(`The title is at most ${MAX_TITLE_LENGTH} characters`);
@@ -48,7 +63,18 @@ export function validateSpecialTerms(
     if (input.contractCommitmentId && reason) {
         throw new UserInputError('A commitment link and an exception reason exclude each other');
     }
-    if (rules.requireCommitment && !input.contractCommitmentId && !reason) {
-        throw new UserInputError('The terms need a commitment link or a reason for the exception');
+}
+
+// A draft may be incomplete but never holds a value that could not be sent.
+export function validateDraft(input: DiscountGrantDraftInput): void {
+    if (input.percent != null) assertPercent(input.percent);
+    const validFrom = input.validFrom ? new Date(input.validFrom) : null;
+    const validTo = input.validTo ? new Date(input.validTo) : null;
+    if ([validFrom, validTo].some(date => date && Number.isNaN(date.getTime()))) {
+        throw new UserInputError('The period holds an invalid date');
     }
+    if (validFrom && validTo && validTo.getTime() < validFrom.getTime()) {
+        throw new UserInputError('The period ends before it starts');
+    }
+    assertTexts(input);
 }

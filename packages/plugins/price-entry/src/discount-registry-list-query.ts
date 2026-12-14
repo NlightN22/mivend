@@ -63,6 +63,14 @@ const FIELDS: Record<string, FieldSpec> = {
         sql: `(${E}."contractCommitmentId" IS NOT NULL)`,
         operators: ['eq'],
     },
+    initiator: {
+        kind: 'string',
+        sql: `${E}."initiatorAdministratorId"`,
+        operators: ['in', 'notIn'],
+    },
+    initiatorName: { kind: 'string', sql: `${E}."initiatorName"` },
+    partner: { kind: 'string', sql: `${E}."partnerIds"`, array: true, operators: ['in', 'notIn'] },
+    partnerName: { kind: 'string', sql: `${E}."partnerNames"` },
     belowFloor: { kind: 'boolean', sql: `${E}."allowsBelowFloor"`, operators: ['eq'] },
 };
 
@@ -81,6 +89,8 @@ export const CONFIG: ListQueryConfig = {
         'title',
         'contract',
         'commitment',
+        'initiatorName',
+        'partnerName',
     ],
     paramPrefix: 'discFilter',
     defaultSql: `${E}."createdAt"`,
@@ -101,4 +111,25 @@ export function applyListSort(
     sort: DiscountRegistrySort | undefined,
 ): void {
     applySort(CONFIG, qb, sort);
+}
+
+// A draft belongs to whoever saved it: it is listed to nobody else, and may not have a price type yet.
+export function applyVisibility(
+    qb: SelectQueryBuilder<DiscountRegistryEntry>,
+    allowedPriceTypeCodes: string[] | undefined,
+    viewerAdministratorId: string | null | undefined,
+): void {
+    const priced = allowedPriceTypeCodes
+        ? `${E}."priceTypeCode" IN (:...allowedPriceTypeCodes)`
+        : 'TRUE';
+    qb.andWhere(
+        `((${E}."status" <> 'draft' AND ${priced})
+            OR (${E}."status" = 'draft' AND ${E}."initiatorAdministratorId" = :viewerAdministratorId))`,
+        {
+            viewerAdministratorId: viewerAdministratorId ?? null,
+            ...(allowedPriceTypeCodes && {
+                allowedPriceTypeCodes: allowedPriceTypeCodes.length ? allowedPriceTypeCodes : [''],
+            }),
+        },
+    );
 }

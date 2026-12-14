@@ -2,9 +2,11 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-import type { DiscountGrantPayload } from './discount-grant.types';
+import type { DiscountGrantDraftInput, DiscountGrantPayload } from './discount-grant.types';
 
+// 'draft' is saved but not sent to the approvals service yet; only its initiator sees and edits it.
 export type DiscountGrantRequestStatus =
+    | 'draft'
     | 'submitted'
     | 'approved'
     | 'rejected'
@@ -29,8 +31,12 @@ export class DiscountGrantRequest extends UuidEntity {
     @Column({ type: 'varchar', default: 'submitted' })
     status!: DiscountGrantRequestStatus;
 
-    @Column({ type: 'jsonb' })
-    payload!: DiscountGrantPayload;
+    // Null while the request is a draft; its form is in `draft` then.
+    @Column({ type: 'jsonb', nullable: true })
+    payload!: DiscountGrantPayload | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    draft!: DiscountGrantDraftInput | null;
 
     @Column({ type: 'varchar', length: 200, nullable: true })
     title!: string | null;
@@ -62,6 +68,9 @@ export class DiscountGrantRequest extends UuidEntity {
 
     @Column({ type: 'varchar' })
     initiatorErpId!: string;
+
+    @Column({ type: 'varchar', nullable: true })
+    initiatorAdministratorId!: string | null;
 
     @Column({ type: 'varchar', nullable: true })
     approvalId!: string | null;

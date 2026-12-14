@@ -63,6 +63,8 @@ export const DISCOUNTS_SORT_FIELDS: DiscountsSortField[] = [
     'title',
     'contract',
     'commitment',
+    'initiatorName',
+    'partnerName',
 ];
 
 export const BLANK_DISCOUNTS_FILTERS: DiscountsListFilters = {

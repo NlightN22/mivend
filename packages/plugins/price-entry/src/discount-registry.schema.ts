@@ -15,12 +15,12 @@ export const discountRegistrySchema = gql`
         ruleErpId: String
         discountRuleId: ID
         status: String!
-        priceTypeCode: String!
+        priceTypeCode: String
         facetCode: String
         facetValueCode: String
-        percent: Int!
-        validFrom: DateTime!
-        validTo: DateTime!
+        percent: Int
+        validFrom: DateTime
+        validTo: DateTime
         justification: String
         counterpartyIds: [String!]
         title: String
@@ -33,6 +33,12 @@ export const discountRegistrySchema = gql`
         allowsBelowFloor: Boolean!
         "Shown to the named customers in their portal."
         publishedToClient: Boolean!
+        "Who filed the request, as it was when filed; null for ERP rules."
+        initiatorAdministratorId: String
+        initiatorName: String
+        "The partners the named customers belonged to when the request was filed."
+        partnerIds: [String!]
+        partnerNames: String
     }
 
     # The registry entry a filed grant request starts as; its status follows the approval.
@@ -71,13 +77,19 @@ export const discountRegistrySchema = gql`
         percent: NumberOperators
         validFrom: DateOperators
         validTo: DateOperators
-        "active | expiring-soon | expired | pending | rejected"
+        "draft | active | expiring-soon | expired | pending | rejected"
         status: StringOperators
         title: StringOperators
         contract: StringOperators
         commitment: StringOperators
         hasCommitment: BooleanOperators
         belowFloor: BooleanOperators
+        "Administrator ids of who filed the request."
+        initiator: StringOperators
+        initiatorName: StringOperators
+        "Partner ids; a request matches when one of its partners is picked."
+        partner: StringOperators
+        partnerName: StringOperators
         _and: [DiscountRegistryFilterParameter!]
         _or: [DiscountRegistryFilterParameter!]
     }
@@ -95,6 +107,8 @@ export const discountRegistrySchema = gql`
         title: SortOrder
         contract: SortOrder
         commitment: SortOrder
+        initiatorName: SortOrder
+        partnerName: SortOrder
     }
 
     extend type Mutation {

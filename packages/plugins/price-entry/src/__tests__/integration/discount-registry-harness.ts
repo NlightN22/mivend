@@ -34,6 +34,10 @@ export class TestRegistryEntry {
     @Column({ type: 'boolean', default: false }) allowsBelowFloor!: boolean;
     @Column({ type: 'varchar', nullable: true }) ruleErpId!: string | null;
     @Column({ type: 'boolean', default: false }) publishedToClient!: boolean;
+    @Column({ type: 'varchar', nullable: true }) initiatorAdministratorId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) initiatorName!: string | null;
+    @Column({ type: 'text', array: true, nullable: true }) partnerIds!: string[] | null;
+    @Column({ type: 'varchar', nullable: true }) partnerNames!: string | null;
 }
 
 @Entity('counterparty')
@@ -41,7 +45,31 @@ export class TestCounterparty {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) shortName!: string;
     @Column({ type: 'varchar', default: '' }) erpGroupLabel!: string;
+    @Column({ type: 'varchar', default: '' }) legalName!: string;
 }
+
+@Entity('partner')
+export class TestPartner {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) name!: string;
+    @Column({ type: 'int', nullable: true }) retiredIntoPartnerId!: number | null;
+}
+
+@Entity('partner_counterparty')
+export class TestPartnerCounterparty {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'int' }) partnerId!: number;
+    @Column({ type: 'int' }) counterpartyId!: number;
+    @Column({ type: 'date' }) validFrom!: string;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
+}
+
+const TEST_ENTITIES: Record<string, unknown> = {
+    DiscountRegistryEntry: TestRegistryEntry,
+    Counterparty: TestCounterparty,
+    Partner: TestPartner,
+    PartnerCounterparty: TestPartnerCounterparty,
+};
 
 export function mapEntity(base: TransactionalConnection): TransactionalConnection {
     return {
@@ -49,9 +77,7 @@ export function mapEntity(base: TransactionalConnection): TransactionalConnectio
         getRepository: (ctx: never, entity: unknown) =>
             base.getRepository(
                 ctx,
-                (entity as { name?: string }).name === 'DiscountRegistryEntry'
-                    ? (TestRegistryEntry as never)
-                    : (entity as never),
+                (TEST_ENTITIES[(entity as { name?: string }).name ?? ''] ?? entity) as never,
             ),
     } as unknown as TransactionalConnection;
 }
