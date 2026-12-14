@@ -1,4 +1,5 @@
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
+import type { TermIssue } from './templates/document-terms';
 
 export interface RebateAgreementDraft {
     partnerUuid: string;
@@ -26,6 +27,7 @@ export interface RebateTemplateRules {
 
 export type DraftIssue =
     | ScaleIssue
+    | TermIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'

@@ -1,5 +1,6 @@
 import type { SaveRebateAgreementDraftInput } from '../api/generated/graphql';
 import type { RebateAgreement, RebateTemplate } from '../api/rebate';
+import { applyAgreementRules } from './templateTerms';
 
 export interface RebateStepForm {
     threshold: string;
@@ -43,6 +44,7 @@ export function applyTemplate(form: RebateDraftForm, tpl: RebateTemplate): void 
     if (!tpl.metrics.includes(form.metric))
         form.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
     if (!tpl.intervals.includes(form.settlementInterval)) form.settlementInterval = '';
+    applyAgreementRules(form, tpl.fieldRules);
 }
 
 export const toDecimal = (text: string, places: number): number | null => {

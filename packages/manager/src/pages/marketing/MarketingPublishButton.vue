@@ -14,7 +14,7 @@ const busy = ref(false);
 const failed = ref(false);
 const visible = computed(
     () =>
-        auth.hasPermission('RequestDiscountGrantApproval') &&
+        auth.hasPermission('ManageMarketingActivity') &&
         (props.modelValue || ['active', 'expiring-soon', 'expired'].includes(props.status)),
 );
 

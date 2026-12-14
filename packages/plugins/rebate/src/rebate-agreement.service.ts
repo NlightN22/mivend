@@ -12,12 +12,17 @@ import {
     type RebateTemplateRules,
 } from './rebate-agreement-validate';
 import { rebateLockKey } from './rebate-basis';
+import { commitmentGoalIssues } from './templates/commitment-goal';
+import { applyTerms, termIssues } from './templates/document-terms';
+import type { FieldRule } from './templates/mechanism-template.types';
+import { mayUseTemplate } from './templates/template-roles';
 
 export class RebateAgreementError extends Error {
     constructor(
         readonly code:
             | 'NOT_FOUND'
             | 'TEMPLATE_UNAVAILABLE'
+            | 'ROLE_NOT_ALLOWED'
             | 'PARTNER_NOT_FOUND'
             | 'NOT_EDITABLE'
             | 'STALE'
@@ -38,6 +43,13 @@ export interface SaveDraftInput extends RebateAgreementDraft {
     expectedVersion?: number | null;
 }
 
+interface TemplateRow {
+    version: number;
+    definition: RebateTemplateRules;
+    allowedRoles: string[];
+    fieldRules: FieldRule[];
+}
+
 interface StatusRow {
     uuid: string;
     version: number;
@@ -54,11 +66,16 @@ export class RebateAgreementService {
 
     async saveDraft(
         ctx: RequestContext,
-        input: SaveDraftInput,
+        raw: SaveDraftInput,
         userId: number | null,
     ): Promise<string> {
-        const rules = await this.templateRules(ctx, input.templateUuid);
-        const issues = validateDraft(input, rules.rules);
+        const rules = await this.templateRules(ctx, raw.templateUuid);
+        const input = applyTerms(raw, rules.terms);
+        const issues = [
+            ...validateDraft(input, rules.rules),
+            ...termIssues(input, rules.terms),
+            ...(await commitmentGoalIssues(this.connection, ctx, input, rules.terms)),
+        ];
         if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
         await this.assertPartner(ctx, input.partnerUuid);
         if (!input.uuid) return this.create(ctx, input, rules.version, userId);
@@ -181,16 +198,20 @@ export class RebateAgreementService {
     async templateRules(
         ctx: RequestContext,
         templateUuid: string,
-    ): Promise<{ rules: RebateTemplateRules; version: number }> {
-        const [row] = await ctxQuery<Array<{ version: number; definition: RebateTemplateRules }>>(
+    ): Promise<{ rules: RebateTemplateRules; version: number; terms: FieldRule[] }> {
+        const [row] = await ctxQuery<TemplateRow[]>(
             this.connection,
             ctx,
-            `SELECT version, definition FROM rebate_template WHERE uuid = $1 AND status = 'published' LIMIT 1`,
+            `SELECT version, definition, "allowedRoles", "fieldRules" FROM rebate_template
+              WHERE uuid = $1 AND status = 'published' LIMIT 1`,
             [templateUuid],
         );
         if (!row || (row.definition.kind ?? 'agreement') !== 'agreement') {
             throw new RebateAgreementError('TEMPLATE_UNAVAILABLE');
         }
-        return { rules: row.definition, version: row.version };
+        if (!(await mayUseTemplate(this.connection, ctx, row.allowedRoles))) {
+            throw new RebateAgreementError('ROLE_NOT_ALLOWED');
+        }
+        return { rules: row.definition, version: row.version, terms: row.fieldRules };
     }
 }

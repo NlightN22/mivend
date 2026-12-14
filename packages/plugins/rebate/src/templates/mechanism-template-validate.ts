@@ -52,6 +52,8 @@ function ruleIssues(rule: FieldRule): TemplateIssue[] {
     if (def.type === 'percent' && bounds.some(v => v > 100)) return ['RANGE_INVALID'];
     if (rule.default !== null && numeric && decimal(rule.default) === null)
         return ['FIELD_RULE_INVALID'];
+    if (rule.field === 'settlementInterval' && rule.default && !INTERVALS.includes(rule.default))
+        return ['FIELD_RULE_INVALID'];
     return [];
 }
 
@@ -105,6 +107,13 @@ export function publishIssues(content: TemplateContent, builtIn: boolean): Templ
             issues.add('FIELD_NOT_APPLICABLE');
         const fixed = rule.presence === 'locked' || (rule.presence === 'hidden' && def.mandatory);
         if (fixed && !rule.default?.trim()) issues.add('DEFAULT_REQUIRED');
+        if (
+            rule.field === 'settlementInterval' &&
+            rule.default &&
+            !content.intervals.includes(rule.default)
+        ) {
+            issues.add('DEFAULT_OUT_OF_RANGE');
+        }
         const value = rule.default === null ? null : decimal(rule.default);
         if (
             value !== null &&

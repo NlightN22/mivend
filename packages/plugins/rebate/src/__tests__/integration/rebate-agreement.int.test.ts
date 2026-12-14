@@ -52,12 +52,21 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(
-        `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar)`,
+        `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
+    await db.query(
+        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
+    );
+    await db.query(`INSERT INTO contract (currency) VALUES ('RUB')`);
+    await db.query(`CREATE TABLE role (id serial primary key, code varchar)`);
+    await db.query(`CREATE TABLE user_roles_role ("userId" int, "roleId" int)`);
+    await db.query(`INSERT INTO role (code) VALUES ('head')`);
+    await db.query(`INSERT INTO user_roles_role VALUES (7, 1)`);
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
     service = new RebateAgreementService(createTestConnection(db), numbering as never);
 });
@@ -150,5 +159,73 @@ describe('RebateAgreementService on real Postgres', () => {
             (await db.query(`SELECT "publishedToClient" FROM rebate_agreement`))[0]
                 .publishedToClient,
         ).toBe(false);
+    });
+});
+
+describe('the template of an agreement', () => {
+    const restrict = (roles: string[], rules: object[]): Promise<unknown> =>
+        db.query(`UPDATE rebate_template SET "allowedRoles" = $1, "fieldRules" = $2`, [
+            JSON.stringify(roles),
+            JSON.stringify(rules),
+        ]);
+    const locked = {
+        field: 'limitAmount',
+        presence: 'locked',
+        default: '5000',
+        min: null,
+        max: null,
+    };
+
+    it('stores the locked default and refuses another value', async () => {
+        await restrict([], [locked]);
+        const uuid = await service.saveDraft(ctx, input(), 7);
+        const [row] = await db.query(
+            `SELECT "limitAmount"::text AS "limit" FROM rebate_agreement WHERE uuid = $1`,
+            [uuid],
+        );
+        expect(row.limit).toBe('5000');
+        await expect(service.saveDraft(ctx, input({ limitAmount: 6000 }), 7)).rejects.toMatchObject(
+            {
+                code: 'INVALID',
+                issues: ['TERM_LIMIT_FIXED'],
+            },
+        );
+    });
+
+    it('holds the target of a linked commitment to the goal range', async () => {
+        await restrict(
+            [],
+            [
+                {
+                    field: 'goalAmount',
+                    presence: 'optional',
+                    default: null,
+                    min: 1_000_000,
+                    max: null,
+                },
+            ],
+        );
+        const linked = async (kind: string, target: string): Promise<string> => {
+            const [{ uuid }] = await db.query(
+                `INSERT INTO contract_commitment (uuid, "contractId", kind, target)
+                 VALUES (gen_random_uuid(), 1, $1, $2) RETURNING uuid`,
+                [kind, target],
+            );
+            return service.saveDraft(ctx, input({ goalCommitmentUuid: uuid }), 7);
+        };
+        await expect(linked('amount', '5000')).rejects.toMatchObject({
+            issues: ['TERM_COMMITMENT_BELOW_MIN'],
+        });
+        await expect(linked('volume', '50000')).rejects.toMatchObject({
+            issues: ['TERM_COMMITMENT_UNCOMPARABLE'],
+        });
+        expect(await code(linked('amount', '20000'))).toBe('ok');
+    });
+
+    it('is usable only by the roles it names', async () => {
+        await restrict(['head'], []);
+        const as = (activeUserId: number): never => ({ activeUserId }) as never;
+        expect(await code(service.saveDraft(as(7), input(), 7))).toBe('ok');
+        expect(await code(service.saveDraft(as(8), input(), 8))).toBe('ROLE_NOT_ALLOWED');
     });
 });

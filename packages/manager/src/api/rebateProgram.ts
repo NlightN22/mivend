@@ -34,8 +34,9 @@ export type RebateProgramTemplate = RebateProgramTemplatesQuery['rebateTemplates
 export const REBATE_PROGRAM_TAKE = 100;
 export const REBATE_PARTICIPANT_TAKE = 200;
 
-export async function fetchRebatePrograms(): Promise<RebateProgram[]> {
-    return (await adminApi(RebateProgramsDocument, { take: REBATE_PROGRAM_TAKE })).rebatePrograms;
+export async function fetchRebatePrograms(ownership?: string): Promise<RebateProgram[]> {
+    const variables = { take: REBATE_PROGRAM_TAKE, ownership };
+    return (await adminApi(RebateProgramsDocument, variables)).rebatePrograms;
 }
 
 export async function fetchRebateProgram(uuid: string): Promise<RebateProgramCard | null> {
@@ -60,9 +61,12 @@ export async function fetchProgramParticipants(
 export async function fetchProgramProgress(
     programUuid: string,
     partnerUuid: string,
-): Promise<RebateProgramProgress | null> {
+): Promise<{ progress: RebateProgramProgress | null; outsideScope: boolean }> {
     const data = await adminApi(RebateProgramProgressDocument, { programUuid, partnerUuid });
-    return data.rebateProgramProgress;
+    return {
+        progress: data.rebateProgramProgress,
+        outsideScope: data.rebateProgramOutsideScope,
+    };
 }
 
 // The scope summary is optional context: a failed read shows as "not set", never blocks the page.

@@ -1,0 +1,95 @@
+type Rec = Record<string, unknown>;
+
+const isRec = (value: unknown): value is Rec =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+const list = (value: unknown): Rec[] => (Array.isArray(value) ? value.filter(isRec) : []);
+const rec = (value: unknown): Rec => (isRec(value) ? value : {});
+const size = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
+const num = (value: unknown): number => (typeof value === 'number' ? value : Number.NaN);
+const dayOf = (date: unknown): number =>
+    Date.parse(`${typeof date === 'string' ? date : ''}T00:00:00Z`);
+
+function targetProblems(rebate: Rec): string[] {
+    if (!isRec(rebate.goalCommitmentTarget)) return [];
+    const { value, currency, unit } = rebate.goalCommitmentTarget;
+    const problems: string[] = [];
+    if (rebate.goalCommitmentId == null) {
+        problems.push('rebateAgreement.goalCommitmentTarget needs a goalCommitmentId');
+    }
+    if ((currency == null) === (unit == null)) {
+        problems.push(
+            'rebateAgreement.goalCommitmentTarget must have a currency or a unit, not both',
+        );
+    }
+    if (currency != null && !Number.isInteger(value)) {
+        problems.push(
+            'rebateAgreement.goalCommitmentTarget.value of money must be whole minor units',
+        );
+    }
+    return problems;
+}
+
+function goodsProblems(rebate: Rec): string[] {
+    const goods = rec(rebate.productConditions);
+    const conditions = [...list(goods.include), ...list(goods.exclude)];
+    const problems: string[] = [];
+    if (conditions.some(c => !size(c.brands) && !size(c.categories) && !size(c.products))) {
+        problems.push('rebateAgreement.productConditions: a condition lists nothing');
+    }
+    if (conditions.some(c => c.productsTotal != null && num(c.productsTotal) < size(c.products))) {
+        problems.push('rebateAgreement.productConditions.productsTotal is less than the list');
+    }
+    return problems;
+}
+
+function conditionProblems(program: Rec): string[] {
+    const conditions = rec(rec(program.participantScope).conditions);
+    const criteria = [
+        ...list(conditions.criteria),
+        ...list(conditions.groups).flatMap(g => list(g.criteria)),
+    ];
+    return criteria.some(c => c.valuesTotal != null && num(c.valuesTotal) < size(c.values))
+        ? ['rebateProgram.participantScope.conditions valuesTotal is less than the values']
+        : [];
+}
+
+export function rebateRules(body: Rec): string[] {
+    const rebate = isRec(body.rebateAgreement) ? body.rebateAgreement : {};
+    const facts = isRec(rebate.facts) ? rebate.facts : {};
+    const period = isRec(rebate.period) ? rebate.period : {};
+    const scale = list(rebate.scale);
+    const problems: string[] = [];
+    if (dayOf(period.to) < dayOf(period.from))
+        problems.push('rebateAgreement.period ends before it starts');
+    if (rebate.goalAmount != null && rebate.goalCommitmentId != null) {
+        problems.push('rebateAgreement has both goalAmount and goalCommitmentId');
+    }
+    problems.push(...targetProblems(rebate), ...goodsProblems(rebate));
+    const thresholds = scale.map(step => num(step.threshold));
+    if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
+        problems.push('rebateAgreement.scale thresholds must be strictly ascending');
+    }
+    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
+        problems.push('rebateAgreement.facts.maxRatePercent must equal the highest scale rate');
+    }
+    return problems;
+}
+
+export function rebateProgramRules(body: Rec): string[] {
+    const program = isRec(body.rebateProgram) ? body.rebateProgram : {};
+    const facts = isRec(program.facts) ? program.facts : {};
+    const period = isRec(program.period) ? program.period : {};
+    const scale = list(program.scale);
+    const problems: string[] = [];
+    if (dayOf(period.to) < dayOf(period.from))
+        problems.push('rebateProgram.period ends before it starts');
+    const thresholds = scale.map(step => num(step.threshold));
+    if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
+        problems.push('rebateProgram.scale thresholds must be strictly ascending');
+    }
+    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
+        problems.push('rebateProgram.facts.maxRatePercent must equal the highest scale rate');
+    }
+    problems.push(...conditionProblems(program));
+    return problems;
+}

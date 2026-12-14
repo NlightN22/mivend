@@ -1,6 +1,10 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
-import { CustomPermission } from '@mivend/plugin-access-control';
+import {
+    AccessScopeService,
+    CustomPermission,
+    ownershipOwnerIds,
+} from '@mivend/plugin-access-control';
 
 import { guarded } from './rebate-program-guarded';
 import { RebateProgramJoinService } from './rebate-program-join.service';
@@ -8,7 +12,7 @@ import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramService, type SaveProgramInput } from './rebate-program.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
-const MANAGE = CustomPermission.ManageRebateAgreement.Permission;
+const MANAGE = CustomPermission.ManageRebateProgram.Permission;
 
 type Row = Record<string, unknown> | null;
 
@@ -18,6 +22,7 @@ export class RebateProgramResolver {
         private readonly programs: RebateProgramService,
         private readonly joins: RebateProgramJoinService,
         private readonly reads: RebateProgramReadService,
+        private readonly accessScope: AccessScopeService,
     ) {}
 
     @Query()
@@ -28,11 +33,12 @@ export class RebateProgramResolver {
 
     @Query()
     @Allow(READ)
-    rebatePrograms(
+    async rebatePrograms(
         @Ctx() ctx: RequestContext,
-        @Args() args: { take?: number },
+        @Args() args: { take?: number; ownership?: string },
     ): Promise<Array<Record<string, unknown>>> {
-        return this.reads.programs(ctx, args.take);
+        const owners = await ownershipOwnerIds(this.accessScope, ctx, args.ownership);
+        return this.reads.programs(ctx, args.take, owners);
     }
 
     @Query()
@@ -51,6 +57,15 @@ export class RebateProgramResolver {
         @Args() args: { programUuid: string; partnerUuid: string },
     ): Promise<unknown> {
         return this.reads.progress(ctx, args.programUuid, args.partnerUuid);
+    }
+
+    @Query()
+    @Allow(READ)
+    rebateProgramOutsideScope(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { programUuid: string; partnerUuid: string },
+    ): Promise<boolean> {
+        return this.reads.outsideScope(ctx, args.programUuid, args.partnerUuid);
     }
 
     @Transaction()

@@ -292,3 +292,28 @@ describe('RebateRegisterService settlement card on real Postgres', () => {
         expect(await service.settlement(ctx, A3)).toBeNull();
     });
 });
+
+describe('RebateRegisterService mine and department switch', () => {
+    const numbers = async (
+        owners: string[] | null,
+        filter?: Record<string, unknown>,
+    ): Promise<unknown[]> =>
+        (await service.agreements(ctx, { filter, sort: { number: 'ASC' } }, owners)).items.map(
+            r => r.number,
+        );
+
+    it('keeps only the records of the given owners, and nothing for nobody', async () => {
+        expect(await numbers(null)).toEqual(['1001', '1002', '1003']);
+        expect(await numbers(['1'])).toEqual(['1001']);
+        expect(await numbers(['1', '99'])).toEqual(['1001']);
+        expect(await numbers(['99'])).toEqual([]);
+        expect(await numbers([])).toEqual([]);
+        expect((await service.settlements(ctx, {}, ['1'])).totalItems).toBe(2);
+        expect((await service.settlements(ctx, {}, [])).totalItems).toBe(0);
+    });
+
+    it('is ANDed with the filter of the user, so it never widens it', async () => {
+        expect(await numbers(['1'], { status: { eq: 'draft' } })).toEqual([]);
+        expect(await numbers(['1'], { number: { eq: '1001' } })).toEqual(['1001']);
+    });
+});

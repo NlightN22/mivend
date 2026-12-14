@@ -85,7 +85,7 @@ describe('submitting a mass program', () => {
                 participantScope: {
                     id: SCOPE,
                     version: 1,
-                    name: 'Program 2000000001',
+                    name: 'Участники программы № 2000000001',
                     participantsCount: 12,
                 },
                 facts: { concessionEstimate: 700_000, maxRatePercent: 2, periodDays: 365 },

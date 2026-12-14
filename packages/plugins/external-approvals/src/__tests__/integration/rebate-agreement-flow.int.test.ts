@@ -105,7 +105,7 @@ describe('submitting a rebate agreement', () => {
             initiator: { system: 'erp', id: 'staff-1' },
             rebateAgreement: {
                 partner: { id: PARTNER, name: 'Partner 1' },
-                template: { name: 'Turnover rebate' },
+                template: { name: 'Ретробонус за оборот' },
                 scopeSize: 2,
                 facts: { maxRatePercent: 4, concessionEstimate: 40_000, periodDays: 365 },
             },

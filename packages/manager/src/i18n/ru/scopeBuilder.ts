@@ -114,6 +114,9 @@ export default {
         SCOPE_OPERATOR_NOT_ALLOWED: 'Оператор недоступен для этого признака.',
         SCOPE_INVALID_VALUE: 'Одно из значений некорректно.',
         SCOPE_SLICE_FORBIDDEN: 'Нет доступа к одному из признаков.',
+        SCOPE_VERSION_CONFLICT: 'Условия изменил другой пользователь. Обновите страницу.',
+        SCOPE_FROZEN: 'Условия зафиксированы.',
+        SCOPE_OWNER_MISMATCH: 'Эти условия относятся к другому документу.',
         SCOPE_SUBJECT_NOT_FOUND: 'Запись не найдена.',
     },
 };

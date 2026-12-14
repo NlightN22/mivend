@@ -39,8 +39,9 @@ export class RebateRegisterService {
     async agreements(
         ctx: RequestContext,
         input: RegisterListInput | null | undefined,
+        ownerIds: string[] | null = null,
     ): Promise<RegisterPage<Record<string, unknown>>> {
-        const list = buildList(AGREEMENT_CONFIG, input ?? {});
+        const list = buildList(AGREEMENT_CONFIG, input ?? {}, ownerIds);
         const total = await this.count(ctx, AGREEMENT_FROM, list, input);
         const rows = await this.page<AgreementRow>(
             ctx,
@@ -79,8 +80,9 @@ export class RebateRegisterService {
     async settlements(
         ctx: RequestContext,
         input: RegisterListInput | null | undefined,
+        ownerIds: string[] | null = null,
     ): Promise<RegisterPage<Record<string, unknown>>> {
-        const list = buildList(SETTLEMENT_CONFIG, input ?? {});
+        const list = buildList(SETTLEMENT_CONFIG, input ?? {}, ownerIds);
         const total = await this.count(ctx, SETTLEMENT_FROM, list, input);
         const items = await this.page<Record<string, unknown>>(
             ctx,

@@ -113,6 +113,9 @@ export default {
         SCOPE_OPERATOR_NOT_ALLOWED: 'The operator is not allowed for this attribute.',
         SCOPE_INVALID_VALUE: 'One of the values is not valid.',
         SCOPE_SLICE_FORBIDDEN: 'You have no access to one of the attributes.',
+        SCOPE_VERSION_CONFLICT: 'The conditions were changed by someone else. Reload the page.',
+        SCOPE_FROZEN: 'The conditions are frozen.',
+        SCOPE_OWNER_MISMATCH: 'These conditions belong to another document.',
         SCOPE_SUBJECT_NOT_FOUND: 'The record was not found.',
     },
 };

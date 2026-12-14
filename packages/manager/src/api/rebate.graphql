@@ -60,6 +60,14 @@ query RebateTemplates {
         nameKey
         metrics
         intervals
+        usable
+        fieldRules {
+            field
+            presence
+            default
+            min
+            max
+        }
     }
 }
 

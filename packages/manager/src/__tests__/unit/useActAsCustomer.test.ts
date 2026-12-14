@@ -45,6 +45,17 @@ describe('useActAsCustomer', () => {
         expect(c.error.value).toBe('');
     });
 
+    it('passes the chosen trading point on to the server', async () => {
+        adminApi.mockResolvedValue({
+            startActingSession: { ticket: 't', storefrontUrl: 'https://shop.test', expiresAt: 'x' },
+        });
+        await useActAsCustomer(
+            () => '42',
+            () => '7',
+        ).start();
+        expect(adminApi.mock.calls[0][1]).toEqual({ counterpartyId: '42', tradingPointId: '7' });
+    });
+
     it('shows the server refusal, closes the blank tab and re-enables the button', async () => {
         adminApi.mockRejectedValue(new Error('Customer has no portal access'));
         const c = useActAsCustomer(() => '42');

@@ -108,6 +108,7 @@ export class RebateClientReadService {
             agreement.currency,
             agreement.periodFrom,
             to,
+            { kind: 'agreement', uuid: agreementUuid },
         );
         if (!turnover) return null;
         const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);

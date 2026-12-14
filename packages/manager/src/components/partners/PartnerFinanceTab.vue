@@ -16,6 +16,7 @@ defineProps<{
     canReadCommitments: boolean;
     canReadRebate: boolean;
     canManageRebate: boolean;
+    canManagePrograms: boolean;
 }>();
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -35,6 +36,7 @@ const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
             :partner-uuid="partnerUuid"
             :partner-id="partnerId"
             :can-manage="canManageRebate"
+            :can-manage-programs="canManagePrograms"
         />
         <PartnerTerms v-if="canReadTerms" :partner-id="partnerId" :partner-name="partnerName" />
     </div>

@@ -16,6 +16,7 @@ import { ScopeSlice } from './entities/scope-slice.entity';
 import { commercialScopeSchema } from './commercial-scope.schema';
 import { CommercialScopeResolver } from './commercial-scope.resolver';
 import { RebateScopeAdapter } from './rebate-scope.adapter';
+import { RebateTurnoverFilterAdapter } from './rebate-turnover-filter.adapter';
 import { ScopeEvaluationService } from './scope-evaluation.service';
 import { ScopeFreezeService } from './scope-freeze.service';
 import { ScopeOwnerLock } from './scope-owner-lock';
@@ -47,6 +48,7 @@ import { SliceFreshnessService } from './slice-freshness.service';
     ],
     providers: [
         RebateScopeAdapter,
+        RebateTurnoverFilterAdapter,
         ScopeEvaluationService,
         ScopeFreezeService,
         ScopeOwnerLock,

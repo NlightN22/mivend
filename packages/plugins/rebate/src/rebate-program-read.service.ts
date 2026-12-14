@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampTake, ctxQuery } from 'shared';
+import { clampTake, ctxQuery, ownershipClause } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
@@ -9,6 +9,9 @@ const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion
     "periodTo"::text, "settlementInterval", metric, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
     "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy"`;
+
+const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
+    WHERE "ad"."userId" = rebate_program."createdByUserId" LIMIT 1)`;
 
 const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUuid", x."baseAmount"::float8 AS "baseAmount",
     x."goalAmount"::float8 AS "goalAmount", x."commitmentUuid", x."joiningMode", x."joinedAt", x.status, x."exitedOn"::text,
@@ -32,12 +35,19 @@ export class RebateProgramReadService {
         return row ?? null;
     }
 
-    programs(ctx: RequestContext, take?: number): Promise<Array<Record<string, unknown>>> {
+    // A program has no partner, so its responsible is whoever drafted it.
+    programs(
+        ctx: RequestContext,
+        take?: number,
+        ownerIds: string[] | null = null,
+    ): Promise<Array<Record<string, unknown>>> {
+        const owned = ownershipClause(CREATOR_SQL, ownerIds);
+        const where = owned ? `WHERE ${owned.sql.replace(/(?<!:):[a-z]+\d+/, '$2')}` : '';
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT ${PROGRAM} FROM rebate_program ORDER BY id DESC LIMIT $1`,
-            [clampTake(take)],
+            `SELECT ${PROGRAM} FROM rebate_program ${where} ORDER BY id DESC LIMIT $1`,
+            [clampTake(take), ...Object.values(owned?.params ?? {})],
         );
     }
 
@@ -65,6 +75,11 @@ export class RebateProgramReadService {
             `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1 AND x."partnerUuid" = $2 LIMIT 1`,
             [programUuid, partnerUuid],
         ).then(rows => rows[0] ?? null);
+    }
+
+    outsideScope(ctx: RequestContext, programUuid: string, partnerUuid: string): Promise<boolean> {
+        const owner = { kind: 'program', uuid: programUuid } as const;
+        return this.facts.isOutsideScope(ctx, owner, partnerUuid);
     }
 
     // The fact comes from the port over the program period, cut at the exit date; no fact means unknown, never zero progress.
@@ -97,6 +112,7 @@ export class RebateProgramReadService {
             row.currency,
             row.periodFrom,
             row.periodTo,
+            { kind: 'program', uuid: programUuid },
         );
         if (!turnover) return null;
         const goal = row.goalAmount === null ? null : Number(row.goalAmount);

@@ -20,6 +20,7 @@ export interface DiscountsUrlState {
     sortField: string;
     sortDir: string;
     pageSize: string;
+    own: string;
 }
 
 export const DISCOUNTS_URL_DEFAULTS: DiscountsUrlState = {
@@ -29,12 +30,14 @@ export const DISCOUNTS_URL_DEFAULTS: DiscountsUrlState = {
     sortField: DEFAULT_DISCOUNTS_SORT.field,
     sortDir: DEFAULT_DISCOUNTS_SORT.dir,
     pageSize: '10',
+    own: 'all',
 };
 
 export function toDiscountsUrlState(
     filters: DiscountsListFilters,
     sort: DiscountsSort,
     pageSize: number,
+    own = 'all',
 ): DiscountsUrlState {
     return {
         search: filters.search,
@@ -43,6 +46,7 @@ export function toDiscountsUrlState(
         sortField: sort.field,
         sortDir: sort.dir,
         pageSize: String(pageSize),
+        own,
     };
 }
 

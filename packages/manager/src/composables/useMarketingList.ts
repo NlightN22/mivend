@@ -13,6 +13,7 @@ import {
     type MarketingSort,
     type MarketingViewCounts,
 } from '../api/marketingList';
+import { ownershipArg, toOwnership, type Ownership } from '../api/ownership';
 import { useUrlSearchParam } from './useUrlSearchParam';
 import { useUrlSyncedState } from './useUrlSyncedState';
 
@@ -23,6 +24,7 @@ const URL_DEFAULTS = {
     sortField: DEFAULT_MARKETING_SORT.field as string,
     sortDir: DEFAULT_MARKETING_SORT.dir as string,
     pageSize: '10',
+    own: 'all',
 };
 
 export interface MarketingListState {
@@ -34,6 +36,7 @@ export interface MarketingListState {
     sort: Ref<MarketingSort>;
     page: Ref<number>;
     pageSize: Ref<number>;
+    ownership: Ref<Ownership>;
     counts: Ref<MarketingViewCounts | null>;
     countsLoading: Ref<boolean>;
     reload: () => void;
@@ -56,6 +59,7 @@ export function useMarketingList(): MarketingListState {
         dir: url.sortDir === 'ASC' ? 'ASC' : 'DESC',
     });
     const pageSize = ref(Number(url.pageSize) > 0 ? Number(url.pageSize) : 10);
+    const ownership = ref<Ownership>(toOwnership(url.own));
     const items = ref<MarketingActivityItem[]>([]);
     const totalItems = ref(0);
     const failed = ref(false);
@@ -68,6 +72,7 @@ export function useMarketingList(): MarketingListState {
                     page.value,
                     pageSize.value,
                     sort.value,
+                    ownershipArg(ownership.value),
                 );
             } catch (e) {
                 console.warn('[marketing] could not load the list:', e);
@@ -84,7 +89,7 @@ export function useMarketingList(): MarketingListState {
 
     const counts = ref<MarketingViewCounts | null>(null);
     const { loading: countsLoading, run: runCounts } = useLatestRequest(
-        () => fetchMarketingCounts(filters.value),
+        () => fetchMarketingCounts(filters.value, ownershipArg(ownership.value)),
         result => {
             counts.value = result;
         },
@@ -98,10 +103,10 @@ export function useMarketingList(): MarketingListState {
 
     useUrlSearchParam(filters, 'm');
 
-    watch([filters, sort, pageSize], () => {
+    watch([filters, sort, pageSize, ownership], () => {
         page.value = 1;
     });
-    watch([filters, sort, pageSize, page], () => {
+    watch([filters, sort, pageSize, ownership, page], () => {
         reload();
         toQuery(
             {
@@ -111,12 +116,13 @@ export function useMarketingList(): MarketingListState {
                 sortField: sort.value.field,
                 sortDir: sort.value.dir,
                 pageSize: String(pageSize.value),
+                own: ownership.value,
             },
             page,
         );
     });
     watch(
-        () => [filters.value.search, filters.value.conditions],
+        () => [filters.value.search, filters.value.conditions, ownership.value],
         () => refreshCountsSoon(),
     );
     onMounted(() => {
@@ -133,6 +139,7 @@ export function useMarketingList(): MarketingListState {
         sort,
         page,
         pageSize,
+        ownership,
         counts,
         countsLoading,
         reload,

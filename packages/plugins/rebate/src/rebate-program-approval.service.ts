@@ -15,6 +15,7 @@ import {
     type RebateProgramDraft,
 } from './rebate-program-validate';
 import { RebateProgramService } from './rebate-program.service';
+import { termIssues } from './templates/document-terms';
 
 export interface RebateProgramDecision {
     programUuid: string;
@@ -81,8 +82,8 @@ export class RebateProgramApprovalService {
             if (!canMoveProgram(row.status, 'approval')) {
                 throw new RebateProgramError('BAD_TRANSITION');
             }
-            const { rules } = await this.programs.templateRules(txCtx, row.templateUuid);
-            const issues = validateProgram(row, rules);
+            const { rules, terms } = await this.programs.templateRules(txCtx, row.templateUuid);
+            const issues = [...validateProgram(row, rules), ...termIssues(row, terms)];
             if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
             const scope = await programScope(this.connection, txCtx, programUuid);
             if (!scope) throw new RebateProgramError('SCOPE_MISSING');

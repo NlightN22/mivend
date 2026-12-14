@@ -12,6 +12,8 @@ const template = (over: Partial<RebateTemplate> = {}): RebateTemplate => ({
     current: true,
     metrics: ['turnover'],
     intervals: ['month', 'quarter'],
+    usable: true,
+    fieldRules: [],
     ...over,
 });
 

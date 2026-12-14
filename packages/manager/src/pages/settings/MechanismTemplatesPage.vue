@@ -42,7 +42,7 @@ const open = (id: string): void => void router.push(`/settings/commercial-terms/
     <div>
         <div class="catalog-head">
             <h1 class="catalog-title">{{ t('settingsCommercial.templates.title') }}</h1>
-            <MvButton v-if="auth.hasPermission('ManageCommercialScope')" @click="open('new')">{{
+            <MvButton v-if="auth.hasPermission('ManageCommercialSettings')" @click="open('new')">{{
                 t('mechanismTemplate.actions.create')
             }}</MvButton>
         </div>

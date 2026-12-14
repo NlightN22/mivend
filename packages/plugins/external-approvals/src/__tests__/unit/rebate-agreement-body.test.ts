@@ -16,7 +16,7 @@ const facts: RebateAgreementFacts = {
     partnerUuid: '33333333-3333-4333-8333-333333333333',
     partnerName: 'Partner 1',
     templateKey: 'rebate-turnover',
-    templateName: 'Turnover rebate',
+    templateName: 'Ретробонус за оборот',
     templateVersion: 1,
     periodFrom: '2027-01-01',
     periodTo: '2027-12-31',
@@ -31,6 +31,11 @@ const facts: RebateAgreementFacts = {
     goalAmount: 1_000_000,
     goalCommitmentUuid: null,
     scopeSize: 12,
+    brandIds: [],
+    categoryIds: [],
+    goods: null,
+    counterpartyScope: null,
+    commitmentTarget: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };
@@ -47,13 +52,45 @@ describe('buildRebateAgreementBody', () => {
             currency: 'RUB',
             rebateAgreement: {
                 partner: { id: facts.partnerUuid, name: 'Partner 1' },
-                template: { key: 'rebate-turnover', name: 'Turnover rebate', version: 1 },
+                template: { key: 'rebate-turnover', name: 'Ретробонус за оборот', version: 1 },
                 period: { from: '2027-01-01', to: '2027-12-31' },
                 scopeSize: 12,
                 facts: { periodDays: 365, brandIds: [], categoryIds: [] },
             },
         });
         expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('names the brands and categories of the goods conditions within the contract bounds', () => {
+        const brandIds = Array.from({ length: 501 }, (_, i) => `m${i}`);
+        const body = buildRebateAgreementBody({ ...facts, brandIds, categoryIds: ['c1'] }, options);
+        expect(body.rebateAgreement.facts.brandIds).toHaveLength(500);
+        expect(body.rebateAgreement.facts.categoryIds).toEqual(['c1']);
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('sends the conditions in words with the commitment target, within the contract', () => {
+        const body = buildRebateAgreementBody(
+            {
+                ...facts,
+                goalAmount: null,
+                goalCommitmentUuid: '77777777-7777-4777-8777-777777777777',
+                commitmentTarget: { value: 12.5, unit: 'ед.' },
+                counterpartyScope: { id: 'scope-1', version: 2, count: 3 },
+                goods: {
+                    include: [{ brands: [{ id: 'm1', name: 'Марка' }] }],
+                    exclude: [{ products: [{ id: 'p1', name: 'Болт' }], productsTotal: 1 }],
+                },
+            },
+            options,
+        );
+        expect(body.rebateAgreement.counterpartyScope?.name).toBe(
+            `Контрагенты соглашения № ${facts.number}`,
+        );
+        expect(approvalBodyViolations(body)).toEqual([]);
+        body.rebateAgreement.goalCommitmentTarget = { value: 1.5, currency: 'RUB' };
+        body.rebateAgreement.productConditions = { include: [{}], exclude: [] };
+        expect(approvalBodyViolations(body)).toHaveLength(2);
     });
 
     it('sends the highest rate of the scale, not the last one', () => {

@@ -101,17 +101,17 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
             {
                 label: 'mechanismTemplates',
                 to: '/settings/commercial-terms/templates',
-                visible: has => has('ReadRebate') || has('ManageCommercialScope'),
+                visible: has => has('ReadRebate') || has('ManageCommercialSettings'),
             },
             {
                 label: 'compatibility',
                 to: '/settings/commercial-terms/compatibility',
-                visible: has => has('ManageCommercialScope'),
+                visible: has => has('ManageCommercialSettings'),
             },
             {
                 label: 'limits',
                 to: '/settings/commercial-terms/limits',
-                visible: has => has('ManageCommercialScope'),
+                visible: has => has('ManageCommercialSettings'),
             },
             {
                 label: 'scopeSlices',

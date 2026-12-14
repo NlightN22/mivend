@@ -13,6 +13,7 @@ import { RebateReadService } from './rebate-read.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
 const MANAGE = CustomPermission.ManageRebateAgreement.Permission;
+const SETTINGS = CustomPermission.ManageCommercialSettings.Permission;
 
 async function guarded<T>(work: () => Promise<T>): Promise<T> {
     try {
@@ -54,7 +55,7 @@ export class RebateResolver {
     }
 
     @Query()
-    @Allow(READ)
+    @Allow(READ, SETTINGS)
     rebateTemplates(@Ctx() ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
         return this.reads.templates(ctx);
     }

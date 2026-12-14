@@ -10,6 +10,7 @@ import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.v
 defineProps<{
     participants: RebateProgramParticipation[];
     progress: Record<string, RebateProgramProgress | null>;
+    outside: string[];
     currency: string;
     canJoin: boolean;
     canManage: boolean;
@@ -141,6 +142,9 @@ function confirmExit(partnerUuid: string): void {
                             })
                         }}
                     </template>
+                    <template v-else-if="outside.includes(p.partnerUuid)">{{
+                        t('commercialTerms.programs.progress.outside')
+                    }}</template>
                     <template v-else>{{ t('commercialTerms.programs.progress.unknown') }}</template>
                 </p>
             </li>

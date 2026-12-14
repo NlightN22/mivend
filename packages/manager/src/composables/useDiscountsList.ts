@@ -9,6 +9,7 @@ import {
     type DiscountsViewCounts,
 } from '../api/discountsList';
 import { conditionsToDiscountsFilter } from '../api/discountsFilter';
+import { ownershipArg, toOwnership, type Ownership } from '../api/ownership';
 import { useUrlSearchParam } from './useUrlSearchParam';
 import { useUrlSyncedState } from './useUrlSyncedState';
 import {
@@ -29,6 +30,7 @@ export interface DiscountsListState {
     sort: Ref<DiscountsSort>;
     page: Ref<number>;
     pageSize: Ref<number>;
+    ownership: Ref<Ownership>;
     counts: Ref<DiscountsViewCounts | null>;
     countsLoading: Ref<boolean>;
 }
@@ -45,6 +47,7 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
     const filters = shallowRef<DiscountsListFilters>(initial.filters);
     const sort = ref<DiscountsSort>(initial.sort);
     const pageSize = ref(initial.pageSize);
+    const ownership = ref<Ownership>(toOwnership(urlState.own));
     const items = ref<DiscountRegistryItem[]>([]);
     const names = ref(new Map<string, string>());
     const totalItems = ref(0);
@@ -59,6 +62,7 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
                     page.value,
                     pageSize.value,
                     sort.value,
+                    ownershipArg(ownership.value),
                 );
             } catch (e) {
                 console.warn('[discounts] could not load the list:', e);
@@ -82,6 +86,7 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
                 filters.value.search,
                 conditionsToDiscountsFilter(filters.value.conditions),
                 counterpartyId,
+                ownershipArg(ownership.value),
             ),
         result => {
             counts.value = result;
@@ -96,15 +101,18 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
 
     useUrlSearchParam(filters, urlPrefix);
 
-    watch([filters, sort, pageSize], () => {
+    watch([filters, sort, pageSize, ownership], () => {
         page.value = 1;
     });
-    watch([filters, sort, pageSize, page], () => {
+    watch([filters, sort, pageSize, ownership, page], () => {
         reload();
-        toQuery(toDiscountsUrlState(filters.value, sort.value, pageSize.value), page);
+        toQuery(
+            toDiscountsUrlState(filters.value, sort.value, pageSize.value, ownership.value),
+            page,
+        );
     });
     watch(
-        () => [filters.value.search, filters.value.conditions],
+        () => [filters.value.search, filters.value.conditions, ownership.value],
         () => refreshCountsSoon(),
     );
 
@@ -124,6 +132,7 @@ export function useDiscountsList(counterpartyId = '', urlPrefix = ''): Discounts
         sort,
         page,
         pageSize,
+        ownership,
         counts,
         countsLoading,
     };

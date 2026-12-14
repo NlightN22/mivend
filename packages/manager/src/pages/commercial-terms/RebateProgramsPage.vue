@@ -5,6 +5,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useRebatePrograms } from '../../composables/useRebatePrograms';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import RebateProgramsTable from '../../components/commercial-terms/RebateProgramsTable.vue';
+import OwnershipSwitch from '../../components/commercial-terms/OwnershipSwitch.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -16,11 +17,12 @@ const list = useRebatePrograms();
         :title="t('commercialTerms.programs.title')"
         :hint="t('commercialTerms.programs.hint')"
     >
-        <p v-if="authStore.hasPermission('ManageRebateAgreement')">
+        <p v-if="authStore.hasPermission('ManageRebateProgram')">
             <RouterLink to="/commercial-terms/rebate-programs/new" data-testid="program-create">
                 <MvButton native-type="button">{{ t('commercialTerms.programs.create') }}</MvButton>
             </RouterLink>
         </p>
+        <OwnershipSwitch v-model="list.ownership.value" />
         <MvErrorState
             v-if="list.failed.value"
             :retry-label="t('common.retry')"

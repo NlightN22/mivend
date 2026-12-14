@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.25.0, commit 7e64153)",
-        "sha256": "54058d09f24f2d3d3e6c5efc2007526dc9cd416966b8ce7067cc074b463104bd"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.27.0, commit b958792)",
+        "sha256": "be2c4198b890a5bc410afc77653fb012dfb526485409b8deb7768e5ad0ca284d"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -698,6 +698,133 @@
                 "justification": { "type": "string", "minLength": 40, "maxLength": 4000 }
             }
         },
+        "rebateGoodsCondition": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "brands": {
+                    "type": ["array", "null"],
+                    "maxItems": 500,
+                    "items": {
+                        "$ref": "#/$defs/idName"
+                    }
+                },
+                "categories": {
+                    "type": ["array", "null"],
+                    "maxItems": 500,
+                    "items": {
+                        "$ref": "#/$defs/idName"
+                    }
+                },
+                "products": {
+                    "type": ["array", "null"],
+                    "maxItems": 500,
+                    "items": {
+                        "type": "object",
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/t128"
+                            },
+                            "name": {
+                                "$ref": "#/$defs/t200"
+                            },
+                            "sku": {
+                                "type": ["string", "null"],
+                                "maxLength": 64
+                            }
+                        }
+                    }
+                },
+                "productsTotal": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "maximum": 10000000
+                }
+            }
+        },
+        "rebateScopeCriterion": {
+            "type": "object",
+            "required": ["title"],
+            "additionalProperties": false,
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                },
+                "comparison": {
+                    "enum": [
+                        "in",
+                        "not-in",
+                        "equals",
+                        "greater",
+                        "at-least",
+                        "less",
+                        "at-most",
+                        "between",
+                        null
+                    ]
+                },
+                "values": {
+                    "type": ["array", "null"],
+                    "maxItems": 200,
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    }
+                },
+                "valuesTotal": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "maximum": 10000000
+                },
+                "exclude": {
+                    "type": ["boolean", "null"]
+                }
+            }
+        },
+        "rebateScopeConditions": {
+            "type": "object",
+            "required": ["match"],
+            "additionalProperties": false,
+            "properties": {
+                "match": {
+                    "enum": ["all", "any"]
+                },
+                "criteria": {
+                    "type": ["array", "null"],
+                    "maxItems": 30,
+                    "items": {
+                        "$ref": "#/$defs/rebateScopeCriterion"
+                    }
+                },
+                "groups": {
+                    "type": ["array", "null"],
+                    "maxItems": 20,
+                    "items": {
+                        "type": "object",
+                        "required": ["match", "criteria"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "match": {
+                                "enum": ["all", "any"]
+                            },
+                            "criteria": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 30,
+                                "items": {
+                                    "$ref": "#/$defs/rebateScopeCriterion"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "rebateAgreement": {
             "type": "object",
             "required": [
@@ -752,6 +879,77 @@
                 "goalAmount": { "type": ["integer", "null"], "minimum": 0 },
                 "goalCommitmentId": { "type": ["string", "null"], "maxLength": 128 },
                 "scopeSize": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+                "productConditions": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "include": {
+                                    "type": ["array", "null"],
+                                    "maxItems": 20,
+                                    "items": {
+                                        "$ref": "#/$defs/rebateGoodsCondition"
+                                    }
+                                },
+                                "exclude": {
+                                    "type": ["array", "null"],
+                                    "maxItems": 20,
+                                    "items": {
+                                        "$ref": "#/$defs/rebateGoodsCondition"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "counterpartyScope": {
+                    "type": ["object", "null"],
+                    "required": ["id", "version", "name", "count"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": {
+                            "$ref": "#/$defs/t128"
+                        },
+                        "version": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000000
+                        },
+                        "name": {
+                            "$ref": "#/$defs/t200"
+                        },
+                        "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        }
+                    }
+                },
+                "goalCommitmentTarget": {
+                    "type": ["object", "null"],
+                    "required": ["value"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "value": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000000000000000000
+                        },
+                        "currency": {
+                            "type": ["string", "null"],
+                            "pattern": "^[A-Z]{3}$"
+                        },
+                        "unit": {
+                            "type": ["string", "null"],
+                            "minLength": 1,
+                            "maxLength": 20
+                        }
+                    }
+                },
                 "facts": {
                     "type": "object",
                     "required": ["maxRatePercent", "periodDays", "brandIds", "categoryIds"],
@@ -838,6 +1036,16 @@
                         "id": { "$ref": "#/$defs/t128" },
                         "version": { "type": "integer", "minimum": 1, "maximum": 1000000 },
                         "name": { "$ref": "#/$defs/t200" },
+                        "conditions": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/$defs/rebateScopeConditions"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
                         "participantsCount": {
                             "type": "integer",
                             "minimum": 0,

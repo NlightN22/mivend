@@ -3,6 +3,7 @@ import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vend
 import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, withAggregateLock } from 'shared';
 
+import { earnedByPeriodEnd, type EarnedRebate } from './rebate-earned';
 import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
 import {
     loadRebateBasis,
@@ -11,11 +12,12 @@ import {
     type RebateRef,
 } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
+import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
 
 // One settlement per agreement (or program participation) and period. Its amount is the accrual on the turnover up to the period end minus what earlier
-// settlements paid, never a sum of the slices (a slice booked after the period end must not shift it); the unique period key makes a repeat a no-op.
+// settlements paid, not a sum of the slices while the turnover counts (a late slice must not shift it); the unique period key makes a repeat a no-op.
 @Injectable()
 export class RebateSettlementService {
     constructor(
@@ -67,6 +69,35 @@ export class RebateSettlementService {
         });
     }
 
+    // The cumulative amount due by the period end. Outside the program scope nothing new counts, so it is what was accrued.
+    private async dueCumulative(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        to: string,
+        factTo: string,
+    ): Promise<EarnedRebate | null> {
+        const owner = scopeOwnerOf(basis);
+        const turnover = await this.facts.turnover(
+            ctx,
+            basis.partnerUuid,
+            basis.currency,
+            basis.periodFrom,
+            factTo,
+            owner,
+        );
+        if (turnover) {
+            const accrual = accrualDelta(basis.scale, turnover.amount, 0, basis.limit);
+            return {
+                amount: accrual.cumulative,
+                factBase: turnover.amount,
+                ratePercent: accrual.ratePercent,
+            };
+        }
+        const outside =
+            basis.programUuid && (await this.facts.isOutsideScope(ctx, owner, basis.partnerUuid));
+        return outside ? earnedByPeriodEnd(this.connection, ctx, basis, to) : null;
+    }
+
     private async settle(
         ctx: RequestContext,
         basis: RebateBasis,
@@ -82,22 +113,15 @@ export class RebateSettlementService {
         if (existing) return null;
         const factTo = basis.exitedOn && basis.exitedOn < to ? basis.exitedOn : to;
         if (factTo < basis.periodFrom) return null;
-        const turnover = await this.facts.turnover(
-            ctx,
-            basis.partnerUuid,
-            basis.currency,
-            basis.periodFrom,
-            factTo,
-        );
-        if (!turnover) return null;
+        const due = await this.dueCumulative(ctx, basis, to, factTo);
+        if (!due) return null;
         const [{ before }] = await ctxQuery<Array<{ before: string }>>(
             this.connection,
             ctx,
             `SELECT COALESCE(SUM(amount), 0)::text AS before FROM rebate_settlement WHERE "agreementUuid" = $1`,
             [basis.uuid],
         );
-        const accrual = accrualDelta(basis.scale, turnover.amount, 0, basis.limit);
-        const amount = accrual.cumulative - Number(before);
+        const amount = due.amount - Number(before);
         if (amount <= 0) return null;
         const number = await this.numbering.next(ctx, 'rebate-settlement');
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
@@ -112,8 +136,8 @@ export class RebateSettlementService {
                 basis.version,
                 from,
                 to,
-                turnover.amount,
-                accrual.ratePercent,
+                due.factBase,
+                due.ratePercent,
                 before,
                 amount,
                 basis.programUuid,

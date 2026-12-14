@@ -19,7 +19,7 @@ const { t, te } = useI18n();
 const authStore = useAuthStore();
 const uuid = typeof route.params.uuid === 'string' ? route.params.uuid : null;
 const page = useRebateProgramPage(uuid);
-const canManage = computed(() => authStore.hasPermission('ManageRebateAgreement'));
+const canManage = computed(() => authStore.hasPermission('ManageRebateProgram'));
 const program = page.program;
 const title = computed(() =>
     program.value
@@ -80,15 +80,20 @@ function onSaved(savedUuid: string): void {
                 :templates="page.templates.value"
                 :scope-version="page.scopeVersion.value"
             />
-            <RebateProgramActions
-                v-if="canManage"
-                :status="program.status"
-                @move="page.transition"
-            />
+            <RebateProgramActions v-if="canManage" :status="program.status" @move="page.transition">
+                <template #terms>
+                    <RebateProgramSummary
+                        :program="program"
+                        :templates="page.templates.value"
+                        :scope-version="page.scopeVersion.value"
+                    />
+                </template>
+            </RebateProgramActions>
             <RebateProgramParticipants
                 v-if="program.status !== 'draft' && program.status !== 'approval'"
                 :participants="page.participants.value"
                 :progress="page.progress.value"
+                :outside="page.outside.value"
                 :currency="program.currency"
                 :can-join="canJoinProgram(program.status)"
                 :can-manage="canManage"

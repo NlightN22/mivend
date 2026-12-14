@@ -12,7 +12,7 @@ import {
 } from 'shared';
 
 import { ScopeEvaluationService } from '../../scope-evaluation.service';
-import { RebateProgramApprovalService } from '@mivend/plugin-rebate';
+import { RebateApprovalService, RebateProgramApprovalService } from '@mivend/plugin-rebate';
 
 import { ScopeOwnerLock } from '../../scope-owner-lock';
 import { ScopeFreezeService } from '../../scope-freeze.service';
@@ -27,6 +27,7 @@ import type { CriterionNode, GroupNode } from '../../types';
 
 const TABLES = `
 CREATE TABLE rebate_program (uuid uuid, status varchar);
+CREATE TABLE rebate_agreement (uuid uuid, status varchar);
 CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar, name varchar);
 CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
   "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,
@@ -128,6 +129,7 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
             {} as never,
             {} as never,
         ),
+        new RebateApprovalService(connection, {} as never, {} as never, {} as never),
     );
     const seen: Seen = { counterparties: null, partners: null };
     const visibility = new ScopeVisibility(

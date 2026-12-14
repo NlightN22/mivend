@@ -7,6 +7,7 @@ import type { PartnerCardData } from '../../api/partners';
 import { reviewReasonKey, type StructureKind } from '../../api/partnerStructure';
 import { usePartnerLifecycleStates } from '../../composables/usePartnerLifecycleStates';
 import PartnerLifecycleBadge from './PartnerLifecycleBadge.vue';
+import PartnerOrderAction from './PartnerOrderAction.vue';
 
 const props = defineProps<{ partner: PartnerCardData; canStructure: boolean }>();
 const emit = defineEmits<{ operation: [kind: StructureKind] }>();
@@ -57,7 +58,8 @@ const canResolve = computed(() => props.canStructure && !!props.partner.reviewRe
                     }}</MvStatusBadge>
                 </p>
             </div>
-            <div v-if="canStructure" class="partner-header__actions">
+            <div class="partner-header__actions">
+                <PartnerOrderAction :partner="{ id: partner.id, name: partner.name }" />
                 <MvButton
                     v-if="canResolve"
                     native-type="button"
@@ -65,6 +67,7 @@ const canResolve = computed(() => props.canStructure && !!props.partner.reviewRe
                     >{{ t('partners.structure.titles.resolve') }}</MvButton
                 >
                 <MvActionMenu
+                    v-if="canStructure"
                     :items="menuItems"
                     :label="t('partners.card.structureMenu')"
                     @select="emit('operation', $event as StructureKind)"

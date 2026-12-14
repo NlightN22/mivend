@@ -30,6 +30,9 @@ function confirm(): void {
             >
         </template>
         <template v-else>
+            <div v-if="pending === 'submit'" class="program-actions__terms">
+                <slot name="terms" />
+            </div>
             <MvNotice variant="warning">{{
                 t(`commercialTerms.programs.confirm.${pending}`)
             }}</MvNotice>
@@ -50,5 +53,9 @@ function confirm(): void {
     align-items: center;
     gap: 8px;
     margin: 12px 0;
+}
+
+.program-actions__terms {
+    flex-basis: 100%;
 }
 </style>

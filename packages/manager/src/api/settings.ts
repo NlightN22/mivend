@@ -59,6 +59,7 @@ export const KNOWN_ROLE_CODES = [
     'general-director',
     'security-officer',
     'portal-admin',
+    'marketer',
 ] as const;
 
 // Mirrors the per-role permission arrays in seed-access-roles.mjs; keep the two in sync.
@@ -95,6 +96,17 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
         ],
     },
     { key: 'analytics', permissionNames: ['ReadAnalytics'] },
+    {
+        key: 'commercialTerms',
+        permissionNames: [
+            'ReadRebate',
+            'ManageRebateAgreement',
+            'ManageRebateProgram',
+            'ManageMarketingActivity',
+            'ManageCommercialScope',
+            'ManageCommercialSettings',
+        ],
+    },
     {
         key: 'pricing',
         permissionNames: [

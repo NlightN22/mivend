@@ -12,8 +12,7 @@ import {
 import { CommercialPolicyService, type SavePolicyInput } from './commercial-policy.service';
 import { POLICY_KINDS, type PolicyKind } from './types';
 
-// The commercial settings right: whoever builds rule scopes also sets how rules combine and are limited.
-const MANAGE = CustomPermission.ManageCommercialScope.Permission;
+const MANAGE = CustomPermission.ManageCommercialSettings.Permission;
 
 const toKind = (value: string): PolicyKind => {
     if (!(POLICY_KINDS as readonly string[]).includes(value)) {

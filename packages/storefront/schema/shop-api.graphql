@@ -3658,9 +3658,14 @@ enum Permission {
   ManageCheckPolicies
 
   """
-  Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)
+  Applicability scopes of commercial rules from the slice catalog (#480): build, preview, check, save, freeze
   """
   ManageCommercialScope
+
+  """
+  Commercial settings: create, publish and retire compatibility rules, limits and mechanism templates (#484)
+  """
+  ManageCommercialSettings
 
   """
   Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty
@@ -3688,6 +3693,11 @@ enum Permission {
   ManageErpIntegration
 
   """
+  Create marketing activities and show them to customers or hide them (#484)
+  """
+  ManageMarketingActivity
+
+  """
   Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474)
   """
   ManagePartnerStructure
@@ -3696,6 +3706,11 @@ enum Permission {
   Draft, edit, suspend and end rebate agreements; the approval itself belongs to the external approvals service (#484)
   """
   ManageRebateAgreement
+
+  """
+  Draft, suspend and end mass rebate programs and join partners to them or take them out (#484)
+  """
+  ManageRebateProgram
 
   """
   Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433)
@@ -3906,6 +3921,11 @@ enum Permission {
 
   """Create a one-off price adjustment approval request (layer 5)"""
   RequestPriceAdjustmentApproval
+
+  """
+  Confirm, return, adjust and recalculate rebate settlements (the financial check of a calculation) (#484)
+  """
+  ReviewRebateSettlement
 
   """
   Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right

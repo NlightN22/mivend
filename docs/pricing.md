@@ -288,7 +288,7 @@ rules can be edited or reissued from the ERP with the same identity.
 `plugin-commercial-policies` keeps versioned policies (`commercial_policy`, `commercial_policy_version`; draft, published,
 retired; one draft and one published version per policy; a published version is never edited). Publishing replaces the
 published version at once. Scope: all customers, partners or counterparty groups with subgroups, and the whole
-assortment or property values. Managed under Settings, Commercial terms (`ManageCommercialScope`).
+assortment or property values. Managed under Settings, Commercial terms (`ManageCommercialSettings`).
 
 `CommercialPolicyReadService` is the read port: `activeFor` returns every published policy covering a subject,
 `priceRules` what `PriceResolutionService.resolve()` applies:

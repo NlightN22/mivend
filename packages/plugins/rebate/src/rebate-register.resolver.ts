@@ -1,6 +1,10 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext } from '@vendure/core';
-import { CustomPermission } from '@mivend/plugin-access-control';
+import {
+    AccessScopeService,
+    CustomPermission,
+    ownershipOwnerIds,
+} from '@mivend/plugin-access-control';
 
 import type { RegisterListInput } from './rebate-register-query';
 import { RebateRegisterService, type RegisterPage } from './rebate-register.service';
@@ -9,24 +13,29 @@ const READ = CustomPermission.ReadRebate.Permission;
 
 @Resolver()
 export class RebateRegisterResolver {
-    constructor(private readonly register: RebateRegisterService) {}
+    constructor(
+        private readonly register: RebateRegisterService,
+        private readonly accessScope: AccessScopeService,
+    ) {}
 
     @Query()
     @Allow(READ)
-    rebateAgreements(
+    async rebateAgreements(
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: RegisterListInput },
     ): Promise<RegisterPage<Record<string, unknown>>> {
-        return this.register.agreements(ctx, args.options);
+        const owners = await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership);
+        return this.register.agreements(ctx, args.options, owners);
     }
 
     @Query()
     @Allow(READ)
-    rebateSettlementsRegister(
+    async rebateSettlementsRegister(
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: RegisterListInput },
     ): Promise<RegisterPage<Record<string, unknown>>> {
-        return this.register.settlements(ctx, args.options);
+        const owners = await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership);
+        return this.register.settlements(ctx, args.options, owners);
     }
 
     @Query()

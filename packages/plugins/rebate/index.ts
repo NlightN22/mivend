@@ -12,6 +12,18 @@ export { RebateFactPort } from './src/rebate-fact-source';
 export { RebateScopePort } from './src/rebate-scope-port';
 export type { PartnerScopeVerdict, RebateScopeEvaluator } from './src/rebate-scope-port';
 export type { RebateFactSource, RebateTurnover } from './src/rebate-fact-source';
+export type {
+    RebateGoodsCondition,
+    RebateScopeOwner,
+    RebateTurnoverFilter,
+    RebateTurnoverFilterProvider,
+} from './src/rebate-turnover-filter';
+export type {
+    RebateParticipantRules,
+    RebateRuleCriterion,
+    RebateRuleGroup,
+    RebateScopeDescription,
+} from './src/rebate-scope-description';
 export { RebateSettlementService } from './src/rebate-settlement.service';
 export { RebateSettlementCreatedEvent } from './src/rebate-settlement-created.event';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';

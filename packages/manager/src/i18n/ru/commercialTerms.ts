@@ -2,6 +2,12 @@ import programs from './rebateProgram';
 
 export default {
     title: 'Коммерческие условия',
+    ownership: {
+        label: 'Чьи записи',
+        all: 'Все доступные',
+        mine: 'Мои',
+        team: 'Подразделение',
+    },
     tabs: {
         overview: 'Обзор',
         specialTerms: 'Особые условия',
