@@ -23,14 +23,14 @@ const conflict = (n: number): ProductConflictDto => ({
 describe('product conflicts', () => {
     it('names the counterparty, the number of products, the territory and the period', () => {
         expect(conflictMessage([conflict(2)], 1)).toBe(
-            'Product overlap: counterparty cp-2: 2 product(s) already in territory "Territory A" (2026-02-01 - open end)',
+            'Product overlap: counterparty "Customer 2" (cp-2): 2 product(s) already in territory "Territory A" (2026-02-01 - open end)',
         );
     });
 
-    it('names the partner first when the counterparty belongs to one', () => {
+    it('names the counterparty and never the partner', () => {
         const named = { ...conflict(2), partnerNumber: '1042', partnerName: 'Partner A' };
         expect(conflictMessage([named], 1)).toContain(
-            'partner 1042 "Partner A" (counterparty cp-2): 2 product(s)',
+            `counterparty "${named.counterpartyName}" (cp-2): 2 product(s)`,
         );
     });
 
