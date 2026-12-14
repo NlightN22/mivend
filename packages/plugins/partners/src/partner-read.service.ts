@@ -76,6 +76,18 @@ export class PartnerReadService {
         return this.hydrate(ctx, rows);
     }
 
+    // Drops a counterparty only when the caller can find its partner instead.
+    async excludeHeldByVisiblePartner(
+        ctx: RequestContext,
+        qb: SelectQueryBuilder<Counterparty>,
+    ): Promise<void> {
+        const visible = this.baseQuery(ctx, await this.scopes.resolve(ctx)).select('"p"."id"');
+        qb.andWhere(
+            `NOT EXISTS (SELECT 1 FROM "partner_counterparty" "gsl" WHERE "gsl"."counterpartyId" = "c"."id"
+                AND "gsl"."validTo" IS NULL AND "gsl"."partnerId" IN (${visible.getQuery()}))`,
+        ).setParameters(visible.getParameters());
+    }
+
     async get(ctx: RequestContext, requestedId: number): Promise<PartnerDto | null> {
         const id = await this.survivorOf(ctx, requestedId);
         const row = await this.baseQuery(ctx, await this.scopes.resolve(ctx))

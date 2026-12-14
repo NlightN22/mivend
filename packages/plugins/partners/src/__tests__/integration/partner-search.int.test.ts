@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
-import { onlyWithoutPartner } from '../../partner-search.provider';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { setOwner } from './partner-owner-kit';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
@@ -95,11 +94,19 @@ describe('partner global search', () => {
         expect(await found('juniper')).toEqual([]);
     });
 
-    it('leaves as counterparty hits only those that belong to no partner', async () => {
-        await partnerOf('Maple', 'Linked Oak', '2');
+    it('drops a counterparty hit only when its partner is visible to the caller', async () => {
+        await partnerOf('Maple own', 'Own Oak', '2');
+        await partnerOf('Maple other', 'Foreign Oak', '3');
         await f.counterparty('Free Oak');
-        const qb = f.dataSource.getRepository(Counterparty).createQueryBuilder('c');
-        onlyWithoutPartner(qb);
-        expect((await qb.getMany()).map(c => c.shortName)).toEqual(['Free Oak']);
+        const hits = async (): Promise<string[]> => {
+            const qb = f.dataSource.getRepository(Counterparty).createQueryBuilder('c');
+            await f.read.excludeHeldByVisiblePartner(f.ctx, qb);
+            return (await qb.orderBy('c.shortName').getMany()).map(c => c.shortName);
+        };
+        expect(await hits()).toEqual(['Free Oak']);
+        asManager(2);
+        expect(await hits()).toEqual(['Foreign Oak', 'Free Oak']);
+        f.state.scope = { kind: 'own' };
+        expect(await hits()).toEqual(['Foreign Oak', 'Free Oak', 'Own Oak']);
     });
 });

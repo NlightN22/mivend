@@ -11,13 +11,15 @@ import type { Counterparty } from './entities/counterparty.entity';
 
 export const COUNTERPARTY_SEARCH_KIND = 'counterparty';
 
+export type CounterpartyNarrowing = (
+    ctx: RequestContext,
+    qb: SelectQueryBuilder<Counterparty>,
+) => Promise<void>;
+
 // Built on the list's own visible query, so the scope is the list's scope.
 @Injectable()
 export class CounterpartySearchProvider implements OnApplicationBootstrap {
-    private narrowing: {
-        permission: Permission;
-        apply: (qb: SelectQueryBuilder<Counterparty>) => void;
-    } | null = null;
+    private narrowing: { permission: Permission; apply: CounterpartyNarrowing } | null = null;
 
     constructor(
         private readonly registry: StaffSearchRegistry,
@@ -37,14 +39,14 @@ export class CounterpartySearchProvider implements OnApplicationBootstrap {
     }
 
     // Lets a plugin above this one narrow the hits of the callers who have its own, better hit.
-    narrowFor(permission: Permission, apply: (qb: SelectQueryBuilder<Counterparty>) => void): void {
+    narrowFor(permission: Permission, apply: CounterpartyNarrowing): void {
         this.narrowing = { permission, apply };
     }
 
     async search(ctx: RequestContext, term: string, limit: number): Promise<GlobalSearchHit[]> {
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});
         if (this.narrowing && ctx.userHasPermissions([this.narrowing.permission]))
-            this.narrowing.apply(qb);
+            await this.narrowing.apply(ctx, qb);
         const rows = await qb
             .andWhere(
                 '(c.shortName ILIKE :gsTerm OR c.legalName ILIKE :gsTerm OR c.inn ILIKE :gsTerm)',

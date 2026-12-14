@@ -61,8 +61,8 @@ async function hits(token: string, term: string): Promise<Map<string, Set<string
     return new Map(result.data!.globalSearch.map(g => [g.kind, new Set(g.items.map(i => i.id))]));
 }
 
-// Counterparties that have a partner: a holder of the partner right finds them through the partner only.
-async function linkedCounterparties(): Promise<Set<string>> {
+// Counterparty id to its partner id: a caller who sees that partner finds it through the partner only.
+async function partnersOfCounterparties(): Promise<Map<string, string>> {
     const result = await admin<{
         counterparties: { items: { id: string; currentPartner: { id: string } | null }[] };
     }>(
@@ -70,11 +70,11 @@ async function linkedCounterparties(): Promise<Set<string>> {
         '{ counterparties(options: { take: 100 }) { items { id currentPartner { id } } } }',
     );
     expect(result.errors).toEqual([]);
-    return new Set(result.data!.counterparties.items.filter(i => i.currentPartner).map(i => i.id));
-}
-
-async function readsPartners(token: string): Promise<boolean> {
-    return (await listRows(token, KINDS[0])) !== null;
+    return new Map(
+        result.data!.counterparties.items.flatMap(i =>
+            i.currentPartner ? [[i.id, i.currentPartner.id] as const] : [],
+        ),
+    );
 }
 
 const actors: Array<ActorKey | 'superadmin'> = ['superadmin', ...STAFF.map(s => s.key)];
@@ -89,12 +89,15 @@ describe.each(KINDS)('global search, kind $kind', (def: Kind) => {
         const visible = new Set((own ?? []).map(r => r.id));
         let sample = universe.slice(0, SAMPLE);
         if (def.kind === 'counterparty') {
-            const linked = await linkedCounterparties();
+            const linked = await partnersOfCounterparties();
             const free = universe.filter(r => !linked.has(r.id)).slice(0, SAMPLE);
             const held = universe.filter(r => linked.has(r.id)).slice(0, SAMPLE);
             expect(held.length, 'the seed has counterparties with a partner').toBeGreaterThan(0);
             sample = [...free, ...held];
-            if (await readsPartners(token)) linked.forEach(id => visible.delete(id));
+            const seen = new Set((await listRows(token, KINDS[0]))?.map(p => p.id));
+            linked.forEach((partnerId, id) => {
+                if (seen.has(partnerId)) visible.delete(id);
+            });
         }
         for (const row of sample.filter(r => r.ref.trim().length >= 2)) {
             const found = (await hits(token, row.ref)).get(def.kind);
