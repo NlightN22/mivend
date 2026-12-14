@@ -103,14 +103,16 @@ test.describe('05: manager-a (branch A) sees only allowed price types', () => {
 });
 
 test.describe('07: discount grants of hidden price types', () => {
-    test('the "New discount grant" form offers only the allowed codes', async ({ browser }) => {
+    test('the new special terms page offers only the allowed codes', async ({ browser }) => {
         const s = await openManagerAs(browser, 'manager-a');
         try {
-            await s.page.goto('/discounts?source=requests');
-            await s.page.getByRole('button', { name: 'New discount grant' }).click();
-            const form = s.page.locator('.discount-grant-form');
-            const select = form.locator('label', { hasText: 'Price type' }).locator('select');
-            await expect(select.locator('option', { hasText: ALLOWED[0] })).toHaveCount(1);
+            await s.page.goto(
+                `/commercial-terms/special-terms/new?counterparty=${ids.clients['a-own']}`,
+            );
+            const select = s.page.locator('#special-terms-field-priceTypeCode select');
+            await expect(select.locator('option', { hasText: ALLOWED[0] })).toHaveCount(1, {
+                timeout: 15000,
+            });
             const offered = (await select
                 .locator('option')
                 .evaluateAll(o =>
@@ -119,7 +121,6 @@ test.describe('07: discount grants of hidden price types', () => {
             expect(offered).toEqual([...ALLOWED]);
             for (const code of [...HIDDEN, ...confidential]) expect(offered).not.toContain(code);
             await shot(s.page, 'grant-form-manager-a');
-            await form.getByRole('button', { name: 'Cancel' }).click();
         } finally {
             await s.context.close();
         }
