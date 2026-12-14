@@ -12680,11 +12680,11 @@ type Query {
   rebateAgreement(uuid: String!): RebateAgreement
   rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+  rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
   rebateProgram(uuid: String!): RebateProgram
   rebateProgramParticipants(programUuid: String!, take: Int): [RebateProgramParticipation!]!
-  rebateProgramProgress(partnerUuid: String!, programUuid: String!): RebateProgress
-  rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
   rebateProgramPartnerCheck(partnerUuid: String!, programUuid: String!): String!
+  rebateProgramProgress(partnerUuid: String!, programUuid: String!): RebateProgress
   rebatePrograms(take: Int): [RebateProgram!]!
   rebateProgress(agreementUuid: String!): RebateProgress
   rebateSettlement(uuid: String!): RebateSettlementCard
