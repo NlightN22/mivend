@@ -1,0 +1,20 @@
+export default {
+    title: 'Special terms and marketing',
+    create: 'Create special terms',
+    countTerms: 'Active special terms',
+    countMarketing: 'Marketing activities',
+    partial:
+        'Only part of the partner counterparties or activities is covered, so the figures are partial.',
+    activeTitle: 'Active terms',
+    activeEmpty: 'No active special terms.',
+    benefit: 'extra discount {percent}%',
+    until: 'until {date}',
+    commitment: 'commitment {number}',
+    showAll: 'Show all ({n})',
+    marketingTitle: 'Marketing activities',
+    marketingEmpty: 'No active or planned marketing activities.',
+    marketingStatus: { active: 'Active', planned: 'Planned' },
+    period: '{from} - {to}',
+    loadFailedTitle: 'The special terms could not load',
+    loadFailedMessage: 'Try again in a moment.',
+};

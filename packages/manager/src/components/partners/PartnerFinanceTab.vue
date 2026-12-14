@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvInDevelopment, MvPanel } from '@mivend/ui-kit';
 import PartnerCommitments from './PartnerCommitments.vue';
 import PartnerCounterpartyFinance from './PartnerCounterpartyFinance.vue';
 import PartnerCredit from './PartnerCredit.vue';
 import PartnerRebate from './PartnerRebate.vue';
+import PartnerTerms from './PartnerTerms.vue';
+import { useAuthStore } from '../../stores/auth';
 
 defineProps<{
     partnerId: string;
@@ -14,6 +17,8 @@ defineProps<{
     canManageRebate: boolean;
 }>();
 const { t } = useI18n();
+const auth = useAuthStore();
+const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
 </script>
 
 <template>
@@ -29,6 +34,7 @@ const { t } = useI18n();
             :partner-uuid="partnerUuid"
             :can-manage="canManageRebate"
         />
+        <PartnerTerms v-if="canReadTerms" :partner-id="partnerId" />
     </div>
 </template>
 
