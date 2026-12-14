@@ -1,4 +1,5 @@
 import type { PriceDecisionTrace } from './price-decision-trace.entity';
+import type { LineTrace } from './price-trace';
 
 export type PriceSourceKind = 'list' | 'personal' | 'marketing' | 'volume' | 'promo';
 
@@ -16,7 +17,7 @@ export interface PriceExplanation {
     price: number;
 }
 
-type WinnerRow = Pick<
+export type WinnerRow = Pick<
     PriceDecisionTrace,
     'kind' | 'ruleId' | 'percent' | 'basePrice' | 'storedUnitPrice'
 >;
@@ -43,5 +44,15 @@ export function explainWinner(row: WinnerRow, source: PublishedSource | null): P
         percent: row.percent,
         referencePrice: row.basePrice,
         price: row.storedUnitPrice,
+    };
+}
+
+export function winnerRowOf(trace: LineTrace): WinnerRow {
+    return {
+        kind: trace.winner?.kind ?? 'none',
+        ruleId: trace.winner?.ruleId ?? null,
+        percent: trace.percent,
+        basePrice: trace.basePrice,
+        storedUnitPrice: trace.customerPrice,
     };
 }

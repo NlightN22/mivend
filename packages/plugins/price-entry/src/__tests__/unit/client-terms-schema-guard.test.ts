@@ -17,7 +17,7 @@ const FORBIDDEN = [
     'scope',
     'counterpart',
 ];
-const QUERIES = ['myCommercialTerms', 'priceExplanation'];
+const QUERIES = ['myCommercialTerms', 'priceExplanation', 'priceExplanationForVariant'];
 
 const namedType = (type: TypeNode): string =>
     type.kind === Kind.NAMED_TYPE ? type.name.value : namedType(type.type);
@@ -74,6 +74,14 @@ describe('customer commercial terms schema guard', () => {
                 'price',
             ].sort(),
         );
+    });
+
+    it('declares the variant query with the same response type as the line query', () => {
+        const query = fieldsByType(clientTermsSchema)
+            .get('Query')
+            ?.find(f => f.name.value === 'priceExplanationForVariant');
+        expect(query && namedType(query.type)).toBe('PriceExplanation');
+        expect(query?.arguments?.map(a => a.name.value)).toEqual(['variantId']);
     });
 
     it('no response field name carries a forbidden word', () => {
