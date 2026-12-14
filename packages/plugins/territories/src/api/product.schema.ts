@@ -73,6 +73,9 @@ export const territoryProductSchema: DocumentNode = gql`
         counterpartyErpId: String!
         otherTerritoryId: ID!
         otherTerritoryName: String!
+        "The partner the counterparty belongs to today, when it has one."
+        partnerNumber: String
+        partnerName: String
         products: Int!
         "First and last day of the overlap, the last one empty when open."
         from: String!

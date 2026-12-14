@@ -15,6 +15,8 @@ export interface ProductConflictDto {
     counterpartyErpId: string;
     otherTerritoryId: string;
     otherTerritoryName: string;
+    partnerNumber: string | null;
+    partnerName: string | null;
     products: number;
     from: string;
     to: string | null;

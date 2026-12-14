@@ -16,6 +16,9 @@ import { productControlSchema } from './api/product-control.schema';
 import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
+import { gapReportSchema } from './api/gap-report.schema';
+import { GapReportResolver } from './gaps/gap-report.resolver';
+import { GapReportService } from './gaps/gap-report.service';
 import { territoryRangeGainSchema } from './api/range-gain.schema';
 import { productPassSchema } from './api/product-pass.schema';
 import { fadingSchema } from './api/fading.schema';
@@ -179,6 +182,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         ViolationDetectionService,
         ViolationNotificationService,
         ViolationReadService,
+        GapReportService,
         ProductCoverageService,
         ControlRulesService,
         ControlUncoveredService,
@@ -209,6 +213,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             territoryTransferSchema,
             territoryProductSchema,
             territoryViolationSchema,
+            gapReportSchema,
             productControlSchema,
             territoryRangeGainSchema,
             productPassSchema,
@@ -221,6 +226,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryTransferResolver,
             TerritoryProductResolver,
             TerritoryViolationResolver,
+            GapReportResolver,
             TerritoryProductControlResolver,
             TerritoryRangeGainResolver,
             TerritoryProductPassResolver,
