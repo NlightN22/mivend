@@ -12,14 +12,16 @@ export class RebateProgram1791806400000 implements MigrationInterface {
         await run(
             `CREATE TABLE "rebate_program" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "version" integer NOT NULL DEFAULT '1', "status" character varying NOT NULL DEFAULT 'draft', "templateUuid" uuid NOT NULL, "templateVersion" integer NOT NULL, "currency" character varying NOT NULL, "periodFrom" date NOT NULL, "periodTo" date NOT NULL, "settlementInterval" character varying NOT NULL, "metric" character varying NOT NULL, "scale" jsonb NOT NULL, "limitPerParticipant" bigint, "limitProgram" bigint, "goalKind" character varying NOT NULL DEFAULT 'threshold', "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean NOT NULL DEFAULT false, "budgetPolicy" character varying NOT NULL, "createdByUserId" integer, CONSTRAINT "PK_rebate_program" PRIMARY KEY ("id"))`,
         );
-        await run(`CREATE UNIQUE INDEX "IDX_rebate_program_uuid" ON "rebate_program" ("uuid")`);
+        await run(
+            `CREATE UNIQUE INDEX "IDX_288730a31cd15729136680e2f7" ON "rebate_program" ("uuid")`,
+        );
         await run(`CREATE UNIQUE INDEX "IDX_rebate_program_number" ON "rebate_program" ("number")`);
         await run(`CREATE INDEX "IDX_rebate_program_status" ON "rebate_program" ("status")`);
         await run(
             `CREATE TABLE "rebate_program_participation" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "programUuid" uuid NOT NULL, "programVersion" integer NOT NULL, "partnerUuid" uuid NOT NULL, "baseAmount" bigint, "goalAmount" bigint, "commitmentUuid" uuid, "joiningMode" character varying NOT NULL, "joinedAt" TIMESTAMP NOT NULL, "status" character varying NOT NULL DEFAULT 'joined', "exitedOn" date, "joinedByUserId" integer, CONSTRAINT "PK_rebate_program_participation" PRIMARY KEY ("id"))`,
         );
         await run(
-            `CREATE UNIQUE INDEX "IDX_rebate_program_participation_uuid" ON "rebate_program_participation" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_a8ce868ce56805fba419d4208a" ON "rebate_program_participation" ("uuid")`,
         );
         await run(
             `CREATE UNIQUE INDEX "IDX_rebate_program_participation_partner" ON "rebate_program_participation" ("programUuid", "partnerUuid")`,

@@ -109,18 +109,18 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
   `partner`, saved through the existing `saveApplicabilityScope` (fixed or dynamic, exclusions). Activation needs the scope.
 - `rebate_program_participation`: unique by program and partner; program version, fixed base and goal amount, commitment
   link (column only), joining mode `manager`, joined at, status joined or exited, exit date. An exit stores the date only.
-- Admin API: `saveRebateProgramDraft`, `activateRebateProgram`, `suspendRebateProgram`, `endRebateProgram`,
+- Admin API: `saveRebateProgramDraft`, `suspendRebateProgram`, `endRebateProgram`,
   `joinRebateProgram`, `exitRebateProgram`; queries `rebateProgram`, `rebatePrograms(take)`, `rebateProgramParticipants`,
   `rebateProgramProgress` (fact from `RebateFactPort` over the period cut at the exit date; unknown stays null). Reads need
   `ReadRebate`, writes `ManageRebateAgreement`. The lists expose no filters.
-- Joining checks the partner against the saved scope (`ScopeSavedEvaluationService`, access enforced): not matched is
+- Joining checks the partner against the saved scope through the scope port that `commercial-scope` fills (access enforced): not matched is
   `OUT_OF_SCOPE`, unknown `SCOPE_UNKNOWN` (fail closed). A repeat join returns the same row. Join, exit and status moves hold
   the lock `rebate-program:<uuid>`, so a join racing a suspend is serialized and parallel joins give one row.
 
 Not built (second slice and later): accrual and settlement for participations, limit and budget enforcement and the
 budget exhaustion behavior, base period and zero-base logic, goal kinds other than the single threshold, client
-confirmation and automatic joining, the approval kind in Work (until then `activateRebateProgram` is a direct move under
-`ManageRebateAgreement`: the code path is `RebateProgramService.transition`), rejoining after an exit, UI.
+confirmation and automatic joining, the approval kind in Work (activation is closed until it exists, see below), rejoining
+after an exit, UI.
 
 - **Program activation.** A draft program is never activated from the API: activating it is a decision on commercial terms and belongs to the approvals service. Until the Work approval kind for programs exists, no program is active, so nobody can join and no accrual exists; `activateApproved` is the single entry the approval result will call.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
