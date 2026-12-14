@@ -193,3 +193,33 @@ describe('a kept partner line outside the members', () => {
         await expect(f.submit(versionId)).resolves.toEqual(expect.any(Number));
     });
 });
+
+describe('refresh and the stored reserve', () => {
+    const reserve = (versionId: number, kind: string, amount: number): Promise<unknown> =>
+        f.dataSource.query(
+            `INSERT INTO "sales_plan_allocation" ("uuid", "versionId", "parentLineId", "method", "reserveAmount")
+             SELECT gen_random_uuid(), "versionId", "id", 'manual', $3 FROM "sales_plan_line" WHERE "versionId" = $1 AND "kind" = $2`,
+            [versionId, kind, amount],
+        );
+    const reserves = (): Promise<Array<{ kind: string; reserveAmount: string }>> =>
+        f.dataSource.query(
+            `SELECT l."kind", a."reserveAmount" FROM "sales_plan_allocation" a
+             JOIN "sales_plan_line" l ON l."id" = a."parentLineId" ORDER BY l."id"`,
+        );
+
+    it('follows the rewritten lines and goes only with its line', async () => {
+        const { versionId } = await f.createPlan();
+        await reserve(versionId, 'head', 10);
+        await reserve(versionId, 'manager', 40);
+
+        await f.plans.refreshComposition(f.ctx, versionId);
+        expect(await reserves()).toEqual([
+            { kind: 'head', reserveAmount: '10' },
+            { kind: 'manager', reserveAmount: '40' },
+        ]);
+
+        await unassign();
+        await f.plans.refreshComposition(f.ctx, versionId);
+        expect(await reserves()).toEqual([{ kind: 'head', reserveAmount: '10' }]);
+    });
+});
