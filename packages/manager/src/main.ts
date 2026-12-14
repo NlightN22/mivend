@@ -6,6 +6,7 @@ import PrimeVue from 'primevue/config';
 import 'element-plus/dist/index.css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import '@mivend/ui-kit/src/styles/tokens.css';
+import '@mivend/ui-kit/src/styles/links.css';
 import { mivendPrimeVuePreset } from './primevue-preset';
 import { syncPrimeDarkClass } from './utils/sync-prime-dark-class';
 

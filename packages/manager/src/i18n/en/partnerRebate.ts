@@ -1,7 +1,7 @@
 export default {
-    title: 'Rebate',
-    none: 'No rebate agreement for this partner.',
-    loadFailedTitle: 'The rebate could not load',
+    title: 'Retro bonus',
+    none: 'No retro bonus agreement for this partner.',
+    loadFailedTitle: 'The retro bonus could not load',
     loadFailedMessage: 'Try again in a moment.',
     counters: {
         agreements: 'Active agreements',
@@ -97,7 +97,7 @@ export default {
         resume: 'Accrual continues. Resume the agreement?',
         end: 'The agreement ends and cannot be resumed. End it?',
     },
-    templateNames: { 'rebate-turnover': 'Turnover rebate' },
+    templateNames: { 'rebate-turnover': 'Turnover retro bonus' },
     form: {
         close: 'Cancel',
         save: 'Save draft',
