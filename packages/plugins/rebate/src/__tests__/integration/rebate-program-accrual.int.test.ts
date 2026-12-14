@@ -139,10 +139,20 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         await accrue(1);
         noFact = 'outside';
         expect(await accrue(1, '2027-03-10')).toBe('skipped');
-        expect(await settle(1)).toEqual([]);
         noFact = 'unknown';
         expect(await accrue(1, '2027-03-10')).toBe('unknown');
         expect(await accrued()).toBe(20_000);
+    });
+
+    it('settles what was accrued before the participant left the scope, once and nothing more', async () => {
+        await accrue(1);
+        noFact = 'unknown';
+        expect(await settle(1)).toEqual([]);
+        noFact = 'outside';
+        expect(await settle(1)).toHaveLength(1);
+        expect(await settle(1, '2027-07-05')).toEqual([]);
+        expect([await accrued(), await paid()]).toEqual([20_000, 20_000]);
+        expect(await settle(2)).toEqual([]);
     });
 
     it('caps each participant by the participant limit', async () => {
