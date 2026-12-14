@@ -22,7 +22,13 @@ query RebateProgressForMe($agreementUuid: String!) {
         ratePercent
         currentStep
         nextStep
+        nextThreshold
         nextRatePercent
+        factAmount
+        missingToNext
+        goalPercent
+        amountIfEndedNow
+        amountAtGoal
         dataDate
     }
 }

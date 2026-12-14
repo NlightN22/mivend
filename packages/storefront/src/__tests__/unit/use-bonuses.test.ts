@@ -34,6 +34,21 @@ describe('useBonuses', () => {
         expect(cards.value[0].settlements).toEqual([{ uuid: 's1' }]);
     });
 
+    it('passes the turnover, the distance and both amounts through unchanged', async () => {
+        const progress = {
+            ratePercent: 2,
+            factAmount: 420_000,
+            goalPercent: 84,
+            missingToNext: 80_000,
+            amountIfEndedNow: 8_400,
+            amountAtGoal: null,
+        };
+        answer(progress);
+        const { cards, load } = useBonuses();
+        await load();
+        expect(cards.value[0].progress).toEqual(progress);
+    });
+
     it('asks progress and settlements of each agreement by its uuid', async () => {
         answer({ ratePercent: 1 });
         await useBonuses().load();

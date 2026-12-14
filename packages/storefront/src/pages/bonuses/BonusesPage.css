@@ -211,3 +211,9 @@
         padding-right: 16px;
     }
 }
+
+.bon-fact {
+    margin: 6px 0 0;
+    font-weight: 700;
+    color: var(--app-nav-text-strong);
+}
