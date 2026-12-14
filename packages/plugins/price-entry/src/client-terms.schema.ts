@@ -48,7 +48,32 @@ export const clientTermsSchema: DocumentNode = gql`
         price: Int!
     }
 
+    "A discount now in force on some lines; markups and list prices are never listed."
+    type AppliedBenefit {
+        "list | personal | marketing | volume | promo"
+        sourceKind: String!
+        sourceNumber: String
+        sourceTitle: String
+        percent: Float!
+        lineCount: Int!
+    }
+
+    "The smallest quantity to add to one cart line that the pricing confirms to lower its price."
+    type NextBenefit {
+        orderLineId: ID!
+        "base units"
+        addQuantity: Int!
+        percent: Float!
+    }
+
+    type CartBenefits {
+        applied: [AppliedBenefit!]!
+        next: [NextBenefit!]!
+    }
+
     extend type Query {
+        cartBenefits: CartBenefits!
+        orderBenefits(orderId: ID!): [AppliedBenefit!]!
         myCommercialTerms(options: CommercialTermsOptions): CustomerTermList!
         priceExplanation(orderLineId: ID!): PriceExplanation
         priceExplanationForVariant(variantId: ID!): PriceExplanation

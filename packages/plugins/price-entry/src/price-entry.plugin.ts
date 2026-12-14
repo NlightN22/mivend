@@ -56,6 +56,7 @@ import { ClientTermsResolver } from './client-terms.resolver';
 import { ClientTermsReadService } from './client-terms-read.service';
 import { PriceExplanationService } from './price-explanation.service';
 import { VariantWinnerService } from './variant-winner.service';
+import { CartBenefitsService } from './cart-benefits.service';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
 import { discountRegistrySchema } from './discount-registry.schema';
 import { MarketingActivityResultsResolver } from './marketing-activity-results.resolver';
@@ -215,6 +216,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         ClientTermsReadService,
         PriceExplanationService,
         VariantWinnerService,
+        CartBenefitsService,
         PriceDecisionTraceCleanupService,
     ],
     exports: [

@@ -121,6 +121,7 @@ export class PromoDiscountRuleService {
                         met: false,
                         have: triggerQty,
                         need,
+                        metric: 'quantity',
                     }),
                 );
                 return false;

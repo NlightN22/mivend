@@ -191,6 +191,7 @@ export class DiscountRuleService {
     ): Promise<number | null> {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
 
+        const unmet: DiscountRule[] = [];
         const matching = rules.filter(rule => {
             if (isPriceBenefit(rule)) return false;
             const facetMatches =
@@ -199,14 +200,18 @@ export class DiscountRuleService {
                     fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
                 );
             if (!facetMatches) return false;
-            const progress = thresholdProgress(rule, weightByFacet, amountByFacet);
-            if (!progress.met) {
-                trace?.add(
-                    ladderCandidate(rule, 'ladder', false, 'threshold-not-reached', progress),
-                );
-            }
-            return progress.met;
+            const { met } = thresholdProgress(rule, weightByFacet, amountByFacet);
+            if (!met) unmet.push(rule);
+            return met;
         });
+        if (trace) {
+            const own = await filterByGrantScope(this.connection, ctx, unmet, counterpartyId, memo);
+            for (const rule of unmet) {
+                const progress = thresholdProgress(rule, weightByFacet, amountByFacet);
+                const reason = own.includes(rule) ? 'threshold-not-reached' : 'grant-scope';
+                trace.add(ladderCandidate(rule, 'ladder', false, reason, progress));
+            }
+        }
 
         if (matching.length === 0) return null;
         const scoped = await filterByGrantScope(
@@ -266,7 +271,9 @@ export class DiscountRuleService {
     ): Promise<DiscountTierVM[]> {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
         // Scoped over the whole price type, not per variant, so a catalog page reads the grants once.
-        const own = await this.filterByGrantScope(
+        const own = await filterByGrantScope(
+            this.connection,
+
             ctx,
             rules.filter(rule => rule.minWeightKg !== null || rule.minAmount !== null),
             counterpartyId,

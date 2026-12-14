@@ -16,6 +16,8 @@ const STEP_OF_KIND: Record<TraceKind, WaterfallStep> = {
 
 export const stepOf = (kind: TraceKind): WaterfallStep => STEP_OF_KIND[kind];
 
+export type ThresholdMetric = 'quantity' | 'amount' | 'weight';
+
 export interface TraceCandidate {
     kind: TraceKind;
     ruleId: string;
@@ -26,6 +28,7 @@ export interface TraceCandidate {
     reason: string;
     have?: number;
     need?: number;
+    metric?: ThresholdMetric;
     step?: WaterfallStep;
     // True for the largest benefit inside its step, whether or not that step won overall.
     stepWinner?: boolean;

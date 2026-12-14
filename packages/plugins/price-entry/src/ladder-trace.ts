@@ -7,6 +7,7 @@ export interface ThresholdProgress {
     met: boolean;
     have?: number;
     need?: number;
+    metric?: TraceCandidate['metric'];
 }
 
 // A rule never sets both metrics; a rule with a threshold but no facet cannot be measured and never applies.
@@ -18,11 +19,12 @@ export function thresholdProgress(
     if (rule.minWeightKg === null && rule.minAmount === null) return { met: true };
     if (rule.facetCode === null || rule.facetValueCode === null) return { met: false };
     const key = facetKey(rule.facetCode, rule.facetValueCode);
+    const metric = rule.minWeightKg !== null ? 'weight' : 'amount';
     const [have, need] =
-        rule.minWeightKg !== null
-            ? [weightByFacet.get(key) ?? 0, rule.minWeightKg]
+        metric === 'weight'
+            ? [weightByFacet.get(key) ?? 0, rule.minWeightKg!]
             : [amountByFacet.get(key) ?? 0, Number(rule.minAmount ?? 0)];
-    return { met: have >= need, have, need };
+    return { met: have >= need, have, need, metric };
 }
 
 export function ladderCandidate(
@@ -58,5 +60,6 @@ export function ladderCandidate(
         reason,
         have: progress?.have,
         need: progress?.need,
+        metric: progress?.metric,
     };
 }

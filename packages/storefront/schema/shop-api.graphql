@@ -63,6 +63,19 @@ type AlreadyLoggedInError implements ErrorResult {
   message: String!
 }
 
+"""
+A discount now in force on some lines; markups and list prices are never listed.
+"""
+type AppliedBenefit {
+  lineCount: Int!
+  percent: Float!
+
+  """list | personal | marketing | volume | promo"""
+  sourceKind: String!
+  sourceNumber: String
+  sourceTitle: String
+}
+
 union ApplyCouponCodeResult = CouponCodeExpiredError | CouponCodeInvalidError | CouponCodeLimitError | Order
 
 type Asset implements Node {
@@ -150,6 +163,11 @@ type BooleanStructFieldConfig implements StructField {
   name: String!
   type: String!
   ui: JSON
+}
+
+type CartBenefits {
+  applied: [AppliedBenefit!]!
+  next: [NextBenefit!]!
 }
 
 type Channel implements Node {
@@ -2640,6 +2658,16 @@ type NegativeQuantityError implements ErrorResult {
 }
 
 """
+The smallest quantity to add to one cart line that the pricing confirms to lower its price.
+"""
+type NextBenefit {
+  """base units"""
+  addQuantity: Int!
+  orderLineId: ID!
+  percent: Float!
+}
+
+"""
 Returned when invoking a mutation which depends on there being an active Order on the
 current session.
 """
@@ -4493,6 +4521,7 @@ type Query {
 
   """An array of supported Countries"""
   availableCountries: [Country!]!
+  cartBenefits: CartBenefits!
 
   """
   Returns a Collection either by its id or slug. If neither 'id' nor 'slug' is specified, an error will result.
@@ -4562,6 +4591,7 @@ type Query {
   currently-authenticated User may be queried.
   """
   order(id: ID!): Order
+  orderBenefits(orderId: ID!): [AppliedBenefit!]!
 
   """
   Returns an Order based on the order `code`. For guest Orders (i.e. Orders placed by non-authenticated Customers)
