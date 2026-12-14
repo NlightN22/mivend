@@ -11,9 +11,14 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { assertBenefit, benefitTypeOf, isPriceBenefit } from './discount-benefit';
 import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
-import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.types';
+import type {
+    DiscountGrantInput,
+    DiscountGrantPayload,
+    DiscountGrantRequestResult,
+} from './discount-grant.types';
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { DocumentScopePort } from './document-scope.port';
 import { GrantBelowFloorService } from './grant-below-floor.service';
 import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
@@ -21,7 +26,6 @@ import type { SpecialTermsFilingParams } from './special-terms-commitment.check'
 import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
-
 const COMMITMENT_REFUSED =
     'The commitment is unknown, inactive or not one of the picked counterparties';
 
@@ -40,12 +44,6 @@ export interface PreparedGrant {
     needsFloorApproval: boolean;
 }
 
-export interface DiscountGrantRequestResult {
-    id: string;
-    number: string;
-    status: string;
-}
-
 // Files a grant in the approvals service (no counterparties means company-wide): the request row, its registry entry and the outbox row commit together.
 @Injectable()
 export class DiscountGrantWorkRequestService {
@@ -58,6 +56,7 @@ export class DiscountGrantWorkRequestService {
         private readonly checks: ChecksService,
         private readonly belowFloor: GrantBelowFloorService,
         private readonly benefits: GrantBenefitService,
+        private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
     async file(
@@ -66,6 +65,9 @@ export class DiscountGrantWorkRequestService {
         counterpartyIds: string[],
     ): Promise<DiscountGrantRequestResult> {
         const { request, entry } = await this.fileRequest(ctx, input, counterpartyIds, false);
+        if (input.supersedesDiscountRuleId) {
+            await this.scopes.inherit(ctx, input.supersedesDiscountRuleId, request.uuid);
+        }
         return { id: String(entry.id), number: request.number, status: entry.status };
     }
 

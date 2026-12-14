@@ -5,23 +5,25 @@ import {
     type DocumentScopeEvaluator,
     type ScopedDocument,
 } from '@mivend/plugin-price-entry';
-import { ctxQueryBounded, KEYSET_CEILING } from 'shared';
+import { ctxQuery, ctxQueryBounded, KEYSET_CEILING } from 'shared';
 
 import { toTree, type GroupInput } from './scope-input';
+import { loadScopeByUuid } from './scope-store';
 import { ScopeSaveService } from './scope-save.service';
 import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
 
-const SCOPES_OF_REQUESTS = `
+// `requests` is a fixed SQL condition on the request uuid, never input.
+const scopesOfRequests = (requests: string): string => `
 SELECT s.uuid::text AS scope, r.uuid::text AS request
   FROM discount_grant_request r
   JOIN applicability_scope s ON s."ownerType" = 'special-terms' AND s."ownerUuid"::text = r.uuid::text
- WHERE r.uuid::text = ANY($1) AND s.purpose = 'main'
+ WHERE ${requests} AND s.purpose = 'main'
 UNION ALL
 SELECT s.uuid::text, r.uuid::text
   FROM discount_grant_request r
   JOIN marketing_activity m ON m."grantRequestId" = r.id::text
   JOIN applicability_scope s ON s."ownerType" = 'marketing-activity' AND s."ownerUuid"::text = m.uuid::text
- WHERE r.uuid::text = ANY($1) AND s.purpose = 'main'`;
+ WHERE ${requests} AND s.purpose = 'main'`;
 
 // Tells pricing which documents leave a counterparty out; only a definite match keeps one in.
 @Injectable()
@@ -45,7 +47,7 @@ export class DocumentScopeAdapter implements DocumentScopeEvaluator, OnApplicati
         const scoped = await ctxQueryBounded<{ scope: string; request: string }>(
             this.connection,
             ctx,
-            SCOPES_OF_REQUESTS,
+            scopesOfRequests('r.uuid::text = ANY($1)'),
             [requestUuids],
             KEYSET_CEILING,
         );
@@ -57,6 +59,26 @@ export class DocumentScopeAdapter implements DocumentScopeEvaluator, OnApplicati
             if (answer?.subjects[0]?.result !== 'matched') outside.add(request);
         }
         return outside;
+    }
+
+    async inherit(
+        ctx: RequestContext,
+        fromRuleErpId: string,
+        toRequestUuid: string,
+    ): Promise<void> {
+        const [found] = await ctxQuery<Array<{ scope: string }>>(
+            this.connection,
+            ctx,
+            `SELECT x.scope FROM (${scopesOfRequests('r."ruleErpId" = $1')}) x LIMIT 1`,
+            [fromRuleErpId],
+        );
+        if (!found) return;
+        const source = await loadScopeByUuid(this.connection, ctx, found.scope);
+        if (!source) return;
+        await this.saver.copy(ctx, source, {
+            ownerType: 'special-terms',
+            ownerUuid: toRequestUuid,
+        });
     }
 
     async attach(ctx: RequestContext, document: ScopedDocument, tree: unknown): Promise<void> {

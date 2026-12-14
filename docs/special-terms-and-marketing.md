@@ -133,5 +133,6 @@ partner, counterparty, group, territory, channel and the other counterparty slic
 - Special terms: the scope is edited only in the initiator's draft, so a limited request is saved as a draft and then
   sent. A marketing activity takes it in `createMarketingActivity(input.applicability)`, in the same transaction.
   After that neither can change it.
-- Manager-side lists of a counterparty's grants and their counts ignore the scope. A renewal starts without one.
+- Manager-side lists of a counterparty's grants and their counts ignore the scope. A renewal starts with a copy of the previous scope
+  (frozen list included), made by the server when its draft or request is created; without the right it stays as is.
 

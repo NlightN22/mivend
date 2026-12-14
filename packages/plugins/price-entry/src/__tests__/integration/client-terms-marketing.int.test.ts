@@ -207,6 +207,7 @@ describe('myCommercialTerms under an applicability scope', () => {
                 return new Set(uuids.filter(u => u === request.uuid));
             },
             attach: async () => undefined,
+            inherit: async () => undefined,
         });
         const scoped = new ClientTermsReadService(createTestConnection(dataSource), port);
         const all = await terms.list(ME, {}, TYPE);

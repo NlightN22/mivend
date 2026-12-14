@@ -1,6 +1,6 @@
 import { adminApi } from './client';
-import { DiscountGrantDraftUuidDocument } from './generated/graphql';
+import { DiscountGrantScopeUuidDocument } from './generated/graphql';
 
-export async function fetchDraftScopeUuid(entryId: string): Promise<string> {
-    return (await adminApi(DiscountGrantDraftUuidDocument, { id: entryId })).discountGrantDraftUuid;
+export async function fetchTermsScopeUuid(entryId: string): Promise<string> {
+    return (await adminApi(DiscountGrantScopeUuidDocument, { id: entryId })).discountGrantScopeUuid;
 }

@@ -33,7 +33,7 @@ const file = async (status: string, initiator = '1'): Promise<{ id: number; uuid
 beforeAll(async () => {
     scopes = await openScopeDb('scope_document');
     await scopes.db.query(`
-        CREATE TABLE discount_grant_request (id serial primary key, uuid uuid, status varchar, "initiatorAdministratorId" varchar);
+        CREATE TABLE discount_grant_request (id serial primary key, uuid uuid, status varchar, "initiatorAdministratorId" varchar, "ruleErpId" varchar);
         CREATE TABLE marketing_activity (id serial primary key, uuid uuid, "grantRequestId" varchar);`);
     adapter = new DocumentScopeAdapter(
         scopes.saved,
@@ -112,6 +112,45 @@ describe('scope of special terms', () => {
                 subjectType: 'partner',
             }),
         ).rejects.toMatchObject({ code: 'SCOPE_OWNER_MISMATCH' });
+    });
+});
+
+describe('scope of a renewal', () => {
+    const renew = async (): Promise<string> => {
+        await scopes.db.query(`UPDATE discount_grant_request SET "ruleErpId" = 'portal-old'`);
+        const { uuid } = await file('draft');
+        await adapter.inherit(ctxWith(), 'portal-old', uuid);
+        return uuid;
+    };
+    const reaches = async (uuid: string, counterparty: string): Promise<boolean> =>
+        !(await adapter.outside(ctx, [uuid], counterparty)).has(uuid);
+
+    it('starts with a copy of the previous scope, copied without the right to manage it', async () => {
+        await scopes.saver.save(ctx, input());
+        const renewal = await renew();
+        expect(await reaches(renewal, '1')).toBe(true);
+        expect(await reaches(renewal, '3')).toBe(false);
+        await scopes.saver.save(ctx, {
+            ...input([crit('counterparty.partner', 'in', ['2'])]),
+            ownerUuid: renewal,
+            expectedVersion: 1,
+        });
+        expect(await reaches(renewal, '3')).toBe(true);
+        expect(await outside('3')).toBe(true);
+    });
+
+    it('keeps the fixed list of a frozen scope', async () => {
+        const saved = await scopes.saver.save(ctx, input());
+        await scopes.freezer.freeze(ctx, saved.uuid);
+        const renewal = await renew();
+        await scopes.db.query(`UPDATE partner_counterparty SET "partnerId" = 1`);
+        expect(await reaches(renewal, '1')).toBe(true);
+        expect(await reaches(renewal, '3')).toBe(false);
+    });
+
+    it('stays without a scope when the previous terms had none', async () => {
+        const renewal = await renew();
+        expect(await reaches(renewal, '3')).toBe(true);
     });
 });
 

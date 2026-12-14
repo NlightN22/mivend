@@ -3,14 +3,15 @@
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvCheckbox, MvNotice } from '@mivend/ui-kit';
-import { fetchDraftScopeUuid } from '../../api/documentScope';
-import { fetchSavedScope, type ScopeOwner } from '../../api/scopeSaved';
+import { fetchTermsScopeUuid } from '../../api/documentScope';
+import { draftOfTree, fetchSavedScope, type ScopeOwner } from '../../api/scopeSaved';
 import { useAuthStore } from '../../stores/auth';
 import { everyoneDraft, scopeActive, type DocumentScopeState } from '../../utils/documentScope';
 import ScopeBuilder from '../scope-builder/ScopeBuilder.vue';
 
-// A draft of special terms keeps its own scope; a document without drafts sends it when it is created.
-const props = defineProps<{ state: DocumentScopeState; entryId?: string }>();
+// A draft of special terms keeps its own scope; a renewal starts from the scope of `sourceId`.
+// A document without drafts sends its scope when it is created.
+const props = defineProps<{ state: DocumentScopeState; entryId?: string; sourceId?: string }>();
 const { t } = useI18n();
 const auth = useAuthStore();
 const allowed = computed(() => auth.hasPermission('ManageCommercialScope'));
@@ -20,15 +21,23 @@ const failed = ref(false);
 
 const ownerOf = async (entryId: string): Promise<ScopeOwner> => ({
     ownerType: 'special-terms',
-    ownerUuid: await fetchDraftScopeUuid(entryId),
+    ownerUuid: await fetchTermsScopeUuid(entryId),
 });
+// True once the editor knows the version of the stored scope.
+let synced = false;
 
 onMounted(async () => {
-    if (!props.entryId || !allowed.value) return;
+    const from = props.entryId ?? props.sourceId;
+    if (!from || !allowed.value) return;
     try {
-        const found = await ownerOf(props.entryId);
+        const found = await ownerOf(from);
         const saved = await fetchSavedScope(found);
-        owner.value = found;
+        if (props.entryId) {
+            owner.value = found;
+            synced = !!saved;
+        } else if (saved) {
+            Object.assign(props.state, { draft: await draftOfTree(saved.tree) });
+        }
         if (saved) Object.assign(props.state, { enabled: true, hasSaved: true });
     } catch {
         failed.value = true;
@@ -43,8 +52,12 @@ async function save(entryId: string): Promise<void> {
         Object.assign(props.state, { draft: everyoneDraft() });
         await nextTick();
     }
-    if (!(await builder.value?.save(target)))
+    // A renewal draft already holds the copy the server made.
+    const known = synced ? undefined : ((await fetchSavedScope(target))?.version ?? null);
+    if (!(await builder.value?.save(target, known))) {
         throw new Error(t('scopeBuilder.document.incomplete'));
+    }
+    synced = true;
     Object.assign(props.state, { hasSaved: true });
 }
 

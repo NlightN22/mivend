@@ -99,6 +99,7 @@ function setCustomers(ids: string[]): void {
                             ref="scopeBlock"
                             :state="scope"
                             :entry-id="draftId || undefined"
+                            :source-id="renewed?.id"
                         />
                         <SpecialTermsFormBenefit
                             v-model:form="form"

@@ -10,7 +10,7 @@ import { ScopeOwnerLock } from './scope-owner-lock';
 import { scopeCondition } from './scope-sql';
 import { loadScopeByOwner, scopeLockKey, type StoredScope } from './scope-store';
 import { appendHistory, replaceTree } from './scope-tree-write';
-import { validateTree } from './scope-validate';
+import { flattenCriteria, validateTree } from './scope-validate';
 import { SliceCatalogService } from './slice-catalog.service';
 import type { GroupNode, SubjectType } from './types';
 
@@ -112,6 +112,37 @@ export class ScopeSaveService {
         await withAggregateLock(this.connection, ctx, scopeLockKey(key), txCtx =>
             this.create(txCtx, key, input, canonical, versions),
         );
+    }
+
+    // The same scope under a new document, frozen list included; no slice right is asked to keep it.
+    async copy(
+        ctx: RequestContext,
+        source: StoredScope,
+        owner: { ownerType: string; ownerUuid: string },
+    ): Promise<void> {
+        const key = { ...owner, purpose: 'main' };
+        const versions = await this.catalog.versions(ctx, [
+            ...new Set(flattenCriteria(source.tree).map(c => c.sliceKey)),
+        ]);
+        await withAggregateLock(this.connection, ctx, scopeLockKey(key), async txCtx => {
+            const input = { ...owner, subjectType: source.subjectType, tree: source.tree };
+            const made = await this.create(txCtx, key, input, source.tree, versions);
+            if (source.mode !== 'frozen') return;
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `INSERT INTO scope_frozen_member ("scopeId", "subjectId")
+                 SELECT $1, "subjectId" FROM scope_frozen_member WHERE "scopeId" = $2`,
+                [made.id, source.id],
+            );
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE applicability_scope SET mode = 'frozen', "frozenAt" = $2, "frozenFromVersion" = version
+                  WHERE id = $1`,
+                [made.id, source.frozenAt],
+            );
+        });
     }
 
     private async create(

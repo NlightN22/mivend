@@ -4,7 +4,7 @@ import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
 
 import { DiscountGrantDraftService } from './discount-grant-draft.service';
-import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
+import type { DiscountGrantRequestResult } from './discount-grant.types';
 import type { DiscountGrantDraftInput } from './discount-grant.types';
 
 @Resolver()
@@ -16,11 +16,12 @@ export class DiscountGrantDraftResolver {
 
     @Query()
     @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
-    async discountGrantDraftUuid(
+    async discountGrantScopeUuid(
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID },
     ): Promise<string> {
-        return this.drafts.requestUuid(ctx, args.id);
+        const allowed = await this.priceTypeAccess.allowedCodes(ctx);
+        return this.drafts.scopeUuid(ctx, args.id, allowed);
     }
 
     @Transaction()

@@ -108,3 +108,9 @@ export interface DiscountGrantPayload extends DiscountGrantInput {
 export type DiscountGrantDraftInput = {
     [K in keyof DiscountGrantInput]?: DiscountGrantInput[K] | null;
 };
+
+export interface DiscountGrantRequestResult {
+    id: string;
+    number: string;
+    status: string;
+}

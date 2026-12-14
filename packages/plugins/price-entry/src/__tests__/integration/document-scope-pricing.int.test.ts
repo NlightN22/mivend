@@ -78,6 +78,7 @@ beforeAll(async () => {
             return new Set(uuids.filter(u => u === 'req-scoped' && out));
         },
         attach: async () => undefined,
+        inherit: async () => undefined,
     });
     services = buildCatalogServices(ds, catalogConnection(ds), port);
 });

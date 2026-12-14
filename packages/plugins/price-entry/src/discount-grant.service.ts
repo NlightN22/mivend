@@ -16,7 +16,7 @@ import { DiscountRule } from './discount-rule.entity';
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
 import { DocumentTemplateService } from './document-template.service';
-import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
+import type { DiscountGrantRequestResult } from './discount-grant.types';
 import {
     DiscountGrantForCustomer,
     DiscountGrantInput,

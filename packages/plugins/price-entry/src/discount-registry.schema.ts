@@ -136,7 +136,7 @@ export const discountRegistrySchema = gql`
     }
 
     extend type Query {
-        "The id the draft's applicability scope is saved under; only for the draft's initiator."
-        discountGrantDraftUuid(id: ID!): String!
+        "The id the terms' applicability scope is saved under; a draft answers only to its initiator."
+        discountGrantScopeUuid(id: ID!): String!
     }
 `;

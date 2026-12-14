@@ -16,11 +16,13 @@ import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { draftEntryFields, draftValues, submittedInput } from './discount-grant-draft-fields';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
-import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
+import type { DiscountGrantRequestResult } from './discount-grant.types';
 import type { DiscountGrantDraftInput } from './discount-grant.types';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { DocumentTemplateService } from './document-template.service';
+import { DocumentScopePort } from './document-scope.port';
+import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
 import { validateDraft } from './special-terms-validation';
 
@@ -45,6 +47,7 @@ export class DiscountGrantDraftService {
         private readonly work: DiscountGrantWorkRequestService,
         private readonly benefits: GrantBenefitService,
         private readonly templates: DocumentTemplateService,
+        private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
     async save(
@@ -92,6 +95,10 @@ export class DiscountGrantDraftService {
                     values.row,
                 ),
             );
+            // Copied once, when the renewal draft appears; from then on it is the draft's own.
+            if (!row && input.supersedesDiscountRuleId) {
+                await this.scopes.inherit(tx, input.supersedesDiscountRuleId, key);
+            }
             const fields = draftEntryFields(request, input, values, actor);
             const entry = row
                 ? await this.registry.updateFromRequest(tx, request.id, fields)
@@ -100,14 +107,26 @@ export class DiscountGrantDraftService {
         });
     }
 
-    // The uuid that owns the draft's applicability scope; only its initiator learns it.
-    async requestUuid(ctx: RequestContext, id: ID): Promise<string> {
+    // The uuid a scope is saved under: a draft only for its initiator, sent terms for whoever sees them.
+    async scopeUuid(ctx: RequestContext, id: ID, allowedPriceTypeCodes: string[]): Promise<string> {
         const actor = await this.actor(ctx);
         const { requestId, uuid } = await this.requestOfEntry(ctx, id);
         const row = await this.connection
             .getRepository(ctx, DiscountGrantRequest)
             .findOneOrFail({ where: { id: requestId } });
-        this.assertOwner(row, actor);
+        if (row.status === 'draft') {
+            this.assertOwner(row, actor);
+            return uuid;
+        }
+        const seen = await this.registry.findVisibleById(
+            ctx,
+            id,
+            allowedPriceTypeCodes,
+            actor.administratorId,
+        );
+        if (!seen) throw new UserInputError(NOT_FOUND);
+        const ids = seen.counterpartyIds ?? [];
+        await assertNamedParties(this.connection, this.accessScope, ctx, ids);
         return uuid;
     }
 
