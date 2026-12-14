@@ -167,6 +167,7 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   The new commitment's partner fact counts from the day of the move (dated links).
 - **Warnings** (`PartnerCommitment.warnings`, never blocking or auto-resolved): another commitment in effect for the same kind,
   products, currency and an overlapping period; under-distribution (null when a counterparty is hidden from the reader).
+  A merge of two partners that both hold such a commitment keeps both; the screen shows the overlap for a person to settle.
 - **Writers**: every write holds `partner-commitment:<id>`, then the contract locks in id order, and checks `expectedVersion`;
   create also holds `partner-commitments:<partnerId>`. Merge, split and move take both kinds of lock before reading links.
 - Reads for other plugins: `PartnerCommitmentReadService` (`list`, `effective`, `get`).
