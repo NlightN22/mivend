@@ -13,6 +13,7 @@ const money = { to: (v: number) => v, from: (v: string) => Number(v) };
         unique: true,
     },
 )
+@Index('IDX_rebate_accrual_slice_program', ['programUuid'])
 export class RebateAccrualSlice extends UuidEntity {
     constructor(input?: DeepPartial<RebateAccrualSlice>) {
         super(input);
@@ -52,4 +53,8 @@ export class RebateAccrualSlice extends UuidEntity {
 
     @Column({ type: 'uuid', nullable: true })
     settlementUuid!: string | null;
+
+    // Set for a mass program; "agreementUuid" then holds the participation uuid.
+    @Column({ type: 'uuid', nullable: true })
+    programUuid!: string | null;
 }

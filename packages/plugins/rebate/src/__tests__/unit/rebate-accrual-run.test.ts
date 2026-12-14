@@ -9,7 +9,9 @@ function service(
     rows: Array<{ id: number; uuid: string }>,
     accrue: (ctx: RequestContext, uuid: string, today: string) => Promise<string>,
 ): RebateAccrualRunService {
-    const connection = { getRepository: () => ({ query: vi.fn().mockResolvedValueOnce(rows) }) };
+    const connection = {
+        getRepository: () => ({ query: vi.fn().mockResolvedValue([]).mockResolvedValueOnce(rows) }),
+    };
     return new RebateAccrualRunService(
         connection as never,
         { accrue } as never,

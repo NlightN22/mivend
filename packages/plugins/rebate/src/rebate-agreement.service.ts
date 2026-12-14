@@ -11,7 +11,7 @@ import {
     type RebateAgreementDraft,
     type RebateTemplateRules,
 } from './rebate-agreement-validate';
-import { rebateLockKey } from './rebate-accrual.service';
+import { rebateLockKey } from './rebate-basis';
 
 export class RebateAgreementError extends Error {
     constructor(
