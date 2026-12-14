@@ -59,7 +59,7 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         await expect(page.getByTestId('partner-header').getByText('Not assigned')).toBeVisible();
         const main = page.getByRole('main');
         await expect(main.locator('.partner-responsible').getByText('Not assigned')).toBeVisible();
-        await expect(main.getByRole('button', { name: 'Change owner' })).toHaveCount(0);
+        await expect(main.getByRole('button', { name: 'Change owner' })).toBeVisible();
         await expect(page.getByTestId('partner-attention')).toContainText(
             'No responsible manager is assigned.',
         );
