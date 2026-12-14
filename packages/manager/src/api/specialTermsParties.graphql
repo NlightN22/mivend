@@ -1,0 +1,11 @@
+query SpecialTermsCounterparty($id: ID!) {
+    counterparty(id: $id) {
+        id
+        legalName
+        mainContractId
+        currentPartner {
+            id
+            name
+        }
+    }
+}

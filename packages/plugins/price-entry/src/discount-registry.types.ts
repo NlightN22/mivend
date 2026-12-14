@@ -41,6 +41,8 @@ export interface DiscountRegistryEntryInput {
     validTo: Date | null;
     justification: string | null;
     counterpartyIds: string[] | null;
+    // Kept on a draft that names no counterparty yet.
+    partnerId?: string | null;
     title?: string | null;
     contractCommitmentId?: number | null;
     contractNumber?: string | null;

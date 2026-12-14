@@ -13,6 +13,7 @@ const { t } = useI18n();
 const {
     form,
     options,
+    party,
     errors,
     serverError,
     busy,
@@ -72,6 +73,8 @@ function setCustomers(ids: string[]): void {
                             v-model:search="customerSearch"
                             :errors="errors"
                             :customer-options="customerOptions"
+                            :partner="party.partner.value"
+                            @partner="party.choose"
                             @customers="setCustomers"
                         />
                         <SpecialTermsFormBenefit

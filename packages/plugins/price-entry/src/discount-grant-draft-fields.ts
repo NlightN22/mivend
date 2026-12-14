@@ -24,6 +24,7 @@ export async function draftValues(
 ): Promise<DraftValues & { row: Partial<DiscountGrantRequest> }> {
     const ids = counterparties(input);
     await work.assertCounterparties(ctx, ids);
+    await work.assertParties(ctx, ids, input.partnerId, false);
     const commitment = await work.resolveCommitment(ctx, input.contractCommitmentId, ids);
     return {
         commitment,
@@ -56,6 +57,7 @@ export function draftEntryFields(
         validTo: input.validTo ? new Date(input.validTo) : null,
         justification: input.justification ?? null,
         counterpartyIds: counterparties(input),
+        partnerId: input.partnerId ?? null,
         title: request.title,
         contractCommitmentId: commitment?.id ?? null,
         contractNumber: commitment?.contractNumber ?? null,

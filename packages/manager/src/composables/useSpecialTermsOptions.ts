@@ -1,19 +1,55 @@
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useLatestRequest } from '@mivend/ui-kit/src/composables/useLatestRequest';
 import {
     fetchFacets,
     fetchPriceTypeCodes,
-    searchDiscountCounterparties,
     type CounterpartyOption,
     type FacetOption,
 } from '../api/discounts';
-import { useDebouncedSearch } from './useDebouncedSearch';
+import { fetchPartnerCounterparties } from '../api/partners';
 
-// Lists the special terms form picks from; picked counterparties stay listed while the search changes.
-export function useSpecialTermsOptions(selected: () => string[]) {
+const PAGE = 100;
+const DELAY_MS = 300;
+
+// Lists the special terms form picks from: the chosen partner's counterparties, searched on the server.
+export function useSpecialTermsOptions(selected: () => string[], partnerId: () => string) {
     const priceTypes = ref<string[]>([]);
     const facets = ref<FacetOption[]>([]);
     const picked = ref(new Map<string, CounterpartyOption>());
-    const { term: customerSearch, results } = useDebouncedSearch(searchDiscountCounterparties, []);
+    const customerSearch = ref('');
+    const results = ref<CounterpartyOption[]>([]);
+
+    const { run, cancel } = useLatestRequest(
+        async (partner: string, term: string) => {
+            try {
+                const page = await fetchPartnerCounterparties(partner, PAGE, 0, term || undefined);
+                return page.items.map(c => ({ value: c.counterpartyId, label: c.name }));
+            } catch (e) {
+                console.warn('[special-terms] could not list the counterparties:', e);
+                return [];
+            }
+        },
+        items => {
+            results.value = items;
+        },
+    );
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function load(delay: number): void {
+        clearTimeout(timer);
+        cancel();
+        const partner = partnerId();
+        if (!partner) return;
+        const term = customerSearch.value.trim();
+        timer = setTimeout(() => void run(partner, term), delay);
+    }
+    watch(partnerId, () => {
+        results.value = [];
+        customerSearch.value = '';
+        load(0);
+    });
+    watch(customerSearch, () => load(DELAY_MS));
+    onBeforeUnmount(() => clearTimeout(timer));
 
     const customerOptions = computed(() => {
         const kept = selected().flatMap(id => picked.value.get(id) ?? []);

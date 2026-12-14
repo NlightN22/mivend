@@ -214,6 +214,7 @@ export const TRUNCATE = `TRUNCATE grant_floor_line, discount_grant_request, disc
 export function actorScope(erpId: string | null): object {
     return {
         getActorErpId: async () => erpId,
+        resolveCounterpartyScope: async () => ({ kind: 'all' }),
         getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
         getActorAdministrator: async () => null,
     };

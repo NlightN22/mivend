@@ -99,6 +99,7 @@ export class DiscountRegistryService {
             commitmentMissAction: input.commitmentMissAction ?? null,
             allowsBelowFloor: input.allowsBelowFloor ?? false,
             ...snapshot,
+            partnerIds: snapshot.partnerIds ?? (input.partnerId ? [String(input.partnerId)] : null),
             initiatorAdministratorId: input.initiator?.administratorId ?? null,
             initiatorName: input.initiator?.name ?? null,
         };
