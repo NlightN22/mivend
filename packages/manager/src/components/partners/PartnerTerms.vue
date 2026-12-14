@@ -2,44 +2,33 @@
 import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import { MvButton, MvErrorState, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { usePartnerTerms } from '../../composables/usePartnerTerms';
 import { useAuthStore } from '../../stores/auth';
 import {
     SPECIAL_TERMS_NEW_ROUTE_NAME,
-    SPECIAL_TERMS_ROUTE,
+    partnerMarketingLink,
     partnerTermsLink,
 } from '../../utils/partnerTermsLinks';
 import PartnerTermsActive from './PartnerTermsActive.vue';
 import PartnerTermsMarketing from './PartnerTermsMarketing.vue';
 
-const props = defineProps<{ partnerId: string }>();
+const props = defineProps<{ partnerId: string; partnerName: string }>();
 const { t } = useI18n();
 const router = useRouter();
 const auth = useAuthStore();
-const { data, loading, failed, reload } = usePartnerTerms(toRef(props, 'partnerId'));
+const { data, loading, loaded, failed, reload } = usePartnerTerms(toRef(props, 'partnerId'));
 const canCreate = computed(() => auth.hasPermission('RequestDiscountGrantApproval'));
-const termsLink = computed(() => partnerTermsLink(data.value.scope.names));
-const activityCount = computed(() => data.value.activities.length);
+const termsLink = computed(() => partnerTermsLink(props.partnerId, props.partnerName));
+const marketingLink = computed(() => partnerMarketingLink(props.partnerId, props.partnerName));
 
 function create(): void {
-    if (router.hasRoute(SPECIAL_TERMS_NEW_ROUTE_NAME)) {
-        void router.push({
-            name: SPECIAL_TERMS_NEW_ROUTE_NAME,
-            query: { partner: props.partnerId },
-        });
-        return;
-    }
-    const { ids } = data.value.scope;
-    void router.push({
-        path: SPECIAL_TERMS_ROUTE,
-        query: ids.length === 1 ? { counterparty: ids[0] } : {},
-    });
+    void router.push({ name: SPECIAL_TERMS_NEW_ROUTE_NAME, query: { partner: props.partnerId } });
 }
 </script>
 
 <template>
-    <MvSkeleton v-if="loading && !data.scope.ids.length" />
+    <MvSkeleton v-if="loading && !loaded" />
     <MvErrorState
         v-else-if="failed"
         :retry-label="t('common.retry')"
@@ -62,19 +51,17 @@ function create(): void {
             <RouterLink :to="termsLink" data-testid="partner-terms-counter-terms"
                 >{{ t('partners.terms.countTerms') }}: <b>{{ data.termsTotal }}</b></RouterLink
             >
-            <span data-testid="partner-terms-counter-marketing"
-                >{{ t('partners.terms.countMarketing') }}: <b>{{ activityCount }}</b
-                ><template v-if="data.activitiesPartial">+</template></span
+            <RouterLink :to="marketingLink" data-testid="partner-terms-counter-marketing"
+                >{{ t('partners.terms.countMarketing') }}:
+                <b>{{ data.activitiesTotal }}</b></RouterLink
             >
         </div>
-        <MvNotice
-            v-if="data.scope.partial || data.activitiesPartial"
-            variant="info"
-            data-testid="partner-terms-partial"
-            >{{ t('partners.terms.partial') }}</MvNotice
-        >
         <PartnerTermsActive :items="data.terms" :total="data.termsTotal" :link="termsLink" />
-        <PartnerTermsMarketing :items="data.activities" />
+        <PartnerTermsMarketing
+            :items="data.activities"
+            :total="data.activitiesTotal"
+            :link="marketingLink"
+        />
     </MvPanel>
 </template>
 

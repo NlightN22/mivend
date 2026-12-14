@@ -4,12 +4,13 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { conditionsFromQuery } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { toVendureFilter } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { DISCOUNTS_FILTER_COLUMNS } from '../../api/discountsFilter';
+import { MARKETING_FILTER_COLUMNS } from '../../api/marketingList';
 import { i18n, setLocale } from '../../i18n';
 import { useAuthStore } from '../../stores/auth';
 
-const api = vi.hoisted(() => ({ scope: vi.fn(), admin: vi.fn() }));
-vi.mock('../../api/partners', () => ({ fetchPartnerCounterparties: api.scope }));
+const api = vi.hoisted(() => ({ admin: vi.fn() }));
 vi.mock('../../api/client', () => ({ adminApi: api.admin }));
 vi.mock('../../api/generated/graphql', async importOriginal => ({
     ...(await importOriginal<object>()),
@@ -36,24 +37,30 @@ const activity = {
     periodTo: '2027-03-31T00:00:00Z',
     counterpartyIds: ['1'],
 };
-const other = { ...activity, id: '5', title: 'Foreign', counterpartyIds: ['77'] };
 
 function answer(
     terms: unknown[],
     activities: unknown[],
-    activitiesTotal = activities.length,
+    totals: { terms?: number; activities?: number } = {},
 ): void {
     api.admin.mockImplementation(async (doc: string) =>
         doc === 'registry'
-            ? { discountRegistryPage: { items: terms, totalItems: terms.length } }
-            : { marketingActivityPage: { items: activities, totalItems: activitiesTotal } },
+            ? {
+                  discountRegistryPage: {
+                      items: terms,
+                      totalItems: totals.terms ?? terms.length,
+                  },
+              }
+            : {
+                  marketingActivityPage: {
+                      items: activities,
+                      totalItems: totals.activities ?? activities.length,
+                  },
+              },
     );
 }
 
-async function mountBlock(
-    permissions: string[],
-    extraRoutes: { name: string; path: string }[] = [],
-) {
+async function mountBlock(permissions: string[]) {
     const pinia = createPinia();
     setActivePinia(pinia);
     (useAuthStore() as unknown as { administrator: unknown }).administrator = {
@@ -63,11 +70,15 @@ async function mountBlock(
         history: createMemoryHistory(),
         routes: [
             { path: '/:p(.*)*', component: { template: '<i />' } },
-            ...extraRoutes.map(r => ({ ...r, component: { template: '<i />' } })),
+            {
+                name: 'special-terms-new',
+                path: '/commercial-terms/special-terms/new',
+                component: { template: '<i />' },
+            },
         ],
     });
     const wrapper = mount(PartnerTerms, {
-        props: { partnerId: '7' },
+        props: { partnerId: '7', partnerName: 'Partner 7' },
         global: { plugins: [i18n, pinia, router] },
     });
     await flushPromises();
@@ -78,39 +89,61 @@ describe('partner card special terms block', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         setLocale('en');
-        api.scope.mockResolvedValue({
-            items: [{ counterpartyId: '1', name: 'Counterparty 1' }],
-            totalItems: 1,
-        });
     });
 
-    it('lists the active terms and the partner marketing activities with links', async () => {
-        answer([term], [activity, other]);
+    it('asks both registries for this partner with a bounded page and lists the answers', async () => {
+        answer([term], [activity]);
         const { wrapper } = await mountBlock(['ReadCatalog']);
-        expect(wrapper.get('[data-testid=partner-terms-counter-terms]').text()).toContain('1');
-        expect(wrapper.get('[data-testid=partner-terms-counter-marketing]').text()).toContain('1');
         expect(wrapper.get('[data-testid=partner-terms-active]').text()).toContain('2%');
         expect(wrapper.get('[data-testid=partner-terms-active]').text()).toContain('COM-1');
         expect(wrapper.find('a[href="/commercial-terms/special-terms/9"]').exists()).toBe(true);
         expect(wrapper.find('a[href="/commercial-terms/marketing/4"]').exists()).toBe(true);
-        expect(wrapper.text()).not.toContain('Foreign');
-        const registry = api.admin.mock.calls.find(c => c[0] === 'registry');
-        expect(registry?.[1].options.filter.customer).toEqual({ in: ['Counterparty 1'] });
+        const options = (doc: string) => api.admin.mock.calls.find(c => c[0] === doc)?.[1].options;
+        expect(options('registry')).toMatchObject({
+            take: 10,
+            filter: { partner: { in: ['7'] }, status: { in: ['active', 'expiring-soon'] } },
+        });
+        expect(options('marketing')).toMatchObject({
+            take: 10,
+            filter: {
+                partner: { in: ['7'] },
+                status: { in: ['active', 'expiring-soon', 'pending'] },
+            },
+        });
         expect(api.admin).toHaveBeenCalledTimes(2);
     });
 
-    it('links the terms counter to the registry filtered to the partner live terms', async () => {
-        answer([term], [activity]);
+    it('takes the counts from the server totals and offers the rest in the registries', async () => {
+        answer([term], [activity], { terms: 25, activities: 150 });
         const { wrapper } = await mountBlock(['ReadCatalog']);
-        const href = wrapper.get('[data-testid=partner-terms-counter-terms]').attributes('href')!;
-        const filters = new URLSearchParams(href.split('?')[1]).get('filters')!;
-        expect(conditionsFromQuery(filters, DISCOUNTS_FILTER_COLUMNS)).toEqual([
-            { columnKey: 'customer', operator: 'in', value: ['Counterparty 1'] },
-            { columnKey: 'status', operator: 'in', value: ['active', 'expiring-soon'] },
-        ]);
+        expect(wrapper.get('[data-testid=partner-terms-counter-terms]').text()).toContain('25');
+        expect(wrapper.get('[data-testid=partner-terms-counter-marketing]').text()).toContain(
+            '150',
+        );
+        expect(wrapper.find('[data-testid=partner-terms-more]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid=partner-marketing-more]').exists()).toBe(true);
     });
 
-    it('passes the only counterparty to the registry request form', async () => {
+    it.each([
+        ['terms', 'filters', DISCOUNTS_FILTER_COLUMNS, ['active', 'expiring-soon']],
+        ['marketing', 'mfilters', MARKETING_FILTER_COLUMNS, ['active', 'expiring-soon', 'pending']],
+    ])(
+        'links the %s counter to its registry with the same filter',
+        async (kind, param, columns, statuses) => {
+            answer([term], [activity]);
+            const { wrapper } = await mountBlock(['ReadCatalog']);
+            const href = wrapper
+                .get(`[data-testid=partner-terms-counter-${kind}]`)
+                .attributes('href')!;
+            const raw = new URLSearchParams(href.split('?')[1]).get(param)!;
+            expect(toVendureFilter(conditionsFromQuery(raw, columns), columns)).toEqual({
+                partner: { in: ['7'] },
+                status: { in: statuses },
+            });
+        },
+    );
+
+    it('opens the request form for this partner', async () => {
         answer([], []);
         const { wrapper, router } = await mountBlock([
             'ReadCatalog',
@@ -118,21 +151,15 @@ describe('partner card special terms block', () => {
         ]);
         await wrapper.get('[data-testid=partner-terms-create]').trigger('click');
         await flushPromises();
-        expect(router.currentRoute.value.query).toEqual({ counterparty: '1' });
+        expect(router.currentRoute.value.path).toBe('/commercial-terms/special-terms/new');
+        expect(router.currentRoute.value.query).toEqual({ partner: '7' });
     });
 
-    it('shows both empty states and asks nothing when the partner has no counterparties', async () => {
-        api.scope.mockResolvedValue({ items: [], totalItems: 0 });
+    it('shows both empty states', async () => {
+        answer([], []);
         const { wrapper } = await mountBlock(['ReadCatalog']);
         expect(wrapper.find('[data-testid=partner-terms-empty]').exists()).toBe(true);
         expect(wrapper.find('[data-testid=partner-marketing-empty]').exists()).toBe(true);
-        expect(api.admin).not.toHaveBeenCalled();
-    });
-
-    it('marks the activity count partial when the page was cut', async () => {
-        answer([], [activity], 150);
-        const { wrapper } = await mountBlock(['ReadCatalog']);
-        expect(wrapper.find('[data-testid=partner-terms-partial]').exists()).toBe(true);
     });
 
     it('shows the retry state when a query fails', async () => {
@@ -147,28 +174,5 @@ describe('partner card special terms block', () => {
         answer([], []);
         const { wrapper } = await mountBlock(['ReadCatalog']);
         expect(wrapper.find('[data-testid=partner-terms-create]').exists()).toBe(false);
-    });
-
-    it('falls back to the registry route when the form route is absent', async () => {
-        answer([], []);
-        const { wrapper, router } = await mountBlock([
-            'ReadCatalog',
-            'RequestDiscountGrantApproval',
-        ]);
-        await wrapper.get('[data-testid=partner-terms-create]').trigger('click');
-        await flushPromises();
-        expect(router.currentRoute.value.path).toBe('/commercial-terms/special-terms');
-    });
-
-    it('opens the form route when it exists', async () => {
-        answer([], []);
-        const { wrapper, router } = await mountBlock(
-            ['ReadCatalog', 'RequestDiscountGrantApproval'],
-            [{ name: 'special-terms-new', path: '/commercial-terms/special-terms/new' }],
-        );
-        await wrapper.get('[data-testid=partner-terms-create]').trigger('click');
-        await flushPromises();
-        expect(router.currentRoute.value.path).toBe('/commercial-terms/special-terms/new');
-        expect(router.currentRoute.value.query).toEqual({ partner: '7' });
     });
 });

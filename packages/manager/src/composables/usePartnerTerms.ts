@@ -3,16 +3,16 @@ import { useLatestRequest } from '@mivend/ui-kit';
 import { fetchPartnerTerms, type PartnerTermsData } from '../api/partnerTerms';
 
 const EMPTY: PartnerTermsData = {
-    scope: { ids: [], names: [], partial: false },
     terms: [],
     termsTotal: 0,
     activities: [],
-    activitiesPartial: false,
+    activitiesTotal: 0,
 };
 
 export function usePartnerTerms(partnerId: Ref<string>) {
     const data = shallowRef<PartnerTermsData>(EMPTY);
     const failed = ref(false);
+    const loaded = ref(false);
     const { loading, run } = useLatestRequest(
         async (id: string): Promise<PartnerTermsData | null> => {
             try {
@@ -24,10 +24,11 @@ export function usePartnerTerms(partnerId: Ref<string>) {
         },
         result => {
             failed.value = result === null;
+            loaded.value = true;
             data.value = result ?? EMPTY;
         },
     );
     const reload = (): void => void run(partnerId.value);
     watch(partnerId, reload, { immediate: true });
-    return { data: computed(() => data.value), loading, failed, reload };
+    return { data: computed(() => data.value), loading, loaded, failed, reload };
 }
