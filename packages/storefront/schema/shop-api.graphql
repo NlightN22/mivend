@@ -3984,7 +3984,7 @@ enum Permission {
 }
 
 """
-The winner of the price of one order line; the number and title only of special terms shown to the customer.
+The winner of the price of one order line or of the price the caller sees for a variant; the number and title only of special terms shown to the customer.
 """
 type PriceExplanation {
   percent: Float
@@ -4563,6 +4563,7 @@ type Query {
   paymentStubAvailable: Boolean!
   popularProductIds(take: Int): [ID!]!
   priceExplanation(orderLineId: ID!): PriceExplanation
+  priceExplanationForVariant(variantId: ID!): PriceExplanation
 
   """
   Get a Product either by id or slug. If neither 'id' nor 'slug' is specified, an error will result.

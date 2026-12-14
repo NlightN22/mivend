@@ -30,4 +30,13 @@ export class ClientTermsResolver {
     ): Promise<PriceExplanation | null> {
         return this.explanations.forOrderLine(ctx, args.orderLineId);
     }
+
+    @Query()
+    @Allow(Permission.Owner)
+    priceExplanationForVariant(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { variantId: ID },
+    ): Promise<PriceExplanation | null> {
+        return this.explanations.forVariant(ctx, args.variantId);
+    }
 }

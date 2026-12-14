@@ -51,6 +51,7 @@ import { clientTermsSchema } from './client-terms.schema';
 import { ClientTermsResolver } from './client-terms.resolver';
 import { ClientTermsReadService } from './client-terms-read.service';
 import { PriceExplanationService } from './price-explanation.service';
+import { VariantWinnerService } from './variant-winner.service';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
 import { discountRegistrySchema } from './discount-registry.schema';
 import { DiscountSetupResolver } from './discount-setup.resolver';
@@ -193,6 +194,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         PriceDecisionTraceReadService,
         ClientTermsReadService,
         PriceExplanationService,
+        VariantWinnerService,
         PriceDecisionTraceCleanupService,
     ],
     exports: [
