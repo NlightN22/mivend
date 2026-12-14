@@ -28,11 +28,17 @@ export const PARTNER_SORT_FIELDS = ['number', 'name', 'status', 'createdAt'];
 export function toPartnerOptions(
     filters: PartnersFilters,
     columns: FilterColumn[],
+    responsibleId?: string,
 ): Pick<PartnerListOptions, 'filter'> {
     const filter = toVendureFilter(filters.conditions, columns);
     const search = filters.search.trim();
     if (search)
         filter._and = [...((filter._and as unknown[]) ?? []), { name: { contains: search } }];
+    if (responsibleId)
+        filter._and = [
+            ...((filter._and as unknown[]) ?? []),
+            { responsibleId: { eq: responsibleId } },
+        ];
     return { filter };
 }
 

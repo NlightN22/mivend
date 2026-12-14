@@ -18,6 +18,12 @@ export interface PartnersSort {
     dir: 'ASC' | 'DESC';
 }
 
+export interface PartnersListScope {
+    // Narrows the list to one responsible manager; never in the URL.
+    responsibleId?: string;
+    urlPrefix?: string;
+}
+
 const URL_DEFAULTS = { search: '', filters: '', sortField: 'name', sortDir: 'ASC', pageSize: '10' };
 
 export interface PartnersListState {
@@ -33,9 +39,9 @@ export interface PartnersListState {
 }
 
 // Search, builder conditions, sort, page and page size live in the URL, so the list is a link.
-export function usePartnersList(): PartnersListState {
+export function usePartnersList(scope: PartnersListScope = {}): PartnersListState {
     const filterColumns = toFilterColumns(buildPartnerColumns());
-    const { fromQuery, toQuery } = useUrlSyncedState(URL_DEFAULTS, 'p');
+    const { fromQuery, toQuery } = useUrlSyncedState(URL_DEFAULTS, scope.urlPrefix ?? 'p');
     const url = { ...URL_DEFAULTS };
     const page = ref(1);
     fromQuery(url, page);
@@ -57,7 +63,7 @@ export function usePartnersList(): PartnersListState {
         async () => {
             try {
                 return await fetchPartners({
-                    ...toPartnerOptions(filters.value, filterColumns),
+                    ...toPartnerOptions(filters.value, filterColumns, scope.responsibleId),
                     sort: { [sort.value.field]: sort.value.dir },
                     take: pageSize.value,
                     skip: (page.value - 1) * pageSize.value,

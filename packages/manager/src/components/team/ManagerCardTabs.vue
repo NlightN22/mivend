@@ -21,6 +21,7 @@ const { t } = useI18n();
 const ICONS: Record<string, typeof IconUsers> = {
     overview: IconChartBar,
     customers: IconUsers,
+    partners: IconUsers,
     orders: IconShoppingBag,
     analytics: IconChartLine,
     internal: IconChecklist,

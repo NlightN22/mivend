@@ -7,24 +7,35 @@ import { fetchManagerCard, type ManagerCard } from '../../api/managerCard';
 import CustomersList from '../../components/customers/CustomersList.vue';
 import OrderAnalyticsReport from '../../components/analytics/OrderAnalyticsReport.vue';
 import OrdersList from '../../components/orders/OrdersList.vue';
+import ManagerPartnersList from '../../components/team/ManagerPartnersList.vue';
 import ManagerCardOverview from '../../components/team/ManagerCardOverview.vue';
 import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
 import { useTabSync } from '../../composables/useTabSync';
 import { useAuthStore } from '../../stores/auth';
 
-const TABS = ['overview', 'customers', 'orders', 'analytics'] as const;
+const TABS = ['overview', 'partners', 'customers', 'orders', 'analytics'] as const;
 type ManagerCardTab = (typeof TABS)[number];
 
 const { t } = useI18n();
 const route = useRoute();
 const authStore = useAuthStore();
 const { activeTab: requestedTab, selectTab } = useTabSync<ManagerCardTab>(TABS, 'overview');
+// Without the partner right the manager's counterparties stay reachable, as on the counterparty card.
+const clientsTab = computed<ManagerCardTab>(() =>
+    authStore.hasPermission('ReadPartners') ? 'partners' : 'customers',
+);
 const tabs = computed(() =>
-    TABS.filter(tab => tab !== 'analytics' || authStore.hasPermission('ReadAnalytics')),
+    TABS.filter(tab => {
+        if (tab === 'analytics') return authStore.hasPermission('ReadAnalytics');
+        return (tab !== 'partners' && tab !== 'customers') || tab === clientsTab.value;
+    }),
 );
-const activeTab = computed<ManagerCardTab>(() =>
-    tabs.value.includes(requestedTab.value) ? requestedTab.value : 'overview',
-);
+const activeTab = computed<ManagerCardTab>(() => {
+    const requested = ['partners', 'customers'].includes(requestedTab.value)
+        ? clientsTab.value
+        : requestedTab.value;
+    return tabs.value.includes(requested) ? requested : 'overview';
+});
 
 const administratorId = computed(() => String(route.params.id));
 const card = ref<ManagerCard | null>(null);
@@ -74,6 +85,11 @@ watch([administratorId, lostAfterDays], load, { immediate: true });
                 v-if="activeTab === 'overview'"
                 :card="card"
                 @update:threshold="lostAfterDays = $event"
+            />
+            <ManagerPartnersList
+                v-else-if="activeTab === 'partners'"
+                :key="administratorId"
+                :manager-id="administratorId"
             />
             <CustomersList
                 v-else-if="activeTab === 'customers'"
