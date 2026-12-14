@@ -3,6 +3,7 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { NumberingService } from '@mivend/plugin-numbering';
+import { nonCreditContractTypes } from './contract-credit-types';
 import { ContractErpMirrorService } from './contract-erp-mirror.service';
 import { Contract } from './entities/contract.entity';
 import { chooseOrderContract } from './order-contract-rule';
@@ -111,6 +112,8 @@ export class ContractService {
         if (fields.creditLimit !== undefined) entity.creditLimit = fields.creditLimit;
         entity.controlledIndividually = fields.controlledIndividually;
         entity.debtDaysLimit = fields.debtDaysLimit;
+        // Never edited in mivend, so the ERP value lands even on an edited contract.
+        if (fields.contractType) entity.contractType = fields.contractType;
         entity.creditChangeVersion = null;
         await repo.save(entity);
     }
@@ -122,7 +125,6 @@ export class ContractService {
         entity.priceTypeId = fields.priceTypeId;
         entity.isActive = fields.isActive;
         entity.contractKind = fields.contractKind;
-        entity.contractType = fields.contractType;
         if (fields.currency !== undefined) entity.currency = fields.currency;
         if (fields.paymentKind !== undefined) entity.paymentKind = fields.paymentKind;
         entity.paymentDelayDays = fields.paymentDelayDays;
@@ -145,10 +147,19 @@ export class ContractService {
         ctx: RequestContext,
         counterpartyId: ID,
     ): Promise<Array<Contract & { erpId: string }>> {
-        return findBounded(this.connection.getRepository(ctx, Contract), {
+        const rows = await findBounded(this.connection.getRepository(ctx, Contract), {
             where: { counterpartyId: String(counterpartyId), isActive: true, erpId: Not(IsNull()) },
             order: { name: 'ASC', erpId: 'ASC' },
-        }) as Promise<Array<Contract & { erpId: string }>>;
+        });
+        const nonCredit = await nonCreditContractTypes(this.connection, ctx);
+        return rows.filter(c => !nonCredit.has(c.contractType)) as Array<
+            Contract & { erpId: string }
+        >;
+    }
+
+    // A non-credit contract takes no orders: its orders would sit outside the credit figures.
+    async takesOrders(ctx: RequestContext, contract: Contract): Promise<boolean> {
+        return !(await nonCreditContractTypes(this.connection, ctx)).has(contract.contractType);
     }
 
     // Settlement shows only isCustomerContract IS TRUE contracts; null is never a customer contract.
@@ -177,7 +188,10 @@ export class ContractService {
             counterparty.mainContractId ? this.findByErpId(ctx, counterparty.mainContractId) : null,
         ]);
         const counterpartyId = String(counterparty.id);
-        const settled = chooseOrderContract(counterpartyId, selected, main);
+        const nonCredit = await nonCreditContractTypes(this.connection, ctx);
+        const usable = (c: Contract | null): Contract | null =>
+            c && !nonCredit.has(c.contractType) ? c : null;
+        const settled = chooseOrderContract(counterpartyId, usable(selected), usable(main));
         if (settled) return settled;
         const candidates = await this.findActiveForCounterparty(ctx, counterparty.id);
         return chooseOrderContract(counterpartyId, null, null, candidates);

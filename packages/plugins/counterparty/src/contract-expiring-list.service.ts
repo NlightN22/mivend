@@ -30,6 +30,7 @@ export interface ExpiringContractView {
     counterpartyId: string;
     counterpartyName: string | null;
     organizationId: string;
+    contractType: string;
     validFrom: string | null;
     validTo: string;
     status: string;
@@ -79,6 +80,7 @@ export class ContractExpiringListService {
                 counterpartyId: k.counterpartyId,
                 counterpartyName: names.get(k.counterpartyId) ?? null,
                 organizationId: k.organizationId,
+                contractType: k.contractType,
                 validFrom: k.validFrom,
                 validTo: String(k.validTo),
                 status: contractStatus(k, today, expiringDays),

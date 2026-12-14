@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvAdvancedDataTable, MvButton, MvErrorState } from '@mivend/ui-kit';
@@ -12,6 +12,7 @@ import TableViewsMenu from '../TableViewsMenu.vue';
 import ContractStatusBadge from './ContractStatusBadge.vue';
 import { EXPIRING_COLUMNS } from './expiringColumns';
 import { formatDay } from './contractFormat';
+import { contractTypeLabel, loadNonCreditTypes } from './contractTypes';
 
 const props = defineProps<{
     list: ExpiringContractsState;
@@ -30,6 +31,7 @@ const baseColumns = props.canRenew
     ? EXPIRING_COLUMNS
     : EXPIRING_COLUMNS.filter(c => c.field !== 'actions');
 const columns = computed(() => withEntityOptions(baseColumns));
+onMounted(loadNonCreditTypes);
 const { tableState, captureView, applyView, openedWithLink } = useCardTabTable({
     storageKey: `${props.viewsKey}:${props.administratorId}`,
     columns: baseColumns,
@@ -118,6 +120,9 @@ function clear(): void {
             >
         </template>
         <template #cell-name="{ data }">{{ (data as Row).name ?? '—' }}</template>
+        <template #cell-contractType="{ data }">{{
+            contractTypeLabel((data as Row).contractType)
+        }}</template>
         <template #cell-status="{ data }"
             ><ContractStatusBadge :status="(data as Row).status"
         /></template>

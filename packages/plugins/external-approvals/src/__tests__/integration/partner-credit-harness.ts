@@ -2,7 +2,7 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Contract, Counterparty } from '@mivend/plugin-counterparty';
+import { Contract, ContractTypeSetting, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import {
     Partner,
@@ -36,6 +36,7 @@ export const ctx = {
 } as unknown as RequestContext;
 
 const ENTITIES = [
+    ContractTypeSetting,
     Counterparty,
     Partner,
     PartnerCounterparty,

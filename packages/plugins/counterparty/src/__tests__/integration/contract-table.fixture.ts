@@ -54,3 +54,10 @@ export class TestContractAmendment {
     @Column({ type: 'uuid', nullable: true }) batchUuid!: string | null;
     @Column({ type: 'varchar', nullable: true }) createdByAdministratorId!: string | null;
 }
+
+@Entity('contract_type_setting')
+export class TestContractTypeSetting {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) code!: string;
+    @Column({ type: 'boolean', default: false }) nonCredit!: boolean;
+}

@@ -12,6 +12,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import {
     ContactPerson,
     Contract,
+    ContractTypeSetting,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
@@ -63,6 +64,7 @@ import { LifecycleRecordService } from '../../lifecycle/lifecycle-record.service
 
 const ENTITIES = [
     Contract,
+    ContractTypeSetting,
     Partner,
     PartnerCounterparty,
     PartnerSite,

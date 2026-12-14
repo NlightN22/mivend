@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { creditContractSql } from '@mivend/plugin-counterparty';
 import { ctxQuery, ctxQueryBounded, QueryTooLargeError } from 'shared';
 
 import { initialPartnerCredit, type InitContract, type InitialCredit } from './partner-credit-init';
@@ -23,7 +24,7 @@ const CONTRACTS_SQL = `SELECT o."partnerId", k."creditLimit", k."debtDaysLimit",
     FROM partner_counterparty o
     JOIN counterparty c ON c.id = o."counterpartyId"
     JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text
-    WHERE o."partnerId" = ANY($1::int[]) AND o."validTo" IS NULL AND k."isActive"`;
+    WHERE o."partnerId" = ANY($1::int[]) AND o."validTo" IS NULL AND k."isActive" AND ${creditContractSql('k')}`;
 
 export const NOT_INITIALISED_SQL = `NOT EXISTS (SELECT 1 FROM partner_structure_log l
     WHERE l.operation = 'credit-init' AND l."partnerIds" @> ARRAY[p.id])`;

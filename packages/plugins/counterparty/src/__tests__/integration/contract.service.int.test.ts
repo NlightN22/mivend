@@ -11,6 +11,8 @@ import {
 import { ContractService } from '../../contract.service';
 import { ContractErpMirrorService } from '../../contract-erp-mirror.service';
 import { ContractErp } from '../../entities/contract-erp.entity';
+import { ContractTypeSetting } from '../../entities/contract-type-setting.entity';
+import { TestContractTypeSetting } from './contract-table.fixture';
 
 // Hand-rolled table mirrors the production schema on real Postgres (no DB mocking).
 // VendureEntity's primary column needs a bootstrapped EntityIdStrategy; a bare DataSource has none.
@@ -52,14 +54,17 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestContract, ContractErp],
+        entities: [TestContract, ContractErp, TestContractTypeSetting],
         synchronize: true,
     });
     await dataSource.initialize();
 
     const connectionShim = {
-        getRepository: (_ctx: unknown, entity: unknown) =>
-            dataSource.getRepository(entity === ContractErp ? ContractErp : TestContract),
+        getRepository: (_ctx: unknown, entity: unknown) => {
+            if (entity === ContractTypeSetting)
+                return dataSource.getRepository(TestContractTypeSetting);
+            return dataSource.getRepository(entity === ContractErp ? ContractErp : TestContract);
+        },
         withTransaction: (_ctx: unknown, work: (c: unknown) => unknown) => work(_ctx),
     } as unknown as TransactionalConnection;
 
@@ -166,6 +171,34 @@ describe('ContractService.upsertActiveState (real Postgres)', () => {
 
     it('findByErpId returns null for an unknown erpId', async () => {
         expect(await service.findByErpId(ctx, 'nope')).toBeNull();
+    });
+});
+
+describe('ContractService contract types (real Postgres)', () => {
+    it('takes the ERP type on an edited contract and offers a non-credit one for no order', async () => {
+        const settings = dataSource.getRepository(TestContractTypeSetting);
+        await settings.save({ code: 'type-equipment', nonCredit: true });
+        try {
+            const event = { ...baseFields, name: 'Equipment', counterpartyId: 'cp-eq' };
+            await service.upsertActiveState(ctx, 'erp-eq', event);
+            await dataSource
+                .getRepository(TestContract)
+                .update({ erpId: 'erp-eq' }, { version: 1 });
+            expect(await service.findActiveForCounterparty(ctx, 'cp-eq')).toHaveLength(1);
+
+            await service.upsertActiveState(ctx, 'erp-eq', {
+                ...event,
+                contractType: 'type-equipment',
+            });
+
+            const stored = await service.findByErpId(ctx, 'erp-eq');
+            expect(stored?.contractType).toBe('type-equipment');
+            expect(await service.findActiveForCounterparty(ctx, 'cp-eq')).toEqual([]);
+            const counterparty = { id: 'cp-eq', mainContractId: 'erp-eq' };
+            expect(await service.resolveOrderContract(ctx, counterparty, 'erp-eq')).toBeNull();
+        } finally {
+            await settings.clear();
+        }
     });
 });
 

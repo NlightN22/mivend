@@ -5,6 +5,7 @@ import type { RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     Contract,
+    ContractTypeSetting,
     ContractAmendment,
     ContractAmendmentService,
     Counterparty,
@@ -43,6 +44,7 @@ export const ctx = {
 } as unknown as RequestContext;
 
 const ENTITIES = [
+    ContractTypeSetting,
     Counterparty,
     Partner,
     PartnerCounterparty,

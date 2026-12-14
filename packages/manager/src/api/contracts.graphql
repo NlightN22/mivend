@@ -67,6 +67,10 @@ mutation RenewContract($id: ID!, $termMonths: Int, $validTo: String) {
     }
 }
 
+query NonCreditContractTypes {
+    nonCreditContractTypes
+}
+
 query ContractAmendments($contractId: ID!) {
     contractAmendments(contractId: $contractId) {
         id
@@ -90,6 +94,7 @@ query ExpiringContracts($withinDays: Int, $options: ExpiringContractListOptions)
             counterpartyId
             counterpartyName
             organizationId
+            contractType
             validFrom
             validTo
             status

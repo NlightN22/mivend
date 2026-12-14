@@ -36,6 +36,7 @@ const FIELDS: Record<string, FieldSpec> = {
     },
     organizationId: { kind: 'string', sql: 'k."organizationId"', operators: CHOICE },
     validTo: { kind: 'date', sql: 'k."validTo"' },
+    contractType: { kind: 'string', sql: 'k."contractType"', operators: CHOICE },
 };
 
 const CONFIG: ListQueryConfig = {

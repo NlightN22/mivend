@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
@@ -16,6 +16,7 @@ import { SETTLEMENT_MODES } from '../../api/contractRules';
 import { formOptions, useContractForm } from '../../composables/useContractForm';
 import type { ContractLookups } from '../../composables/useContractLookups';
 import BrandPicker from './BrandPicker.vue';
+import { contractTypeLabel, loadNonCreditTypes, nonCreditTypes } from './contractTypes';
 
 const props = defineProps<{
     contract?: ContractView;
@@ -34,6 +35,10 @@ const form = useContractForm(
 );
 const { fields, errors, submitted } = form;
 const options = formOptions(props.siblings);
+const typeSuggestions = computed(() => [
+    ...new Set([...options.contractTypes, ...nonCreditTypes.value]),
+]);
+onMounted(loadNonCreditTypes);
 
 // The dictionary first, then what the customer's other contracts and this form already carry, so a picker is never blank.
 function choices(
@@ -136,7 +141,9 @@ async function save(): Promise<void> {
                             v-model="fields.contractType"
                             list="contract-contractTypes"
                         /><datalist id="contract-contractTypes">
-                            <option v-for="v in options.contractTypes" :key="v" :value="v" />
+                            <option v-for="v in typeSuggestions" :key="v" :value="v">
+                                {{ contractTypeLabel(v) }}
+                            </option>
                         </datalist>
                     </MvFormField>
                     <MvFormField :label="t('contracts.terms.settlementMode')" required>

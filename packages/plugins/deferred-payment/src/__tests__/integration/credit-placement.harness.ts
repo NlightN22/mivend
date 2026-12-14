@@ -337,7 +337,14 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         await run(`CREATE TABLE "order" (
             id serial PRIMARY KEY, "customerId" int, "customFieldsErpstatus" varchar,
             state varchar, "orderPlacedAt" timestamp,
-            "subTotalWithTax" int NOT NULL DEFAULT 0, "shippingWithTax" int NOT NULL DEFAULT 0)`);
+            "subTotalWithTax" int NOT NULL DEFAULT 0, "shippingWithTax" int NOT NULL DEFAULT 0,
+            "customFieldsSelectedcontractid" varchar)`);
+        await run(
+            `CREATE TABLE contract (id serial PRIMARY KEY, "erpId" varchar, "contractType" varchar)`,
+        );
+        await run(
+            `CREATE TABLE contract_type_setting (id serial PRIMARY KEY, code varchar, "nonCredit" boolean)`,
+        );
         await run(`CREATE TABLE shipping_method (id serial PRIMARY KEY, code varchar NOT NULL)`);
         await run(
             `CREATE TABLE shipping_line (id serial PRIMARY KEY, "orderId" int, "shippingMethodId" int)`,

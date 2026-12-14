@@ -187,6 +187,21 @@ describe('contract price type and credit fields', () => {
         });
     });
 
+    it('serves the non-credit types and the type filter only to who may read contracts', async () => {
+        const types = `query { nonCreditContractTypes }`;
+        expect((await admin(reader, types)).errors).toEqual([]);
+        const outsider = await staffWith('contract-outsider', ['ReadCatalog']);
+        expect((await admin(outsider, types)).errors[0]).toMatch(DENIED);
+        const filtered = await admin(
+            await staffToken('director'),
+            `query { contractsExpiring(withinDays: 3650, options: { filter: { contractType: { eq: "none" } } }) { totalItems } }`,
+        );
+        expect(filtered).toMatchObject({
+            errors: [],
+            data: { contractsExpiring: { totalItems: 0 } },
+        });
+    });
+
     it('refuses a role without ManageContracts to create or update', async () => {
         const create = await admin(reader, CREATE, {
             i: input(seed().counterparties['a-own'], 'access-contract-reader'),

@@ -51,6 +51,7 @@ let contractService: {
     findByErpId: ReturnType<typeof vi.fn>;
     findActiveForCounterparty: ReturnType<typeof vi.fn>;
     resolveOrderContract: ReturnType<typeof vi.fn>;
+    takesOrders: ReturnType<typeof vi.fn>;
 };
 let history: { createHistoryEntryForOrder: ReturnType<typeof vi.fn> };
 let service: OrderContractService;
@@ -73,6 +74,7 @@ beforeEach(() => {
         findByErpId: vi.fn(async (_c: unknown, erpId: string) => contract(erpId)),
         findActiveForCounterparty: vi.fn(async () => [contract('main'), contract('picked')]),
         resolveOrderContract: vi.fn(async () => contract('picked')),
+        takesOrders: vi.fn(async () => true),
     };
     history = { createHistoryEntryForOrder: vi.fn(async () => ({})) };
     const visibility = {
@@ -97,6 +99,12 @@ beforeEach(() => {
 });
 
 describe('OrderContractService.set', () => {
+    it('refuses a contract of a non-credit type', async () => {
+        contractService.takesOrders.mockResolvedValue(false);
+        await expect(service.set(ctx, 7, 'picked')).rejects.toThrow('cannot be used');
+        expect(queries).toEqual([]);
+    });
+
     it('writes the new contract under the reserve-order lock and records history', async () => {
         await service.set(ctx, 7, 'picked');
 
