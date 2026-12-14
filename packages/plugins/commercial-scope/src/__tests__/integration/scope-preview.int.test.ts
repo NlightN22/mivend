@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { scopeValueLabels } from '../../scope-options';
 import { PREVIEW_CAP } from '../../types';
 import { crit, ctxWith, openScopeDb, seedBase, tree, type ScopeDb } from './scope-fixture';
 
@@ -186,6 +187,26 @@ describe('previewScope', () => {
             tree([crit('order.total', 'gt', 1000)]),
         );
         expect(labels(result.sample)).toEqual(['o1']);
+    });
+});
+
+describe('the member list and stored value names', () => {
+    it('pages the members with skip, the total stays', async () => {
+        const all = tree([crit('all', 'all', null)]);
+        const rest = await scopes.preview.preview(ctx, 'counterparty', all, 3);
+        expect(labels(rest.sample)).toEqual(['Delta', 'Epsilon']);
+        expect(rest.total).toBe(5);
+    });
+
+    it('names stored values, an unknown slice or id answers nothing', async () => {
+        const named = await scopeValueLabels(scopes.connection, ctx, 'counterparty.member', ['2']);
+        expect(named).toEqual([{ id: '2', label: 'Beta' }]);
+        const product = await scopeValueLabels(scopes.connection, ctx, 'product.member', ['1']);
+        expect(product).toEqual([{ id: '1', label: 'Bolt M6' }]);
+        expect(await scopeValueLabels(scopes.connection, ctx, 'order.total', ['1'])).toEqual([]);
+        expect(
+            await scopeValueLabels(scopes.connection, ctx, 'partner.member', ["1' OR true --"]),
+        ).toEqual([]);
     });
 });
 

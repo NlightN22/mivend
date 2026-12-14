@@ -25,7 +25,7 @@ import type { CriterionNode, GroupNode } from '../../types';
 
 const TABLES = `
 CREATE TABLE rebate_program (uuid uuid, status varchar);
-CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar);
+CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar, name varchar);
 CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
   "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,
   "isActive" boolean default true, "creditLimit" bigint default 0);

@@ -23,6 +23,7 @@ export default {
         compatibility: 'Compatibility rules',
         limits: 'Limits',
         scopeSlices: 'Slice catalogue',
+        scopeBuilder: 'Applicability scope',
         systemHealth: 'System health',
         dataDrift: 'Data drift reports',
         erpReconciliation: 'ERP reconciliation',

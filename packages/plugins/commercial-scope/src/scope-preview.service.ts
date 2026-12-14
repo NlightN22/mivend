@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { clampSkip, ctxQuery } from 'shared';
 
 import { callerMayUse } from './scope-access';
 import { compileScope } from './scope-compile';
@@ -51,11 +51,13 @@ export class ScopePreviewService {
         ctx: RequestContext,
         subject: SubjectType,
         tree: GroupNode,
+        skip = 0,
     ): Promise<ScopePreview> {
         const criteria = validateTree(tree, subject, callerMayUse(ctx));
         const fresh = await this.freshness.of(ctx, criteria);
         const base = SUBJECT_BASE[subject];
         const condition = scopeCondition(subject, compileScope(tree, fresh.stale));
+        const offset = Math.min(clampSkip(skip), PREVIEW_CAP);
         const { total, ids } = await withStatementTimeout(this.connection, ctx, async txCtx => {
             const [{ n }] = await ctxQuery<Array<{ n: number }>>(
                 this.connection,
@@ -68,7 +70,7 @@ export class ScopePreviewService {
                 this.connection,
                 txCtx,
                 `SELECT ${base.id} AS id FROM ${base.from} WHERE ${condition.sql}
-                   ORDER BY ${base.id} LIMIT ${PREVIEW_SAMPLE}`,
+                   ORDER BY ${base.id} LIMIT ${PREVIEW_SAMPLE} OFFSET ${offset}`,
                 condition.values,
             );
             return { total: n, ids: sample.map(row => Number(row.id)) };

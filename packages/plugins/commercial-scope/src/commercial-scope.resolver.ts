@@ -4,6 +4,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { assertMayUseTree } from './scope-access';
 import { ScopeError } from './scope-errors';
+import { scopeValueLabels, searchScopeRegions, type ScopeValueOption } from './scope-options';
 import { toSubjectId, toSubjectType, toTree, toUuid, type GroupInput } from './scope-input';
 import { ScopeFreezeService } from './scope-freeze.service';
 import { ScopePreviewService, type ScopeCheck, type ScopePreview } from './scope-preview.service';
@@ -50,9 +51,32 @@ export class CommercialScopeResolver {
     @Allow(MANAGE)
     previewScope(
         @Ctx() ctx: RequestContext,
-        @Args() args: { subjectType: string; tree: GroupInput },
+        @Args() args: { subjectType: string; tree: GroupInput; skip?: number | null },
     ): Promise<ScopePreview> {
-        return this.preview.preview(ctx, toSubjectType(args.subjectType), toTree(args.tree));
+        return this.preview.preview(
+            ctx,
+            toSubjectType(args.subjectType),
+            toTree(args.tree),
+            args.skip ?? 0,
+        );
+    }
+
+    @Query()
+    @Allow(MANAGE)
+    scopeRegionOptions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { search: string },
+    ): Promise<ScopeValueOption[]> {
+        return searchScopeRegions(this.connection, ctx, args.search);
+    }
+
+    @Query()
+    @Allow(MANAGE)
+    scopeValueLabels(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { sliceKey: string; ids: string[] },
+    ): Promise<ScopeValueOption[]> {
+        return scopeValueLabels(this.connection, ctx, args.sliceKey, args.ids);
     }
 
     @Query()

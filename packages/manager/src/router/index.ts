@@ -600,6 +600,15 @@ export const router = createRouter({
                             },
                         },
                         {
+                            path: 'commercial-terms/scope',
+                            name: 'settings-scope-builder',
+                            component: () => import('../pages/settings/ScopeBuilderPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                            },
+                        },
+                        {
                             path: 'system-health',
                             name: 'settings-system-health',
                             component: () => import('../pages/settings/SystemHealthPage.vue'),

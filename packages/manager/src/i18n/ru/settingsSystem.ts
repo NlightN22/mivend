@@ -25,6 +25,7 @@ const settingsSystem: typeof en = {
         compatibility: 'Правила совместимости',
         limits: 'Лимиты',
         scopeSlices: 'Каталог срезов',
+        scopeBuilder: 'Область применения',
         systemHealth: 'Состояние системы',
         dataDrift: 'Расхождения данных',
         erpReconciliation: 'Сверка с ERP',

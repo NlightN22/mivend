@@ -14,7 +14,7 @@ describe('buildSettingsNav', () => {
             'Commercial terms',
             'System',
         ]);
-        expect(groups.flatMap(g => g.items)).toHaveLength(23);
+        expect(groups.flatMap(g => g.items)).toHaveLength(24);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
@@ -73,6 +73,7 @@ describe('buildSettingsNav', () => {
             'Compatibility rules',
             'Limits',
             'Slice catalogue',
+            'Applicability scope',
         ]);
         expect(labels(p => p === 'ManageRebateAgreement')).toEqual([]);
     });
