@@ -26,7 +26,8 @@ export class PartnerOwnerResolver {
         @Args() args: { partnerId: ID },
     ): Promise<PartnerOwnerDto | null> {
         const partner = await this.partners.get(ctx, entityId(args.partnerId));
-        return partner ? this.reader.detail(ctx, partner.id) : null;
+        // Owner history and territory are withheld from a linked caller.
+        return partner && !partner.limitedView ? this.reader.detail(ctx, partner.id) : null;
     }
 
     @Mutation()

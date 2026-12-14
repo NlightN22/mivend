@@ -207,6 +207,11 @@ export const CustomPermission = {
         description:
             'Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433)',
     }),
+    ReadCounterpartyRegistry: new PermissionDefinition({
+        name: 'ReadCounterpartyRegistry',
+        description:
+            'Open the counterparty list of the manager portal as a service registry; a portal entry only, it grants no data access (ADR-001)',
+    }),
     ReadPartners: new PermissionDefinition({
         name: 'ReadPartners',
         description:

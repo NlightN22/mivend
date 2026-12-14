@@ -15,7 +15,7 @@ beforeAll(async () => {
     const connection = {
         getRepository: (_ctx: unknown, entity: string) => f.dataSource.getRepository(entity),
     } as unknown as TransactionalConnection;
-    lookup = new CounterpartyPartnerLookupService(connection, f.scopes);
+    lookup = new CounterpartyPartnerLookupService(connection, f.scopes, f.read);
 });
 beforeEach(async () => {
     await f.reset();

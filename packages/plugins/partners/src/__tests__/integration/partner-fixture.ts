@@ -263,7 +263,13 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const credit = new PartnerCreditInitService(connection, log);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
     const siteRead = new PartnerSiteReadService(read, counterparties, scopes);
-    const siteRegistry = new PartnerSiteRegistryService(connection, siteRead, scopes);
+    const siteRegistry = new PartnerSiteRegistryService(
+        connection,
+        siteRead,
+        scopes,
+        read,
+        counterparties,
+    );
     return {
         schema,
         dataSource,
@@ -317,7 +323,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         ),
         membership,
         lifecycleApply: new LifecycleApplyService(connection),
-        lifecycleRead: new LifecycleReadService(connection, read),
+        lifecycleRead: new LifecycleReadService(connection, read, scopes),
         lifecycleRecord: new LifecycleRecordService(connection, scopes),
         scopes,
         owners,

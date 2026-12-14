@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 const LIST_PAGES = [
     '/orders',
@@ -49,11 +50,7 @@ test('/bulk-operations/history has no nested vertical scrollbar @read-only @on:m
 });
 
 test('a customer card orders tab has no nested vertical scrollbar @read-only', async ({ page }) => {
-    await page.goto('/customers?search=E2E%20Co');
-    const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-    await row.waitFor({ timeout: 15000 });
-    await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+    await openCounterpartyCard(page, 'E2E Co');
     const ordersTab = page.getByRole('button', { name: /^Orders/ });
     await ordersTab.click();
     await expect(ordersTab).toHaveClass(/active/);

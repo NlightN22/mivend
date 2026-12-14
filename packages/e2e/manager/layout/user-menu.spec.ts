@@ -114,10 +114,10 @@ test('typing in the phone search shows grouped results and a result opens its pa
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('searchbox').fill('E2E');
-    const group = page.getByRole('heading', { name: 'Counterparties' });
+    const group = page.getByRole('heading', { name: 'Partners' });
     await expect(group).toBeVisible();
     await page.getByRole('option').first().click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/\d+$/);
+    await expect(page).toHaveURL(/\/partners\/\d+$/);
 });
 
 test('the phone search hints under two characters and says when nothing is found @on:manager-operator @read-only', async ({
@@ -160,7 +160,7 @@ test('the desktop header search: Ctrl K, arrows, Enter opens, Escape closes @on:
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/\d+$/);
+    await expect(page).toHaveURL(/\/partners\/\d+$/);
     await box.focus();
     await box.fill('E2E');
     await expect(page.getByRole('listbox')).toBeVisible();

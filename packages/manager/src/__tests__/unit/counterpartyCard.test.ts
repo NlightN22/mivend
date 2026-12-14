@@ -106,7 +106,7 @@ describe('counterparty card address', () => {
         fetchCustomerById.mockResolvedValue(counterparty(null));
         const { router, wrapper } = await open('/customers/5');
         expect(router.currentRoute.value.fullPath).toBe('/customers/5');
-        expect(links(wrapper)).toEqual(['/customers']);
+        expect(links(wrapper)).toEqual(['/partners']);
     });
 
     it('sends a viewer without the partner right to the standalone card', async () => {
@@ -149,7 +149,7 @@ describe('counterparty breadcrumbs', () => {
             { label: 'partner-a', to: '/partners/3' },
             { label: 'customer-123', to: '/partners/3/counterparties/5?tab=contracts' },
         ]);
-        expect(counterpartyCrumbs(t, null, self)).toEqual([
+        expect(counterpartyCrumbs(t, null, self, undefined, '/customers')).toEqual([
             { label: t('customers.detail.breadcrumb'), to: '/customers' },
             { label: 'customer-123', to: undefined },
         ]);

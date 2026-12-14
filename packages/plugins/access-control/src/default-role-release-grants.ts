@@ -104,6 +104,12 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         permission => ({ release: '1.1.181', roleCode: 'general-director', permission }),
     ),
     { release: '1.1.181', roleCode: 'manager', permission: 'ManageMarketingActivity' },
+    { release: '1.1.181', roleCode: 'operator', permission: 'ReadPartners' },
+    ...['general-director', 'security-officer'].map(roleCode => ({
+        release: '1.1.181',
+        roleCode,
+        permission: 'ReadCounterpartyRegistry',
+    })),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
@@ -122,4 +128,5 @@ export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
         roleCode,
         resource: 'partner',
     })),
+    { release: '1.1.181', roleCode: 'operator', resource: 'partner' },
 ];

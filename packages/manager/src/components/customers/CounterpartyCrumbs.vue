@@ -4,6 +4,8 @@ import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { CardPartner } from '../../utils/counterpartyCard';
 import { counterpartyCrumbs } from '../../utils/counterpartyCrumbs';
+import { counterpartyListPath } from '../../utils/counterpartyRegistry';
+import { useAuthStore } from '../../stores/auth';
 
 const props = defineProps<{
     partner: CardPartner | null;
@@ -13,8 +15,15 @@ const props = defineProps<{
     tab?: string;
 }>();
 const { t } = useI18n();
+const auth = useAuthStore();
 const items = computed(() =>
-    counterpartyCrumbs(t, props.partner, { id: props.counterpartyId, name: props.name }, props.tab),
+    counterpartyCrumbs(
+        t,
+        props.partner,
+        { id: props.counterpartyId, name: props.name },
+        props.tab,
+        counterpartyListPath(p => auth.hasPermission(p)),
+    ),
 );
 </script>
 

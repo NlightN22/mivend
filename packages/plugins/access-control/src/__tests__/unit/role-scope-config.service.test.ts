@@ -66,6 +66,21 @@ describe('RoleScopeConfigService', () => {
         expect(result).toBe('department');
     });
 
+    it('gives "linked" only when no role has a wider partner scope', async () => {
+        const operator = scopeRow('operator', { partner: 'linked' });
+        repo.find.mockResolvedValue([operator]);
+        expect(await service.maxScopeFor(ctx, [role('operator')], 'partner')).toBe('linked');
+        repo.find.mockResolvedValue([operator, scopeRow('manager', { partner: 'own' })]);
+        expect(await service.maxScopeFor(ctx, [role('operator'), role('manager')], 'partner')).toBe(
+            'own',
+        );
+    });
+
+    it('ignores "linked" on any other resource', async () => {
+        repo.find.mockResolvedValue([scopeRow('operator', { counterparty: 'linked' })]);
+        expect(await service.maxScopeFor(ctx, [role('operator')], 'counterparty')).toBe('own');
+    });
+
     it('falls back to "own" when there is no config row for the role, never "all"', async () => {
         repo.find.mockResolvedValue([]);
         expect(await service.maxScopeFor(ctx, [role('unrecognized-role')], 'counterparty')).toBe(

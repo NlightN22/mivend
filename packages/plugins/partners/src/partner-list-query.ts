@@ -23,23 +23,27 @@ export interface VisibleCounterparties {
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
 export const partnerListFields = (
     visible: VisibleCounterparties | null,
+    limited = false,
 ): Record<string, FieldSpec> => ({
     number: { kind: 'string', sql: `${P}."number"` },
     name: { kind: 'string', sql: `${P}."name"` },
     status: { kind: 'string', sql: `${P}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
     reviewReason: {
         kind: 'string',
-        sql: `${P}."reviewReason"`,
+        // A linked caller must not learn partner-wide facts through a filter either.
+        sql: limited ? 'NULL::text' : `${P}."reviewReason"`,
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
     lifecycleState: {
         kind: 'string',
-        sql: `(SELECT "ls"."state" FROM "partner_lifecycle_state" "ls" WHERE "ls"."partnerId" = ${P}."id")`,
+        sql: limited
+            ? 'NULL::text'
+            : `(SELECT "ls"."state" FROM "partner_lifecycle_state" "ls" WHERE "ls"."partnerId" = ${P}."id")`,
         operators: ['eq', 'notEq', 'in', 'notIn', 'isNull', 'notNull'],
     },
     responsibleId: {
         kind: 'string',
-        sql: partnerOwnerSql(`${P}."id"`),
+        sql: limited ? 'NULL::text' : partnerOwnerSql(`${P}."id"`),
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
     inn: {
@@ -62,8 +66,8 @@ export const partnerListFields = (
 const seen = (visible: VisibleCounterparties | null): string =>
     visible ? ` AND "c"."id"::text IN (${visible.sql})` : '';
 
-const configOf = (visible: VisibleCounterparties | null): ListQueryConfig => ({
-    fields: partnerListFields(visible),
+const configOf = (visible: VisibleCounterparties | null, limited = false): ListQueryConfig => ({
+    fields: partnerListFields(visible, limited),
     sortable: ['number', 'name', 'status', 'createdAt'],
     paramPrefix: 'partnerFilter',
     defaultSql: `${P}."name"`,
@@ -76,9 +80,10 @@ export function applyPartnerFilter(
     qb: SelectQueryBuilder<Partner>,
     filter: ListFilter | undefined,
     visible: VisibleCounterparties | null,
+    limited = false,
 ): void {
     if (visible) qb.setParameters(visible.params);
-    applyFilter(configOf(visible), qb, filter);
+    applyFilter(configOf(visible, limited), qb, filter);
 }
 
 export function applyPartnerSort(

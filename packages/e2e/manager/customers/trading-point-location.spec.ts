@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { SEED_LOCATION, SEED_LOCATION_TEXT } from '../../fixtures/seed-location';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 const CENTER = { latitude: 10.01, longitude: 10.02 };
 const ONE_PIXEL_PNG = Buffer.from(
@@ -64,11 +65,7 @@ test('a manager picks a trading point location on the map and it is saved @on:ma
     page,
 }) => {
     await stubGeo(page);
-    await page.goto('/customers?search=E2E%20Co');
-    const customerRow = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-    await customerRow.waitFor({ timeout: 15000 });
-    await customerRow.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+    await openCounterpartyCard(page, 'E2E Co');
 
     const point = await seededPoint(page);
     try {

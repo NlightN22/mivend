@@ -19,8 +19,8 @@ vi.mock('../../stores/auth', () => ({
 vi.mock('../../api/client', () => ({ adminApi: vi.fn() }));
 
 const ROLES = [null, 'manager', 'operator', 'department-head', 'general-director'];
-const targets = (partners: boolean): string[] =>
-    ROLES.flatMap(role => getDashboardKpiCards(role, partners).map(card => card.to));
+const targets = (partners: boolean, registry = false): string[] =>
+    ROLES.flatMap(role => getDashboardKpiCards(role, partners, registry).map(card => card.to));
 
 beforeEach(() => {
     granted.clear();
@@ -31,7 +31,9 @@ describe('entries with the partner right', () => {
     it('never leads a dashboard tile to the counterparty list', () => {
         expect(targets(true).filter(to => to.startsWith('/customers'))).toEqual([]);
         expect(targets(true)).toContain('/partners');
-        expect(targets(false)).toContain('/customers');
+        expect(targets(true, true).filter(to => to.startsWith('/customers'))).toEqual([]);
+        expect(targets(false, true)).toContain('/customers');
+        expect(targets(false).filter(to => to.startsWith('/customers'))).toEqual([]);
     });
 
     it('opens the unassigned tile on the list filter it counts', () => {
@@ -83,12 +85,15 @@ describe('quick actions', () => {
             .findAllComponents(RouterLinkStub)
             .map(link => link.props('to'));
 
-    it('keeps the counterparty search and offers no creation without the partner right', () => {
+    it('offers the counterparty search only to the registry right without the partner right', () => {
+        expect(links()).toEqual(['/discounts?source=requests']);
+        granted.add('ReadCounterpartyRegistry');
         expect(links()).toEqual(['/customers', '/discounts?source=requests']);
     });
 
     it('leads to partners, and to the creation page only with the edit right', () => {
         granted.add('ReadPartners');
+        granted.add('ReadCounterpartyRegistry');
         expect(links()).toEqual(['/partners', '/discounts?source=requests']);
         granted.add('EditPartners');
         expect(links()).toEqual(['/partners', '/discounts?source=requests', '/partners/new']);

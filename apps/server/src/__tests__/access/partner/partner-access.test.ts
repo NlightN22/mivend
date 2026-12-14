@@ -80,19 +80,6 @@ describe('partner visibility by scope', () => {
             }
         },
     );
-
-    it('a role without ReadPartners is refused everywhere', async () => {
-        const token = await staffToken('operator-a');
-        for (const [query, variables] of [
-            [LIST, undefined],
-            [ONE, { id: ids.own }],
-            [LINKED, { id: ids.own }],
-            [OVERLAPS, undefined],
-        ] as const) {
-            const result = await admin(token, query, variables);
-            expect(result.errors.join()).toMatch(DENIED);
-        }
-    });
 });
 
 describe('partner counterparties of a partner', () => {

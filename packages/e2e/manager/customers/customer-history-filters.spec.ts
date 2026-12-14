@@ -1,13 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 // The History tab filters through the shared Filter builder (#344); the header funnels are gone.
 test.describe('customer History tab — Filter builder @on:manager-general-director @read-only', () => {
     async function openHistoryTab(page: import('@playwright/test').Page): Promise<void> {
-        await page.goto('/customers?search=E2E%20Co');
-        const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-        await row.waitFor({ timeout: 15000 });
-        await row.getByRole('link', { name: /E2E Co/ }).click();
-        await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+        await openCounterpartyCard(page, 'E2E Co');
         await page.getByRole('button', { name: 'History' }).click();
         await expect(page.getByTestId('filter-trigger')).toBeVisible({ timeout: 15000 });
     }

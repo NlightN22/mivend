@@ -184,7 +184,12 @@ function cardsOfRole(roleCode: string | null): KpiCardConfig[] {
 }
 
 // With the partner right the client cards count and open partners, never the counterparty list.
-export function getDashboardKpiCards(roleCode: string | null, partners = false): KpiCardConfig[] {
+export function getDashboardKpiCards(
+    roleCode: string | null,
+    partners = false,
+    registry = false,
+): KpiCardConfig[] {
     const cards = cardsOfRole(roleCode);
-    return partners ? cards.map(toPartnerCard) : cards;
+    if (partners) return cards.map(toPartnerCard);
+    return registry ? cards : cards.filter(card => card.section !== 'clients');
 }

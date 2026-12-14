@@ -7,7 +7,7 @@ import { DEFAULT_ROLES } from './default-roles';
 import { RoleAccessScope } from './entities/role-access-scope.entity';
 import { AccessScopeKind, loggerCtx } from './types';
 
-const SCOPE_RANK: Record<AccessScopeKind, number> = { own: 0, department: 1, all: 2 };
+const SCOPE_RANK: Record<AccessScopeKind, number> = { linked: 0, own: 1, department: 2, all: 3 };
 
 export interface AccessScopeConfig {
     [resource: string]: AccessScopeKind;
@@ -39,15 +39,16 @@ export class RoleScopeConfigService {
             { where: { roleCode: In(roles.map(role => role.code)) } },
             roles.length,
         );
-        let best: AccessScopeKind = 'own';
+        let best: AccessScopeKind | undefined;
         for (const row of rows) {
             const config = parseAccessScopeConfig(row);
             const kind = config?.[resource];
-            if (kind && SCOPE_RANK[kind] > SCOPE_RANK[best]) {
+            if (kind === 'linked' && resource !== 'partner') continue;
+            if (kind && (!best || SCOPE_RANK[kind] > SCOPE_RANK[best])) {
                 best = kind;
             }
         }
-        return best;
+        return best ?? 'own';
     }
 
     async roleCodesWithScope(

@@ -8,6 +8,7 @@ import { fetchCounterpartyContractTerms, type ContractView } from '../../api/con
 import { useCommitmentDecision } from '../../composables/useCommitmentDecision';
 import { useContractCard } from '../../composables/useContractCard';
 import { counterpartyCrumbs } from '../../utils/counterpartyCrumbs';
+import { counterpartyListPath } from '../../utils/counterpartyRegistry';
 import CommitmentFulfilment from '../../components/contracts/CommitmentFulfilment.vue';
 import CommitmentDecisionFigures from '../../components/contracts/decision/CommitmentDecisionFigures.vue';
 import CommitmentDecisionForm from '../../components/contracts/decision/CommitmentDecisionForm.vue';
@@ -75,6 +76,7 @@ function limitSent(request: { number: string }): void {
                             name: card.counterpartyName.value || card.contract.value.counterpartyId,
                         },
                         'contracts',
+                        counterpartyListPath(p => auth.hasPermission(p)),
                     ),
                     {
                         label: t('contracts.title', { number: card.contract.value.number }),

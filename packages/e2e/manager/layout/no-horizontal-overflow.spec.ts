@@ -5,7 +5,7 @@ import { LONG_FIELDS_CP } from '../../fixtures/seed-long-fields';
 
 const PHONE_WIDTHS = [360, 390, 411];
 const LIST_ROUTES = [
-    '/customers',
+    '/partners',
     '/orders',
     '/proforma-invoices',
     '/payments',

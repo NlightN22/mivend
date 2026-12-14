@@ -10,6 +10,7 @@ export function counterpartyCrumbs(
     partner: CardPartner | null,
     counterparty: { id: string; name: string },
     tab?: string,
+    listPath?: string,
 ): CounterpartyCrumb[] {
     const path = counterpartyCardPath(counterparty.id, partner?.id);
     const self = { label: counterparty.name, to: tab ? `${path}?tab=${tab}` : undefined };
@@ -19,5 +20,15 @@ export function counterpartyCrumbs(
               { label: partner.name, to: `/partners/${partner.id}` },
               self,
           ]
-        : [{ label: t('customers.detail.breadcrumb'), to: '/customers' }, self];
+        : [
+              {
+                  label: t(
+                      listPath === '/partners'
+                          ? 'partners.page.breadcrumb'
+                          : 'customers.detail.breadcrumb',
+                  ),
+                  to: listPath,
+              },
+              self,
+          ];
 }

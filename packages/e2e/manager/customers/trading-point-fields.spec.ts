@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 const SUGGESTION = 'Stub avenue 15, building 2';
 
@@ -8,11 +9,7 @@ async function openEditForm(page: Page): Promise<ReturnType<Page['locator']>> {
         if (!body?.query?.includes('suggestAddress')) return route.fallback();
         return route.fulfill({ json: { data: { suggestAddress: [SUGGESTION] } } });
     });
-    await page.goto('/customers?search=E2E%20Co');
-    const customerRow = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-    await customerRow.waitFor({ timeout: 15000 });
-    await customerRow.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+    await openCounterpartyCard(page, 'E2E Co');
     await page
         .locator('li', { hasText: 'E2E Trading Point' })
         .getByRole('button', { name: 'Edit' })

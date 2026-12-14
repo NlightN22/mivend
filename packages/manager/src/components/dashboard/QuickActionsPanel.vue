@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
+import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -15,7 +16,11 @@ const action = (name: string, to: string): { label: string; description: string;
 const actions = computed(() => {
     const partners = authStore.hasPermission('ReadPartners');
     return [
-        partners ? action('findPartner', '/partners') : action('findCustomer', '/customers'),
+        ...(partners
+            ? [action('findPartner', '/partners')]
+            : authStore.hasPermission(REGISTRY_RIGHT)
+              ? [action('findCustomer', '/customers')]
+              : []),
         action('newDiscount', '/discounts?source=requests'),
         ...(partners && authStore.hasPermission('EditPartners')
             ? [action('newPartner', '/partners/new')]

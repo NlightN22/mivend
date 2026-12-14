@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { SEED_LOCATION } from '../../fixtures/seed-location';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 // Issue #339: the change journal UI. The entry comes from a real product mutation, never SQL.
 async function adminApiViaPage<T>(
@@ -30,11 +31,7 @@ async function seededPointId(page: Page): Promise<string> {
 const UPDATE_POINT = `mutation($id: ID!, $input: TradingPointDetailsInput!) { updateTradingPointDetails(id: $id, input: $input) { id } }`;
 
 async function openE2eCustomerDetail(page: Page): Promise<void> {
-    await page.goto('/customers?search=E2E%20Co');
-    const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-    await row.waitFor({ timeout: 15000 });
-    await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+    await openCounterpartyCard(page, 'E2E Co');
 }
 
 test('a trading point edit shows up in its Change journal and in the journal page @on:manager-general-director', async ({

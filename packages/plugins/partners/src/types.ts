@@ -4,6 +4,8 @@ import type { ListFilter, ListSort } from 'shared';
 export interface PartnerScope {
     all: boolean;
     administratorIds: string[];
+    // Read-only: partners with an open link to a counterparty the caller sees; never set for a write.
+    linked?: boolean;
 }
 
 export interface PartnerInput {
@@ -26,6 +28,7 @@ export interface PartnerListOptions {
 }
 
 export interface PartnerDto {
+    limitedView: boolean;
     id: number;
     uuid: string;
     number: string;

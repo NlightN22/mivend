@@ -9,6 +9,7 @@ import {
 import { documentNavItems } from './documentNavItems';
 import { commercialTermsNavItems, commercialTermsSheetItems } from './commercialTermsNavItems';
 import { clientBaseNavItems } from './clientBaseNavItems';
+import { REGISTRY_RIGHT } from '../utils/counterpartyRegistry';
 import { territoryNavItems } from './territoryNavItems';
 import { useAuthStore } from '../stores/auth';
 import { CHANGE_JOURNAL_LABELS } from '../components/change-journal/changeJournalLabels';
@@ -160,7 +161,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 path: '/partners',
                 icon: 'customers',
             });
-        else if (authStore.hasPermission('ReadCustomer'))
+        else if (authStore.hasPermission(REGISTRY_RIGHT))
             items.push({
                 key: 'customers',
                 label: t('shell.nav.customers'),
@@ -255,7 +256,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         items.push(...commercialTermsSheetItems(authStore.hasPermission, t));
         items.push(
             ...clientBaseNavItems(authStore.hasPermission, t)
-                .filter(item => item.key !== 'customers' && item.key !== 'partners')
+                .filter(
+                    item =>
+                        item.key !== 'partners' &&
+                        // Already a tab of its own when the caller has no partner tab.
+                        (item.key !== 'customers' || authStore.hasPermission('ReadPartners')),
+                )
                 .map(({ key, label, path }) => ({ key, label, path })),
         );
         if (authStore.hasPermission('ReadOrder'))

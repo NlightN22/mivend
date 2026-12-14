@@ -268,6 +268,7 @@ export class AccessScopeService {
             | { departmentId?: string | null; branchId?: string | null }
             | undefined;
         if (maxScope === 'all') return { kind: 'all' };
+        if (maxScope === 'linked') return { kind: 'linked', administratorId: admin.id };
         const grantedManagerIds = await this.grantReader.activeManagerIds(ctx, String(admin.id));
         if (maxScope === 'department') {
             const teamManagerIds =
