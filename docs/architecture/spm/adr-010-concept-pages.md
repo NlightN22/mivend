@@ -110,6 +110,8 @@ Participant limit: 50 000; budget: 2 000 000
 
 Marketing activity, card sections: Main / Participants / Mechanics / Economics / Publication / Approval / Results. Each section shows a short summary and its fill state; a simple template may put the first four on one page; a complex activity has local navigation inside the card, not a copy of the global menu. Results before launch say that there is no actual data.
 
+Mechanics include the volume or threshold ladder (steps by weight or amount); the full list is in [adr-010-mechanics.md](adr-010-mechanics.md).
+
 ```text
 MA-2027-0012 - Spring promotion of brand-a
 01.03-30.04.2027 | Goal: sales growth | Responsible: B2B marketer
