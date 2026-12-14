@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { createPinia, setActivePinia } from 'pinia';
 import { i18n, setLocale } from '../../i18n';
 
 const api = vi.hoisted(() => ({
@@ -67,6 +68,7 @@ async function mountCard(): Promise<ReturnType<typeof mount>> {
 }
 
 beforeEach(() => {
+    setActivePinia(createPinia());
     vi.resetAllMocks();
     window.matchMedia = ((query: string) => ({
         matches: false,
