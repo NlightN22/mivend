@@ -5,10 +5,12 @@ import { MvPopover, formatDocumentNumber } from '@mivend/ui-kit';
 import { explanationText } from './priceExplanationText';
 import { usePriceExplanation } from './usePriceExplanation';
 
-const props = defineProps<{ orderLineId: string }>();
+const props = defineProps<{ orderLineId?: string; variantId?: string }>();
 const { t } = useI18n();
 const open = ref(false);
-const { explanation, loading, failed, load } = usePriceExplanation(() => props.orderLineId);
+const { explanation, loading, failed, load } = usePriceExplanation(() =>
+    props.variantId ? { variantId: props.variantId } : { orderLineId: props.orderLineId ?? '' },
+);
 
 const sentence = computed(() => {
     if (!explanation.value) return '';
