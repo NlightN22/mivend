@@ -5,6 +5,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import {
     RebateAgreementService,
     RebateApprovalPort,
+    RebateFactPort,
     RebateApprovalService,
     RebateProgramApprovalPort,
     RebateProgramApprovalService,
@@ -84,7 +85,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     const approvals = new RebateApprovalService(connection, agreements, port, {
         getActorErpId: async () => actor.erpId,
     } as never);
-    new RebateAgreementApprovalRequestService(connection, port, {
+    new RebateAgreementApprovalRequestService(connection, port, new RebateFactPort(), {
         instanceType: 'central',
         sourceId: 'mivend',
     }).onApplicationBootstrap();

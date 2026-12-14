@@ -48,6 +48,16 @@ describe('mechanism template validation', () => {
         expect(draftIssues(content({ name: null }), true)).toEqual([]);
     });
 
+    it('takes a default interval only from the codes, and publishes one the template offers', () => {
+        const typed = content({
+            fieldRules: [rule('settlementInterval', { default: 'quarterly' })],
+        });
+        expect(draftIssues(typed, false)).toEqual(['FIELD_RULE_INVALID']);
+        const other = content({ fieldRules: [rule('settlementInterval', { default: 'year' })] });
+        expect(draftIssues(other, false)).toEqual([]);
+        expect(publishIssues(other, false)).toEqual(['DEFAULT_OUT_OF_RANGE']);
+    });
+
     it.each([
         ['an unknown code', { mechanics: ['cashback'] }, 'CODE_UNKNOWN'],
         [

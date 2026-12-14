@@ -5,7 +5,13 @@ import { MvFormField, MvInput, MvSelect } from '@mivend/ui-kit';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import { emptyRule, type FieldDef, type FieldRuleForm } from '../../utils/mechanismTemplate';
 
-const props = defineProps<{ fields: FieldDef[]; presences: string[]; disabled?: boolean }>();
+const props = defineProps<{
+    fields: FieldDef[];
+    presences: string[];
+    // The codes a default interval may be picked from.
+    intervals: string[];
+    disabled?: boolean;
+}>();
 const rules = defineModel<Record<string, FieldRuleForm>>({ required: true });
 const { t } = useI18n();
 const { code } = useMechanismTemplateLabels();
@@ -13,6 +19,10 @@ const { code } = useMechanismTemplateLabels();
 const presenceOptions = computed(() => [
     { value: '', label: t('mechanismTemplate.form.notConfigured') },
     ...props.presences.map(p => ({ value: p, label: code('presence', p) })),
+]);
+const intervalOptions = computed(() => [
+    { value: '', label: t('mechanismTemplate.form.notConfigured') },
+    ...props.intervals.map(i => ({ value: i, label: code('interval', i) })),
 ]);
 const rule = (field: string): FieldRuleForm => rules.value[field] ?? emptyRule();
 const patch = (field: string, change: Partial<FieldRuleForm>): void => {
@@ -35,7 +45,15 @@ const numeric = (def: FieldDef): boolean => ['percent', 'money', 'number'].inclu
             </MvFormField>
             <template v-if="rule(def.code).presence && def.type !== 'period'">
                 <MvFormField :label="t('mechanismTemplate.form.defaultValue')">
+                    <MvSelect
+                        v-if="def.code === 'settlementInterval'"
+                        :model-value="rule(def.code).value"
+                        :options="intervalOptions"
+                        :disabled="disabled"
+                        @update:model-value="patch(def.code, { value: $event })"
+                    />
                     <MvInput
+                        v-else
                         :model-value="rule(def.code).value"
                         :inputmode="numeric(def) ? 'decimal' : 'text'"
                         :disabled="disabled"

@@ -107,6 +107,7 @@ export class RebateProgramReadService {
             row.currency,
             row.periodFrom,
             row.periodTo,
+            { kind: 'program', uuid: programUuid },
         );
         if (!turnover) return null;
         const goal = row.goalAmount === null ? null : Number(row.goalAmount);

@@ -47,7 +47,8 @@ describe('RebateTurnoverAdapter', () => {
     it('registers itself on the port', async () => {
         const { adapter, port } = setup([], []);
         adapter.onApplicationBootstrap();
-        expect(await port.turnover(ctx, 'p', 'RUB', '2027-01-01', '2027-01-31')).toEqual({
+        const owner = { kind: 'agreement' as const, uuid: 'a' };
+        expect(await port.turnover(ctx, 'p', 'RUB', '2027-01-01', '2027-01-31', owner)).toEqual({
             amount: 0,
             dataDate: expect.any(Date),
         });
@@ -89,6 +90,33 @@ describe('RebateTurnoverAdapter', () => {
         const many = Array.from({ length: 1001 }, (_, i) => link(`c${i}`, '2026-01-01', null));
         const { adapter, call } = setup(many, []);
         expect(await adapter.turnover(ctx, 'p', 'RUB', '2027-01-01', '2027-01-31')).toBeNull();
+        expect(call).not.toHaveBeenCalled();
+    });
+
+    it('counts only the counterparties and lines of the agreement scope', async () => {
+        const two = [
+            { ...link('c1', '2026-01-01', null), counterpartyId: 1 },
+            { ...link('c2', '2026-01-01', null), counterpartyId: 2 },
+        ];
+        const { adapter, call } = setup(two, [row('RUB', '5')]);
+        await adapter.turnover(ctx, 'p', 'RUB', '2027-01-01', '2027-01-31', {
+            counterpartyIds: [2],
+            include: [{ manufacturerIds: ['m1'] }],
+            exclude: [{ productIds: ['x'] }],
+        });
+        expect(call.mock.calls[0][0].slices).toHaveLength(1);
+        expect(call.mock.calls[0][0].slices[0]).toMatchObject({
+            customerIds: ['c2'],
+            includeConditions: [{ manufacturerIds: ['m1'] }],
+            excludeConditions: [{ productIds: ['x'] }],
+        });
+    });
+
+    it('asks nothing when no counterparty of the partner is in the scope', async () => {
+        const { adapter, call } = setup([link('c1', '2026-01-01', null)], []);
+        const filter = { counterpartyIds: [], include: [], exclude: [] };
+        const result = await adapter.turnover(ctx, 'p', 'RUB', '2027-01-01', '2027-01-31', filter);
+        expect(result?.amount).toBe(0);
         expect(call).not.toHaveBeenCalled();
     });
 });

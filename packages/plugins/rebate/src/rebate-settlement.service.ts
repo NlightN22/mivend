@@ -11,6 +11,7 @@ import {
     type RebateRef,
 } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
+import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
 
@@ -88,6 +89,7 @@ export class RebateSettlementService {
             basis.currency,
             basis.periodFrom,
             factTo,
+            scopeOwnerOf(basis),
         );
         if (!turnover) return null;
         const [{ before }] = await ctxQuery<Array<{ before: string }>>(

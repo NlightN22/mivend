@@ -45,7 +45,7 @@ defineExpose({ check, save, state });
             {{ t('rebateTerms.scope.goods') }} / {{ t('rebateTerms.scope.counterparties') }}
         </summary>
         <div class="agreement-scopes__body">
-            <MvNotice variant="warning">{{ t('rebateTerms.scope.notAccrued') }}</MvNotice>
+            <MvNotice variant="info">{{ t('rebateTerms.scope.accrued') }}</MvNotice>
             <RebateScopeSection
                 ref="goods"
                 :title="t('rebateTerms.scope.goods')"

@@ -9,6 +9,7 @@ import { RebateAgreementError, RebateAgreementService } from './rebate-agreement
 import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
+import { commitmentGoalIssues } from './templates/commitment-goal';
 import { termIssues } from './templates/document-terms';
 
 export type RebateApprovalOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
@@ -131,7 +132,11 @@ export class RebateApprovalService {
                 throw new RebateAgreementError('BAD_TRANSITION');
             }
             const { rules, terms } = await this.agreements.templateRules(txCtx, row.templateUuid);
-            const issues = [...validateDraft(row, rules), ...termIssues(row, terms)];
+            const issues = [
+                ...validateDraft(row, rules),
+                ...termIssues(row, terms),
+                ...(await commitmentGoalIssues(this.connection, txCtx, row, terms)),
+            ];
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             if (await this.overlaps(txCtx, agreementUuid))
                 throw new RebateAgreementError('OVERLAP');

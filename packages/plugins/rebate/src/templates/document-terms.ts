@@ -1,6 +1,6 @@
 import type { FieldRule } from './mechanism-template.types';
 
-export type TermKind = 'REQUIRED' | 'FIXED' | 'BELOW_MIN' | 'ABOVE_MAX';
+export type TermKind = 'REQUIRED' | 'FIXED' | 'BELOW_MIN' | 'ABOVE_MAX' | 'UNCOMPARABLE';
 export type TermIssue = `TERM_${string}_${TermKind}`;
 
 export interface TermsDraft {

@@ -4,6 +4,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import { loadRebateBasis, rebateRefLockKey, type RebateRef } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
+import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 
 export type AccrualOutcome = 'accrued' | 'reversed' | 'unchanged' | 'unknown' | 'skipped';
@@ -54,6 +55,7 @@ export class RebateAccrualService {
                 basis.currency,
                 basis.periodFrom,
                 factTo,
+                scopeOwnerOf(basis),
             );
             if (!turnover) return 'unknown';
             const [totals] = await ctxQuery<Array<{ accrued: string }>>(

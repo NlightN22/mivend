@@ -12,6 +12,7 @@ import {
     type RebateTemplateRules,
 } from './rebate-agreement-validate';
 import { rebateLockKey } from './rebate-basis';
+import { commitmentGoalIssues } from './templates/commitment-goal';
 import { applyTerms, termIssues } from './templates/document-terms';
 import type { FieldRule } from './templates/mechanism-template.types';
 import { mayUseTemplate } from './templates/template-roles';
@@ -70,7 +71,11 @@ export class RebateAgreementService {
     ): Promise<string> {
         const rules = await this.templateRules(ctx, raw.templateUuid);
         const input = applyTerms(raw, rules.terms);
-        const issues = [...validateDraft(input, rules.rules), ...termIssues(input, rules.terms)];
+        const issues = [
+            ...validateDraft(input, rules.rules),
+            ...termIssues(input, rules.terms),
+            ...(await commitmentGoalIssues(this.connection, ctx, input, rules.terms)),
+        ];
         if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
         await this.assertPartner(ctx, input.partnerUuid);
         if (!input.uuid) return this.create(ctx, input, rules.version, userId);

@@ -58,6 +58,11 @@ beforeAll(async () => {
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
+    await db.query(
+        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
+    );
+    await db.query(`INSERT INTO contract (currency) VALUES ('RUB')`);
     await db.query(`CREATE TABLE role (id serial primary key, code varchar)`);
     await db.query(`CREATE TABLE user_roles_role ("userId" int, "roleId" int)`);
     await db.query(`INSERT INTO role (code) VALUES ('head')`);
@@ -185,6 +190,36 @@ describe('the template of an agreement', () => {
                 issues: ['TERM_LIMIT_FIXED'],
             },
         );
+    });
+
+    it('holds the target of a linked commitment to the goal range', async () => {
+        await restrict(
+            [],
+            [
+                {
+                    field: 'goalAmount',
+                    presence: 'optional',
+                    default: null,
+                    min: 1_000_000,
+                    max: null,
+                },
+            ],
+        );
+        const linked = async (kind: string, target: string): Promise<string> => {
+            const [{ uuid }] = await db.query(
+                `INSERT INTO contract_commitment (uuid, "contractId", kind, target)
+                 VALUES (gen_random_uuid(), 1, $1, $2) RETURNING uuid`,
+                [kind, target],
+            );
+            return service.saveDraft(ctx, input({ goalCommitmentUuid: uuid }), 7);
+        };
+        await expect(linked('amount', '5000')).rejects.toMatchObject({
+            issues: ['TERM_COMMITMENT_BELOW_MIN'],
+        });
+        await expect(linked('volume', '50000')).rejects.toMatchObject({
+            issues: ['TERM_COMMITMENT_UNCOMPARABLE'],
+        });
+        expect(await code(linked('amount', '20000'))).toBe('ok');
     });
 
     it('is usable only by the roles it names', async () => {

@@ -150,7 +150,7 @@ export class RebatePartnerCardService {
         });
     }
 
-    // The fact is one port call per distinct period and currency, never one per row.
+    // The fact is one port call per distinct program period and currency, never one per row.
     private async programs(ctx: RequestContext, partnerUuid: string): Promise<unknown[]> {
         const rows = await this.query<ParticipationRow>(
             ctx,
@@ -167,10 +167,20 @@ export class RebatePartnerCardService {
             rows.map(async row => {
                 const live = row.participationStatus === 'joined' && row.status !== 'ended';
                 if (!live) return { ...row, progress: null };
-                const key = `${row.currency}|${row.periodFrom}|${row.factTo}`;
+                const key = `${row.programUuid}|${row.currency}|${row.periodFrom}|${row.factTo}`;
                 const read =
                     facts.get(key) ??
-                    this.facts.turnover(ctx, partnerUuid, row.currency, row.periodFrom, row.factTo);
+                    this.facts.turnover(
+                        ctx,
+                        partnerUuid,
+                        row.currency,
+                        row.periodFrom,
+                        row.factTo,
+                        {
+                            kind: 'program',
+                            uuid: String(row.programUuid),
+                        },
+                    );
                 facts.set(key, read);
                 const fact = await read;
                 const progress: CardProgress = fact

@@ -31,6 +31,8 @@ const facts: RebateAgreementFacts = {
     goalAmount: 1_000_000,
     goalCommitmentUuid: null,
     scopeSize: 12,
+    brandIds: [],
+    categoryIds: [],
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };
@@ -53,6 +55,14 @@ describe('buildRebateAgreementBody', () => {
                 facts: { periodDays: 365, brandIds: [], categoryIds: [] },
             },
         });
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('names the brands and categories of the goods conditions within the contract bounds', () => {
+        const brandIds = Array.from({ length: 501 }, (_, i) => `m${i}`);
+        const body = buildRebateAgreementBody({ ...facts, brandIds, categoryIds: ['c1'] }, options);
+        expect(body.rebateAgreement.facts.brandIds).toHaveLength(500);
+        expect(body.rebateAgreement.facts.categoryIds).toEqual(['c1']);
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 

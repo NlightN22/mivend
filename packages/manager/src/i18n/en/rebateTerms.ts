@@ -13,6 +13,7 @@ export default {
         FIXED: 'the value is fixed by the template',
         BELOW_MIN: 'below the minimum of the template',
         ABOVE_MAX: 'above the maximum of the template',
+        UNCOMPARABLE: 'cannot be compared with the goal range of the template',
     },
     range: {
         both: 'Template range: {min} to {max}',
@@ -24,11 +25,13 @@ export default {
         goods: 'Goods',
         counterparties: 'Counterparties',
         participants: 'Participants',
-        notAccrued:
-            'These conditions are recorded as terms of the agreement. The accrual still counts the whole turnover of the partner.',
+        accrued:
+            'Accrual counts only the sales that match these conditions. When the sales service cannot apply a condition, the turnover is unknown and nothing is accrued.',
         noAccess: 'You have no right to view or change the applicability conditions.',
         incomplete: 'Finish the conditions or remove the empty ones.',
         saveFailed: 'The draft is saved, the conditions are not. Save again.',
+        loadFailed: 'The conditions could not be loaded.',
+        join: { and: 'and', or: 'or', except: 'except' },
         set: 'conditions chosen',
         notSet: 'not set',
     },

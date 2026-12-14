@@ -242,5 +242,14 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 
 - Allowed roles: saving or filing a document from a template needs one of its roles (`ROLE_NOT_ALLOWED`); no role listed means everyone with `ManageRebateAgreement`; a superadmin passes. `RebateTemplate.usable` tells the form.
 - Field rules (`templates/document-terms.ts`, issues `TERM_<FIELD>_<REQUIRED|FIXED|BELOW_MIN|ABOVE_MAX>`), checked on save and again on filing: interval, rate of every step, goal figure, commitment (agreement), limits. A locked or hidden field takes the default when left empty and refuses another value; money defaults and ranges are minor units; "no limit" is refused when the limit is required or has a maximum.
-- Not enforced: `basis` (no such field on the documents), `period` and `scope` beyond what every document already needs. A linked commitment satisfies a required goal; its target is not compared with the goal range.
-- Scope: a program's participants (`purpose` main) and an agreement's goods and counterparties (`ownerType` rebate-agreement, purposes `goods` and `counterparties`, optional) are edited in the forms by the scope builder (needs `ManageCommercialScope`). Both are fixed once the document leaves the draft (`SCOPE_OWNER_LOCKED`). The agreement's conditions are recorded only: accrual does not filter by them yet, and the approval request does not carry them.
+- Not enforced: `basis` (no such field on the documents), `period` and `scope` beyond what every document already needs. A linked commitment satisfies a required goal. When the goal has a range, the commitment must be an amount commitment in the currency of the agreement with its target inside it (`TERM_COMMITMENT_<BELOW_MIN|ABOVE_MAX|UNCOMPARABLE>`, checked on save and on filing).
+- Scope: a program's participants (`purpose` main) and an agreement's goods and counterparties (`ownerType` rebate-agreement, purposes `goods` and `counterparties`, optional) are edited in the forms by the scope builder (needs `ManageCommercialScope`). Both are fixed once the document leaves the draft (`SCOPE_OWNER_LOCKED`). The agreement card shows them read only.
+
+### Turnover under a scope
+
+Every reader of the turnover names the document it reads for, and the saved scopes become a filter (`rebate-turnover-filter.ts`, built by commercial-scope, applied by analytics):
+
+- Agreement counterparties: only the partner's counterparties that match count. Goods: only the matching sales lines count.
+- Program: a participant counts only while it matches the program scope. Outside it the turnover is unknown: nothing more is accrued or settled, and nothing already booked is reversed.
+- Goods conditions the sales service can filter by: products, brands and categories, included or excluded, and a fixed (frozen) list of at most 10000 products. A name condition, `not in` as an inclusion, two conditions of one kind that must both hold, more than 20 alternatives or a value without an ERP id make the turnover **unknown**, never the whole turnover.
+- Approval request: the Work contract of `rebate.agreement` takes the counterparty count (`scopeSize`) and the included brands and categories (`facts.brandIds`, `facts.categoryIds`). It has no field for the scope conditions, exclusions, products or the commitment target.

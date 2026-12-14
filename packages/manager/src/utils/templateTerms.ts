@@ -102,4 +102,4 @@ export function applyProgramRules(form: RebateProgramForm, rules: TemplateRule[]
     form.totalLimit = total.text;
 }
 
-export const TERM_ISSUE = /^TERM_([A-Z_]+?)_(REQUIRED|FIXED|BELOW_MIN|ABOVE_MAX)$/;
+export const TERM_ISSUE = /^TERM_([A-Z_]+?)_(REQUIRED|FIXED|BELOW_MIN|ABOVE_MAX|UNCOMPARABLE)$/;

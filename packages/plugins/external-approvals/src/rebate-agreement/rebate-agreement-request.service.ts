@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateApprovalPort } from '@mivend/plugin-rebate';
+import { RebateApprovalPort, RebateFactPort } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
@@ -11,7 +11,10 @@ import type { ExternalApprovalsOptions } from '../types';
 import { buildRebateAgreementBody } from './rebate-agreement-body';
 import type { RebateAgreementFacts } from './rebate-agreement-body';
 
-type FactsRow = Omit<RebateAgreementFacts, 'initiatorErpId' | 'scopeSize'> & { scopeSize: string };
+type FactsRow = Omit<
+    RebateAgreementFacts,
+    'initiatorErpId' | 'scopeSize' | 'brandIds' | 'categoryIds'
+> & { scopeSize: string };
 
 const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.currency, a."partnerUuid",
         p.name AS "partnerName", t.key AS "templateKey", t."nameKey" AS "templateName",
@@ -30,6 +33,7 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly port: RebateApprovalPort,
+        private readonly rebateFacts: RebateFactPort,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -47,8 +51,22 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [agreementUuid]);
         if (!row) throw new Error(`Rebate agreement ${agreementUuid} not found`);
         const { scopeSize, ...facts } = row;
+        const filter = await this.rebateFacts.scopeFilter(
+            ctx,
+            { kind: 'agreement', uuid: agreementUuid },
+            row.partnerUuid,
+        );
+        const included = (list: 'manufacturerIds' | 'productCategoryIds'): string[] => [
+            ...new Set((filter?.include ?? []).flatMap(c => c[list] ?? [])),
+        ];
         const body = buildRebateAgreementBody(
-            { ...facts, scopeSize: Number(scopeSize), initiatorErpId },
+            {
+                ...facts,
+                scopeSize: filter?.counterpartyIds?.length ?? Number(scopeSize),
+                brandIds: included('manufacturerIds'),
+                categoryIds: included('productCategoryIds'),
+                initiatorErpId,
+            },
             { sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID },
         );
         await this.connection

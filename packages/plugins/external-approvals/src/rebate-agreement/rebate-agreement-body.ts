@@ -4,6 +4,7 @@ export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
 
 const MS_PER_DAY = 86_400_000;
 const MAX_SCOPE_SIZE = 1_000_000;
+const MAX_GOODS_IDS = 500;
 
 export interface RebateAgreementFacts {
     agreementUuid: string;
@@ -24,6 +25,9 @@ export interface RebateAgreementFacts {
     goalAmount: number | null;
     goalCommitmentUuid: string | null;
     scopeSize: number;
+    // Brands and categories the goods conditions include, ERP ids.
+    brandIds: string[];
+    categoryIds: string[];
     initiatorErpId: string;
 }
 
@@ -113,8 +117,8 @@ export function buildRebateAgreementBody(
                 ),
                 maxRatePercent,
                 periodDays: periodDays(facts.periodFrom, facts.periodTo),
-                brandIds: [],
-                categoryIds: [],
+                brandIds: facts.brandIds.slice(0, MAX_GOODS_IDS),
+                categoryIds: facts.categoryIds.slice(0, MAX_GOODS_IDS),
             },
         },
     };
