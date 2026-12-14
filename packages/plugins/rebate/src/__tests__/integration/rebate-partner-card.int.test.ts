@@ -38,7 +38,7 @@ beforeAll(async () => {
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalCommitmentUuid" uuid,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
-    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, kind varchar, "sliceTo" date,
+    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
         "factBase" bigint, "factDataDate" timestamp)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
@@ -97,8 +97,9 @@ beforeEach(async () => {
         [A1, A2, P1, TEMPLATE, scale],
     );
     await db.query(
-        `INSERT INTO rebate_accrual_slice ("agreementUuid", kind, "sliceTo", "factBase", "factDataDate")
-         VALUES ($1, 'accrual', '2027-01-31', 200, now()), ($1, 'accrual', '2027-02-28', 500, now())`,
+        `INSERT INTO rebate_accrual_slice ("agreementUuid", "agreementVersion", kind, "sliceTo", "factBase", "factDataDate")
+         VALUES ($1, 1, 'accrual', '2027-01-31', 800, now()), ($1, 1, 'reversal', '2027-02-28', 500, now()),
+                ($1, 0, 'accrual', '2027-12-31', 999, now())`,
         [A1],
     );
     await db.query(
@@ -125,7 +126,7 @@ beforeEach(async () => {
 });
 
 describe('RebatePartnerCardService on real Postgres', () => {
-    it('counts, takes the latest slice and sums the settlements the ERP did not refuse', async () => {
+    it('counts, takes the latest slice of the current version, a reversal included, and sums the settlements the ERP did not refuse', async () => {
         const card = await service.card(ctx, P1);
         expect(card).toMatchObject({
             activeAgreementCount: 1,

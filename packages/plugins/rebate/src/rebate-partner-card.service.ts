@@ -117,9 +117,11 @@ export class RebatePartnerCardService {
             factDataDate: Date;
         }>(
             ctx,
-            `SELECT DISTINCT ON ("agreementUuid") "agreementUuid", "factBase"::float8 AS "factBase", "factDataDate"
-               FROM rebate_accrual_slice WHERE "agreementUuid" = ANY($1::uuid[]) AND kind = 'accrual'
-              ORDER BY "agreementUuid", "sliceTo" DESC, id DESC`,
+            `SELECT DISTINCT ON (s."agreementUuid") s."agreementUuid", s."factBase"::float8 AS "factBase", s."factDataDate"
+               FROM rebate_accrual_slice s JOIN rebate_agreement a
+                 ON a.uuid = s."agreementUuid" AND a.version = s."agreementVersion"
+              WHERE s."agreementUuid" = ANY($1::uuid[])
+              ORDER BY s."agreementUuid", s."sliceTo" DESC, s.id DESC`,
             [uuids],
         );
         const sums = await this.query<{ agreementUuid: string; amount: number }>(
