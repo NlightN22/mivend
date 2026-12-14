@@ -6,7 +6,7 @@ export default {
     },
     hint: {
         compatibility:
-            'How discounts from different price steps combine. Without a published rule the largest discount wins within a step and between steps.',
+            'How discounts from different price steps combine. The default rule is "Maximum benefit": the largest discount applies. A published rule replaces it within its own scope.',
         limit: 'Limits on commercial benefits. Approval thresholds are not set here: they belong to the approval service.',
     },
     card: {
@@ -105,7 +105,7 @@ export default {
         operative: 'Operative',
     },
     mode: {
-        'largest-benefit': 'Largest discount wins',
+        'largest-benefit': 'Maximum benefit',
         priority: 'Priority of steps',
         cap: 'Cap on the discount',
         stacking: 'Discounts add up in order',
@@ -114,7 +114,7 @@ export default {
         'group-exclusive': 'One of a group of steps',
     },
     modeHint: {
-        'largest-benefit': 'The default rule.',
+        'largest-benefit': 'The default rule: the largest of the matching discounts applies.',
         priority:
             'The first step in the order that offers a discount wins, even if a later step offers more.',
         cap: 'The winning discount is cut to the cap.',
