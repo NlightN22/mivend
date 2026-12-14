@@ -19,6 +19,7 @@ describe('tier progress for a manufacturer-scoped ladder', () => {
         } as unknown as ProductVariant;
         const resolution = {
             forVariant: async () => 50_000,
+            counterpartyId: async () => null,
             getVariantFacetsAndWeight: async () => toFacetsAndWeight(ctx, variant),
         };
         const rules = {

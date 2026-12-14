@@ -251,12 +251,19 @@ export class DiscountRuleService {
         priceTypeCode: string,
         variantFacetValues: VariantFacetValue[],
         now: Date,
+        counterpartyId: string | null,
         memo?: LookupMemo,
     ): Promise<DiscountTierVM[]> {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
+        // Scoped over the whole price type, not per variant, so a catalog page reads the grants once.
+        const own = await this.filterByGrantScope(
+            ctx,
+            rules.filter(rule => rule.minWeightKg !== null || rule.minAmount !== null),
+            counterpartyId,
+            memo,
+        );
 
-        const matching = rules.filter(rule => {
-            if (rule.minWeightKg === null && rule.minAmount === null) return false;
+        const matching = own.filter(rule => {
             const facetMatches = variantFacetValues.some(
                 fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
             );
