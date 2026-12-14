@@ -9,9 +9,10 @@ import { isoToDisplay, maskDate, parseMaskedDate } from './dateFieldText';
 const uiLabel = useUiLabels();
 
 // One compact date input: a masked DD.MM.YYYY field with a small calendar popover, native picker on phones.
-const props = withDefaults(defineProps<{ modelValue: string; placeholder?: string }>(), {
-    placeholder: 'DD.MM.YYYY',
-});
+const props = withDefaults(
+    defineProps<{ modelValue: string; placeholder?: string; error?: boolean }>(),
+    { placeholder: 'DD.MM.YYYY', error: false },
+);
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -72,6 +73,7 @@ onBeforeUnmount(() => {
         <input
             v-if="native"
             class="mv-date-field__input"
+            :class="{ 'mv-date-field__input--invalid': error }"
             type="date"
             :value="modelValue"
             @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
@@ -79,7 +81,7 @@ onBeforeUnmount(() => {
         <template v-else>
             <input
                 class="mv-date-field__input"
-                :class="{ 'mv-date-field__input--invalid': invalid }"
+                :class="{ 'mv-date-field__input--invalid': invalid || error }"
                 type="text"
                 inputmode="numeric"
                 :placeholder="placeholder"

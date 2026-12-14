@@ -17,8 +17,9 @@ const props = withDefaults(
         options: SelectOption[];
         disabled?: boolean;
         title?: string;
+        error?: boolean;
     }>(),
-    { disabled: false, title: '' },
+    { disabled: false, title: '', error: false },
 );
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
@@ -44,6 +45,8 @@ const listId = `mv-search-select-${Math.random().toString(36).slice(2, 9)}`;
             type="button"
             v-bind="$attrs"
             class="mv-search-select__trigger"
+            :class="{ 'mv-search-select__trigger--error': error }"
+            :aria-invalid="error || undefined"
             :disabled="disabled"
             :aria-expanded="open"
             aria-haspopup="listbox"
@@ -158,6 +161,14 @@ const listId = `mv-search-select-${Math.random().toString(36).slice(2, 9)}`;
     border-color: var(--el-color-primary-light-7);
     box-shadow: 0 0 0 4px var(--el-color-primary-light-9);
     background: var(--app-surface);
+}
+
+.mv-search-select__trigger--error {
+    border-color: var(--app-danger-btn);
+}
+
+.mv-search-select__trigger--error:focus-visible {
+    box-shadow: 0 0 0 4px var(--app-danger-glow);
 }
 
 .mv-search-select__trigger:disabled {

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import {
+    validateMarketingForm,
+    type MarketingFormValues,
+} from '../../utils/marketingFormValidation';
+
+const valid: MarketingFormValues = {
+    title: 'Spring',
+    goal: '',
+    budget: '',
+    priceTypeCode: 'price-type-wholesale',
+    facetCode: 'group',
+    facetValueCode: 'group-a',
+    percent: '7',
+    periodFrom: '2026-12-01',
+    periodTo: '2027-01-01',
+    justification: 'why',
+};
+
+describe('validateMarketingForm', () => {
+    it('accepts a complete form, goal and budget optional', () => {
+        expect(validateMarketingForm(valid)).toEqual({});
+        expect(validateMarketingForm({ ...valid, goal: 'growth', budget: '1000,50' })).toEqual({});
+    });
+
+    it('names every empty required field', () => {
+        const errors = validateMarketingForm({
+            ...valid,
+            title: ' ',
+            priceTypeCode: '',
+            facetCode: '',
+            facetValueCode: '',
+            percent: '',
+            periodFrom: '',
+            justification: ' ',
+        });
+        expect(Object.keys(errors).sort()).toEqual(
+            [
+                'facetCode',
+                'facetValueCode',
+                'justification',
+                'percent',
+                'period',
+                'priceTypeCode',
+                'title',
+            ].sort(),
+        );
+    });
+
+    it('separates a missing percent from one out of range', () => {
+        expect(validateMarketingForm({ ...valid, percent: '0' }).percent).toBe('percentInvalid');
+        expect(validateMarketingForm({ ...valid, percent: '101' }).percent).toBe('percentInvalid');
+        expect(validateMarketingForm({ ...valid, percent: '' }).percent).toBe('percentRequired');
+    });
+
+    it('refuses an end before the start, a long goal and a malformed budget', () => {
+        expect(
+            validateMarketingForm({ ...valid, periodFrom: '2027-02-01', periodTo: '2027-01-01' })
+                .period,
+        ).toBe('periodInvalid');
+        expect(validateMarketingForm({ ...valid, goal: 'g'.repeat(301) }).goal).toBe('goalTooLong');
+        expect(validateMarketingForm({ ...valid, budget: '-5' }).budget).toBe('budgetInvalid');
+    });
+});

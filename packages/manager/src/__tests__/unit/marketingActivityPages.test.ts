@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n, setLocale } from '../../i18n';
@@ -52,10 +52,6 @@ const activity = {
     registryEntryId: '9',
     grantRequestNumber: '1000000006',
 };
-
-function submitButton(wrapper: ReturnType<typeof mount>): DOMWrapper<Element> {
-    return wrapper.findAll('button').filter(b => b.text().includes('Create and send'))[0];
-}
 
 async function mountCard(): Promise<ReturnType<typeof mount>> {
     const router = createRouter({
@@ -124,9 +120,32 @@ describe('MarketingActivityForm', () => {
     it('refuses an incomplete form without calling the server', async () => {
         const wrapper = mount(MarketingActivityForm, { global: { plugins: [i18n] } });
         await flushPromises();
-        await submitButton(wrapper).trigger('click');
-        expect(wrapper.text()).toContain('Fill in the name');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        const text = wrapper.text();
+        expect(text).toContain('Check the highlighted fields');
+        expect(text).toContain('Enter the name');
+        expect(text).toContain('Set the start and end dates');
+        expect(wrapper.find('[data-field="title"] .mv-input--error').exists()).toBe(true);
+        expect(wrapper.find('[data-field="priceTypeCode"] [aria-invalid="true"]').exists()).toBe(
+            true,
+        );
         expect(api.createMarketingActivity).not.toHaveBeenCalled();
+    });
+
+    it('focuses the first field with an error and drops an error once the field changes', async () => {
+        const wrapper = mount(MarketingActivityForm, {
+            global: { plugins: [i18n] },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        const title = wrapper.find<HTMLInputElement>('[data-field="title"] input');
+        expect(document.activeElement).toBe(title.element);
+        await title.setValue('Spring');
+        expect(wrapper.text()).not.toContain('Enter the name');
+        wrapper.unmount();
     });
 
     it('shows the server refusal and does not report success', async () => {
@@ -146,7 +165,7 @@ describe('MarketingActivityForm', () => {
             goal: ' Sales growth ',
             budget: '1250,5',
         });
-        await submitButton(wrapper).trigger('click');
+        await wrapper.find('form').trigger('submit');
         await flushPromises();
         expect(api.createMarketingActivity).toHaveBeenCalledOnce();
         expect(api.createMarketingActivity.mock.calls[0][0]).toMatchObject({
