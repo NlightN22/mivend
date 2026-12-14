@@ -1,0 +1,47 @@
+# Special terms registry and marketing activities (#487)
+
+How a discount grant becomes a row people can read, publish and explain. Prices and floors stay in `docs/pricing.md`;
+the customer-facing sentence is in `docs/commercial-terms-client.md`.
+
+## Special terms registry
+
+- One row per discount grant request (`DiscountRegistryEntry`, a read model on the shared list filter engine). It is
+  written at the points where the request changes, never joined from the request at read time.
+- Columns snapshot the title, the contract and commitment numbers, the exception reason and the below-floor ask.
+  The ask is information only: the floor check never reads it.
+- Page: manager portal, Commercial terms, Special terms. The card shows the same fields and the approval state.
+- A named-customer grant meets the special terms policy: a commitment link or an exception reason is required
+  (`manager.special-terms-commitment-required`, default warn). A company-wide grant skips it.
+
+## Grant below the floor
+
+- A grant may ask for a price below the floor for one product group or facet value and 1 to 20 named customers
+  (never company-wide). Zero price is refused.
+- Scan limits: at most 200 lines under the floor and 5000 variants per request.
+- One `price.below-floor` approval per customer, document id `<requestUuid>:<counterpartyId>`, document kind
+  `discount-grant`. A newer version cancels the open one.
+- The grant applies only when the grant approval and every floor approval are approved. The first refusal settles the
+  request; a late result is stale. Counters are kept under the request lock.
+- On materialization `grant_floor_line` stores `(variantId, approvedPrice)` and `DiscountGrant.allowsBelowFloor`
+  is true when there is at least one line. The order floor check reads only those lines (minimum approved price,
+  grant not ended).
+
+## Marketing activities
+
+- A marketing activity is a named period promotion filed as one discount grant request (kind `discount`, scope
+  `all` or `customers`). Its number comes from the `marketing-activity` numbering type.
+- For all customers the commitment policy is skipped (enforced in the service, never in the form). Named customers
+  meet the special terms policy above.
+- The activity links to its grant request and registry row; the card shows the approval state and period.
+
+## Publishing to the client
+
+- `publishSpecialTerms` (right `RequestDiscountGrantApproval`) sets `publishedToClient` on the registry row. It works
+  only after the grant is materialized, is idempotent and is journaled. Withdrawing is always allowed.
+- The shop reads `myCommercialTerms` and `priceExplanation` for the caller's own counterparty only. The schema carries
+  no floor, purchase price, cost, reserve, margin, approval, justification, trace or scope words (guarded by a test).
+
+## Phone layout
+
+Forms and cards use `minmax(0, 1fr)` tracks and a single column under 640px; a wide table scrolls inside its card.
+Each UI change is checked at 390px in ru and en, light and dark.
