@@ -4,18 +4,18 @@ export default {
     loadFailedTitle: 'The catalogue could not load',
     loadFailedMessage: 'Try again in a moment.',
     templates: {
-        title: 'Retro bonus templates',
-        hint: 'Published templates that retro bonus agreements and mass programs are created from. View only.',
-        searchPlaceholder: 'Search by name',
+        title: 'Templates',
+        hint: 'Ready configurations that commercial documents are created from. A published version never changes.',
+        searchPlaceholder: 'Search by name or number',
         columns: {
             name: 'Template',
-            kind: 'Used for',
-            metrics: 'Measured by',
-            intervals: 'Settlement',
-            goalKinds: 'Goal kind',
-            budgetPolicies: 'When the budget is used up',
-            joiningModes: 'Joining',
+            number: 'Number',
+            documentKinds: 'Documents',
+            mechanics: 'Benefit',
+            status: 'Status',
             version: 'Version',
+            controlLevel: 'Financial control',
+            roles: 'Roles',
         },
     },
     slices: {
@@ -35,35 +35,6 @@ export default {
             missingMeaning: 'If there is no value',
             version: 'Version',
         },
-    },
-    templateName: {
-        'rebate-turnover': 'Turnover retro bonus',
-        'rebate-program-turnover': 'Turnover program',
-    },
-    kind: {
-        agreement: 'Agreement',
-        program: 'Mass program',
-    },
-    metric: {
-        turnover: 'Turnover',
-    },
-    interval: {
-        month: 'Monthly',
-        quarter: 'Quarterly',
-        'half-year': 'Every half year',
-        year: 'Yearly',
-        end: 'At the end of the period',
-    },
-    goalKind: {
-        threshold: 'Single threshold',
-    },
-    budgetPolicy: {
-        stop: 'Stop accrual',
-        'cut-proportionally': 'Cut all accruals proportionally',
-        'forecast-only': 'Forecast only, no cut',
-    },
-    joiningMode: {
-        manager: 'Added by a manager',
     },
     slice: {
         counterparty: {

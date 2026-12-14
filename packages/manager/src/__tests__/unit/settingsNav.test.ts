@@ -67,8 +67,9 @@ describe('buildSettingsNav', () => {
     });
 
     it('gates each commercial terms catalogue by the right its query requires', () => {
-        expect(labels(p => p === 'ReadRebate')).toEqual(['Retro bonus templates']);
+        expect(labels(p => p === 'ReadRebate')).toEqual(['Templates']);
         expect(labels(p => p === 'ManageCommercialScope')).toEqual([
+            'Templates',
             'Compatibility rules',
             'Limits',
             'Slice catalogue',

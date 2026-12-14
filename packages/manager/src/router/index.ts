@@ -503,10 +503,26 @@ export const router = createRouter({
                             meta: { requiresAuth: true },
                         },
                         {
+                            path: 'commercial-terms/templates',
+                            name: 'settings-mechanism-templates',
+                            component: () => import('../pages/settings/MechanismTemplatesPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialScope'],
+                            },
+                        },
+                        {
+                            path: 'commercial-terms/templates/:uuid',
+                            name: 'settings-mechanism-template',
+                            component: () => import('../pages/settings/MechanismTemplatePage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialScope'],
+                            },
+                        },
+                        {
                             path: 'commercial-terms/rebate-templates',
-                            name: 'settings-rebate-templates',
-                            component: () => import('../pages/settings/RebateTemplatesPage.vue'),
-                            meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                            redirect: '/settings/commercial-terms/templates',
                         },
                         {
                             path: 'commercial-terms/compatibility',

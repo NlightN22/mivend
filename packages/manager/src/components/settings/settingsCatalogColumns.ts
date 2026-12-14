@@ -17,18 +17,18 @@ const columns = (page: string, specs: Spec[], hidden: string[]): AdvancedDataTab
         mobile: index === 0 ? { primary: true } : { hidden: hidden.includes(field) },
     }));
 
-export const TEMPLATE_HIDDEN = ['goalKinds', 'budgetPolicies', 'joiningModes'];
+export const TEMPLATE_HIDDEN = ['number', 'controlLevel', 'roles'];
 export const TEMPLATE_COLUMNS = columns(
     'templates',
     [
-        ['name', 240, 10],
-        ['kind', 140, 8],
-        ['metrics', 140, 7],
-        ['intervals', 240, 6],
-        ['goalKinds', 160, 4],
-        ['budgetPolicies', 260, 3],
-        ['joiningModes', 160, 2],
+        ['name', 260, 10],
+        ['number', 130, 3],
+        ['documentKinds', 220, 8],
+        ['mechanics', 220, 7],
+        ['status', 130, 9],
         ['version', 90, 5],
+        ['controlLevel', 140, 2],
+        ['roles', 180, 1],
     ],
     TEMPLATE_HIDDEN,
 );

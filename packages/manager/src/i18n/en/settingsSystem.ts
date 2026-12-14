@@ -19,7 +19,7 @@ export default {
         priceTypeGaps: 'Price type gaps',
         checkPolicies: 'Controls and policies',
         notifications: 'Notifications',
-        rebateTemplates: 'Retro bonus templates',
+        mechanismTemplates: 'Templates',
         compatibility: 'Compatibility rules',
         limits: 'Limits',
         scopeSlices: 'Slice catalogue',

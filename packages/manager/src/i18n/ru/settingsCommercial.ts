@@ -6,18 +6,18 @@ const settingsCommercial: typeof en = {
     loadFailedTitle: 'Каталог не загрузился',
     loadFailedMessage: 'Повторите попытку чуть позже.',
     templates: {
-        title: 'Шаблоны ретробонусов',
-        hint: 'Опубликованные шаблоны, по которым создаются соглашения о ретробонусе и массовые программы. Только просмотр.',
-        searchPlaceholder: 'Поиск по названию',
+        title: 'Шаблоны',
+        hint: 'Готовые настройки, из которых создаются коммерческие документы. Опубликованная версия не меняется.',
+        searchPlaceholder: 'Поиск по названию или номеру',
         columns: {
             name: 'Шаблон',
-            kind: 'Назначение',
-            metrics: 'Показатель',
-            intervals: 'Расчёт',
-            goalKinds: 'Вид цели',
-            budgetPolicies: 'Когда бюджет исчерпан',
-            joiningModes: 'Подключение',
+            number: 'Номер',
+            documentKinds: 'Документы',
+            mechanics: 'Выгода',
+            status: 'Статус',
             version: 'Версия',
+            controlLevel: 'Финансовый контроль',
+            roles: 'Роли',
         },
     },
     slices: {
@@ -37,35 +37,6 @@ const settingsCommercial: typeof en = {
             missingMeaning: 'Если значения нет',
             version: 'Версия',
         },
-    },
-    templateName: {
-        'rebate-turnover': 'Ретробонус с оборота',
-        'rebate-program-turnover': 'Программа с оборота',
-    },
-    kind: {
-        agreement: 'Соглашение',
-        program: 'Массовая программа',
-    },
-    metric: {
-        turnover: 'Оборот',
-    },
-    interval: {
-        month: 'Ежемесячно',
-        quarter: 'Ежеквартально',
-        'half-year': 'Раз в полгода',
-        year: 'Ежегодно',
-        end: 'В конце периода',
-    },
-    goalKind: {
-        threshold: 'Один порог',
-    },
-    budgetPolicy: {
-        stop: 'Остановить начисление',
-        'cut-proportionally': 'Урезать все начисления пропорционально',
-        'forecast-only': 'Только прогноз, без урезания',
-    },
-    joiningMode: {
-        manager: 'Подключает менеджер',
     },
     slice: {
         counterparty: {

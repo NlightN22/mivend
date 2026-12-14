@@ -22,7 +22,7 @@ const props = defineProps<{
 }>();
 const search = defineModel<string>('search', { required: true });
 const view = defineModel<string>('view', { required: true });
-const emit = defineEmits<{ retry: [] }>();
+const emit = defineEmits<{ retry: []; open: [id: string] }>();
 
 const { t } = useI18n();
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
@@ -64,6 +64,7 @@ const emptyText = computed(() => (props.loading ? '' : t('settingsCommercial.emp
         :search="{ filterKey: 'search', placeholder: searchPlaceholder }"
         :default-filters="{ search: '' }"
         :empty-message="emptyText"
+        @row-click="emit('open', String($event.row.id))"
     >
         <template #empty>
             <MvErrorState

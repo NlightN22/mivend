@@ -50,14 +50,16 @@ const discard = (): void => {
     goal.reset();
 };
 
-const templateName = (key: string, index: number): string =>
-    te(`partners.rebate.templateNames.${key}`)
-        ? t(`partners.rebate.templateNames.${key}`)
+const templateName = (tpl: RebateTemplate, index: number): string => {
+    if (tpl.name) return tpl.name;
+    return te(`partners.rebate.templateNames.${tpl.key}`)
+        ? t(`partners.rebate.templateNames.${tpl.key}`)
         : t('partners.rebate.form.templateN', { n: index + 1 });
+};
 const choose = { value: '', label: t('partners.rebate.form.choose') };
 const templateOptions = computed(() => [
     choose,
-    ...props.templates.map((x, i) => ({ value: x.uuid, label: templateName(x.key, i) })),
+    ...props.templates.map((x, i) => ({ value: x.uuid, label: templateName(x, i) })),
 ]);
 const metricOptions = computed(() => [
     choose,

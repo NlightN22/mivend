@@ -55,6 +55,7 @@ query RebateTemplates {
         uuid
         key
         version
+        name
         nameKey
         metrics
         intervals

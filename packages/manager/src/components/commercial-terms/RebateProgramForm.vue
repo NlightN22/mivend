@@ -33,7 +33,7 @@ const templateOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
     ...props.templates.map(x => ({
         value: x.uuid,
-        label: codeLabel(t, te, 'commercialTerms.programs.templateNames', x.key),
+        label: x.name ?? codeLabel(t, te, 'commercialTerms.programs.templateNames', x.key),
     })),
 ]);
 const metricOptions = computed(() =>

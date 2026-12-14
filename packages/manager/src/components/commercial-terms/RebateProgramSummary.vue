@@ -34,7 +34,12 @@ const template = props.templates.find(x => x.uuid === props.program.templateUuid
         </dd>
         <dt>{{ t('commercialTerms.programs.form.template') }}</dt>
         <dd>
-            {{ template ? label('commercialTerms.programs.templateNames', template.key) : '—' }}
+            {{
+                template
+                    ? (template.name ??
+                      label('commercialTerms.programs.templateNames', template.key))
+                    : '—'
+            }}
         </dd>
         <dt>{{ t('commercialTerms.programs.columns.period') }}</dt>
         <dd>{{ formatDate(program.periodFrom) }} – {{ formatDate(program.periodTo) }}</dd>

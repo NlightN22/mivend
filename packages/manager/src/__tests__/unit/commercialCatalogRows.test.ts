@@ -4,7 +4,6 @@ import {
     codeLabeler,
     type CodeLabel,
     filterCatalogRows,
-    rebateTemplateRows,
     scopeSliceRows,
 } from '../../components/settings/commercialCatalogRows';
 import en from '../../i18n/en/settingsCommercial';
@@ -24,28 +23,12 @@ interface ServerSlice {
     freshnessMaxAgeHours: number | null;
     missingMeaning: string;
 }
-interface ServerTemplate {
-    key: string;
-    definition: {
-        kind?: string;
-        metrics: string[];
-        intervals: string[];
-        goalKinds?: string[];
-        budgetPolicies?: string[];
-        joiningModes?: string[];
-    };
-}
-
 // A computed path keeps the server sources out of the portal's type-check.
 const serverModule = <T>(path: string): Promise<T> =>
     import(/* @vite-ignore */ resolve(__dirname, '../../../../plugins', path)) as Promise<T>;
 const { SLICES } = await serverModule<{ SLICES: ServerSlice[] }>(
     'commercial-scope/src/slices/slice-registry.ts',
 );
-const { REBATE_TEMPLATES } = await serverModule<{ REBATE_TEMPLATES: ServerTemplate[] }>(
-    'rebate/src/rebate-template-catalog.ts',
-);
-
 const lookup = (catalogue: unknown, path: string): string | null => {
     let node: unknown = { settingsCommercial: catalogue };
     for (const part of path.split('.')) node = (node as Record<string, unknown>)?.[part];
@@ -78,42 +61,11 @@ describe('commercial settings catalogues', () => {
             if (def.unit) need('unit', def.unit);
             if (def.access) need('access', def.access);
         }
-        for (const { key, definition } of REBATE_TEMPLATES) {
-            need('templateName', key);
-            need('kind', definition.kind ?? 'agreement');
-            definition.metrics.forEach(code => need('metric', code));
-            definition.intervals.forEach(code => need('interval', code));
-            definition.goalKinds?.forEach(code => need('goalKind', code));
-            definition.budgetPolicies?.forEach(code => need('budgetPolicy', code));
-            definition.joiningModes?.forEach(code => need('joiningMode', code));
-        }
         expect(missing).toEqual([]);
     });
 
-    it('shows an unknown code as it is and a dash for an empty list', () => {
-        const [row] = rebateTemplateRows(
-            [
-                {
-                    uuid: 'u1',
-                    key: 'new-template',
-                    version: 2,
-                    nameKey: 'x',
-                    kind: 'agreement',
-                    metrics: ['volume'],
-                    intervals: ['month', 'year'],
-                    goalKinds: [],
-                    budgetPolicies: [],
-                    joiningModes: [],
-                },
-            ],
-            labeler(en),
-        );
-        expect(row).toMatchObject({
-            name: 'new-template',
-            metrics: 'volume',
-            intervals: 'Monthly, Yearly',
-            goalKinds: '—',
-        });
+    it('shows an unknown code as it is', () => {
+        expect(labeler(en)('unit', 'pallet')).toBe('pallet');
     });
 
     it('translates a slice and searches by the translated name within the chip', () => {

@@ -40,7 +40,7 @@ describe('systemSettingsPath', () => {
 
     it('opens a commercial terms catalogue with only its read right', () => {
         expect(systemSettingsPath(granted('ReadRebate'))).toBe(
-            '/settings/commercial-terms/rebate-templates',
+            '/settings/commercial-terms/templates',
         );
         expect(systemSettingsPath(granted('ManageCommercialScope'))).toBe(
             '/settings/commercial-terms/slices',

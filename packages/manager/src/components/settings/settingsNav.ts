@@ -99,9 +99,9 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
         label: 'commercialTerms',
         entries: [
             {
-                label: 'rebateTemplates',
-                to: '/settings/commercial-terms/rebate-templates',
-                visible: has => has('ReadRebate'),
+                label: 'mechanismTemplates',
+                to: '/settings/commercial-terms/templates',
+                visible: has => has('ReadRebate') || has('ManageCommercialScope'),
             },
             {
                 label: 'compatibility',

@@ -1,27 +1,17 @@
-import type { SettingsRebateTemplate, SettingsScopeSlice } from '../../api/commercialSettings';
+import type { SettingsScopeSlice } from '../../api/commercialSettings';
 
 // Translates a server code under `settingsCommercial.<group>`; an unknown code stays as it is.
 export type CodeLabel = (group: string, code: string) => string;
 
-export function codeLabeler(t: (key: string) => string, te: (key: string) => boolean): CodeLabel {
+export function codeLabeler(
+    t: (key: string) => string,
+    te: (key: string) => boolean,
+    root = 'settingsCommercial',
+): CodeLabel {
     return (group, code) => {
-        const key = `settingsCommercial.${group}.${code}`;
+        const key = `${root}.${group}.${code}`;
         return te(key) ? t(key) : code;
     };
-}
-
-export interface RebateTemplateRow {
-    [key: string]: unknown;
-    id: string;
-    name: string;
-    kindCode: string;
-    kind: string;
-    metrics: string;
-    intervals: string;
-    goalKinds: string;
-    budgetPolicies: string;
-    joiningModes: string;
-    version: number;
 }
 
 export interface ScopeSliceRow {
@@ -45,24 +35,6 @@ const EMPTY = '—';
 
 const list = (label: CodeLabel, group: string, codes: readonly string[]): string =>
     codes.map(code => label(group, code)).join(', ') || EMPTY;
-
-export function rebateTemplateRows(
-    templates: readonly SettingsRebateTemplate[],
-    label: CodeLabel,
-): RebateTemplateRow[] {
-    return templates.map(tpl => ({
-        id: tpl.uuid,
-        name: label('templateName', tpl.key),
-        kindCode: tpl.kind,
-        kind: label('kind', tpl.kind),
-        metrics: list(label, 'metric', tpl.metrics),
-        intervals: list(label, 'interval', tpl.intervals),
-        goalKinds: list(label, 'goalKind', tpl.goalKinds),
-        budgetPolicies: list(label, 'budgetPolicy', tpl.budgetPolicies),
-        joiningModes: list(label, 'joiningMode', tpl.joiningModes),
-        version: tpl.version,
-    }));
-}
 
 export function scopeSliceRows(
     slices: readonly SettingsScopeSlice[],

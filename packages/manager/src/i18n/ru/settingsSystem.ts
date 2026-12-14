@@ -21,7 +21,7 @@ const settingsSystem: typeof en = {
         priceTypeGaps: 'Пробелы типов цен',
         checkPolicies: 'Контроли и политики',
         notifications: 'Уведомления',
-        rebateTemplates: 'Шаблоны ретробонусов',
+        mechanismTemplates: 'Шаблоны',
         compatibility: 'Правила совместимости',
         limits: 'Лимиты',
         scopeSlices: 'Каталог срезов',
