@@ -133,6 +133,7 @@ onMounted(load);
             v-else-if="active === 'finance'"
             :partner-id="partner.id"
             :partner-uuid="partner.uuid"
+            :partner-name="partner.name"
             :can-read-commitments="canReadCommitments"
             :can-read-rebate="canReadRebate"
             :can-manage-rebate="canManageRebate"

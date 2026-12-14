@@ -4,7 +4,7 @@ import { MvStatusBadge } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import type { MarketingActivityFieldsFragment } from '../../api/generated/graphql';
 
-defineProps<{ items: MarketingActivityFieldsFragment[] }>();
+defineProps<{ items: MarketingActivityFieldsFragment[]; total: number; link: string }>();
 const { t } = useI18n();
 </script>
 
@@ -26,7 +26,7 @@ const { t } = useI18n();
                 <span class="partner-marketing__meta">
                     <MvStatusBadge :variant="item.status === 'pending' ? 'info' : 'success'">{{
                         t(
-                            `partners.terms.marketingStatus.${item.status === 'pending' ? 'planned' : 'active'}`,
+                            `partners.terms.marketingStatus.${item.status === 'pending' ? 'pending' : 'active'}`,
                         )
                     }}</MvStatusBadge>
                     {{
@@ -38,6 +38,9 @@ const { t } = useI18n();
                 </span>
             </li>
         </ul>
+        <RouterLink v-if="total > items.length" :to="link" data-testid="partner-marketing-more">{{
+            t('partners.terms.showAll', { n: total })
+        }}</RouterLink>
     </section>
 </template>
 
