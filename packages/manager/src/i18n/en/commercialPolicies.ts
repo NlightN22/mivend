@@ -90,6 +90,14 @@ export default {
             'counterparty-groups': 'Find a counterparty group',
         },
     },
+    locked: {
+        partners:
+            'Partners cannot be picked: your role lacks the right to view partners (ReadPartners).',
+        'counterparty-groups':
+            'Counterparty groups cannot be picked: your role lacks the right to view counterparties (ReadCounterparty).',
+        'facet-values':
+            'Property values cannot be picked: your role lacks the right to view the catalog (ReadCatalog).',
+    },
     customerKind: {
         all: 'All customers',
         partners: 'Chosen partners',

@@ -1,15 +1,35 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvFormField, MvSelect } from '@mivend/ui-kit';
+import { MvFormField, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { searchPolicyGroups, searchPolicyPartners } from '../../../api/commercialPolicies';
 import type { RangeFacetValue } from '../../../api/territoryProduct';
+import { useAuthStore } from '../../../stores/auth';
 import type { PolicyForm } from '../../../utils/commercialPolicyForm';
+import {
+    canSearchScope,
+    lockedScopeKinds,
+    offeredScopeKinds,
+} from '../../../utils/policyScopeAccess';
 import FacetValuePicker from '../../pickers/FacetValuePicker.vue';
+import RangeChips from '../../territories/RangeChips.vue';
 import RangeSearchPicker from '../../territories/RangeSearchPicker.vue';
 
 defineProps<{ errors: Record<string, string> }>();
 const form = defineModel<PolicyForm>({ required: true });
 const { t } = useI18n();
+const auth = useAuthStore();
+const has = (name: string): boolean => auth.hasPermission(name);
+const saved = { ...form.value };
+const locked = computed(() => lockedScopeKinds(has));
+const customerKinds = computed(() =>
+    offeredScopeKinds(['all', 'partners', 'counterparty-groups'], saved.customerKind, has),
+);
+const productKinds = computed(() =>
+    offeredScopeKinds(['all', 'facet-values'], saved.productKind, has),
+);
+const chips = (ids: string[]) => ids.map(id => ({ id, label: form.value.names[id] ?? `#${id}` }));
+const without = (ids: string[], removed: string): string[] => ids.filter(id => id !== removed);
 
 const options = (values: string[], prefix: string) =>
     values.map(value => ({ value, label: t(`commercialPolicies.${prefix}.${value}`) }));
@@ -22,7 +42,7 @@ const rememberValues = (found: RangeFacetValue[]): void =>
 
 function setCustomerKind(kind: string): void {
     form.value.customerKind = kind;
-    form.value.customerIds = [];
+    form.value.customerIds = kind === saved.customerKind ? [...saved.customerIds] : [];
 }
 </script>
 
@@ -31,12 +51,17 @@ function setCustomerKind(kind: string): void {
         <MvFormField :label="t('commercialPolicies.form.customers')" :error="errors.customers">
             <MvSelect
                 :model-value="form.customerKind"
-                :options="options(['all', 'partners', 'counterparty-groups'], 'customerKind')"
+                :options="options(customerKinds, 'customerKind')"
                 @update:model-value="setCustomerKind"
             />
         </MvFormField>
+        <RangeChips
+            v-if="!canSearchScope(form.customerKind, has)"
+            :items="chips(form.customerIds)"
+            @remove="form.customerIds = without(form.customerIds, $event)"
+        />
         <RangeSearchPicker
-            v-if="form.customerKind !== 'all'"
+            v-else-if="form.customerKind !== 'all'"
             :key="form.customerKind"
             v-model="form.customerIds"
             :names="form.names"
@@ -45,19 +70,26 @@ function setCustomerKind(kind: string): void {
             @found="remember"
         />
         <MvFormField :label="t('commercialPolicies.form.products')" :error="errors.products">
-            <MvSelect
-                v-model="form.productKind"
-                :options="options(['all', 'facet-values'], 'productKind')"
-            />
+            <MvSelect v-model="form.productKind" :options="options(productKinds, 'productKind')" />
         </MvFormField>
+        <RangeChips
+            v-if="form.productKind === 'facet-values' && !canSearchScope(form.productKind, has)"
+            :items="chips(form.facetValueIds)"
+            @remove="form.facetValueIds = without(form.facetValueIds, $event)"
+        />
         <FacetValuePicker
-            v-if="form.productKind === 'facet-values'"
+            v-else-if="form.productKind === 'facet-values'"
             v-model="form.facetValueIds"
             :names="form.names"
             :initial-facet="null"
             @found="rememberValues"
             @remove="form.productKind = 'all'"
         />
+        <MvNotice v-if="locked.length" variant="info" data-testid="policy-scope-locked">
+            <div v-for="kind in locked" :key="kind">
+                {{ t(`commercialPolicies.locked.${kind}`) }}
+            </div>
+        </MvNotice>
     </div>
 </template>
 
