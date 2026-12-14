@@ -2376,11 +2376,6 @@ input CreateMarketingActivityInput {
   facetValueCode: String!
   goal: String
   justification: String!
-
-  """
-  The partner chosen in the form; every named counterparty must be its own today.
-  """
-  partnerId: ID
   percent: Int!
   periodFrom: DateTime!
   periodTo: DateTime!
@@ -6679,42 +6674,6 @@ input MarketingActivityListOptions {
   """
   status: String
   take: Int
-}
-
-type MarketingActivityResults {
-  """
-  An activity for all customers: sales are counted for every customer, not only the price type's.
-  """
-  allCustomers: Boolean!
-
-  """The figures count all products, not only the chosen group."""
-  allProducts: Boolean!
-  lines: [MarketingActivityResultsLine!]!
-
-  """Completed days of the activity; null before there are any."""
-  periodFrom: DateTime
-  periodTo: DateTime
-
-  """The same number of days right before the activity."""
-  previousFrom: DateTime
-  previousTo: DateTime
-
-  """
-  ok | not-approved | not-started | unavailable; only ok carries figures, a missing figure is never zero.
-  """
-  state: String!
-}
-
-"""Shipped sales without VAT, net of returns, in one currency."""
-type MarketingActivityResultsLine {
-  currency: String!
-
-  """
-  Estimate of what the percent took off these sales if all of them got it; null when it cannot be told.
-  """
-  discountCost: String
-  previousSales: String!
-  sales: String!
 }
 
 input MarketingActivitySortParameter {
@@ -12404,7 +12363,6 @@ type Query {
   manufacturers(ids: [ID!], search: String, take: Int): [TerritoryBrand!]!
   marketingActivity(id: ID!): MarketingActivity
   marketingActivityPage(options: MarketingActivityListOptions): MarketingActivityList!
-  marketingActivityResults(id: ID!): MarketingActivityResults!
   me: CurrentUser
   mySessions: [SessionSummary!]!
   mySignInSettings: SignInSettings!
@@ -12722,11 +12680,14 @@ type Query {
   rebateAgreement(uuid: String!): RebateAgreement
   rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+  rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
   rebateProgram(uuid: String!): RebateProgram
   rebateProgramParticipants(programUuid: String!, take: Int): [RebateProgramParticipation!]!
+  rebateProgramPartnerCheck(partnerUuid: String!, programUuid: String!): String!
   rebateProgramProgress(partnerUuid: String!, programUuid: String!): RebateProgress
   rebatePrograms(take: Int): [RebateProgram!]!
   rebateProgress(agreementUuid: String!): RebateProgress
+  rebateSettlement(uuid: String!): RebateSettlementCard
   rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
   rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
   rebateTemplates: [RebateTemplate!]!
@@ -13116,6 +13077,8 @@ type RebateAgreement {
   limitAmount: Float
   metric: String!
   number: String!
+  partnerId: ID
+  partnerName: String
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
@@ -13137,6 +13100,7 @@ input RebateAgreementFilterParameter {
   partnerName: StringOperators
   periodFrom: DateOperators
   periodTo: DateOperators
+  responsibleId: StringOperators
   settlementInterval: StringOperators
   status: StringOperators
 }
@@ -13149,14 +13113,28 @@ input RebateAgreementListOptions {
 }
 
 """
-One agreement of the registry; rate, step and goal are empty until the first accrual (unknown, not zero).
+One agreement of the registry; a figure without a data source is empty (unknown, not zero).
 """
 type RebateAgreementRow {
   currency: String!
   currentRatePercent: Float
   currentStep: Int
+
+  """
+  Accrued on the turnover to date by the current version, before settlements.
+  """
+  expectedBonus: Float
   factBase: Float
+  goalCurrency: String
+
+  """
+  amount (money in minor units of goalCurrency) or volume (quantity); empty when there is no goal figure.
+  """
+  goalKind: String
+
+  """Fulfilment of the goal, capped at 100."""
   goalPercent: Int
+  goalValue: Float
   lastSettlementAmount: Float
   lastSettlementNumber: String
   lastSettlementPeriodFrom: String
@@ -13167,6 +13145,8 @@ type RebateAgreementRow {
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
+  responsibleId: ID
+  responsibleName: String
   settlementInterval: String!
   status: String!
   uuid: String!
@@ -13188,6 +13168,61 @@ input RebateAgreementSortParameter {
   periodFrom: SortOrder
   periodTo: SortOrder
   status: SortOrder
+}
+
+type RebatePartnerAgreement {
+  agreement: RebateAgreement!
+  confirmedAmount: Float!
+  progress: RebateProgress
+}
+
+type RebatePartnerAvailableProgram {
+  currency: String!
+  goalAmount: Float
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  programUuid: String!
+  scale: [RebateScaleStep!]!
+}
+
+type RebatePartnerCard {
+  activeAgreementCount: Int!
+  agreements: [RebatePartnerAgreement!]!
+  availableProgramCount: Int!
+  availablePrograms: [RebatePartnerAvailableProgram!]!
+  programCount: Int!
+  programs: [RebatePartnerProgram!]!
+  settlements: [RebatePartnerSettlement!]!
+}
+
+type RebatePartnerProgram {
+  currency: String!
+  exitedOn: String
+  joinedAt: DateTime!
+  limitPerParticipant: Float
+  number: String!
+  participationStatus: String!
+  periodFrom: String!
+  periodTo: String!
+  programUuid: String!
+  progress: RebateProgress
+  scale: [RebateScaleStep!]!
+  status: String!
+}
+
+type RebatePartnerSettlement {
+  currency: String!
+  settlement: RebateSettlement!
+
+  """
+  'agreement' or 'program'; for a program settlement.agreementUuid is the participation.
+  """
+  sourceKind: String!
+  sourceNumber: String!
+
+  """Uuid and number of the agreement or of the program."""
+  sourceUuid: String!
 }
 
 type RebateProgram {
@@ -13220,6 +13255,8 @@ type RebateProgramParticipation {
   goalAmount: Float
   joinedAt: DateTime!
   joiningMode: String!
+  partnerId: String
+  partnerName: String
   partnerUuid: String!
   programUuid: String!
   programVersion: Int!
@@ -13263,16 +13300,44 @@ type RebateSettlement {
   uuid: String!
 }
 
+"""
+One settlement with what the stored row holds; there is no per-sale breakdown.
+"""
+type RebateSettlementCard {
+  amount: Float!
+  correctsSettlementUuid: String
+  currency: String!
+  erpId: String
+  erpTransferNote: String
+  erpTransferStatus: String!
+  factBase: Float!
+  number: String!
+  partnerId: ID
+  partnerName: String
+  partnerUuid: String!
+  periodFrom: String!
+  periodTo: String!
+  ratePercent: Float!
+  settledBefore: Float!
+  sourceKind: String!
+  sourceNumber: String!
+  sourceUuid: String!
+  sourceVersion: Int!
+  status: String!
+  uuid: String!
+}
+
 input RebateSettlementFilterParameter {
   _and: [RebateSettlementFilterParameter!]
-  agreementNumber: StringOperators
   amount: NumberOperators
   erpTransferStatus: StringOperators
+  factBase: NumberOperators
   number: StringOperators
   partnerId: StringOperators
   partnerName: StringOperators
   periodFrom: DateOperators
   periodTo: DateOperators
+  sourceNumber: StringOperators
   status: StringOperators
 }
 
@@ -13284,17 +13349,27 @@ input RebateSettlementListOptions {
 }
 
 type RebateSettlementRow {
-  agreementNumber: String!
-  agreementUuid: String!
   amount: Float!
   currency: String!
   erpTransferStatus: String!
+
+  """
+  Turnover from the start of the agreement or program period to the period end.
+  """
+  factBase: Float!
   number: String!
   partnerId: ID
   partnerName: String
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
+
+  """'agreement' or 'program' (a mass program)."""
+  sourceKind: String!
+  sourceNumber: String!
+
+  """Uuid and number of the agreement or of the program."""
+  sourceUuid: String!
   status: String!
   uuid: String!
 }
@@ -13307,13 +13382,17 @@ type RebateSettlementRowList {
 
 input RebateSettlementSortParameter {
   amount: SortOrder
+  factBase: SortOrder
   number: SortOrder
   periodTo: SortOrder
   status: SortOrder
 }
 
 type RebateTemplate {
+  budgetPolicies: [String!]!
+  goalKinds: [String!]!
   intervals: [String!]!
+  joiningModes: [String!]!
   key: String!
   kind: String!
   metrics: [String!]!
