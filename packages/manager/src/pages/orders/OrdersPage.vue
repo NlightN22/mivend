@@ -4,6 +4,7 @@ import { MvStatusBadge } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useDepartmentName } from '../../composables/useDepartmentName';
 import OrdersList from '../../components/orders/OrdersList.vue';
+import PartnerOrderAction from '../../components/partners/PartnerOrderAction.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -27,6 +28,8 @@ const departmentName = useDepartmentName();
             </div>
         </div>
 
+        <PartnerOrderAction class="orders-page__create" />
+
         <OrdersList />
     </div>
 </template>
@@ -45,6 +48,10 @@ const departmentName = useDepartmentName();
     gap: 8px;
     flex-wrap: wrap;
     justify-content: flex-end;
+}
+
+.orders-page__create {
+    margin-bottom: 14px;
 }
 
 .orders-page__breadcrumb {
