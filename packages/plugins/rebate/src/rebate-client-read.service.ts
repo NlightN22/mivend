@@ -150,8 +150,8 @@ export class RebateClientReadService {
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT s.uuid, s.number, s."periodFrom"::text, s."periodTo"::text, s.amount::float8 AS amount, CASE WHEN s."erpTransferStatus" = 'posted' THEN 'posted' ELSE 'calculated' END AS status
-               FROM rebate_settlement s WHERE s."agreementUuid" = $1 ORDER BY s."periodTo" DESC LIMIT $2`,
+            `SELECT s.uuid, s.number, s."periodFrom"::text, s."periodTo"::text, (s.amount + s."adjustmentAmount")::float8 AS amount, CASE WHEN s."erpTransferStatus" = 'posted' THEN 'posted' ELSE 'calculated' END AS status
+               FROM rebate_settlement s WHERE s."agreementUuid" = $1 AND s.status <> 'returned' ORDER BY s."periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],
         );
     }

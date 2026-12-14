@@ -142,6 +142,18 @@ query RebateSettlementCard($uuid: String!) {
         erpTransferStatus
         erpId
         erpTransferNote
+        calculatedAmount
+        adjustmentAmount
+        revision
+        reviewNote
+        reviewedAt
+        canRecalculate
+        adjustments {
+            uuid
+            amount
+            reason
+            createdAt
+        }
         correctsSettlementUuid
         recipient {
             ...RebateRecipientFields

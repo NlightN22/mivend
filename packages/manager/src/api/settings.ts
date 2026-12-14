@@ -104,6 +104,7 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
             'ReadRebate',
             'ManageRebateAgreement',
             'ManageRebateProgram',
+            'ReviewRebateSettlement',
             'ManageMarketingActivity',
             'ManageCommercialScope',
             'ManageCommercialSettings',

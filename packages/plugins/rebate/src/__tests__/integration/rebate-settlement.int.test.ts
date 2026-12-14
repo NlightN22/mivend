@@ -21,7 +21,6 @@ let db: DataSource;
 let service: RebateSettlementService;
 let counter = 0;
 let turnoverAt: Record<string, number>;
-let published: string[];
 
 const factPort = {
     turnover: async (
@@ -60,15 +59,11 @@ beforeAll(async () => {
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, "programUuid" uuid, unique ("agreementUuid", "periodFrom", "periodTo"))`);
+        "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid, unique ("agreementUuid", "periodFrom", "periodTo"))`);
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
-    const eventBus = {
-        publish: async (e: { settlementUuid: string }) => void published.push(e.settlementUuid),
-    };
     service = new RebateSettlementService(
         createTestConnection(db),
         numbering as never,
-        eventBus as never,
         factPort as never,
     );
 });
@@ -88,7 +83,6 @@ beforeEach(async () => {
         [AGREEMENT, JSON.stringify(SCALE)],
     );
     turnoverAt = { '2027-03-31': 1_000_000 };
-    published = [];
 });
 
 describe('RebateSettlementService on real Postgres', () => {
@@ -103,7 +97,6 @@ describe('RebateSettlementService on real Postgres', () => {
         expect(
             await db.query(`SELECT 1 FROM rebate_accrual_slice WHERE "settlementUuid" IS NULL`),
         ).toHaveLength(0);
-        expect(published).toHaveLength(1);
     });
 
     it('is not shifted by a slice booked after the period end', async () => {
@@ -160,6 +153,5 @@ describe('RebateSettlementService on real Postgres', () => {
     it('creates one settlement for parallel runs', async () => {
         await Promise.all([1, 2, 3, 4].map(() => service.settleDue(ctx, AGREEMENT, '2027-04-05')));
         expect(await settlements()).toHaveLength(1);
-        expect(published).toHaveLength(1);
     });
 });

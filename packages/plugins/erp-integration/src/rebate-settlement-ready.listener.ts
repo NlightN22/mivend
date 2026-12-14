@@ -1,6 +1,6 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
-import { RebateSettlementCreatedEvent } from '@mivend/plugin-rebate';
+import { RebateSettlementConfirmedEvent } from '@mivend/plugin-rebate';
 import { subscribeAndLog } from 'shared';
 
 import { lockKeyOf } from './outbound-event-types';
@@ -9,7 +9,7 @@ import { RebateSettlementReadyBuilder } from './rebate-settlement-ready.builder'
 import { ERP_INTEGRATION_PLUGIN_OPTIONS } from './types';
 import type { ErpIntegrationPluginOptions } from './types';
 
-// Reacts after the settlement committed; a lost event is re-published by the scheduled run for settlements still not sent.
+// Reacts after the confirmation committed; a lost event is re-published by the scheduled run for settlements still not sent.
 @Injectable()
 export class RebateSettlementReadyListener implements OnApplicationBootstrap {
     constructor(
@@ -24,13 +24,13 @@ export class RebateSettlementReadyListener implements OnApplicationBootstrap {
         if (this.options.instanceType !== 'central') return;
         subscribeAndLog(
             this.eventBus,
-            RebateSettlementCreatedEvent,
+            RebateSettlementConfirmedEvent,
             event => this.enqueue(event),
             RebateSettlementReadyListener.name,
         );
     }
 
-    private async enqueue(event: RebateSettlementCreatedEvent): Promise<void> {
+    private async enqueue(event: RebateSettlementConfirmedEvent): Promise<void> {
         const subject = { settlementUuid: event.settlementUuid };
         await this.gateway.enqueue(event.ctx, {
             eventType: 'rebate-settlement.ready',

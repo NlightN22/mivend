@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
-import { RebateApprovalService, RebateProgramApprovalService } from '@mivend/plugin-rebate';
+import {
+    RebateApprovalService,
+    RebateProgramApprovalService,
+    RebateSettlementApprovalService,
+} from '@mivend/plugin-rebate';
 import type { RebateApprovalOutcome } from '@mivend/plugin-rebate';
 
 import { REBATE_PROGRAM_APPROVAL_TYPE } from './rebate-program-body';
+import { REBATE_SETTLEMENT_APPROVAL_TYPE } from './rebate-settlement-body';
 
 export interface RebateDocumentRequest {
     documentUuid: string;
@@ -22,19 +27,34 @@ export interface RebateDocument {
         ctx: RequestContext,
         outcome: RebateApprovalOutcome,
         approvalId: string | null,
+        comment: string | null,
     ): Promise<RebateDocumentDecision>;
 }
 
-// The one outbox holds agreements and mass programs; this picks the owner of a row.
+// The one outbox holds agreements, mass programs and settlements; this picks the owner of a row.
 @Injectable()
 export class RebateDocuments {
     constructor(
         private readonly agreements: RebateApprovalService,
         private readonly programs: RebateProgramApprovalService,
+        private readonly settlements: RebateSettlementApprovalService,
     ) {}
 
     of(request: RebateDocumentRequest): RebateDocument {
         const { documentUuid: uuid, documentVersion: version, requestBody } = request;
+        if (requestBody.approvalType === REBATE_SETTLEMENT_APPROVAL_TYPE) {
+            return {
+                label: 'rebate settlement',
+                withLock: (ctx, work) => this.settlements.withLock(ctx, uuid, work),
+                apply: (ctx, outcome, _approvalId, comment) =>
+                    this.settlements.applyDecision(ctx, {
+                        settlementUuid: uuid,
+                        version,
+                        outcome,
+                        comment,
+                    }),
+            };
+        }
         if (requestBody.approvalType === REBATE_PROGRAM_APPROVAL_TYPE) {
             const program = requestBody.rebateProgram as { participantScope: { version: number } };
             return {

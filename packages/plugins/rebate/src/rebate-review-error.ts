@@ -1,0 +1,21 @@
+export type RebateReviewErrorCode =
+    | 'NOT_FOUND'
+    | 'STALE'
+    | 'ALREADY_CONFIRMED'
+    | 'ON_APPROVAL'
+    | 'NOTHING_PAYABLE'
+    | 'APPROVAL_UNAVAILABLE'
+    | 'NO_ERP_ID'
+    | 'COMMENT_REQUIRED'
+    | 'AMOUNT_INVALID'
+    | 'ADJUSTMENT_NEGATIVE'
+    | 'ADJUSTMENT_OVER_LIMIT'
+    | 'NOT_LATEST'
+    | 'BASIS_UNAVAILABLE'
+    | 'FACT_UNKNOWN';
+
+export class RebateReviewError extends Error {
+    constructor(readonly code: RebateReviewErrorCode) {
+        super(code);
+    }
+}

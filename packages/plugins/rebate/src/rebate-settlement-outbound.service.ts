@@ -59,12 +59,13 @@ export class RebateSettlementOutboundService {
             `SELECT s.uuid AS "settlementUuid", s.number AS "settlementNumber", COALESCE(a.uuid, x.uuid) AS "agreementUuid",
                     COALESCE(a.number, p.number) AS "agreementNumber", COALESCE(a."partnerUuid", x."partnerUuid") AS "partnerUuid",
                     COALESCE(a.currency, p.currency) AS "currencyCode", s."periodFrom"::text, s."periodTo"::text, s."factBase"::text,
-                    s."ratePercent"::text, s."settledBefore"::text, s.amount::text, s."createdAt"
+                    s."ratePercent"::text, s."settledBefore"::text, (s.amount + s."adjustmentAmount")::text AS amount, s."createdAt"
                FROM rebate_settlement s
                LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
                LEFT JOIN rebate_program_participation x ON s."programUuid" IS NOT NULL AND x.uuid = s."agreementUuid"
                LEFT JOIN rebate_program p ON p.uuid = s."programUuid"
-              WHERE s.uuid = $1 AND COALESCE(a.uuid, x.uuid) IS NOT NULL LIMIT 1`,
+              WHERE s.uuid = $1 AND s.status = 'confirmed' AND s.amount + s."adjustmentAmount" > 0
+                AND COALESCE(a.uuid, x.uuid) IS NOT NULL LIMIT 1`,
             [settlementUuid],
         );
         if (!head) return null;

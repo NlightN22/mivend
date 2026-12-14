@@ -1,0 +1,22 @@
+mutation SubmitRebateSettlement($uuid: String!, $revision: Int!) {
+    submitRebateSettlement(uuid: $uuid, revision: $revision) {
+        uuid
+    }
+}
+
+mutation AdjustRebateSettlement(
+    $uuid: String!
+    $revision: Int!
+    $amount: Float!
+    $reason: String!
+) {
+    adjustRebateSettlement(uuid: $uuid, revision: $revision, amount: $amount, reason: $reason) {
+        uuid
+    }
+}
+
+mutation RecalculateRebateSettlement($uuid: String!, $revision: Int!) {
+    recalculateRebateSettlement(uuid: $uuid, revision: $revision) {
+        uuid
+    }
+}

@@ -4,6 +4,12 @@ import type { RuntimeVendureConfig } from '@vendure/core';
 import { RebateAccrualSlice } from './entities/rebate-accrual-slice.entity';
 import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
+import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
+import { RebateReviewResolver } from './rebate-review.resolver';
+import { rebateReviewSchema } from './rebate-review.schema';
+import { RebateReviewService } from './rebate-review.service';
+import { RebateSettlementApprovalPort } from './rebate-settlement-approval.port';
+import { RebateSettlementApprovalService } from './rebate-settlement-approval.service';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { RebateSettlementService } from './rebate-settlement.service';
 import gql from 'graphql-tag';
@@ -66,6 +72,7 @@ import {
         RebateAgreement,
         RebateAccrualSlice,
         RebateSettlement,
+        RebateSettlementAdjustment,
         RebateProgram,
         RebateProgramParticipation,
     ],
@@ -73,6 +80,9 @@ import {
         RebateAccrualService,
         RebateAccrualRunService,
         RebateSettlementService,
+        RebateReviewService,
+        RebateSettlementApprovalService,
+        RebateSettlementApprovalPort,
         RebateTransferStatusService,
         RebateSettlementOutboundService,
         RebateAgreementService,
@@ -106,11 +116,14 @@ import {
         RebateApprovalPort,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
+        RebateSettlementApprovalService,
+        RebateSettlementApprovalPort,
     ],
     adminApiExtensions: {
         schema: gql`
             ${rebateSchema}
             ${rebateRegisterSchema}
+            ${rebateReviewSchema}
             ${rebateProgramSchema}
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
@@ -119,6 +132,7 @@ import {
         resolvers: [
             RebateResolver,
             RebateRegisterResolver,
+            RebateReviewResolver,
             RebateProgramResolver,
             RebateProgramApprovalResolver,
             RebatePartnerCardResolver,

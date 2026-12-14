@@ -3,6 +3,7 @@ import { tr } from '../../utils/lazyLabels';
 import { entityFilter } from '../../api/entityFilters';
 import {
     REBATE_INTERVALS,
+    REBATE_REVIEW_STATUSES,
     REBATE_STATUSES,
     REBATE_TRANSFER_STATUSES,
 } from '../../utils/rebateRegisterView';
@@ -190,6 +191,18 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'number',
             filterScale: 100,
+        },
+        {
+            field: 'status',
+            header: col('review'),
+            sortField: 'status',
+            width: 140,
+            minWidth: 130,
+            priority: 7,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOptions: options('rebatePages.settlement.statusNames', REBATE_REVIEW_STATUSES),
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'erpTransferStatus',

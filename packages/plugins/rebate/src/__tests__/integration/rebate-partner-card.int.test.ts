@@ -42,7 +42,7 @@ beforeAll(async () => {
         "factBase" bigint, "factDataDate" timestamp)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, status varchar default 'created', "erpTransferStatus" varchar)`);
+        "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
         currency varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitPerParticipant" bigint, "goalAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid default gen_random_uuid(), "programUuid" uuid, "partnerUuid" uuid,

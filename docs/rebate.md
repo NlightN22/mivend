@@ -14,9 +14,10 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Settlement per period, number from a sequence, one per agreement and period | implemented |
 | Turnover from analytics by the dated partner-counterparty link | implemented (`RebateTurnoverAdapter`) |
 | Approval kind `rebate.agreement` in Work | body and thresholds agreed with Work (contract 6.19.0, two levels by concession estimate and top rate); send and receive not wired until Work releases |
-| `ready` event to the Integration Service (`mivend.rebate-settlement.commands.v1`) | implemented: queued through the outbox when a settlement is created, one event per settlement (skipped with a reason when the organization or the counterparties are ambiguous), re-published while not sent; contract `event-contracts` 0.122.0 published; topic and ACL wait for the owner |
+| `ready` event to the Integration Service (`mivend.rebate-settlement.commands.v1`) | implemented: queued through the outbox when a settlement is approved (see "Settlement approval"), one event per settlement (skipped with a reason when the organization or the counterparties are ambiguous), re-published while not sent; contract `event-contracts` 0.122.0 published; topic and ACL wait for the owner |
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
+| Settlement approval in the approvals service, with adjustment and recalculation and the mine / department / all switch of the registries | implemented |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
 | Volume metric, progressive scale, payment condition | later |
@@ -28,7 +29,8 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
   (null = explicitly none), goal (a linked contract commitment or a figure, never both). Only a draft is edited in
   place; a significant change later is a new version with a new approval.
 - `rebate_accrual_slice`: one row per run that changed the accrual; unique by agreement, version, slice and kind.
-- `rebate_settlement`: unique by agreement and period; carries base, rate, what earlier settlements paid, amount, ERP transfer status.
+- `rebate_settlement`: unique by agreement and period; carries base, rate, what earlier settlements paid, amount, review status, adjustments, ERP transfer status.
+- `rebate_settlement_adjustment`: one row per manual correction before confirmation.
 
 Money is whole minor units. Numbers (agreement, settlement) are digits only from the sequences
 `mivend_number_seq_rebate_agreement` and `mivend_number_seq_rebate_settlement`.
@@ -52,6 +54,36 @@ read until analytics exposes its snapshot date.
 A scheduled run (twice a week, central only) settles every period that ended: the unsettled slices up to the period end
 are summed; an amount of zero or below creates nothing; the unique period key makes a repeat or a parallel run a no-op.
 
+## Settlement approval
+
+A new settlement is `created`. `ReviewRebateSettlement` (no separate financier role: the general director holds it in
+mivend) prepares it: `adjust` (signed manual correction with a reason, rows are only added), `recalculate` from current
+facts, then `submit` (status `approval`). The decision is taken only in the approvals service (`rebate.settlement`,
+Work 6.28.0; the approver roles are a routing rule of Work): approved makes it `confirmed` (final), rejected makes it
+`returned` with the approver's comment; after rework it is submitted again with a higher version. mivend has no confirm
+button. A total of zero cannot be submitted
+(`NOTHING_PAYABLE`). Only the approval sends the `ready` event; a confirmed settlement whose event was
+lost is published again by the scheduled run.
+
+- Nothing waits for the ERP: approval, sending, period close and the next calculation ignore the transfer
+  status, which is only displayed when the ERP answers.
+- Every action holds the lock the calculation holds, reads under it, and carries the `revision` the financier saw
+  (`STALE` otherwise). A settlement on approval is not changed; a repeated or other-version result is ignored.
+- `amount` of the settlement stays the calculated figure and is the baseline of the next period; adjustments are kept
+  in `adjustmentAmount`, so a later period never undoes them. Payable is the sum of both, never below zero, and it
+  counts against the agreement limit and the program budget.
+- `recalculate` works only on the latest period (a later one already counts on the amount) and only while the terms
+  are of the same version. A returned settlement may be submitted again after its correction.
+- The event's `settledBefore` is the baseline without adjustments.
+- Every action is an entity save, so it is in the change journal.
+
+## Registry switch
+
+`ownership` = `mine` | `team` | `all` on the registry queries, ANDed to the user's filter through the shared engine, so
+it only narrows. The responsible is the derived partner owner (agreements, settlements), the initiator (special terms,
+marketing activities) or the drafter (mass programs); `team` is the caller with every subordinate of the reporting
+hierarchy. Records without a responsible show only under `all`.
+
 ## Facts back
 
 Topic `erp.rebate-settlement.events.v1` is a JSON union (Confluent framing, key = settlement uuid, `type` also in the header).
@@ -69,6 +101,7 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 | `ReadRebate` | rebate reads and registries | general director, marketer |
 | `ManageRebateAgreement` | individual agreements | general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
+| `ReviewRebateSettlement` | prepare and submit a settlement for approval | general director |
 | `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
 | `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
 | `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
@@ -96,7 +129,7 @@ A figure without a source is unknown, never zero. Known limit: a run that adds n
 slice, so turnover and fulfilment against a typed figure can lag.
 
 Settlement columns: source (the agreement or the mass program, with a link to its page), turnover base (start of the
-agreement or program period to period end), rebate amount and ERP transfer status. There is no review status: the finance check is not built.
+agreement or program period to period end), rebate amount and ERP transfer status. The review status is a column and a filter; the amount shown is the calculation plus its adjustments.
 `take` is clamped, `totalItems` stops at the capped-count ceiling (`totalItemsCapped`). An agreement row opens the agreement page
 (`/commercial-terms/rebate-agreements/:uuid`; a new one is `/new`, with `partner` and `partnerId` when the partner card
 starts it), a settlement row the settlement page (`/commercial-terms/rebate-settlements/:uuid`, read by `rebateSettlement`).

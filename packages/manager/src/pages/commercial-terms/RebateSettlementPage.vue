@@ -9,9 +9,13 @@ import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import RebateRecipient from '../../components/commercial-terms/RebateRecipient.vue';
 import RelatedDocuments from '../../components/commercial-terms/RelatedDocuments.vue';
+import RebateSettlementReview from '../../components/commercial-terms/RebateSettlementReview.vue';
+import { useAuthStore } from '../../stores/auth';
 
 const { t, te } = useI18n();
 const route = useRoute();
+const auth = useAuthStore();
+const canReview = computed(() => auth.hasPermission('ReviewRebateSettlement'));
 const { card, loading, failed, reload } = useRebateSettlementCard(
     computed(() => String(route.params.uuid)),
 );
@@ -77,12 +81,19 @@ const statusName = (code: string): string =>
                 <dd>{{ card.ratePercent }}%</dd>
                 <dt>{{ t('rebatePages.settlement.settledBefore') }}</dt>
                 <dd>{{ formatMoney(card.settledBefore, card.currency) }}</dd>
+                <template v-if="card.adjustmentAmount !== 0">
+                    <dt>{{ t('rebatePages.settlement.calculated') }}</dt>
+                    <dd>{{ formatMoney(card.calculatedAmount, card.currency) }}</dd>
+                    <dt>{{ t('rebatePages.settlement.adjustment') }}</dt>
+                    <dd>{{ formatMoney(card.adjustmentAmount, card.currency) }}</dd>
+                </template>
                 <dt>{{ t('rebatePages.settlement.amount') }}</dt>
                 <dd>
                     <b>{{ formatMoney(card.amount, card.currency) }}</b>
                 </dd>
             </dl>
             <p class="rebate-settlement__meta">{{ t('rebatePages.settlement.noBreakdown') }}</p>
+            <RebateSettlementReview :card="card" :can-review="canReview" @changed="reload" />
             <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.erpTitle') }}</h2>
             <MvStatusBadge
                 :variant="REBATE_TRANSFER_VARIANT[card.erpTransferStatus] ?? 'neutral'"
