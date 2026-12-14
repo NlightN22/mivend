@@ -13,9 +13,9 @@ const items = computed(() => buildRelatedDocuments(props.documents));
         <h2 class="related-documents__title">{{ t('rebatePages.related.title') }}</h2>
         <ul class="related-documents__list">
             <li v-for="(item, i) in items" :key="`${item.kind}-${i}`">
-                <span class="related-documents__kind">{{
-                    t(`rebatePages.related.${item.kind}`)
-                }}</span>
+                <span class="related-documents__kind"
+                    >{{ t(`rebatePages.related.${item.kind}`) }}:</span
+                >
                 <RouterLink v-if="item.to" :to="item.to">{{ item.text }}</RouterLink>
                 <template v-else>
                     <b v-if="item.code">{{ t(`partners.rebate.transfer.${item.code}`) }}</b>
@@ -27,6 +27,14 @@ const items = computed(() => buildRelatedDocuments(props.documents));
 </template>
 
 <style scoped>
+.related-documents {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--el-border-color-light);
+    border-radius: var(--app-radius-md);
+    background: var(--app-surface);
+}
+
 .related-documents__title {
     margin: 0 0 8px;
     font-size: 14px;

@@ -10,8 +10,8 @@ export default {
         erp: 'ERP document',
     },
     agreement: {
-        title: 'Bonus agreement № {number}',
-        newTitle: 'New bonus agreement',
+        title: 'Retro bonus agreement № {number}',
+        newTitle: 'New retro bonus agreement',
         advanced: 'Advanced conditions',
         open: 'Open the agreement',
         publish: 'Show to the client',
@@ -24,11 +24,11 @@ export default {
         goalCommitment: 'Goal: the contract commitment',
     },
     goal: {
-        title: 'Goal',
+        title: 'Goal type',
         mode: {
             none: 'No goal',
             commitment: 'Contract commitment',
-            amount: 'A figure',
+            amount: 'Turnover amount',
         },
         commitment: 'Commitment',
         fromCommitment: 'From the commitment',

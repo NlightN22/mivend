@@ -10,8 +10,8 @@ export default {
         erp: 'Документ в ERP',
     },
     agreement: {
-        title: 'Соглашение о бонусе № {number}',
-        newTitle: 'Новое соглашение о бонусе',
+        title: 'Соглашение о ретробонусе № {number}',
+        newTitle: 'Новое соглашение о ретробонусе',
         advanced: 'Дополнительные условия',
         open: 'Открыть соглашение',
         publish: 'Показать клиенту',
@@ -24,11 +24,11 @@ export default {
         goalCommitment: 'Цель: договорное обязательство',
     },
     goal: {
-        title: 'Цель',
+        title: 'Тип цели',
         mode: {
             none: 'Без цели',
             commitment: 'Договорное обязательство',
-            amount: 'Число',
+            amount: 'Сумма оборота',
         },
         commitment: 'Обязательство',
         fromCommitment: 'Из обязательства',

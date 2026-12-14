@@ -1,0 +1,14 @@
+/* Content links without their own class rule; zero specificity, so a component's styles win. */
+:where(a) {
+    color: var(--app-nav-accent);
+    text-underline-offset: 2px;
+}
+
+:where(a:hover) {
+    color: var(--app-nav-accent-soft);
+}
+
+:where(a:focus-visible) {
+    outline: 2px solid var(--app-nav-accent);
+    outline-offset: 2px;
+}
