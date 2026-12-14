@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection, UserInputError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { creditContractSql } from '@mivend/plugin-counterparty';
 import { PartnerCreditRequestPort } from '@mivend/plugin-partners';
 import type { PartnerCreditChangePayload } from '@mivend/plugin-partners';
 import { randomUUID } from 'crypto';
@@ -44,7 +45,7 @@ const COUNTERPARTIES_SQL = `SELECT c.id AS "counterpartyId",
     MAX(CASE WHEN k."erpId" IS NOT NULL AND k."erpId" = c."mainContractId" THEN k."debtDaysLimit" END) AS "termDays",
     COUNT(*) OVER () AS total
     FROM partner_counterparty o JOIN counterparty c ON c.id = o."counterpartyId"
-    LEFT JOIN contract k ON k."counterpartyId" = c.id::text AND k."isActive"
+    LEFT JOIN contract k ON k."counterpartyId" = c.id::text AND k."isActive" AND ${creditContractSql('k')}
     WHERE o."partnerId" = (SELECT "partnerId" FROM partner_credit_change_request WHERE id = $1)
       AND o."validTo" IS NULL AND c."erpId" IS NOT NULL
     GROUP BY c.id ORDER BY c.id LIMIT ${MAX_COUNTERPARTIES}`;

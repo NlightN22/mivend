@@ -38,6 +38,8 @@ export { noLocationSql } from './src/trading-point-location';
 export { tradingPointDefects } from './src/trading-point-usability';
 export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
+export { ContractTypeSetting } from './src/entities/contract-type-setting.entity';
+export { creditContractSql, nonCreditContractTypes } from './src/contract-credit-types';
 export { CounterpartyTurnoverPort } from './src/counterparty-turnover.port';
 export type {
     CounterpartyTurnoverFigure,

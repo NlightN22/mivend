@@ -10,6 +10,8 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 | ERP | credit limit, debt days limit, controlled-individually, effective credit limit, customer-contract flag |
 | Local | `erpId`, `uuid`, `number`, `version`, counterparty, contract type, search key |
 
+Contract type is chosen at creation and never edited in mivend, so a non-empty ERP value lands even on an edited contract.
+
 - Identity: immutable `uuid` (backfilled by migration 1791703600000), numeric `number` (instance code + 7 digits from
   `mivend_number_seq_contract`, also given to contracts first created by the stream), `erpId` empty until the ERP answers
   (the card flag `awaitingErp`; such a contract is never offered for an order and is hidden from the customer).
@@ -268,3 +270,25 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   `approval.cancelled`) only closes the request. A redelivery, or a result for another version, changes nothing. The counterparty
   pool and days follow from the contracts on the next credit limit job run.
 - Not here: the "Request limit change" button, the partner-level line and partner approval path, the partner backfill.
+
+## Contract types outside the credit figures (#492)
+
+An equipment contract is an ordinary contract whose ERP **contract type** says so; there is no separate contract kind.
+Which types are outside credit is data: table `contract_type_setting` (`code` = the contract type value as the ERP sends
+it, `nonCredit`), seeded by migration 1791809000000. A type without a row is an ordinary credit type; a change of the
+table is a data change, not a code change. There is no edit screen yet.
+
+A contract of a non-credit type (one SQL rule, `creditContractSql`):
+
+- is not in the counterparty pool, has no `effectiveCreditLimit`, and as the main contract gives no payment delay days;
+- is not in the partner's initial figures, live credit state, approval payload or the "other counterparties" amount of a
+  limit change, and its days are not capped by the counterparty term;
+- takes no order: it is not offered, selected or resolved as an order contract; an earlier order that selected it does not
+  count in the open deferred exposure.
+
+The stored pool and delay days follow on the next run of the credit limit job. It is stored, edited and published like any
+contract (the command always carries `contract_type`), with a translated label by code in the portal and a filter on the
+expiring contracts list.
+
+Not covered: the ERP credit balance and the overdue aging still include debt of such contracts; the value, written-off and
+remaining block, write-off by brand turnover, the printable form and the required signed copy are later stages.

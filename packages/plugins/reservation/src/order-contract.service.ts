@@ -59,7 +59,10 @@ export class OrderContractService {
             const order = await this.findVisibleOrder(txCtx, orderId);
             const counterparty = await this.counterpartyOf(txCtx, order);
             const contract = await this.contractService.findByErpId(txCtx, contractErpId);
-            if (!isSelectableContract(contract, String(counterparty.id))) {
+            if (
+                !isSelectableContract(contract, String(counterparty.id)) ||
+                !(await this.contractService.takesOrders(txCtx, contract))
+            ) {
                 throw new UserInputError('This contract cannot be used for the order');
             }
             const erpStatus = order.customFields?.erpStatus;

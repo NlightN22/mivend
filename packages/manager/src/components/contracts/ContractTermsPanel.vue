@@ -5,6 +5,7 @@ import { MvPanel } from '@mivend/ui-kit';
 import type { ContractView } from '../../api/contracts';
 import type { ContractLookups } from '../../composables/useContractLookups';
 import { formatDay, formatDecimal, formatTerm } from './contractFormat';
+import { contractTypeLabel } from './contractTypes';
 
 const props = defineProps<{
     contract: ContractView;
@@ -34,6 +35,11 @@ const rows = computed<Row[]>(() => {
             key: 'priceTypeId',
             label: label('priceTypeId'),
             value: props.lookups.priceTypeName(c.priceTypeId),
+        },
+        {
+            key: 'contractType',
+            label: label('contractType'),
+            value: contractTypeLabel(c.contractType),
         },
         { key: 'contractKind', label: label('contractKind'), value: c.contractKind },
         { key: 'paymentKind', label: label('paymentKind'), value: c.paymentKind ?? '—' },
