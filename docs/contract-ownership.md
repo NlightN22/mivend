@@ -160,6 +160,9 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 - **Writers**: every write holds `partner-commitment:<id>`, then the contract locks in id order, and checks `expectedVersion`.
 - Reads for other plugins: `PartnerCommitmentReadService` (`list`, `effective`, `get`).
 
+A reader with partial counterparty access sees the partner target (a partner-level figure, like the credit limit) but
+no totals, remainder or partner fact, so hidden parts are not given away beyond that.
+
 ## Manager portal UI (#469 slice 4)
 
 - **Customer card, Contracts tab**: the contract list with number, term and server-computed status next to the scan column;
