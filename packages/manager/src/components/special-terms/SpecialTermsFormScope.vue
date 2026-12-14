@@ -3,12 +3,18 @@ import { useI18n } from 'vue-i18n';
 import { MvCheckbox, MvDateRangeField, MvFormField, MvInput, MvMultiSelect } from '@mivend/ui-kit';
 import { fieldId } from '../../composables/useSpecialTermsForm';
 import type { CounterpartyOption } from '../../api/discounts';
+import type { PartyOption } from '../../api/specialTermsParties';
+import SpecialTermsPartnerPicker from './SpecialTermsPartnerPicker.vue';
 import type { SpecialTermsErrors, SpecialTermsFormState } from './specialTermsForm';
 
-defineProps<{ errors: SpecialTermsErrors; customerOptions: CounterpartyOption[] }>();
+defineProps<{
+    errors: SpecialTermsErrors;
+    customerOptions: CounterpartyOption[];
+    partner: PartyOption | null;
+}>();
 const form = defineModel<SpecialTermsFormState>('form', { required: true });
 const search = defineModel<string>('search', { required: true });
-const emit = defineEmits<{ customers: [ids: string[]] }>();
+const emit = defineEmits<{ customers: [ids: string[]]; partner: [partner: PartyOption | null] }>();
 const { t } = useI18n();
 
 const message = (key: string | undefined): string | undefined =>
@@ -16,7 +22,7 @@ const message = (key: string | undefined): string | undefined =>
 
 function setAll(value: boolean): void {
     form.value.allCustomers = value;
-    if (value) emit('customers', []);
+    if (value) emit('partner', null);
 }
 </script>
 
@@ -50,31 +56,38 @@ function setAll(value: boolean): void {
             </p>
         </div>
 
+        <div :id="fieldId('partnerId')" class="special-terms-scope__customers">
+            <MvCheckbox
+                :model-value="form.allCustomers"
+                :label="t('specialTerms.form.allCustomers')"
+                multiline
+                @update:model-value="setAll"
+            />
+            <SpecialTermsPartnerPicker
+                v-if="!form.allCustomers"
+                :partner="partner"
+                :error="message(errors.partnerId)"
+                @pick="emit('partner', $event)"
+            />
+        </div>
+
         <MvFormField
+            v-if="!form.allCustomers && partner"
             :label="t('specialTerms.form.fields.counterpartyIds')"
             :error="message(errors.counterpartyIds)"
         >
             <div :id="fieldId('counterpartyIds')" class="special-terms-scope__customers">
-                <MvCheckbox
-                    :model-value="form.allCustomers"
-                    :label="t('specialTerms.form.allCustomers')"
-                    :error="!!errors.counterpartyIds"
-                    multiline
-                    @update:model-value="setAll"
+                <MvInput
+                    v-model="search"
+                    size="sm"
+                    :placeholder="t('specialTerms.form.customerSearch')"
                 />
-                <template v-if="!form.allCustomers">
-                    <MvInput
-                        v-model="search"
-                        size="sm"
-                        :placeholder="t('specialTerms.form.customerSearch')"
-                    />
-                    <MvMultiSelect
-                        :model-value="form.counterpartyIds"
-                        :options="customerOptions"
-                        :error="!!errors.counterpartyIds"
-                        @update:model-value="emit('customers', $event)"
-                    />
-                </template>
+                <MvMultiSelect
+                    :model-value="form.counterpartyIds"
+                    :options="customerOptions"
+                    :error="!!errors.counterpartyIds"
+                    @update:model-value="emit('customers', $event)"
+                />
             </div>
         </MvFormField>
     </div>

@@ -7,7 +7,6 @@ import {
     submitDiscountGrantDraft,
 } from '../api/discounts';
 import { fetchCounterpartyNames } from '../api/customers';
-import { fetchPartnerCounterparties } from '../api/partners';
 import { fetchSpecialTerms } from '../api/specialTerms';
 import type { DiscountRegistryItem } from '../api/discountsList';
 import {
@@ -20,10 +19,7 @@ import {
     type SpecialTermsField,
 } from '../components/special-terms/specialTermsForm';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
-
-// One page of the partner's list and the most counterparties one grant takes.
-const PAGE = 100;
-const MAX_COUNTERPARTIES = 500;
+import { useSpecialTermsParty } from './useSpecialTermsParty';
 
 export const fieldId = (field: SpecialTermsField): string => `special-terms-field-${field}`;
 
@@ -43,7 +39,11 @@ export function useSpecialTermsForm() {
     const route = useRoute();
     const router = useRouter();
     const form = reactive(blankSpecialTermsForm());
-    const options = useSpecialTermsOptions(() => form.counterpartyIds);
+    const options = useSpecialTermsOptions(
+        () => form.counterpartyIds,
+        () => form.partnerId,
+    );
+    const party = useSpecialTermsParty(form, options.remember);
     const errors = ref<SpecialTermsErrors>({});
     const serverError = ref('');
     const busy = ref<'' | 'draft' | 'submit'>('');
@@ -61,19 +61,6 @@ export function useSpecialTermsForm() {
         const names = await fetchCounterpartyNames(ids);
         options.remember(ids.map(id => ({ value: id, label: names.get(id) ?? id })));
         form.counterpartyIds = ids;
-    }
-
-    async function pickPartner(partnerId: string): Promise<void> {
-        const found: Array<{ value: string; label: string }> = [];
-        let total = 1;
-        while (found.length < Math.min(total, MAX_COUNTERPARTIES)) {
-            const page = await fetchPartnerCounterparties(partnerId, PAGE, found.length);
-            if (!page.items.length) break;
-            total = page.totalItems;
-            found.push(...page.items.map(c => ({ value: c.counterpartyId, label: c.name })));
-        }
-        options.remember(found);
-        form.counterpartyIds = found.map(c => c.value);
     }
 
     function fill(entry: DiscountRegistryItem & { commitmentExceptionReason?: string | null }) {
@@ -102,6 +89,7 @@ export function useSpecialTermsForm() {
         }
         fill(detail.entry);
         draftContract.value = detail.entry.contractNumber;
+        await party.restore(detail.entry.partnerIds);
         await pick(detail.entry.counterpartyIds ?? []);
     }
 
@@ -126,11 +114,13 @@ export function useSpecialTermsForm() {
                 allowsBelowFloor: false,
                 allCustomers: !detail.entry.counterpartyIds?.length,
             });
+            await party.restore(detail.entry.partnerIds);
             await pick(detail.entry.counterpartyIds ?? []);
         } else if (query('counterparty')) {
+            await party.fromCounterparty(query('counterparty'));
             await pick([query('counterparty')]);
         } else if (query('partner')) {
-            await pickPartner(query('partner'));
+            await party.fromPartner(query('partner'));
         }
     }
 
@@ -222,6 +212,7 @@ export function useSpecialTermsForm() {
     return {
         form,
         options,
+        party,
         errors,
         serverError,
         busy,

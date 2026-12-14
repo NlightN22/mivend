@@ -11,6 +11,8 @@ export interface SpecialTermsFormState {
     validFrom: string;
     validTo: string;
     justification: string;
+    // The partner the named counterparties belong to; company-wide terms have none.
+    partnerId: string;
     counterpartyIds: string[];
     // An empty counterparty list means everybody, so it has to be said, never implied.
     allCustomers: boolean;
@@ -26,6 +28,7 @@ export type SpecialTermsField =
     | 'percent'
     | 'validFrom'
     | 'validTo'
+    | 'partnerId'
     | 'counterpartyIds'
     | 'justification';
 
@@ -38,6 +41,7 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'percent',
     'validFrom',
     'validTo',
+    'partnerId',
     'counterpartyIds',
     'justification',
 ];
@@ -57,6 +61,7 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         validFrom: '',
         validTo: '',
         justification: '',
+        partnerId: '',
         counterpartyIds: [],
         allCustomers: false,
         contractCommitmentId: '',
@@ -90,8 +95,9 @@ export function validateSpecialTerms(
             errors.validTo = 'periodEnded';
         }
     }
-    if (submit && !form.allCustomers && form.counterpartyIds.length === 0) {
-        errors.counterpartyIds = 'customersRequired';
+    if (submit && !form.allCustomers) {
+        if (!form.partnerId) errors.partnerId = 'partnerRequired';
+        else if (form.counterpartyIds.length === 0) errors.counterpartyIds = 'customersRequired';
     }
     if (submit && !form.justification.trim()) errors.justification = 'required';
     return errors;
@@ -116,6 +122,7 @@ export function toGrantInput(
         justification: form.justification,
         supersedesDiscountRuleId,
         counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
+        partnerId: form.partnerId || null,
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,
@@ -140,6 +147,7 @@ export function toDraftInput(
         justification: form.justification || null,
         supersedesDiscountRuleId,
         counterpartyIds: form.counterpartyIds,
+        partnerId: form.partnerId || null,
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,

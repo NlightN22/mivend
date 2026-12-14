@@ -18,6 +18,10 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 
 - "If the commitment is not met" (do not renew, stop, recalculate, target only) is a stored note shown in the form,
   on the card and at the end of the approver's justification. Nothing executes it (#491).
+- The special terms form starts from the partner: a server search, then that partner's counterparties and contract.
+  The only counterparty and the only or main contract are filled in. A link from a partner names all of its
+  counterparties. Company-wide terms are a separate explicit choice without a partner. The server refuses a named
+  counterparty the caller cannot see or that the chosen partner does not hold today.
 
 ## Grant below the floor
 

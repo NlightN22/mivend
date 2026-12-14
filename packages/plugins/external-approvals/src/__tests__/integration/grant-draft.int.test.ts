@@ -162,4 +162,25 @@ describe('a special terms draft', () => {
         );
         await expect(save({ commitmentMissAction: 'fine' as never })).rejects.toThrow(/Unknown/);
     });
+
+    it('refuses a counterparty of another partner and keeps a chosen partner on the draft', async () => {
+        const [partner] = await h.dataSource.query(
+            `INSERT INTO partner (uuid, number, name) VALUES ($1, '1', 'Partner 1') RETURNING id`,
+            [randomUUID()],
+        );
+        await h.dataSource.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom")
+             VALUES ($1, $2, '2000-01-01')`,
+            [partner.id, ids[0]],
+        );
+        const partnerId = String(partner.id);
+
+        await expect(save({ partnerId, counterpartyIds: ids })).rejects.toThrow(/does not belong/);
+        const saved = await save({ partnerId });
+        expect(await entry()).toMatchObject({ partnerIds: [partnerId] });
+        await expect(save({ ...grantInput([ids[0]]), partnerId }, saved.id)).resolves.toMatchObject(
+            { status: 'draft' },
+        );
+        await expect(submit(saved.id)).resolves.toMatchObject({ status: 'pending' });
+    });
 });

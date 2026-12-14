@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
     save: vi.fn(),
     submit: vi.fn(),
     partner: vi.fn(),
+    party: vi.fn(),
     query: {} as Record<string, string>,
     push: vi.fn(),
     replace: vi.fn(),
@@ -28,7 +29,14 @@ vi.mock('../../api/discounts', () => ({
     searchDiscountCounterparties: async () => [],
 }));
 vi.mock('../../api/customers', () => ({ fetchCounterpartyNames: async () => new Map() }));
-vi.mock('../../api/partners', () => ({ fetchPartnerCounterparties: api.partner }));
+vi.mock('../../api/partners', () => ({
+    fetchPartnerCounterparties: api.partner,
+    fetchPartner: async (id: string) => ({ id, name: `partner-${id}` }),
+}));
+vi.mock('../../api/specialTermsParties', () => ({
+    fetchCounterpartyParty: api.party,
+    searchPartnerOptions: async () => [],
+}));
 vi.mock('../../api/specialTerms', () => ({ fetchSpecialTerms: vi.fn() }));
 vi.mock('vue-router', () => ({
     useRoute: () => ({ params: {}, query: api.query }),
@@ -44,6 +52,7 @@ const filled = () => ({
     validFrom: '2099-01-01',
     validTo: '2099-02-01',
     justification: 'Volume held steady',
+    partnerId: '4',
     counterpartyIds: ['11'],
 });
 
@@ -54,8 +63,8 @@ describe('special terms validation', () => {
         expect(validateSpecialTerms(empty, 'draft')).toEqual({});
         const errors = validateSpecialTerms(empty, 'submit');
         expect(Object.keys(errors).sort()).toEqual([
-            'counterpartyIds',
             'justification',
+            'partnerId',
             'percent',
             'priceTypeCode',
             'validFrom',
@@ -112,6 +121,7 @@ describe('the special terms form', () => {
         setLocale('en');
         setActivePinia(createPinia());
         vi.clearAllMocks();
+        api.partner.mockResolvedValue({ items: [], totalItems: 0 });
         for (const key of Object.keys(api.query)) delete api.query[key];
     });
 
@@ -126,6 +136,32 @@ describe('the special terms form', () => {
 
         expect(api.partner).toHaveBeenCalledWith('4', 100, 0);
         expect(form.counterpartyIds).toEqual(['11']);
+        expect(form.partnerId).toBe('4');
+    });
+
+    it('takes the partner of the counterparty named in the link', async () => {
+        api.query.counterparty = '11';
+        api.party.mockResolvedValue({
+            partner: { value: '4', label: 'partner-4' },
+            mainContractId: null,
+        });
+
+        const { form } = await open();
+
+        expect(form).toMatchObject({ partnerId: '4', counterpartyIds: ['11'] });
+    });
+
+    it('picks the only counterparty of a chosen partner and none of several', async () => {
+        const { form, party } = await open();
+        const one = { counterpartyId: '11', name: 'customer-11' };
+
+        api.partner.mockResolvedValue({ items: [one], totalItems: 1 });
+        await party.choose({ value: '4', label: 'partner-4' });
+        expect(form.counterpartyIds).toEqual(['11']);
+
+        api.partner.mockResolvedValue({ items: [one], totalItems: 2 });
+        await party.choose({ value: '5', label: 'partner-5' });
+        expect(form).toMatchObject({ partnerId: '5', counterpartyIds: [] });
     });
 
     it('saves a draft again into the same draft and submits that one', async () => {

@@ -71,7 +71,7 @@ describe('DiscountGrantService', () => {
     let counterpartyRepo: { findBy: ReturnType<typeof vi.fn> };
     let connection: { getRepository: ReturnType<typeof vi.fn> };
     let qb: ReturnType<typeof mockQueryBuilder>;
-    let workRequests: { file: ReturnType<typeof vi.fn> };
+    let workRequests: { file: ReturnType<typeof vi.fn>; assertParties: ReturnType<typeof vi.fn> };
     let service: DiscountGrantService;
 
     beforeEach(() => {
@@ -92,7 +92,10 @@ describe('DiscountGrantService', () => {
                 return grantRepo;
             }),
         };
-        workRequests = { file: vi.fn(async () => ({ id: 'e2', number: '77', status: 'pending' })) };
+        workRequests = {
+            assertParties: vi.fn(async () => undefined),
+            file: vi.fn(async () => ({ id: 'e2', number: '77', status: 'pending' })),
+        };
         service = new DiscountGrantService(
             connection as unknown as TransactionalConnection,
             workRequests as never,

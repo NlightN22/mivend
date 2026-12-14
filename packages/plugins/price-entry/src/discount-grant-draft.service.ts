@@ -116,6 +116,7 @@ export class DiscountGrantDraftService {
             const ids = (input.counterpartyIds ?? []).map(String);
             const rules = await this.work.filingRules(tx, input, ids, false);
             const prepared = await this.work.prepare(tx, input, ids, rules);
+            await this.work.assertParties(tx, prepared.ids, input.partnerId, true);
             Object.assign(row, {
                 status: 'submitted',
                 payload: prepared.payload,
