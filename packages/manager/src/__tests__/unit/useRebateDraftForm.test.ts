@@ -41,4 +41,10 @@ describe('useRebateDraftForm', () => {
         expect(await bad.submit()).toBeNull();
         expect(bad.error.value?.key).toBe('NUMBER_UNREADABLE');
     });
+
+    it('reports an empty required field as a fill error, not as an unreadable number', async () => {
+        const empty = useRebateDraftForm(ref('p1'), ref('RUB'), ref([template()]), null);
+        expect(await empty.submit()).toBeNull();
+        expect(empty.error.value?.key).toBe('INVALID');
+    });
 });
