@@ -10,6 +10,7 @@ const summary = {
     territoriesOutside: 2,
     outsidePartners: 5,
     outsidePairs: 0,
+    hiddenPartners: 0,
 };
 
 describe('plan coverage chips', () => {
