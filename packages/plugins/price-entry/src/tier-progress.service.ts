@@ -54,6 +54,7 @@ export class TierProgressService {
             priceTypeCode,
             facetValues,
             new Date(),
+            await this.priceResolutionService.counterpartyId(ctx, orderContext, memo),
             memo,
         );
         if (tiers.length === 0) return null;

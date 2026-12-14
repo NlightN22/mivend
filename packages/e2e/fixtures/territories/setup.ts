@@ -67,6 +67,19 @@ export async function addMember(territoryId: string, counterpartyErpId: string):
     return counterparty.shortName;
 }
 
+// Plan tabs list partners, not counterparties.
+export async function partnerNameOf(counterpartyErpId: string): Promise<string> {
+    const found = await director<{
+        counterparties: { items: { currentPartner: { name: string | null } | null }[] };
+    }>(
+        'query($ids: [String!]) { counterparties(options: { take: 1, erpIds: $ids }) { items { currentPartner { name } } } }',
+        { ids: [counterpartyErpId] },
+    );
+    const name = found.counterparties.items[0]?.currentPartner?.name;
+    if (!name) throw new Error(`Seeded counterparty ${counterpartyErpId} has no partner`);
+    return name;
+}
+
 export async function recheckProductCoverage(territoryId: string): Promise<void> {
     await director(
         'mutation($id: ID!) { recheckTerritoryProductCoverage(territoryId: $id) { id } }',

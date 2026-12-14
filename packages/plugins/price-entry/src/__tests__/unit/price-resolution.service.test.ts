@@ -446,6 +446,7 @@ describe('PriceResolutionService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil', name: 'lukoil' }],
                 expect.any(Date),
+                null,
                 undefined,
             );
             expect(result).toBe(tiers);

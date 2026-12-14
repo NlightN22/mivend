@@ -12,12 +12,17 @@ const openRegistry = (page: Page, url = '/commercial-terms/rebates'): Promise<vo
 test.describe('commercial terms: rebate registry @on:manager-general-director @read-only', () => {
     test.describe.configure({ timeout: 60_000 });
 
-    test('the section opens on the rebate agreements and switches to the settlements', async ({
+    test('the section opens on the overview and leads to the agreements and settlements', async ({
         page,
     }) => {
-        await openRegistry(page, '/commercial-terms');
-        await expect(page).toHaveURL(/\/commercial-terms\/rebates$/);
         const main = page.getByRole('main');
+        await loadUntil(page, '/commercial-terms', fast =>
+            fast(main.getByTestId('commercial-tab-rebates')).toBeVisible(),
+        );
+        await expect(page).toHaveURL(/\/commercial-terms$/);
+        await expect(main.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+        await main.getByTestId('commercial-tab-rebates').click();
+        await expect(page).toHaveURL(/\/commercial-terms\/rebates$/);
         await expect(main.getByRole('heading', { name: 'Retro bonus agreements' })).toBeVisible();
         await expect(main.getByTestId('rebate-agreements-table')).toBeVisible();
         await main.getByTestId('commercial-tab-rebateSettlements').click();

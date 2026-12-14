@@ -19,6 +19,9 @@ export async function assertNamedParties(
     partnerId?: ID | null,
 ): Promise<void> {
     if (counterpartyIds.length === 0) return;
+    if (!counterpartyIds.every(id => /^[0-9]{1,9}$/.test(String(id)))) {
+        throw new UserInputError(PARTY_REFUSED);
+    }
     const qb = connection
         .getRepository(ctx, Counterparty)
         .createQueryBuilder('c')
