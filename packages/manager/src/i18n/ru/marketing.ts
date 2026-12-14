@@ -13,7 +13,7 @@ export default {
         number: '№ активности',
         title: 'Название',
         goal: 'Цель',
-        budget: 'Бюджет',
+        budget: 'Бюджет (в валюте учёта)',
         createdAt: 'Создана',
         kind: 'Механика',
         productGroup: 'Группа товаров',
