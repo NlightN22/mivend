@@ -25,6 +25,8 @@ export interface CreateMarketingActivityInput {
     periodFrom: string;
     periodTo: string;
     counterpartyIds?: ID[] | null;
+    // The partner chosen in the form; every named counterparty must belong to it.
+    partnerId?: ID | null;
     justification: string;
     // For named customers only: the same commitment link or exception reason as special terms.
     contractCommitmentId?: ID | null;

@@ -99,6 +99,8 @@ export const marketingActivitySchema = gql`
         periodTo: DateTime!
         "Empty or omitted means all customers."
         counterpartyIds: [ID!]
+        "The partner chosen in the form; every named counterparty must be its own today."
+        partnerId: ID
         justification: String!
         "For named customers: the commitment the terms are given against, or the reason there is none (as for special terms)."
         contractCommitmentId: ID

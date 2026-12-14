@@ -2376,6 +2376,11 @@ input CreateMarketingActivityInput {
   facetValueCode: String!
   goal: String
   justification: String!
+
+  """
+  The partner chosen in the form; every named counterparty must be its own today.
+  """
+  partnerId: ID
   percent: Int!
   periodFrom: DateTime!
   periodTo: DateTime!

@@ -44,6 +44,8 @@ export class MarketingActivityService {
         const goal = validateGoal(input.goal);
         const budget = validateBudget(input.budget);
         const counterpartyIds = [...new Set((input.counterpartyIds ?? []).map(String))];
+        const partnerId = input.partnerId ? String(input.partnerId) : null;
+        await this.grantRequests.assertParties(ctx, counterpartyIds, partnerId, true);
         const { request, entry } = await this.grantRequests.fileRequest(
             ctx,
             {
@@ -55,6 +57,7 @@ export class MarketingActivityService {
                 validTo: input.periodTo,
                 justification: input.justification,
                 title,
+                partnerId,
                 contractCommitmentId: input.contractCommitmentId
                     ? String(input.contractCommitmentId)
                     : null,

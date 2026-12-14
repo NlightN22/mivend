@@ -12,6 +12,15 @@ const api = vi.hoisted(() => ({
     fetchPriceTypeCodes: vi.fn(),
     searchDiscountCounterparties: vi.fn(),
     fetchCounterpartyNames: vi.fn(),
+    fetchPartner: vi.fn(),
+    fetchPartnerCounterparties: vi.fn(),
+}));
+vi.mock('../../api/partners', () => ({
+    fetchPartner: api.fetchPartner,
+    fetchPartnerCounterparties: api.fetchPartnerCounterparties,
+}));
+vi.mock('../../components/discounts/DiscountGrantCommitmentFields.vue', () => ({
+    default: { template: '<div />' },
 }));
 vi.mock('../../api/marketing', () => ({
     fetchMarketingActivity: api.fetchMarketingActivity,
@@ -187,6 +196,7 @@ describe('MarketingActivityForm', () => {
             justification: 'why',
             goal: ' Sales growth ',
             budget: '1250,5',
+            allCustomers: true,
         });
         await wrapper.find('form').trigger('submit');
         await flushPromises();
@@ -197,5 +207,37 @@ describe('MarketingActivityForm', () => {
         });
         expect(wrapper.text()).toContain('The period has already ended');
         expect(wrapper.emitted('created')).toBeUndefined();
+    });
+
+    it('a partner link names its only counterparty and sends both', async () => {
+        api.createMarketingActivity.mockResolvedValue({ id: '9' });
+        api.fetchPartner.mockResolvedValue({ id: '3', name: 'partner-a' });
+        api.fetchPartnerCounterparties.mockResolvedValue({
+            items: [{ counterpartyId: '11', name: 'customer-123' }],
+            totalItems: 1,
+        });
+        const wrapper = mount(MarketingActivityForm, {
+            props: { partnerId: '3' },
+            global: { plugins: [i18n] },
+        });
+        await flushPromises();
+        expect(wrapper.text()).toContain('partner-a');
+        const vm = wrapper.vm as unknown as { $: { setupState: Record<string, object> } };
+        Object.assign(vm.$.setupState.form, {
+            title: 'T',
+            priceTypeCode: 'price-type-wholesale',
+            facetCode: 'group',
+            facetValueCode: 'group-a',
+            percent: '7',
+            periodFrom: '2026-12-01',
+            periodTo: '2027-01-01',
+            justification: 'why',
+        });
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(api.createMarketingActivity.mock.calls[0][0]).toMatchObject({
+            partnerId: '3',
+            counterpartyIds: ['11'],
+        });
     });
 });

@@ -2,13 +2,12 @@ import { ref } from 'vue';
 import type { CounterpartyOption } from '../api/discounts';
 import { fetchPartner, fetchPartnerCounterparties } from '../api/partners';
 import { fetchCounterpartyParty, type PartyOption } from '../api/specialTermsParties';
-import type { SpecialTermsFormState } from '../components/special-terms/specialTermsForm';
 
 const PAGE = 100;
 
-// The partner of the terms: chosen by hand, or taken from a link, a draft or a renewal.
+// The partner of the form: chosen by hand, or taken from a link, a draft or a renewal.
 export function useSpecialTermsParty(
-    form: SpecialTermsFormState,
+    form: { partnerId: string; counterpartyIds: string[] },
     remember: (options: CounterpartyOption[]) => void,
 ) {
     const partner = ref<PartyOption | null>(null);

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DataSource } from 'typeorm';
+import { DataSource, SelectQueryBuilder } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty } from '@mivend/plugin-counterparty';
@@ -43,6 +43,7 @@ let policy: { findings: unknown[]; strongestConsequence: string | null } = {
     strongestConsequence: null,
 };
 let failEnqueue = false;
+let visible: number[] | null = null;
 
 const input = (over: Partial<CreateMarketingActivityInput> = {}): CreateMarketingActivityInput => ({
     title: 'Spring promotion',
@@ -97,6 +98,9 @@ beforeAll(async () => {
             getActorErpId: async () => 'manager-1',
             getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: null }),
             getActorAdministrator: async () => null,
+            resolveCounterpartyScope: async () => ({ kind: visible ? 'own' : 'all' }),
+            applyOwnCounterpartyFilter: (qb: SelectQueryBuilder<Counterparty>) =>
+                qb.andWhere('c.id IN (:...visible)', { visible }),
         } as never,
         numbering,
         new DiscountRegistryService(connection, numbering),
@@ -120,9 +124,10 @@ afterAll(async () => {
 beforeEach(async () => {
     enqueued = 0;
     failEnqueue = false;
+    visible = null;
     policy = { findings: [], strongestConsequence: null };
     await dataSource.query(
-        `TRUNCATE marketing_activity, discount_grant_request, discount_registry_entry, counterparty RESTART IDENTITY CASCADE`,
+        `TRUNCATE marketing_activity, discount_grant_request, discount_registry_entry, counterparty, partner RESTART IDENTITY CASCADE`,
     );
     await dataSource.getRepository(Counterparty).save(
         ['cp-1', 'cp-2'].map(
@@ -234,6 +239,30 @@ describe('MarketingActivityService.create', () => {
             expect(await count(table)).toBe(0);
         }
         expect(enqueued).toBe(0);
+    });
+
+    it('named customers must be visible to the caller and belong to the chosen partner', async () => {
+        const partner = await dataSource
+            .getRepository(Partner)
+            .save(new Partner({ name: 'partner-a', number: '1001' } as never));
+        await dataSource.getRepository(PartnerCounterparty).save({
+            partnerId: Number(partner.id),
+            counterpartyId: 1,
+            validFrom: day(-10).slice(0, 10),
+        });
+        const partnerId = String(partner.id);
+        await expect(
+            service.create(ctx, input({ partnerId, counterpartyIds: ['1', '2'] })),
+        ).rejects.toThrow(/belong to the chosen partner/);
+        await expect(service.create(ctx, input({ partnerId }))).rejects.toThrow(/Pick/);
+        visible = [2];
+        await expect(service.create(ctx, input({ counterpartyIds: ['1'] }))).rejects.toThrow(
+            /not visible/,
+        );
+        expect(await count('marketing_activity')).toBe(0);
+        visible = null;
+        const view = await service.create(ctx, input({ partnerId, counterpartyIds: ['1'] }));
+        expect(view.counterpartyIds).toEqual(['1']);
     });
 
     it('rolls everything back when the approvals outbox refuses', async () => {

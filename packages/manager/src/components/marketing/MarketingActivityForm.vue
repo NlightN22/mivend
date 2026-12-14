@@ -14,6 +14,7 @@ import { MAX_GOAL_LENGTH } from '../../utils/marketingBudget';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
 import MarketingActivityAudienceFields from './MarketingActivityAudienceFields.vue';
 
+const props = defineProps<{ partnerId?: string }>();
 const emit = defineEmits<{ created: [id: string]; cancel: [] }>();
 const { t } = useI18n();
 const root = ref<HTMLElement | null>(null);
@@ -26,7 +27,7 @@ function focusField(field: MarketingFormField): void {
         ?.focus();
 }
 
-const m = useMarketingForm(focusField);
+const m = useMarketingForm(focusField, props.partnerId);
 const { form } = m;
 const err = (field: MarketingFormField): string =>
     m.errors.value[field] ? t(`marketing.form.errors.${m.errors.value[field]}`) : '';
@@ -66,6 +67,8 @@ async function submit(): Promise<void> {
                 "
             />
         </MvFormField>
+
+        <MarketingActivityAudienceFields :state="m" />
 
         <div class="marketing-form__pair">
             <MvFormField data-field="goal" :label="t('marketing.form.goal')" :error="err('goal')">
@@ -185,8 +188,6 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
         </div>
-
-        <MarketingActivityAudienceFields :state="m" />
 
         <MvFormField
             data-field="justification"

@@ -27,6 +27,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   A manufacturer or category group narrows it; any other group counts all products and says so. Needs
   `ReadAnalytics`. No trustworthy figure reads as unavailable, never zero, and never blocks saving or sending.
 
+- The commitment can be created from the form (right `ManageContracts`, the contract card's own form and mutation);
+  it is selected on save and the rest of the form stays.
+
 ## Grant below the floor
 
 - A grant may ask for a price below the floor for one product group or facet value and 1 to 20 named customers
@@ -44,6 +47,8 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 
 - A marketing activity is a named period promotion filed as one discount grant request (kind `discount`, scope
   `all` or `customers`). Its number comes from the `marketing-activity` numbering type.
+- The form starts from the partner as the special terms form does (also `?partner=<id>`); all customers is a separate
+  explicit choice without a partner. The server applies the same visibility and partner check to named counterparties.
 - For all customers the commitment policy is skipped (enforced in the service, never in the form). Named customers
   meet the special terms policy above.
 - The activity links to its grant request and registry row; the card shows the approval state and period.

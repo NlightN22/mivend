@@ -15,6 +15,9 @@ const valid: MarketingFormValues = {
     periodFrom: '2026-12-01',
     periodTo: '2027-01-01',
     justification: 'why',
+    allCustomers: true,
+    partnerId: '',
+    counterpartyIds: [],
 };
 
 describe('validateMarketingForm', () => {
@@ -44,6 +47,17 @@ describe('validateMarketingForm', () => {
                 'priceTypeCode',
                 'title',
             ].sort(),
+        );
+    });
+
+    it('asks for a partner and its counterparties unless the activity is for all customers', () => {
+        const named = { ...valid, allCustomers: false };
+        expect(validateMarketingForm(named)).toEqual({ partnerId: 'partnerRequired' });
+        expect(validateMarketingForm({ ...named, partnerId: '3' })).toEqual({
+            counterpartyIds: 'counterpartiesRequired',
+        });
+        expect(validateMarketingForm({ ...named, partnerId: '3', counterpartyIds: ['1'] })).toEqual(
+            {},
         );
     });
 
