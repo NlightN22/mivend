@@ -44,7 +44,7 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, version int default 1, "partnerUuid" uuid, currency varchar,
-        status varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitAmount" bigint)`);
+        status varchar, "settlementInterval" varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar default 'accrual', "correctsSliceUuid" uuid, "factBase" bigint,
         "ratePercent" numeric(9,4), "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
