@@ -21,6 +21,7 @@ import { partnersApiExtensions } from './api/partners.schema';
 import { partnerOwnerApiExtensions } from './api/partner-owner.schema';
 import { PartnerOwnerAssignment } from './entities/partner-owner-assignment.entity';
 import { StaffPosition } from './entities/staff-position.entity';
+import { StaffPositionHolder } from './entities/staff-position-holder.entity';
 import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { PartnerOwnerReadService } from './owner/partner-owner-read.service';
 import { PartnerOwnerResolver } from './owner/partner-owner.resolver';
@@ -128,6 +129,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerLifecycleState,
         PartnerLifecycleTransition,
         PartnerLifecycleRecord,
+        StaffPositionHolder,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
         PartnerCreditChangeRequest,
@@ -195,6 +197,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerOwnerLookupService,
         PartnerScopeService,
         PartnerSyncSettingsService,
+        StaffPositionService,
     ],
     configuration: (config: RuntimeVendureConfig): RuntimeVendureConfig => {
         config.customFields.GlobalSettings = [

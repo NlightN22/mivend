@@ -47,6 +47,7 @@ export class TerritoryPeopleService {
                     { day },
                 )
                 .select('"a"."administratorId"', 'id')
+                .andWhere('"a"."administratorId" IS NOT NULL')
                 .distinct(true),
         );
         const names = await this.directory.names(ctx, [...heads, ...assignees]);

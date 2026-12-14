@@ -29,6 +29,9 @@ export interface TerritoryDto {
     headName: string;
     currentAssigneeId: string | null;
     currentAssigneeName: string | null;
+    currentPositionId: string | null;
+    currentPositionName: string | null;
+    assigneeVacant: boolean;
     currentMemberCount: number;
     canEdit: boolean;
 }
@@ -49,8 +52,11 @@ export interface TerritoryAssigneeDto {
     id: string;
     uuid: string;
     territoryId: string;
-    administratorId: string;
-    administratorName: string;
+    positionId: string | null;
+    positionName: string | null;
+    administratorId: string | null;
+    administratorName: string | null;
+    vacant: boolean;
     validFrom: string;
     validTo: string | null;
 }
