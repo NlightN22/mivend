@@ -71,6 +71,7 @@ export interface DiscountGrantInput {
     allowsBelowFloor?: boolean | null;
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
+    commitmentMissAction?: string | null;
 }
 
 export async function fetchPriceTypeCodes(): Promise<string[]> {

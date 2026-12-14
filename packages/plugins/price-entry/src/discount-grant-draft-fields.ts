@@ -61,6 +61,7 @@ export function draftEntryFields(
         contractNumber: commitment?.contractNumber ?? null,
         commitmentNumber: commitment?.number ?? null,
         commitmentExceptionReason: request.commitmentExceptionReason,
+        commitmentMissAction: input.commitmentMissAction ?? null,
         allowsBelowFloor: request.allowsBelowFloor,
         initiator: { administratorId: actor.administratorId, name: actor.name },
     };

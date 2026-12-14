@@ -1,5 +1,6 @@
 import { UserInputError } from '@vendure/core';
 
+import { COMMITMENT_MISS_ACTIONS } from './discount-grant.types';
 import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 
 export const MAX_TITLE_LENGTH = 200;
@@ -59,6 +60,10 @@ function assertTexts(input: DiscountGrantDraftInput): void {
         throw new UserInputError(
             `The commitment exception reason is at most ${MAX_COMMITMENT_REASON_LENGTH} characters`,
         );
+    }
+    const action = input.commitmentMissAction;
+    if (action && !COMMITMENT_MISS_ACTIONS.includes(action)) {
+        throw new UserInputError('Unknown action for a missed commitment');
     }
     if (input.contractCommitmentId && reason) {
         throw new UserInputError('A commitment link and an exception reason exclude each other');

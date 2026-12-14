@@ -192,6 +192,16 @@ onMounted(load);
                             <dd>{{ detail.entry.commitmentExceptionReason }}</dd>
                         </div>
                         <div>
+                            <dt>{{ t('specialTerms.form.fields.commitmentMissAction') }}</dt>
+                            <dd data-testid="special-terms-miss-action">
+                                {{
+                                    t(
+                                        `specialTerms.missAction.${detail.entry.commitmentMissAction ?? 'unset'}`,
+                                    )
+                                }}
+                            </dd>
+                        </div>
+                        <div>
                             <dt>{{ t('specialTerms.detail.belowFloor') }}</dt>
                             <dd>
                                 {{

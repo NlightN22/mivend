@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { CommitmentMissAction } from './discount-grant.types';
+
 export type DiscountRegistryStatus =
     | 'draft'
     | 'pending'
@@ -81,6 +83,10 @@ export class DiscountRegistryEntry extends UuidEntity {
 
     @Column({ type: 'varchar', length: 500, nullable: true })
     commitmentExceptionReason!: string | null;
+
+    // A note for people; no job reads it (#491).
+    @Column({ type: 'varchar', length: 20, nullable: true })
+    commitmentMissAction!: CommitmentMissAction | null;
 
     // The request ASKED to sell under the floor price (stored as asked). Not what was approved: the floor check reads only grant_floor_line of the grant, never this column.
     @Column({ type: 'boolean', default: false })

@@ -5,6 +5,7 @@ const REGISTRY_SNAPSHOT = [
     ['initiatorName', 'character varying'],
     ['partnerIds', 'text array'],
     ['partnerNames', 'character varying'],
+    ['commitmentMissAction', 'character varying(20)'],
 ];
 const REQUEST_DRAFT = [
     ['draft', 'jsonb'],

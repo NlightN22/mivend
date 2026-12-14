@@ -96,6 +96,7 @@ export class DiscountRegistryService {
             contractNumber: input.contractNumber ?? null,
             commitmentNumber: input.commitmentNumber ?? null,
             commitmentExceptionReason: input.commitmentExceptionReason ?? null,
+            commitmentMissAction: input.commitmentMissAction ?? null,
             allowsBelowFloor: input.allowsBelowFloor ?? false,
             ...snapshot,
             initiatorAdministratorId: input.initiator?.administratorId ?? null,

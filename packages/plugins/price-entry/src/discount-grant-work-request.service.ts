@@ -214,6 +214,7 @@ export class DiscountGrantWorkRequestService {
             contractNumber: commitment?.contractNumber ?? null,
             commitmentNumber: commitment?.number ?? null,
             commitmentExceptionReason: request.commitmentExceptionReason,
+            commitmentMissAction: input.commitmentMissAction ?? null,
             allowsBelowFloor: request.allowsBelowFloor,
         });
         return { request, entry };

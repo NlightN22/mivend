@@ -29,6 +29,8 @@ export const discountRegistrySchema = gql`
         contractNumber: String
         commitmentNumber: String
         commitmentExceptionReason: String
+        "do_not_renew | stop | recalculate | target_only"
+        commitmentMissAction: String
         "The request asked to sell under the floor price."
         allowsBelowFloor: Boolean!
         "Shown to the named customers in their portal."

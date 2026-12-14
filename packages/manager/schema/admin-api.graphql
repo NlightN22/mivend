@@ -3679,6 +3679,11 @@ An unfinished request: any field may be missing; a value that could never be sen
 input DiscountGrantDraftInput {
   allowsBelowFloor: Boolean
   commitmentExceptionReason: String
+
+  """
+  do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it
+  """
+  commitmentMissAction: String
   contractCommitmentId: ID
   counterpartyIds: [ID!]
   facetCode: String
@@ -3729,6 +3734,11 @@ input DiscountGrantForCustomerListOptions {
 input DiscountGrantInput {
   allowsBelowFloor: Boolean
   commitmentExceptionReason: String
+
+  """
+  do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it
+  """
+  commitmentMissAction: String
   contractCommitmentId: ID
   counterpartyIds: [ID!]
   facetCode: String
@@ -3760,6 +3770,9 @@ type DiscountRegistryEntry {
   """The request asked to sell under the floor price."""
   allowsBelowFloor: Boolean!
   commitmentExceptionReason: String
+
+  """do_not_renew | stop | recalculate | target_only"""
+  commitmentMissAction: String
   commitmentNumber: String
   contractCommitmentId: ID
 

@@ -154,6 +154,7 @@ describe('toDiscountRows', () => {
         contractCommitmentId: null,
         contractNumber: null,
         commitmentNumber: null,
+        commitmentMissAction: null,
         allowsBelowFloor: false,
         publishedToClient: false,
         initiatorAdministratorId: null,
