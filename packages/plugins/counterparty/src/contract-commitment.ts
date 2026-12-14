@@ -55,7 +55,8 @@ function assertTarget(target: string, kind: CommitmentKind): void {
     if (!DECIMAL.test(target) || Number(target) <= 0) {
         throw new UserInputError('The commitment target must be a positive number');
     }
-    if ((target.split('.')[1] ?? '').length > FRACTION_DIGITS[kind]) {
+    // A stored numeric reads back with trailing zeros ('100.000' for an amount).
+    if ((target.split('.')[1] ?? '').replace(/0+$/, '').length > FRACTION_DIGITS[kind]) {
         throw new UserInputError(
             `The target takes at most ${FRACTION_DIGITS[kind]} fraction digits`,
         );
