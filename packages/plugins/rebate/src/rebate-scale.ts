@@ -88,3 +88,28 @@ export function progressOf(
         goalPercent: goalAmount ? Math.min(100, Math.floor((turnover * 100) / goalAmount)) : null,
     };
 }
+
+// What the whole turnover settles at its step, capped by the limit, minus what is already settled; never below zero.
+export function amountIfEnded(
+    scale: RebateScaleStep[],
+    turnover: number,
+    limit: number | null,
+    alreadySettled: number,
+): number {
+    const raw = amountFor(turnover, rateFor(scale, turnover));
+    const capped = limit === null ? raw : Math.min(raw, limit);
+    return Math.max(0, capped - alreadySettled);
+}
+
+// The total rebate if the turnover reached the goal figure, capped by the limit; null without a goal or when the goal is below the first step.
+export function amountAtGoal(
+    scale: RebateScaleStep[],
+    goalAmount: number | null,
+    limit: number | null,
+): number | null {
+    if (!goalAmount) return null;
+    const rate = rateFor(scale, goalAmount);
+    if (rate <= 0) return null;
+    const raw = amountFor(goalAmount, rate);
+    return limit === null ? raw : Math.min(raw, limit);
+}
