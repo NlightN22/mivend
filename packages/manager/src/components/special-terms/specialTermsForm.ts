@@ -1,9 +1,12 @@
 import { datePeriodError } from '@mivend/ui-kit';
+import type { DocumentTemplate } from '../../api/documentTemplates';
+import { templateErrors, type TemplateKeys } from '../../utils/documentTemplate';
 import type { DiscountGrantInput } from '../../api/discounts';
 import type { DiscountGrantDraftInput } from '../../api/generated/graphql';
 import { toMinorUnits } from './benefit';
 
 export interface SpecialTermsFormState {
+    templateUuid: string;
     title: string;
     priceTypeCode: string;
     facetCode: string;
@@ -30,6 +33,8 @@ export interface SpecialTermsFormState {
 }
 
 export type SpecialTermsField =
+    | 'templateUuid'
+    | 'contractCommitmentId'
     | 'title'
     | 'priceTypeCode'
     | 'percent'
@@ -45,6 +50,7 @@ export type SpecialTermsField =
 export type SpecialTermsErrors = Partial<Record<SpecialTermsField, string>>;
 
 export const FIELD_ORDER: SpecialTermsField[] = [
+    'templateUuid',
     'title',
     'priceTypeCode',
     'percent',
@@ -54,8 +60,21 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'validTo',
     'partnerId',
     'counterpartyIds',
+    'contractCommitmentId',
     'justification',
 ];
+
+export const TEMPLATE_KEYS: TemplateKeys = {
+    discountPercent: 'percent',
+    fixedPrice: 'fixedPrice',
+    commitment: 'contractCommitmentId',
+    basis: 'justification',
+};
+
+export interface TemplateCheck {
+    required: boolean;
+    selected: DocumentTemplate | null;
+}
 
 export const COMMITMENT_MISS_ACTIONS = ['do_not_renew', 'stop', 'recalculate', 'target_only'];
 
@@ -64,6 +83,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function blankSpecialTermsForm(): SpecialTermsFormState {
     return {
+        templateUuid: '',
         title: '',
         priceTypeCode: '',
         facetCode: '',
@@ -91,9 +111,11 @@ export function validateSpecialTerms(
     form: SpecialTermsFormState,
     mode: 'draft' | 'submit',
     now: number = Date.now(),
+    template: TemplateCheck = { required: false, selected: null },
 ): SpecialTermsErrors {
     const errors: SpecialTermsErrors = {};
     const submit = mode === 'submit';
+    if (submit && template.required && !template.selected) errors.templateUuid = 'required';
     if (form.title.trim().length > MAX_TITLE) errors.title = 'titleTooLong';
     if (submit && !form.priceTypeCode) errors.priceTypeCode = 'required';
     const fixed = form.benefitType === 'fixed-price';
@@ -126,7 +148,14 @@ export function validateSpecialTerms(
         else if (form.counterpartyIds.length === 0) errors.counterpartyIds = 'customersRequired';
     }
     if (submit && !form.justification.trim()) errors.justification = 'required';
-    return errors;
+    const broken = templateErrors(
+        template.selected,
+        TEMPLATE_KEYS,
+        { ...form },
+        form.benefitType,
+        mode,
+    );
+    return { ...broken, ...errors };
 }
 
 export function firstErrorField(errors: SpecialTermsErrors): SpecialTermsField | null {
@@ -164,6 +193,7 @@ export function toGrantInput(
     supersedesDiscountRuleId: string | null,
 ): DiscountGrantInput {
     return {
+        templateUuid: form.templateUuid || null,
         priceTypeCode: form.priceTypeCode,
         ...benefitInput(form),
         title: form.title.trim() || null,
@@ -187,6 +217,7 @@ export function toDraftInput(
 ): DiscountGrantDraftInput {
     const iso = (day: string): string | null => (day ? new Date(day).toISOString() : null);
     return {
+        templateUuid: form.templateUuid || null,
         priceTypeCode: form.priceTypeCode || null,
         ...benefitInput(form),
         title: form.title.trim() || null,

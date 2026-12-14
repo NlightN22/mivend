@@ -4,6 +4,7 @@ import type { BenefitType } from './discount-benefit';
 
 import { DiscountGrantScopeType } from './discount-grant.entity';
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
+import type { DocumentTemplateRef } from './document-template-values';
 import type { GrantFloorLine } from './grant-floor-scan';
 
 // Returns only materialized DiscountGrant rows, never pending or rejected approval requests.
@@ -90,6 +91,9 @@ export interface DiscountGrantInput {
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: CommitmentMissAction | null;
+    templateUuid?: string | null;
+    // Set by the server from templateUuid, never by a client.
+    template?: DocumentTemplateRef | null;
 }
 
 export interface DiscountGrantPayload extends DiscountGrantInput {

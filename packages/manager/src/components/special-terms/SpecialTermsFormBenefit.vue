@@ -5,6 +5,9 @@ import { MvFormField, MvInput, MvSelect } from '@mivend/ui-kit';
 import { fieldId } from '../../composables/useSpecialTermsForm';
 import type { FacetOption } from '../../api/discounts';
 import { BENEFIT_TYPES, benefitTypeLabel } from './benefit';
+import type { DocumentTemplate } from '../../api/documentTemplates';
+import { fieldState } from '../../utils/documentTemplate';
+import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
 import SpecialTermsProductPicker from './SpecialTermsProductPicker.vue';
 import type { SpecialTermsErrors, SpecialTermsFormState } from './specialTermsForm';
 
@@ -12,6 +15,7 @@ const props = defineProps<{
     errors: SpecialTermsErrors;
     priceTypes: string[];
     facets: FacetOption[];
+    template: DocumentTemplate | null;
 }>();
 const form = defineModel<SpecialTermsFormState>('form', { required: true });
 const { t } = useI18n();
@@ -23,6 +27,11 @@ const values = computed(
     () => props.facets.find(f => f.code === form.value.facetCode)?.values ?? [],
 );
 const fixed = computed(() => form.value.benefitType === 'fixed-price');
+const benefits = computed(() =>
+    BENEFIT_TYPES.filter(type => props.template?.benefitTypes.includes(type) ?? true),
+);
+const percentRule = computed(() => fieldState(props.template, 'discountPercent'));
+const priceRule = computed(() => fieldState(props.template, 'fixedPrice'));
 const byProducts = ref(false);
 watch(
     () => form.value.productIds.length,
@@ -52,9 +61,7 @@ function setScope(scope: string): void {
                     v-model="form.benefitType"
                     :title="t('specialTerms.detail.benefitType')"
                     data-testid="special-terms-benefit-type"
-                    :options="
-                        BENEFIT_TYPES.map(value => ({ value, label: benefitTypeLabel(value) }))
-                    "
+                    :options="benefits.map(value => ({ value, label: benefitTypeLabel(value) }))"
                 />
             </MvFormField>
             <p
@@ -139,7 +146,8 @@ function setScope(scope: string): void {
             </div>
         </MvFormField>
         <MvFormField
-            v-if="fixed"
+            v-if="fixed && !priceRule.hidden"
+            :required="priceRule.required"
             :label="t('specialTerms.benefit.price', { currency: form.currencyCode })"
             :error="message(errors.fixedPrice)"
         >
@@ -150,11 +158,14 @@ function setScope(scope: string): void {
                     inputmode="decimal"
                     data-testid="special-terms-fixed-price"
                     :error="!!errors.fixedPrice"
+                    :disabled="priceRule.locked"
                 />
+                <TemplateRangeHint :state="priceRule" />
             </div>
         </MvFormField>
         <MvFormField
-            v-else
+            v-else-if="!fixed && !percentRule.hidden"
+            :required="percentRule.required"
             :label="
                 t(
                     form.benefitType === 'final-discount'
@@ -170,7 +181,9 @@ function setScope(scope: string): void {
                     size="sm"
                     inputmode="numeric"
                     :error="!!errors.percent"
+                    :disabled="percentRule.locked"
                 />
+                <TemplateRangeHint :state="percentRule" />
             </div>
         </MvFormField>
     </div>

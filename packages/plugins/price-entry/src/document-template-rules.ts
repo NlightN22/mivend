@@ -1,0 +1,151 @@
+import { toMinor, type FieldRule } from './document-template-values';
+
+export type TemplatedKind = 'special-terms' | 'marketing-activity';
+export const TEMPLATED_KINDS: TemplatedKind[] = ['special-terms', 'marketing-activity'];
+
+// The kinds of benefit each document can express, by the template mechanic that allows it.
+const BENEFITS: Record<TemplatedKind, Array<[benefitType: string, mechanic: string]>> = {
+    'special-terms': [
+        ['additional-discount', 'extra-discount-percent'],
+        ['final-discount', 'total-discount-from-list'],
+        ['fixed-price', 'fixed-price'],
+    ],
+    'marketing-activity': [['additional-discount', 'extra-discount-percent']],
+};
+
+// The template fields a document can carry; period and scope are always chosen, so they can only be asked for.
+const SUPPORTED: Record<TemplatedKind, string[]> = {
+    'special-terms': ['period', 'scope', 'commitment', 'discountPercent', 'fixedPrice', 'basis'],
+    'marketing-activity': ['period', 'scope', 'discountPercent', 'basis', 'budget'],
+};
+
+// They matter only for the benefit they describe, so a document without it ignores them.
+const BENEFIT_FIELDS = ['discountPercent', 'fixedPrice', 'fixedAmount'];
+
+const fixes = (rule: FieldRule): boolean =>
+    rule.presence === 'locked' || (rule.presence === 'hidden' && !!rule.default?.trim());
+
+// A document cannot exist without its percent or price, so hiding it with no value rules that kind of benefit out.
+export function benefitTypesOf(
+    kind: TemplatedKind,
+    mechanics: readonly string[],
+    fieldRules: readonly FieldRule[],
+): string[] {
+    const hidden = (field: string): boolean =>
+        fieldRules.some(r => r.field === field && r.presence === 'hidden' && !fixes(r));
+    return BENEFITS[kind]
+        .filter(([, mechanic]) => mechanics.includes(mechanic))
+        .map(([type]) => type)
+        .filter(type => !hidden(type === 'fixed-price' ? 'fixedPrice' : 'discountPercent'));
+}
+
+// False when a rule asks for something the form cannot enter: such a template must not be used at all.
+export function isUsable(
+    kind: TemplatedKind,
+    mechanics: readonly string[],
+    fieldRules: readonly FieldRule[],
+): boolean {
+    if (benefitTypesOf(kind, mechanics, fieldRules).length === 0) return false;
+    return fieldRules.every(rule => {
+        if (BENEFIT_FIELDS.includes(rule.field)) return true;
+        if (rule.presence !== 'required' && !fixes(rule)) return true;
+        if (!SUPPORTED[kind].includes(rule.field)) return false;
+        const unsettable = ['period', 'scope', 'commitment'].includes(rule.field);
+        return !(unsettable && fixes(rule));
+    });
+}
+
+export interface TemplatedInput {
+    benefitType?: string | null;
+    percent?: number | null;
+    fixedPrice?: number | null;
+    contractCommitmentId?: unknown;
+    justification?: string | null;
+    budget?: number | null;
+}
+
+interface FieldAccess {
+    key: keyof TemplatedInput;
+    // Template numbers are in major units, the document keeps money in minor units.
+    scale: (value: number) => number;
+    numeric: boolean;
+    applies: (benefitType: string) => boolean;
+}
+
+const always = (): boolean => true;
+const asIs = (value: number): number => value;
+
+const ACCESS: Record<string, FieldAccess> = {
+    discountPercent: {
+        key: 'percent',
+        scale: asIs,
+        numeric: true,
+        applies: type => type !== 'fixed-price',
+    },
+    fixedPrice: {
+        key: 'fixedPrice',
+        scale: toMinor,
+        numeric: true,
+        applies: type => type === 'fixed-price',
+    },
+    budget: { key: 'budget', scale: toMinor, numeric: true, applies: always },
+    basis: { key: 'justification', scale: asIs, numeric: false, applies: always },
+    commitment: { key: 'contractCommitmentId', scale: asIs, numeric: false, applies: always },
+};
+
+export interface TemplateIssue {
+    code: 'REQUIRED' | 'LOCKED' | 'HIDDEN' | 'RANGE' | 'BENEFIT';
+    field: string;
+}
+
+const present = (value: unknown, numeric: boolean): boolean =>
+    value !== null &&
+    value !== undefined &&
+    String(value).trim() !== '' &&
+    !(numeric && value === 0);
+
+// Fills the defaults and reports every rule the input breaks; a draft is not asked for what is still missing.
+export function applyRules<T extends TemplatedInput>(
+    kind: TemplatedKind,
+    mechanics: readonly string[],
+    fieldRules: readonly FieldRule[],
+    input: T,
+    mode: 'draft' | 'submit',
+): { input: T; issues: TemplateIssue[] } {
+    const issues: TemplateIssue[] = [];
+    const next = { ...input } as unknown as Record<string, unknown>;
+    const benefitType = input.benefitType ?? 'additional-discount';
+    if (!benefitTypesOf(kind, mechanics, fieldRules).includes(benefitType)) {
+        issues.push({ code: 'BENEFIT', field: 'benefitType' });
+    }
+    for (const rule of fieldRules) {
+        const access = ACCESS[rule.field];
+        if (!access || !SUPPORTED[kind].includes(rule.field) || !access.applies(benefitType)) {
+            continue;
+        }
+        const issue = (code: TemplateIssue['code']): void => {
+            issues.push({ code, field: rule.field });
+        };
+        const text = rule.default?.trim() || null;
+        const fallback = text === null ? null : access.numeric ? access.scale(Number(text)) : text;
+        const given = present(next[access.key], access.numeric);
+        if (fixes(rule)) {
+            if (given && next[access.key] !== fallback) issue('LOCKED');
+            next[access.key] = fallback;
+        } else if (rule.presence === 'hidden') {
+            // The reason is asked for by the filing itself, so a template cannot take it away.
+            if (given && rule.field !== 'basis') issue('HIDDEN');
+        } else if (!given && fallback !== null) {
+            next[access.key] = fallback;
+        }
+        const value = next[access.key];
+        if (!present(value, access.numeric)) {
+            if (rule.presence === 'required' && mode === 'submit') issue('REQUIRED');
+        } else if (access.numeric) {
+            const low = rule.min !== null && Number(value) < access.scale(rule.min);
+            const high = rule.max !== null && Number(value) > access.scale(rule.max);
+            if (low || high) issue('RANGE');
+        }
+    }
+    return { input: next as unknown as T, issues };
+}

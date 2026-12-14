@@ -14,6 +14,7 @@ import { clampSkip, clampTake, likeTerm, normalizeDocumentNumber, withAggregateL
 import { DiscountRegistryService } from './discount-registry.service';
 import { REGISTRY_STATUS_SQL } from './discount-registry-list-query';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
+import { DocumentTemplateService } from './document-template.service';
 import { MarketingActivity } from './marketing-activity.entity';
 import { applyListFilter, applyListSort } from './marketing-activity-list-query';
 import type {
@@ -33,13 +34,15 @@ export class MarketingActivityService {
         private readonly numbering: NumberingService,
         private readonly grantRequests: DiscountGrantWorkRequestService,
         private readonly registry: DiscountRegistryService,
+        private readonly templates: DocumentTemplateService,
     ) {}
 
     // The grant request, its registry entry, the outbox row and the activity commit together; a refusal stores nothing.
     async create(
         ctx: RequestContext,
-        input: CreateMarketingActivityInput,
+        requested: CreateMarketingActivityInput,
     ): Promise<MarketingActivityView> {
+        const input = await this.templates.apply(ctx, 'marketing-activity', requested, 'submit');
         const title = validateTitle(input.title);
         const goal = validateGoal(input.goal);
         const budget = validateBudget(input.budget);
@@ -58,6 +61,7 @@ export class MarketingActivityService {
                 justification: input.justification,
                 title,
                 partnerId,
+                template: input.template,
                 contractCommitmentId: input.contractCommitmentId
                     ? String(input.contractCommitmentId)
                     : null,

@@ -12,7 +12,12 @@ import { formatDecimal } from '../contracts/contractFormat';
 const MAX_PICKER_COUNTERPARTIES = 20;
 
 // initialContractNumber restores the picked contract of a saved commitment.
-const props = defineProps<{ counterpartyIds: string[]; initialContractNumber?: string | null }>();
+const props = defineProps<{
+    counterpartyIds: string[];
+    initialContractNumber?: string | null;
+    // A template may leave no place for a link; the exception reason stays.
+    hideLink?: boolean;
+}>();
 const commitmentId = defineModel<string>('commitmentId', { default: '' });
 const reason = defineModel<string>('reason', { default: '' });
 
@@ -111,7 +116,7 @@ void loadContracts(true);
 
 <template>
     <div class="discount-grant-commitment">
-        <template v-if="pickerAvailable">
+        <template v-if="pickerAvailable && !hideLink">
             <label>
                 {{ t('discounts.form.contract') }}
                 <MvSelect
@@ -156,7 +161,7 @@ void loadContracts(true);
                 t('discounts.form.contractsFailed')
             }}</MvNotice>
         </template>
-        <MvNotice v-else variant="info">{{
+        <MvNotice v-else-if="!hideLink" variant="info">{{
             t('discounts.form.commitmentNeedsCustomers')
         }}</MvNotice>
         <label v-if="!commitmentId">

@@ -103,3 +103,21 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 
 Forms and cards use `minmax(0, 1fr)` tracks and a single column under 640px; a wide table scrolls inside its card.
 Each UI change is checked at 390px in ru and en, light and dark.
+
+## Templates
+
+Special terms and marketing activity forms read the published mechanism templates of their kind
+(`documentTemplateOptions`, right `RequestDiscountGrantApproval`).
+
+- A template is mandatory as soon as one is published for the kind. With none published, filing works without one.
+- Only templates the caller's roles allow and the form can express are offered; with none left, filing is refused.
+- The server checks allowed benefit kinds, required, hidden and locked fields, defaults and ranges. A draft is not
+  asked for what is missing. Numbers in a template are in major units.
+- Fields the forms can carry: period, scope, commitment (special terms), discount percent, fixed price, budget
+  (marketing), basis (the justification). A template that requires or fixes another one is not offered.
+- The document stores the version it was made from (`discount_registry_entry.template`) and keeps its own values;
+  a newer version changes nothing in it. A draft on a superseded version has to pick the current one.
+- A filing through `requestDiscountGrant` is checked against special terms templates, also when it names no counterparty.
+- Compatibility and control level of a template are not applied to these documents.
+- The applicability scope (`applicability_scope`) is not attached to these documents: pricing does not read it.
+

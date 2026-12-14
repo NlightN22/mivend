@@ -7,9 +7,11 @@ import { toDiscountRows } from '../discounts/discountsRows';
 import { formatDate } from '../../i18n/format';
 import { productsByIds } from '../../api/territoryProduct';
 import { benefitText, benefitTypeLabel } from './benefit';
+import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 
 const props = defineProps<{ detail: SpecialTermsDetail }>();
 const { t } = useI18n();
+const labels = useMechanismTemplateLabels();
 
 const row = computed(
     () =>
@@ -50,6 +52,14 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
             <dt>{{ t('specialTerms.detail.status') }}</dt>
             <dd>
                 <MvStatusBadge :variant="row.statusVariant">{{ row.statusLabel }}</MvStatusBadge>
+            </dd>
+        </div>
+        <div v-if="detail.entry.template">
+            <dt>{{ t('documentTemplates.label') }}</dt>
+            <dd data-testid="document-template-ref">
+                {{ labels.templateName(detail.entry.template) }} (v{{
+                    detail.entry.template.version
+                }})
             </dd>
         </div>
         <div>

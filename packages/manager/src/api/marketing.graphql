@@ -25,6 +25,13 @@ fragment MarketingActivityFields on MarketingActivity {
     createdBy
     registryEntryId
     grantRequestNumber
+    template {
+        uuid
+        key
+        number
+        version
+        name
+    }
 }
 
 query MarketingActivityPage($options: MarketingActivityListOptions) {

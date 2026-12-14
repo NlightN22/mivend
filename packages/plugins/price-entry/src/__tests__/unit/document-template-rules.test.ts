@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+
+import { applyRules, isUsable } from '../../document-template-rules';
+import type { FieldRule } from '../../document-template-values';
+
+const rule = (field: string, presence: string, over: Partial<FieldRule> = {}): FieldRule => ({
+    field,
+    presence,
+    default: null,
+    min: null,
+    max: null,
+    ...over,
+});
+const PERCENT = ['extra-discount-percent'];
+const apply = (
+    rules: FieldRule[],
+    input: Parameters<typeof applyRules>[3],
+    mode: 'draft' | 'submit' = 'submit',
+    mechanics = PERCENT,
+): ReturnType<typeof applyRules> => applyRules('special-terms', mechanics, rules, input, mode);
+const codes = (result: ReturnType<typeof apply>): string[] =>
+    result.issues.map(i => `${i.code}:${i.field}`);
+
+describe('template rules on a document', () => {
+    it('refuses a kind of benefit the template does not allow', () => {
+        expect(codes(apply([], { benefitType: 'fixed-price' }))).toEqual(['BENEFIT:benefitType']);
+    });
+
+    it('asks for required fields only when the document is sent', () => {
+        const rules = [rule('commitment', 'required'), rule('discountPercent', 'required')];
+        expect(codes(apply(rules, {}))).toEqual([
+            'REQUIRED:commitment',
+            'REQUIRED:discountPercent',
+        ]);
+        expect(codes(apply(rules, {}, 'draft'))).toEqual([]);
+    });
+
+    it('fills a default and holds the value inside the range', () => {
+        const rules = [rule('discountPercent', 'optional', { default: '5', min: 2, max: 10 })];
+        expect(apply(rules, { percent: null }).input.percent).toBe(5);
+        expect(codes(apply(rules, { percent: 11 }))).toEqual(['RANGE:discountPercent']);
+        expect(codes(apply(rules, { percent: 1 }, 'draft'))).toEqual(['RANGE:discountPercent']);
+        expect(codes(apply(rules, { percent: 10 }))).toEqual([]);
+    });
+
+    it('keeps a locked or hidden value the template decides', () => {
+        const locked = [rule('discountPercent', 'locked', { default: '5' })];
+        expect(apply(locked, {}).input.percent).toBe(5);
+        expect(codes(apply(locked, { percent: 6 }))).toEqual(['LOCKED:discountPercent']);
+        const hidden = [rule('commitment', 'hidden')];
+        expect(codes(apply(hidden, { contractCommitmentId: '7' }))).toEqual(['HIDDEN:commitment']);
+    });
+
+    it('reads money in major units and keeps it in minor units', () => {
+        const rules = [rule('fixedPrice', 'required', { min: 10, max: 20 })];
+        const price = (fixedPrice: number): string[] =>
+            codes(
+                apply(rules, { benefitType: 'fixed-price', fixedPrice }, 'submit', ['fixed-price']),
+            );
+        expect(price(1500)).toEqual([]);
+        expect(price(2001)).toEqual(['RANGE:fixedPrice']);
+    });
+
+    it('does not offer a template that asks for what the form cannot enter', () => {
+        expect(isUsable('special-terms', PERCENT, [rule('limitAmount', 'required')])).toBe(false);
+        expect(isUsable('special-terms', PERCENT, [rule('limitAmount', 'optional')])).toBe(true);
+        expect(
+            isUsable('special-terms', PERCENT, [rule('commitment', 'locked', { default: '1' })]),
+        ).toBe(false);
+        expect(isUsable('marketing-activity', ['buy-x-get-y'], [])).toBe(false);
+        expect(isUsable('special-terms', PERCENT, [rule('discountPercent', 'hidden')])).toBe(false);
+    });
+});

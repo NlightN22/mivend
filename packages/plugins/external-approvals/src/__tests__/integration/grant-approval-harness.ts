@@ -152,6 +152,12 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         port,
         harness.work,
         new GrantBenefitService(connection, {} as never),
+        {
+            apply: async (_c: unknown, _k: unknown, input: object) => ({
+                ...input,
+                template: null,
+            }),
+        } as never,
     );
     return harness;
 }

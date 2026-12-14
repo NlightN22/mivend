@@ -70,6 +70,7 @@ export function draftEntryFields(
         commitmentExceptionReason: request.commitmentExceptionReason,
         commitmentMissAction: input.commitmentMissAction ?? null,
         allowsBelowFloor: request.allowsBelowFloor,
+        template: input.template ?? null,
         initiator: { administratorId: actor.administratorId, name: actor.name },
     };
 }

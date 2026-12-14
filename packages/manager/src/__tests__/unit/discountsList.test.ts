@@ -169,6 +169,7 @@ describe('toDiscountRows', () => {
         initiatorName: null,
         partnerIds: null,
         partnerNames: null,
+        template: null,
         ...over,
     });
 

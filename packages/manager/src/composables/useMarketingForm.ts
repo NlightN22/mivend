@@ -19,6 +19,7 @@ import { createMarketingActivity } from '../api/marketing';
 import { parseBudgetMinor } from '../utils/marketingBudget';
 import {
     MARKETING_FORM_FIELDS,
+    MARKETING_TEMPLATE_KEYS,
     validateMarketingForm,
     type MarketingFormErrors,
     type MarketingFormField,
@@ -27,8 +28,11 @@ import {
 import type { PartyOption } from '../api/specialTermsParties';
 import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
+import { useDocumentTemplate, type DocumentTemplateState } from './useDocumentTemplate';
+import { serverMessage } from '../utils/documentTemplateMessage';
 
 export interface MarketingFormState {
+    templates: DocumentTemplateState;
     form: MarketingFormValues & {
         contractCommitmentId: string;
         commitmentExceptionReason: string;
@@ -63,6 +67,7 @@ export function useMarketingForm(
     const serverError = ref('');
     const errors = ref<MarketingFormErrors>({});
     const form = reactive({
+        templateUuid: '',
         title: '',
         goal: '',
         budget: '',
@@ -89,6 +94,11 @@ export function useMarketingForm(
         () => form.partnerId,
     );
     const party = useSpecialTermsParty(form, remember);
+    const templates = useDocumentTemplate('marketing-activity', form, MARKETING_TEMPLATE_KEYS);
+    watch(
+        () => form.templateUuid,
+        () => clearError('templateUuid'),
+    );
     // A commitment belongs to the named counterparties, so a new set starts without one.
     watch(
         () => form.counterpartyIds.join(','),
@@ -152,7 +162,10 @@ export function useMarketingForm(
 
     async function submit(): Promise<string | null> {
         serverError.value = '';
-        errors.value = validateMarketingForm(form);
+        errors.value = validateMarketingForm(form, {
+            required: templates.options.value.required,
+            selected: templates.selected.value,
+        });
         const first = MARKETING_FORM_FIELDS.find(f => errors.value[f]);
         if (first) {
             await nextTick();
@@ -163,6 +176,7 @@ export function useMarketingForm(
         try {
             const named = !form.allCustomers;
             const { id } = await createMarketingActivity({
+                templateUuid: form.templateUuid || null,
                 title: form.title.trim(),
                 goal: form.goal.trim() || null,
                 budget: parseBudgetMinor(form.budget) as number | null,
@@ -182,7 +196,7 @@ export function useMarketingForm(
             });
             return id;
         } catch (e) {
-            serverError.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
+            serverError.value = serverMessage(t, e, t('marketing.form.submitFailed'));
             return null;
         } finally {
             submitting.value = false;
@@ -190,6 +204,7 @@ export function useMarketingForm(
     }
 
     return {
+        templates,
         form,
         priceTypes,
         facets,

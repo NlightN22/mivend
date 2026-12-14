@@ -3,6 +3,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 import type { ID } from '@vendure/common/lib/shared-types';
 import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
+import type { DocumentTemplateRef } from './document-template-values';
 
 import type { DiscountRegistryFilter, DiscountRegistrySort } from './discount-registry-list-query';
 
@@ -56,6 +57,7 @@ export interface DiscountRegistryEntryInput {
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: CommitmentMissAction | null;
     allowsBelowFloor?: boolean;
+    template?: DocumentTemplateRef | null;
     initiator?: { administratorId: string; name: string } | null;
 }
 

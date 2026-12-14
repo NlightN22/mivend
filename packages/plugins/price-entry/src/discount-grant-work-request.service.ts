@@ -233,6 +233,7 @@ export class DiscountGrantWorkRequestService {
             commitmentExceptionReason: request.commitmentExceptionReason,
             commitmentMissAction: input.commitmentMissAction ?? null,
             allowsBelowFloor: request.allowsBelowFloor,
+            template: input.template ?? null,
         });
         return { request, entry };
     }

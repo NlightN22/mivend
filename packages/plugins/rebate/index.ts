@@ -5,6 +5,9 @@ export {
     MechanismTemplateError,
     MechanismTemplateService,
 } from './src/templates/mechanism-template.service';
+export { MechanismTemplateReadService } from './src/templates/mechanism-template-read.service';
+export type { PublishedTemplate } from './src/templates/mechanism-template-read.service';
+export type { FieldRule } from './src/templates/mechanism-template.types';
 export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';

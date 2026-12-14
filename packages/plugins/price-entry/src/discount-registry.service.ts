@@ -92,6 +92,7 @@ export class DiscountRegistryService {
             fixedPrice: input.fixedPrice ?? null,
             currencyCode: input.currencyCode ?? null,
             productIds: input.productIds ?? null,
+            template: input.template ?? null,
             validFrom: input.validFrom,
             validTo: input.validTo,
             justification: input.justification,

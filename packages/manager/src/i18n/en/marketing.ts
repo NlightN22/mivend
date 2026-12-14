@@ -58,6 +58,9 @@ export default {
         justificationHint: 'Required',
         errorSummary: 'Check the highlighted fields',
         errors: {
+            templateRequired: 'The template requires this',
+            templateRange: 'Outside the range of the template',
+            templateChoice: 'Choose a template',
             title: 'Enter the name',
             partnerRequired: 'Choose a partner',
             counterpartiesRequired: 'Choose counterparties of the partner',

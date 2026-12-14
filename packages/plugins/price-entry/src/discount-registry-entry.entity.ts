@@ -4,6 +4,7 @@ import { Column, Entity, Index } from 'typeorm';
 
 import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
+import type { DocumentTemplateRef } from './document-template-values';
 
 export type DiscountRegistryStatus =
     | 'draft'
@@ -96,6 +97,10 @@ export class DiscountRegistryEntry extends UuidEntity {
 
     @Column({ type: 'varchar', length: 500, nullable: true })
     commitmentExceptionReason!: string | null;
+
+    // The template version the document was made from; a newer version never changes the document.
+    @Column({ type: 'jsonb', nullable: true })
+    template!: DocumentTemplateRef | null;
 
     // A note for people; no job reads it (#491).
     @Column({ type: 'varchar', length: 20, nullable: true })

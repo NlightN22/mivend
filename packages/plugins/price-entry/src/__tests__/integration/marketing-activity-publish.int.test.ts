@@ -78,6 +78,12 @@ beforeAll(async () => {
         numbering,
         {} as never,
         new DiscountRegistryService(connection, numbering),
+        {
+            apply: async (_c: unknown, _k: unknown, input: object) => ({
+                ...input,
+                template: null,
+            }),
+        } as never,
     );
 });
 

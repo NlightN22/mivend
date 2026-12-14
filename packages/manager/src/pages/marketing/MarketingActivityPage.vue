@@ -17,10 +17,12 @@ import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
 import { filledSections } from '../../utils/marketingCardSections';
+import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
 import MarketingResultsSection from '../../components/marketing/MarketingResultsSection.vue';
 
 const { t } = useI18n();
+const labels = useMechanismTemplateLabels();
 const { formatMinor } = useCurrency();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
@@ -105,6 +107,14 @@ onMounted(load);
                 data-section="main"
             >
                 <dl class="marketing-card__facts">
+                    <template v-if="activity.template">
+                        <dt>{{ t('documentTemplates.label') }}</dt>
+                        <dd data-testid="document-template-ref">
+                            {{ labels.templateName(activity.template) }} (v{{
+                                activity.template.version
+                            }})
+                        </dd>
+                    </template>
                     <dt>{{ t('marketing.columns.kind') }}</dt>
                     <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
                     <dt>{{ t('marketing.columns.goal') }}</dt>

@@ -15,6 +15,7 @@
         { "path": "../customer-pricing" },
         { "path": "../erp-order" },
         { "path": "../partners" },
+        { "path": "../rebate" },
         { "path": "../reservation" },
         { "path": "../../shared" }
     ]

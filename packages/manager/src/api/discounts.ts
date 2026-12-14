@@ -61,6 +61,7 @@ export const DISCOUNT_STATUS_BADGE_VARIANT: Record<DiscountStatus, StatusBadgeVa
 };
 
 export interface DiscountGrantInput {
+    templateUuid?: string | null;
     priceTypeCode: string;
     facetCode?: string | null;
     facetValueCode?: string | null;

@@ -1,5 +1,6 @@
 import type { ID } from '@vendure/common/lib/shared-types';
 
+import type { DocumentTemplateRef } from './document-template-values';
 import type {
     MarketingActivityFilter,
     MarketingActivitySort,
@@ -31,6 +32,7 @@ export interface CreateMarketingActivityInput {
     // For named customers only: the same commitment link or exception reason as special terms.
     contractCommitmentId?: ID | null;
     commitmentExceptionReason?: string | null;
+    templateUuid?: string | null;
 }
 
 export interface MarketingActivityView {
@@ -62,4 +64,5 @@ export interface MarketingActivityView {
     createdBy: string;
     registryEntryId: ID;
     grantRequestNumber: string;
+    template: DocumentTemplateRef | null;
 }

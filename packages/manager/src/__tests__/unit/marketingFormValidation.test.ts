@@ -5,6 +5,7 @@ import {
 } from '../../utils/marketingFormValidation';
 
 const valid: MarketingFormValues = {
+    templateUuid: '',
     title: 'Spring',
     goal: '',
     budget: '',

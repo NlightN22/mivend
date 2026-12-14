@@ -85,7 +85,11 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
-    service = new DiscountGrantService(mapEntity(createTestConnection(dataSource)), {} as never);
+    service = new DiscountGrantService(
+        mapEntity(createTestConnection(dataSource)),
+        {} as never,
+        {} as never,
+    );
 });
 
 afterEach(async () => {

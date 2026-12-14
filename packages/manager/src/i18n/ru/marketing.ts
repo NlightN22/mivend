@@ -58,6 +58,9 @@ export default {
         justificationHint: 'Обязательно',
         errorSummary: 'Проверьте отмеченные поля',
         errors: {
+            templateRequired: 'Шаблон требует заполнить',
+            templateRange: 'Вне диапазона шаблона',
+            templateChoice: 'Выберите шаблон',
             title: 'Укажите название',
             partnerRequired: 'Выберите партнера',
             counterpartiesRequired: 'Выберите контрагентов партнера',

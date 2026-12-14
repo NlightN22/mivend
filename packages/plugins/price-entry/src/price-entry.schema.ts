@@ -124,6 +124,8 @@ export const adminApiSchema: DocumentNode = gql`
         currencyCode: String
         "Chosen products of a fixed price, instead of a product group."
         productIds: [ID!]
+        "A published special terms template; needed to send as soon as one exists."
+        templateUuid: String
     }
 
     input DiscountGrantInput {
@@ -161,6 +163,8 @@ export const adminApiSchema: DocumentNode = gql`
         currencyCode: String
         "Chosen products of a fixed price, instead of a product group."
         productIds: [ID!]
+        "A published special terms template; needed to send as soon as one exists."
+        templateUuid: String
     }
 
     type DiscountGrantCounterparty {

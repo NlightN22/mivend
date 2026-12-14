@@ -12,6 +12,10 @@ import { CommercialPoliciesPlugin } from '@mivend/plugin-commercial-policies';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { RebatePlugin } from '@mivend/plugin-rebate';
+import { documentTemplateSchema } from './document-template.schema';
+import { DocumentTemplateResolver } from './document-template.resolver';
+import { DocumentTemplateService } from './document-template.service';
 import { LINE_PRICE_CHECK, ReservationPlugin } from '@mivend/plugin-reservation';
 import { VariantPriceCheck } from './variant-price-check';
 
@@ -121,6 +125,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         CounterpartyPlugin,
         ErpOrderPlugin,
         NumberingPlugin,
+        RebatePlugin,
         ReservationPlugin,
     ],
     entities: [
@@ -154,6 +159,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             priceDecisionTraceSchema,
             specialTermsEconomicsSchema,
             marketingActivityResultsSchema,
+            documentTemplateSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -168,11 +174,13 @@ import { GrantedDiscountService } from './granted-discount.service';
             PriceDecisionTraceResolver,
             SpecialTermsEconomicsResolver,
             MarketingActivityResultsResolver,
+            DocumentTemplateResolver,
         ],
     },
     providers: [
         DiscountRegistrySearchProvider,
         MarketingActivityService,
+        DocumentTemplateService,
         DiscountGrantStopService,
         PartnerCounterpartyScopeService,
         VariantPriceCheck,

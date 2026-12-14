@@ -52,6 +52,7 @@ export const discountRegistrySchema = gql`
         "The partners the named customers belonged to when the request was filed."
         partnerIds: [String!]
         partnerNames: String
+        template: DocumentTemplateRef
     }
 
     # The registry entry a filed grant request starts as; its status follows the approval.

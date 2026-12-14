@@ -1,7 +1,21 @@
 import { datePeriodError } from '@mivend/ui-kit';
 import { MAX_GOAL_LENGTH, parseBudgetMinor } from './marketingBudget';
+import type { DocumentTemplate } from '../api/documentTemplates';
+import { templateErrors, type TemplateKeys } from './documentTemplate';
+
+export const MARKETING_TEMPLATE_KEYS: TemplateKeys = {
+    discountPercent: 'percent',
+    budget: 'budget',
+    basis: 'justification',
+};
+
+export interface MarketingTemplateCheck {
+    required: boolean;
+    selected: DocumentTemplate | null;
+}
 
 export const MARKETING_FORM_FIELDS = [
+    'templateUuid',
     'title',
     'partnerId',
     'counterpartyIds',
@@ -17,6 +31,7 @@ export const MARKETING_FORM_FIELDS = [
 export type MarketingFormField = (typeof MARKETING_FORM_FIELDS)[number];
 
 export interface MarketingFormValues {
+    templateUuid: string;
     title: string;
     goal: string;
     budget: string;
@@ -35,8 +50,12 @@ export interface MarketingFormValues {
 // Values are `marketing.form.errors.*` keys, in field order of the page.
 export type MarketingFormErrors = Partial<Record<MarketingFormField, string>>;
 
-export function validateMarketingForm(v: MarketingFormValues): MarketingFormErrors {
+export function validateMarketingForm(
+    v: MarketingFormValues,
+    template: MarketingTemplateCheck = { required: false, selected: null },
+): MarketingFormErrors {
     const errors: MarketingFormErrors = {};
+    if (template.required && !template.selected) errors.templateUuid = 'templateChoice';
     if (!v.title.trim()) errors.title = 'title';
     if (!v.allCustomers && !v.partnerId) errors.partnerId = 'partnerRequired';
     else if (!v.allCustomers && v.counterpartyIds.length === 0) {
@@ -53,5 +72,12 @@ export function validateMarketingForm(v: MarketingFormValues): MarketingFormErro
     if (!v.periodFrom || !v.periodTo) errors.period = 'periodRequired';
     else if (datePeriodError(v.periodFrom, v.periodTo)) errors.period = 'periodInvalid';
     if (!v.justification.trim()) errors.justification = 'justification';
-    return errors;
+    const broken = templateErrors(
+        template.selected,
+        MARKETING_TEMPLATE_KEYS,
+        { ...v },
+        'additional-discount',
+        'submit',
+    );
+    return { ...broken, ...errors };
 }

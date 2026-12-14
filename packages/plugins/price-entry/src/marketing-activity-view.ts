@@ -47,5 +47,6 @@ export function toMarketingActivityView(
         createdBy: activity.createdBy,
         registryEntryId: activity.registryEntryId,
         grantRequestNumber: entry?.number ?? '',
+        template: entry?.template ?? null,
     };
 }

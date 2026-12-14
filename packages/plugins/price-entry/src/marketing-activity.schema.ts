@@ -36,6 +36,7 @@ export const marketingActivitySchema = gql`
         "The registry entry of the filed discount grant request."
         registryEntryId: ID!
         grantRequestNumber: String!
+        template: DocumentTemplateRef
     }
 
     type MarketingActivityList {
@@ -109,6 +110,8 @@ export const marketingActivitySchema = gql`
         "For named customers: the commitment the terms are given against, or the reason there is none (as for special terms)."
         contractCommitmentId: ID
         commitmentExceptionReason: String
+        "A published marketing template; needed as soon as one exists."
+        templateUuid: String
     }
 
     extend type Query {

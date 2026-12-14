@@ -96,7 +96,7 @@ beforeAll(async () => {
                 (byName[(entity as { name?: string }).name ?? ''] ?? entity) as never,
             ),
     } as unknown as TransactionalConnection;
-    service = new DiscountGrantService(connection, {} as never);
+    service = new DiscountGrantService(connection, {} as never, {} as never);
 
     const saved = await dataSource
         .getRepository(TestCounterparty)

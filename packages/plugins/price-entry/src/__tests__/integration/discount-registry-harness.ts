@@ -45,6 +45,7 @@ export class TestRegistryEntry {
     @Column({ type: 'int', nullable: true }) fixedPrice!: number | null;
     @Column({ type: 'varchar', nullable: true }) currencyCode!: string | null;
     @Column({ type: 'jsonb', nullable: true }) productIds!: string[] | null;
+    @Column({ type: 'jsonb', nullable: true }) template!: object | null;
 }
 
 @Entity('counterparty')

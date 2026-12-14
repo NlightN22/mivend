@@ -17,9 +17,12 @@ import {
     validateSpecialTerms,
     type SpecialTermsErrors,
     type SpecialTermsField,
+    TEMPLATE_KEYS,
 } from '../components/special-terms/specialTermsForm';
 import { fromMinorUnits } from '../components/special-terms/benefit';
+import { serverMessage } from '../utils/documentTemplateMessage';
 import { useCurrency } from './useCurrency';
+import { useDocumentTemplate } from './useDocumentTemplate';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
 
@@ -46,6 +49,12 @@ export function useSpecialTermsForm() {
         () => form.partnerId,
     );
     const party = useSpecialTermsParty(form, options.remember);
+    const templates = useDocumentTemplate('special-terms', form, TEMPLATE_KEYS);
+    const check = (mode: 'draft' | 'submit'): SpecialTermsErrors =>
+        validateSpecialTerms(form, mode, Date.now(), {
+            required: templates.options.value.required,
+            selected: templates.selected.value,
+        });
     const { currencyCode } = useCurrency();
     watch(currencyCode, code => (form.currencyCode = code ?? ''), { immediate: true });
     const errors = ref<SpecialTermsErrors>({});
@@ -70,6 +79,7 @@ export function useSpecialTermsForm() {
     function fill(entry: DiscountRegistryItem & { commitmentExceptionReason?: string | null }) {
         const day = (value: string | null): string => value?.slice(0, 10) ?? '';
         Object.assign(form, {
+            templateUuid: entry.template?.uuid ?? '',
             title: entry.title ?? '',
             priceTypeCode: entry.priceTypeCode ?? '',
             facetCode: entry.facetCode ?? '',
@@ -144,14 +154,14 @@ export function useSpecialTermsForm() {
     watch(
         form,
         () => {
-            if (checked) errors.value = validateSpecialTerms(form, 'submit');
+            if (checked) errors.value = check('submit');
         },
         { deep: true },
     );
 
     async function submit(): Promise<void> {
         saved.value = false;
-        errors.value = validateSpecialTerms(form, 'submit');
+        errors.value = check('submit');
         const repeated =
             !!renewed.value?.justification &&
             form.justification.trim() === renewed.value.justification.trim();
@@ -193,8 +203,7 @@ export function useSpecialTermsForm() {
         try {
             await work();
         } catch (e) {
-            serverError.value =
-                e instanceof Error ? e.message : t('specialTerms.form.submitFailed');
+            serverError.value = serverMessage(t, e, t('specialTerms.form.submitFailed'));
         } finally {
             busy.value = '';
         }
@@ -202,7 +211,7 @@ export function useSpecialTermsForm() {
 
     async function saveDraft(): Promise<void> {
         checked = false;
-        errors.value = validateSpecialTerms(form, 'draft');
+        errors.value = check('draft');
         const first = firstErrorField(errors.value);
         if (first) {
             await nextTick();
@@ -220,6 +229,7 @@ export function useSpecialTermsForm() {
         form,
         options,
         party,
+        templates,
         errors,
         serverError,
         busy,

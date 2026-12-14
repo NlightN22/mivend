@@ -20,6 +20,7 @@ import type { DiscountGrantRequestResult } from './discount-grant-work-request.s
 import type { DiscountGrantDraftInput } from './discount-grant.types';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { DocumentTemplateService } from './document-template.service';
 import { GrantRequestPort } from './grant-request.port';
 import { validateDraft } from './special-terms-validation';
 
@@ -43,15 +44,17 @@ export class DiscountGrantDraftService {
         private readonly port: GrantRequestPort,
         private readonly work: DiscountGrantWorkRequestService,
         private readonly benefits: GrantBenefitService,
+        private readonly templates: DocumentTemplateService,
     ) {}
 
     async save(
         ctx: RequestContext,
-        input: DiscountGrantDraftInput,
+        requested: DiscountGrantDraftInput,
         id?: ID | null,
         uuid?: string | null,
     ): Promise<DiscountGrantRequestResult> {
         const actor = await this.actor(ctx);
+        const input = await this.templates.apply(ctx, 'special-terms', requested, 'draft');
         validateDraft(input);
         assertBenefit(input, () => ctx.channel.defaultCurrencyCode, false);
         await this.benefits.assertProducts(ctx, input.productIds);
@@ -115,7 +118,12 @@ export class DiscountGrantDraftService {
                 });
                 return { id: String(sent.id), number: row.number, status: sent.status };
             }
-            const input = submittedInput(row.draft ?? {});
+            const input = await this.templates.apply(
+                tx,
+                'special-terms',
+                submittedInput(row.draft ?? {}),
+                'submit',
+            );
             // Access may have been taken away since the draft was saved.
             if (input.priceTypeCode) await assertAllowed(input.priceTypeCode);
             const ids = (input.counterpartyIds ?? []).map(String);
@@ -124,7 +132,7 @@ export class DiscountGrantDraftService {
             await this.work.assertParties(tx, prepared.ids, input.partnerId, true);
             Object.assign(row, {
                 status: 'submitted',
-                payload: prepared.payload,
+                payload: { ...prepared.payload, template: input.template },
                 draft: null,
                 title: input.title?.trim() || null,
                 allowsBelowFloor: prepared.needsFloorApproval,

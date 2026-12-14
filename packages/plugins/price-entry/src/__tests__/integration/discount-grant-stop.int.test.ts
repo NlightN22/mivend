@@ -203,6 +203,7 @@ describe('DiscountGrantStopService', () => {
             {} as never,
             {} as never,
             registry,
+            {} as never,
         );
         const view = await marketing.findOne(ctx, activity.id, ALLOWED);
         expect([view?.status, view?.stopReason]).toEqual(['stopped', 'closed']);

@@ -2,7 +2,7 @@
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
-import { focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
+import { fieldId, focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
 import SpecialTermsFormBenefit from '../../components/special-terms/SpecialTermsFormBenefit.vue';
@@ -10,12 +10,15 @@ import SpecialTermsFormScope from '../../components/special-terms/SpecialTermsFo
 import SpecialTermsFormTerms from '../../components/special-terms/SpecialTermsFormTerms.vue';
 import { formatDate } from '../../i18n/format';
 import { benefitText } from '../../components/special-terms/benefit';
+import DocumentTemplatePicker from '../../components/document-template/DocumentTemplatePicker.vue';
+import SpecialTermsSummary from '../../components/special-terms/SpecialTermsSummary.vue';
 
 const { t } = useI18n();
 const {
     form,
     options,
     party,
+    templates,
     errors,
     serverError,
     busy,
@@ -70,6 +73,16 @@ function setCustomers(ids: string[]): void {
             <form v-else novalidate @submit.prevent="submit">
                 <MvPanel>
                     <div class="special-terms-form__sections">
+                        <DocumentTemplatePicker
+                            :id="fieldId('templateUuid')"
+                            v-model="form.templateUuid"
+                            :state="templates"
+                            :error="
+                                errors.templateUuid
+                                    ? t('documentTemplates.errors.CHOICE_REQUIRED')
+                                    : undefined
+                            "
+                        />
                         <SpecialTermsFormScope
                             v-model:form="form"
                             v-model:search="customerSearch"
@@ -84,6 +97,7 @@ function setCustomers(ids: string[]): void {
                             :errors="errors"
                             :price-types="priceTypes"
                             :facets="facets"
+                            :template="templates.selected.value"
                         />
                         <SpecialTermsEconomics
                             v-if="form.benefitType === 'additional-discount'"
@@ -94,6 +108,18 @@ function setCustomers(ids: string[]): void {
                             v-model:form="form"
                             :errors="errors"
                             :contract-number="draftContract"
+                            :template="templates.selected.value"
+                        />
+                        <SpecialTermsSummary
+                            :form="form"
+                            :facets="facets"
+                            :partner-name="party.partner.value?.label ?? ''"
+                            :customer-names="
+                                customerOptions
+                                    .filter(o => form.counterpartyIds.includes(o.value))
+                                    .map(o => o.label)
+                            "
+                            :template="templates.selected.value"
                         />
                         <MvNotice v-if="saved" variant="success">{{
                             t('specialTerms.form.saved')
