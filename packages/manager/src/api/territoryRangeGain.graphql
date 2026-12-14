@@ -6,7 +6,12 @@ query TerritoryRangeGain($territoryId: ID!, $search: String, $skip: Int, $take: 
         conflictCount
         conflicts {
             counterpartyId
-            counterpartyErpId
+            counterpartyName
+            partner {
+                id
+                number
+                name
+            }
             otherTerritoryId
             otherTerritoryName
             products

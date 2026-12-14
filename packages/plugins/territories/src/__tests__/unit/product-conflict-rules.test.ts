@@ -10,6 +10,7 @@ import type { ProductConflictDto } from '../../product/product-rule-types';
 const conflict = (n: number): ProductConflictDto => ({
     counterpartyId: String(n),
     counterpartyErpId: `cp-${n}`,
+    counterpartyName: `Customer ${n}`,
     otherTerritoryId: '7',
     otherTerritoryName: 'Territory A',
     partnerNumber: null,

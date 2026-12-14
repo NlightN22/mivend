@@ -27,6 +27,11 @@ query TerritoryProductViolations($options: TerritoryProductViolationListOptions)
             counterpartyId
             counterpartyErpId
             counterpartyName
+            partner {
+                id
+                number
+                name
+            }
             productCount
             detectedAt
             resolvedAt

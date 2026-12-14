@@ -14,6 +14,7 @@ import { partnerPopulationApiExtensions } from './api/partner-population.schema'
 import { PartnerCommitmentSummaryResolver } from './partner-commitment-summary.resolver';
 import { PartnerCommitmentSummaryService } from './partner-commitment-summary.service';
 import { PartnerCandidateService } from './partner-candidate.service';
+import { CounterpartyPartnerLookupService } from './counterparty-partner-lookup.service';
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
 import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.schema';
 import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
@@ -145,6 +146,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerOwnerService,
         StaffPositionService,
         PartnerReadService,
+        CounterpartyPartnerLookupService,
         PartnerSearchProvider,
         PartnerCommitmentSummaryService,
         PartnerPortalUsersService,
@@ -196,6 +198,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
     exports: [
         ContractLimitApplyService,
         ContractLimitRequestPort,
+        CounterpartyPartnerLookupService,
         PartnerCreditApplyService,
         PartnerCreditRequestPort,
         PartnerEnsureService,

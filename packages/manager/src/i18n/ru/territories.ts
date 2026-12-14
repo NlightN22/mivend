@@ -228,7 +228,7 @@ export default {
         loadFailedTitle: 'Не удалось загрузить список',
         loadFailedMessage: 'Повторите через минуту.',
         columns: {
-            name: 'Контрагент',
+            name: 'Партнер / контрагент',
             group: 'Группа контрагентов',
             daysWithout: 'Дней без территории',
             reason: 'Причина',

@@ -20,6 +20,11 @@ query CounterpartiesWithoutTerritory($channelId: ID!, $options: UnassignedCounte
             groupName
             daysWithout
             reason
+            partner {
+                id
+                number
+                name
+            }
         }
         totalItems
     }

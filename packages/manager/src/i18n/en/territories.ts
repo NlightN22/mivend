@@ -227,7 +227,7 @@ export default {
         loadFailedTitle: 'The list could not load',
         loadFailedMessage: 'Try again in a moment.',
         columns: {
-            name: 'Counterparty',
+            name: 'Partner / counterparty',
             group: 'Counterparty group',
             daysWithout: 'Days without territory',
             reason: 'Reason',

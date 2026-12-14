@@ -69,6 +69,15 @@ import {
 import { ViolationReadService } from './product/violation-read.service';
 import { createProductViolationTask } from './product/violation.scheduled-task';
 import { TerritoryViolationResolver } from './territory-violation.resolver';
+import { partnerRefSchema } from './api/partner-ref.schema';
+import { PartnerRefLoader } from './partner-ref.loader';
+import {
+    ConflictPartnerResolver,
+    TransferCustomerPartnerResolver,
+    UnassignedPartnerResolver,
+    UncoveredPartnerResolver,
+    ViolationPartnerResolver,
+} from './partner-ref.resolver';
 import { TerritoryProductViolation } from './entities/territory-product-violation.entity';
 import { TerritoryProductResolver } from './territory-product.resolver';
 import { TerritoryProductControlResolver } from './territory-product-control.resolver';
@@ -190,6 +199,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         ViolationDetectionService,
         ViolationNotificationService,
         ViolationReadService,
+        PartnerRefLoader,
         GapReportService,
         ProductCoverageService,
         ControlRulesService,
@@ -228,6 +238,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             fadingSchema,
             partnerTerritorySchema,
             staffPositionSchema,
+            partnerRefSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -242,6 +253,11 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryProductPassResolver,
             FadingResolver,
             PartnerTerritoryResolver,
+            UnassignedPartnerResolver,
+            ViolationPartnerResolver,
+            UncoveredPartnerResolver,
+            TransferCustomerPartnerResolver,
+            ConflictPartnerResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

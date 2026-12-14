@@ -83,6 +83,11 @@ query TerritoryProductTransferPreview($input: TerritoryProductTransferInput!) {
                 counterpartyId
                 name
                 hasPrimary
+                partner {
+                    id
+                    number
+                    name
+                }
             }
             movingCount
             gainingCount
@@ -93,7 +98,12 @@ query TerritoryProductTransferPreview($input: TerritoryProductTransferInput!) {
         }
         conflicts {
             counterpartyId
-            counterpartyErpId
+            counterpartyName
+            partner {
+                id
+                number
+                name
+            }
             otherTerritoryId
             otherTerritoryName
             products

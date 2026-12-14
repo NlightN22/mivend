@@ -46,3 +46,5 @@ export { LifecycleApplyService } from './src/lifecycle/lifecycle-apply.service';
 export { PartnerLifecycleState } from './src/lifecycle/entities/partner-lifecycle-state.entity';
 export { PARTNER_LIFECYCLE_STATES } from './src/lifecycle/lifecycle-states';
 export { StaffPositionHolder } from './src/entities/staff-position-holder.entity';
+export { CounterpartyPartnerLookupService } from './src/counterparty-partner-lookup.service';
+export type { CounterpartyPartnerRef } from './src/counterparty-partner-lookup.service';
