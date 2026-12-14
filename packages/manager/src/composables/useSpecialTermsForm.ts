@@ -89,6 +89,7 @@ export function useSpecialTermsForm() {
             justification: entry.justification ?? '',
             contractCommitmentId: entry.contractCommitmentId ?? '',
             commitmentExceptionReason: entry.commitmentExceptionReason ?? '',
+            commitmentMissAction: entry.commitmentMissAction ?? '',
             allowsBelowFloor: entry.allowsBelowFloor,
         });
     }

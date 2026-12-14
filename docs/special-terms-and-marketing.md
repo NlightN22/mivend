@@ -16,6 +16,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - A named-customer grant meets the special terms policy: a commitment link or an exception reason is required
   (`manager.special-terms-commitment-required`, default warn). A company-wide grant skips it.
 
+- "If the commitment is not met" (do not renew, stop, recalculate, target only) is a stored note shown in the form,
+  on the card and at the end of the approver's justification. Nothing executes it (#491).
+
 ## Grant below the floor
 
 - A grant may ask for a price below the floor for one product group or facet value and 1 to 20 named customers

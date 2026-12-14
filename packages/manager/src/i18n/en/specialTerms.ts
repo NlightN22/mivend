@@ -33,6 +33,7 @@ export default {
             validFrom: 'Valid from',
             validTo: 'Valid to',
             counterpartyIds: 'Counterparties',
+            commitmentMissAction: 'If the commitment is not met',
             justification: 'Reason',
         },
         errors: {
@@ -44,6 +45,13 @@ export default {
             titleTooLong: 'At most 200 characters',
             renewalReason: 'Say why this is renewed, do not repeat the previous reason',
         },
+    },
+    missAction: {
+        unset: 'Not stated',
+        do_not_renew: 'Do not renew',
+        stop: 'Stop further application',
+        recalculate: 'Recalculate per the contract',
+        target_only: 'No sanction (target only)',
     },
     detail: {
         back: 'All special terms',

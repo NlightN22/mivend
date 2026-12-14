@@ -18,6 +18,7 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     contractCommitmentId
     contractNumber
     commitmentNumber
+    commitmentMissAction
     allowsBelowFloor
     publishedToClient
     initiatorAdministratorId

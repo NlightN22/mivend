@@ -24,6 +24,7 @@ interface FactsRow {
         percent: number;
         validTo: string;
         justification: string;
+        commitmentMissAction?: string | null;
         counterpartyIds: string[] | null;
         supersedesDiscountRuleId: string | null;
         floorLines?: FloorLine[];
@@ -86,6 +87,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 validTo: new Date(row.payload.validTo).toISOString().slice(0, 10),
                 counterparties: counterparties.map(c => ({ erpId: c.erpId, name: c.name })),
                 justification: row.payload.justification,
+                commitmentMissAction: row.payload.commitmentMissAction,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
             },

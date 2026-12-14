@@ -110,6 +110,8 @@ export const adminApiSchema: DocumentNode = gql`
         allowsBelowFloor: Boolean
         contractCommitmentId: ID
         commitmentExceptionReason: String
+        "do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it"
+        commitmentMissAction: String
     }
 
     input DiscountGrantInput {
@@ -135,6 +137,8 @@ export const adminApiSchema: DocumentNode = gql`
         contractCommitmentId: ID
         # Replaces the commitment link when the policy lets the terms go without one.
         commitmentExceptionReason: String
+        "do_not_renew | stop | recalculate | target_only; a note for people, nothing runs on it"
+        commitmentMissAction: String
     }
 
     type DiscountGrantCounterparty {
