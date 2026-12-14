@@ -149,8 +149,15 @@ describe('fetchDashboardData', () => {
     });
 
     it('lets each KPI card be dropped by the section it depends on', () => {
-        const sections = new Set(getDashboardKpiCards('general-director').map(c => c.section));
-        expect([...sections].sort()).toEqual(['approvals', 'clients', 'orders']);
+        const sectionsOf = (registry: boolean) =>
+            [
+                ...new Set(
+                    getDashboardKpiCards('general-director', false, registry).map(c => c.section),
+                ),
+            ].sort();
+        expect(sectionsOf(true)).toEqual(['approvals', 'clients', 'orders']);
+        // Without partners and the registry right there is no list the clients card could open.
+        expect(sectionsOf(false)).toEqual(['approvals', 'orders']);
     });
 });
 

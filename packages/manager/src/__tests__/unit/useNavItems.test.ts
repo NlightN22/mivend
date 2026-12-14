@@ -66,6 +66,8 @@ describe('useNavItems', () => {
         granted.clear();
         granted.add('ReadOrder');
         granted.add('ReadCustomer');
+        expect(flatLabels().sidebar).not.toContain('Counterparties');
+        granted.add('ReadCounterpartyRegistry');
         const { sidebar } = flatLabels();
         for (const label of ['Counterparties', 'Orders', 'Approvals', 'Team', 'Discounts'])
             expect(sidebar).toContain(label);
