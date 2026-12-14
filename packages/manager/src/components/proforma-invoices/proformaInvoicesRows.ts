@@ -12,6 +12,7 @@ export type ProformaInvoiceRow = {
     version: number;
     createdAt: string;
     customer: string;
+    counterpartyId: string;
     orderCode: string;
     status: string;
     statusVariant: StatusBadgeVariant;
@@ -26,6 +27,7 @@ export function toProformaInvoiceRows(items: ProformaInvoiceListItem[]): Proform
         version: item.version,
         createdAt: item.createdAt,
         customer: item.counterpartyShortName ?? '—',
+        counterpartyId: item.counterpartyId,
         orderCode: item.order?.code ?? '',
         status: PROFORMA_INVOICE_STATUS_LABEL[item.displayStatus] ?? item.displayStatus,
         statusVariant: PROFORMA_INVOICE_STATUS_BADGE_VARIANT[item.displayStatus] ?? 'neutral',

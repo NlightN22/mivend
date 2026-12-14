@@ -11,13 +11,15 @@ const api = vi.hoisted(() => ({
     fetchFacets: vi.fn(),
     fetchPriceTypeCodes: vi.fn(),
     searchDiscountCounterparties: vi.fn(),
-    fetchCounterpartyNames: vi.fn(),
+    fetchCounterpartyParties: vi.fn(),
 }));
 vi.mock('../../api/marketing', () => ({
     fetchMarketingActivity: api.fetchMarketingActivity,
     createMarketingActivity: api.createMarketingActivity,
 }));
-vi.mock('../../api/customers', () => ({ fetchCounterpartyNames: api.fetchCounterpartyNames }));
+vi.mock('../../api/counterpartyParties', () => ({
+    fetchCounterpartyParties: api.fetchCounterpartyParties,
+}));
 vi.mock('../../api/discounts', async importOriginal => ({
     ...(await importOriginal<typeof import('../../api/discounts')>()),
     fetchFacets: api.fetchFacets,
@@ -80,7 +82,9 @@ beforeEach(() => {
     ]);
     api.fetchPriceTypeCodes.mockResolvedValue(['price-type-wholesale']);
     api.searchDiscountCounterparties.mockResolvedValue([]);
-    api.fetchCounterpartyNames.mockResolvedValue(new Map([['11', 'Customer Eleven']]));
+    api.fetchCounterpartyParties.mockResolvedValue(
+        new Map([['11', { name: 'Customer Eleven', partner: { id: '7', name: 'Partner Seven' } }]]),
+    );
 });
 
 describe('MarketingActivityPage', () => {
@@ -96,6 +100,7 @@ describe('MarketingActivityPage', () => {
         expect(text).toContain('Group A');
         expect(text).toContain('Customer Eleven');
         expect(wrapper.find('a[href="/commercial-terms/special-terms/9"]').exists()).toBe(true);
+        expect(wrapper.find('a[href="/partners/7"]').text()).toBe('Customer Eleven');
     });
 
     it('lays the card out in the seven sections, each with its fill state', async () => {

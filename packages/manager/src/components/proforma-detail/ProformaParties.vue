@@ -3,11 +3,14 @@ import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ProformaCard } from '../../api/proformaInvoiceCard';
 import { useCustomerKpiData } from '../../composables/useCustomerKpiData';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import OrderCustomerSummary from '../order-detail/OrderCustomerSummary.vue';
 
 const props = defineProps<{ card: ProformaCard }>();
 const { t } = useI18n();
 const kpiData = useCustomerKpiData(toRef(() => props.card.counterpartyId));
+const partners = useCounterpartyPartners(() => [props.card.counterpartyId]);
 </script>
 
 <template>
@@ -27,6 +30,13 @@ const kpiData = useCustomerKpiData(toRef(() => props.card.counterpartyId));
                         })
                     }}
                 </RouterLink>
+                <span v-if="partners.get(card.counterpartyId)" class="pf-parties__ids">
+                    {{ t('partnerLink.label') }}:
+                    <PartnerNameLink
+                        :name="partners.get(card.counterpartyId)!.name"
+                        :partner="partners.get(card.counterpartyId)"
+                    />
+                </span>
             </div>
             <div class="pf-parties__party">
                 <span class="pf-parties__label">{{ t('proformaInvoices.parties.seller') }}</span>

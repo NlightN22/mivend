@@ -24,6 +24,9 @@ import { DISCOUNTS_URL_DEFAULTS } from '../../composables/discountsListUrl';
 import { sortFromState, sortToState } from './discountsSort';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerCell from '../partners/PartnerCell.vue';
+import PartnerNameLinks from '../partners/PartnerNameLinks.vue';
 import {
     buildDiscountsColumns,
     DISCOUNTS_HIDDEN_BY_DEFAULT,
@@ -54,6 +57,8 @@ const { t } = useI18n();
 const visibleColumns = (): AdvancedDataTableColumn[] =>
     buildDiscountsColumns().filter(c => c.field !== (props.nested ? 'customer' : 'scope'));
 const COLUMNS = visibleColumns();
+
+const partners = useCounterpartyPartners(() => props.rows.flatMap(r => r.counterpartyIds));
 
 const emit = defineEmits<{
     'update:filters': [filters: DiscountsListFilters];
@@ -236,9 +241,26 @@ const dateLabel = (value: string | null): string => (value ? formatDate(value) :
         </template>
 
         <template #cell-customer="{ data }">
-            <span class="mv-cell-primary" :title="(data as DiscountRow).customer">{{
-                (data as DiscountRow).customer
-            }}</span>
+            <span class="mv-cell-primary" :title="(data as DiscountRow).customer">
+                <PartnerNameLinks
+                    v-if="(data as DiscountRow).customers.length"
+                    :items="
+                        (data as DiscountRow).customers.map(c => ({
+                            ...c,
+                            partner: partners.get(c.key),
+                        }))
+                    "
+                />
+                <template v-else>{{ (data as DiscountRow).customer }}</template>
+            </span>
+        </template>
+
+        <template #cell-partner="{ data }">
+            <PartnerCell
+                :counterparty-ids="(data as DiscountRow).counterpartyIds"
+                :partners="partners"
+                :label="(data as DiscountRow).partner"
+            />
         </template>
 
         <template #cell-scope="{ data }">

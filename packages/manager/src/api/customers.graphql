@@ -109,12 +109,6 @@ query CustomerById($id: ID!) {
     }
 }
 
-query CounterpartyShortName($id: ID!) {
-    counterparty(id: $id) {
-        shortName
-    }
-}
-
 mutation ReassignCounterpartyManager($counterpartyId: ID!, $administratorId: ID!) {
     reassignCounterpartyManager(
         counterpartyId: $counterpartyId

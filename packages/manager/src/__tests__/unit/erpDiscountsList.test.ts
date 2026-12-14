@@ -42,7 +42,7 @@ describe('ERP discount rows', () => {
         expect(r.number).toBe('9100');
         expect(r.customer).toEqual({
             label: 'customer-101',
-            href: '/customers/5',
+            counterpartyId: '5',
             suffix: '',
             title: null,
         });
@@ -70,7 +70,7 @@ describe('ERP discount rows', () => {
         });
         expect(r.customer).toEqual({
             label: '2 counterparties',
-            href: null,
+            counterpartyId: null,
             suffix: '',
             title: 'customer-101, customer-102',
         });
@@ -85,10 +85,15 @@ describe('ERP discount rows', () => {
     it('gives no link for an unimported customer and no names when none is visible', () => {
         expect(
             row({ counterparties: [{ id: null, name: 'customer-101', contractErpId: null }] })
-                .customer.href,
+                .customer.counterpartyId,
         ).toBeNull();
         const hidden = row({ recipientCount: 3, counterparties: [] }).customer;
-        expect(hidden).toEqual({ label: '3 counterparties', href: null, suffix: '', title: null });
+        expect(hidden).toEqual({
+            label: '3 counterparties',
+            counterpartyId: null,
+            suffix: '',
+            title: null,
+        });
     });
 
     it('renders a discount with a minus and a negative percent as a markup', () => {

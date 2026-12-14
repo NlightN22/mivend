@@ -22,6 +22,8 @@ import { PROFORMA_INVOICES_URL_DEFAULTS } from '../../composables/proformaInvoic
 import { sortFromState, sortToState } from './proformaInvoicesSort';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import { buildProformaInvoicesColumns } from './proformaInvoicesColumns';
 import { withEntityColumnOptions } from '../../api/entityFilters';
 import { documentExtraFilterColumns } from '../../api/documentFilterExtras';
@@ -52,6 +54,8 @@ const displayColumns = computed(visibleColumns);
 const extraFilterColumns = computed(() =>
     withEntityColumnOptions(documentExtraFilterColumns(true)),
 );
+
+const partners = useCounterpartyPartners(() => props.rows.map(r => r.counterpartyId));
 
 const emit = defineEmits<{
     'update:filters': [filters: ProformaInvoicesListFilters];
@@ -225,7 +229,10 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<ProformaInvoiceRow>)
 
         <template #cell-customer="{ data }">
             <div class="mv-cell-primary" :title="(data as ProformaInvoiceRow).customer">
-                {{ (data as ProformaInvoiceRow).customer }}
+                <PartnerNameLink
+                    :name="(data as ProformaInvoiceRow).customer"
+                    :partner="partners.get((data as ProformaInvoiceRow).counterpartyId)"
+                />
             </div>
         </template>
 

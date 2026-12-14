@@ -10,7 +10,7 @@ import { tr } from '../../utils/lazyLabels';
 export interface ErpCustomerCell {
     label: string;
     // Set only when exactly one named customer is visible and it is imported.
-    href: string | null;
+    counterpartyId: string | null;
     suffix: string;
     title: string | null;
 }
@@ -38,18 +38,23 @@ export function customerCell(item: ErpDiscountItem): ErpCustomerCell {
     if (total === 0 && item.status === 'inactive') {
         return {
             label: '—',
-            href: null,
+            counterpartyId: null,
             suffix: '',
             title: tr('discounts.erp.rows.recipientsNotKept'),
         };
     }
     if (total === 0)
-        return { label: tr('discounts.rows.allCustomers'), href: null, suffix: '', title: null };
+        return {
+            label: tr('discounts.rows.allCustomers'),
+            counterpartyId: null,
+            suffix: '',
+            title: null,
+        };
     if (visible.length === 1) {
         const [only] = visible;
         return {
             label: only.name,
-            href: only.id ? `/customers/${only.id}` : null,
+            counterpartyId: only.id ?? null,
             suffix: total > 1 ? tr('discounts.erp.rows.plusMore', { count: total - 1 }) : '',
             title: null,
         };
@@ -62,7 +67,7 @@ export function customerCell(item: ErpDiscountItem): ErpCustomerCell {
             : names;
     return {
         label: tr('discounts.erp.rows.customers', { count: total }, total),
-        href: null,
+        counterpartyId: null,
         suffix: '',
         title: title || null,
     };

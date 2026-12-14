@@ -17,6 +17,8 @@ import {
 import { ERP_DISCOUNTS_URL_DEFAULTS } from '../../composables/erpDiscountsListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import { buildErpDiscountsColumns, ERP_DISCOUNTS_HIDDEN_BY_DEFAULT } from './erpDiscountsColumns';
 import type { ErpDiscountRow } from './erpDiscountsRows';
 import { erpSortFromState, erpSortToState } from './erpDiscountsSort';
@@ -35,6 +37,10 @@ const props = defineProps<{
     nested?: boolean;
     urlPrefix?: string;
 }>();
+
+const partners = useCounterpartyPartners(() =>
+    props.rows.flatMap(r => r.customer.counterpartyId ?? []),
+);
 
 const emit = defineEmits<{
     'update:filters': [filters: ErpDiscountsListFilters];
@@ -194,15 +200,11 @@ const dateLabel = (value: string): string => formatDate(value);
                 class="mv-cell-primary"
                 :title="(data as ErpDiscountRow).customer.title ?? undefined"
             >
-                <RouterLink
-                    v-if="(data as ErpDiscountRow).customer.href"
-                    class="mv-cell-link"
-                    :to="(data as ErpDiscountRow).customer.href as string"
+                <PartnerNameLink
+                    :name="(data as ErpDiscountRow).customer.label"
+                    :partner="partners.get((data as ErpDiscountRow).customer.counterpartyId ?? '')"
                     @click.stop
-                    >{{ (data as ErpDiscountRow).customer.label }}</RouterLink
-                >
-                <template v-else>{{ (data as ErpDiscountRow).customer.label }}</template
-                >{{ (data as ErpDiscountRow).customer.suffix }}
+                />{{ (data as ErpDiscountRow).customer.suffix }}
             </span>
         </template>
 

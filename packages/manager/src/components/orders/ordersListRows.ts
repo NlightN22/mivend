@@ -10,6 +10,7 @@ import {
     type ManagerOption,
     type OrderListItem,
 } from '../../api/orders';
+import { toPartnerRef, type PartnerRef } from '../../api/counterpartyParties';
 
 export interface OrderFlag {
     label: string;
@@ -21,6 +22,7 @@ export type OrderListRow = {
     code: string;
     createdAt: string;
     customer: string;
+    partner: PartnerRef | null;
     inn: string;
     priceTypeCode: string;
     manager: string;
@@ -93,6 +95,7 @@ export function toOrderRows(items: OrderListItem[], ctx: OrderRowContext): Order
             code: order.code,
             createdAt: order.createdAt,
             customer: counterparty?.shortName ?? '—',
+            partner: toPartnerRef(counterparty?.currentPartner),
             inn: counterparty?.inn ?? '',
             priceTypeCode: counterparty?.priceType ?? '',
             manager: lookup(ctx.managers, counterparty?.assignedManagerId, m => m.name),

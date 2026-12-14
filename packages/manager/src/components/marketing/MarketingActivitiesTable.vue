@@ -31,6 +31,8 @@ import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerCell from '../partners/PartnerCell.vue';
 import { buildMarketingColumns, MARKETING_HIDDEN_BY_DEFAULT } from './marketingColumns';
 
 const props = defineProps<{
@@ -43,6 +45,10 @@ const list = props.list;
 const { t } = useI18n();
 const { formatMinor } = useCurrency();
 const router = useRouter();
+
+const partners = useCounterpartyPartners(() =>
+    list.items.value.flatMap(item => item.counterpartyIds ?? []),
+);
 
 const baseColumns = buildMarketingColumns();
 const defaultSort: MarketingSort = { field: 'createdAt', dir: 'DESC' };
@@ -221,7 +227,13 @@ function applyView(state: TableViewState): void {
                 (data as Row).goal || '—'
             }}</span>
         </template>
-        <template #cell-partner="{ data }">{{ (data as Row).partnerNames || '—' }}</template>
+        <template #cell-partner="{ data }">
+            <PartnerCell
+                :counterparty-ids="(data as Row).counterpartyIds ?? []"
+                :partners="partners"
+                :label="(data as Row).partnerNames || '—'"
+            />
+        </template>
         <template #cell-budget="{ data }">{{
             (data as Row).budget === null ? '—' : formatMinor((data as Row).budget as number)
         }}</template>

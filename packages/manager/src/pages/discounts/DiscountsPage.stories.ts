@@ -154,7 +154,11 @@ function mockDiscountsData(): void {
         rejected: { totalItems: 1 },
     }));
     registerMock('TableViews', () => ({ tableViews: [] }));
-    registerMock('CounterpartyShortName', () => ({ counterparty: { shortName: 'customer-123' } }));
+    registerMock('CounterpartyParties', () => ({
+        counterparties: {
+            items: [{ id: '1', erpId: null, shortName: 'customer-123', currentPartner: null }],
+        },
+    }));
     registerMock('CustomersPage', () => ({
         counterparties: { items: CUSTOMERS, totalItems: CUSTOMERS.length },
     }));

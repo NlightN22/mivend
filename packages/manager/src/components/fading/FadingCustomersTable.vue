@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -15,6 +14,8 @@ import { useCardTabTable } from '../../composables/useCardTabTable';
 import { useCurrency } from '../../composables/useCurrency';
 import type { FadingListState } from '../../composables/useFadingList';
 import { formatDate } from '../../i18n/format';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildFadingColumns } from './fadingColumns';
 
@@ -65,6 +66,9 @@ const rows = computed(() =>
     })),
 );
 type Row = (typeof rows.value)[number];
+const partners = useCounterpartyPartners(() =>
+    list.items.value.flatMap(item => item.counterpartyId ?? []),
+);
 
 function clear(): void {
     list.search.value = '';
@@ -101,13 +105,10 @@ function clear(): void {
             />
         </template>
         <template #cell-customer="{ data }">
-            <RouterLink
-                v-if="(data as Row).item.counterpartyId"
-                class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).item.counterpartyId}`"
-                >{{ (data as Row).customer }}</RouterLink
-            >
-            <template v-else>{{ (data as Row).customer }}</template>
+            <PartnerNameLink
+                :name="(data as Row).customer"
+                :partner="partners.get((data as Row).item.counterpartyId ?? '')"
+            />
         </template>
         <template #cell-state="{ data }">
             <MvStatusBadge :variant="FADING_STATE_VARIANT[(data as Row).item.state]">{{

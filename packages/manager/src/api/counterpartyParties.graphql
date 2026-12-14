@@ -1,0 +1,13 @@
+query CounterpartyParties($options: CounterpartyListOptions) {
+    counterparties(options: $options) {
+        items {
+            id
+            erpId
+            shortName
+            currentPartner {
+                id
+                name
+            }
+        }
+    }
+}
