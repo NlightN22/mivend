@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clearCart } from '../orders/helpers';
 import { favoriteTarget, seedFavorites } from '../favorites/favorites-helpers';
+import { cartSaved } from './cart-saved';
 import { PACK_STOCK_SKU, setupPackStock } from './pack-stock-helpers';
 
 async function openRow(page: Page): Promise<Locator> {
@@ -32,9 +33,13 @@ test.describe('Packs-only stock (#300)', () => {
         const setup = setupPackStock(50);
         try {
             const row = await openRow(page);
+            const added = cartSaved(page, 'AddToCart');
             await row.getByRole('button', { name: /Добавить/ }).click();
+            await added;
             await expect(row.locator('.mv-qty-stepper__val')).toHaveValue('1');
+            const adjusted = cartSaved(page, 'AdjustCartLine');
             await row.locator('.mv-qty-stepper__btn:last-child').click();
+            await adjusted;
             await expect(row.locator('.mv-qty-stepper__val')).toHaveValue('2');
             await page.goto('/cart');
             await expect(page.locator('[data-test="short-of-stock"]').first()).toBeVisible({
