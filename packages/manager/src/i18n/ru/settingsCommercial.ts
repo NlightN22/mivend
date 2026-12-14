@@ -1,0 +1,157 @@
+import type en from '../en/settingsCommercial';
+
+const settingsCommercial: typeof en = {
+    all: 'Все',
+    empty: 'Ничего не найдено.',
+    loadFailedTitle: 'Каталог не загрузился',
+    loadFailedMessage: 'Повторите попытку чуть позже.',
+    templates: {
+        title: 'Шаблоны ретробонусов',
+        hint: 'Опубликованные шаблоны, по которым создаются соглашения о ретробонусе и массовые программы. Только просмотр.',
+        searchPlaceholder: 'Поиск по названию',
+        columns: {
+            name: 'Шаблон',
+            kind: 'Назначение',
+            metrics: 'Показатель',
+            intervals: 'Расчёт',
+            goalKinds: 'Вид цели',
+            budgetPolicies: 'Когда бюджет исчерпан',
+            joiningModes: 'Подключение',
+            version: 'Версия',
+        },
+    },
+    slices: {
+        title: 'Каталог срезов',
+        hint: 'Признаки, доступные в правилах применимости коммерческих условий. Только просмотр.',
+        searchPlaceholder: 'Поиск по названию',
+        columns: {
+            name: 'Срез',
+            subject: 'Что отбирает',
+            context: 'Контекст',
+            valueType: 'Тип значения',
+            operators: 'Операторы',
+            access: 'Дополнительное право',
+            unit: 'Единица',
+            freshness: 'Актуальность данных',
+            maxAge: 'Допустимый возраст данных, ч',
+            missingMeaning: 'Если значения нет',
+            version: 'Версия',
+        },
+    },
+    templateName: {
+        'rebate-turnover': 'Ретробонус с оборота',
+        'rebate-program-turnover': 'Программа с оборота',
+    },
+    kind: {
+        agreement: 'Соглашение',
+        program: 'Массовая программа',
+    },
+    metric: {
+        turnover: 'Оборот',
+    },
+    interval: {
+        month: 'Ежемесячно',
+        quarter: 'Ежеквартально',
+        'half-year': 'Раз в полгода',
+        year: 'Ежегодно',
+        end: 'В конце периода',
+    },
+    goalKind: {
+        threshold: 'Один порог',
+    },
+    budgetPolicy: {
+        stop: 'Остановить начисление',
+        'cut-proportionally': 'Урезать все начисления пропорционально',
+        'forecast-only': 'Только прогноз, без урезания',
+    },
+    joiningMode: {
+        manager: 'Подключает менеджер',
+    },
+    slice: {
+        counterparty: {
+            group: 'Группа контрагентов',
+            branch: 'Филиал контрагента',
+            priceType: 'Тип цены',
+            manager: 'Менеджер контрагента',
+            region: 'Регион',
+            member: 'Контрагент',
+            active: 'Активный контрагент',
+            creditLimit: 'Кредитный лимит',
+            territory: 'Территория',
+            channel: 'Канал продаж',
+            commitmentUnreachable: 'Обязательство уже невыполнимо',
+        },
+        partner: {
+            member: 'Партнёр',
+            status: 'Статус партнёра',
+            group: 'Группа контрагентов партнёра',
+        },
+        product: {
+            member: 'Товар',
+            brand: 'Бренд',
+            category: 'Категория',
+            name: 'Название товара',
+        },
+        order: {
+            total: 'Сумма заказа',
+        },
+    },
+    subject: {
+        counterparty: 'Контрагенты',
+        partner: 'Партнёры',
+        product: 'Товары',
+        order: 'Заказы',
+    },
+    context: {
+        partner: 'Партнёр',
+        counterparty: 'Контрагент',
+        contract: 'Договор',
+        territory: 'Территория',
+        channel: 'Канал продаж',
+        product: 'Товар',
+        order: 'Заказ',
+        sales_history: 'История продаж',
+        commitment: 'Обязательство',
+        finance: 'Финансы',
+        organization: 'Организация',
+    },
+    valueType: {
+        string: 'Текст',
+        number: 'Число',
+        date: 'Дата',
+        id: 'Значение из справочника',
+        boolean: 'Да или нет',
+        enum: 'Значение из списка',
+    },
+    operator: {
+        in: 'в списке',
+        notIn: 'не в списке',
+        eq: 'равно',
+        gt: 'больше',
+        gte: 'не меньше',
+        lt: 'меньше',
+        lte: 'не больше',
+        between: 'между',
+        contains: 'содержит',
+        notContains: 'не содержит',
+    },
+    unit: {
+        currency: 'Денежная сумма',
+        minor: 'Денежная сумма, в копейках',
+    },
+    freshness: {
+        live: 'Текущие данные',
+        daily: 'Обновляется ежедневно',
+        snapshot: 'Снимок',
+    },
+    missingMeaning: {
+        no_match: 'Не подходит',
+        match: 'Подходит',
+        unknown: 'Неизвестно',
+    },
+    access: {
+        ReadCounterpartyCredit: 'Просмотр кредита контрагента',
+    },
+};
+
+export default settingsCommercial;

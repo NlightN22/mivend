@@ -503,6 +503,21 @@ export const router = createRouter({
                             meta: { requiresAuth: true },
                         },
                         {
+                            path: 'commercial-terms/rebate-templates',
+                            name: 'settings-rebate-templates',
+                            component: () => import('../pages/settings/RebateTemplatesPage.vue'),
+                            meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                        },
+                        {
+                            path: 'commercial-terms/slices',
+                            name: 'settings-scope-slices',
+                            component: () => import('../pages/settings/ScopeSlicesPage.vue'),
+                            meta: {
+                                requiresAuth: true,
+                                requiresAnyPermission: ['ManageCommercialScope'],
+                            },
+                        },
+                        {
                             path: 'system-health',
                             name: 'settings-system-health',
                             component: () => import('../pages/settings/SystemHealthPage.vue'),

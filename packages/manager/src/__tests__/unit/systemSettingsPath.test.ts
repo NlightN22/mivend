@@ -38,6 +38,15 @@ describe('systemSettingsPath', () => {
         );
     });
 
+    it('opens a commercial terms catalogue with only its read right', () => {
+        expect(systemSettingsPath(granted('ReadRebate'))).toBe(
+            '/settings/commercial-terms/rebate-templates',
+        );
+        expect(systemSettingsPath(granted('ManageCommercialScope'))).toBe(
+            '/settings/commercial-terms/slices',
+        );
+    });
+
     it('returns null with neither permission', () => {
         expect(systemSettingsPath(granted('ReadOrder'))).toBeNull();
     });
