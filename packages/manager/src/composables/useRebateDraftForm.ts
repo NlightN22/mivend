@@ -84,7 +84,8 @@ export function useRebateDraftForm(
         const fields = agreementInputIssues(form.value);
         const input = draftToInput(form.value, partnerUuid.value, currency.value);
         if (fields.length || !input) {
-            const unreadable = !input || isUnreadable(fields);
+            // An empty required field also yields no input; it is a fill error, not an unreadable number.
+            const unreadable = fields.length ? isUnreadable(fields) : !input;
             error.value = { key: unreadable ? 'NUMBER_UNREADABLE' : 'INVALID', issues: [], fields };
             return null;
         }

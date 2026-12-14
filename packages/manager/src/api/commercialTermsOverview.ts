@@ -36,7 +36,8 @@ async function countAgreements(filter: RebateAgreementFilterParameter): Promise<
     return { total: page.totalItems, capped: page.totalItemsCapped };
 }
 
-const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
+// The DateTime scalar refuses a bare date.
+const dayStart = (date: Date): string => `${date.toISOString().slice(0, 10)}T00:00:00.000Z`;
 
 export async function countRebates(now: Date = new Date()): Promise<{
     active: CountResult;
@@ -48,7 +49,7 @@ export async function countRebates(now: Date = new Date()): Promise<{
         countAgreements({ status: { eq: 'active' } }),
         countAgreements({
             status: { eq: 'active' },
-            periodTo: { between: { start: isoDate(now), end: isoDate(end) } },
+            periodTo: { between: { start: dayStart(now), end: dayStart(end) } },
         }),
         countAgreements({ status: { eq: 'draft' } }),
     ]);
