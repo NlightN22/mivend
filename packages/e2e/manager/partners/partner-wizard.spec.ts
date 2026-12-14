@@ -58,7 +58,7 @@ test.describe('partner creation wizard @on:manager-general-director', () => {
         ).toBeVisible();
 
         await nameField.fill(name);
-        await choose(page, field(main, 'Manager'), MANAGER_NAME);
+        await choose(page, field(main, 'Account owner'), MANAGER_NAME);
         await expect(create).toBeEnabled();
         await clickAndAwait(page, create, 'createPartner');
         created = name;
