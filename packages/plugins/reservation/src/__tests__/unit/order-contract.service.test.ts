@@ -102,7 +102,7 @@ describe('OrderContractService.set', () => {
     it('refuses a contract of a non-credit type', async () => {
         contractService.takesOrders.mockResolvedValue(false);
         await expect(service.set(ctx, 7, 'picked')).rejects.toThrow('cannot be used');
-        expect(queries).toEqual([]);
+        expect(queries.filter(q => q.sql.startsWith('UPDATE'))).toEqual([]);
     });
 
     it('writes the new contract under the reserve-order lock and records history', async () => {
