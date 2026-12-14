@@ -13178,6 +13178,8 @@ type RebateProgramParticipation {
   goalAmount: Float
   joinedAt: DateTime!
   joiningMode: String!
+  partnerId: String
+  partnerName: String
   partnerUuid: String!
   programUuid: String!
   programVersion: Int!
@@ -13271,7 +13273,10 @@ input RebateSettlementSortParameter {
 }
 
 type RebateTemplate {
+  budgetPolicies: [String!]!
+  goalKinds: [String!]!
   intervals: [String!]!
+  joiningModes: [String!]!
   key: String!
   kind: String!
   metrics: [String!]!

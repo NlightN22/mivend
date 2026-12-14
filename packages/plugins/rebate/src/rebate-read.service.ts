@@ -45,6 +45,9 @@ export class RebateReadService {
             metrics: r.definition.metrics,
             intervals: r.definition.intervals,
             kind: r.definition.kind ?? 'agreement',
+            goalKinds: r.definition.goalKinds ?? [],
+            budgetPolicies: r.definition.budgetPolicies ?? [],
+            joiningModes: r.definition.joiningModes ?? [],
         }));
     }
 
