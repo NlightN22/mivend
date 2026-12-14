@@ -5,7 +5,7 @@ import { findBounded, withAggregateLock } from 'shared';
 
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
-import { modelForNewPlan } from './planning-model/plan-model-choice';
+import { compositionOf, modelForNewPlan } from './planning-model/plan-model-choice';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountPlanHasTerritory } from './count-kpi';
@@ -13,6 +13,8 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
+import { copyAllocations } from './allocation-copy';
+import { rewriteLines } from './allocation-rewrite';
 import { insertLevels, loadDrafts } from './line-writer';
 import { insertDraftVersion } from './plan-version-insert';
 import { additiveKpis, assertKnownKpis } from './plan-kpi-lines';
@@ -81,11 +83,12 @@ export class SalesPlanService {
                           frozen.kpis,
                           frozen.sets,
                       );
+            const model = await modelForNewPlan(this.connection, txCtx, input.modelId);
             const number = await this.numbering.next(txCtx, 'sales-plan');
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
                     number,
-                    modelId: await modelForNewPlan(this.connection, txCtx, input.modelId),
+                    modelId: model?.id ?? null,
                     periodStart: input.periodStart,
                     periodEnd: input.periodEnd,
                     departmentErpId: composed?.composition.departmentErpId ?? input.departmentErpId,
@@ -108,6 +111,7 @@ export class SalesPlanService {
                     baseline: null,
                     ...frozen,
                     ...composed?.snapshot,
+                    composition: compositionOf(model, frozen.kpis),
                 },
             });
             if (composed) {
@@ -143,15 +147,13 @@ export class SalesPlanService {
             if (version.status !== 'draft') throw new Error('Only a draft version can be edited');
             validateLineTree(lines);
             assertKnownKpis(version.snapshot, lines);
-            const repo = this.connection.getRepository(txCtx, SalesPlanLine);
             assertMembersOnly(
                 version.snapshot,
                 await loadDrafts(this.connection, txCtx, versionId),
                 lines,
             );
             assertPartnersOnce(version.snapshot, [], lines);
-            await repo.delete({ versionId });
-            await insertLevels(repo, versionId, lines);
+            await rewriteLines(this.connection, txCtx, versionId, lines);
         });
     }
 
@@ -240,10 +242,17 @@ export class SalesPlanService {
                     revised.lines,
                 );
             }
-            await insertLevels(
+            const idByKey = await insertLevels(
                 this.connection.getRepository(txCtx, SalesPlanLine),
                 next.id as number,
                 revised.lines,
+            );
+            await copyAllocations(
+                this.connection,
+                txCtx,
+                source.id as number,
+                next.id as number,
+                idByKey,
             );
             return next;
         });
@@ -277,9 +286,7 @@ export class SalesPlanService {
             await versions.save(version);
             await this.territories.dropRanges(txCtx, versionId);
             await this.territories.freezeRanges(txCtx, plan, versionId, next.snapshot, next.lines);
-            const lines = this.connection.getRepository(txCtx, SalesPlanLine);
-            await lines.delete({ versionId });
-            await insertLevels(lines, versionId, next.lines);
+            await rewriteLines(this.connection, txCtx, versionId, next.lines);
         });
     }
 

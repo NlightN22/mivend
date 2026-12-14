@@ -1,3 +1,6 @@
+import type { StaffPositionReadService } from '../../positions/staff-position-read.service';
+import type { StaffPositionWriteService } from '../../positions/staff-position-write.service';
+import type { TerritoryWriteService } from '../../territory-write.service';
 import type { ProductTransferService } from '../../product/product-transfer.service';
 import { DataSource } from 'typeorm';
 import type { RangeGainFeedService } from '../../product/range-gain-feed.service';
@@ -13,6 +16,7 @@ import { ControlRulesService } from '../../product/control-rules.service';
 import type { ControlRefreshService } from '../../product/control-refresh.service';
 import type { ProductCoveragePassService } from '../../product/product-coverage-pass.service';
 import type { ProductSizeService } from '../../product/product-size.service';
+import type { GapReportService } from '../../gaps/gap-report.service';
 import { ControlUncoveredService } from '../../product/control-uncovered.service';
 import { ProductCoverageService } from '../../product/product-coverage.service';
 import { ViolationDetectionService } from '../../product/violation-detection.service';
@@ -60,6 +64,7 @@ export interface Fixture {
     productSize: ProductSizeService;
     coveragePass: ProductCoveragePassService;
     controlUncovered: ControlUncoveredService;
+    gaps: GapReportService;
     // Notifications the sender was asked to store, with the violation uuid as the source.
     sent: Array<{ recipientId: string; sourceId: string; sourceType: string }>;
     product: (name: string, manufacturerId?: number) => Promise<number>;
@@ -70,6 +75,11 @@ export interface Fixture {
     channels: SalesChannelService;
     controls: TerritoryControlService;
     write: DatedWrite;
+    positions: {
+        read: StaffPositionReadService;
+        write: StaffPositionWriteService;
+        assign: TerritoryWriteService['setAssigneePosition'];
+    };
     lifecycle: TerritoryLifecycleService;
     read: TerritoryReadService;
     people: TerritoryPeopleService;

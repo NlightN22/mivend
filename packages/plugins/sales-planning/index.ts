@@ -29,6 +29,8 @@ export {
 } from './src/sales-plan-lifecycle.service';
 export { SalesPlan } from './src/entities/sales-plan.entity';
 export { SalesPlanVersion } from './src/entities/sales-plan-version.entity';
+export { AllocationReserveService } from './src/allocation-reserve.service';
+export { SalesPlanAllocation } from './src/entities/sales-plan-allocation.entity';
 export { SalesPlanLine } from './src/entities/sales-plan-line.entity';
 export { SalesPlanMetric } from './src/entities/sales-plan-metric.entity';
 export type { LineAllocation, LineDraft } from './src/line-tree';

@@ -79,6 +79,7 @@ beforeAll(async () => {
         { resolveEffective: async () => null } as never,
         { getBestPromoPercent: async () => null } as never,
         new DiscountSetupRulesService(connection),
+        { priceRules: async () => ({ priority: null, cap: null }) } as never,
     );
     setups = new DiscountSetupService(connection);
     vi.spyOn(resolution, 'preload').mockResolvedValue(undefined);

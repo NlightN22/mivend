@@ -91,7 +91,8 @@ export function validateJoin(goalAmount: number | null, baseAmount: number | nul
 }
 
 const TRANSITIONS: Record<RebateProgramStatus, RebateProgramStatus[]> = {
-    draft: ['active'],
+    draft: ['approval'],
+    approval: ['active', 'draft'],
     active: ['suspended', 'ended'],
     suspended: ['active', 'ended'],
     ended: [],

@@ -1,5 +1,5 @@
 import type { SaveRebateAgreementDraftInput } from '../api/generated/graphql';
-import type { RebateAgreement } from '../api/rebate';
+import type { RebateAgreement, RebateTemplate } from '../api/rebate';
 
 export interface RebateStepForm {
     threshold: string;
@@ -17,6 +17,7 @@ export interface RebateDraftForm {
     steps: RebateStepForm[];
     limit: string;
     goalAmount: string;
+    goalCommitmentUuid: string;
 }
 
 export const emptyDraft = (): RebateDraftForm => ({
@@ -30,9 +31,21 @@ export const emptyDraft = (): RebateDraftForm => ({
     steps: [{ threshold: '0', rate: '' }],
     limit: '',
     goalAmount: '',
+    goalCommitmentUuid: '',
 });
 
-const toDecimal = (text: string, places: number): number | null => {
+// A single published template is the common case: it is chosen for the person, the others stay a choice.
+export function pickOnlyTemplate(form: { templateUuid: string }, list: { uuid: string }[]): void {
+    if (!form.templateUuid && list.length === 1) form.templateUuid = list[0].uuid;
+}
+
+export function applyTemplate(form: RebateDraftForm, tpl: RebateTemplate): void {
+    if (!tpl.metrics.includes(form.metric))
+        form.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
+    if (!tpl.intervals.includes(form.settlementInterval)) form.settlementInterval = '';
+}
+
+export const toDecimal = (text: string, places: number): number | null => {
     const clean = text.replace(/\s/g, '').replace(',', '.');
     if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(clean)) return null;
     return Number(clean);
@@ -44,7 +57,8 @@ export const toMinor = (text: string): number | null => {
     return value === null ? null : Math.round(value * 100);
 };
 
-const fromMinor = (minor: number | null): string => (minor === null ? '' : String(minor / 100));
+export const fromMinor = (minor: number | null): string =>
+    minor === null ? '' : String(minor / 100);
 
 export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
     return {
@@ -61,6 +75,7 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         })),
         limit: fromMinor(a.limitAmount),
         goalAmount: fromMinor(a.goalAmount),
+        goalCommitmentUuid: a.goalCommitmentUuid ?? '',
     };
 }
 
@@ -96,7 +111,7 @@ export function draftToInput(
             ratePercent: s.ratePercent as number,
         })),
         limitAmount: limit,
-        goalCommitmentUuid: null,
+        goalCommitmentUuid: form.goalCommitmentUuid || null,
         goalAmount: goal,
     };
 }

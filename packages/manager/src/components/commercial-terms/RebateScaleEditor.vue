@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { MvButton, MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
+import type { RebateStepForm } from '../../utils/rebateDraft';
+
+defineProps<{
+    steps: RebateStepForm[];
+    currency: string;
+    fieldId: (field: string) => string;
+    errorOf: (field: string) => string;
+    warningOf: (field: string) => string;
+}>();
+const emit = defineEmits<{ add: []; remove: [index: number] }>();
+const { t } = useI18n();
+</script>
+
+<template>
+    <fieldset :id="fieldId('scale')" class="rebate-scale-editor">
+        <legend>{{ t('partners.rebate.form.scale') }}</legend>
+        <p class="rebate-scale-editor__hint">
+            {{ t('partners.rebate.form.scaleHint', { currency }) }}
+        </p>
+        <MvNotice v-if="errorOf('scale')" variant="error">{{ errorOf('scale') }}</MvNotice>
+        <MvNotice v-if="warningOf('scale')" variant="warning">{{ warningOf('scale') }}</MvNotice>
+        <div
+            v-for="(step, i) in steps"
+            :key="i"
+            class="rebate-scale-editor__step"
+            data-testid="rebate-step"
+        >
+            <MvFormField
+                :id="fieldId(`step-${i}-threshold`)"
+                :label="t('partners.rebate.form.stepFrom')"
+                :error="errorOf(`step-${i}-threshold`)"
+            >
+                <MvInput
+                    v-model="step.threshold"
+                    inputmode="decimal"
+                    :error="!!errorOf(`step-${i}-threshold`)"
+                />
+            </MvFormField>
+            <MvFormField
+                :id="fieldId(`step-${i}-rate`)"
+                :label="t('partners.rebate.form.stepRate')"
+                :error="errorOf(`step-${i}-rate`)"
+            >
+                <MvInput
+                    v-model="step.rate"
+                    inputmode="decimal"
+                    :error="!!errorOf(`step-${i}-rate`)"
+                />
+            </MvFormField>
+            <MvButton
+                variant="secondary"
+                native-type="button"
+                :disabled="steps.length < 2"
+                @click="emit('remove', i)"
+                >{{ t('partners.rebate.form.removeStep') }}</MvButton
+            >
+        </div>
+        <MvButton variant="secondary" native-type="button" @click="emit('add')">{{
+            t('partners.rebate.form.addStep')
+        }}</MvButton>
+    </fieldset>
+</template>
+
+<style scoped>
+.rebate-scale-editor {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.rebate-scale-editor legend {
+    padding: 0;
+    font-weight: 600;
+}
+
+.rebate-scale-editor__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+
+.rebate-scale-editor__step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px;
+}
+
+@media (max-width: 640px) {
+    .rebate-scale-editor__step {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

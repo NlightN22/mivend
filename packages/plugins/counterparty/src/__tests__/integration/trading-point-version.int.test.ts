@@ -226,6 +226,22 @@ describe('trading point version bump (real Postgres)', () => {
         expect(published.map(e => e.version)).toEqual([1, 2]);
     });
 
+    it('refuses restore and staff activation of a point without an address, changing nothing', async () => {
+        await inTx(ctx => customers.customerDelete(ctx, pointId, counterpartyId));
+        await dataSource.getRepository(TestTradingPoint).update({ id: pointId }, { address: '' });
+        const before = await row();
+        const refused = { extensions: { code: 'TRADING_POINT_NOT_ACTIVATABLE' } };
+
+        await expect(
+            inTx(ctx => customers.customerRestore(ctx, pointId, counterpartyId)),
+        ).rejects.toMatchObject(refused);
+        await expect(inTx(ctx => service.setActive(ctx, pointId, true))).rejects.toMatchObject(
+            refused,
+        );
+
+        expect(await row()).toEqual(before);
+    });
+
     it('inbound stream writes never move the version or announce', async () => {
         await inTx(ctx =>
             service.upsertFromStream(ctx, 'erp-1', {

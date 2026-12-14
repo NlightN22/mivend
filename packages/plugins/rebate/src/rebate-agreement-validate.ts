@@ -18,7 +18,7 @@ export interface RebateTemplateRules {
     metrics: string[];
     intervals: string[];
     maxRatePercent?: number;
-    kind?: 'agreement' | 'program';
+    kind?: string;
     goalKinds?: string[];
     budgetPolicies?: string[];
     joiningModes?: string[];

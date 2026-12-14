@@ -283,6 +283,29 @@ rules can be edited or reissued from the ERP with the same identity.
 
 ---
 
+## Commercial policies (ADR-010: compatibility and limits)
+
+`plugin-commercial-policies` keeps versioned policies (`commercial_policy`, `commercial_policy_version`; draft, published,
+retired; one draft and one published version per policy; a published version is never edited). Publishing replaces the
+published version at once. Scope: all customers, partners or counterparty groups with subgroups, and the whole
+assortment or property values. Managed under Settings, Commercial terms (`ManageCommercialScope`).
+
+`CommercialPolicyReadService` is the read port: `activeFor` returns every published policy covering a subject,
+`priceRules` what `PriceResolutionService.resolve()` applies:
+
+- **Applied:** compatibility `largest-benefit` (the default without any policy), `priority` (the first step in the order
+  with a discount wins) and `cap`; limit `rate-cap`. One compatibility policy governs (highest precedence, then latest
+  publication); of all applicable caps the lowest holds. The decision trace names the policy (`won-capped`,
+  `lower-priority`).
+- **Recorded only:** `stacking`, `exclusive`, `best-deal`, `group-exclusive`; benefit caps, total budget, number of
+  applications, minimum margin and the behaviour on exhaustion. The portal marks them "not used in prices".
+- **Outside the path:** manual line price changes, the tier scale on product pages and the pre-approval estimates of
+  special terms and marketing activities are not capped or reordered.
+
+Approval thresholds are not here: they stay in the approval service.
+
+---
+
 ## Known gap: volume/weight-tiered discounts (not built)
 
 The business also has discounts scaled by the **purchase weight** of a facet-scoped

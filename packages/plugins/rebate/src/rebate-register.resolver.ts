@@ -28,4 +28,13 @@ export class RebateRegisterResolver {
     ): Promise<RegisterPage<Record<string, unknown>>> {
         return this.register.settlements(ctx, args.options);
     }
+
+    @Query()
+    @Allow(READ)
+    rebateSettlement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown> | null> {
+        return this.register.settlement(ctx, args.uuid);
+    }
 }

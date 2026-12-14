@@ -64,10 +64,13 @@ const addScope = (programUuid: string): Promise<unknown> =>
         `INSERT INTO applicability_scope (uuid, "ownerType", "ownerUuid", purpose, "subjectType") VALUES ($1, 'rebate-program', $2, 'main', 'partner')`,
         [SCOPE, programUuid],
     );
+// Activation itself is the approval flow, covered in external-approvals.
+const activate = (uuid: string): Promise<unknown> =>
+    db.query(`UPDATE rebate_program SET status = 'active' WHERE uuid = $1`, [uuid]);
 async function activeProgram(patch: Partial<SaveProgramInput> = {}): Promise<string> {
     const uuid = await programs.saveDraft(ctx, input(patch), 1);
     await addScope(uuid);
-    await programs.activateApproved(ctx, uuid);
+    await activate(uuid);
     return uuid;
 }
 const join = (
@@ -81,9 +84,9 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
+    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await db.query(
-        `CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar)`,
+        `CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`,
     );
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar)`,
@@ -117,7 +120,10 @@ beforeEach(async () => {
     await db.query(
         `TRUNCATE partner, applicability_scope, rebate_template, rebate_program, rebate_program_participation RESTART IDENTITY`,
     );
-    await db.query(`INSERT INTO partner (uuid) VALUES ($1), ($2)`, [PARTNER_A, PARTNER_B]);
+    await db.query(`INSERT INTO partner (uuid, name) VALUES ($1, 'Partner A'), ($2, 'Partner B')`, [
+        PARTNER_A,
+        PARTNER_B,
+    ]);
     await db.query(
         `INSERT INTO rebate_template (uuid, key, version, "nameKey", definition, status) VALUES ($1, 'rebate-program-turnover', 1, 'n', $2, 'published')`,
         [
@@ -158,18 +164,26 @@ describe('RebateProgramService on real Postgres', () => {
         expect(await code(programs.saveDraft(ctx, input(), 1))).toBe('TEMPLATE_UNAVAILABLE');
     });
 
-    it('activates only through the approved path with a saved partner scope and then follows the lifecycle', async () => {
+    it('never activates a draft or a program in approval from the API', async () => {
         const uuid = await programs.saveDraft(ctx, input(), 1);
-        expect(await code(programs.transition(ctx, uuid, 'active'))).toBe(
-            'ACTIVATION_NEEDS_APPROVAL',
-        );
-        expect(await code(programs.activateApproved(ctx, uuid))).toBe('SCOPE_MISSING');
-        await addScope(uuid);
-        await programs.activateApproved(ctx, uuid);
+        expect(await code(programs.resume(ctx, uuid))).toBe('BAD_TRANSITION');
+        await db.query(`UPDATE rebate_program SET status = 'approval'`);
+        expect(await code(programs.resume(ctx, uuid))).toBe('BAD_TRANSITION');
+        expect(await code(programs.saveDraft(ctx, input({ uuid }), 1))).toBe('NOT_EDITABLE');
+        expect(await status(uuid)).toBe('approval');
+    });
+
+    it('suspends, resumes and ends a running program; ended stays ended', async () => {
+        const uuid = await activeProgram();
         await programs.transition(ctx, uuid, 'suspended');
+        const resumed = await Promise.all([
+            code(programs.resume(ctx, uuid)),
+            code(programs.resume(ctx, uuid)),
+        ]);
+        expect(resumed.sort()).toEqual(['BAD_TRANSITION', 'ok']);
+        expect(await status(uuid)).toBe('active');
         await programs.transition(ctx, uuid, 'ended');
-        expect(await status(uuid)).toBe('ended');
-        expect(await code(programs.transition(ctx, uuid, 'active'))).toBe('BAD_TRANSITION');
+        expect(await code(programs.resume(ctx, uuid))).toBe('BAD_TRANSITION');
     });
 });
 
@@ -204,7 +218,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
         const uuid = await activeProgram();
         await programs.transition(ctx, uuid, 'suspended');
         expect(await code(join(uuid))).toBe('PROGRAM_NOT_ACTIVE');
-        await programs.transition(ctx, uuid, 'active');
+        await programs.resume(ctx, uuid);
         expect(await code(join(uuid, '55555555-5555-4555-8555-555555555555'))).toBe(
             'PARTNER_NOT_FOUND',
         );
@@ -270,6 +284,8 @@ describe('RebateProgramReadService progress', () => {
         await join(uuid);
         expect((await reads.programs(ctx, 1)).length).toBe(1);
         expect(await reads.participants(ctx, uuid, 0)).toEqual([]);
+        const [row] = await reads.participants(ctx, uuid, 10);
+        expect([row.partnerId, row.partnerName]).toEqual(['1', 'Partner A']);
     });
 
     it('refuses to join a program whose period is over and checks the exit date', async () => {

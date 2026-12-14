@@ -91,6 +91,8 @@ export const commercialScopeSchema: DocumentNode = gql`
         dataDate: DateTime!
         staleSlices: [String!]!
         sample: [ScopeSubjectEvaluation!]!
+        "True when counts and lists cover only the records the caller may see"
+        limited: Boolean!
     }
 
     type ScopeCheck {
@@ -100,11 +102,19 @@ export const commercialScopeSchema: DocumentNode = gql`
         dataDate: DateTime!
         result: String!
         evaluation: ScopeSubjectEvaluation!
+        limited: Boolean!
+    }
+
+    type ScopeValueOption {
+        id: String!
+        label: String!
     }
 
     extend type Query {
         scopeSlices(context: String): [ScopeSlice!]!
-        previewScope(subjectType: String!, tree: ScopeGroupInput!): ScopePreview!
+        previewScope(subjectType: String!, tree: ScopeGroupInput!, skip: Int): ScopePreview!
+        scopeRegionOptions(search: String!): [ScopeValueOption!]!
+        scopeValueLabels(sliceKey: String!, ids: [String!]!): [ScopeValueOption!]!
         checkScope(subjectType: String!, tree: ScopeGroupInput!, subjectId: ID!): ScopeCheck!
         applicabilityScope(
             uuid: String

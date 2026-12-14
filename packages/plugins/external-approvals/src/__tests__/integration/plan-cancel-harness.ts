@@ -12,6 +12,7 @@ import {
     SalesPlanCancellationService,
     SalesPlanLifecycleService,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     SalesPlanService,
@@ -43,6 +44,7 @@ const ENTITIES = [
     SalesPlanVersion,
     SalesPlanRangeDismissal,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     SalesPlanCancellation,
@@ -133,7 +135,7 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
         h.createApproval.mockReset();
         h.scope = { kind: 'all', administratorId: '1', callerErpId: 'head-1' };
         await h.dataSource.query(
-            `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_part, sales_plan_cancellation,
+            `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_part, sales_plan_cancellation,
              external_plan_cancel_request, external_approval_result, department, administrator, channel,
              sales_plan_version_range RESTART IDENTITY`,
         );

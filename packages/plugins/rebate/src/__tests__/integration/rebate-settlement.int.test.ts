@@ -57,10 +57,10 @@ beforeAll(async () => {
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar, scale jsonb, "limitAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
-        "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid)`);
+        "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, unique ("agreementUuid", "periodFrom", "periodTo"))`);
+        "settledBefore" bigint, amount bigint, "programUuid" uuid, unique ("agreementUuid", "periodFrom", "periodTo"))`);
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
     const eventBus = {
         publish: async (e: { settlementUuid: string }) => void published.push(e.settlementUuid),

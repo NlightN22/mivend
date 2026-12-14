@@ -2,7 +2,7 @@ import type { DocumentNode } from 'graphql';
 import gql from 'graphql-tag';
 
 export const rebateRegisterSchema: DocumentNode = gql`
-    "One agreement of the registry; rate, step and goal are empty until the first accrual (unknown, not zero)."
+    "One agreement of the registry; a figure without a data source is empty (unknown, not zero)."
     type RebateAgreementRow {
         uuid: String!
         number: String!
@@ -16,8 +16,17 @@ export const rebateRegisterSchema: DocumentNode = gql`
         settlementInterval: String!
         currentRatePercent: Float
         currentStep: Int
+        "amount (money in minor units of goalCurrency) or volume (quantity); empty when there is no goal figure."
+        goalKind: String
+        goalValue: Float
+        goalCurrency: String
+        "Fulfilment of the goal, capped at 100."
         goalPercent: Int
         factBase: Float
+        "Accrued on the turnover to date by the current version, before settlements."
+        expectedBonus: Float
+        responsibleId: ID
+        responsibleName: String
         lastSettlementNumber: String
         lastSettlementPeriodFrom: String
         lastSettlementPeriodTo: String
@@ -34,14 +43,19 @@ export const rebateRegisterSchema: DocumentNode = gql`
     type RebateSettlementRow {
         uuid: String!
         number: String!
-        agreementUuid: String!
-        agreementNumber: String!
+        "'agreement' or 'program' (a mass program)."
+        sourceKind: String!
+        "Uuid and number of the agreement or of the program."
+        sourceUuid: String!
+        sourceNumber: String!
         partnerUuid: String!
         partnerId: ID
         partnerName: String
         periodFrom: String!
         periodTo: String!
         currency: String!
+        "Turnover from the start of the agreement or program period to the period end."
+        factBase: Float!
         amount: Float!
         status: String!
         erpTransferStatus: String!
@@ -53,10 +67,36 @@ export const rebateRegisterSchema: DocumentNode = gql`
         totalItemsCapped: Boolean!
     }
 
+    "One settlement with what the stored row holds; there is no per-sale breakdown."
+    type RebateSettlementCard {
+        uuid: String!
+        number: String!
+        sourceKind: String!
+        sourceUuid: String!
+        sourceNumber: String!
+        sourceVersion: Int!
+        partnerUuid: String!
+        partnerId: ID
+        partnerName: String
+        periodFrom: String!
+        periodTo: String!
+        currency: String!
+        factBase: Float!
+        ratePercent: Float!
+        settledBefore: Float!
+        amount: Float!
+        status: String!
+        erpTransferStatus: String!
+        erpId: String
+        erpTransferNote: String
+        correctsSettlementUuid: String
+    }
+
     input RebateAgreementFilterParameter {
         number: StringOperators
         partnerName: StringOperators
         partnerId: StringOperators
+        responsibleId: StringOperators
         status: StringOperators
         currency: StringOperators
         settlementInterval: StringOperators
@@ -82,13 +122,14 @@ export const rebateRegisterSchema: DocumentNode = gql`
 
     input RebateSettlementFilterParameter {
         number: StringOperators
-        agreementNumber: StringOperators
+        sourceNumber: StringOperators
         partnerName: StringOperators
         partnerId: StringOperators
         status: StringOperators
         erpTransferStatus: StringOperators
         periodFrom: DateOperators
         periodTo: DateOperators
+        factBase: NumberOperators
         amount: NumberOperators
         _and: [RebateSettlementFilterParameter!]
     }
@@ -96,6 +137,7 @@ export const rebateRegisterSchema: DocumentNode = gql`
     input RebateSettlementSortParameter {
         number: SortOrder
         periodTo: SortOrder
+        factBase: SortOrder
         amount: SortOrder
         status: SortOrder
     }
@@ -110,5 +152,6 @@ export const rebateRegisterSchema: DocumentNode = gql`
     extend type Query {
         rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
         rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
+        rebateSettlement(uuid: String!): RebateSettlementCard
     }
 `;

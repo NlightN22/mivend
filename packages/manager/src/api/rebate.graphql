@@ -17,12 +17,9 @@ fragment RebateAgreementFields on RebateAgreement {
     goalAmount
     goalCommitmentUuid
     publishedToClient
-}
-
-query RebateAgreementsOfPartner($partnerUuid: String!, $take: Int) {
-    rebateAgreementsOfPartner(partnerUuid: $partnerUuid, take: $take) {
-        ...RebateAgreementFields
-    }
+    partnerUuid
+    partnerId
+    partnerName
 }
 
 query RebateProgress($agreementUuid: String!) {
@@ -58,6 +55,8 @@ query RebateTemplates {
         uuid
         key
         version
+        name
+        current
         nameKey
         metrics
         intervals
@@ -95,5 +94,63 @@ mutation EndRebateAgreement($uuid: String!) {
     endRebateAgreement(uuid: $uuid) {
         uuid
         status
+    }
+}
+
+query RebateAgreementByUuid($uuid: String!) {
+    rebateAgreement(uuid: $uuid) {
+        ...RebateAgreementFields
+    }
+}
+
+mutation PublishRebateAgreement($uuid: String!, $published: Boolean!) {
+    publishRebateAgreement(uuid: $uuid, published: $published) {
+        ...RebateAgreementFields
+    }
+}
+
+query RebateSettlementCard($uuid: String!) {
+    rebateSettlement(uuid: $uuid) {
+        uuid
+        number
+        sourceKind
+        sourceUuid
+        sourceNumber
+        sourceVersion
+        partnerUuid
+        partnerId
+        partnerName
+        periodFrom
+        periodTo
+        currency
+        factBase
+        ratePercent
+        settledBefore
+        amount
+        status
+        erpTransferStatus
+        erpId
+        erpTransferNote
+        correctsSettlementUuid
+    }
+}
+
+query RebateCounterpartyCommitments($counterpartyId: ID!) {
+    counterpartyCommitments(counterpartyId: $counterpartyId) {
+        items {
+            uuid
+            number
+            contractId
+            kind
+            scope
+            brandManufacturerId
+            productCategoryId
+            target
+            effectiveFrom
+            effectiveTo
+            currency
+            isActive
+        }
+        incomplete
     }
 }

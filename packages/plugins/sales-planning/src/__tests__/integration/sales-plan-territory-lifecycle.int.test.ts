@@ -75,7 +75,8 @@ describe('a territory plan goes up to approved', () => {
     it('manager, then the head (the plan owner), then the department', async () => {
         const { versionId } = await h.create();
         h.as('head');
-        await setAmounts(versionId, { 'dept-1': 900, 'head-2': 800, 'mgr-3': 700, c1: 300 });
+        const amounts = { 'dept-1': 700, 'head-2': 700, 'mgr-3': 700, c1: 300, c2: 400 };
+        await setAmounts(versionId, amounts);
         await goUp('manager', 'mgr-3');
         expect(await h.partOf('head', versionId, 'head-2')).toMatchObject({
             canSubmit: true,

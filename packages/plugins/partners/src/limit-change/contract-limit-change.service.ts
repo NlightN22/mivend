@@ -18,6 +18,11 @@ import {
 import type { ContractLimitChangeInput, LimitChangePlan } from './contract-limit-plan';
 import { ContractLimitRequestPort } from './contract-limit-request.port';
 import { ContractLimitStateService } from './contract-limit-state.service';
+import type { LimitState } from './contract-limit-state.service';
+import type { ContractLimitRequest } from './contract-limit-caps';
+import { upperLevelNeed } from './contract-limit-upper-levels';
+import { ContractLimitUpperLevelsService } from './contract-limit-upper-levels.service';
+import type { UpperLevels } from './contract-limit-upper-levels.service';
 
 export function limitChangeLockKey(counterpartyId: number | string): string {
     return `contract-limit-change:${counterpartyId}`;
@@ -33,11 +38,22 @@ export class ContractLimitChangeService {
         private readonly states: ContractLimitStateService,
         private readonly numbering: NumberingService,
         private readonly port: ContractLimitRequestPort,
+        private readonly upper: ContractLimitUpperLevelsService,
     ) {}
 
-    async preview(ctx: RequestContext, input: ContractLimitChangeInput): Promise<LimitChangePlan> {
+    async preview(
+        ctx: RequestContext,
+        input: ContractLimitChangeInput,
+    ): Promise<LimitChangePlan & { upperLevels: UpperLevels }> {
         const counterparty = await this.edits.writableCounterparty(ctx, input.counterpartyId);
-        return this.plan(ctx, counterparty, input, ctx.channel.defaultCurrencyCode);
+        const requests = parseRequests(input.lines);
+        const state = await this.states.load(ctx, counterparty);
+        const plan = this.build(state, requests, counterparty, ctx.channel.defaultCurrencyCode);
+        const need = upperLevelNeed(state.states, requests, state.partner);
+        return {
+            ...plan,
+            upperLevels: await this.upper.describe(ctx, need, state.partner?.partnerId ?? null),
+        };
     }
 
     async request(
@@ -108,6 +124,15 @@ export class ContractLimitChangeService {
     ): Promise<LimitChangePlan> {
         const requests = parseRequests(input.lines);
         const state = await this.states.load(ctx, counterparty);
+        return this.build(state, requests, counterparty, currency);
+    }
+
+    private build(
+        state: LimitState,
+        requests: ContractLimitRequest[],
+        counterparty: Counterparty,
+        currency: string,
+    ): LimitChangePlan {
         return buildPlan(
             state,
             requests,

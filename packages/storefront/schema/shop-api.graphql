@@ -258,10 +258,16 @@ type ClientRebateAgreement {
 }
 
 type ClientRebateProgress {
+  amountAtGoal: Float
+  amountIfEndedNow: Float!
   currentStep: Int
   dataDate: DateTime!
+  factAmount: Float!
+  goalPercent: Int
+  missingToNext: Float
   nextRatePercent: Float
   nextStep: Int
+  nextThreshold: Float
   ratePercent: Float!
 }
 

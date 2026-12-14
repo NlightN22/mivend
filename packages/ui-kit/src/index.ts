@@ -97,6 +97,10 @@ export { default as MvPasswordInput } from './components/MvPasswordInput/MvPassw
 export { default as MvNotice } from './components/MvNotice/MvNotice.vue';
 export type { NoticeVariant } from './components/MvNotice/MvNotice.vue';
 
+export { default as MvErrorSummary } from './components/MvErrorSummary/MvErrorSummary.vue';
+export type { ErrorSummaryItem } from './components/MvErrorSummary/MvErrorSummary.vue';
+export { focusFormField } from './utils/focusFormField';
+
 export { default as MvConnectionBar } from './components/MvConnectionBar/MvConnectionBar.vue';
 
 export { default as MvNotificationPopup } from './components/MvNotificationPopup/MvNotificationPopup.vue';

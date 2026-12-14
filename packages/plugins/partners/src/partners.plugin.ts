@@ -1,6 +1,7 @@
 import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -20,11 +21,24 @@ import { partnersApiExtensions } from './api/partners.schema';
 import { partnerOwnerApiExtensions } from './api/partner-owner.schema';
 import { PartnerOwnerAssignment } from './entities/partner-owner-assignment.entity';
 import { StaffPosition } from './entities/staff-position.entity';
+import { StaffPositionHolder } from './entities/staff-position-holder.entity';
 import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { PartnerOwnerReadService } from './owner/partner-owner-read.service';
 import { PartnerOwnerResolver } from './owner/partner-owner.resolver';
 import { PartnerOwnerService } from './owner/partner-owner.service';
 import { StaffPositionService } from './owner/staff-position.service';
+import { partnerLifecycleApiExtensions } from './api/partner-lifecycle.schema';
+import { LifecycleApplyService } from './lifecycle/lifecycle-apply.service';
+import { LifecycleFactsService } from './lifecycle/lifecycle-facts.service';
+import { LifecycleMethodService } from './lifecycle/lifecycle-method.service';
+import { LifecycleReadService } from './lifecycle/lifecycle-read.service';
+import { LifecycleRecordService } from './lifecycle/lifecycle-record.service';
+import { LifecycleRefreshService } from './lifecycle/lifecycle-refresh.service';
+import {
+    createLifecycleRefreshTask,
+    type PartnerLifecycleOptions,
+} from './lifecycle/lifecycle-refresh.scheduled-task';
+import { LifecycleResolver } from './lifecycle/lifecycle.resolver';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
 import { Partner } from './entities/partner.entity';
@@ -32,12 +46,18 @@ import { PartnerCreditChangeRequest } from './entities/partner-credit-change-req
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
 import { PartnerStructureLog } from './entities/partner-structure-log.entity';
+import { PartnerLifecycleMethod } from './lifecycle/entities/partner-lifecycle-method.entity';
+import { PartnerLifecycleReason } from './lifecycle/entities/partner-lifecycle-reason.entity';
+import { PartnerLifecycleRecord } from './lifecycle/entities/partner-lifecycle-record.entity';
+import { PartnerLifecycleState } from './lifecycle/entities/partner-lifecycle-state.entity';
+import { PartnerLifecycleTransition } from './lifecycle/entities/partner-lifecycle-transition.entity';
 import { ContractLimitApplyService } from './limit-change/contract-limit-apply.service';
 import { ContractLimitChangeListService } from './limit-change/contract-limit-change-list.service';
 import { ContractLimitChangeResolver } from './limit-change/contract-limit-change.resolver';
 import { ContractLimitChangeService } from './limit-change/contract-limit-change.service';
 import { ContractLimitRequestPort } from './limit-change/contract-limit-request.port';
 import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
+import { ContractLimitUpperLevelsService } from './limit-change/contract-limit-upper-levels.service';
 import { PartnerCreditApplyService } from './credit-change/partner-credit-apply.service';
 import { PartnerCreditChangeListService } from './credit-change/partner-credit-change-list.service';
 import { PartnerCreditChangeResolver } from './credit-change/partner-credit-change.resolver';
@@ -93,6 +113,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
     imports: [
         PluginCommonModule,
         AccessControlPlugin,
+        AnalyticsPlugin,
         CommitmentTrackingPlugin,
         CounterpartyPlugin,
         NumberingPlugin,
@@ -104,6 +125,12 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerStructureLog,
         PartnerOwnerAssignment,
         StaffPosition,
+        PartnerLifecycleMethod,
+        PartnerLifecycleReason,
+        PartnerLifecycleState,
+        PartnerLifecycleTransition,
+        PartnerLifecycleRecord,
+        StaffPositionHolder,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
         PartnerCreditChangeRequest,
@@ -144,6 +171,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerEnsureService,
         PartnerSyncService,
         ContractLimitStateService,
+        ContractLimitUpperLevelsService,
         ContractLimitChangeService,
         ContractLimitChangeListService,
         ContractLimitApplyService,
@@ -154,6 +182,12 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditApplyService,
         PartnerCreditRequestPort,
         PortalPartnerSourceService,
+        LifecycleMethodService,
+        LifecycleFactsService,
+        LifecycleApplyService,
+        LifecycleRefreshService,
+        LifecycleReadService,
+        LifecycleRecordService,
     ],
     exports: [
         ContractLimitApplyService,
@@ -165,6 +199,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerOwnerLookupService,
         PartnerScopeService,
         PartnerSyncSettingsService,
+        StaffPositionService,
     ],
     configuration: (config: RuntimeVendureConfig): RuntimeVendureConfig => {
         config.customFields.GlobalSettings = [
@@ -174,6 +209,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),
             createPartnerSyncTask(),
+            createLifecycleRefreshTask(PartnersPlugin.options),
         ];
         return config;
     },
@@ -191,6 +227,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
             partnerCommitmentSummaryApiExtensions,
+            partnerLifecycleApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
@@ -206,8 +243,16 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
             PartnerCommitmentSummaryResolver,
+            LifecycleResolver,
         ],
     },
     compatibility: '>0.0.0',
 })
-export class PartnersPlugin {}
+export class PartnersPlugin {
+    static options: PartnerLifecycleOptions = { instanceType: 'branch' };
+
+    static init(options: PartnerLifecycleOptions): typeof PartnersPlugin {
+        this.options = options;
+        return PartnersPlugin;
+    }
+}

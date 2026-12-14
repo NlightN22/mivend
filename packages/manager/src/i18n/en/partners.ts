@@ -4,6 +4,7 @@ import terms from './partnerTerms';
 import rebate from './partnerRebate';
 import portalUsers from './partnerPortalUsers';
 import card from './partnerCard';
+import lifecycle from './partnerLifecycle';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
 import taxIdDefects from './partnerTaxIdDefects';
@@ -27,6 +28,7 @@ export default {
             status: 'Status',
             counterparties: 'Counterparties',
             commitments: 'Commitments',
+            lifecycleState: 'Relationship',
             reviewReason: 'Review',
             createdAt: 'Created',
         },
@@ -191,6 +193,7 @@ export default {
     commitments,
     terms,
     rebate,
+    lifecycle,
     portalUsers,
     view: card,
     errors: {

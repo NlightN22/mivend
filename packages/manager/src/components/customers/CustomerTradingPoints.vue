@@ -7,6 +7,7 @@ import {
     type CustomerListItem,
     type TradingPointInfo,
 } from '../../api/customers';
+import { AdminApiError } from '../../api/client';
 import { tradingPointDefectLabel, visibleTradingPointDefects } from './tradingPointDefects';
 import TradingPointEditForm from './TradingPointEditForm.vue';
 import TradingPointPendingChange from './TradingPointPendingChange.vue';
@@ -27,6 +28,7 @@ const editingId = ref<string | null>(null);
 const authStore = useAuthStore();
 const canReadJournal = computed(() => authStore.hasPermission('ReadChangeJournal'));
 const reactivating = ref<string | null>(null);
+const reactivateError = ref<{ id: string; key: string } | null>(null);
 const pending = usePendingTradingPointChanges(() => emit('changed'));
 
 function siblingOf(tp: TradingPointInfo): { latitude: number; longitude: number } | null {
@@ -43,9 +45,17 @@ function handleEdited(): void {
 
 async function reactivate(tp: TradingPointInfo): Promise<void> {
     reactivating.value = tp.id;
+    reactivateError.value = null;
     try {
         await setTradingPointActive(tp.id, true);
         emit('changed');
+    } catch (e) {
+        console.warn('[customer] could not activate the trading point:', e);
+        const refused = e instanceof AdminApiError && e.code === 'TRADING_POINT_NOT_ACTIVATABLE';
+        reactivateError.value = {
+            id: tp.id,
+            key: `customers.tradingPoints.${refused ? 'notActivatable' : 'reactivateFailed'}`,
+        };
     } finally {
         reactivating.value = null;
     }
@@ -128,6 +138,13 @@ async function reactivate(tp: TradingPointInfo): Promise<void> {
                                 {{ t('customers.tradingPoints.edit') }}
                             </button>
                         </div>
+                    </div>
+                    <div
+                        v-if="reactivateError?.id === tp.id"
+                        class="tp-list__meta tp-list__warn"
+                        role="alert"
+                    >
+                        {{ t(reactivateError.key) }}
                     </div>
                     <TradingPointPendingChange
                         v-if="pending.byPoint.value.get(tp.id)"

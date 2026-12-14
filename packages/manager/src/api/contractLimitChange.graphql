@@ -45,6 +45,20 @@ query ContractLimitChangePreview($input: ContractLimitChangeInput!) {
         lines {
             ...ContractLimitChangeLineFields
         }
+        upperLevels {
+            mainContract {
+                contractId
+                requiredDebtDays
+            }
+            daysBlock
+            partner {
+                blockedBy
+                partnerId
+                requiredAmount
+                requiredTermDays
+                openRequestNumber
+            }
+        }
         violations {
             code
             capLevel

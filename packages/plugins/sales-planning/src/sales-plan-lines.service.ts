@@ -12,6 +12,7 @@ import { levelOf, lineAccess, type LineAccess } from './line-scope';
 import type { SalesPlanLineDto } from './sales-plan-api.types';
 import { diffLines, type DiffLine, type DiffRow } from './sales-plan-diff';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
+import { AllocationReserveService } from './allocation-reserve.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
 import { additiveKpis } from './plan-kpi-lines';
@@ -23,6 +24,8 @@ export interface VisibleLines {
     shown: SalesPlanLine[];
     access: LineAccess;
     allocation: Map<number, LineAllocation>;
+    // Lines with at least one child in scope.
+    parents: Set<number>;
 }
 
 const takeOf = (take: number | null | undefined): number =>
@@ -36,6 +39,7 @@ export class SalesPlanLinesService {
         private readonly scopes: SalesPlanScopeService,
         private readonly names: SalesPlanNamesService,
         private readonly read: SalesPlanReadService,
+        private readonly reserves: AllocationReserveService,
     ) {}
 
     async lines(
@@ -48,13 +52,14 @@ export class SalesPlanLinesService {
     ): Promise<SalesPlanLineDto[]> {
         const view = await this.visibleLines(ctx, versionId, metric);
         if (!view) return [];
-        const { version, shown, access, allocation } = view;
+        const { version, shown, access, allocation, parents } = view;
         const draft = version.status === 'draft';
         const page = levelOf(shown, parentLineId).slice(
             clampSkip(window.skip ?? undefined),
             clampSkip(window.skip ?? undefined) + takeOf(window.take),
         );
         const names = await this.names.subjects(ctx, page);
+        const additive = additiveKpis(version.snapshot).has(metric);
         const points = version.snapshot?.kpis[metric]?.count?.countingUnit === 'delivery-point';
         const pointsBase = points
             ? await partnerPointBase(this.connection, ctx, version.snapshot?.members ?? [])
@@ -74,7 +79,15 @@ export class SalesPlanLinesService {
                 proposalAmount: line.proposalAmount,
                 amount: line.amount,
                 allocated: sums?.allocated ?? 0,
+                reserve: sums?.reserve ?? 0,
                 remainder: sums?.remainder ?? 0,
+                canAllocate:
+                    draft &&
+                    canEditRight &&
+                    additive &&
+                    line.kind !== 'partner' &&
+                    parents.has(id) &&
+                    access.attachable.has(id),
                 editable: draft && canEditRight && access.writable.has(id),
                 proposable: draft && canEditRight && access.proposable.has(id),
                 // Customer lines are the only children the editor adds under a manager; a count KPI has none.
@@ -144,13 +157,21 @@ export class SalesPlanLinesService {
             plan,
             shown,
             access,
-            allocation: this.allocation(shown, version.snapshot),
+            allocation: this.allocation(
+                shown,
+                version.snapshot,
+                await this.reserves.reserves(ctx, versionId),
+            ),
+            parents: new Set(
+                shown.flatMap(line => (line.parentLineId === null ? [] : [line.parentLineId])),
+            ),
         };
     }
 
     private allocation(
         lines: readonly SalesPlanLine[],
         snapshot: PlanSnapshot | null,
+        reserves: ReadonlyMap<number, number>,
     ): Map<number, LineAllocation> {
         const additive = additiveKpis(snapshot);
         const inScope = new Set(lines.map(line => line.id as number));
@@ -167,6 +188,7 @@ export class SalesPlanLinesService {
                                     : null,
                             amount: line.amount,
                         })),
+                    new Map([...reserves].map(([id, amount]) => [String(id), amount])),
                 ),
             ].map(([key, value]) => [Number(key), value] as const),
         );

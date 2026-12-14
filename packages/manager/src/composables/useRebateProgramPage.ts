@@ -1,0 +1,119 @@
+import { onMounted, ref } from 'vue';
+import { rebateErrorParts } from '../api/rebate';
+import {
+    exitProgram,
+    fetchProgramParticipants,
+    fetchProgramProgress,
+    fetchProgramScopeVersion,
+    fetchProgramTemplates,
+    fetchRebateProgram,
+    joinProgram,
+    transitionProgram,
+    type ProgramTransition,
+    type RebateProgramCard,
+    type RebateProgramParticipation,
+    type RebateProgramProgress,
+    type RebateProgramTemplate,
+} from '../api/rebateProgram';
+
+export type ProgramFailure = { key: string; issues: string[] };
+
+const failureOf = (e: unknown): ProgramFailure => {
+    const parts = rebateErrorParts(e);
+    if (!parts) console.warn('[commercial-terms] rebate program call failed:', e);
+    return parts ? { key: parts.code, issues: parts.issues } : { key: 'FAILED', issues: [] };
+};
+
+export function useRebateProgramPage(uuid: string | null) {
+    const program = ref<RebateProgramCard | null>(null);
+    const templates = ref<RebateProgramTemplate[]>([]);
+    const participants = ref<RebateProgramParticipation[]>([]);
+    const scopeVersion = ref<number | null>(null);
+    const progress = ref<Record<string, RebateProgramProgress | null>>({});
+    const loading = ref(false);
+    const failed = ref(false);
+    const actionError = ref<ProgramFailure | null>(null);
+
+    async function loadParticipants(): Promise<void> {
+        if (uuid) participants.value = await fetchProgramParticipants(uuid);
+    }
+
+    async function load(): Promise<void> {
+        loading.value = true;
+        failed.value = false;
+        try {
+            templates.value = await fetchProgramTemplates();
+            if (uuid) {
+                program.value = await fetchRebateProgram(uuid);
+                if (program.value) {
+                    await loadParticipants();
+                    scopeVersion.value = await fetchProgramScopeVersion(uuid).catch(() => null);
+                }
+            }
+        } catch (e) {
+            failed.value = true;
+            console.warn('[commercial-terms] could not load the rebate program:', e);
+        } finally {
+            loading.value = false;
+        }
+    }
+
+    async function act(work: () => Promise<void>): Promise<boolean> {
+        actionError.value = null;
+        try {
+            await work();
+            return true;
+        } catch (e) {
+            actionError.value = failureOf(e);
+            return false;
+        }
+    }
+
+    async function transition(kind: ProgramTransition): Promise<void> {
+        if (!uuid) return;
+        const done = await act(() => transitionProgram(uuid, kind));
+        if (done) program.value = await fetchRebateProgram(uuid);
+    }
+
+    async function join(partnerUuid: string): Promise<boolean> {
+        if (!uuid) return false;
+        const done = await act(async () => {
+            await joinProgram(uuid, partnerUuid);
+        });
+        if (done) await loadParticipants();
+        return done;
+    }
+
+    async function exit(partnerUuid: string): Promise<void> {
+        if (!uuid) return;
+        if (await act(async () => void (await exitProgram(uuid, partnerUuid))))
+            await loadParticipants();
+    }
+
+    async function loadProgress(partnerUuid: string): Promise<void> {
+        if (!uuid) return;
+        await act(async () => {
+            progress.value = {
+                ...progress.value,
+                [partnerUuid]: await fetchProgramProgress(uuid, partnerUuid),
+            };
+        });
+    }
+
+    onMounted(load);
+    return {
+        program,
+        templates,
+        participants,
+        scopeVersion,
+        progress,
+        loading,
+        failed,
+        actionError,
+        load,
+        transition,
+        join,
+        exit,
+        loadProgress,
+    };
+}

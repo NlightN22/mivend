@@ -13,8 +13,13 @@ query RebateAgreementsRegister($options: RebateAgreementListOptions) {
             settlementInterval
             currentRatePercent
             currentStep
+            goalKind
+            goalValue
+            goalCurrency
             goalPercent
             factBase
+            expectedBonus
+            responsibleName
             lastSettlementNumber
             lastSettlementPeriodFrom
             lastSettlementPeriodTo
@@ -30,14 +35,16 @@ query RebateSettlementsRegister($options: RebateSettlementListOptions) {
         items {
             uuid
             number
-            agreementUuid
-            agreementNumber
+            sourceKind
+            sourceUuid
+            sourceNumber
             partnerUuid
             partnerId
             partnerName
             periodFrom
             periodTo
             currency
+            factBase
             amount
             status
             erpTransferStatus

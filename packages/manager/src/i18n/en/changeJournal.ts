@@ -52,6 +52,7 @@ export default {
         PartnerTerritoryMember: 'Partner territory member',
         PartnerOwnerAssignment: 'Partner account owner',
         StaffPosition: 'Staff position',
+        StaffPositionHolder: 'Position holder',
         TerritoryAssignee: 'Territory assignee',
         TerritoryProductRule: 'Territory product rule',
         TerritoryRangeGainApplication: 'Applied range gain',

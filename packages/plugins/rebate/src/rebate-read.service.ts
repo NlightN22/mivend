@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampTake, ctxQuery } from 'shared';
+import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 
-const AGREEMENT = `uuid, number, version, "partnerUuid", status, "templateUuid", "templateVersion", currency,
-    "periodFrom"::text, "periodTo"::text, "settlementInterval", metric, scale, "limitAmount"::float8 AS "limitAmount",
-    "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", "publishedToClient"`;
+const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
+    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
+    "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."publishedToClient",
+    "p".id::text AS "partnerId", "p".name AS "partnerName"`;
+const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;
 
 @Injectable()
 export class RebateReadService {
@@ -17,34 +19,44 @@ export class RebateReadService {
         const [row] = await ctxQuery<Array<Record<string, unknown>>>(
             this.connection,
             ctx,
-            `SELECT ${AGREEMENT} FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            `SELECT ${AGREEMENT} ${AGREEMENT_FROM} WHERE "a".uuid = $1 LIMIT 1`,
             [uuid],
         );
         return row ?? null;
     }
 
+    // Every once-offered version, so a document keeps its template's name; a new document takes a `current` one.
     async templates(ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
-        const rows = await ctxQuery<
-            Array<{
-                uuid: string;
-                key: string;
-                version: number;
-                nameKey: string;
-                definition: RebateTemplateRules;
-            }>
-        >(
+        const rows = await ctxQueryBounded<{
+            uuid: string;
+            key: string;
+            version: number;
+            nameKey: string | null;
+            name: string | null;
+            status: string;
+            definition: RebateTemplateRules;
+        }>(
             this.connection,
             ctx,
-            `SELECT uuid, key, version, "nameKey", definition FROM rebate_template WHERE status = 'published' ORDER BY key, version DESC LIMIT 100`,
+            `SELECT uuid, key, version, "nameKey", name, status, definition FROM rebate_template
+              WHERE status <> 'draft' AND coalesce(definition->>'kind', 'agreement') IN ('agreement', 'program')
+              ORDER BY key, version DESC`,
+            [],
+            500,
         );
         return rows.map(r => ({
             uuid: r.uuid,
             key: r.key,
             version: r.version,
             nameKey: r.nameKey,
+            name: r.name,
+            current: r.status === 'published',
             metrics: r.definition.metrics,
             intervals: r.definition.intervals,
             kind: r.definition.kind ?? 'agreement',
+            goalKinds: r.definition.goalKinds ?? [],
+            budgetPolicies: r.definition.budgetPolicies ?? [],
+            joiningModes: r.definition.joiningModes ?? [],
         }));
     }
 
@@ -56,7 +68,7 @@ export class RebateReadService {
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT ${AGREEMENT} FROM rebate_agreement WHERE "partnerUuid" = $1 ORDER BY id DESC LIMIT $2`,
+            `SELECT ${AGREEMENT} ${AGREEMENT_FROM} WHERE "a"."partnerUuid" = $1 ORDER BY "a".id DESC LIMIT $2`,
             [partnerUuid, clampTake(take)],
         );
     }
@@ -77,17 +89,17 @@ export class RebateReadService {
         );
     }
 
-    // The fact is the base of the latest accrual slice; no slice yet means unknown, not zero progress.
+    // The fact is the base of the latest slice (a reversal too) of the current version; no slice yet means unknown, not zero progress.
     async progress(
         ctx: RequestContext,
         agreementUuid: string,
     ): Promise<(RebateProgress & { factBase: number; dataDate: Date }) | null> {
         const [agreement] = await ctxQuery<
-            Array<{ scale: RebateScaleStep[]; goalAmount: string | null }>
+            Array<{ version: number; scale: RebateScaleStep[]; goalAmount: string | null }>
         >(
             this.connection,
             ctx,
-            `SELECT scale, "goalAmount"::text AS "goalAmount" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            `SELECT version, scale, "goalAmount"::text AS "goalAmount" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],
         );
         if (!agreement) return null;
@@ -95,8 +107,8 @@ export class RebateReadService {
             this.connection,
             ctx,
             `SELECT "factBase"::text AS "factBase", "factDataDate" FROM rebate_accrual_slice
-              WHERE "agreementUuid" = $1 AND kind = 'accrual' ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
-            [agreementUuid],
+              WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
+            [agreementUuid, agreement.version],
         );
         if (!slice) return null;
         const factBase = Number(slice.factBase);

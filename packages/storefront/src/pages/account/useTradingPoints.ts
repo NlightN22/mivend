@@ -36,7 +36,10 @@ const POINT_FIELDS = `id name address latitude longitude workingHours deliveryCo
 function gql(
     query: string,
     variables?: Record<string, unknown>,
-): Promise<{ data?: Record<string, unknown> }> {
+): Promise<{
+    data?: Record<string, unknown>;
+    errors?: { extensions?: { code?: string } }[];
+}> {
     return fetch('/shop-api', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...actingHeaders() },
@@ -70,6 +73,7 @@ export function useTradingPoints(): {
     ) => Promise<void>;
     handleRemove: (id: string) => Promise<void>;
     handleRestore: (id: string) => Promise<void>;
+    restoreError: Ref<string | null>;
     handleSetCurrent: (id: string) => Promise<void>;
     openAdd: () => void;
     submitAdd: () => Promise<void>;
@@ -82,6 +86,7 @@ export function useTradingPoints(): {
     const loading = ref(true);
     const addOpen = ref(false);
     const addSaving = ref(false);
+    const restoreError = ref<string | null>(null);
     const addForm = ref<TradingPointAddForm>(emptyAddForm());
 
     const siblingPoint = computed<GeoPoint | null>(() => {
@@ -128,7 +133,18 @@ export function useTradingPoints(): {
     }
 
     async function handleRestore(id: string): Promise<void> {
-        await gql(`mutation($id:ID!){ customerRestoreTradingPoint(id:$id){ id } }`, { id });
+        restoreError.value = null;
+        const { errors } = await gql(
+            `mutation($id:ID!){ customerRestoreTradingPoint(id:$id){ id } }`,
+            { id },
+        );
+        if (errors?.length) {
+            restoreError.value =
+                errors[0].extensions?.code === 'TRADING_POINT_NOT_ACTIVATABLE'
+                    ? 'tradingPoints.notActivatable'
+                    : 'tradingPoints.restoreFailed';
+            return;
+        }
         await loadPoints();
     }
 
@@ -178,6 +194,7 @@ export function useTradingPoints(): {
         handleSave,
         handleRemove,
         handleRestore,
+        restoreError,
         handleSetCurrent,
         openAdd,
         submitAdd,

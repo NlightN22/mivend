@@ -53,6 +53,20 @@ export function registerLastSettlement(row: LastSettlementFields): RegisterLastS
     };
 }
 
-export function partnerRebateLink(partnerId: string | null): string | null {
-    return partnerId ? `/partners/${partnerId}?tab=finance` : null;
+interface GoalFields {
+    goalKind: string | null;
+    goalValue: number | null;
+    goalCurrency: string | null;
+}
+
+export type RegisterGoalView =
+    | { kind: 'money'; minor: number; currency: string }
+    | { kind: 'volume'; quantity: number };
+
+export function registerGoalView(row: GoalFields): RegisterGoalView | null {
+    if (row.goalValue === null) return null;
+    if (row.goalKind === 'volume') return { kind: 'volume', quantity: row.goalValue };
+    return row.goalCurrency === null
+        ? null
+        : { kind: 'money', minor: row.goalValue, currency: row.goalCurrency };
 }

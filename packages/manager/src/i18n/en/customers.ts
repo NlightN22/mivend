@@ -132,6 +132,8 @@ export default {
         active: 'Active',
         inactive: 'Inactive',
         reactivate: 'Reactivate',
+        notActivatable: 'Fill in the address and the map location before activating the point.',
+        reactivateFailed: 'Could not activate the point.',
         edit: 'Edit',
         pending: {
             title: 'Change proposed by a portal user',

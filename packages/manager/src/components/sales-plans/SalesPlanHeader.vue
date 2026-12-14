@@ -19,7 +19,7 @@ import {
 } from '../../api/salesPlans';
 import { useSalesPlanCancellation } from '../../composables/useSalesPlanCancellation';
 import { formatPeriod } from './salesPlansRows';
-import { granularityLabel } from '../../utils/planningModelLabels';
+import { granularityLabel, policyLabel } from '../../utils/planningModelLabels';
 import SalesPlanCancelAction from './SalesPlanCancelAction.vue';
 import SalesPlanCancellation from './SalesPlanCancellation.vue';
 import SalesPlanOverlapNotice from './SalesPlanOverlapNotice.vue';
@@ -72,6 +72,7 @@ const ACTION_ERRORS: Record<string, string> = {
     RANGE_CHANGES_NOT_ACKNOWLEDGED: 'salesPlans.rangeChanges.notAcknowledged',
     COMPOSITION_CHANGED: 'salesPlans.composition.changed',
     COMPOSITION_LOCKED: 'salesPlans.composition.locked',
+    PLAN_UNRECONCILED: 'salesAllocation.blocked.message',
     PLAN_REVISE_CANCELLATION_PENDING: 'salesPlans.cancellation.reviseBlocked',
 };
 const actionErrorKey = computed(
@@ -152,6 +153,7 @@ function confirmRevise(): void {
                     t('planningModels.header', {
                         name: plan.modelName,
                         grain: granularityLabel(plan.modelGranularity ?? ''),
+                        policy: policyLabel(plan.compositionPolicy ?? ''),
                     })
                 }}
             </template>

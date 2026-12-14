@@ -9,7 +9,11 @@ import { RebateSettlementService } from './rebate-settlement.service';
 import gql from 'graphql-tag';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { RebateAgreementService } from './rebate-agreement.service';
-import { RebateTemplateCatalog } from './rebate-template-catalog';
+import { MechanismTemplateReadService } from './templates/mechanism-template-read.service';
+import { MechanismTemplateResolver } from './templates/mechanism-template.resolver';
+import { mechanismTemplateSchema } from './templates/mechanism-template.schema';
+import { MechanismTemplateSeed } from './templates/mechanism-template-seed';
+import { MechanismTemplateService } from './templates/mechanism-template.service';
 import { RebateSettlementOutboundService } from './rebate-settlement-outbound.service';
 import { RebateTransferStatusService } from './rebate-transfer-status.service';
 import { RebateApprovalPort } from './rebate-approval.port';
@@ -27,7 +31,7 @@ import { RebateAccrualRunService } from './rebate-accrual-run.service';
 import { createRebateAccrualTask, type RebateOptions } from './rebate-accrual.scheduled-task';
 import { RebateAccrualService } from './rebate-accrual.service';
 import { RebateFactPort } from './rebate-fact-source';
-import { RebateTemplate } from './entities/rebate-template.entity';
+import { MechanismTemplate } from './entities/mechanism-template.entity';
 import { RebateProgram } from './entities/rebate-program.entity';
 import { RebateProgramParticipation } from './entities/rebate-program-participation.entity';
 import { RebateProgramService } from './rebate-program.service';
@@ -35,12 +39,18 @@ import { RebateProgramJoinService } from './rebate-program-join.service';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramResolver } from './rebate-program.resolver';
 import { rebateProgramSchema } from './rebate-program.schema';
+import { RebateProgramApprovalPort } from './rebate-program-approval.port';
+import { RebateProgramApprovalResolver } from './rebate-program-approval.resolver';
+import { RebateProgramApprovalService } from './rebate-program-approval.service';
 import { RebateScopePort } from './rebate-scope-port';
+import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
+import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
+import { RebatePartnerCardService } from './rebate-partner-card.service';
 
 @VendurePlugin({
     imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
     entities: [
-        RebateTemplate,
+        MechanismTemplate,
         RebateAgreement,
         RebateAccrualSlice,
         RebateSettlement,
@@ -59,12 +69,17 @@ import { RebateScopePort } from './rebate-scope-port';
         RebateReadService,
         RebateClientReadService,
         RebateRegisterService,
-        RebateTemplateCatalog,
+        MechanismTemplateSeed,
+        MechanismTemplateService,
+        MechanismTemplateReadService,
         RebateFactPort,
         RebateProgramService,
+        RebateProgramApprovalService,
+        RebateProgramApprovalPort,
         RebateProgramJoinService,
         RebateProgramReadService,
         RebateScopePort,
+        RebatePartnerCardService,
     ],
     exports: [
         RebateAccrualService,
@@ -74,14 +89,25 @@ import { RebateScopePort } from './rebate-scope-port';
         RebateScopePort,
         RebateApprovalService,
         RebateApprovalPort,
+        RebateProgramApprovalService,
+        RebateProgramApprovalPort,
     ],
     adminApiExtensions: {
         schema: gql`
             ${rebateSchema}
             ${rebateRegisterSchema}
             ${rebateProgramSchema}
+            ${rebatePartnerCardSchema}
+            ${mechanismTemplateSchema}
         `,
-        resolvers: [RebateResolver, RebateRegisterResolver, RebateProgramResolver],
+        resolvers: [
+            RebateResolver,
+            RebateRegisterResolver,
+            RebateProgramResolver,
+            RebateProgramApprovalResolver,
+            RebatePartnerCardResolver,
+            MechanismTemplateResolver,
+        ],
     },
     shopApiExtensions: {
         schema: gql`

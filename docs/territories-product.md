@@ -47,6 +47,14 @@ overlapping range, the territories and the overlap period. Uniqueness is guarant
 changes. Conflicts caused from outside (ERP reclassification) are detected and reported to those responsible; the saved
 range stays as it is until they change the rules or apply the gain ("Range gains").
 
+Partner view (#471 P3.5, ADR-003 overlap matrix). A blocked save names the partner (number, name) and the counterparty,
+the number of products, the other territory and the period. The page "Gaps and overlaps" (`/territory-gaps`, right
+`ReadTerritories`) holds two bounded server lists (`territoryProductOverlaps`, `partnerProductGaps`, shared list filter
+engine): territory pairs of one channel that hold one partner today and share products, and active partners of a
+controlled channel that sit in no territory of it or have controlled products no product territory serves for them.
+Both show a partner only inside the caller's partner scope (the owner's reporting chain); the overlap list also needs
+the territory scope. Overlaps cannot normally be stored (saves are blocked), so a row there means drift from outside.
+
 ## Coverage KPIs to track
 
 - Active controlled counterparties without a primary territory (the "without territory" list).

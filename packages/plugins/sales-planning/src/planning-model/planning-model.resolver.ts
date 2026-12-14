@@ -73,10 +73,30 @@ export class PlanningModelResolver {
     @Mutation()
     @Transaction()
     @Allow(MANAGE)
+    setPlanningModelCompositionPolicy(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; policy: string },
+    ): Promise<PlanningModelDto> {
+        return this.edits.setCompositionPolicy(ctx, args.id, args.policy);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
     setPlanningModelActive(
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; active: boolean },
     ): Promise<PlanningModelDto> {
         return this.edits.setActive(ctx, args.id, args.active);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    setPlanningModelReserveAllowed(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; reserveAllowed: boolean },
+    ): Promise<PlanningModelDto> {
+        return this.edits.setReserveAllowed(ctx, args.id, args.reserveAllowed);
     }
 }

@@ -77,6 +77,7 @@ describe('PriceResolutionService', () => {
     let customerService: { findOneByUserId: ReturnType<typeof vi.fn> };
     let counterpartyService: { getForCustomer: ReturnType<typeof vi.fn> };
     let branchSettingsService: { resolveEffective: ReturnType<typeof vi.fn> };
+    let commercialPolicies: { priceRules: ReturnType<typeof vi.fn> };
     let service: PriceResolutionService;
     let tierProgress: TierProgressService;
 
@@ -105,6 +106,9 @@ describe('PriceResolutionService', () => {
         // Default: no BranchSettings configured anywhere (genuine empty-bootstrap) — tests that
         // exercise the fallback path override this to return a real settings row.
         branchSettingsService = { resolveEffective: vi.fn(async () => null) };
+        commercialPolicies = {
+            priceRules: vi.fn(async () => ({ priority: null, cap: null })),
+        };
         service = new PriceResolutionService(
             priceEntryService as unknown as PriceEntryService,
             discountRuleService as unknown as DiscountRuleService,
@@ -114,6 +118,7 @@ describe('PriceResolutionService', () => {
             branchSettingsService as unknown as import('@mivend/plugin-access-control').BranchSettingsService,
             promoDiscountRuleService as unknown as import('../../promo-discount-rule.service').PromoDiscountRuleService,
             counterpartyDiscountRuleService as unknown as import('../../discount-setup-rules.service').DiscountSetupRulesService,
+            commercialPolicies as never,
         );
         tierProgress = new TierProgressService(
             priceEntryService as unknown as PriceEntryService,
@@ -802,6 +807,40 @@ describe('PriceResolutionService', () => {
 
             expect(result.customerPrice).toBe(1000);
             expect(result.compareAtPrice).toBeNull();
+        });
+    });
+
+    describe('published commercial policies', () => {
+        const policy = { number: '0000000001', version: 1 };
+        const priceWith = async (rules: unknown): Promise<number | null> => {
+            variantsById.v1 = brandVariant('v1', 'lukoil', 100);
+            pricesByVariantId.v1 = 1000;
+            discountRuleService.getBestPercent.mockResolvedValue(30);
+            counterpartyDiscountRuleService.getBestPercent.mockResolvedValue(10);
+            commercialPolicies.priceRules.mockResolvedValue(rules);
+            return (await service.resolve(mockCtx, 'v1')).customerPrice;
+        };
+
+        it('cuts the discount to a published cap', async () => {
+            expect(await priceWith({ priority: null, cap: { percent: 15, policy } })).toBe(850);
+        });
+
+        it('takes the step a published priority puts first', async () => {
+            const priority = { order: ['special-terms', 'marketing', 'operative'], policy };
+            expect(await priceWith({ priority, cap: null })).toBe(900);
+        });
+
+        it('asks with the property values of the variant', async () => {
+            await priceWith({ priority: null, cap: null });
+
+            expect(commercialPolicies.priceRules).toHaveBeenCalledWith(
+                mockCtx,
+                {
+                    counterpartyId: null,
+                    facetValues: [{ facetCode: 'brand', valueCode: 'lukoil', name: 'lukoil' }],
+                },
+                undefined,
+            );
         });
     });
 });

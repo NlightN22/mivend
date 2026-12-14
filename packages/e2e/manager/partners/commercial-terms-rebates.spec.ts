@@ -18,11 +18,11 @@ test.describe('commercial terms: rebate registry @on:manager-general-director @r
         await openRegistry(page, '/commercial-terms');
         await expect(page).toHaveURL(/\/commercial-terms\/rebates$/);
         const main = page.getByRole('main');
-        await expect(main.getByRole('heading', { name: 'Rebate agreements' })).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Retro bonus agreements' })).toBeVisible();
         await expect(main.getByTestId('rebate-agreements-table')).toBeVisible();
         await main.getByTestId('commercial-tab-rebateSettlements').click();
         await expect(page).toHaveURL(/\/commercial-terms\/rebates\/settlements$/);
-        await expect(main.getByRole('heading', { name: 'Rebate settlements' })).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Retro bonus settlements' })).toBeVisible();
         await expect(main.getByTestId('rebate-settlements-table')).toBeVisible();
     });
 
@@ -35,18 +35,18 @@ test.describe('commercial terms: rebate registry @on:manager-general-director @r
         await loadUntil(page, null, fast => fast(searchBox(page)).toHaveValue(PARTNER_ALPHA.name));
     });
 
-    test('Create agreement asks for the partner by search, then opens the draft form', async ({
+    test('Create agreement opens the agreement page, which asks for the partner by search', async ({
         page,
     }) => {
         await openRegistry(page);
         await page.getByTestId('rebate-create').click();
+        await expect(page).toHaveURL(/\/commercial-terms\/rebate-agreements\/new$/);
         const picker = page.getByTestId('rebate-partner-picker');
         await picker.getByPlaceholder('Start typing the partner name').fill(PARTNER_ALPHA.name);
         await picker.getByRole('button', { name: 'Choose' }).first().click();
-        await expect(
-            page.getByRole('dialog').getByText('New rebate agreement', { exact: true }),
-        ).toBeVisible();
-        await page.getByTestId('rebate-draft-form').getByRole('button', { name: 'Cancel' }).click();
+        const form = page.getByTestId('rebate-draft-form');
+        await expect(form).toBeVisible();
+        await expect(form.getByRole('button', { name: 'Save draft' })).toBeVisible();
         await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 });

@@ -2,47 +2,71 @@ import { computed, ref, watch, type Ref } from 'vue';
 import {
     rebateErrorParts,
     saveRebateDraft,
+    transitionRebate,
     type RebateAgreement,
     type RebateTemplate,
 } from '../api/rebate';
 import {
+    applyTemplate,
     draftFromAgreement,
     draftToInput,
     emptyDraft,
+    pickOnlyTemplate,
     type RebateDraftForm,
 } from '../utils/rebateDraft';
+import {
+    agreementInputIssues,
+    agreementServerIssues,
+    isUnreadable,
+} from '../utils/rebateFormIssues';
+import { useFormAutosave } from './useFormAutosave';
+import type { FormError } from './useFormIssueView';
 
 export function useRebateDraftForm(
-    partnerUuid: string,
+    partnerUuid: Ref<string>,
     currency: Ref<string | null>,
     templates: Ref<RebateTemplate[]>,
     editing: RebateAgreement | null,
+    userId: () => string | null = () => null,
 ) {
-    const form = ref<RebateDraftForm>(emptyDraft());
+    const form = ref<RebateDraftForm>(editing ? draftFromAgreement(editing) : emptyDraft());
+    const slot = (uuid: string): string => `rebate-agreement:${uuid}`;
+    const settle = (target: RebateDraftForm): void => {
+        if (!editing)
+            pickOnlyTemplate(
+                target,
+                templates.value.filter(t => t.current),
+            );
+        const tpl = templates.value.find(t => t.uuid === target.templateUuid);
+        if (tpl) applyTemplate(target, tpl);
+    };
+    const autosave = useFormAutosave({
+        form,
+        userId,
+        slot: slot(editing?.uuid ?? `new:${partnerUuid.value}`),
+        settle,
+    });
     const saving = ref(false);
-    const error = ref<{ key: string; issues: string[] } | null>(null);
+    const error = ref<FormError | null>(null);
     const template = computed(
         () => templates.value.find(t => t.uuid === form.value.templateUuid) ?? null,
     );
 
-    // A single published template is the common case: it is chosen for the person, the others stay a choice.
     watch(
         templates,
         list => {
-            if (editing || form.value.templateUuid || list.length === 0) return;
-            if (list.length === 1) form.value.templateUuid = list[0].uuid;
+            if (!editing)
+                pickOnlyTemplate(
+                    form.value,
+                    list.filter(t => t.current),
+                );
         },
         { immediate: true },
     );
-    if (editing) form.value = draftFromAgreement(editing);
     watch(
         template,
         tpl => {
-            if (!tpl) return;
-            if (!tpl.metrics.includes(form.value.metric))
-                form.value.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
-            if (!tpl.intervals.includes(form.value.settlementInterval))
-                form.value.settlementInterval = '';
+            if (tpl) applyTemplate(form.value, tpl);
         },
         { immediate: true },
     );
@@ -51,34 +75,80 @@ export function useRebateDraftForm(
         form.value.steps.push({ threshold: '', rate: '' });
     }
     function removeStep(index: number): void {
-        if (form.value.steps.length > 1) form.value.steps.splice(index, 1);
+        if (form.value.steps.length < 2) return;
+        form.value.steps.splice(index, 1);
+        error.value = null;
+    }
+
+    function fail(e: unknown): void {
+        const parts = rebateErrorParts(e);
+        error.value = parts
+            ? {
+                  key: parts.code,
+                  issues: parts.issues,
+                  fields: agreementServerIssues(parts.issues, form.value),
+              }
+            : { key: 'FAILED', issues: [], fields: [] };
+        if (!parts) console.warn('[commercial-terms] rebate draft request failed:', e);
     }
 
     async function submit(): Promise<RebateAgreement | null> {
         error.value = null;
         if (!currency.value) {
-            error.value = { key: 'CURRENCY_UNKNOWN', issues: [] };
+            error.value = { key: 'CURRENCY_UNKNOWN', issues: [], fields: [] };
             return null;
         }
-        const input = draftToInput(form.value, partnerUuid, currency.value);
-        if (!input) {
-            error.value = { key: 'NUMBER_UNREADABLE', issues: [] };
+        const fields = agreementInputIssues(form.value);
+        const input = draftToInput(form.value, partnerUuid.value, currency.value);
+        if (fields.length || !input) {
+            // An empty required field also yields no input; it is a fill error, not an unreadable number.
+            const unreadable = fields.length ? isUnreadable(fields) : !input;
+            error.value = { key: unreadable ? 'NUMBER_UNREADABLE' : 'INVALID', issues: [], fields };
             return null;
         }
         saving.value = true;
         try {
-            return await saveRebateDraft(input);
+            const saved = await saveRebateDraft(input);
+            form.value.uuid = saved.uuid;
+            form.value.expectedVersion = saved.version;
+            autosave.commit(draftFromAgreement(saved), slot(saved.uuid));
+            return saved;
         } catch (e) {
-            const parts = rebateErrorParts(e);
-            error.value = parts
-                ? { key: parts.code, issues: parts.issues }
-                : { key: 'FAILED', issues: [] };
-            if (!parts) console.warn('[partners] could not save the rebate draft:', e);
+            fail(e);
             return null;
         } finally {
             saving.value = false;
         }
     }
 
-    return { form, template, saving, error, addStep, removeStep, submit };
+    // The draft is saved first; when filing fails the saved draft stays and the next save updates it.
+    async function saveAndSend(): Promise<RebateAgreement | null> {
+        const saved = await submit();
+        if (!saved) return null;
+        try {
+            await transitionRebate(saved.uuid, 'submit');
+            return saved;
+        } catch (e) {
+            fail(e);
+            return null;
+        }
+    }
+
+    function discardRestored(): void {
+        autosave.discard();
+        error.value = null;
+    }
+
+    return {
+        form,
+        template,
+        saving,
+        error,
+        restored: autosave.restored,
+        discardRestored,
+        addStep,
+        removeStep,
+        submit,
+        saveAndSend,
+    };
 }

@@ -192,7 +192,9 @@ export type InboundStream =
     | 'property-values'
     | 'object-property'
     | 'object-property-value'
-    | 'multiple-property-value';
+    | 'multiple-property-value'
+    // Facts of the ERP about a sent rebate settlement (JSON union, not protobuf); see RebateSettlementHandler.
+    | 'rebate-settlement';
 
 // proto3 omits false-valued bool fields from the JSON, so an absent isActive means inactive:
 // read payload.isActive === true, never !== false. isDeleted is unaffected.
@@ -318,6 +320,7 @@ const ALL_INBOUND_STREAMS_MAP = {
     'object-property': true,
     'object-property-value': true,
     'multiple-property-value': true,
+    'rebate-settlement': true,
 } satisfies Record<InboundStream, true>;
 export const ALL_INBOUND_STREAMS: readonly InboundStream[] = Object.keys(
     ALL_INBOUND_STREAMS_MAP,

@@ -11,7 +11,7 @@ import {
     type RebateAgreementDraft,
     type RebateTemplateRules,
 } from './rebate-agreement-validate';
-import { rebateLockKey } from './rebate-accrual.service';
+import { rebateLockKey } from './rebate-basis';
 
 export class RebateAgreementError extends Error {
     constructor(
@@ -188,7 +188,7 @@ export class RebateAgreementService {
             `SELECT version, definition FROM rebate_template WHERE uuid = $1 AND status = 'published' LIMIT 1`,
             [templateUuid],
         );
-        if (!row || row.definition.kind === 'program') {
+        if (!row || (row.definition.kind ?? 'agreement') !== 'agreement') {
             throw new RebateAgreementError('TEMPLATE_UNAVAILABLE');
         }
         return { rules: row.definition, version: row.version };

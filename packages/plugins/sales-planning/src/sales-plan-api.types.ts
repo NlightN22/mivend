@@ -35,6 +35,7 @@ export interface SalesPlanDto {
     modelName: string | null;
     modelKindCode: string | null;
     modelGranularity: string | null;
+    compositionPolicy: string | null;
     territoryId: string | null;
     territoryName: string | null;
     territoryChannelName: string | null;
@@ -58,6 +59,8 @@ export interface SalesPlanLineDto {
     proposalAmount: number | null;
     amount: number;
     allocated: number;
+    reserve: number;
+    canAllocate: boolean;
     remainder: number;
     editable: boolean;
     proposable: boolean;

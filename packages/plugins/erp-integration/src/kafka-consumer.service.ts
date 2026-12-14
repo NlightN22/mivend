@@ -7,8 +7,7 @@ import type { EachMessagePayload, SASLOptions } from 'kafkajs';
 import { KafkaConsumerStatusMirror } from './kafka-consumer-status-mirror';
 import { IntegrationInboxService } from './integration-inbox.service';
 import { storeClassified } from './kafka-consumer-store';
-import { ENVELOPE_INNER_SCHEMA, SCHEMA_BY_STREAM } from './kafka-consumer-schemas';
-import { classifyEnvelopeMessage, classifyInboundMessage } from './kafka-inbound-message';
+import { classifyStreamMessage, hasStreamSchema } from './kafka-consumer-classify';
 import { classifyOrderEventMessage, ORDER_EVENT_STREAMS } from './order-events-message';
 import { ERP_INTEGRATION_PLUGIN_OPTIONS, loggerCtx } from './types';
 import type { ErpIntegrationPluginOptions, InboundStream } from './types';
@@ -129,7 +128,7 @@ export class KafkaConsumerService implements OnModuleDestroy {
         for (const [stream, topic] of Object.entries(this.options.kafkaConsumer.topics)) {
             const isOrderEvent = ORDER_EVENT_STREAM_SET.has(stream as InboundStream);
             if (isOrderEvent && orderEventTopics.has(topic)) continue;
-            if (!isOrderEvent && !(stream in SCHEMA_BY_STREAM)) {
+            if (!isOrderEvent && !hasStreamSchema(stream)) {
                 Logger.error(
                     `No schema for stream=${stream}, not subscribing to topic=${topic}`,
                     loggerCtx,
@@ -227,12 +226,7 @@ export class KafkaConsumerService implements OnModuleDestroy {
         stream: InboundStream,
         { message, partition }: EachMessagePayload,
     ): Promise<void> {
-        const schema = SCHEMA_BY_STREAM[stream as keyof typeof SCHEMA_BY_STREAM];
-        if (!schema) throw new Error(`No schema registered for stream ${stream}`);
-        const inner = ENVELOPE_INNER_SCHEMA[stream as keyof typeof SCHEMA_BY_STREAM];
-        const classified = inner
-            ? classifyEnvelopeMessage(stream, schema, inner, message, partition ?? 0)
-            : classifyInboundMessage(stream, schema, message, partition ?? 0);
+        const classified = classifyStreamMessage(stream, message, partition ?? 0);
         if (classified.kind === 'skipped') {
             Logger.warn(
                 `Skipped ${stream} message type=${classified.type} (offset=${message.offset})`,

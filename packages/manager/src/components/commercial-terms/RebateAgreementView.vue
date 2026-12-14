@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { MvStatusBadge } from '@mivend/ui-kit';
+import type { RebateAgreement, RebateProgress, RebateSettlement } from '../../api/rebate';
+import { formatDate, formatMoney } from '../../i18n/format';
+import type { CommitmentOption } from '../../utils/rebateCommitmentView';
+import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
+import PartnerRebateProgress from '../partners/PartnerRebateProgress.vue';
+import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
+import PartnerRebateSettlements from '../partners/PartnerRebateSettlements.vue';
+
+defineProps<{
+    agreement: RebateAgreement;
+    progress: RebateProgress | null;
+    settlements: RebateSettlement[];
+    commitment: CommitmentOption | null;
+}>();
+const { t } = useI18n();
+</script>
+
+<template>
+    <div class="rebate-view" data-testid="rebate-agreement-view">
+        <MvStatusBadge :variant="REBATE_STATUS_VARIANT[agreement.status] ?? 'neutral'">{{
+            t(`partners.rebate.status.${agreement.status}`)
+        }}</MvStatusBadge>
+        <p class="rebate-view__meta">
+            {{
+                t('partners.rebate.terms', {
+                    from: formatDate(agreement.periodFrom),
+                    to: formatDate(agreement.periodTo),
+                    interval: t(`partners.rebate.interval.${agreement.settlementInterval}`),
+                    metric: t(`partners.rebate.metric.${agreement.metric}`),
+                })
+            }}
+            <template v-if="agreement.limitAmount !== null">
+                ·
+                {{
+                    t('partners.rebate.limit', {
+                        amount: formatMoney(agreement.limitAmount, agreement.currency),
+                    })
+                }}
+            </template>
+        </p>
+        <p v-if="agreement.goalAmount !== null" class="rebate-view__meta">
+            {{
+                t('rebatePages.agreement.goalAmount', {
+                    amount: formatMoney(agreement.goalAmount, agreement.currency),
+                })
+            }}
+        </p>
+        <p v-else-if="agreement.goalCommitmentUuid" class="rebate-view__meta">
+            {{ t('rebatePages.agreement.goalCommitment') }}
+            <template v-if="commitment">
+                № {{ commitment.number }} · {{ commitment.counterparty }}
+            </template>
+        </p>
+        <PartnerRebateProgress :agreement="agreement" :progress="progress" />
+        <h3 class="rebate-view__sub">{{ t('partners.rebate.scale.title') }}</h3>
+        <PartnerRebateScale
+            :scale="agreement.scale"
+            :currency="agreement.currency"
+            :current-step="progress?.currentStep ?? null"
+        />
+        <h3 id="rebate-settlements" class="rebate-view__sub">
+            {{ t('partners.rebate.settlements.title') }}
+        </h3>
+        <PartnerRebateSettlements :settlements="settlements" :currency="agreement.currency" />
+    </div>
+</template>
+
+<style scoped>
+.rebate-view__meta {
+    margin: 8px 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+
+.rebate-view__sub {
+    margin: 16px 0 8px;
+    font-size: 14px;
+}
+</style>

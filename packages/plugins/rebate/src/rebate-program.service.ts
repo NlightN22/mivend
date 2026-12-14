@@ -5,7 +5,6 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import type { RebateTemplateRules } from './rebate-agreement-validate';
-import { programScopeUuid } from './rebate-program-scope';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import {
     canMoveProgram,
@@ -23,7 +22,7 @@ interface StatusRow {
     status: RebateProgramStatus;
 }
 
-// Only a draft is edited in place; the Work approval kind for activation comes later (docs/rebate.md).
+// Only a draft is edited in place; it leaves the draft only through RebateProgramApprovalService.
 @Injectable()
 export class RebateProgramService {
     constructor(
@@ -61,28 +60,25 @@ export class RebateProgramService {
         });
     }
 
-    // Activating a draft is a decision on commercial terms: only the approvals service decides it (activateApproved).
-    async transition(ctx: RequestContext, uuid: string, to: RebateProgramStatus): Promise<void> {
-        await this.move(ctx, uuid, to, false);
+    async transition(ctx: RequestContext, uuid: string, to: 'suspended' | 'ended'): Promise<void> {
+        await this.move(ctx, uuid, to);
     }
 
-    // Called only by the result of the approval of the program; not reachable from the API.
-    async activateApproved(ctx: RequestContext, uuid: string): Promise<void> {
-        await this.move(ctx, uuid, 'active', true);
+    // An already approved program runs again; no other status reaches 'active' from here.
+    async resume(ctx: RequestContext, uuid: string): Promise<void> {
+        await this.move(ctx, uuid, 'active');
     }
 
     private async move(
         ctx: RequestContext,
         uuid: string,
-        to: RebateProgramStatus,
-        approved: boolean,
+        to: 'active' | 'suspended' | 'ended',
     ): Promise<void> {
         await withAggregateLock(this.connection, ctx, programLockKey(uuid), async txCtx => {
             const row = await this.status(txCtx, uuid);
-            if (!canMoveProgram(row.status, to)) throw new RebateProgramError('BAD_TRANSITION');
-            if (to === 'active' && row.status === 'draft') {
-                if (!approved) throw new RebateProgramError('ACTIVATION_NEEDS_APPROVAL');
-                await this.assertScope(txCtx, uuid);
+            const resumable = to !== 'active' || row.status === 'suspended';
+            if (!resumable || !canMoveProgram(row.status, to)) {
+                throw new RebateProgramError('BAD_TRANSITION');
             }
             await ctxQuery(
                 this.connection,
@@ -145,13 +141,7 @@ export class RebateProgramService {
         return row;
     }
 
-    private async assertScope(ctx: RequestContext, uuid: string): Promise<void> {
-        if (!(await programScopeUuid(this.connection, ctx, uuid))) {
-            throw new RebateProgramError('SCOPE_MISSING');
-        }
-    }
-
-    private async templateRules(
+    async templateRules(
         ctx: RequestContext,
         templateUuid: string,
     ): Promise<{ rules: RebateTemplateRules; version: number }> {

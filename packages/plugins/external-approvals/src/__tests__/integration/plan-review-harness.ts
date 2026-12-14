@@ -10,6 +10,7 @@ import {
     PLANNING_MODEL_ENTITIES,
     SalesPlan,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanPart,
     SalesPlanVersion,
     SalesPlanRangeDismissal,
@@ -36,6 +37,7 @@ const ENTITIES = [
     SalesPlanVersion,
     SalesPlanRangeDismissal,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanPart,
     ExternalPlanReviewTask,
 ];

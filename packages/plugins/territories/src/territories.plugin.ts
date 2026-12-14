@@ -12,10 +12,18 @@ import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { staffPositionSchema } from './api/positions.schema';
+import { PositionAccessService } from './positions/position-access.service';
+import { StaffPositionReadService } from './positions/staff-position-read.service';
+import { StaffPositionResolver } from './positions/staff-position.resolver';
+import { StaffPositionWriteService } from './positions/staff-position-write.service';
 import { productControlSchema } from './api/product-control.schema';
 import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
+import { gapReportSchema } from './api/gap-report.schema';
+import { GapReportResolver } from './gaps/gap-report.resolver';
+import { GapReportService } from './gaps/gap-report.service';
 import { territoryRangeGainSchema } from './api/range-gain.schema';
 import { productPassSchema } from './api/product-pass.schema';
 import { fadingSchema } from './api/fading.schema';
@@ -167,6 +175,9 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryTransferReadService,
         TerritoryTransferTargetsService,
         TerritoryPeopleService,
+        PositionAccessService,
+        StaffPositionReadService,
+        StaffPositionWriteService,
         TransferRequestPort,
         EffectiveDateService,
         ProductRangeService,
@@ -179,6 +190,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         ViolationDetectionService,
         ViolationNotificationService,
         ViolationReadService,
+        GapReportService,
         ProductCoverageService,
         ControlRulesService,
         ControlUncoveredService,
@@ -209,18 +221,22 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             territoryTransferSchema,
             territoryProductSchema,
             territoryViolationSchema,
+            gapReportSchema,
             productControlSchema,
             territoryRangeGainSchema,
             productPassSchema,
             fadingSchema,
             partnerTerritorySchema,
+            staffPositionSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
+            StaffPositionResolver,
             SalesChannelResolver,
             TerritoryTransferResolver,
             TerritoryProductResolver,
             TerritoryViolationResolver,
+            GapReportResolver,
             TerritoryProductControlResolver,
             TerritoryRangeGainResolver,
             TerritoryProductPassResolver,

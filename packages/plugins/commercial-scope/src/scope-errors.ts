@@ -20,6 +20,10 @@ export const SCOPE_ERRORS = {
         'SCOPE_TOO_LARGE_TO_FREEZE',
         'The scope matches too many subjects to freeze',
     ],
+    ownerLocked: [
+        'SCOPE_OWNER_LOCKED',
+        'The rule is approved or under approval; its participant rules cannot change',
+    ],
     ownerMismatch: ['SCOPE_OWNER_MISMATCH', 'The scope belongs to another rule or subject type'],
 } as const;
 

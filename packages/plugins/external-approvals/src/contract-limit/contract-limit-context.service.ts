@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserInputError } from '@vendure/core';
+import { Logger, UserInputError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ClientTurnoverSeriesService } from '@mivend/plugin-analytics';
 import { ContractEditService } from '@mivend/plugin-counterparty';
@@ -11,9 +11,15 @@ import {
 } from '@mivend/plugin-partners';
 import { toAlphaCurrency } from 'shared';
 
+import { loggerCtx } from '../types';
+
 import { buildLimitContext } from './contract-limit-context';
 import type { LimitChangeContext } from './contract-limit-context';
 import { CreditQualityService } from './credit-quality.service';
+import { withinBudget } from './within-budget';
+
+// Analytics answers one sales call at a time, so the chart may not hold up the figures for long.
+export const SERIES_BUDGET_MS = 8_000;
 
 // Open deferred orders are in the channel currency: for a contract in another currency they are left out.
 // Same scope as the limit change preview: a contract of a client the actor may not change is not found.
@@ -41,7 +47,11 @@ export class ContractLimitContextService {
                 ? this.exposure.sumUnconfirmedRubles(ctx, counterparty.id, 0)
                 : Promise.resolve(null),
             counterparty.erpId
-                ? this.series.forCounterparty(ctx, counterparty.erpId, currency)
+                ? withinBudget(
+                      this.series.forCounterparty(ctx, counterparty.erpId, currency),
+                      SERIES_BUDGET_MS,
+                      () => Logger.warn('Client turnover series left out: too slow', loggerCtx),
+                  )
                 : Promise.resolve(null),
         ]);
         return buildLimitContext({

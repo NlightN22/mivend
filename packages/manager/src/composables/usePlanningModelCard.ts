@@ -4,6 +4,8 @@ import {
     fetchPlanningModel,
     renamePlanningModel,
     setPlanningModelActive,
+    setPlanningModelCompositionPolicy,
+    setPlanningModelReserveAllowed,
     type PlanningModel,
 } from '../api/planningModels';
 
@@ -16,6 +18,8 @@ export interface PlanningModelCard {
     reload: () => void;
     rename: (name: string) => Promise<boolean>;
     toggleActive: () => Promise<void>;
+    setPolicy: (policy: string) => Promise<boolean>;
+    toggleReserve: () => Promise<void>;
 }
 
 export function usePlanningModelCard(id: () => string): PlanningModelCard {
@@ -64,8 +68,16 @@ export function usePlanningModelCard(id: () => string): PlanningModelCard {
         actionFailed,
         reload,
         rename: name => apply(() => renamePlanningModel(id(), name)),
+        setPolicy: policy => apply(() => setPlanningModelCompositionPolicy(id(), policy)),
         toggleActive: async () => {
             if (model.value) await apply(() => setPlanningModelActive(id(), !model.value!.active));
+        },
+        toggleReserve: async () => {
+            if (model.value) {
+                await apply(() =>
+                    setPlanningModelReserveAllowed(id(), !model.value!.reserveAllowed),
+                );
+            }
         },
     };
 }

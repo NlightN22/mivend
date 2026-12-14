@@ -79,12 +79,52 @@ describe('planning model edit', () => {
         await expect(edits.rename(ctx, model.id, ' ')).rejects.toThrow(/needs a name/);
     });
 
+    it('starts a model with the default policy of its kind and changes it per model', async () => {
+        const territory = await create('Policy');
+        const financial = await models.create(ctx, {
+            name: 'Policy fin',
+            kindCode: 'financial',
+            dimensions: [
+                { dimension: 'month', required: true },
+                { dimension: 'company', required: true },
+            ],
+        });
+        expect(territory.compositionPolicy).toBe('FIXED');
+        expect(financial.compositionPolicy).toBe('DYNAMIC');
+        const hybrid = await edits.setCompositionPolicy(ctx, territory.id, 'HYBRID');
+        expect(hybrid.compositionPolicy).toBe('HYBRID');
+        const chosen = await connection.withTransaction(ctx, tx =>
+            modelForNewPlan(connection, tx, Number(territory.id)),
+        );
+        expect(chosen?.compositionPolicy).toBe('HYBRID');
+        await expect(edits.setCompositionPolicy(ctx, territory.id, 'ANY')).rejects.toThrow(
+            /Unknown composition policy/,
+        );
+        const system = await models.read(ctx, { code: SYSTEM_MODEL_CODE });
+        expect(system.compositionPolicy).toBe('FIXED');
+        await expect(edits.setCompositionPolicy(ctx, system.id, 'DYNAMIC')).rejects.toThrow(
+            /system/,
+        );
+    });
+
     it('refuses the system model and an unknown one', async () => {
         const system = await models.read(ctx, { code: SYSTEM_MODEL_CODE });
         await expect(edits.setActive(ctx, system.id, false)).rejects.toThrow(/system/);
         await expect(edits.rename(ctx, system.id, 'Other')).rejects.toThrow(UserInputError);
         await expect(edits.setActive(ctx, '999999', false)).rejects.toThrow(EntityNotFoundError);
         expect((await models.read(ctx, { code: SYSTEM_MODEL_CODE })).name).toBe(system.name);
+    });
+
+    it('keeps both changes when a policy change and a deactivation run at once', async () => {
+        const model = await create('Policy race');
+        await Promise.all([
+            edits.setCompositionPolicy(ctx, model.id, 'DYNAMIC'),
+            edits.setActive(ctx, model.id, false),
+        ]);
+        expect(await models.read(ctx, { id: model.id })).toMatchObject({
+            compositionPolicy: 'DYNAMIC',
+            active: false,
+        });
     });
 
     it('keeps both changes when a rename and a deactivation run at once', async () => {
@@ -101,10 +141,12 @@ describe('planning model edit', () => {
 });
 
 describe('the model a new plan takes', () => {
-    const choose = (id: string | null): Promise<number | null> =>
+    const chooseModel = (id: string | null): ReturnType<typeof modelForNewPlan> =>
         connection.withTransaction(ctx, tx =>
             modelForNewPlan(connection, tx, id === null ? null : Number(id)),
         );
+    const choose = async (id: string | null): Promise<number | null> =>
+        (await chooseModel(id))?.id ?? null;
 
     it('is the system model unless one is chosen, and the chosen one when it is active and of the plan kind', async () => {
         const system = await models.read(ctx, { code: SYSTEM_MODEL_CODE });

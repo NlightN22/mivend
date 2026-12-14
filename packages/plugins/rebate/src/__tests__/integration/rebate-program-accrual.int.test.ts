@@ -1,0 +1,196 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testSchemaOptions,
+} from 'shared';
+
+import { RebateAccrualRunService } from '../../rebate-accrual-run.service';
+import { RebateAccrualService } from '../../rebate-accrual.service';
+import type { RebateFactPort, RebateTurnover } from '../../rebate-fact-source';
+import { RebateSettlementOutboundService } from '../../rebate-settlement-outbound.service';
+import { RebateSettlementService } from '../../rebate-settlement.service';
+
+// Real Postgres: accrual and settlement of program participations, both limits and the shared budget under parallel writers.
+const { schema, extra } = testSchemaOptions('rebate_program_accrual');
+const ctx = {} as never;
+const PROGRAM = '77777777-7777-4777-8777-777777777777';
+const uuidOf = (prefix: string, n: number): string =>
+    `${prefix.repeat(8)}-0000-4000-8000-00000000000${n}`;
+const participation = (n: number): string => uuidOf('a', n);
+const partner = (n: number): string => uuidOf('b', n);
+const PARTICIPANTS = [1, 2, 3, 4];
+
+let db: DataSource;
+let accrual: RebateAccrualService;
+let settlements: RebateSettlementService;
+let outbound: RebateSettlementOutboundService;
+let runner: RebateAccrualRunService;
+let amount: number;
+let asked: string[];
+let counter = 0;
+
+const facts = {
+    turnover: async (
+        _c: unknown,
+        _p: string,
+        _cur: string,
+        _from: string,
+        to: string,
+    ): Promise<RebateTurnover> => {
+        asked.push(to);
+        return { amount, dataDate: new Date('2027-04-01T00:00:00Z') };
+    },
+} as unknown as RebateFactPort;
+
+const accrue = (n: number, day = '2027-02-10'): Promise<string> =>
+    accrual.accrueParticipation(ctx, PROGRAM, participation(n), day);
+const settle = (n: number, today = '2027-04-05'): Promise<string[]> =>
+    settlements.settleParticipationDue(ctx, PROGRAM, participation(n), today);
+const total = async (table: string, column: string): Promise<number> =>
+    Number((await db.query(`SELECT COALESCE(SUM(${column}), 0)::text AS n FROM ${table}`))[0].n);
+const accrued = (): Promise<number> => total('rebate_accrual_slice', '"amountAccrued"');
+const paid = (): Promise<number> => total('rebate_settlement', 'amount');
+const program = (patch: string): Promise<unknown> => db.query(`UPDATE rebate_program SET ${patch}`);
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
+    await db.initialize();
+    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
+        status varchar, "periodFrom" date)`);
+    await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
+        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,
+        "limitProgram" bigint, "budgetPolicy" varchar)`);
+    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
+        "programVersion" int, "partnerUuid" uuid, "exitedOn" date)`);
+    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
+        "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
+        "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
+        unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`);
+    await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
+        "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
+        "settledBefore" bigint, amount bigint, "programUuid" uuid, "erpTransferStatus" varchar default 'not_sent',
+        "createdAt" timestamp default now(), unique ("agreementUuid", "periodFrom", "periodTo"))`);
+    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
+    await db.query(
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
+    await db.query(`CREATE TABLE counterparty (id serial primary key, "erpId" varchar)`);
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+    );
+    const connection = createTestConnection(db);
+    const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };
+    const eventBus = { publish: async () => undefined };
+    accrual = new RebateAccrualService(connection, facts);
+    settlements = new RebateSettlementService(
+        connection,
+        numbering as never,
+        eventBus as never,
+        facts,
+    );
+    outbound = new RebateSettlementOutboundService(connection);
+    runner = new RebateAccrualRunService(connection, accrual, settlements, eventBus as never);
+});
+
+afterAll(async () => {
+    await db?.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    await db.query(
+        `TRUNCATE rebate_program, rebate_program_participation, rebate_accrual_slice, rebate_settlement, partner RESTART IDENTITY`,
+    );
+    await db.query(
+        `INSERT INTO rebate_program (uuid, number, status, currency, "periodFrom", "periodTo", "settlementInterval", scale, "budgetPolicy")
+         VALUES ($1, '2000000001', 'active', 'RUB', '2027-01-01', '2027-12-31', 'quarter', $2, 'stop')`,
+        [PROGRAM, JSON.stringify([{ threshold: 100_000, ratePercent: 2 }])],
+    );
+    for (const n of PARTICIPANTS) {
+        await db.query(
+            `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid") VALUES ($1, $2, 1, $3)`,
+            [participation(n), PROGRAM, partner(n)],
+        );
+    }
+    amount = 1_000_000;
+    asked = [];
+});
+
+describe('Rebate program accrual and settlement on real Postgres', () => {
+    it('accrues and settles each participant once, on a repeat run nothing', async () => {
+        expect(await runner.run(ctx, '2027-02-10')).toMatchObject({ accrued: 4 });
+        expect(await runner.run(ctx, '2027-02-10')).toMatchObject({ unchanged: 4 });
+        expect(await runner.settleAll(ctx, '2027-04-05')).toBe(4);
+        expect(await runner.settleAll(ctx, '2027-04-05')).toBe(0);
+        expect([await accrued(), await paid()]).toEqual([80_000, 80_000]);
+    });
+
+    it('caps each participant by the participant limit', async () => {
+        await program(`"limitPerParticipant" = 5000`);
+        await accrue(1);
+        await settle(1);
+        expect([await accrued(), await paid()]).toEqual([5_000, 5_000]);
+    });
+
+    it('never books over the program budget with parallel accruals and settlements', async () => {
+        await program(`"limitProgram" = 50000`);
+        await Promise.all(PARTICIPANTS.map(n => accrue(n)));
+        expect(await accrued()).toBe(50_000);
+        await Promise.all(PARTICIPANTS.map(n => settle(n)));
+        expect(await paid()).toBe(50_000);
+    });
+
+    it('keeps the budget when settlements race without any accrual before them', async () => {
+        await program(`"limitProgram" = 30000`);
+        await Promise.all(PARTICIPANTS.map(n => settle(n)));
+        expect(await paid()).toBe(30_000);
+    });
+
+    it('does not release settled budget after a return', async () => {
+        await program(`"limitProgram" = 20000`);
+        await accrue(1);
+        await settle(1);
+        amount = 0;
+        await accrue(1, '2027-04-10');
+        amount = 1_000_000;
+        expect(await accrue(2, '2027-04-10')).toBe('unchanged');
+    });
+
+    it('ignores the budget as a forecast and refuses the proportional policy', async () => {
+        await program(`"limitProgram" = 1000, "budgetPolicy" = 'cut-proportionally'`);
+        expect(await accrue(1)).toBe('skipped');
+        expect(await settle(1)).toEqual([]);
+        await program(`"budgetPolicy" = 'forecast-only'`);
+        expect(await accrue(1)).toBe('accrued');
+        expect(await accrued()).toBe(20_000);
+    });
+
+    it('counts the turnover of an exited participant only up to the exit date', async () => {
+        await db.query(`UPDATE rebate_program_participation SET "exitedOn" = '2027-02-01'`);
+        await accrue(1);
+        await settle(1);
+        expect(asked).toEqual(['2027-02-01', '2027-02-01']);
+    });
+
+    it('accrues only an active program', async () => {
+        await program(`status = 'suspended'`);
+        expect(await accrue(1)).toBe('skipped');
+        expect(await runner.run(ctx, '2027-02-10')).toMatchObject({ accrued: 0, skipped: 0 });
+    });
+
+    it('sends a program settlement with the participation uuid and the program number', async () => {
+        const [uuid] = await settle(2);
+        expect(await outbound.load(ctx, uuid)).toMatchObject({
+            agreementUuid: participation(2),
+            agreementNumber: '2000000001',
+            partnerUuid: partner(2),
+            currencyCode: 'RUB',
+            amount: 20_000,
+        });
+    });
+});

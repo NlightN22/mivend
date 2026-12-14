@@ -6,7 +6,12 @@ import { useSalesPlanChangeAnswers } from '../../composables/useSalesPlanChangeA
 import SalesPlanDismissedChanges from './SalesPlanDismissedChanges.vue';
 import SalesPlanTransferChanges from './SalesPlanTransferChanges.vue';
 
-const props = defineProps<{ planId: string; writing: boolean; revision: unknown }>();
+const props = defineProps<{
+    planId: string;
+    writing: boolean;
+    revision: unknown;
+    policy: string | null;
+}>();
 
 const { t } = useI18n();
 const state = useSalesPlanChangeAnswers(
@@ -29,6 +34,7 @@ const showTransfers = computed(
         v-if="showTransfers"
         :changes="state.transfers.value"
         :plan-id="planId"
+        :policy="policy"
         @dismissed="state.reload"
     />
     <SalesPlanDismissedChanges

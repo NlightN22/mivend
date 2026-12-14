@@ -13,7 +13,7 @@ import { withEntityOptions } from '../../api/entityFilters';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { RegisterListState } from '../../composables/useRebateRegisterList';
 import { useRegisterTableState } from '../../composables/useRegisterTableState';
-import { partnerRebateLink } from '../../utils/rebateRegisterView';
+import { rebateSettlementLink, rebateSourceLink } from '../../utils/relatedDocuments';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildSettlementColumns } from './rebateColumns';
@@ -30,7 +30,7 @@ const router = useRouter();
 const baseColumns = buildSettlementColumns();
 const columns = computed(() => withEntityOptions(baseColumns));
 const { tableState, update, captureView, applyView } = useRegisterTableState(
-    `rebate-settlements-v1:${props.administratorId}`,
+    `rebate-settlements-v2:${props.administratorId}`,
     list,
     baseColumns,
     props.defaultSort,
@@ -58,8 +58,7 @@ type Row = (typeof rows.value)[number];
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
-    const href = partnerRebateLink(event.row.partnerId ?? null);
-    if (!href) return;
+    const href = rebateSettlementLink(event.row.uuid);
     const mouse = event.originalEvent as MouseEvent;
     if (mouse.ctrlKey || mouse.metaKey)
         window.open(router.resolve(href).href, '_blank', 'noopener');
@@ -116,6 +115,22 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         <template #cell-partner="{ data }">{{ (data as Row).partner || '—' }}</template>
         <template #cell-periodFrom="{ data }">{{ formatDate((data as Row).periodFrom) }}</template>
         <template #cell-periodTo="{ data }">{{ formatDate((data as Row).periodTo) }}</template>
+        <template #cell-sourceNumber="{ data }">
+            <RouterLink
+                :to="rebateSourceLink((data as Row).sourceKind, (data as Row).sourceUuid)"
+                >{{
+                    t(
+                        (data as Row).sourceKind === 'program'
+                            ? 'commercialTerms.settlements.sourceProgram'
+                            : 'commercialTerms.settlements.sourceAgreement',
+                        { number: (data as Row).sourceNumber },
+                    )
+                }}</RouterLink
+            >
+        </template>
+        <template #cell-factBase="{ data }">{{
+            formatMoney((data as Row).factBase, (data as Row).currency)
+        }}</template>
         <template #cell-amount="{ data }">{{
             formatMoney((data as Row).amount, (data as Row).currency)
         }}</template>

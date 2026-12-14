@@ -85,7 +85,11 @@ describe('validateJoin', () => {
 
 describe('canMoveProgram', () => {
     it('follows the lifecycle and never leaves ended', () => {
-        expect(canMoveProgram('draft', 'active')).toBe(true);
+        expect(canMoveProgram('draft', 'approval')).toBe(true);
+        expect(canMoveProgram('draft', 'active')).toBe(false);
+        expect(canMoveProgram('approval', 'active')).toBe(true);
+        expect(canMoveProgram('approval', 'draft')).toBe(true);
+        expect(canMoveProgram('approval', 'ended')).toBe(false);
         expect(canMoveProgram('draft', 'suspended')).toBe(false);
         expect(canMoveProgram('active', 'suspended')).toBe(true);
         expect(canMoveProgram('suspended', 'active')).toBe(true);

@@ -1,0 +1,142 @@
+fragment RebateProgramFields on RebateProgram {
+    uuid
+    number
+    version
+    status
+    templateUuid
+    currency
+    periodFrom
+    periodTo
+    settlementInterval
+    metric
+    scale {
+        threshold
+        ratePercent
+    }
+    limitPerParticipant
+    limitProgram
+    goalKind
+    goalAmount
+    budgetPolicy
+    basePeriodFrom
+    basePeriodTo
+    zeroBaseAllowed
+}
+
+fragment RebateProgramParticipationFields on RebateProgramParticipation {
+    uuid
+    partnerUuid
+    partnerId
+    partnerName
+    goalAmount
+    joinedAt
+    status
+    exitedOn
+}
+
+query RebatePrograms($take: Int) {
+    rebatePrograms(take: $take) {
+        ...RebateProgramFields
+    }
+}
+
+query RebateProgramByUuid($uuid: String!) {
+    rebateProgram(uuid: $uuid) {
+        ...RebateProgramFields
+        approval {
+            state
+            comment
+            detail
+        }
+    }
+}
+
+query RebateProgramTemplates {
+    rebateTemplates {
+        uuid
+        key
+        version
+        name
+        current
+        nameKey
+        kind
+        metrics
+        intervals
+        goalKinds
+        budgetPolicies
+        joiningModes
+    }
+}
+
+query RebateProgramParticipants($programUuid: String!, $take: Int) {
+    rebateProgramParticipants(programUuid: $programUuid, take: $take) {
+        ...RebateProgramParticipationFields
+    }
+}
+
+query RebateProgramProgress($programUuid: String!, $partnerUuid: String!) {
+    rebateProgramProgress(programUuid: $programUuid, partnerUuid: $partnerUuid) {
+        ratePercent
+        currentStep
+        nextStep
+        nextThreshold
+        nextRatePercent
+        missingToNext
+        goalPercent
+        factBase
+        dataDate
+    }
+}
+
+query RebateProgramScope($ownerUuid: String!) {
+    applicabilityScope(ownerType: "rebate-program", ownerUuid: $ownerUuid) {
+        uuid
+        version
+    }
+}
+
+mutation SaveRebateProgramDraft($input: SaveRebateProgramDraftInput!) {
+    saveRebateProgramDraft(input: $input) {
+        ...RebateProgramFields
+    }
+}
+
+mutation SubmitRebateProgram($uuid: String!) {
+    submitRebateProgram(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation ResumeRebateProgram($uuid: String!) {
+    resumeRebateProgram(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation SuspendRebateProgram($uuid: String!) {
+    suspendRebateProgram(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation EndRebateProgram($uuid: String!) {
+    endRebateProgram(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation JoinRebateProgram($programUuid: String!, $partnerUuid: String!) {
+    joinRebateProgram(programUuid: $programUuid, partnerUuid: $partnerUuid) {
+        ...RebateProgramParticipationFields
+    }
+}
+
+mutation ExitRebateProgram($programUuid: String!, $partnerUuid: String!) {
+    exitRebateProgram(programUuid: $programUuid, partnerUuid: $partnerUuid) {
+        ...RebateProgramParticipationFields
+    }
+}

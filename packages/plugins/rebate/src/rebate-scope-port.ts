@@ -8,6 +8,8 @@ export interface RebateScopeEvaluator {
         scopeUuid: string,
         partnerId: number,
     ): Promise<PartnerScopeVerdict>;
+    // Partners the saved rules select now; null when it cannot be known.
+    countPartners(ctx: RequestContext, scopeUuid: string): Promise<number | null>;
 }
 
 // The applicability scope plugin registers itself here; without one every verdict is unknown, so nobody joins.
@@ -26,5 +28,9 @@ export class RebateScopePort implements RebateScopeEvaluator {
         return this.evaluator
             ? this.evaluator.evaluatePartner(ctx, scopeUuid, partnerId)
             : 'unknown';
+    }
+
+    async countPartners(ctx: RequestContext, scopeUuid: string): Promise<number | null> {
+        return this.evaluator ? this.evaluator.countPartners(ctx, scopeUuid) : null;
     }
 }

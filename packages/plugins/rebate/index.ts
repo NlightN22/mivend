@@ -1,6 +1,10 @@
 export { RebatePlugin } from './src/rebate.plugin';
 export { RebateAgreement } from './src/entities/rebate-agreement.entity';
-export { RebateTemplate } from './src/entities/rebate-template.entity';
+export { MechanismTemplate } from './src/entities/mechanism-template.entity';
+export {
+    MechanismTemplateError,
+    MechanismTemplateService,
+} from './src/templates/mechanism-template.service';
 export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';
@@ -28,3 +32,10 @@ export { RebateProgramParticipation } from './src/entities/rebate-program-partic
 export { RebateProgramError } from './src/rebate-program-error';
 export { RebateProgramService } from './src/rebate-program.service';
 export { RebateProgramJoinService } from './src/rebate-program-join.service';
+export { RebateProgramApprovalPort } from './src/rebate-program-approval.port';
+export type {
+    RebateProgramApprovalAttempt,
+    RebateProgramApprovalSender,
+    RebateProgramFiling,
+} from './src/rebate-program-approval.port';
+export { RebateProgramApprovalService } from './src/rebate-program-approval.service';

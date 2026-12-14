@@ -123,7 +123,7 @@ describe('evaluateLimitChange', () => {
         expect(violations).toMatchObject([
             { code: 'PARTNER_TERM_EXCEEDED', cap: null, requested: null, exceededBy: 15 },
         ]);
-        expect(violations[0].message).toMatch(/same request/);
+        expect(violations[0].message).toMatch(/partner credit change request/);
     });
 
     it('treats a missing main contract as term 0', () => {

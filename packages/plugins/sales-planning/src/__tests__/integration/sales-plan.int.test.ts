@@ -16,6 +16,7 @@ import {
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
+import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
@@ -43,6 +44,7 @@ const ENTITIES = [
     ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesSliceSet,
     SalesSliceSetMember,
@@ -79,7 +81,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_slice_set, sales_slice_set_member, sales_slice_set_rule RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_slice_set, sales_slice_set_member, sales_slice_set_rule RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion")
@@ -180,9 +182,13 @@ describe('plan creation and lines', () => {
         const lines: SalesPlanLine[] = await dataSource.getRepository(SalesPlanLine).find();
         const idOf = (subject: string): number =>
             lines.find(l => l.subjectId === subject)!.id as number;
-        expect(allocation.get(idOf('dept'))).toEqual({ allocated: 600, remainder: 400 });
-        expect(allocation.get(idOf('head'))).toEqual({ allocated: 600, remainder: 0 });
-        expect(allocation.get(idOf('mgr'))).toEqual({ allocated: 250, remainder: 350 });
+        expect(allocation.get(idOf('dept'))).toEqual({
+            allocated: 600,
+            reserve: 0,
+            remainder: 400,
+        });
+        expect(allocation.get(idOf('head'))).toEqual({ allocated: 600, reserve: 0, remainder: 0 });
+        expect(allocation.get(idOf('mgr'))).toEqual({ allocated: 250, reserve: 0, remainder: 350 });
         expect(lines.find(l => l.subjectId === 'mgr')!.parentLineId).toBe(idOf('head'));
     });
 
@@ -247,6 +253,11 @@ describe('lifecycle', () => {
         expect(v.status).toBe('submitted');
         expect(v.snapshot).toEqual({
             ...snapshot,
+            composition: {
+                modelUuid: expect.any(String),
+                policy: 'FIXED',
+                kpiVersions: { margin: 1, turnover: 2 },
+            },
             sets: {},
             kpis: {
                 turnover: {

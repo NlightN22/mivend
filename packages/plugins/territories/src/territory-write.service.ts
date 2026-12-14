@@ -6,6 +6,7 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { Department } from '@mivend/plugin-access-control';
+import { STAFF_POSITION_LOCK_KEY } from '@mivend/plugin-partners';
 import { withAggregateLock } from 'shared';
 
 import { entityId } from './entity-id';
@@ -16,6 +17,8 @@ import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { AdministratorDirectory, type AssigneeCandidate } from './administrator-directory';
 import { canCreateTerritory } from './scope-rules';
+import { PositionAccessService } from './positions/position-access.service';
+import { assertInTeam, assertMayBeAssignee } from './positions/team-guard';
 import { TerritoryRefusalError } from './territory-errors';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TERRITORY_TYPES, type CreateTerritoryInput, type TerritoryScope } from './types';
@@ -29,6 +32,7 @@ export class TerritoryWriteService {
         private readonly scopes: TerritoryScopeService,
         private readonly directory: AdministratorDirectory,
         private readonly dates: EffectiveDateService,
+        private readonly positionAccess: PositionAccessService,
     ) {}
 
     async create(ctx: RequestContext, input: CreateTerritoryInput): Promise<Territory> {
@@ -53,7 +57,7 @@ export class TerritoryWriteService {
             });
             if (!channel) throw new UserInputError('Unknown sales channel');
             if (!channel.active) throw new TerritoryRefusalError('channelInactive');
-            await this.assertInTeam(txCtx, scope, headId);
+            await assertInTeam(this.directory, txCtx, scope, headId);
             const territory = await this.connection.getRepository(txCtx, Territory).save(
                 new Territory({
                     name,
@@ -83,7 +87,7 @@ export class TerritoryWriteService {
             ctx,
             assigneeLockKey(territoryId),
             async txCtx => {
-                await this.assertInTeam(txCtx, scope, administratorId);
+                await assertInTeam(this.directory, txCtx, scope, administratorId);
                 const repo = this.connection.getRepository(txCtx, Territory);
                 const locked = await repo.findOneByOrFail({ id: territoryId });
                 locked.headAdministratorId = administratorId;
@@ -102,20 +106,6 @@ export class TerritoryWriteService {
         return this.assign(ctx, territoryId, administratorId, scope);
     }
 
-    // The head or the manager must be the caller or somebody below them in the reporting hierarchy.
-    private async assertInTeam(
-        ctx: RequestContext,
-        scope: TerritoryScope,
-        administratorId: string,
-    ): Promise<void> {
-        if ((await this.directory.departmentOf(ctx, administratorId)) === undefined) {
-            throw new UserInputError('Unknown administrator');
-        }
-        if (scope.teamAdministratorIds && !scope.teamAdministratorIds.includes(administratorId)) {
-            throw new TerritoryRefusalError('notInTeam');
-        }
-    }
-
     async assigneeCandidates(ctx: RequestContext): Promise<AssigneeCandidate[]> {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
@@ -129,42 +119,59 @@ export class TerritoryWriteService {
         return this.directory.people(ctx, scope.teamAdministratorIds);
     }
 
-    // Only a holder of the assignee right can be responsible for a territory.
-    private async assertMayBeAssignee(
-        ctx: RequestContext,
-        administratorId: string,
-        scope: TerritoryScope,
-    ): Promise<void> {
-        const found = await this.directory.candidates(
-            ctx,
-            scope.teamAdministratorIds,
-            administratorId,
-        );
-        if (found.length === 0) {
-            throw new TerritoryRefusalError('cannotBeAssignee');
-        }
-    }
-
     private assign(
         ctx: RequestContext,
         territoryId: number,
         administratorId: string,
         scope: TerritoryScope,
     ): Promise<TerritoryAssignee> {
-        return withAggregateLock(
-            this.connection,
-            ctx,
-            assigneeLockKey(territoryId),
-            async txCtx => {
-                await this.assertInTeam(txCtx, scope, administratorId);
-                await this.assertMayBeAssignee(txCtx, administratorId, scope);
-                return assignFromDay(
-                    this.connection.getRepository(txCtx, TerritoryAssignee),
-                    territoryId,
-                    administratorId,
-                    this.dates.today(),
-                );
-            },
+        return this.underAssignmentLocks(ctx, territoryId, async txCtx => {
+            await assertInTeam(this.directory, txCtx, scope, administratorId);
+            await assertMayBeAssignee(this.directory, txCtx, scope, administratorId);
+            const [held] = await this.positionAccess.heldBy(txCtx, administratorId);
+            return this.record(txCtx, territoryId, {
+                administratorId,
+                positionId: held ?? null,
+            });
+        });
+    }
+
+    async setAssigneePosition(
+        ctx: RequestContext,
+        territoryId: number,
+        positionId: number,
+    ): Promise<TerritoryAssignee> {
+        await this.scopes.loadWritable(ctx, territoryId);
+        const scope = await this.scopes.resolve(ctx);
+        return this.underAssignmentLocks(ctx, territoryId, async txCtx => {
+            await this.positionAccess.assertVisible(txCtx, scope, positionId);
+            const holder = await this.positionAccess.holderOf(txCtx, positionId);
+            if (holder) await assertMayBeAssignee(this.directory, txCtx, scope, holder);
+            return this.record(txCtx, territoryId, { administratorId: holder, positionId });
+        });
+    }
+
+    // The positions lock first, then the territory one: a holder change takes them in the same order.
+    private underAssignmentLocks(
+        ctx: RequestContext,
+        territoryId: number,
+        work: (txCtx: RequestContext) => Promise<TerritoryAssignee>,
+    ): Promise<TerritoryAssignee> {
+        return withAggregateLock(this.connection, ctx, STAFF_POSITION_LOCK_KEY, positionsCtx =>
+            withAggregateLock(this.connection, positionsCtx, assigneeLockKey(territoryId), work),
+        );
+    }
+
+    private record(
+        txCtx: RequestContext,
+        territoryId: number,
+        holder: { administratorId: string | null; positionId: number | null },
+    ): Promise<TerritoryAssignee> {
+        return assignFromDay(
+            this.connection.getRepository(txCtx, TerritoryAssignee),
+            territoryId,
+            holder,
+            this.dates.today(),
         );
     }
 }

@@ -137,11 +137,24 @@ counterparty write path are gone (no flag). `territory_member` stays as read-onl
 - Test seam: fixtures drive the real writers through a mirror partner per counterparty (`mirrorPartnerOf`); the stored-table
   mirror trigger is opt-in and only for suites that seed stored history.
 
-## Package D follow-ups (from the write switch)
+## Package D, manager UI (#471, P3.2)
+
+The members tab of the territory card lists **partners**: name (link to the partner card), number, kind, from, until and
+the number of counterparties behind the partner, which opens a dialog with the first 20 by name (ERP code, tax ID).
+
+- **Read**: `territoryPartnerMembers` returns `TerritoryPartnerRow` (`counterpartyCount`, `counterparties`, at most 20 per row,
+  a fixed number of statements per page). The counterparties are those linked to the partner during the member period
+  (the same day rule as the member list: on the day, not ended, or all with closed). A partner outside the caller's partner
+  scope shows no name, number or counterparties, only the count, and is not found by any search term.
+- **Search** (`options.search`): partner name or number, or the name, ERP id or tax ID of a counterparty linked to the partner.
+- **Add**: a partner picker (active partners the caller may list, by name, number or tax ID); the dialog says that a
+  counterparty without a partner cannot be added and links to the partners. Fill by filters adds the partners of the
+  matching counterparties; its preview counts partners. The transfer dialog, the transfers list and the coverage views speak
+  of partners; the "without territory" list shows the reason (no partner, or its partner has no territory in the channel).
+- **Partner card**: the overview shows the territories that hold the partner (`partnerTerritoryMembers`, only territories the caller sees).
+
+## Package D follow-ups
 
 - A counterparty moved to a partner with no member in a channel falls out of that territory from the move day. The structure
   result does not say so yet: carry it in the `movePartnerCounterparty` result and warn in the portal before confirm.
-- The add dialog sends the partner of each picked customer and disables the checkbox of a customer with no visible partner
-  without saying why; the transfer dialog hint (`territories.transfer.hint`) still says customers while its count is partners;
-  the fill preview shows the partner number. D replaces these with the partner picker and the partner columns.
 - A partner made inactive by the population sync keeps its members until a person closes or merges it (decided: accepted).

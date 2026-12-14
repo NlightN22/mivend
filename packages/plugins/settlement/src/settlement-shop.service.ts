@@ -42,17 +42,21 @@ export class SettlementShopService {
     ): Promise<SettlementBalanceCard[]> {
         const rows = await this.query(
             ctx,
-            `WITH ${AGING_CTE}
+            // Grouped once per contract: a subquery per balance row rescans every aged document.
+            `WITH ${AGING_CTE},
+             aged_sum AS (SELECT org, ctr, SUM(open) FILTER (WHERE due < now()) AS overdue,
+                    MIN(due) FILTER (WHERE open > 0 AND due < now()) AS oldest
+                FROM aged GROUP BY org, ctr),
+             ent_sum AS (SELECT org, ctr, SUM(amt) AS total FROM ent GROUP BY org, ctr)
              SELECT bal.org AS "organizationErpId", bal.ctr AS "contractId", bal.currency,
                 bal.ob AS "openingBalance", bal.cb AS "closingBalance", bal.cname AS "contractName", bal.cust,
                 org."legalName" AS "organizationName",
-                COALESCE((SELECT SUM(a.open) FROM aged a WHERE a.org = bal.org
-                    AND a.ctr = bal.ctr AND a.due < now()), 0) AS overdue,
-                (SELECT MIN(a.due) FROM aged a WHERE a.org = bal.org AND a.ctr = bal.ctr
-                    AND a.open > 0 AND a.due < now()) AS "oldestOverdueDue",
-                bal.cb - bal.ob - COALESCE((SELECT SUM(ent.amt) FROM ent WHERE ent.org = bal.org
-                    AND ent.ctr = bal.ctr), 0) AS unexplained
+                COALESCE(a.overdue, 0) AS overdue,
+                a.oldest AS "oldestOverdueDue",
+                bal.cb - bal.ob - COALESCE(t.total, 0) AS unexplained
              FROM bal LEFT JOIN organization_requisites org ON org."erpId" = bal.org
+             LEFT JOIN aged_sum a ON a.org = bal.org AND a.ctr = bal.ctr
+             LEFT JOIN ent_sum t ON t.org = bal.org AND t.ctr = bal.ctr
              ORDER BY bal.org, bal.ctr`,
             [counterpartyId],
         );

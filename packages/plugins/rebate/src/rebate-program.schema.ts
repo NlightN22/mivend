@@ -23,6 +23,14 @@ export const rebateProgramSchema: DocumentNode = gql`
         basePeriodTo: String
         zeroBaseAllowed: Boolean!
         budgetPolicy: String!
+        approval: RebateProgramApproval
+    }
+
+    type RebateProgramApproval {
+        version: Int!
+        state: String!
+        comment: String
+        detail: String
     }
 
     type RebateProgramParticipation {
@@ -30,6 +38,8 @@ export const rebateProgramSchema: DocumentNode = gql`
         programUuid: String!
         programVersion: Int!
         partnerUuid: String!
+        partnerId: String
+        partnerName: String
         baseAmount: Float
         goalAmount: Float
         commitmentUuid: String
@@ -68,7 +78,9 @@ export const rebateProgramSchema: DocumentNode = gql`
 
     extend type Mutation {
         saveRebateProgramDraft(input: SaveRebateProgramDraftInput!): RebateProgram!
+        submitRebateProgram(uuid: String!): RebateProgram!
         suspendRebateProgram(uuid: String!): RebateProgram!
+        resumeRebateProgram(uuid: String!): RebateProgram!
         endRebateProgram(uuid: String!): RebateProgram!
         joinRebateProgram(
             programUuid: String!

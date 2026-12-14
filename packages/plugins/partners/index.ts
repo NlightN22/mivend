@@ -37,6 +37,12 @@ export { PartnerCreditStateService } from './src/credit-change/partner-credit-st
 export { PartnerStructureLogService } from './src/partner-structure-log.service';
 export { PartnerMembershipPort } from './src/partner-membership.port';
 export type { PartnerMembershipHandlers } from './src/partner-membership.port';
+export { StaffPositionService, STAFF_POSITION_LOCK_KEY } from './src/owner/staff-position.service';
 export { PartnerOwnerLookupService } from './src/owner/partner-owner-lookup.service';
 export { PartnerOwnerAssignment } from './src/entities/partner-owner-assignment.entity';
 export { StaffPosition } from './src/entities/staff-position.entity';
+export { LifecycleRefreshService } from './src/lifecycle/lifecycle-refresh.service';
+export { LifecycleApplyService } from './src/lifecycle/lifecycle-apply.service';
+export { PartnerLifecycleState } from './src/lifecycle/entities/partner-lifecycle-state.entity';
+export { PARTNER_LIFECYCLE_STATES } from './src/lifecycle/lifecycle-states';
+export { StaffPositionHolder } from './src/entities/staff-position-holder.entity';

@@ -1,3 +1,4 @@
+import { AllocationReserveService } from '../../allocation-reserve.service';
 import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
@@ -16,6 +17,7 @@ import {
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
+import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
@@ -65,6 +67,7 @@ const ENTITIES = [
     ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     SalesSliceSet,
@@ -137,7 +140,13 @@ beforeAll(async () => {
     );
     lifecycle = new SalesPlanLifecycleService(connection);
     read = new SalesPlanReadService(connection, scopeService, names);
-    linesService = new SalesPlanLinesService(connection, scopeService, names, read);
+    linesService = new SalesPlanLinesService(
+        connection,
+        scopeService,
+        names,
+        read,
+        new AllocationReserveService(connection),
+    );
     const guard = {
         assertVisible: async (_ctx: unknown, ids: readonly string[]) => {
             if (ids.some(id => !visiblePartners.includes(id))) throw new ForbiddenError();
@@ -157,6 +166,7 @@ beforeAll(async () => {
             acknowledge: async () => undefined,
         } as never,
         { assertUnchanged: async () => undefined } as never,
+        new AllocationReserveService(connection),
     );
     decisions = new SalesPlanPartDecisionService(connection, lifecycle);
     writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
@@ -188,7 +198,7 @@ beforeEach(async () => {
     visiblePartners = ['partner-1', 'partner-2', 'partner-3', 'partner-8', 'partner-9'];
     scope = scopes.owner();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
@@ -934,6 +944,16 @@ describe('partner lines in a whole-plan save', () => {
     });
 });
 
+// The tree keeps open remainders for the reading tests; a submit needs them closed.
+const reconciledDraft = async (): Promise<Awaited<ReturnType<typeof draft>>> => {
+    const made = await draft();
+    await dataSource.query(
+        `UPDATE sales_plan_line SET amount = CASE "subjectId" WHEN 'partner-2' THEN 300 ELSE 400 END
+         WHERE "subjectId" IN ('partner-2', 'partner-3')`,
+    );
+    return made;
+};
+
 const planNumber = async (): Promise<string> =>
     (await dataSource.query('SELECT number FROM sales_plan ORDER BY id LIMIT 1'))[0].number;
 const versionStatus = async (id: number): Promise<string> =>
@@ -991,7 +1011,7 @@ describe('submitting a part', () => {
     });
 
     it('holds the head package until every manager with content is approved', async () => {
-        await draft();
+        await reconciledDraft();
         await expect(submitAs(scopes.head, 'head-1')).rejects.toThrow(/approved first/);
         await submitAs(scopes.manager, 'mgr-1');
         await submitAs(scopes.manager2, 'mgr-2');
@@ -1003,7 +1023,7 @@ describe('submitting a part', () => {
     });
 
     it('refuses a part with nothing below its line and a part that already went up as approved', async () => {
-        await draft();
+        await reconciledDraft();
         await expect(submitAs(scopes.head2, 'head-2')).rejects.toThrow(/approved first/);
         await submitAs(scopes.manager3, 'mgr-3');
         await decide('mgr-3', 'approved');
@@ -1078,7 +1098,7 @@ describe('results of the approvals service', () => {
     });
 
     it('returns the part to its author when the service ends the current request as cancelled', async () => {
-        const { versionId } = await draft();
+        const { versionId } = await reconciledDraft();
         await submitAs(scopes.manager, 'mgr-1');
         expect(await decide('mgr-1', 'cancelled')).toEqual({ applied: true });
         expect(await partRow('mgr-1')).toMatchObject({
@@ -1088,13 +1108,14 @@ describe('results of the approvals service', () => {
         scope = scopes.manager();
         await writer.updateLines(ctx, versionId, [
             { lineId: await idOf('partner-1'), amount: 201 },
+            { lineId: await idOf('partner-8'), amount: 99 },
         ]);
         await submitAs(scopes.manager, 'mgr-1');
         expect(await partRow('mgr-1')).toMatchObject({ status: 'submitted', revision: 2 });
     });
 
     it('approves the plan version when the department package is approved', async () => {
-        const { planId, versionId } = await draft();
+        const { planId, versionId } = await reconciledDraft();
         await submitAs(scopes.manager, 'mgr-1');
         await submitAs(scopes.manager2, 'mgr-2');
         await submitAs(scopes.manager3, 'mgr-3');

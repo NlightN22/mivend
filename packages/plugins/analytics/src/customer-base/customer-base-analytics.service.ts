@@ -4,7 +4,7 @@ import { Logger, UserInputError } from '@vendure/core';
 import { loggerCtx } from '../types';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { CustomerBaseClient } from './customer-base.client';
-import { dayWindow } from './day-window';
+import { dayWindow, dayWindowOf } from './day-window';
 import { MAX_UNIT_IDS, MAX_UNIT_PAGE, UNIT_STATES } from './customer-base.types';
 import type {
     ActiveUnitCountRequest,
@@ -23,6 +23,14 @@ export interface UnitListInput {
     sort: UnitSort;
     skip: number;
     take: number;
+    timeZone: string;
+    now?: Date;
+}
+
+export interface UnitWindowInput {
+    counterpartyErpIds: string[];
+    days: number;
+    endsDaysAgo: number;
     timeZone: string;
     now?: Date;
 }
@@ -86,6 +94,41 @@ export class CustomerBaseAnalyticsService {
                 totalItems: shown.reduce((sum, state) => sum + counts[state], 0),
                 stateCounts: counts,
             };
+        } catch (error) {
+            return this.failure(error);
+        }
+    }
+
+    // Every counterparty with a shipment in the history, with its net amount in the window of `days` days ending
+    // `endsDaysAgo` days ago; one row per counterparty, never a part: a failure answers no rows.
+    async listAllUnits(input: UnitWindowInput): Promise<UnitListResult> {
+        if (input.counterpartyErpIds.length === 0) return none('OK');
+        if (input.counterpartyErpIds.length > MAX_UNIT_IDS) return none('TOO_LARGE');
+        const window = dayWindowOf(
+            input.now ?? new Date(),
+            input.timeZone,
+            input.days,
+            input.endsDaysAgo,
+        );
+        const rows: UnitActivityRow[] = [];
+        try {
+            let token = '';
+            let counts = none('OK').stateCounts;
+            do {
+                const page = await this.client.listUnitActivity({
+                    counterpartyIds: input.counterpartyErpIds,
+                    ...window,
+                    timeZone: input.timeZone,
+                    sort: 'LAST_SHIPMENT_DESC',
+                    states: [],
+                    pageSize: MAX_UNIT_PAGE,
+                    pageToken: token,
+                });
+                counts = page.stateCounts;
+                rows.push(...page.rows);
+                token = page.nextPageToken;
+            } while (token);
+            return { outcome: 'OK', rows, totalItems: rows.length, stateCounts: counts };
         } catch (error) {
             return this.failure(error);
         }

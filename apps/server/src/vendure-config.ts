@@ -30,6 +30,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { RetroBonusPlugin } from '@mivend/plugin-retro-bonus';
+import { CommercialPoliciesPlugin } from '@mivend/plugin-commercial-policies';
 import { CommercialScopePlugin } from '@mivend/plugin-commercial-scope';
 import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
@@ -697,6 +698,7 @@ export const config: VendureConfig = {
         RetroBonusPlugin,
         CommitmentTrackingPlugin.init({ instanceType }),
         CommercialScopePlugin,
+        CommercialPoliciesPlugin,
         SettlementPlugin,
         // Before DocumentsPlugin: its schema extends ProformaInvoice, and Vendure applies extensions in plugin order.
         ...instancePlugins,
@@ -790,7 +792,7 @@ export const config: VendureConfig = {
         // After every plugin that registers a scheduled task: it labels their writes in the journal.
         ChangeJournalPlugin.init({}),
         // After the change journal: its admin schema declares the journal types the territory schema uses.
-        PartnersPlugin,
+        PartnersPlugin.init({ instanceType }),
         RebatePlugin.init({ instanceType }),
         TerritoriesPlugin,
         // After the territories plugin: its admin schema uses the product rule types declared there.

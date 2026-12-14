@@ -10,8 +10,10 @@ import {
     useDataTableState,
 } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
+import type { TerritoryMemberItem } from '../../api/territories';
 import { useTerritoryMembers } from '../../composables/useTerritoryMembers';
 import TerritoryAddMembersDialog from './TerritoryAddMembersDialog.vue';
+import TerritoryPartnerCounterparties from './TerritoryPartnerCounterparties.vue';
 import TerritoryFillDialog from './TerritoryFillDialog.vue';
 import TerritoryTransferDialog from './TerritoryTransferDialog.vue';
 import { buildMemberColumns } from './territoryMemberColumns';
@@ -28,7 +30,7 @@ const { t } = useI18n();
 const state = useTerritoryMembers(computed(() => props.territoryId));
 const columns = buildMemberColumns();
 const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
-    'territory-members-v1',
+    'territory-members-v2',
     {
         columnOrder: columns.map(c => c.field),
         columnWidths: Object.fromEntries(columns.map(c => [c.field, c.width])),
@@ -43,10 +45,12 @@ const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
 const today = new Date().toLocaleDateString('en-CA');
 const rows = computed(() =>
     state.items.value.map(m => ({
-        id: m.counterpartyId,
+        id: m.id,
         partnerId: m.partnerId,
-        name: m.counterpartyName,
-        erpId: m.counterpartyErpId,
+        name: m.partnerName ?? '',
+        number: m.partnerNumber ?? '',
+        kind: t(`territories.type.${m.kind}`),
+        member: m,
         validFrom:
             m.validFrom > today
                 ? t('territories.members.scheduled', { date: formatDate(m.validFrom) })
@@ -58,6 +62,7 @@ const rows = computed(() =>
 );
 type Row = (typeof rows.value)[number];
 const adding = ref(false);
+const viewing = ref<TerritoryMemberItem | null>(null);
 const transferring = ref(false);
 const filling = ref(props.canEdit && useRoute().query.fill === '1');
 
@@ -117,6 +122,34 @@ watch(
             }}</template>
         </template>
 
+        <template #cell-name="{ data }">
+            <RouterLink v-if="(data as Row).name" :to="`/partners/${(data as Row).partnerId}`">{{
+                (data as Row).name
+            }}</RouterLink>
+            <span v-else class="territory-members__hidden">{{
+                t('territories.members.hiddenPartner')
+            }}</span>
+        </template>
+        <template #cell-counterparties="{ data }">
+            <MvButton
+                v-if="(data as Row).member.visibleCounterpartyCount !== null"
+                variant="ghost"
+                native-type="button"
+                @click="viewing = (data as Row).member"
+                >{{
+                    t(
+                        (data as Row).member.hiddenCounterpartyCount
+                            ? 'territories.members.behind.cellHidden'
+                            : 'territories.members.behind.cell',
+                        {
+                            visible: (data as Row).member.visibleCounterpartyCount,
+                            hidden: (data as Row).member.hiddenCounterpartyCount,
+                        },
+                    )
+                }}</MvButton
+            >
+        </template>
+
         <template #toolbar-start>
             <MvSwitch
                 v-model="state.includeClosed.value"
@@ -137,6 +170,8 @@ watch(
             }}</MvButton>
         </template>
     </MvAdvancedDataTable>
+
+    <TerritoryPartnerCounterparties v-if="viewing" :member="viewing" @close="viewing = null" />
 
     <TerritoryAddMembersDialog
         v-if="adding"
@@ -174,3 +209,9 @@ watch(
         "
     />
 </template>
+
+<style scoped>
+.territory-members__hidden {
+    color: var(--app-text-grey);
+}
+</style>

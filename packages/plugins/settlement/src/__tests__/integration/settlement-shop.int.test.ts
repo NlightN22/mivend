@@ -357,6 +357,34 @@ describe('settlement shop queries (real Postgres)', () => {
         expect(cards.find(c => c.currency === 'USD')).toMatchObject({ currentBalance: 2000 });
     });
 
+    it('sums overdue and the unexplained remainder per contract, zero without documents', async () => {
+        await h.dataSource.query(
+            `UPDATE contract SET "isCustomerContract" = true WHERE "erpId" = 'ct-2'`,
+        );
+        await balance('cp-1', 'ct-1', 0, 100);
+        await balance('cp-1', 'ct-2', 0, 50);
+        await balance('cp-1', 'ct-3', 0, 7);
+        await doc('d-one', {
+            number: '1',
+            date: new Date('2026-08-05T00:00:00Z'),
+            entries: [entry({ amount: 60 }), entry({ amount: 30 })],
+        });
+        await doc('d-two', {
+            number: '2',
+            date: new Date('2026-08-06T00:00:00Z'),
+            entries: [entry({ contractErpId: 'ct-2', amount: 50 })],
+        });
+        const cards = await shop.balanceCards(ctx, '1');
+        expect(cards.map(c => [c.currentBalance, c.overdue, c.unexplained])).toEqual(
+            expect.arrayContaining([
+                [10000, 9000, 1000],
+                [5000, 5000, 0],
+                [700, 0, 700],
+            ]),
+        );
+        expect(cards).toHaveLength(3);
+    });
+
     it('shows a type whatever the reference says: invisible, missing or deleted there', async () => {
         await typeRef('Hidden', 'sale', false);
         await doc('d-hidden', { number: '1', documentType: 'Hidden', entries: [entry()] });

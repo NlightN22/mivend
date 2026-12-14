@@ -1,4 +1,4 @@
-import type { RebateAgreement, RebateProgress } from '../api/rebate';
+import type { RebateProgress } from '../api/rebate';
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
 
 export const REBATE_STATUS_VARIANT: Record<string, StatusBadgeVariant> = {
@@ -16,20 +16,6 @@ export const REBATE_TRANSFER_VARIANT: Record<string, StatusBadgeVariant> = {
     posted: 'success',
     rejected: 'danger',
 };
-
-const CURRENT_ORDER = ['active', 'suspended', 'approval', 'checking', 'draft', 'ended'];
-
-// The agreement the card leads with: a live one first, then one being prepared, an ended one last; newest period wins within a status.
-export function pickCurrentAgreement(list: readonly RebateAgreement[]): RebateAgreement | null {
-    const rank = (a: RebateAgreement): number => {
-        const i = CURRENT_ORDER.indexOf(a.status);
-        return i === -1 ? CURRENT_ORDER.length : i;
-    };
-    return (
-        [...list].sort((a, b) => rank(a) - rank(b) || b.periodTo.localeCompare(a.periodTo))[0] ??
-        null
-    );
-}
 
 export interface RebateProgressView {
     ratePercent: number;

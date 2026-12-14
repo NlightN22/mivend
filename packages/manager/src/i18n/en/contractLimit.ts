@@ -25,10 +25,32 @@ export default {
             'Contract "{name}" would have {requested} days, which is {excess} more than the counterparty term of {cap} days.',
         OTHER: 'The request breaks a higher limit by {excess}.',
     },
-    sameRequestHint:
-        'The higher level has to change in the same request: add the main contract of the counterparty below and change its figures too.',
-    sameRequestNoContract:
-        'The higher level has to change in the same request, but the counterparty has no other contract to add.',
+    upper: {
+        mainRaise:
+            'A contract cannot have more days than the counterparty, whose term is set by the main contract "{name}". Raise its days in this same request.',
+        mainAdd: 'Add the main contract and set {days} days',
+        mainSet: 'Set {days} days on the main contract',
+        mainUnavailable:
+            'The counterparty term is set by the main contract, and there is none here that can be changed: it is not set in the ERP, is terminated, has not arrived from it yet or uses another currency. Until that is fixed in the ERP, this term cannot be requested.',
+        mainLowered:
+            'This request lowers the days of the main contract: lower the other contracts in the same request, or leave the main contract as it is.',
+        partnerFirst:
+            'Partner limits cannot be changed from a contract request. A separate partner request comes first; send this request after it is approved.',
+        partnerNeed: 'The partner request needs:',
+        needAmount: 'a limit of at least {amount};',
+        needDays: 'a term of at least {days} days.',
+        partnerOpen:
+            'Partner request {number} is already waiting for approval. Send this request after it is decided.',
+        openPartner: 'Open the partner request with these figures (new tab)',
+        blocked: {
+            NO_RIGHT:
+                'You have no right to change partner limits. The partner request is sent by someone with the right to edit partners (by default a department head or the general director) whom the person responsible for the partner reports to.',
+            OUT_OF_SCOPE:
+                'The person responsible for the partner does not report to you, so you cannot change the limits of this partner. Ask their head or the general director to send the partner request.',
+            NO_ERP_ID:
+                'Your account is not linked to the ERP, so a request cannot be sent for approval. Ask an administrator.',
+        },
+    },
     previewFailed: 'Could not check the request against the higher limits. Try again.',
     checking: 'Checking the request…',
     nothingChanged: 'Enter a new limit or term to continue.',

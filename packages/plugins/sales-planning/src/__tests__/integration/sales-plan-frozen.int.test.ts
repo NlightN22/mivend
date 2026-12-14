@@ -1,3 +1,4 @@
+import { AllocationReserveService } from '../../allocation-reserve.service';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
@@ -71,6 +72,7 @@ beforeAll(async () => {
         {
             isVisible: async () => true,
         } as never,
+        new AllocationReserveService(f.connection),
     );
     const access = new SalesPlanPartnerAccessService(f.connection, {
         resolve: async () => ({ all: namable === null, administratorIds: namable ?? [] }),

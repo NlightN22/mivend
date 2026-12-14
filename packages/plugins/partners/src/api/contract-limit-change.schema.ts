@@ -45,7 +45,31 @@ export const contractLimitChangeApiExtensions: DocumentNode = gql`
         message: String!
     }
 
+    type ContractLimitMainContractStep {
+        contractId: ID!
+        requiredDebtDays: Int!
+    }
+
+    "The partner credit change that must be approved first."
+    type ContractLimitPartnerStep {
+        "Why the caller cannot file it: NO_RIGHT, OUT_OF_SCOPE or NO_ERP_ID; null when they can."
+        blockedBy: String
+        "This and the figures below are empty when the caller may not see the partner."
+        partnerId: ID
+        requiredAmount: String
+        requiredTermDays: Int
+        openRequestNumber: String
+    }
+
+    type ContractLimitUpperLevels {
+        mainContract: ContractLimitMainContractStep
+        "NO_MAIN_CONTRACT or MAIN_LOWERED when the days breach has no main contract to raise."
+        daysBlock: String
+        partner: ContractLimitPartnerStep
+    }
+
     type ContractLimitChangePreview {
+        upperLevels: ContractLimitUpperLevels!
         valid: Boolean!
         currency: String!
         lines: [ContractLimitChangeLine!]!

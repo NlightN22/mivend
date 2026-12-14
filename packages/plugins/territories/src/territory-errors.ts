@@ -12,6 +12,11 @@ export const TERRITORY_ERROR_CODES = {
     fillProductRefused: 'TERRITORY_FILL_PRODUCT_REFUSED',
     rangeGainNothing: 'TERRITORY_RANGE_GAIN_NOTHING',
     rangeGainChanged: 'TERRITORY_RANGE_GAIN_CHANGED',
+    positionDateInvalid: 'TERRITORY_POSITION_DATE_INVALID',
+    positionHolderUnchanged: 'TERRITORY_POSITION_HOLDER_UNCHANGED',
+    positionNotHeld: 'TERRITORY_POSITION_NOT_HELD',
+    positionNotVisible: 'TERRITORY_POSITION_NOT_VISIBLE',
+    holderInAnotherPosition: 'TERRITORY_HOLDER_IN_ANOTHER_POSITION',
 } as const;
 
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
@@ -25,6 +30,12 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     fillProductRefused: 'The product territory cannot take these counterparties',
     rangeGainNothing: 'The range has no gained products to apply',
     rangeGainChanged: 'The gain changed since the preview: preview again',
+    positionDateInvalid:
+        'The change must start today or later and after the current holder started',
+    positionHolderUnchanged: 'The person already holds the position',
+    positionNotHeld: 'The position is already vacant',
+    positionNotVisible: 'The position is outside your area',
+    holderInAnotherPosition: 'The person holds another position on that day',
 };
 
 export class TerritoryRefusalError extends GraphQLError {

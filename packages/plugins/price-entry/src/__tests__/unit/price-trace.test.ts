@@ -112,3 +112,37 @@ describe('toLineTrace', () => {
         expect(toLineTrace(trace, null)).toBeNull();
     });
 });
+
+describe('PriceTraceCollector with commercial policies', () => {
+    const policy = { number: '0000000007', version: 2 };
+
+    it('records the applied percent and the policy that cut the winner', () => {
+        const trace = new PriceTraceCollector();
+        trace.base = { priceTypeCode: 'RETAIL', basePrice: 1000 };
+        trace.rules = { priority: null, cap: { percent: 8, policy } };
+        trace.add(candidate({ percent: 20 }));
+
+        const line = toLineTrace(trace, 920);
+
+        expect(line?.percent).toBe(8);
+        expect(line?.winner).toMatchObject({
+            percent: 20,
+            cappedPercent: 8,
+            reason: 'won-capped',
+            policy: '0000000007 v2',
+        });
+    });
+
+    it('explains a larger discount that lost by priority', () => {
+        const trace = new PriceTraceCollector();
+        trace.rules = {
+            priority: { order: ['marketing', 'operative', 'special-terms'], policy },
+            cap: null,
+        };
+        trace.add(candidate({ ruleId: 'ladder', percent: 20 }));
+        trace.add(candidate({ ruleId: 'promo', percent: 5, kind: 'promo' }));
+
+        expect(trace.settle()?.ruleId).toBe('promo');
+        expect(trace.candidates.map(c => c.reason)).toEqual(['lower-priority', 'won']);
+    });
+});

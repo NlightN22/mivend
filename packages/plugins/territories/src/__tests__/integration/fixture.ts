@@ -10,6 +10,7 @@ import { ControlRulesService } from '../../product/control-rules.service';
 import { ControlRefreshService } from '../../product/control-refresh.service';
 import { ProductCoveragePassService } from '../../product/product-coverage-pass.service';
 import { ProductSizeService } from '../../product/product-size.service';
+import { GapReportService } from '../../gaps/gap-report.service';
 import { ControlUncoveredService } from '../../product/control-uncovered.service';
 import { ProductCoverageService } from '../../product/product-coverage.service';
 import { ViolationDetectionService } from '../../product/violation-detection.service';
@@ -44,6 +45,9 @@ import { TerritoryTransferReadService } from '../../territory-transfer-read.serv
 import { TerritoryTransferTargetsService } from '../../territory-transfer-targets.service';
 import { TerritoryTransferService } from '../../territory-transfer.service';
 import { TerritoryWriteService } from '../../territory-write.service';
+import { PositionAccessService } from '../../positions/position-access.service';
+import { StaffPositionReadService } from '../../positions/staff-position-read.service';
+import { StaffPositionWriteService } from '../../positions/staff-position-write.service';
 import { TransferRequestPort } from '../../transfer-request.port';
 import {
     datedFill,
@@ -85,6 +89,13 @@ export async function createFixture(
             }
             return qb;
         },
+        visibleIdsSql: async () =>
+            state.visible
+                ? {
+                      sql: `SELECT CAST("id" AS text) FROM "counterparty" WHERE ${state.visible.length ? '"id" IN (:...fixtureVisibleIds)' : '1 = 0'}`,
+                      params: { fixtureVisibleIds: state.visible },
+                  }
+                : null,
     } as never;
     const directory = {
         names: async (_ctx: unknown, ids: string[]) => new Map(ids.map(id => [id, `Person ${id}`])),
@@ -115,6 +126,8 @@ export async function createFixture(
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const dates = new PinnedDates();
+    const access = new PositionAccessService(connection);
+    const writer = new TerritoryWriteService(connection, scopes, directory, dates, access);
     const partnerScope = { all: true, administratorIds: [] as string[] };
     const partnerScopes = Object.assign(Object.create(PartnerScopeService.prototype), {
         resolve: async () => partnerScope,
@@ -192,7 +205,7 @@ export async function createFixture(
     const pairs = new TransferPairService(connection, scopes);
     return {
         schema,
-        ctx: testRequestContext,
+        ctx: { ...testRequestContext, userHasPermissions: () => true } as unknown as RequestContext,
         dataSource,
         channels: new SalesChannelService(connection),
         controls: new TerritoryControlService(connection),
@@ -206,6 +219,7 @@ export async function createFixture(
             partnerScope,
             partnerScopes,
             slices,
+            counterparties,
         ),
         productRules: datedRules(dates, productRules),
         rangeChanges: new TerritoryRangeChangeService(connection),
@@ -222,6 +236,7 @@ export async function createFixture(
         productSize,
         coveragePass,
         controlUncovered,
+        gaps: new GapReportService(connection, scopes, partnerScopes),
         sent,
         ...fixtureSeeders(dataSource),
         coverage: new TerritoryCoverageService(connection, scopes),
@@ -229,7 +244,12 @@ export async function createFixture(
             dates,
             new TerritoryFillService(connection, scopes, counterparties, partnerScopes, members),
         ),
-        write: datedWrite(dates, new TerritoryWriteService(connection, scopes, directory, dates)),
+        write: datedWrite(dates, writer),
+        positions: {
+            read: new StaffPositionReadService(connection, scopes, directory),
+            write: new StaffPositionWriteService(connection, scopes, directory, access, dates),
+            assign: writer.setAssigneePosition.bind(writer),
+        },
         lifecycle: new TerritoryLifecycleService(connection, scopes),
         read,
         people: new TerritoryPeopleService(

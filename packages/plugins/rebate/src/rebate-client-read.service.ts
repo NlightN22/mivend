@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery } from 'shared';
 
-import { progressOf, type RebateScaleStep } from './rebate-scale';
+import { amountAtGoal, amountIfEnded, progressOf, type RebateScaleStep } from './rebate-scale';
 import { RebateFactPort } from './rebate-fact-source';
 
 const PUBLISHED = `a."publishedToClient" = true AND a.status IN ('active', 'suspended', 'ended')`;
@@ -11,13 +11,18 @@ export interface ClientRebateProgress {
     ratePercent: number;
     currentStep: number | null;
     nextStep: number | null;
+    nextThreshold: number | null;
     nextRatePercent: number | null;
+    factAmount: number;
+    missingToNext: number | null;
+    goalPercent: number | null;
+    amountIfEndedNow: number;
+    amountAtGoal: number | null;
     dataDate: Date;
 }
 
-// What a signed-in customer may see: published terms of its own partner, never another counterparty's figures:
-// no turnover total, no distance to the next step and no goal percent, each of which would reveal the others' share.
-// The step reached is shown (it is a band of the agreed scale); see docs/rebate.md.
+// What a signed-in customer may see: published terms and progress of its own partner, never another partner's data.
+// The owner decided on 2026-12-14 to show the turnover, the goal percent and the distance to the next step; see docs/rebate.md.
 @Injectable()
 export class RebateClientReadService {
     constructor(
@@ -63,6 +68,7 @@ export class RebateClientReadService {
         periodTo: string;
         scale: RebateScaleStep[];
         goalAmount: string | null;
+        limitAmount: string | null;
     } | null> {
         const partner = await this.partnerOf(ctx);
         if (!partner) return null;
@@ -74,11 +80,13 @@ export class RebateClientReadService {
                 periodTo: string;
                 scale: RebateScaleStep[];
                 goalAmount: string | null;
+                limitAmount: string | null;
             }>
         >(
             this.connection,
             ctx,
-            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."goalAmount"::text AS "goalAmount"
+            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."goalAmount"::text AS "goalAmount",
+                    a."limitAmount"::text AS "limitAmount"
                FROM rebate_agreement a WHERE a.uuid = $1 AND a."partnerUuid" = $2 AND ${PUBLISHED} LIMIT 1`,
             [agreementUuid, partner],
         );
@@ -103,12 +111,30 @@ export class RebateClientReadService {
         );
         if (!turnover) return null;
         const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
+        const limit = agreement.limitAmount === null ? null : Number(agreement.limitAmount);
+        const [settled] = await ctxQuery<Array<{ total: string }>>(
+            this.connection,
+            ctx,
+            `SELECT COALESCE(SUM(amount), 0)::text AS total FROM rebate_settlement WHERE "agreementUuid" = $1`,
+            [agreementUuid],
+        );
         const p = progressOf(agreement.scale, turnover.amount, goal);
         return {
             ratePercent: p.ratePercent,
             currentStep: p.currentStep,
             nextStep: p.nextStep,
+            nextThreshold: p.nextThreshold,
             nextRatePercent: p.nextRatePercent,
+            factAmount: turnover.amount,
+            missingToNext: p.missingToNext,
+            goalPercent: p.goalPercent,
+            amountIfEndedNow: amountIfEnded(
+                agreement.scale,
+                turnover.amount,
+                limit,
+                Number(settled.total),
+            ),
+            amountAtGoal: amountAtGoal(agreement.scale, goal, limit),
             dataDate: turnover.dataDate,
         };
     }

@@ -26,6 +26,7 @@ import {
     isUsableLocation,
     resolveTradingPointLocation,
 } from './trading-point-location';
+import { assertActivatable } from './trading-point-usability';
 import { ctxQuery, findBounded } from 'shared';
 
 export interface TradingPointDetailsPatch {
@@ -228,6 +229,7 @@ export class TradingPointService {
         const changed =
             record.isActive !== isActive ||
             record.customerStatus !== (isActive ? 'active' : 'hidden');
+        if (isActive && changed) assertActivatable(record);
         record.isActive = isActive;
         record.customerStatus = isActive ? 'active' : 'hidden';
         const saved = await repo.save(record);

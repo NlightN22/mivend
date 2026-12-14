@@ -42,6 +42,7 @@ function setup(): { write: TerritoryWriteService; saved: Row[] } {
         scopes as unknown as TerritoryScopeService,
         directory as unknown as AdministratorDirectory,
         { today: () => '2026-01-01' } as never,
+        { heldBy: async () => [] } as never,
     );
     return { write, saved };
 }

@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { MvErrorState, MvNotice } from '@mivend/ui-kit';
+import { useAuthStore } from '../../stores/auth';
+import { useRebateProgramPage } from '../../composables/useRebateProgramPage';
+import { canEditProgram, canJoinProgram, programErrorText } from '../../utils/rebateProgramView';
+import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import RebateProgramApprovalNotice from '../../components/commercial-terms/RebateProgramApprovalNotice.vue';
+import RebateProgramActions from '../../components/commercial-terms/RebateProgramActions.vue';
+import RebateProgramForm from '../../components/commercial-terms/RebateProgramForm.vue';
+import RebateProgramParticipants from '../../components/commercial-terms/RebateProgramParticipants.vue';
+import RebateProgramSummary from '../../components/commercial-terms/RebateProgramSummary.vue';
+
+const route = useRoute();
+const router = useRouter();
+const { t, te } = useI18n();
+const authStore = useAuthStore();
+const uuid = typeof route.params.uuid === 'string' ? route.params.uuid : null;
+const page = useRebateProgramPage(uuid);
+const canManage = computed(() => authStore.hasPermission('ManageRebateAgreement'));
+const program = page.program;
+const title = computed(() =>
+    program.value
+        ? t('commercialTerms.programs.cardTitle', { number: program.value.number })
+        : t('commercialTerms.programs.newTitle'),
+);
+const actionText = computed(() =>
+    page.actionError.value ? programErrorText(t, te, page.actionError.value) : '',
+);
+
+function onSaved(savedUuid: string): void {
+    if (savedUuid === uuid) void page.load();
+    else void router.replace(`/commercial-terms/rebate-programs/${savedUuid}`);
+}
+</script>
+
+<template>
+    <CommercialTermsShell :title="title">
+        <p>
+            <RouterLink to="/commercial-terms/rebate-programs">{{
+                t('commercialTerms.programs.back')
+            }}</RouterLink>
+        </p>
+        <MvErrorState
+            v-if="page.failed.value"
+            :retry-label="t('common.retry')"
+            :title="t('commercialTerms.programs.loadFailedTitle')"
+            :message="t('commercialTerms.programs.loadFailedMessage')"
+            @retry="page.load"
+        />
+        <p v-else-if="page.loading.value">{{ t('commercialTerms.programs.loading') }}</p>
+        <p v-else-if="!program">{{ t('commercialTerms.programs.errors.NOT_FOUND') }}</p>
+        <template v-else>
+            <RebateProgramApprovalNotice :status="program.status" :approval="program.approval" />
+            <MvNotice v-if="actionText" variant="warning" data-testid="program-action-error">{{
+                actionText
+            }}</MvNotice>
+            <template v-if="canEditProgram(program.status) && canManage">
+                <p data-testid="program-scope">
+                    {{ t('commercialTerms.programs.scope.title') }}:
+                    {{
+                        page.scopeVersion.value === null
+                            ? t('commercialTerms.programs.scope.notSet')
+                            : t('commercialTerms.programs.scope.set', {
+                                  version: page.scopeVersion.value,
+                              })
+                    }}
+                </p>
+                <RebateProgramForm
+                    :templates="page.templates.value"
+                    :editing="program"
+                    @saved="onSaved"
+                />
+            </template>
+            <RebateProgramSummary
+                v-else
+                :program="program"
+                :templates="page.templates.value"
+                :scope-version="page.scopeVersion.value"
+            />
+            <RebateProgramActions
+                v-if="canManage"
+                :status="program.status"
+                @move="page.transition"
+            />
+            <RebateProgramParticipants
+                v-if="program.status !== 'draft' && program.status !== 'approval'"
+                :participants="page.participants.value"
+                :progress="page.progress.value"
+                :currency="program.currency"
+                :can-join="canJoinProgram(program.status)"
+                :can-manage="canManage"
+                @join="page.join"
+                @exit="page.exit"
+                @progress="page.loadProgress"
+            />
+        </template>
+    </CommercialTermsShell>
+</template>

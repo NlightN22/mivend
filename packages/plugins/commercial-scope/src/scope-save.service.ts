@@ -6,6 +6,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { callerMayUse } from './scope-access';
 import { compileScope } from './scope-compile';
 import { ScopeError } from './scope-errors';
+import { ScopeOwnerLock } from './scope-owner-lock';
 import { scopeCondition } from './scope-sql';
 import { loadScopeByOwner, scopeLockKey, type StoredScope } from './scope-store';
 import { appendHistory, replaceTree } from './scope-tree-write';
@@ -52,6 +53,7 @@ export class ScopeSaveService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly catalog: SliceCatalogService,
+        private readonly owners: ScopeOwnerLock,
     ) {}
 
     async save(ctx: RequestContext, input: SaveScopeInput): Promise<StoredScope> {
@@ -66,17 +68,25 @@ export class ScopeSaveService {
         const versions = await this.catalog.versions(ctx, [
             ...new Set(criteria.map(c => c.sliceKey)),
         ]);
-        return withAggregateLock(this.connection, ctx, scopeLockKey(owner), async txCtx => {
-            const existing = await loadScopeByOwner(this.connection, txCtx, owner);
-            if (!existing) return this.create(txCtx, owner, input, tree, versions);
-            if (existing.subjectType !== input.subjectType) throw new ScopeError('ownerMismatch');
-            const unchanged = sameTree(existing.tree, tree);
-            const sameBase = input.expectedVersion === existing.version;
-            if (unchanged && (sameBase || input.expectedVersion == null)) return existing;
-            if (!sameBase) throw new ScopeError('versionConflict');
-            if (existing.mode === 'frozen') throw new ScopeError('frozen');
-            return this.update(txCtx, existing, tree, versions);
-        });
+        return this.owners.hold(ctx, owner, (ownerCtx, editable) =>
+            withAggregateLock(this.connection, ownerCtx, scopeLockKey(owner), async txCtx => {
+                const existing = await loadScopeByOwner(this.connection, txCtx, owner);
+                if (!existing) {
+                    if (!editable) throw new ScopeError('ownerLocked');
+                    return this.create(txCtx, owner, input, tree, versions);
+                }
+                if (existing.subjectType !== input.subjectType) {
+                    throw new ScopeError('ownerMismatch');
+                }
+                const unchanged = sameTree(existing.tree, tree);
+                const sameBase = input.expectedVersion === existing.version;
+                if (unchanged && (sameBase || input.expectedVersion == null)) return existing;
+                if (!editable) throw new ScopeError('ownerLocked');
+                if (!sameBase) throw new ScopeError('versionConflict');
+                if (existing.mode === 'frozen') throw new ScopeError('frozen');
+                return this.update(txCtx, existing, tree, versions);
+            }),
+        );
     }
 
     private async create(

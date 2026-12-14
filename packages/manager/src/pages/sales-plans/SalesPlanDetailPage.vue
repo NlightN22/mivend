@@ -162,6 +162,7 @@ const part = computed(() => {
             :plan-id="state.card.value.plan.id"
             :writing="canWrite"
             :revision="answersRevision"
+            :policy="state.card.value.plan.compositionPolicy ?? null"
         />
 
         <ManagerCardTabs

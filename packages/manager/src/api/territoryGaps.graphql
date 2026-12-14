@@ -1,0 +1,33 @@
+query PartnerProductGaps($options: PartnerProductGapListOptions) {
+    partnerProductGaps(options: $options) {
+        items {
+            partnerId
+            partnerNumber
+            partnerName
+            channelId
+            channelName
+            uncoveredProducts
+            inTerritory
+        }
+        totalItems
+    }
+}
+
+query TerritoryProductOverlaps($options: TerritoryProductOverlapListOptions) {
+    territoryProductOverlaps(options: $options) {
+        items {
+            territoryId
+            territoryName
+            otherTerritoryId
+            otherTerritoryName
+            channelId
+            channelName
+            partners
+            partnerId
+            partnerNumber
+            partnerName
+            products
+        }
+        totalItems
+    }
+}

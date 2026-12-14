@@ -12,7 +12,12 @@ import {
 } from 'shared';
 
 import { ScopeEvaluationService } from '../../scope-evaluation.service';
+import { RebateProgramApprovalService } from '@mivend/plugin-rebate';
+
+import { ScopeOwnerLock } from '../../scope-owner-lock';
 import { ScopeFreezeService } from '../../scope-freeze.service';
+import { ScopeOptionsService } from '../../scope-options';
+import { ScopeVisibility } from '../../scope-visibility';
 import { ScopePreviewService } from '../../scope-preview.service';
 import { ScopeSaveService } from '../../scope-save.service';
 import { ScopeSavedEvaluationService } from '../../scope-saved-evaluation.service';
@@ -21,7 +26,8 @@ import { SliceFreshnessService } from '../../slice-freshness.service';
 import type { CriterionNode, GroupNode } from '../../types';
 
 const TABLES = `
-CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar);
+CREATE TABLE rebate_program (uuid uuid, status varchar);
+CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar, name varchar);
 CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
   "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,
   "isActive" boolean default true, "creditLimit" bigint default 0);
@@ -78,7 +84,15 @@ export const ctxWith = (permissions: string[] = ['ReadCounterpartyCredit']): Req
         userHasPermissions: (wanted: string[]) => wanted.every(p => permissions.includes(p)),
     }) as unknown as RequestContext;
 
+// The portal's own rules are replaced by the ids a test lets the caller see; null sees everything.
+export interface Seen {
+    counterparties: number[] | null;
+    partners: string[] | null;
+}
+
 export interface ScopeDb {
+    seen: Seen;
+    options: ScopeOptionsService;
     db: DataSource;
     connection: TransactionalConnection;
     catalog: SliceCatalogService;
@@ -106,14 +120,48 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
     const evaluation = new ScopeEvaluationService(connection);
     const catalog = new SliceCatalogService(connection);
     await catalog.sync(ctxWith());
+    const owners = new ScopeOwnerLock(
+        new RebateProgramApprovalService(
+            connection,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        ),
+    );
+    const seen: Seen = { counterparties: null, partners: null };
+    const visibility = new ScopeVisibility(
+        {
+            visibleIdsSql: async () =>
+                seen.counterparties && {
+                    sql: 'SELECT v.id::text FROM counterparty v WHERE v.id IN (:...seenIds)',
+                    params: { seenIds: seen.counterparties },
+                },
+        } as never,
+        {
+            resolve: async () => ({
+                all: seen.partners === null,
+                administratorIds: seen.partners ?? [],
+            }),
+        } as never,
+        { visibleOrderPredicate: async () => null } as never,
+    );
     return {
         db,
         connection,
         catalog,
-        preview: new ScopePreviewService(connection, freshness, evaluation),
-        saver: new ScopeSaveService(connection, catalog),
-        freezer: new ScopeFreezeService(connection, freshness),
-        saved: new ScopeSavedEvaluationService(connection, evaluation, freshness, catalog),
+        seen,
+        options: new ScopeOptionsService(connection, visibility),
+        preview: new ScopePreviewService(connection, freshness, evaluation, visibility),
+        saver: new ScopeSaveService(connection, catalog, owners),
+        freezer: new ScopeFreezeService(connection, freshness, owners),
+        saved: new ScopeSavedEvaluationService(
+            connection,
+            evaluation,
+            freshness,
+            catalog,
+            visibility,
+        ),
         close: async (): Promise<void> => {
             await db.destroy();
             await dropTestSchema(schema);

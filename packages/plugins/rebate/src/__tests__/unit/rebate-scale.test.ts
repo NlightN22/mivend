@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { canTransition, isEditable } from '../../rebate-agreement-state';
-import { accrualDelta, amountFor, progressOf, rateFor, validateScale } from '../../rebate-scale';
+import {
+    accrualDelta,
+    amountAtGoal,
+    amountFor,
+    amountIfEnded,
+    progressOf,
+    rateFor,
+    validateScale,
+} from '../../rebate-scale';
 
 const scale = [
     { threshold: 100_000, ratePercent: 2 },
@@ -103,5 +111,28 @@ describe('rebate agreement lifecycle', () => {
     it('edits only a draft', () => {
         expect(isEditable('draft')).toBe(true);
         expect(isEditable('active')).toBe(false);
+    });
+});
+
+describe('rebate amounts for the client view', () => {
+    it('settles the whole turnover at its step minus what is settled, never below zero', () => {
+        expect(amountIfEnded(scale, 99_999, null, 0)).toBe(0);
+        expect(amountIfEnded(scale, 100_000, null, 0)).toBe(2_000);
+        expect(amountIfEnded(scale, 500_000, null, 0)).toBe(17_500);
+        expect(amountIfEnded(scale, 500_000, null, 5_000)).toBe(12_500);
+        expect(amountIfEnded(scale, 100_000, null, 9_000)).toBe(0);
+    });
+
+    it('caps by the limit before subtracting what is settled', () => {
+        expect(amountIfEnded(scale, 500_000, 10_000, 4_000)).toBe(6_000);
+        expect(amountIfEnded(scale, 500_000, 10_000, 10_000)).toBe(0);
+    });
+
+    it('gives the total at the goal figure, capped, or null without a goal or a step', () => {
+        expect(amountAtGoal(scale, 1_000_000, null)).toBe(35_000);
+        expect(amountAtGoal(scale, 1_000_000, 20_000)).toBe(20_000);
+        expect(amountAtGoal(scale, 500_000, null)).toBe(17_500);
+        expect(amountAtGoal(scale, 99_999, null)).toBeNull();
+        expect(amountAtGoal(scale, null, null)).toBeNull();
     });
 });

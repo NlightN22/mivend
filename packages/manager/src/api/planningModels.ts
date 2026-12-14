@@ -5,6 +5,8 @@ import {
     PlanningModelKindsDocument,
     PlanningModelsDocument,
     SetPlanningModelActiveDocument,
+    SetPlanningModelCompositionPolicyDocument,
+    SetPlanningModelReserveAllowedDocument,
     UpdatePlanningModelDocument,
     type PlanningModelFieldsFragment,
     type PlanningModelKindsQuery,
@@ -55,4 +57,20 @@ export async function renamePlanningModel(id: string, name: string): Promise<Pla
 
 export async function setPlanningModelActive(id: string, active: boolean): Promise<PlanningModel> {
     return (await adminApi(SetPlanningModelActiveDocument, { id, active })).setPlanningModelActive;
+}
+
+export async function setPlanningModelCompositionPolicy(
+    id: string,
+    policy: string,
+): Promise<PlanningModel> {
+    return (await adminApi(SetPlanningModelCompositionPolicyDocument, { id, policy }))
+        .setPlanningModelCompositionPolicy;
+}
+
+export async function setPlanningModelReserveAllowed(
+    id: string,
+    reserveAllowed: boolean,
+): Promise<PlanningModel> {
+    return (await adminApi(SetPlanningModelReserveAllowedDocument, { id, reserveAllowed }))
+        .setPlanningModelReserveAllowed;
 }

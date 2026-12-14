@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import {
     MvButton,
     MvErrorState,
@@ -10,6 +11,7 @@ import {
     MvSkeleton,
     MvStatusBadge,
 } from '@mivend/ui-kit';
+import { prefillFromQuery } from '../../api/partnerCreditRules';
 import { hasNoCreditFigures } from '../../api/partnerCreditView';
 import { useCurrency } from '../../composables/useCurrency';
 import { usePartnerCredit } from '../../composables/usePartnerCredit';
@@ -25,12 +27,18 @@ const { currencyCode } = useCurrency();
 const credit = usePartnerCredit(toRef(props, 'partnerId'));
 const authStore = useAuthStore();
 const requests = usePartnerCreditRequests(() => props.partnerId);
-const modalOpen = ref(false);
 const canChange = computed(
     () =>
         authStore.hasPermission('EditPartners') &&
         authStore.hasPermission('ReadCounterpartyCredit'),
 );
+// No router in component tests and stories.
+const prefill = ref(prefillFromQuery(useRoute()?.query ?? {}));
+const modalOpen = ref(canChange.value && prefill.value !== null);
+function closeModal(): void {
+    modalOpen.value = false;
+    prefill.value = null;
+}
 const hasOpen = computed(() => requests.items.value.some(r => r.status === 'submitted'));
 const hint = computed(() =>
     !canChange.value
@@ -40,7 +48,7 @@ const hint = computed(() =>
           : '',
 );
 function sent(): void {
-    modalOpen.value = false;
+    closeModal();
     void requests.reload();
 }
 const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
@@ -112,7 +120,8 @@ const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
                 :partner-id="partnerId"
                 :current="credit.figures.value"
                 :currency="currencyCode"
-                @close="modalOpen = false"
+                :prefill="prefill"
+                @close="closeModal"
                 @sent="sent"
             />
         </template>

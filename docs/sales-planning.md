@@ -60,6 +60,12 @@ manager line carries the manager's.
   and by the bootstrap of synchronize contours. Every plan has `modelId`; all plans made so far are on the system model
   `system-territory` (month, department required, territory optional). Admin API: `planningModelKinds`, `planningModels`,
   `planningModel` (`ReadSalesPlans`), `createPlanningModel` (`ManageSalesPlanKpis`, a shared right that is temporary until a dedicated planning-model right exists). Production gets the seed from the migration only (a frozen copy of the SQL); the bootstrap seeds synchronize contours and is skipped when `NODE_ENV=production`. Nothing reads the model yet.
+- **Composition policy** (#471 P4.4, ADR-004): `planning_model.compositionPolicy` is FIXED, DYNAMIC or HYBRID; a new model starts with
+  `planning_model_kind.defaultCompositionPolicy` (financial DYNAMIC, territory FIXED, partner DYNAMIC, distribution FIXED);
+  the system model and every model made before P4.4 are FIXED, which is what a territory plan does (participants frozen on the
+  composition day). `setPlanningModelCompositionPolicy` (`ManageSalesPlanKpis`) changes it under the model lock; a system model is refused.
+  A plan freezes `snapshot.composition` (`modelUuid`, `policy`, KPI `definitionVersion`s) at creation and revisions keep it, so
+  a later change of the model never rewrites a plan; `SalesPlan.compositionPolicy` shows the frozen one. The transfers panel of a plan names the policy.
 
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
@@ -169,6 +175,29 @@ threshold are frozen with the KPI (`count`).
 - The same holds at every level: the target of a department is split between its sub-departments and heads, the target of a head between its managers, then customers and brands; the remainder is shown at each level.
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
+
+### Allocation and stored reserve (#471 P4.3, ADR-004)
+
+A person who answers for a line distributes it to its children (the heads of a department, the managers of a head, the partners
+of a manager) with the allocation dialog of the plan tree; additive measures of a draft version only.
+
+- **Methods.** `weights` (relative integers typed per child), `even`, `history` (each child's fact over a chosen past period, both days
+  included, on the orders or the sales basis), `seasonality` (the history method on the same dates one year earlier than the plan period,
+  29 February falls back to 28) and `manual` (amounts typed; what is left stays undistributed). A child without a weight counts zero; when every
+  figure is zero the request is refused (`NO_BASIS`). A child whose fact is unavailable refuses the whole read (`HISTORY_UNAVAILABLE` with the
+  reason, never a partial split); a filtered KPI whose frozen sets do not cover the history period has no history.
+- **Rounding.** Fixed and deterministic: largest remainder over the amount less the reserve, ties by child line id; computed methods always
+  add up to the line exactly.
+- **Dry run.** `previewSalesPlanAllocation` computes and writes nothing; `allocateSalesPlanLine` recomputes the same request, then under the
+  plan lock checks the line amount and the child set are those it computed on (`ALLOCATION_STALE` otherwise) and writes target and amount of the
+  children together with the method row. The analytics read happens before the lock is taken.
+- **Reserve.** `sales_plan_allocation` (one row per parent line: method, history base and period, `reserveAmount`) keeps the reserve out of the children;
+  the line remainder is amount less children less reserve. A reserve exists only when the plan's planning model has `reserveAllowed` (owner
+  rule; the system model has it, a new model does not; `setPlanningModelReserveAllowed`). A revision copies the rows onto the new lines. A full
+  resave of the lines and a composition refresh keep the row of every line that is still there (same chain of kind, subject and metric).
+- **Approval block.** Submitting a part (and so the whole-plan submit) is refused with `PLAN_UNRECONCILED` while a line of the part has children and
+  amount differs from children plus reserve, over or under, or has a reserve the model does not allow. Counts and non-additive measures are exempt.
+  Whoever submits is the line owner; nobody approves their own part here, the approval itself stays with the external approval service.
 
 ## Partner lines (#471 P4.1, ADR-004)
 

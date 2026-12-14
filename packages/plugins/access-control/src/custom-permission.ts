@@ -225,7 +225,7 @@ export const CustomPermission = {
     ManageCommercialScope: new PermissionDefinition({
         name: 'ManageCommercialScope',
         description:
-            'Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)',
+            'Commercial terms settings: applicability scopes from the slice catalog (#480), compatibility and limit policies, mechanism templates (create, publish, retire)',
     }),
     ReadRebate: new PermissionDefinition({
         name: 'ReadRebate',

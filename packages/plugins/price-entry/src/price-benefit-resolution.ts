@@ -1,4 +1,5 @@
 import type { RequestContext } from '@vendure/core';
+import type { PriceDecision, PriceRules } from '@mivend/plugin-commercial-policies';
 
 import { benefitUnitPrice } from './discount-benefit';
 import type { DiscountRule } from './discount-rule.entity';
@@ -11,8 +12,9 @@ import type { ResolvedPrice } from './price-resolution.service';
 
 export interface BenefitPricing {
     basePrice: number;
-    // Every percent source; the largest one gives the price before any price benefit.
-    percents: Array<number | null>;
+    // The percent the commercial policies chose among the percent sources; it gives the price before any benefit.
+    decision: PriceDecision;
+    rules: PriceRules;
     priceTypeCode: string;
     productId: string;
     facetValues: VariantFacetValue[];
@@ -28,8 +30,8 @@ export async function priceWithBenefits(
     memo?: LookupMemo,
     trace?: PriceTraceCollector,
 ): Promise<ResolvedPrice> {
-    const { basePrice, percents } = pricing;
-    const rules = await ruleService.getPriceBenefits(
+    const { basePrice, decision, rules } = pricing;
+    const benefits = await ruleService.getPriceBenefits(
         ctx,
         pricing.priceTypeCode,
         pricing.productId,
@@ -39,20 +41,28 @@ export async function priceWithBenefits(
         memo,
         trace,
     );
-    let result = priceAfterBestPercent(basePrice, percents);
-    const found = percents.filter((p): p is number => p !== null);
-    const bestPercent = found.length ? Math.max(...found) : null;
+    let result = priceAfterBestPercent(basePrice, [decision.percent]);
+    const bestPercent = decision.percent;
     const byPercent = result.customerPrice ?? basePrice;
-    for (const rule of rules) {
+    // Price benefits are the operative step: a step the priority policy puts above it is not undercut.
+    const order = rules.priority?.order;
+    const outranked =
+        !!order && !!decision.step && order.indexOf(decision.step) < order.indexOf('operative');
+    const cappedPrice = rules.cap
+        ? priceAfterBestPercent(basePrice, [rules.cap.percent]).customerPrice
+        : null;
+    for (const rule of benefits) {
         const list =
             rule.benefitType === 'final-discount' && rule.priceTypeCode
                 ? await listPrice(rule.priceTypeCode)
                 : null;
         const unit = benefitUnitPrice(rule, list, ctx.currencyCode);
         if (unit === null) continue;
-        if (trace) traceBenefit(trace, rule, basePrice, unit, unit < byPercent, bestPercent);
-        if (unit < (result.customerPrice ?? basePrice)) {
-            result = { customerPrice: unit, compareAtPrice: unit < basePrice ? basePrice : null };
+        const wins = !outranked && unit < byPercent;
+        if (trace) traceBenefit(trace, rule, basePrice, unit, wins, bestPercent);
+        const price = Math.max(unit, cappedPrice ?? unit);
+        if (!outranked && price < (result.customerPrice ?? basePrice)) {
+            result = { customerPrice: price, compareAtPrice: price < basePrice ? basePrice : null };
         }
     }
     return result;

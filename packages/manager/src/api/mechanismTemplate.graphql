@@ -1,0 +1,117 @@
+fragment MechanismTemplateFields on MechanismTemplate {
+    uuid
+    key
+    number
+    version
+    publishedVersion
+    status
+    revision
+    name
+    nameKey
+    purpose
+    mechanics
+    documentKinds
+    allowedRoles
+    fieldRules {
+        field
+        presence
+        default
+        min
+        max
+    }
+    controlLevel
+    compatibility
+    metrics
+    intervals
+    goalKinds
+    budgetPolicies
+    joiningModes
+    publishedAt
+    updatedAt
+}
+
+fragment MechanismTemplateCard on MechanismTemplate {
+    ...MechanismTemplateFields
+    versions {
+        uuid
+        version
+        status
+        publishedAt
+    }
+}
+
+query MechanismTemplates {
+    mechanismTemplates {
+        ...MechanismTemplateFields
+    }
+}
+
+query MechanismTemplateByUuid($uuid: String!) {
+    mechanismTemplate(uuid: $uuid) {
+        ...MechanismTemplateCard
+    }
+}
+
+query MechanismTemplateOptions {
+    mechanismTemplateOptions {
+        documentKinds
+        mechanics
+        documentMechanics {
+            documentKind
+            mechanics
+        }
+        fields {
+            code
+            type
+            documentKinds
+            mandatory
+        }
+        presences
+        controlLevels
+        compatibilities
+        metrics
+        calculatedMetrics
+        intervals
+        goalKinds
+        budgetPolicies
+        joiningModes
+        roles {
+            code
+            description
+        }
+    }
+}
+
+mutation CreateMechanismTemplate($input: MechanismTemplateInput!) {
+    createMechanismTemplate(input: $input) {
+        ...MechanismTemplateCard
+    }
+}
+
+mutation UpdateMechanismTemplateDraft(
+    $uuid: String!
+    $expectedRevision: Int!
+    $input: MechanismTemplateInput!
+) {
+    updateMechanismTemplateDraft(uuid: $uuid, expectedRevision: $expectedRevision, input: $input) {
+        ...MechanismTemplateCard
+    }
+}
+
+mutation PublishMechanismTemplate($uuid: String!, $expectedRevision: Int!) {
+    publishMechanismTemplate(uuid: $uuid, expectedRevision: $expectedRevision) {
+        ...MechanismTemplateCard
+    }
+}
+
+mutation CreateMechanismTemplateVersion($uuid: String!) {
+    createMechanismTemplateVersion(uuid: $uuid) {
+        ...MechanismTemplateCard
+    }
+}
+
+mutation RetireMechanismTemplate($uuid: String!) {
+    retireMechanismTemplate(uuid: $uuid) {
+        ...MechanismTemplateCard
+    }
+}

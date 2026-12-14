@@ -7,12 +7,18 @@ import {
     MvErrorState,
     MvNotice,
     MvPanel,
+    MvSelect,
     MvSkeleton,
     MvStatusBadge,
 } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { usePlanningModelCard } from '../../composables/usePlanningModelCard';
-import { granularityLabel, kindLabel } from '../../utils/planningModelLabels';
+import {
+    POLICIES,
+    granularityLabel,
+    kindLabel,
+    policyLabel,
+} from '../../utils/planningModelLabels';
 import PlanningModelDimensionList from '../../components/planning-models/PlanningModelDimensionList.vue';
 import PlanningModelInlineName from '../../components/planning-models/PlanningModelInlineName.vue';
 
@@ -24,6 +30,7 @@ const canRead = computed(() => auth.hasPermission('ReadSalesPlans'));
 const mayChange = computed(
     () => auth.hasPermission('ManageSalesPlanKpis') && card.model.value?.system === false,
 );
+const policyOptions = computed(() => POLICIES.map(value => ({ value, label: policyLabel(value) })));
 </script>
 
 <template>
@@ -59,11 +66,26 @@ const mayChange = computed(
                 <MvButton v-if="mayChange" variant="secondary" @click="card.toggleActive">{{
                     t(`planningModels.${card.model.value.active ? 'deactivate' : 'activate'}`)
                 }}</MvButton>
+                <MvButton
+                    v-if="mayChange && !card.model.value.system"
+                    variant="secondary"
+                    @click="card.toggleReserve"
+                    >{{
+                        t(
+                            card.model.value.reserveAllowed
+                                ? 'planningModels.reserve.forbid'
+                                : 'planningModels.reserve.allow',
+                        )
+                    }}</MvButton
+                >
             </div>
             <p class="planning-model-page__meta">
                 {{ kindLabel(card.model.value.kindCode, card.model.value.kindCode) }} ·
                 {{ granularityLabel(card.model.value.granularity) }}
             </p>
+            <MvNotice v-if="card.model.value.reserveAllowed" variant="info">{{
+                t('planningModels.reserve.note')
+            }}</MvNotice>
             <MvNotice v-if="card.model.value.system" variant="info">{{
                 t('planningModels.card.systemNote')
             }}</MvNotice>
@@ -71,6 +93,19 @@ const mayChange = computed(
                 t('planningModels.actionFailed')
             }}</MvNotice>
         </header>
+        <MvPanel :title="t('planningModels.card.policy')">
+            <p class="planning-model-page__hint">{{ t('planningModels.card.policyHint') }}</p>
+            <MvSelect
+                v-if="mayChange"
+                :model-value="card.model.value.compositionPolicy"
+                :options="policyOptions"
+                @update:model-value="card.setPolicy(String($event))"
+            />
+            <strong v-else>{{ policyLabel(card.model.value.compositionPolicy) }}</strong>
+            <p class="planning-model-page__hint">
+                {{ t(`planningModels.policyHelp.${card.model.value.compositionPolicy}`) }}
+            </p>
+        </MvPanel>
         <MvPanel :title="t('planningModels.card.dimensions')">
             <p class="planning-model-page__hint">{{ t('planningModels.card.dimensionsHint') }}</p>
             <PlanningModelDimensionList :dimensions="card.model.value.dimensions" />

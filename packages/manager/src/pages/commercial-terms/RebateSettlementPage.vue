@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { MvErrorState, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
+import { useRebateSettlementCard } from '../../composables/useRebateSettlementCard';
+import { formatDate, formatMoney } from '../../i18n/format';
+import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
+import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import RelatedDocuments from '../../components/commercial-terms/RelatedDocuments.vue';
+
+const { t, te } = useI18n();
+const route = useRoute();
+const { card, loading, failed, reload } = useRebateSettlementCard(
+    computed(() => String(route.params.uuid)),
+);
+const statusName = (code: string): string =>
+    te(`rebatePages.settlement.statusNames.${code}`)
+        ? t(`rebatePages.settlement.statusNames.${code}`)
+        : code;
+</script>
+
+<template>
+    <CommercialTermsShell
+        :title="card ? t('rebatePages.settlement.title', { number: card.number }) : ''"
+    >
+        <MvSkeleton v-if="loading && !card" />
+        <MvErrorState
+            v-else-if="failed"
+            :retry-label="t('common.retry')"
+            :title="t('partners.rebate.loadFailedTitle')"
+            :message="t('partners.rebate.loadFailedMessage')"
+            @retry="reload"
+        />
+        <MvNotice v-else-if="!card" variant="warning">{{
+            t('rebatePages.settlement.notFound')
+        }}</MvNotice>
+        <div v-else class="rebate-settlement" data-testid="rebate-settlement-card">
+            <RelatedDocuments
+                :documents="{
+                    partner: { id: card.partnerId, name: card.partnerName },
+                    agreement:
+                        card.sourceKind === 'agreement'
+                            ? { uuid: card.sourceUuid, number: card.sourceNumber }
+                            : null,
+                    program:
+                        card.sourceKind === 'program'
+                            ? { uuid: card.sourceUuid, number: card.sourceNumber }
+                            : null,
+                    erp:
+                        card.erpId || card.erpTransferStatus !== 'not_sent'
+                            ? { status: card.erpTransferStatus, id: card.erpId }
+                            : null,
+                }"
+            />
+            <p class="rebate-settlement__meta">
+                {{ t('rebatePages.settlement.period') }}: {{ formatDate(card.periodFrom) }} –
+                {{ formatDate(card.periodTo) }} ·
+                {{
+                    t(
+                        card.sourceKind === 'program'
+                            ? 'rebatePages.settlement.programVersion'
+                            : 'rebatePages.settlement.version',
+                        { version: card.sourceVersion },
+                    )
+                }}
+                ·
+                {{ t('rebatePages.settlement.status') }}: {{ statusName(card.status) }}
+            </p>
+            <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.totals') }}</h2>
+            <dl class="rebate-settlement__totals">
+                <dt>{{ t('rebatePages.settlement.factBase') }}</dt>
+                <dd>{{ formatMoney(card.factBase, card.currency) }}</dd>
+                <dt>{{ t('rebatePages.settlement.rate') }}</dt>
+                <dd>{{ card.ratePercent }}%</dd>
+                <dt>{{ t('rebatePages.settlement.settledBefore') }}</dt>
+                <dd>{{ formatMoney(card.settledBefore, card.currency) }}</dd>
+                <dt>{{ t('rebatePages.settlement.amount') }}</dt>
+                <dd>
+                    <b>{{ formatMoney(card.amount, card.currency) }}</b>
+                </dd>
+            </dl>
+            <p class="rebate-settlement__meta">{{ t('rebatePages.settlement.noBreakdown') }}</p>
+            <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.erpTitle') }}</h2>
+            <MvStatusBadge
+                :variant="REBATE_TRANSFER_VARIANT[card.erpTransferStatus] ?? 'neutral'"
+                >{{ t(`partners.rebate.transfer.${card.erpTransferStatus}`) }}</MvStatusBadge
+            >
+            <p v-if="card.erpId" class="rebate-settlement__meta">
+                {{ t('rebatePages.settlement.erpId') }}: {{ card.erpId }}
+            </p>
+            <p v-if="card.erpTransferNote" class="rebate-settlement__meta">
+                {{ t('rebatePages.settlement.erpNote') }}: {{ card.erpTransferNote }}
+            </p>
+            <p v-if="card.correctsSettlementUuid" class="rebate-settlement__meta">
+                {{ t('rebatePages.settlement.corrects') }}:
+                <RouterLink
+                    :to="`/commercial-terms/rebate-settlements/${card.correctsSettlementUuid}`"
+                    >{{ card.correctsSettlementUuid }}</RouterLink
+                >
+            </p>
+        </div>
+    </CommercialTermsShell>
+</template>
+
+<style scoped>
+.rebate-settlement__meta {
+    margin: 8px 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+
+.rebate-settlement__sub {
+    margin: 16px 0 8px;
+    font-size: 16px;
+}
+
+.rebate-settlement__totals {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 24px;
+    margin: 0;
+}
+
+.rebate-settlement__totals dd {
+    margin: 0;
+}
+</style>

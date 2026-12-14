@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CustomerService, Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
 import { BranchSettingsService } from '@mivend/plugin-access-control';
+import { CommercialPolicyReadService, decidePercent } from '@mivend/plugin-commercial-policies';
 
 import { PriceEntryService } from './price-entry.service';
 import { DiscountRuleService, DiscountTierVM } from './discount-rule.service';
@@ -53,6 +54,7 @@ export class PriceResolutionService {
         private branchSettingsService: BranchSettingsService,
         private promoDiscountRuleService: PromoDiscountRuleService,
         private discountSetupRulesService: DiscountSetupRulesService,
+        private commercialPolicies: CommercialPolicyReadService,
     ) {}
 
     preload(ctx: RequestContext, order: Order, memo: LookupMemo): Promise<void> {
@@ -191,6 +193,20 @@ export class PriceResolutionService {
             options?.trace,
         );
 
+        const rules = await this.commercialPolicies.priceRules(
+            ctx,
+            { counterpartyId, facetValues },
+            memo,
+        );
+        if (options?.trace) options.trace.rules = rules;
+        const decision = decidePercent(
+            {
+                operative: percent,
+                marketing: promoPercent,
+                'special-terms': counterpartyRulePercent,
+            },
+            rules,
+        );
         // A named term is the counterparty's own, so it also reaches a customer priced by the branch default.
         return priceWithBenefits(
             ctx,
@@ -198,7 +214,8 @@ export class PriceResolutionService {
             code => this.forVariant(ctx, variantId, code, memo),
             {
                 basePrice,
-                percents: [percent, promoPercent, counterpartyRulePercent],
+                decision,
+                rules,
                 priceTypeCode: priceTypeCodeForDiscount,
                 productId,
                 facetValues,

@@ -10,10 +10,21 @@ import {
     type RegisterListInput,
 } from './rebate-register-query';
 import { toAgreementItem, type AgreementRow } from './rebate-register-item';
+import { registerOwners } from './rebate-register-owners';
+import {
+    SETTLEMENT_SOURCE_JOIN,
+    SOURCE_CURRENCY,
+    SOURCE_KIND,
+    SOURCE_NUMBER,
+    SOURCE_PARTNER_UUID,
+    SOURCE_UUID,
+} from './rebate-settlement-source';
 
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p"."uuid" = "a"."partnerUuid"`;
-const SETTLEMENT_FROM = `FROM rebate_settlement "st" JOIN rebate_agreement "a" ON "a"."uuid" = "st"."agreementUuid"
-    LEFT JOIN partner "p" ON "p"."uuid" = "a"."partnerUuid"`;
+const SETTLEMENT_FROM = `FROM rebate_settlement "st" ${SETTLEMENT_SOURCE_JOIN}
+    LEFT JOIN partner "p" ON "p"."uuid" = ${SOURCE_PARTNER_UUID}`;
+const SETTLEMENT_SOURCE = `${SOURCE_KIND} AS "sourceKind", ${SOURCE_UUID} AS "sourceUuid", ${SOURCE_NUMBER} AS "sourceNumber",
+    ${SOURCE_PARTNER_UUID} AS "partnerUuid", ${SOURCE_CURRENCY} AS "currency"`;
 
 export interface RegisterPage<T> {
     items: T[];
@@ -36,19 +47,33 @@ export class RebateRegisterService {
             `SELECT "a"."uuid", "a"."number", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
                     "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a"."scale", "a"."goalAmount"::float8 AS "goalAmount",
-                    "sl"."factBase"::float8 AS "factBase", "ls"."number" AS "lastSettlementNumber",
+                    "cm"."kind" AS "commitmentKind", "cm"."target"::float8 AS "commitmentTarget",
+                    "ct"."currency" AS "commitmentCurrency", "cf"."consumed"::float8 AS "commitmentConsumed",
+                    "cf"."state" AS "commitmentState",
+                    "sl"."factBase"::float8 AS "factBase", "ac"."accrued"::float8 AS "expectedBonus",
+                    "ls"."number" AS "lastSettlementNumber",
                     "ls"."periodFrom"::text AS "lastSettlementPeriodFrom", "ls"."periodTo"::text AS "lastSettlementPeriodTo",
                     "ls"."amount"::float8 AS "lastSettlementAmount"
                ${AGREEMENT_FROM}
+               LEFT JOIN contract_commitment "cm" ON "cm"."uuid" = "a"."goalCommitmentUuid"
+               LEFT JOIN contract "ct" ON "ct"."id" = "cm"."contractId"
+               LEFT JOIN contract_commitment_fact "cf" ON "cf"."commitmentId" = "cm"."id"
                LEFT JOIN LATERAL (SELECT "factBase" FROM rebate_accrual_slice "s"
-                    WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."kind" = 'accrual'
+                    WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."agreementVersion" = "a"."version"
                     ORDER BY "s"."sliceTo" DESC, "s"."id" DESC LIMIT 1) "sl" ON true
+               LEFT JOIN LATERAL (SELECT SUM("amountAccrued") AS "accrued" FROM rebate_accrual_slice "s"
+                    WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."agreementVersion" = "a"."version") "ac" ON true
                LEFT JOIN LATERAL (SELECT "number", "periodFrom", "periodTo", "amount" FROM rebate_settlement "t"
                     WHERE "t"."agreementUuid" = "a"."uuid" ORDER BY "t"."periodTo" DESC, "t"."id" DESC LIMIT 1) "ls" ON true`,
             list,
             input,
         );
-        return { ...total, items: rows.map(toAgreementItem) };
+        const owners = await registerOwners(
+            this.connection,
+            ctx,
+            rows.map(r => r.partnerUuid),
+        );
+        return { ...total, items: rows.map(r => toAgreementItem(r, owners.get(r.partnerUuid))) };
     }
 
     async settlements(
@@ -59,15 +84,31 @@ export class RebateRegisterService {
         const total = await this.count(ctx, SETTLEMENT_FROM, list, input);
         const items = await this.page<Record<string, unknown>>(
             ctx,
-            `SELECT "st"."uuid", "st"."number", "a"."uuid" AS "agreementUuid", "a"."number" AS "agreementNumber",
-                    "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+            `SELECT "st"."uuid", "st"."number", ${SETTLEMENT_SOURCE}, "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
-                    "a"."currency", "st"."amount"::float8 AS "amount", "st"."status", "st"."erpTransferStatus"
+                    "st"."factBase"::float8 AS "factBase", "st"."amount"::float8 AS "amount", "st"."status",
+                    "st"."erpTransferStatus"
                ${SETTLEMENT_FROM}`,
             list,
             input,
         );
         return { ...total, items };
+    }
+
+    async settlement(ctx: RequestContext, uuid: string): Promise<Record<string, unknown> | null> {
+        const [row] = await ctxQuery<Array<Record<string, unknown>>>(
+            this.connection,
+            ctx,
+            `SELECT "st"."uuid", "st"."number", ${SETTLEMENT_SOURCE}, "st"."agreementVersion" AS "sourceVersion",
+                    "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+                    "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
+                    "st"."factBase"::float8 AS "factBase", "st"."ratePercent"::float8 AS "ratePercent",
+                    "st"."settledBefore"::float8 AS "settledBefore", "st"."amount"::float8 AS "amount", "st"."status",
+                    "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid"
+               ${SETTLEMENT_FROM} WHERE "st"."uuid" = $1 LIMIT 1`,
+            [uuid],
+        );
+        return row ?? null;
     }
 
     private async count(

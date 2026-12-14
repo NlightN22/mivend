@@ -74,6 +74,7 @@ is a separate later task. The legacy persisted keys, routes and file names were 
 
 - *Rebate*: our own reward program for a reached result (`docs/architecture/spm/adr-010-commercial-terms.md`).
 - *Retro-bonus*: the ERP term and its read-only mirror until the last ERP program ends. The UI shows one program name, never both words for one thing.
+- UI label of *rebate*: the owner's page concept calls it retro bonus (ru "Ретробонусы"), so both languages show that name; code and API keep `rebate`.
 
 ## Mapping from external and legacy names
 

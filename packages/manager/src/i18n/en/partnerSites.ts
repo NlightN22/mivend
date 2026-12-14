@@ -30,7 +30,7 @@ export default {
         unknown: 'Other problem',
     },
     defects: {
-        hint: 'Sites without an address or usable coordinates: the queue to fix. Open the owner counterparty to correct them.',
+        hint: 'Active sites without an address or usable coordinates: the queue to fix. Open the owner counterparty to correct them.',
         empty: 'No site defects.',
         loadFailedTitle: 'The site defects could not load',
         loadFailedMessage: 'Try again in a moment.',

@@ -1,0 +1,32 @@
+fragment SalesPlanAllocationPreviewFields on SalesPlanAllocationPreview {
+    parentLineId
+    metric
+    method
+    amount
+    reserveAmount
+    reserveAllowed
+    remainder
+    historyBasis
+    historyFrom
+    historyTo
+    rows {
+        lineId
+        subjectId
+        subjectName
+        currentAmount
+        figure
+        proposedAmount
+    }
+}
+
+query PreviewSalesPlanAllocation($input: SalesPlanAllocationInput!) {
+    previewSalesPlanAllocation(input: $input) {
+        ...SalesPlanAllocationPreviewFields
+    }
+}
+
+mutation AllocateSalesPlanLine($input: SalesPlanAllocationInput!) {
+    allocateSalesPlanLine(input: $input) {
+        id
+    }
+}

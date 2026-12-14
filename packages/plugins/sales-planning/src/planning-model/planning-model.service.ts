@@ -11,6 +11,7 @@ import { clampSkip, clampTake, getPageAndCount, withAggregateLock } from 'shared
 import { PlanningModel } from '../entities/planning-model.entity';
 import { PlanningModelDimension } from '../entities/planning-model-dimension.entity';
 import { resolveCode } from '../kpi-rules';
+import { assertCompositionPolicy } from './composition-policy';
 import { PlanningModelKindService } from './planning-model-kind.service';
 import {
     assertDimensions,
@@ -36,6 +37,8 @@ export interface PlanningModelDto {
     granularity: string;
     active: boolean;
     system: boolean;
+    compositionPolicy: string;
+    reserveAllowed: boolean;
     dimensions: PlanningModelDimensionDto[];
     createdAt: Date;
 }
@@ -43,6 +46,8 @@ export interface PlanningModelDto {
 export interface CreatePlanningModelInput {
     name: string;
     kindCode: string;
+    // Omitted: the default of the kind.
+    compositionPolicy?: string | null;
     dimensions: ModelDimensionInput[];
 }
 
@@ -104,7 +109,10 @@ export class PlanningModelService {
         const name = input.name.trim();
         if (!name) throw new UserInputError('A model needs a name');
         if (name.length > MAX_MODEL_NAME) throw new UserInputError('The model name is too long');
-        const { kindId, rules } = await this.kinds.rulesOf(ctx, input.kindCode);
+        const { kindId, rules, defaultPolicy } = await this.kinds.rulesOf(ctx, input.kindCode);
+        const compositionPolicy = input.compositionPolicy
+            ? assertCompositionPolicy(input.compositionPolicy)
+            : defaultPolicy;
         assertDimensions(rules, input.dimensions);
         const ids = new Map(rules.map(rule => [rule.dimension, rule.dimensionKindId]));
         return withAggregateLock(this.connection, ctx, MODEL_CODE_LOCK, async txCtx => {
@@ -116,7 +124,13 @@ export class PlanningModelService {
                 async candidate => !!(await repo.findOneBy({ code: candidate })),
             );
             const model = await repo.save(
-                new PlanningModel({ code, kindId, name, granularity: PERIOD_GRANULARITY }),
+                new PlanningModel({
+                    code,
+                    kindId,
+                    name,
+                    granularity: PERIOD_GRANULARITY,
+                    compositionPolicy,
+                }),
             );
             await this.connection.getRepository(txCtx, PlanningModelDimension).save(
                 input.dimensions.map(
@@ -153,6 +167,8 @@ export class PlanningModelService {
             granularity: model.granularity,
             active: model.active,
             system: model.system,
+            compositionPolicy: model.compositionPolicy,
+            reserveAllowed: model.reserveAllowed,
             createdAt: model.createdAt,
             dimensions: rows
                 .filter(row => row.modelId === model.id)

@@ -1,0 +1,82 @@
+fragment ScopeSubjectEvaluationFields on ScopeSubjectEvaluation {
+    subjectId
+    label
+    result
+    criteria {
+        sliceKey
+        operator
+        exclude
+        result
+        reason
+    }
+}
+
+query ScopeBuilderPreview($subjectType: String!, $tree: ScopeGroupInput!, $skip: Int) {
+    previewScope(subjectType: $subjectType, tree: $tree, skip: $skip) {
+        total
+        totalCapped
+        cap
+        dataDate
+        staleSlices
+        limited
+        sample {
+            ...ScopeSubjectEvaluationFields
+        }
+    }
+}
+
+query ScopeBuilderCheck($subjectType: String!, $tree: ScopeGroupInput!, $subjectId: ID!) {
+    checkScope(subjectType: $subjectType, tree: $tree, subjectId: $subjectId) {
+        dataDate
+        result
+        limited
+        evaluation {
+            ...ScopeSubjectEvaluationFields
+        }
+    }
+}
+
+query ScopeRegionOptions($search: String!) {
+    scopeRegionOptions(search: $search) {
+        id
+        label
+    }
+}
+
+fragment ScopeNodeFields on ScopeGroupNode {
+    operator
+    criteria {
+        sliceKey
+        operator
+        value
+        exclude
+    }
+}
+
+query ScopeBuilderSaved($ownerType: String!, $ownerUuid: String!, $purpose: String) {
+    applicabilityScope(ownerType: $ownerType, ownerUuid: $ownerUuid, purpose: $purpose) {
+        subjectType
+        mode
+        version
+        tree {
+            ...ScopeNodeFields
+            groups {
+                ...ScopeNodeFields
+            }
+        }
+    }
+}
+
+mutation ScopeBuilderSave($input: SaveApplicabilityScopeInput!) {
+    saveApplicabilityScope(input: $input) {
+        version
+        mode
+    }
+}
+
+query ScopeValueLabels($sliceKey: String!, $ids: [String!]!) {
+    scopeValueLabels(sliceKey: $sliceKey, ids: $ids) {
+        id
+        label
+    }
+}

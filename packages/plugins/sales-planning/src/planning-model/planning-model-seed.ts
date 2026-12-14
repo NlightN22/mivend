@@ -13,11 +13,12 @@ const DIMENSIONS: Array<[code: string, name: string, isPeriod: boolean]> = [
     ['channel', 'Sales channel', false],
 ];
 
-const KINDS: Array<[code: string, name: string]> = [
-    ['financial', 'Financial plan'],
-    ['territory', 'Territory plan'],
-    ['partner', 'Partner development plan'],
-    ['distribution', 'Distribution plan'],
+// [code, name, default composition policy]: the territory plan freezes its participants on the composition day.
+const KINDS: Array<[code: string, name: string, policy: string]> = [
+    ['financial', 'Financial plan', 'DYNAMIC'],
+    ['territory', 'Territory plan', 'FIXED'],
+    ['partner', 'Partner development plan', 'DYNAMIC'],
+    ['distribution', 'Distribution plan', 'FIXED'],
 ];
 
 // [kind, dimension, required]: what a model of the kind may carry.
@@ -66,10 +67,10 @@ export async function seedPlanningModels(query: Query): Promise<void> {
         ],
     );
     await query(
-        `INSERT INTO "planning_model_kind" ("uuid", "code", "name", "sortOrder")
-         SELECT gen_random_uuid(), t.c, t.n, t.o FROM unnest($1::text[], $2::text[], $3::int[]) AS t(c, n, o)
+        `INSERT INTO "planning_model_kind" ("uuid", "code", "name", "sortOrder", "defaultCompositionPolicy")
+         SELECT gen_random_uuid(), t.c, t.n, t.o, t.p FROM unnest($1::text[], $2::text[], $3::int[], $4::text[]) AS t(c, n, o, p)
          ON CONFLICT DO NOTHING`,
-        [KINDS.map(k => k[0]), KINDS.map(k => k[1]), KINDS.map((_, i) => i)],
+        [KINDS.map(k => k[0]), KINDS.map(k => k[1]), KINDS.map((_, i) => i), KINDS.map(k => k[2])],
     );
     await query(
         `INSERT INTO "planning_model_kind_dimension" ("uuid", "kindId", "dimensionKindId", "required")
@@ -83,8 +84,8 @@ export async function seedPlanningModels(query: Query): Promise<void> {
         ],
     );
     await query(
-        `INSERT INTO "planning_model" ("uuid", "code", "kindId", "name", "granularity", "active", "system")
-         SELECT gen_random_uuid(), $1, k.id, 'Territory plan', 'month', true, true FROM "planning_model_kind" k WHERE k.code = 'territory'
+        `INSERT INTO "planning_model" ("uuid", "code", "kindId", "name", "granularity", "active", "system", "reserveAllowed")
+         SELECT gen_random_uuid(), $1, k.id, 'Territory plan', 'month', true, true, true FROM "planning_model_kind" k WHERE k.code = 'territory'
          ON CONFLICT DO NOTHING`,
         [SYSTEM_MODEL_CODE],
     );

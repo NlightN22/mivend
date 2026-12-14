@@ -1,0 +1,79 @@
+import type { TemplateContent } from './mechanism-template.types';
+
+export interface CatalogTemplate extends Omit<TemplateContent, 'name' | 'purpose'> {
+    key: string;
+    status: 'published' | 'draft';
+}
+
+const INTERVAL_LIST = ['month', 'quarter', 'half-year', 'year', 'end'];
+
+const entry = (
+    key: string,
+    documentKinds: string[],
+    mechanics: string[],
+    patch: Partial<CatalogTemplate> = {},
+): CatalogTemplate => ({
+    key,
+    status: 'draft',
+    documentKinds,
+    mechanics,
+    allowedRoles: [],
+    fieldRules: [],
+    controlLevel: 'standard',
+    compatibility: 'largest-benefit',
+    metrics: [],
+    intervals: [],
+    goalKinds: [],
+    budgetPolicies: [],
+    joiningModes: [],
+    ...patch,
+});
+
+const agreement = (
+    key: string,
+    metric: string,
+    patch: Partial<CatalogTemplate> = {},
+): CatalogTemplate =>
+    entry(key, ['rebate-agreement'], ['rebate'], {
+        metrics: [metric],
+        intervals: INTERVAL_LIST,
+        ...patch,
+    });
+
+const program = (key: string, patch: Partial<CatalogTemplate> = {}): CatalogTemplate =>
+    entry(key, ['rebate-program'], ['rebate'], {
+        metrics: ['turnover'],
+        intervals: INTERVAL_LIST,
+        goalKinds: ['threshold'],
+        budgetPolicies: ['stop', 'cut-proportionally', 'forecast-only'],
+        joiningModes: ['manager'],
+        ...patch,
+    });
+
+// The built-in catalog, seeded once per key; afterwards the database row is what people edit.
+export const MECHANISM_TEMPLATE_CATALOG: CatalogTemplate[] = [
+    agreement('rebate-turnover', 'turnover', { status: 'published' }),
+    program('rebate-program-turnover', { status: 'published' }),
+    entry('commitment-discount', ['special-terms'], ['extra-discount-percent']),
+    agreement('rebate-fulfilment', 'commitment-fulfilment'),
+    agreement('rebate-volume', 'volume'),
+    agreement('rebate-growth', 'growth'),
+    agreement('rebate-assortment', 'assortment'),
+    agreement('rebate-payment-discipline', 'payment-discipline'),
+    program('mass-bonus-program'),
+    entry('volume-promotion', ['marketing-activity'], ['volume-threshold']),
+    entry('gift-for-purchase', ['marketing-activity'], ['buy-x-get-y']),
+    entry(
+        'combined-activity',
+        ['marketing-activity'],
+        ['extra-discount-percent', 'volume-threshold', 'buy-x-get-y', 'free-delivery'],
+    ),
+];
+
+// The two templates seeded before this catalog keep their original name keys.
+export const catalogNameKey = (key: string): string =>
+    key === 'rebate-turnover'
+        ? 'rebate.template.turnover'
+        : key === 'rebate-program-turnover'
+          ? 'rebate.template.programTurnover'
+          : `mechanism.template.${key}`;

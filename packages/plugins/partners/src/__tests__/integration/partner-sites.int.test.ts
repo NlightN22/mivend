@@ -182,6 +182,18 @@ describe('site defects', () => {
         expect((await f.siteRead.defects(f.ctx, { take: 100000 })).items.length).toBe(4);
     });
 
+    it('lists and counts active sites only, inactive ones when the defect filter asks', async () => {
+        const owner = await f.counterparty('Owner');
+        const active = await f.site(owner, { address: '' });
+        const inactive = await f.site(owner, { address: '', isActive: false });
+        const ids = async (filter?: object): Promise<number[]> =>
+            (await f.siteRead.defects(f.ctx, { filter } as never)).items.map(i => i.siteId);
+        expect(await ids()).toEqual([Number(active.id)]);
+        expect((await f.siteRead.defects(f.ctx, { take: 0 })).totalItems).toBe(1);
+        expect(await ids({ defects: { in: ['INACTIVE'] } })).toEqual([Number(inactive.id)]);
+        expect(await ids({ defects: { notIn: ['INACTIVE'] } })).toEqual([Number(active.id)]);
+    });
+
     it('stays inside the counterparty scope', async () => {
         const owner = await f.counterparty('Owner');
         await f.site(owner, { address: '' });

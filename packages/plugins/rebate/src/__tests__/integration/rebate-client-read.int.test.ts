@@ -11,7 +11,7 @@ import {
 import type { RebateFactPort } from '../../rebate-fact-source';
 import { RebateClientReadService } from '../../rebate-client-read.service';
 
-// Real Postgres: a customer sees only published terms of its own partner and no other counterparty's figures.
+// Real Postgres: a customer sees only published terms and progress of its own partner.
 const { schema, extra } = testSchemaOptions('rebate_client_read');
 const P1 = '11111111-1111-4111-8111-111111111111';
 const P2 = '22222222-2222-4222-8222-222222222222';
@@ -111,17 +111,39 @@ describe('RebateClientReadService on real Postgres', () => {
         expect(await service.agreements(ctx())).toEqual([]);
     });
 
-    it('gives the step and the rate but no turnover figure, no goal percent and no distance to the next step', async () => {
+    it('gives the turnover, the goal percent, the distance to the next step and both amounts', async () => {
         const progress = await service.progress(ctx(), A_OWN);
         expect(progress).toMatchObject({
             ratePercent: 4,
             currentStep: 1,
             nextStep: null,
+            nextThreshold: null,
+            missingToNext: null,
+            factAmount: 600_000,
+            goalPercent: 60,
+            amountIfEndedNow: 24_000 - 20_000,
+            amountAtGoal: 40_000,
         });
-        expect(Object.keys(progress ?? {})).not.toContain('factBase');
-        expect(Object.keys(progress ?? {})).not.toContain('missingToNext');
-        expect(Object.keys(progress ?? {})).not.toContain('goalPercent');
-        expect(Object.keys(progress ?? {})).not.toContain('nextThreshold');
+        turnover = { amount: 120_000, dataDate: new Date('2027-06-01T00:00:00Z') };
+        expect(await service.progress(ctx(), A_OWN)).toMatchObject({
+            currentStep: 0,
+            nextStep: 1,
+            nextThreshold: 500_000,
+            nextRatePercent: 4,
+            missingToNext: 380_000,
+            goalPercent: 12,
+            amountIfEndedNow: 0,
+        });
+    });
+
+    it('caps the amount by the limit', async () => {
+        await db.query(`UPDATE rebate_agreement SET "limitAmount" = 21000 WHERE uuid = $1`, [
+            A_OWN,
+        ]);
+        expect(await service.progress(ctx(), A_OWN)).toMatchObject({
+            amountIfEndedNow: 1_000,
+            amountAtGoal: 21_000,
+        });
     });
 
     it('refuses the progress and the settlements of an unpublished or foreign agreement', async () => {
@@ -148,5 +170,12 @@ describe('RebateClientReadService on real Postgres', () => {
     it('treats an unknown fact as no progress, never zero', async () => {
         turnover = null;
         expect(await service.progress(ctx(), A_OWN)).toBeNull();
+    });
+
+    it('never gives the progress through a link that is not valid today', async () => {
+        userId = 400;
+        expect(await service.progress(ctx(), A_OTHER)).toBeNull();
+        userId = 500;
+        expect(await service.progress(ctx(), A_OTHER)).toBeNull();
     });
 });

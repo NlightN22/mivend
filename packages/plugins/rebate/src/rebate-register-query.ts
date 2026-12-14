@@ -6,7 +6,10 @@ import {
     type ListFilter,
     type ListQueryConfig,
     type ListSort,
+    partnerOwnerSql,
 } from 'shared';
+
+import { SOURCE_NUMBER } from './rebate-settlement-source';
 
 export interface RegisterListInput {
     skip?: number | null;
@@ -40,6 +43,7 @@ const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
     number: documentNumber(`${A}."number"`),
     partnerName: PARTNER_NAME,
     partnerId: PARTNER_ID,
+    responsibleId: select(partnerOwnerSql(`${P}."id"`)),
     status: select(`${A}."status"`),
     currency: select(`${A}."currency"`),
     settlementInterval: select(`${A}."settlementInterval"`),
@@ -49,13 +53,14 @@ const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
 
 const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
     number: documentNumber(`${S}."number"`),
-    agreementNumber: documentNumber(`${A}."number"`),
+    sourceNumber: documentNumber(SOURCE_NUMBER),
     partnerName: PARTNER_NAME,
     partnerId: PARTNER_ID,
     status: select(`${S}."status"`),
     erpTransferStatus: select(`${S}."erpTransferStatus"`),
     periodFrom: { kind: 'date', sql: `${S}."periodFrom"` },
     periodTo: { kind: 'date', sql: `${S}."periodTo"` },
+    factBase: { kind: 'number', sql: `${S}."factBase"` },
     amount: { kind: 'number', sql: `${S}."amount"` },
 };
 
@@ -73,7 +78,7 @@ export const AGREEMENT_CONFIG: ListQueryConfig = {
 
 export const SETTLEMENT_CONFIG: ListQueryConfig = {
     fields: SETTLEMENT_FIELDS,
-    sortable: ['number', 'periodTo', 'amount', 'status'],
+    sortable: ['number', 'periodTo', 'factBase', 'amount', 'status'],
     paramPrefix: 'rbsf',
     defaultSql: `${S}."periodTo"`,
     tiebreakerSql: `${S}."id"`,

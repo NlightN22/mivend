@@ -66,6 +66,7 @@ async function catalogQueries(ids: number[]): Promise<number> {
         {} as never,
         {} as never,
         {} as never,
+        { priceRules: async () => ({ priority: null, cap: null }) } as never,
     );
     const memo = new LookupMemo();
     counter.count = 0;

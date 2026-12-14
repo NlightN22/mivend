@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { MvProgressBar } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import BonusLadder from './BonusLadder.vue';
@@ -67,6 +68,22 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                               })
                     }}</span>
                 </div>
+                <p class="bon-fact">
+                    {{
+                        agreement.goalAmount != null
+                            ? t('bonuses.progress.purchasesOfGoal', {
+                                  fact: money(progress.factAmount),
+                                  goal: money(agreement.goalAmount),
+                              })
+                            : t('bonuses.progress.purchases', { fact: money(progress.factAmount) })
+                    }}
+                </p>
+                <MvProgressBar
+                    v-if="progress.goalPercent != null"
+                    :value="progress.goalPercent"
+                    :max="100"
+                    :label="t('bonuses.progress.goalPercent', { percent: progress.goalPercent })"
+                />
                 <p v-if="progress.nextRatePercent != null" class="bon-muted">
                     {{
                         t('bonuses.progress.nextRate', {
@@ -74,7 +91,24 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                         })
                     }}
                 </p>
+                <p v-if="progress.missingToNext != null" class="bon-muted">
+                    {{ t('bonuses.progress.toNext', { amount: money(progress.missingToNext) }) }}
+                </p>
                 <p v-else class="bon-muted">{{ t('bonuses.progress.top') }}</p>
+                <p class="bon-fact">
+                    {{
+                        t('bonuses.progress.ifEndedNow', {
+                            amount: money(progress.amountIfEndedNow),
+                        })
+                    }}
+                </p>
+                <p class="bon-fact">
+                    {{
+                        progress.amountAtGoal != null
+                            ? t('bonuses.progress.atGoal', { amount: money(progress.amountAtGoal) })
+                            : t('bonuses.progress.atGoalUnknown')
+                    }}
+                </p>
                 <p class="bon-muted">
                     {{ t('bonuses.progress.dataDate', { date: formatDate(progress.dataDate) }) }}
                 </p>

@@ -14,6 +14,7 @@ import {
     type LimitChangePreviewView,
     type LimitChangeRequestView,
 } from '../api/contractLimitChange';
+import type { MainContractState } from '../api/contractLimitUpperLevels';
 import {
     MAX_JUSTIFICATION,
     buildLimitInput,
@@ -41,6 +42,8 @@ export interface LimitChangeFormState {
     failure: Ref<string>;
     addRow: (contractId: string) => void;
     removeRow: (contractId: string) => void;
+    mainState: (contractId: string) => MainContractState;
+    raiseMain: (contractId: string, days: number) => void;
     submit: () => Promise<LimitChangeRequestView | null>;
 }
 
@@ -158,6 +161,17 @@ export function useLimitChangeForm(
         }
     }
 
+    function mainState(contractId: string): MainContractState {
+        if (rows.value.some(r => r.contractId === contractId)) return 'added';
+        return addable.value.some(c => c.id === contractId) ? 'addable' : 'unavailable';
+    }
+    function raiseMain(contractId: string, days: number): void {
+        if (mainState(contractId) === 'addable') addRow(contractId);
+        rows.value = rows.value.map(r =>
+            r.contractId === contractId ? { ...r, days: String(days) } : r,
+        );
+    }
+
     return {
         rows,
         justification,
@@ -172,6 +186,8 @@ export function useLimitChangeForm(
         failure,
         addRow,
         removeRow,
+        mainState,
+        raiseMain,
         submit,
     };
 }

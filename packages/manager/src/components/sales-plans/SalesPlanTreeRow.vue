@@ -20,6 +20,7 @@ const emit = defineEmits<{
     'edit-amount': [minor: number];
     'edit-proposal': [minor: number];
     'open-editor': [];
+    'open-allocation': [];
 }>();
 
 const { t } = useI18n();
@@ -96,6 +97,13 @@ function commit(field: Field): void {
                     @click="emit('open-editor')"
                     >{{ t(`salesPlans.editor.open.${childKind}`) }}</MvButton
                 >
+                <MvButton
+                    v-if="editing && node.line.canAllocate"
+                    variant="ghost"
+                    size="sm"
+                    @click="emit('open-allocation')"
+                    >{{ t('salesAllocation.open') }}</MvButton
+                >
             </div>
         </td>
         <td class="sales-plan-row__num">{{ money(node.line.targetAmount) }}</td>
@@ -148,6 +156,9 @@ function commit(field: Field): void {
                 >{{ money(node.line.remainder) }}</MvStatusBadge
             >
             <template v-else>—</template>
+            <div v-if="Number(node.line.reserve) > 0" class="sales-plan-row__gap">
+                {{ t('salesAllocation.reserveColumn') }}: {{ money(node.line.reserve) }}
+            </div>
         </td>
     </tr>
 </template>

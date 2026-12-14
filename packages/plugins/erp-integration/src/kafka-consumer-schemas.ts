@@ -78,8 +78,11 @@ type OrderEventStream =
     | 'order-cancel-result'
     | 'order-change-result';
 
+// JSON-union topics: decoded by their own classifier, no protobuf schema.
+export const JSON_STREAMS: readonly InboundStream[] = ['rebate-settlement'];
+
 export const SCHEMA_BY_STREAM: Record<
-    Exclude<InboundStream, OrderEventStream>,
+    Exclude<InboundStream, OrderEventStream | 'rebate-settlement'>,
     Parameters<typeof fromBinary>[0]
 > = {
     category: CategoryChangedSchema,

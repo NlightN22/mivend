@@ -45,6 +45,7 @@ const READS: Array<[string, string]> = [
         'rebateSettlementsRegister',
         `query { rebateSettlementsRegister(options: { take: 1 }) { totalItems items { uuid } } }`,
     ],
+    ['rebateSettlement', `query($u: String!) { rebateSettlement(uuid: $u) { uuid } }`],
     ['rebateProgram', `query($u: String!) { rebateProgram(uuid: $u) { uuid } }`],
     ['rebatePrograms', `query { rebatePrograms(take: 1) { uuid } }`],
     [
@@ -92,11 +93,13 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
         `mutation($i: SaveRebateProgramDraftInput!) { saveRebateProgramDraft(input: $i) { uuid } }`,
         { i: PROGRAM_DRAFT },
     ],
-    ...['suspend', 'end'].map((verb): [string, string, Record<string, unknown>] => [
-        `${verb}RebateProgram`,
-        `mutation($u: String!) { ${verb}RebateProgram(uuid: $u) { uuid } }`,
-        { u: UUID },
-    ]),
+    ...['submit', 'suspend', 'resume', 'end'].map(
+        (verb): [string, string, Record<string, unknown>] => [
+            `${verb}RebateProgram`,
+            `mutation($u: String!) { ${verb}RebateProgram(uuid: $u) { uuid } }`,
+            { u: UUID },
+        ],
+    ),
     [
         'joinRebateProgram',
         `mutation($u: String!) { joinRebateProgram(programUuid: $u, partnerUuid: $u) { uuid } }`,

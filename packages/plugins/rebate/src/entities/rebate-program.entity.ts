@@ -2,7 +2,7 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-export type RebateProgramStatus = 'draft' | 'active' | 'suspended' | 'ended';
+export type RebateProgramStatus = 'draft' | 'approval' | 'active' | 'suspended' | 'ended';
 
 export const nullableMoney = {
     to: (v: number | null) => v,

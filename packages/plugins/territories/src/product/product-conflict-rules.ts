@@ -4,6 +4,11 @@ import type { ProductConflictDto } from './product-rule-types';
 
 const SHOWN = 3;
 
+const holder = (c: ProductConflictDto): string =>
+    c.partnerNumber
+        ? `partner ${c.partnerNumber} "${c.partnerName}" (counterparty ${c.counterpartyErpId})`
+        : `counterparty ${c.counterpartyErpId}`;
+
 const period = (c: ProductConflictDto): string => `${c.from} - ${c.to ?? 'open end'}`;
 
 export function conflictMessage(conflicts: readonly ProductConflictDto[], total: number): string {
@@ -11,7 +16,7 @@ export function conflictMessage(conflicts: readonly ProductConflictDto[], total:
         .slice(0, SHOWN)
         .map(
             c =>
-                `counterparty ${c.counterpartyErpId}: ${c.products} product(s) already in territory "${c.otherTerritoryName}" (${period(c)})`,
+                `${holder(c)}: ${c.products} product(s) already in territory "${c.otherTerritoryName}" (${period(c)})`,
         );
     const more = total > SHOWN ? `; and ${total - SHOWN} more` : '';
     return `Product overlap: ${lines.join('; ')}${more}`;

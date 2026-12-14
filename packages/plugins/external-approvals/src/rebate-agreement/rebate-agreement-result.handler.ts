@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateApprovalService } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
@@ -11,6 +10,7 @@ import { ExternalApprovalResult } from '../entities/external-approval-result.ent
 import type { NewResultRow } from '../result-store';
 import { lastDecisionComment } from '../result-decision';
 import { loggerCtx } from '../types';
+import { RebateDocuments } from './rebate-document';
 
 interface RebateAgreementRequestRow {
     id: number;
@@ -18,9 +18,10 @@ interface RebateAgreementRequestRow {
     documentUuid: string;
     documentVersion: number;
     status: string;
+    requestBody: Record<string, unknown>;
 }
 
-const COLUMNS = `id, uuid, "documentUuid", "documentVersion", status`;
+const COLUMNS = `id, uuid, "documentUuid", "documentVersion", status, "requestBody"`;
 const FIND = `SELECT ${COLUMNS} FROM external_rebate_agreement_approval_request
     WHERE "approvalId" = $1
        OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
@@ -28,12 +29,12 @@ const FIND = `SELECT ${COLUMNS} FROM external_rebate_agreement_approval_request
 
 export type RebateAgreementResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
 
-// The result of a rebate agreement approval; null when the approval is not a rebate agreement one, so the order path takes it.
+// The result of a rebate agreement or mass program approval; null for any other approval, so the next handler takes it.
 @Injectable()
 export class RebateAgreementResultHandler {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly rebates: RebateApprovalService,
+        private readonly documents: RebateDocuments,
     ) {}
 
     async tryHandle(
@@ -48,32 +49,34 @@ export class RebateAgreementResultHandler {
             event.causationId ?? null,
         ]);
         if (!found) return null;
-        return this.rebates.withAgreementLock(ctx, found.documentUuid, async txCtx => {
+        const document = this.documents.of(found);
+        return document.withLock(ctx, async txCtx => {
             const [request] = await ctxQuery<RebateAgreementRequestRow[]>(
                 this.connection,
                 txCtx,
                 `SELECT ${COLUMNS} FROM external_rebate_agreement_approval_request WHERE id = $1`,
                 [found.id],
             );
-            const problem = this.problemOf(event, request);
+            const problem = this.problemOf(event, request, document.label);
             if (problem) {
                 if (problem.status === 'stale') Logger.warn(problem.reason, loggerCtx);
                 return this.stored(txCtx, event, request, problem.status, problem.reason);
             }
             const comment = lastDecisionComment(event.payload.decisions) ?? null;
-            const decision = await this.rebates.applyDecision(txCtx, {
-                agreementUuid: request.documentUuid,
-                version: request.documentVersion,
-                outcome: event.payload.outcome,
-                approvalId: event.payload.approvalId,
-            });
+            const decision = await document.apply(
+                txCtx,
+                event.payload.outcome,
+                event.payload.approvalId,
+            );
             if (!decision.applied) {
                 const reason = `Decision ignored: ${decision.reason}`;
                 await this.touch(txCtx, request, event, 'stale', reason, comment);
                 return this.stored(txCtx, event, request, 'stale', reason);
             }
             if (!(await this.insert(txCtx, event, request, 'applied', null))) return 'duplicate';
-            await this.touch(txCtx, request, event, event.payload.outcome, null, comment);
+            const outcome = decision.invalidated ? 'invalidated' : event.payload.outcome;
+            const reason = decision.invalidated ?? null;
+            await this.touch(txCtx, request, event, outcome, reason, comment);
             return 'applied';
         });
     }
@@ -116,6 +119,7 @@ export class RebateAgreementResultHandler {
     private problemOf(
         event: ApprovalEvent,
         request: RebateAgreementRequestRow,
+        label: string,
     ): { status: 'stale' | 'rejected'; reason: string } | null {
         if (
             event.entityId !== request.documentUuid ||
@@ -123,13 +127,13 @@ export class RebateAgreementResultHandler {
         ) {
             return {
                 status: 'stale',
-                reason: `Result for another version of rebate agreement ${request.documentUuid}`,
+                reason: `Result for another version of ${label} ${request.documentUuid}`,
             };
         }
         if (request.status === 'completed') {
             return {
                 status: 'rejected',
-                reason: 'The rebate agreement request is already completed',
+                reason: `The ${label} request is already completed`,
             };
         }
         return null;

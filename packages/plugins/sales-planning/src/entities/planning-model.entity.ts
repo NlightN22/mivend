@@ -31,7 +31,15 @@ export class PlanningModel extends UuidEntity {
     @Column({ type: 'boolean', default: true })
     active!: boolean;
 
+    // A stored reserve line may close an allocation that is not fully distributed.
+    @Column({ type: 'boolean', default: false })
+    reserveAllowed!: boolean;
+
     // Seeded by the platform: cannot be deactivated and is the model of every plan made before models existed.
     @Column({ type: 'boolean', default: false })
     system!: boolean;
+
+    // FIXED, DYNAMIC or HYBRID (ADR-004): how the participant set of a plan of this model is composed.
+    @Column({ type: 'varchar', default: 'FIXED' })
+    compositionPolicy!: string;
 }

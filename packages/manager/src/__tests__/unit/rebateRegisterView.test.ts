@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    partnerRebateLink,
+    registerGoalView,
     registerLastSettlement,
     registerRateView,
 } from '../../utils/rebateRegisterView';
@@ -50,17 +50,27 @@ describe('registerLastSettlement', () => {
     });
 });
 
-describe('partnerRebateLink', () => {
-    it('opens the finance tab of the partner card', () => {
-        expect(partnerRebateLink('42')).toBe('/partners/42?tab=finance');
-        expect(partnerRebateLink(null)).toBeNull();
-    });
-});
-
 describe('searchCondition', () => {
     it('reads digits as a document number and text as a partner name', () => {
         expect(searchCondition(' 1001 ')).toEqual({ number: { contains: '1001' } });
         expect(searchCondition('Alpha')).toEqual({ partnerName: { contains: 'Alpha' } });
         expect(searchCondition('   ')).toBeNull();
+    });
+});
+
+describe('registerGoalView', () => {
+    it('is empty without a goal figure or a money currency', () => {
+        const none = { goalKind: null, goalValue: null, goalCurrency: null };
+        expect(registerGoalView(none)).toBeNull();
+        expect(registerGoalView({ ...none, goalKind: 'amount', goalValue: 5 })).toBeNull();
+    });
+
+    it('tells a money goal from a volume goal', () => {
+        expect(
+            registerGoalView({ goalKind: 'amount', goalValue: 500, goalCurrency: 'RUB' }),
+        ).toEqual({ kind: 'money', minor: 500, currency: 'RUB' });
+        expect(
+            registerGoalView({ goalKind: 'volume', goalValue: 1.5, goalCurrency: null }),
+        ).toEqual({ kind: 'volume', quantity: 1.5 });
     });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RequestContext } from '@vendure/core';
+import { NO_PRICE_RULES, decidePercent, type PriceRules } from '@mivend/plugin-commercial-policies';
 
 import { fixedPriceApprovalPercent } from '../../benefit-approval-percent';
 import { assertBenefit, benefitUnitPrice, type BenefitInput } from '../../discount-benefit';
@@ -30,6 +31,7 @@ async function price(
     listPrice: number | null = 1500,
     trace?: PriceTraceCollector,
     basePrice = 1000,
+    policies: PriceRules = NO_PRICE_RULES,
 ) {
     const service = { getPriceBenefits: async () => rules } as unknown as DiscountRuleService;
     return priceWithBenefits(
@@ -38,7 +40,11 @@ async function price(
         async () => listPrice,
         {
             basePrice,
-            percents,
+            decision: decidePercent(
+                { operative: percents[0] ?? null, 'special-terms': percents[1] ?? null },
+                policies,
+            ),
+            rules: policies,
             priceTypeCode: 'WHOLESALE',
             productId: '1',
             facetValues: [],
@@ -53,6 +59,23 @@ describe('the price under terms that set a price', () => {
     it('charges the fixed price when it is below every other price', async () => {
         expect(await price([rule({})], [10])).toEqual({
             customerPrice: 700,
+            compareAtPrice: 1000,
+        });
+    });
+
+    it('does not go deeper than a published cap and does not undercut a step ranked above it', async () => {
+        const policy = { number: '1', version: 1 };
+        const capped: PriceRules = { priority: null, cap: { percent: 20, policy } };
+        expect(await price([rule({})], [], 1500, undefined, 1000, capped)).toEqual({
+            customerPrice: 800,
+            compareAtPrice: 1000,
+        });
+        const ranked: PriceRules = {
+            priority: { order: ['special-terms', 'marketing', 'operative'], policy },
+            cap: null,
+        };
+        expect(await price([rule({})], [null, 10], 1500, undefined, 1000, ranked)).toEqual({
+            customerPrice: 900,
             compareAtPrice: 1000,
         });
     });

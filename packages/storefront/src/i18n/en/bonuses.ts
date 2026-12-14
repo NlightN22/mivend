@@ -37,6 +37,13 @@ export default {
             nextRate: 'Rate at the next step: {rate}',
             top: 'The highest step is reached.',
             dataDate: 'Data as of {date}',
+            purchases: 'Purchases: {fact}',
+            purchasesOfGoal: 'Purchases: {fact} of {goal}',
+            goalPercent: '{percent}% of the goal',
+            toNext: 'To the next step: {amount}',
+            ifEndedNow: 'Bonus if the period ended now: {amount}',
+            atGoal: 'Bonus at reaching the goal: {amount}',
+            atGoalUnknown: 'Bonus at reaching the goal: not known yet',
         },
         ladder: {
             title: 'Rate steps',

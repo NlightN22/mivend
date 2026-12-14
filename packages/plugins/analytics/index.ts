@@ -39,6 +39,7 @@ export type {
     UnitListInput,
     UnitListOutcome,
     UnitListResult,
+    UnitWindowInput,
 } from './src/customer-base/customer-base-analytics.service';
 export type {
     ActiveUnitCountRequest,

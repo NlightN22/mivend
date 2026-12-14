@@ -1,4 +1,9 @@
-import { EntityNotFoundError, ForbiddenError, UserInputError } from '@vendure/core';
+import {
+    EntityNotFoundError,
+    ForbiddenError,
+    UserInputError,
+    type RequestContext,
+} from '@vendure/core';
 import type { Repository } from 'typeorm';
 
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
@@ -37,6 +42,8 @@ export interface Locked {
     // Lines of a submitted or an approved part, the anchor included.
     locked: Set<number>;
     repo: Repository<SalesPlanLine>;
+    // The transaction the plan lock is held in.
+    ctx: RequestContext;
 }
 
 export function assertOpen(locked: ReadonlySet<number>, ids: readonly number[]): void {

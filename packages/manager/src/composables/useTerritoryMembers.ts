@@ -15,7 +15,7 @@ export interface TerritoryMembersState {
     reload: () => void;
 }
 
-// Selection holds counterparty ids of the shown page; the server closes a record by territory and counterparty.
+// Selection holds the member ids of the shown page; the rows are partners and move by partner.
 export function useTerritoryMembers(territoryId: Ref<string>): TerritoryMembersState {
     const items = ref<TerritoryMemberItem[]>([]);
     const totalItems = ref(0);

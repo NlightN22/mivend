@@ -10,6 +10,7 @@ import {
     type SubjectEvaluation,
 } from './scope-evaluation.service';
 import { loadScopeByUuid } from './scope-store';
+import { ScopeVisibility } from './scope-visibility';
 import { flattenCriteria } from './scope-validate';
 import { SliceCatalogService } from './slice-catalog.service';
 import { SliceFreshnessService } from './slice-freshness.service';
@@ -24,6 +25,7 @@ export interface SavedScopeEvaluation {
     // The slice definition versions the answer was computed with, for reproducing it later.
     definitionVersions: Record<string, number>;
     subjects: SubjectEvaluation[];
+    limited: boolean;
 }
 
 // The entry point for rules: one call evaluates a saved scope on a batch of subjects (an order's partner and lines).
@@ -34,13 +36,15 @@ export class ScopeSavedEvaluationService {
         private readonly evaluation: ScopeEvaluationService,
         private readonly freshness: SliceFreshnessService,
         private readonly catalog: SliceCatalogService,
+        private readonly visibility: ScopeVisibility,
     ) {}
 
     async evaluate(
         ctx: RequestContext,
         scopeUuid: string,
         subjectIds: readonly number[],
-        options: { enforceAccess?: boolean } = {},
+        // limitToCaller: a hidden subject answers like a missing one (API reads, not rule engines).
+        options: { enforceAccess?: boolean; limitToCaller?: boolean } = {},
     ): Promise<SavedScopeEvaluation> {
         assertWithinCeiling([...subjectIds], MAX_EVALUATED_SUBJECTS);
         const scope = await loadScopeByUuid(this.connection, ctx, scopeUuid);
@@ -48,12 +52,16 @@ export class ScopeSavedEvaluationService {
         const criteria = flattenCriteria(scope.tree);
         if (options.enforceAccess) assertMayUseTree(ctx, criteria);
         const fresh = await this.freshness.of(ctx, criteria);
+        const narrowing = options.limitToCaller
+            ? await this.visibility.of(ctx, scope.subjectType)
+            : null;
         const subjects = await this.evaluation.evaluate(
             ctx,
             scope.subjectType,
             scope.tree,
             subjectIds,
             fresh,
+            narrowing,
         );
         const versions = await this.catalog.versions(ctx, [
             ...new Set(criteria.map(c => c.sliceKey)),
@@ -69,6 +77,7 @@ export class ScopeSavedEvaluationService {
                 scope.mode === 'frozen'
                     ? await this.byMembership(ctx, scope.id, subjects)
                     : subjects,
+            limited: !!narrowing,
         };
     }
 

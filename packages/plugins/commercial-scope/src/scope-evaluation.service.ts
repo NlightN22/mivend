@@ -7,6 +7,7 @@ import { withStatementTimeout } from './scope-db';
 import { reportOf } from './scope-report';
 import { criterionColumns, SUBJECT_BASE } from './scope-sql';
 import { flattenCriteria } from './scope-validate';
+import { bindNarrowing, type Narrowing } from './scope-visibility';
 import type { ScopeFreshness } from './slice-freshness.service';
 import type {
     CriterionNode,
@@ -38,6 +39,7 @@ export class ScopeEvaluationService {
         tree: GroupNode,
         subjectIds: readonly number[],
         freshness: ScopeFreshness,
+        narrowing: Narrowing | null = null,
     ): Promise<SubjectEvaluation[]> {
         assertWithinCeiling([...subjectIds], MAX_EVALUATED_SUBJECTS);
         if (subjectIds.length === 0) return [];
@@ -45,12 +47,13 @@ export class ScopeEvaluationService {
         const base = SUBJECT_BASE[subject];
         const values: unknown[] = [subjectIds];
         const columns = criterionColumns(subject, criteria, values);
+        const seen = narrowing ? ` AND (${bindNarrowing(narrowing, values)})` : '';
         const rows = await withStatementTimeout(this.connection, ctx, txCtx =>
             ctxQuery<Row[]>(
                 this.connection,
                 txCtx,
                 `SELECT ${base.id} AS id, ${base.label} AS label, ${columns}
-                   FROM ${base.from} WHERE ${base.id} = ANY($1) AND ${base.where} ORDER BY ${base.id}`,
+                   FROM ${base.from} WHERE ${base.id} = ANY($1) AND ${base.where}${seen} ORDER BY ${base.id}`,
                 values,
             ),
         );

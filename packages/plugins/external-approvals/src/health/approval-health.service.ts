@@ -64,6 +64,8 @@ export class ApprovalHealthService {
                     UNION ALL SELECT "sendStatus", NULL::text FROM external_plan_review_task
                      WHERE "sendStatus" <> 'idle'
                     UNION ALL SELECT "sendStatus", NULL::text FROM external_commitment_decision_task
+                     WHERE "sendStatus" <> 'idle'
+                    UNION ALL SELECT "sendStatus", NULL::text FROM external_partner_followup_task
                      WHERE "sendStatus" <> 'idle') r
                   GROUP BY status, outcome`,
             ),

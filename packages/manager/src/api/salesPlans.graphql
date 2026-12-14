@@ -46,7 +46,9 @@ fragment SalesPlanLineFields on SalesPlanLine {
     proposalAmount
     amount
     allocated
+    reserve
     remainder
+    canAllocate
     editable
     proposable
     canAddChildren
@@ -79,6 +81,7 @@ query SalesPlanCard($id: ID!) {
         modelName
         modelKindCode
         modelGranularity
+        compositionPolicy
     }
     salesPlanVersions(planId: $id) {
         ...SalesPlanVersionFields

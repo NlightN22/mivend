@@ -23,6 +23,8 @@ SHIPPED (plugin `packages/plugins/partners`, manager portal pages):
 
 SHIPPED 1.1.168: the Partner column shows partner details only with `ReadPartners` and partner scope; the credit term clamp (180 days); the real credit backfill on prod is done.
 
+- Relationship state (L-1, branch feat/l1-partner-lifecycle, not merged): computed per partner, versioned method rows, transitions and manager records; `docs/partner-lifecycle.md`. Follow-up record sends a Work task `partner.followup` (contract 6.21.0, L-1b).
+
 Implementation nuances:
 - Boolean column filter operators must intersect the filter builder's operator table (Partner and contractScan columns offered isTrue/isFalse); a guard test covers all declared column operators.
 - A cell component must never fetch per row (the credit cell fetched the percent once per row); guard test `customersCellsNoFetch`.

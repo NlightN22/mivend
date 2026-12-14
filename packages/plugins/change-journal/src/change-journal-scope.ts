@@ -17,6 +17,14 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     PartnerStructureLog: 'append-only audit of structure operations, itself the audit record',
     GrantFloorLine:
         'written once when the grant is applied, the positions and prices the approvers saw; the grant and its request are journaled',
+    PartnerLifecycleMethod:
+        'method versions seeded by a migration; an edit is a new version row, no editor exists yet',
+    PartnerLifecycleReason: 'reference seeded by a migration, no editor exists yet',
+    PartnerLifecycleState: 'derived current state, rebuilt by every refresh, never edited',
+    PartnerLifecycleTransition:
+        'append-only computed history of state changes, itself the audit record',
+    PartnerLifecycleRecord:
+        'append-only manager reason and action records with author and time, itself the audit record',
     PartnerTerritoryBackfillLog:
         'append-only record of the partner membership backfill command, itself the audit record',
     ContractAmendment: HISTORY,
@@ -72,6 +80,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'derived record of pairs a product territory gained, written by the slice refresh',
     ExternalPlanReviewTask:
         'sender bookkeeping of the plan review task, rewritten by the planner and the sender',
+    ExternalPartnerFollowupTask: TRANSPORT,
     ExternalCommitmentDecisionTask:
         'sender bookkeeping of the commitment decision task, rewritten by the planner and the sender',
     ExternalTerritoryTaskEpisode:
@@ -94,7 +103,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ScopeHistory: 'append-only history of scopes',
     ScopeSlice: 'catalog metadata synced from code at start',
     ScopeSliceVersion: 'append-only history of slice definitions',
-    RebateTemplate: 'code-owned catalog seeded at start, a published version is immutable',
+    MechanismTemplate:
+        'every change is a new immutable version row carrying its author and publication time',
     RebateAccrualSlice:
         'append-only accrual rows booked by the accrual run, themselves the audit record',
     Notification: 'user notifications and read flags, high volume',
@@ -310,6 +320,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'SalesPlan',
     'SalesPlanVersion',
     'SalesPlanLine',
+    'SalesPlanAllocation',
     'SalesPlanMetric',
     'SalesSliceSet',
     'SalesSliceSetMember',
@@ -335,9 +346,12 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'RebateAgreement',
     'RebateProgram',
     'RebateProgramParticipation',
+    'CommercialPolicy',
+    'CommercialPolicyVersion',
     'RebateSettlement',
     'PartnerOwnerAssignment',
     'StaffPosition',
+    'StaffPositionHolder',
     'CounterpartySite',
 ];
 

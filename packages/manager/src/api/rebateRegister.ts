@@ -33,7 +33,7 @@ export interface RegisterFilters {
 export const BLANK_REGISTER_FILTERS: RegisterFilters = { search: '', conditions: [] };
 
 export const AGREEMENT_SORT_FIELDS = ['number', 'partnerName', 'status', 'periodFrom', 'periodTo'];
-export const SETTLEMENT_SORT_FIELDS = ['number', 'periodTo', 'amount', 'status'];
+export const SETTLEMENT_SORT_FIELDS = ['number', 'periodTo', 'factBase', 'amount', 'status'];
 
 // Digits are a document number; anything else is read as a partner name.
 export function searchCondition(search: string): Record<string, unknown> | null {

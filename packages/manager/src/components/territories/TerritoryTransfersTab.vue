@@ -48,7 +48,7 @@ const rows = computed(() =>
         id: r.id,
         number: r.number,
         route: `${r.fromTerritoryName} → ${r.toTerritoryName}`,
-        count: String(r.kind === 'product' ? r.productCount : r.counterpartyCount),
+        count: String(r.kind === 'product' ? r.productCount : r.partnerCount),
         effectiveDate: movedOn(r.status, r.effectiveDate),
         status: r.status,
         approvalUrl: r.approvalUrl ?? null,
