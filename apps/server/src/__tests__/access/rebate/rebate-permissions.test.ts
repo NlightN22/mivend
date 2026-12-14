@@ -88,6 +88,8 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
         `mutation($u: String!) { endRebateAgreement(uuid: $u) { uuid } }`,
         { u: UUID },
     ],
+];
+const PROGRAM_WRITES: Array<[string, string, Record<string, unknown>]> = [
     [
         'saveRebateProgramDraft',
         `mutation($i: SaveRebateProgramDraftInput!) { saveRebateProgramDraft(input: $i) { uuid } }`,
@@ -112,7 +114,17 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
     ],
 ];
 
-// ReadRebate opens the reads only; ManageRebateAgreement opens the writes; a role with neither sees nothing.
+const REVIEWS: Array<[string, string]> = [
+    ['confirmRebateSettlement', 'confirmRebateSettlement(uuid: $u, revision: 0)'],
+    ['returnRebateSettlement', 'returnRebateSettlement(uuid: $u, revision: 0, comment: "c")'],
+    [
+        'adjustRebateSettlement',
+        'adjustRebateSettlement(uuid: $u, revision: 0, amount: 1, reason: "r")',
+    ],
+    ['recalculateRebateSettlement', 'recalculateRebateSettlement(uuid: $u, revision: 0)'],
+].map(([name, call]) => [name, `mutation($u: String!) { ${call} { uuid } }`]);
+
+// ReadRebate opens the reads only; agreement and program writes have their own rights; a role with none sees nothing.
 describe('rebate API permissions', () => {
     const base = (): string => inject('accessBaseUrl');
     const password = 'access-test-password';
@@ -120,6 +132,9 @@ describe('rebate API permissions', () => {
     let root: string;
     let none: string;
     let readOnly: string;
+    let agreementWriter: string;
+    let reviewer: string;
+    let settingsOnly: string;
 
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(base(), 'admin-api', query, variables, root);
@@ -151,6 +166,9 @@ describe('rebate API permissions', () => {
         root = await staffToken('superadmin');
         none = await actorWith('rebate-none', ['ReadCatalog']);
         readOnly = await actorWith('rebate-read', ['ReadRebate']);
+        agreementWriter = await actorWith('rebate-agreement-writer', ['ManageRebateAgreement']);
+        reviewer = await actorWith('rebate-reviewer', ['ReviewRebateSettlement']);
+        settingsOnly = await actorWith('rebate-settings', ['ManageCommercialSettings']);
     });
 
     afterAll(async () => {
@@ -174,6 +192,45 @@ describe('rebate API permissions', () => {
             }
         },
     );
+
+    it.each(PROGRAM_WRITES)(
+        'refuses %s without ManageRebateProgram, also with the agreement right',
+        async (_name, query, variables) => {
+            for (const token of [readOnly, agreementWriter]) {
+                const result = await admin(token, query, variables);
+                expect(result.errors.join()).toMatch(DENIED);
+            }
+        },
+    );
+
+    it('lets the commercial settings right read the templates but not the agreements', async () => {
+        const templates = await admin(settingsOnly, `query { rebateTemplates { uuid } }`);
+        expect(templates.errors).toEqual([]);
+        const list = await admin(settingsOnly, `query { rebatePrograms(take: 1) { uuid } }`);
+        expect(list.errors.join()).toMatch(DENIED);
+    });
+
+    it.each(REVIEWS)('opens %s to the settlement review right only', async (_name, query) => {
+        for (const token of [readOnly, agreementWriter]) {
+            const refused = await admin(token, query, { u: UUID });
+            expect(refused.errors.join()).toMatch(DENIED);
+        }
+        const allowed = await admin(reviewer, query, { u: UUID });
+        expect(allowed.errors.join()).toContain('rebate.NOT_FOUND');
+    });
+
+    it('answers the registry switch of a reader without widening or failing', async () => {
+        for (const own of ['mine', 'team', 'all']) {
+            const result = await admin(
+                readOnly,
+                `query($o: String) { rebateAgreements(options: { ownership: $o }) { totalItems }
+                    rebateSettlementsRegister(options: { ownership: $o }) { totalItems }
+                    rebatePrograms(ownership: $o) { uuid } }`,
+                { o: own },
+            );
+            expect(result.errors).toEqual([]);
+        }
+    });
 
     it.each(READS)('lets ReadRebate run %s', async (_name, query) => {
         const result = await admin(readOnly, query, { u: UUID });

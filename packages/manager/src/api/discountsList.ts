@@ -99,6 +99,7 @@ export async function fetchDiscountsList(
     page: number,
     pageSize: number,
     sort: DiscountsSort,
+    ownership?: string,
 ): Promise<DiscountsPage> {
     const result = await adminApi(DiscountRegistryPageDocument, {
         options: {
@@ -109,6 +110,7 @@ export async function fetchDiscountsList(
             counterpartyId: counterpartyId || undefined,
             filter: conditionsToDiscountsFilter(filters.conditions),
             sort: { [sort.field]: sort.dir },
+            ownership,
         },
     });
     const { items, totalItems } = result.discountRegistryPage;
@@ -123,11 +125,13 @@ export async function fetchDiscountViewCounts(
     search: string,
     filter?: DiscountRegistryFilterParameter,
     counterpartyId = '',
+    ownership?: string,
 ): Promise<DiscountsViewCounts> {
     const result = await adminApi(DiscountViewCountsDocument, {
         search: search || undefined,
         filter,
         counterpartyId: counterpartyId || undefined,
+        ownership,
     });
     return {
         all: result.all.totalItems,

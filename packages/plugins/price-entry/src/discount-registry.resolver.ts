@@ -10,6 +10,7 @@ import {
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryListOptions, DiscountRegistryService } from './discount-registry.service';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
+import { narrowByOwnership } from './registry-ownership';
 
 @Resolver()
 export class DiscountRegistryResolver {
@@ -30,14 +31,17 @@ export class DiscountRegistryResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: DiscountRegistryListOptions },
     ): Promise<PaginatedList<DiscountRegistryEntry>> {
-        const { priceTypeCode, ...rest } = args.options ?? {};
+        const { priceTypeCode, ownership, ...rest } = args.options ?? {};
         if (priceTypeCode) await this.priceTypeAccess.assertCodeAllowed(ctx, priceTypeCode);
         return this.discountRegistryService.findAllPaginated(ctx, {
             ...rest,
             priceTypeCode,
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
             viewerAdministratorId: await this.viewerId(ctx),
-            narrow: qb => this.partnerScope.narrow(ctx, qb, rest.filter, 'any'),
+            narrow: async qb => {
+                await this.partnerScope.narrow(ctx, qb, rest.filter, 'any');
+                await narrowByOwnership(this.accessScope, ctx, qb, ownership);
+            },
         });
     }
 

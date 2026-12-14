@@ -114,6 +114,8 @@ export const rebateRegisterSchema: DocumentNode = gql`
     }
 
     input RebateAgreementListOptions {
+        "mine (responsible is the caller), team (with every subordinate) or all; it only narrows."
+        ownership: String
         take: Int
         skip: Int
         filter: RebateAgreementFilterParameter
@@ -143,6 +145,8 @@ export const rebateRegisterSchema: DocumentNode = gql`
     }
 
     input RebateSettlementListOptions {
+        "mine (responsible is the caller), team (with every subordinate) or all; it only narrows."
+        ownership: String
         take: Int
         skip: Int
         filter: RebateSettlementFilterParameter

@@ -34,8 +34,9 @@ export type RebateProgramTemplate = RebateProgramTemplatesQuery['rebateTemplates
 export const REBATE_PROGRAM_TAKE = 100;
 export const REBATE_PARTICIPANT_TAKE = 200;
 
-export async function fetchRebatePrograms(): Promise<RebateProgram[]> {
-    return (await adminApi(RebateProgramsDocument, { take: REBATE_PROGRAM_TAKE })).rebatePrograms;
+export async function fetchRebatePrograms(ownership?: string): Promise<RebateProgram[]> {
+    const variables = { take: REBATE_PROGRAM_TAKE, ownership };
+    return (await adminApi(RebateProgramsDocument, variables)).rebatePrograms;
 }
 
 export async function fetchRebateProgram(uuid: string): Promise<RebateProgramCard | null> {

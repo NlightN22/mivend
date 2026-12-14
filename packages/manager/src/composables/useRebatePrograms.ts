@@ -1,4 +1,6 @@
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ownershipArg, toOwnership, type Ownership } from '../api/ownership';
 import {
     fetchProgramTemplates,
     fetchRebatePrograms,
@@ -9,6 +11,9 @@ import {
 import { isListFull } from '../utils/rebateProgramView';
 
 export function useRebatePrograms() {
+    const route = useRoute();
+    const router = useRouter();
+    const ownership = ref<Ownership>(toOwnership(route.query.own));
     const items = ref<RebateProgram[]>([]);
     const loading = ref(false);
     const failed = ref(false);
@@ -20,7 +25,7 @@ export function useRebatePrograms() {
         failed.value = false;
         try {
             [items.value, templates.value] = await Promise.all([
-                fetchRebatePrograms(),
+                fetchRebatePrograms(ownershipArg(ownership.value)),
                 fetchProgramTemplates(),
             ]);
             full.value = isListFull(items.value, REBATE_PROGRAM_TAKE);
@@ -32,6 +37,19 @@ export function useRebatePrograms() {
         }
     }
 
+    watch(ownership, own => {
+        void router.replace({ query: { ...route.query, own: ownershipArg(own) } });
+        void reload();
+    });
     onMounted(reload);
-    return { items, templates, loading, failed, full, take: REBATE_PROGRAM_TAKE, reload };
+    return {
+        items,
+        templates,
+        loading,
+        failed,
+        full,
+        ownership,
+        take: REBATE_PROGRAM_TAKE,
+        reload,
+    };
 }

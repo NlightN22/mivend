@@ -10,6 +10,7 @@ import {
     type DiscountsView,
 } from '../../api/discountsList';
 import DiscountsListTable from './DiscountsListTable.vue';
+import OwnershipSwitch from '../commercial-terms/OwnershipSwitch.vue';
 import { toDiscountRows, type DiscountRow } from './discountsRows';
 
 // A set counterpartyId fixes the list to one customer, e.g. when embedded in the customer card.
@@ -46,6 +47,7 @@ function clearFilters(): void {
 </script>
 
 <template>
+    <OwnershipSwitch v-if="props.variant === 'special-terms'" v-model="list.ownership.value" />
     <DiscountsListTable
         :rows="rows"
         :loading="list.loading.value"

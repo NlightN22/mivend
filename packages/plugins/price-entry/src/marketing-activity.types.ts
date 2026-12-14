@@ -12,6 +12,7 @@ export interface MarketingActivityListOptions {
     status?: string;
     filter?: MarketingActivityFilter;
     sort?: MarketingActivitySort;
+    ownership?: string;
 }
 
 export interface CreateMarketingActivityInput {

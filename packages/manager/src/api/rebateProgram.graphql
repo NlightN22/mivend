@@ -34,8 +34,8 @@ fragment RebateProgramParticipationFields on RebateProgramParticipation {
     exitedOn
 }
 
-query RebatePrograms($take: Int) {
-    rebatePrograms(take: $take) {
+query RebatePrograms($take: Int, $ownership: String) {
+    rebatePrograms(take: $take, ownership: $ownership) {
         ...RebateProgramFields
     }
 }

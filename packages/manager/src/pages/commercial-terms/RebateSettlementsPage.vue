@@ -6,6 +6,7 @@ import {
     useRebateSettlementsList,
 } from '../../composables/useRebateRegisters';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import OwnershipSwitch from '../../components/commercial-terms/OwnershipSwitch.vue';
 import RebateSettlementsTable from '../../components/commercial-terms/RebateSettlementsTable.vue';
 
 const { t } = useI18n();
@@ -18,6 +19,7 @@ const list = useRebateSettlementsList();
         :title="t('commercialTerms.settlements.title')"
         :hint="t('commercialTerms.settlements.hint')"
     >
+        <OwnershipSwitch v-model="list.ownership.value" />
         <RebateSettlementsTable
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"

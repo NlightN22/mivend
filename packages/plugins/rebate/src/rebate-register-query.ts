@@ -7,6 +7,7 @@ import {
     type ListQueryConfig,
     type ListSort,
     partnerOwnerSql,
+    ownershipClause,
 } from 'shared';
 
 import { SOURCE_NUMBER } from './rebate-settlement-source';
@@ -16,6 +17,7 @@ export interface RegisterListInput {
     take?: number | null;
     filter?: ListFilter | null;
     sort?: ListSort | null;
+    ownership?: string | null;
 }
 
 const SELECT_OPERATORS = ['eq', 'notEq', 'in', 'notIn'] as const;
@@ -38,6 +40,8 @@ const PARTNER_NAME: FieldSpec = {
     operators: ['contains', 'notContains'],
 };
 const PARTNER_ID = select(`${P}."id"::text`);
+
+const PARTNER_OWNER = `${partnerOwnerSql(`${P}."id"`)}::text`;
 
 const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
     number: documentNumber(`${A}."number"`),
@@ -66,6 +70,8 @@ const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
 
 const LIMITS = { maxConditions: 20, maxValues: 100, maxTextLength: 200 };
 
+export const REGISTER_OWNER_SQL = PARTNER_OWNER;
+
 export const AGREEMENT_CONFIG: ListQueryConfig = {
     fields: AGREEMENT_FIELDS,
     sortable: ['number', 'partnerName', 'status', 'periodFrom', 'periodTo'],
@@ -92,21 +98,32 @@ export interface BuiltList {
     values: unknown[];
 }
 
-// The engine binds `:name`; the raw runner wants `$n`.
-export function buildList(config: ListQueryConfig, input: RegisterListInput): BuiltList {
-    const built = listFilterClause(config, input.filter ?? undefined);
+// The engine binds `:name`; the raw runner wants `$n`. The owners of the registry switch are ANDed to the user's filter.
+export function buildList(
+    config: ListQueryConfig,
+    input: RegisterListInput,
+    ownerIds: string[] | null = null,
+): BuiltList {
+    const clauses = [
+        listFilterClause(config, input.filter ?? undefined),
+        ownershipClause(REGISTER_OWNER_SQL, ownerIds),
+    ].filter(clause => clause !== null);
     const values: unknown[] = [];
     const position = new Map<string, number>();
-    const where = built
-        ? built.sql.replace(/(?<!:):([a-z]+\d+)/g, (_all, name: string) => {
-              let index = position.get(name);
-              if (index === undefined) {
-                  values.push(built.params[name]);
-                  index = values.length;
-                  position.set(name, index);
-              }
-              return `$${index}`;
-          })
-        : 'true';
-    return { where, orderBy: listSortSql(config, input.sort ?? undefined), values };
+    const where = clauses.map(clause =>
+        clause.sql.replace(/(?<!:):([a-z]+\d+)/g, (_all, name: string) => {
+            let index = position.get(name);
+            if (index === undefined) {
+                values.push(clause.params[name]);
+                index = values.length;
+                position.set(name, index);
+            }
+            return `$${index}`;
+        }),
+    );
+    return {
+        where: where.length ? where.map(sql => `(${sql})`).join(' AND ') : 'true',
+        orderBy: listSortSql(config, input.sort ?? undefined),
+        values,
+    };
 }

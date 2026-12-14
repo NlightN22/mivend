@@ -13,6 +13,7 @@ import {
 } from '../../api/marketingList';
 import MarketingActivitiesTable from '../../components/marketing/MarketingActivitiesTable.vue';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import OwnershipSwitch from '../../components/commercial-terms/OwnershipSwitch.vue';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -44,6 +45,7 @@ function openCreate(): void {
 
 <template>
     <CommercialTermsShell :title="t('marketing.page.title')">
+        <OwnershipSwitch v-model="list.ownership.value" />
         <MarketingActivitiesTable
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"

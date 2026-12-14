@@ -33,27 +33,57 @@ query MarketingActivityPage($options: MarketingActivityListOptions) {
     }
 }
 
-query MarketingActivityViewCounts($search: String, $filter: MarketingActivityFilterParameter) {
-    all: marketingActivityPage(options: { take: 0, search: $search, filter: $filter }) {
+query MarketingActivityViewCounts(
+    $search: String
+    $ownership: String
+    $filter: MarketingActivityFilterParameter
+) {
+    all: marketingActivityPage(
+        options: { take: 0, ownership: $ownership, search: $search, filter: $filter }
+    ) {
         totalItems
     }
     active: marketingActivityPage(
-        options: { take: 0, status: "active", search: $search, filter: $filter }
+        options: {
+            take: 0
+            ownership: $ownership
+            status: "active"
+            search: $search
+            filter: $filter
+        }
     ) {
         totalItems
     }
     expiringSoon: marketingActivityPage(
-        options: { take: 0, status: "expiring-soon", search: $search, filter: $filter }
+        options: {
+            take: 0
+            ownership: $ownership
+            status: "expiring-soon"
+            search: $search
+            filter: $filter
+        }
     ) {
         totalItems
     }
     pending: marketingActivityPage(
-        options: { take: 0, status: "pending", search: $search, filter: $filter }
+        options: {
+            take: 0
+            ownership: $ownership
+            status: "pending"
+            search: $search
+            filter: $filter
+        }
     ) {
         totalItems
     }
     rejected: marketingActivityPage(
-        options: { take: 0, status: "rejected", search: $search, filter: $filter }
+        options: {
+            take: 0
+            ownership: $ownership
+            status: "rejected"
+            search: $search
+            filter: $filter
+        }
     ) {
         totalItems
     }
