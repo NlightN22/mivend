@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, scopedLockKey } from 'shared';
 
 import { todayIso } from '../../date-rules';
+import { channelLockKey } from '../../member-limits';
 import { PartnerTerritoryMember } from '../../entities/partner-territory-member.entity';
 import { createFixture, type Fixture } from './fixture';
 
@@ -122,7 +123,7 @@ async function whileChannelLocked<T>(
     await holder.connect();
     await holder.startTransaction();
     await holder.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `territory-channel:${channelId}`,
+        scopedLockKey(f.schema, channelLockKey(channelId)),
     ]);
     const pending = run();
     const outcome = await Promise.race([
