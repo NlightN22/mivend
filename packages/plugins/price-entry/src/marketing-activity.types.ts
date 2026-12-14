@@ -49,6 +49,7 @@ export interface MarketingActivityView {
     productGroup: string | null;
     priceTypeCode: string;
     counterpartyIds: string[] | null;
+    partnerNames?: string | null;
     justification: string | null;
     publishedToClient: boolean;
     createdBy: string;

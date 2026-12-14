@@ -24,6 +24,8 @@ export const marketingActivitySchema = gql`
         productGroup: String
         priceTypeCode: String!
         counterpartyIds: [String!]
+        "Current partners of the named customers the caller sees; filled on list rows only."
+        partnerNames: String
         justification: String
         publishedToClient: Boolean!
         createdBy: String!
@@ -63,6 +65,8 @@ export const marketingActivitySchema = gql`
         scope: StringOperators
         percent: NumberOperators
         productGroup: StringOperators
+        "Partner ids; matches the current partners of the named customers. An activity for all customers names none."
+        partner: StringOperators
         _and: [MarketingActivityFilterParameter!]
         _or: [MarketingActivityFilterParameter!]
     }
