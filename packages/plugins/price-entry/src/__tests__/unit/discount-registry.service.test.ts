@@ -32,6 +32,7 @@ const linkQb = {
     select: vi.fn(() => linkQb),
     where: vi.fn(() => linkQb),
     andWhere: vi.fn(() => linkQb),
+    limit: vi.fn(() => linkQb),
     getRawMany: vi.fn(async (): Promise<{ partnerId: number }[]> => []),
 };
 const linkRepo = { createQueryBuilder: vi.fn(() => linkQb) };
