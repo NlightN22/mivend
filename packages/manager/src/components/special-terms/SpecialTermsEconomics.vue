@@ -70,7 +70,7 @@ const figures = computed(() =>
             </dl>
         </template>
         <SpecialTermsPayback
-            v-if="subject.contractCommitmentId && !companyWide"
+            v-if="!markup && subject.contractCommitmentId && !companyWide"
             :subject="subject"
         />
     </section>

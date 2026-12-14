@@ -52,6 +52,16 @@ describe('special terms payback', () => {
         expect(margin).not.toHaveBeenCalled();
     });
 
+    it('computes no payback for a markup and reads no margin', async () => {
+        const { service, margin } = setup(null);
+
+        expect(await service.estimate(full, { ...input, percent: -2 })).toMatchObject({
+            state: 'unavailable',
+            growthPercent: null,
+        });
+        expect(margin).not.toHaveBeenCalled();
+    });
+
     it('refuses a caller who lacks either of the two rights and reads nothing', async () => {
         for (const ctx of [context('ReadAnalytics'), context('ReadConfidentialPriceTypes')]) {
             const { service, subject, margin } = setup(null);

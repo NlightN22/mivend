@@ -116,7 +116,10 @@ function setCustomers(ids: string[]): void {
                             :company-wide="form.allCustomers"
                         />
                         <SpecialTermsRebateOffer
-                            v-if="form.benefitType !== 'fixed-price' && party.partner.value"
+                            v-if="
+                                !['fixed-price', 'markup'].includes(form.benefitType) &&
+                                party.partner.value
+                            "
                             :partner-id="party.partner.value.value"
                         />
                         <SpecialTermsFormTerms

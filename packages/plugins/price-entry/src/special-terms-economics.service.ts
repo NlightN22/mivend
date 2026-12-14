@@ -97,6 +97,7 @@ export class SpecialTermsEconomicsService {
     ): Promise<SpecialTermsEconomics> {
         const { request, answer } = await this.subject(ctx, input);
         const figures = request ? await this.figures(ctx, request) : null;
+        const size = Math.abs(input.percent);
         return {
             ...answer,
             available: figures !== null,

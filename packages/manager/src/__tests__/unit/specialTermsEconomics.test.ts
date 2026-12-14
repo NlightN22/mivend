@@ -109,6 +109,23 @@ describe('special terms economics', () => {
         expect(text).not.toContain('grow by');
     });
 
+    it('shows no payback for a markup', async () => {
+        signIn(margin);
+        mount(SpecialTermsEconomics, {
+            props: {
+                subject: { ...subject, percent: '-5', contractCommitmentId: '7' },
+                companyWide: false,
+                markup: true,
+            },
+            global: { plugins: [i18n] },
+        });
+        await vi.runAllTimersAsync();
+        await flushPromises();
+
+        expect(api.fetch).toHaveBeenCalled();
+        expect(api.payback).not.toHaveBeenCalled();
+    });
+
     it('offers a retro bonus with the partner prefilled to those who may make agreements', async () => {
         api.partner.mockResolvedValue({ id: '7', uuid: 'p1' });
         const opened = vi.spyOn(window, 'open').mockReturnValue(null);
