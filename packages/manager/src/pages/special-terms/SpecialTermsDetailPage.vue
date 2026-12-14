@@ -52,6 +52,8 @@ const approvalKey = computed(() => {
         : `approval${status[0].toUpperCase()}${status.slice(1)}`;
 });
 
+const dateOrDash = (value: string | null): string => (value ? formatDate(value) : '—');
+
 async function load(): Promise<void> {
     loading.value = true;
     failed.value = false;
@@ -91,6 +93,13 @@ onMounted(load);
                 {{ detail.entry.title || formatDocumentNumber(detail.entry.number) }}
             </h1>
             <MvPanel>
+                <div v-if="detail.entry.status === 'draft'" class="special-terms-detail__actions">
+                    <RouterLink
+                        :to="`/commercial-terms/special-terms/${detail.entry.id}/edit`"
+                        data-testid="special-terms-edit"
+                        >{{ t('specialTerms.detail.editDraft') }}</RouterLink
+                    >
+                </div>
                 <div v-if="canToggle" class="special-terms-detail__actions">
                     <MvButton
                         :variant="detail.entry.publishedToClient ? 'secondary' : 'primary'"
@@ -122,11 +131,13 @@ onMounted(load);
                     </div>
                     <div>
                         <dt>{{ t('specialTerms.detail.discount') }}</dt>
-                        <dd>{{ detail.entry.percent }}%</dd>
+                        <dd>
+                            {{ detail.entry.percent === null ? '—' : `${detail.entry.percent}%` }}
+                        </dd>
                     </div>
                     <div>
                         <dt>{{ t('specialTerms.detail.priceType') }}</dt>
-                        <dd>{{ detail.entry.priceTypeCode }}</dd>
+                        <dd>{{ detail.entry.priceTypeCode ?? '—' }}</dd>
                     </div>
                     <div>
                         <dt>{{ t('specialTerms.detail.productGroup') }}</dt>
@@ -139,8 +150,8 @@ onMounted(load);
                     <div>
                         <dt>{{ t('specialTerms.detail.period') }}</dt>
                         <dd>
-                            {{ formatDate(detail.entry.validFrom) }} –
-                            {{ formatDate(detail.entry.validTo) }}
+                            {{ dateOrDash(detail.entry.validFrom) }} –
+                            {{ dateOrDash(detail.entry.validTo) }}
                         </dd>
                     </div>
                     <div>

@@ -84,8 +84,8 @@ onMounted(async () => {
         form.counterpartyIds = [props.customer.value];
     }
     if (props.renewFrom) {
-        form.priceTypeCode = props.renewFrom.priceType;
-        form.percent = String(props.renewFrom.percent);
+        form.priceTypeCode = props.renewFrom.priceType ?? '';
+        form.percent = String(props.renewFrom.percent ?? '');
         // facetCode isn't carried on DiscountRow, so a renewal re-selects the parent facet by hand.
     }
 });
@@ -154,7 +154,7 @@ async function submit(): Promise<void> {
             <div class="discount-grant-form__history-row">
                 <span>{{ renewFrom.percent }}%</span>
                 <span>{{
-                    t('discounts.form.until', { date: formatDate(renewFrom.validTo) })
+                    t('discounts.form.until', { date: formatDate(renewFrom.validTo ?? '') })
                 }}</span>
                 <span v-if="renewFrom.justification">{{ renewFrom.justification }}</span>
             </div>

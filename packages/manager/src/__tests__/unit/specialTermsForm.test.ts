@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { i18n, setLocale } from '../../i18n';
+import {
+    blankSpecialTermsForm,
+    firstErrorField,
+    toDraftInput,
+    validateSpecialTerms,
+} from '../../components/special-terms/specialTermsForm';
+
+const api = vi.hoisted(() => ({
+    request: vi.fn(),
+    save: vi.fn(),
+    submit: vi.fn(),
+    partner: vi.fn(),
+    query: {} as Record<string, string>,
+    push: vi.fn(),
+    replace: vi.fn(),
+}));
+vi.mock('../../api/discounts', () => ({
+    requestDiscountGrant: api.request,
+    saveDiscountGrantDraft: api.save,
+    submitDiscountGrantDraft: api.submit,
+    fetchPriceTypeCodes: async () => ['WHOLESALE'],
+    fetchFacets: async () => [],
+    searchDiscountCounterparties: async () => [],
+}));
+vi.mock('../../api/customers', () => ({ fetchCounterpartyNames: async () => new Map() }));
+vi.mock('../../api/partners', () => ({ fetchPartnerCounterparties: api.partner }));
+vi.mock('../../api/specialTerms', () => ({ fetchSpecialTerms: vi.fn() }));
+vi.mock('vue-router', () => ({
+    useRoute: () => ({ params: {}, query: api.query }),
+    useRouter: () => ({ push: api.push, replace: api.replace }),
+}));
+
+import { useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
+
+const filled = () => ({
+    ...blankSpecialTermsForm(),
+    priceTypeCode: 'WHOLESALE',
+    percent: '5',
+    validFrom: '2099-01-01',
+    validTo: '2099-02-01',
+    justification: 'Volume held steady',
+    counterpartyIds: ['11'],
+});
+
+describe('special terms validation', () => {
+    it('lets an incomplete draft through and names every missing field on submit', () => {
+        const empty = blankSpecialTermsForm();
+
+        expect(validateSpecialTerms(empty, 'draft')).toEqual({});
+        const errors = validateSpecialTerms(empty, 'submit');
+        expect(Object.keys(errors).sort()).toEqual([
+            'counterpartyIds',
+            'justification',
+            'percent',
+            'priceTypeCode',
+            'validFrom',
+            'validTo',
+        ]);
+        expect(firstErrorField(errors)).toBe('priceTypeCode');
+    });
+
+    it('refuses a wrong value in a draft too', () => {
+        const form = { ...filled(), percent: '150', validTo: '2098-01-01' };
+
+        expect(validateSpecialTerms(form, 'draft')).toEqual({
+            percent: 'percentRange',
+            validTo: 'periodReversed',
+        });
+    });
+
+    it('applies to everyone only when that is said', () => {
+        const form = { ...filled(), counterpartyIds: [] };
+
+        expect(validateSpecialTerms(form, 'submit').counterpartyIds).toBe('customersRequired');
+        expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit')).toEqual({});
+    });
+
+    it('sends empty fields of a draft as null', () => {
+        expect(toDraftInput(blankSpecialTermsForm(), null)).toMatchObject({
+            priceTypeCode: null,
+            percent: null,
+            validFrom: null,
+            counterpartyIds: [],
+        });
+    });
+});
+
+type Form = ReturnType<typeof useSpecialTermsForm>;
+
+async function open(): Promise<Form> {
+    let state: Form | null = null;
+    mount(
+        {
+            setup() {
+                state = useSpecialTermsForm();
+                return () => null;
+            },
+        },
+        { global: { plugins: [i18n] } },
+    );
+    await flushPromises();
+    return state as unknown as Form;
+}
+
+describe('the special terms form', () => {
+    beforeEach(() => {
+        setLocale('en');
+        setActivePinia(createPinia());
+        vi.clearAllMocks();
+        for (const key of Object.keys(api.query)) delete api.query[key];
+    });
+
+    it('prefills the counterparties of the partner from the link', async () => {
+        api.query.partner = '4';
+        api.partner.mockResolvedValue({
+            items: [{ counterpartyId: '11', name: 'customer-11' }],
+            totalItems: 1,
+        });
+
+        const { form } = await open();
+
+        expect(api.partner).toHaveBeenCalledWith('4', 100, 0);
+        expect(form.counterpartyIds).toEqual(['11']);
+    });
+
+    it('saves a draft again into the same draft and submits that one', async () => {
+        api.save.mockResolvedValue({ id: '9' });
+        api.submit.mockResolvedValue({ id: '9' });
+        const state = await open();
+        state.form.title = 'Winter';
+
+        await state.saveDraft();
+        Object.assign(state.form, filled());
+        await state.submit();
+
+        expect(api.save.mock.calls[0]?.[1]).toBeNull();
+        expect(api.save.mock.calls[1]?.[1]).toBe('9');
+        expect(api.submit).toHaveBeenCalledWith('9');
+        expect(api.request).not.toHaveBeenCalled();
+    });
+
+    it('does not send an incomplete form', async () => {
+        const state = await open();
+
+        await state.submit();
+
+        expect(state.errors.value.percent).toBe('required');
+        expect(api.request).not.toHaveBeenCalled();
+    });
+});

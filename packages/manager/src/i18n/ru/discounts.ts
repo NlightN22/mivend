@@ -25,6 +25,7 @@ const discounts: typeof en = {
         products: 'Товары',
     },
     status: {
+        draft: 'Черновик',
         active: 'Действует',
         expiringSoon: 'Скоро истекает',
         expired: 'Истекла',
