@@ -197,7 +197,7 @@ export class SalesPlanLineWriterService {
         });
     }
 
-    private async inDraft(
+    async inDraft(
         ctx: RequestContext,
         versionId: number,
         work: (locked: Locked) => Promise<void>,
@@ -231,7 +231,7 @@ export class SalesPlanLineWriterService {
                 accessOf(scope, plan),
             );
             const locked = await this.parts.lockedLineIds(txCtx, versionId, lines);
-            await work({ version, lines, access, locked, repo });
+            await work({ version, lines, access, locked, repo, ctx: txCtx });
         });
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)

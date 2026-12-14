@@ -38,6 +38,7 @@ export interface PlanningModelDto {
     active: boolean;
     system: boolean;
     compositionPolicy: string;
+    reserveAllowed: boolean;
     dimensions: PlanningModelDimensionDto[];
     createdAt: Date;
 }
@@ -167,6 +168,7 @@ export class PlanningModelService {
             active: model.active,
             system: model.system,
             compositionPolicy: model.compositionPolicy,
+            reserveAllowed: model.reserveAllowed,
             createdAt: model.createdAt,
             dimensions: rows
                 .filter(row => row.modelId === model.id)

@@ -89,4 +89,14 @@ export class PlanningModelResolver {
     ): Promise<PlanningModelDto> {
         return this.edits.setActive(ctx, args.id, args.active);
     }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    setPlanningModelReserveAllowed(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; reserveAllowed: boolean },
+    ): Promise<PlanningModelDto> {
+        return this.edits.setReserveAllowed(ctx, args.id, args.reserveAllowed);
+    }
 }

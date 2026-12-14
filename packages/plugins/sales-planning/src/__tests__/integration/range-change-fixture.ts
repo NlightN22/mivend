@@ -29,6 +29,7 @@ import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.en
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesPlanRangeAckService } from '../../sales-plan-range-ack.service';
@@ -51,6 +52,7 @@ const ENTITIES = [
     ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanPart,
     TerritoryTransferRequest,
 ];

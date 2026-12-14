@@ -2,6 +2,7 @@ import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
 import { cancellationSdl } from './cancellation.schema';
+import { allocationSdl } from './allocation.schema';
 import { changesSdl } from './changes.schema';
 import { countSplitSdl } from './count-split.schema';
 import { coverageSdl } from './coverage.schema';
@@ -20,6 +21,7 @@ export const adminApiExtensions: DocumentNode = gql`
     ${planSdl}
     ${planningModelSdl}
     ${linesSdl}
+    ${allocationSdl}
     ${kpisSdl}
     ${sliceRulesSdl}
     ${partsSdl}

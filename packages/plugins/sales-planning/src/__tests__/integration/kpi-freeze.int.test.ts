@@ -15,6 +15,7 @@ import {
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
+import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
@@ -46,6 +47,7 @@ const ENTITIES = [
     ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesSliceSet,
     SalesSliceSetApproval,
@@ -90,7 +92,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, manufacturer RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, manufacturer RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES

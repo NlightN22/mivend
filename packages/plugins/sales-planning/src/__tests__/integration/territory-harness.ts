@@ -1,3 +1,4 @@
+import { AllocationReserveService } from '../../allocation-reserve.service';
 import { PLANNING_MODEL_ENTITIES } from '../../entities/planning-model-entities';
 import { DataSource } from 'typeorm';
 import { Administrator, AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
@@ -16,6 +17,7 @@ import {
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
+import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
@@ -44,6 +46,7 @@ const ENTITIES = [
     ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     SalesSliceSet,
@@ -118,7 +121,13 @@ export async function territoryHarness(name: string) {
         territories,
     );
     const read = new SalesPlanReadService(connection, scopes, names);
-    const lines = new SalesPlanLinesService(connection, scopes, names, read);
+    const lines = new SalesPlanLinesService(
+        connection,
+        scopes,
+        names,
+        read,
+        new AllocationReserveService(connection),
+    );
     const port = new PlanPartRequestPort();
     port.register(async () => undefined);
     const parts = new SalesPlanPartService(
@@ -129,6 +138,7 @@ export async function territoryHarness(name: string) {
         port,
         { acknowledge: async () => undefined } as never,
         territories,
+        new AllocationReserveService(connection),
     );
     const decisions = new SalesPlanPartDecisionService(
         connection,
@@ -162,7 +172,7 @@ export async function territoryHarness(name: string) {
         },
         reset: async (): Promise<void> => {
             await dataSource.query(
-                'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, department RESTART IDENTITY',
+                'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, department RESTART IDENTITY',
             );
             await dataSource.query(
                 `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,

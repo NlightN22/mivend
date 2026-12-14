@@ -9,6 +9,7 @@ import {
     SalesPlan,
     SalesPlanLifecycleService,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     SalesPlanPartDecisionService,
@@ -45,6 +46,7 @@ const ENTITIES = [
     SalesPlanVersion,
     SalesPlanRangeDismissal,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     ExternalPlanApprovalRequest,
@@ -93,7 +95,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_part, external_plan_approval_request,
+        `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_part, external_plan_approval_request,
          external_approval_result, department, administrator, channel RESTART IDENTITY`,
     );
     await dataSource.query(`INSERT INTO channel ("defaultCurrencyCode") VALUES ('RUB')`);

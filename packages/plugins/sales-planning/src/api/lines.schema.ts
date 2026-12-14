@@ -11,9 +11,13 @@ export const linesSdl = `
         targetAmount: Money!
         proposalAmount: Money
         amount: Money!
-        "Sum of the child lines; remainder = amount - allocated, negative when over allocated."
+        "Sum of the child lines; remainder = amount - allocated - reserve, negative when over allocated."
         allocated: Money!
+        "The stored reserve kept back from the children; zero unless the planning model allows it."
+        reserve: Money!
         remainder: Money!
+        "True when the caller may allocate the line to its children (draft, additive measure, children exist)."
+        canAllocate: Boolean!
         "True when the caller may change the amounts of the line: strictly below a line they own (the plan owner: the top line too)."
         editable: Boolean!
         "True when the caller may propose an amount on the line (own line or below)."
