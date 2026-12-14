@@ -96,6 +96,7 @@ export default {
                 'Only for a named list of 1 to {max} customers and one value of a product group.',
         },
         commitment: 'Commitment',
+        createCommitment: 'Create a commitment',
         noCommitment: 'No commitment',
         contractsFailed: 'Could not load the contracts',
         commitmentNeedsCustomers:

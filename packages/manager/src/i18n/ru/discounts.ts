@@ -97,6 +97,7 @@ const discounts: typeof en = {
             notEligible: 'Только для списка из 1–{max} клиентов и одного значения группы товаров.',
         },
         commitment: 'Обязательство',
+        createCommitment: 'Создать обязательство',
         noCommitment: 'Без обязательства',
         contractsFailed: 'Не удалось загрузить договоры',
         commitmentNeedsCustomers:
