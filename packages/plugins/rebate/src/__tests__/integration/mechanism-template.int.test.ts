@@ -8,7 +8,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { MechanismTemplates1791808000000 } from '../../../../../../apps/server/src/migrations/1791808000000-mechanism-templates';
+import { resolve } from 'path';
 import { MechanismTemplateReadService } from '../../templates/mechanism-template-read.service';
 import { MechanismTemplateSeed } from '../../templates/mechanism-template-seed';
 import {
@@ -20,6 +20,11 @@ import type { TemplateContent } from '../../templates/mechanism-template.types';
 // Real Postgres, the pre-existing table taken through the real migration: immutability of a published version and concurrent writers.
 const { schema, extra } = testSchemaOptions('mechanism_template');
 const ctx = {} as never;
+// A computed path keeps the server's migration out of this package's build.
+const MIGRATION = resolve(
+    __dirname,
+    '../../../../../../apps/server/src/migrations/1791808000000-mechanism-templates.ts',
+);
 
 let db: DataSource;
 let service: MechanismTemplateService;
@@ -72,6 +77,9 @@ beforeAll(async () => {
         `CREATE UNIQUE INDEX "IDX_rebate_template_key_version" ON rebate_template (key, version)`,
     );
     const runner = db.createQueryRunner();
+    const { MechanismTemplates1791808000000 } = (await import(/* @vite-ignore */ MIGRATION)) as {
+        MechanismTemplates1791808000000: new () => { up: (r: typeof runner) => Promise<void> };
+    };
     await new MechanismTemplates1791808000000().up(runner);
     await runner.release();
     await db.query(`CREATE TABLE role (code varchar, description varchar)`);
