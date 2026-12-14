@@ -106,6 +106,29 @@ describe('buildPartnerCreditBody', () => {
         expect(approvalBodyViolations(wide)).toEqual([]);
     });
 
+    it('links the partner, each counterparty and its main contract to their pages', () => {
+        const linked = {
+            ...facts,
+            partnerId: 3,
+            counterparties: [
+                { ...facts.counterparties[0]!, counterpartyId: 41, mainContractId: 7 },
+                { id: 'cp-2', name: 'Customer 2', poolAmount: 0, mainContractTermDays: 0 },
+            ],
+        };
+        const body = buildPartnerCreditBody(linked, {
+            ...options,
+            managerPublicUrl: 'https://manager.example.com',
+        });
+        const base = 'https://manager.example.com';
+        expect(body.partnerCreditChange.partner.url).toBe(`${base}/partners/3`);
+        expect(body.partnerCreditChange.counterparties[0]).toMatchObject({
+            url: `${base}/customers/41`,
+            mainContractUrl: `${base}/contracts/7`,
+        });
+        expect(body.partnerCreditChange.counterparties[1]).not.toHaveProperty('url');
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
     it('refuses what the published contract refuses', () => {
         const body = buildPartnerCreditBody(facts, options);
         const change = body.partnerCreditChange;

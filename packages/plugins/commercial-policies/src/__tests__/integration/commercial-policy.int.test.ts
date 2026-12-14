@@ -14,6 +14,7 @@ import {
 import { CommercialPolicyQueryService } from '../../commercial-policy-query.service';
 import { CommercialPolicyReadService } from '../../commercial-policy-read.service';
 import { CommercialPolicyService, type SavePolicyInput } from '../../commercial-policy.service';
+import { PolicyScopeAccess } from '../../policy-scope-access';
 import { CommercialPolicyVersion } from '../../entities/commercial-policy-version.entity';
 import { CommercialPolicy } from '../../entities/commercial-policy.entity';
 
@@ -73,7 +74,11 @@ beforeAll(async () => {
     await db.query(TABLES);
     const connection = createTestConnection(db, { lockScope: schema });
     const numbering = { next: async () => String(++numbers).padStart(10, '0') };
-    service = new CommercialPolicyService(connection, numbering as unknown as NumberingService);
+    service = new CommercialPolicyService(
+        connection,
+        numbering as unknown as NumberingService,
+        { assertMaySave: async () => undefined } as unknown as PolicyScopeAccess,
+    );
     queries = new CommercialPolicyQueryService(connection);
     reader = new CommercialPolicyReadService(connection);
 });
@@ -172,6 +177,31 @@ describe('scope and read port', () => {
         expect(await reader.activeFor(ctx, { ...subject, counterpartyId: null })).toEqual([]);
         expect(await reader.activeFor(ctx, { ...subject, facetValues: [] })).toEqual([]);
         expect(await reader.activeFor(ctx, { ...subject, at: '2019-01-01' })).toEqual([]);
+    });
+
+    it('accepts a group only above a counterparty the narrowed caller lists', async () => {
+        const counterparties = {
+            visibleIdsSql: async () => ({ sql: '', params: {} }),
+            visibleFilteredQb: async () =>
+                db.createQueryBuilder().select('c.id').from(`${schema}.counterparty`, 'c'),
+        };
+        const access = new PolicyScopeAccess(
+            createTestConnection(db, { lockScope: schema }),
+            {} as never,
+            counterparties as never,
+        );
+        const caller = { userHasPermissions: () => true } as unknown as RequestContext;
+        const save = (id: string): Promise<void> =>
+            access.assertMaySave(caller, {
+                customerKind: 'counterparty-groups',
+                customerIds: [id],
+                productKind: 'all',
+                facetValueIds: [],
+            });
+
+        await expect(save('G1')).resolves.toBeUndefined();
+        await expect(save('G2')).resolves.toBeUndefined();
+        await expect(save('G3')).rejects.toThrow('SCOPE_REFUSED');
     });
 
     it('refuses an unknown reference', async () => {

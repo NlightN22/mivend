@@ -9,6 +9,7 @@ import {
     createTurnoverKpi,
     deactivateChannel,
     deactivateKpi,
+    partnerNameOf,
     withdrawPlanDraft,
 } from '../../fixtures/territories/setup';
 
@@ -28,10 +29,12 @@ test.describe.serial('frozen composition of a territory plan @on:manager-general
             channelId,
             'primary',
         );
-        frozen = await addMember(territoryId, E2E_COUNTERPARTY_ID);
+        await addMember(territoryId, E2E_COUNTERPARTY_ID);
+        frozen = await partnerNameOf(E2E_COUNTERPARTY_ID);
         kpi = await createTurnoverKpi(`E2E composition turnover ${RUN}`);
         plan = await createNextMonthPlan(territoryId, kpi);
-        joinedLater = await addMember(territoryId, E2E_OTHER_COUNTERPARTY_ID);
+        await addMember(territoryId, E2E_OTHER_COUNTERPARTY_ID);
+        joinedLater = await partnerNameOf(E2E_OTHER_COUNTERPARTY_ID);
     });
 
     test.afterAll(async () => {
@@ -51,9 +54,13 @@ test.describe.serial('frozen composition of a territory plan @on:manager-general
     test('the products tab of a primary plan lists only what product territories took', async ({
         page,
     }) => {
+        // The first visit compiles the tab in the dev server.
+        test.slow();
         await page.goto(`/sales-plans/${plan?.planId}?tab=products`);
         const main = page.getByRole('main');
-        await expect(main.getByText('Pairs carved out to product territories.')).toBeVisible();
+        await expect(main.getByText('Pairs carved out to product territories.')).toBeVisible({
+            timeout: 60_000,
+        });
         await expect(
             main.getByText('No products are frozen with a product territory.'),
         ).toBeVisible();

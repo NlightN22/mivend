@@ -79,4 +79,16 @@ describe('commercial policy API permissions', () => {
     it.each(REQUESTS)('lets the settings right reach %s', async (_name, query) => {
         expect((await admin(settings, query)).errors.join()).not.toMatch(DENIED);
     });
+
+    // The scope pickers of the policy form rely on this; it offers a kind only with the directory right.
+    it.each([
+        ['partners', `query { partners(options: { take: 1 }) { totalItems } }`],
+        [
+            'counterparty groups',
+            `query { counterpartyFilterSuggestions(field: "shortName", prefix: "a", group: true) }`,
+        ],
+        ['property values', `query { facets(options: { take: 1 }) { totalItems } }`],
+    ])('does not let the settings right search %s', async (_name, query) => {
+        expect((await admin(settings, query)).errors.join()).toMatch(DENIED);
+    });
 });

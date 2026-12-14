@@ -90,6 +90,14 @@ export default {
             'counterparty-groups': 'Find a counterparty group',
         },
     },
+    locked: {
+        partners:
+            'Partners cannot be picked: your role lacks the right to view partners (ReadPartners).',
+        'counterparty-groups':
+            'Counterparty groups cannot be picked: your role lacks the right to view counterparties (ReadCounterparty).',
+        'facet-values':
+            'Property values cannot be picked: your role lacks the right to view the catalog (ReadCatalog).',
+    },
     customerKind: {
         all: 'All customers',
         partners: 'Chosen partners',
@@ -167,6 +175,8 @@ export default {
     error: {
         INVALID: 'The draft was not saved. Check the fields:',
         STALE: 'Someone else changed this policy. Reload the page.',
+        SCOPE_REFUSED:
+            'The draft was not saved. Some chosen entries of the scope are not available to your role.',
         PERIOD_OVER: 'The period is already over.',
         generic: 'The action failed. Reload the page and try again.',
     },

@@ -1,4 +1,5 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
+import { contractUrlFor, customerUrlFor, partnerUrlFor } from '../request-links';
 import type { UserRef } from '../types';
 
 export const PARTNER_CREDIT_CHANGE_APPROVAL_TYPE = 'partner.credit-change';
@@ -10,6 +11,9 @@ export interface PartnerCreditCounterpartyFact {
     name: string;
     poolAmount: number;
     mainContractTermDays: number;
+    // mivend ids, used only to link the manager portal pages.
+    counterpartyId?: number;
+    mainContractId?: number | null;
 }
 
 export interface PartnerCreditFacts {
@@ -17,6 +21,7 @@ export interface PartnerCreditFacts {
     number: string;
     version: number;
     partnerUuid: string;
+    partnerId?: number;
     partnerNumber: string;
     partnerName: string;
     currency: string;
@@ -39,7 +44,7 @@ export interface PartnerCreditBody {
     initiator: UserRef;
     currency: string;
     partnerCreditChange: {
-        partner: { id: string; number: string; name: string };
+        partner: { id: string; number: string; name: string; url?: string };
         creditLimit: { current: string; requested: string };
         termDays: { current: number; requested: number };
         counterparties: Array<{
@@ -47,6 +52,8 @@ export interface PartnerCreditBody {
             name: string;
             poolAmount: string;
             mainContractTermDays: number;
+            url?: string;
+            mainContractUrl?: string;
         }>;
         counterpartiesTotal: number;
         justification: string;
@@ -60,8 +67,11 @@ const daysOf = (value: number | null): number => boundedDays(value ?? 0);
 // A first figure is sent with the current one as 0; routing and approvers are the service's, none is named here.
 export function buildPartnerCreditBody(
     facts: PartnerCreditFacts,
-    options: { sourceId: string },
+    options: { sourceId: string; managerPublicUrl?: string },
 ): PartnerCreditBody {
+    const base = options.managerPublicUrl;
+    const partnerUrl =
+        facts.partnerId === undefined ? undefined : partnerUrlFor(base, facts.partnerId);
     const listed = facts.counterparties.slice(0, MAX_COUNTERPARTIES);
     return {
         source: options.sourceId,
@@ -76,6 +86,7 @@ export function buildPartnerCreditBody(
                 id: facts.partnerUuid,
                 number: facts.partnerNumber.slice(0, 64),
                 name: facts.partnerName.slice(0, 200) || facts.partnerNumber.slice(0, 200),
+                ...(partnerUrl && { url: partnerUrl }),
             },
             creditLimit: {
                 current: amountOf(facts.currentAmount),
@@ -85,12 +96,23 @@ export function buildPartnerCreditBody(
                 current: daysOf(facts.currentTermDays),
                 requested: daysOf(facts.requestedTermDays),
             },
-            counterparties: listed.map(c => ({
-                id: c.id.slice(0, 128),
-                name: c.name.slice(0, 200) || c.id.slice(0, 200),
-                poolAmount: nonNegative(c.poolAmount).toFixed(2),
-                mainContractTermDays: boundedDays(c.mainContractTermDays),
-            })),
+            counterparties: listed.map(c => {
+                const url =
+                    c.counterpartyId === undefined
+                        ? undefined
+                        : customerUrlFor(base, c.counterpartyId);
+                const mainContractUrl = c.mainContractId
+                    ? contractUrlFor(base, c.mainContractId)
+                    : undefined;
+                return {
+                    id: c.id.slice(0, 128),
+                    name: c.name.slice(0, 200) || c.id.slice(0, 200),
+                    poolAmount: nonNegative(c.poolAmount).toFixed(2),
+                    mainContractTermDays: boundedDays(c.mainContractTermDays),
+                    ...(url && { url }),
+                    ...(mainContractUrl && { mainContractUrl }),
+                };
+            }),
             counterpartiesTotal: Math.max(listed.length, Math.round(facts.counterpartiesTotal)),
             justification: facts.justification.trim().slice(0, 4000),
         },

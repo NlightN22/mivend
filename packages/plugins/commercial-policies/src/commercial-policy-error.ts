@@ -8,7 +8,8 @@ export type PolicyErrorCode =
     | 'STALE'
     | 'NO_DRAFT'
     | 'NOT_PUBLISHED'
-    | 'PERIOD_OVER';
+    | 'PERIOD_OVER'
+    | 'SCOPE_REFUSED';
 
 export class CommercialPolicyError extends UserInputError {
     constructor(

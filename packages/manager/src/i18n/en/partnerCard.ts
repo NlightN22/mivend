@@ -56,14 +56,6 @@ export default {
             debt: 'Debt by age',
             empty: 'No counterparties.',
         },
-        territories: {
-            title: 'Territories',
-            count: 'Territories holding the partner: {n}',
-            none: 'The partner is in no territory.',
-            since: 'since {date}',
-            more: 'And {n} more.',
-            failed: 'The territories could not load.',
-        },
         events: { title: 'Recent financial events' },
     },
     portal: {
@@ -100,6 +92,14 @@ export default {
     },
     history: { other: 'Credit-change and manager-change events are not recorded here yet.' },
     overview: {
+        territories: {
+            title: 'Territories',
+            count: 'Territories holding the partner: {n}',
+            none: 'The partner is in no territory.',
+            since: 'since {date}',
+            more: 'And {n} more.',
+            failed: 'The territories could not load.',
+        },
         quality: 'Data quality',
         credit: {
             title: 'Credit and payment',

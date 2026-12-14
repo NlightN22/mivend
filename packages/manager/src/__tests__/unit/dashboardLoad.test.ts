@@ -156,6 +156,7 @@ describe('fetchDashboardData', () => {
                 ),
             ].sort();
         expect(sectionsOf(true)).toEqual(['approvals', 'clients', 'orders']);
+        // Without partners and the registry right there is no list the clients card could open.
         expect(sectionsOf(false)).toEqual(['approvals', 'orders']);
     });
 });
