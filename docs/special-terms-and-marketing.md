@@ -10,6 +10,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - Columns snapshot the title, the contract and commitment numbers, the exception reason and the below-floor ask.
   The ask is information only: the floor check never reads it.
 - Page: manager portal, Commercial terms, Special terms. The card shows the same fields and the approval state.
+- Partner names and the partner filter differ by registry: special terms keep the partners snapshotted at filing
+  (visible by price-type scope), marketing reads the current link and names partners only through counterparties the
+  user sees. Only `partner in` under `_and` narrows by counterparty visibility; inside `_or` / `_not` it does not.
 - A named-customer grant meets the special terms policy: a commitment link or an exception reason is required
   (`manager.special-terms-commitment-required`, default warn). A company-wide grant skips it.
 
