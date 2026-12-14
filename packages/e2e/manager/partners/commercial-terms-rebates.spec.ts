@@ -44,9 +44,9 @@ test.describe('commercial terms: rebate registry @on:manager-general-director @r
         await picker.getByPlaceholder('Start typing the partner name').fill(PARTNER_ALPHA.name);
         await picker.getByRole('button', { name: 'Choose' }).first().click();
         await expect(
-            page.getByRole('dialog').getByRole('heading', { name: 'New rebate agreement' }),
+            page.getByRole('dialog').getByText('New rebate agreement', { exact: true }),
         ).toBeVisible();
-        await page.getByRole('button', { name: 'Cancel' }).click();
+        await page.getByTestId('rebate-draft-form').getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 });
