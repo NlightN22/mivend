@@ -6,6 +6,10 @@ import {
     PartnerCreditBackfillService,
     type CreditBackfillResult,
 } from './partner-credit-backfill.service';
+import {
+    PartnerCreditRecomputeService,
+    type CreditRecomputeResult,
+} from './partner-credit-recompute.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
@@ -26,6 +30,7 @@ export class PartnerStructureResolver {
         private readonly log: PartnerStructureLogService,
         private readonly read: PartnerReadService,
         private readonly creditBackfill: PartnerCreditBackfillService,
+        private readonly creditRecompute: PartnerCreditRecomputeService,
     ) {}
 
     @Query()
@@ -110,5 +115,18 @@ export class PartnerStructureResolver {
         @Args() args: { dryRun: boolean },
     ): Promise<CreditBackfillResult> {
         return this.creditBackfill.run(ctx, args.dryRun);
+    }
+
+    // No @Transaction, as above: batches commit one by one.
+    @Mutation()
+    @Allow(MANAGE)
+    recomputePartnerCredit(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { dryRun: boolean; afterPartnerId?: ID | null },
+    ): Promise<CreditRecomputeResult> {
+        return this.creditRecompute.run(ctx, {
+            dryRun: args.dryRun,
+            afterPartnerId: args.afterPartnerId ? entityId(args.afterPartnerId) : undefined,
+        });
     }
 }

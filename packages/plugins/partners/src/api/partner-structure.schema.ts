@@ -53,6 +53,34 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         sample: [PartnerCreditInitSample!]!
     }
 
+    type PartnerCreditRecomputeChange {
+        partnerId: ID!
+        previousCreditLimitAmount: String
+        previousCreditTermDays: Int
+        creditLimitAmount: String
+        creditTermDays: Int
+    }
+
+    type PartnerCreditRecomputeResult {
+        dryRun: Boolean!
+        "Partners with initial figures and a non-credit contract that were looked at."
+        scanned: Int!
+        "Partners whose figures were lowered or emptied (a dry run: would be)."
+        changed: Int!
+        "Of the changed, partners left without both figures."
+        emptied: Int!
+        "Partners where today's contracts give a higher figure, which was not raised."
+        keptHigher: Int!
+        "Partners over the contract ceiling, left as they are."
+        tooManyContracts: Int!
+        batches: Int!
+        hasMore: Boolean!
+        "Pass as afterPartnerId to continue when hasMore."
+        nextAfterPartnerId: ID
+        "The first 200 changes of the call."
+        changes: [PartnerCreditRecomputeChange!]!
+    }
+
     extend type Query {
         "History of the structure operations that touched the partner (ManagePartnerStructure)."
         partnerStructureLog(partnerId: ID!, take: Int, skip: Int): PartnerStructureLogList!
@@ -73,5 +101,7 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         resolvePartnerReview(partnerId: ID!, reason: String!): Partner!
         "One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope)."
         initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
+        "Run by a person: recomputes the initial credit figures of partners holding a non-credit contract, unless an approved credit change followed. Figures are only lowered or emptied. At most 50 batches of 200 partners per call (ManagePartnerStructure, whole-company scope)."
+        recomputePartnerCredit(dryRun: Boolean!, afterPartnerId: ID): PartnerCreditRecomputeResult!
     }
 `;

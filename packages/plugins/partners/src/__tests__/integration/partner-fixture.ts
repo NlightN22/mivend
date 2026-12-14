@@ -37,6 +37,7 @@ import { PartnerOwnerLookupService } from '../../owner/partner-owner-lookup.serv
 import { PartnerOwnerService } from '../../owner/partner-owner.service';
 import { StaffPositionService } from '../../owner/staff-position.service';
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
+import { PartnerCreditChangeRequest } from '../../entities/partner-credit-change-request.entity';
 import { PartnerCreditBackfillService } from '../../partner-credit-backfill.service';
 import { PartnerCreditInitService } from '../../partner-credit-init.service';
 import { PartnerLinkService } from '../../partner-link.service';
@@ -64,6 +65,7 @@ import { LifecycleRecordService } from '../../lifecycle/lifecycle-record.service
 
 const ENTITIES = [
     Contract,
+    PartnerCreditChangeRequest,
     ContractTypeSetting,
     Partner,
     PartnerCounterparty,
@@ -356,7 +358,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_lifecycle_record", "partner_lifecycle_transition", "partner_lifecycle_state", "partner_lifecycle_reason", "partner_lifecycle_method", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
+                'TRUNCATE "partner_credit_change_request", "contract", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_lifecycle_record", "partner_lifecycle_transition", "partner_lifecycle_state", "partner_lifecycle_reason", "partner_lifecycle_method", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,
