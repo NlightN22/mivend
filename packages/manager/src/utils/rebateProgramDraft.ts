@@ -1,5 +1,5 @@
 import type { SaveRebateProgramDraftInput } from '../api/generated/graphql';
-import type { RebateProgram } from '../api/rebateProgram';
+import type { RebateProgram, RebateProgramTemplate } from '../api/rebateProgram';
 import { fromMinor, toDecimal, toMinor, type RebateStepForm } from './rebateDraft';
 
 export interface RebateProgramForm {
@@ -65,6 +65,16 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     basePeriodTo: p.basePeriodTo,
     zeroBaseAllowed: p.zeroBaseAllowed,
 });
+
+// A template that offers one value chooses it for the person; a value it does not allow is dropped.
+export function applyProgramTemplate(form: RebateProgramForm, tpl: RebateProgramTemplate): void {
+    const pick = (value: string, allowed: string[]): string =>
+        allowed.includes(value) ? value : allowed.length === 1 ? allowed[0] : '';
+    form.metric = pick(form.metric, tpl.metrics);
+    form.settlementInterval = pick(form.settlementInterval, tpl.intervals);
+    form.goalKind = pick(form.goalKind, tpl.goalKinds);
+    form.budgetPolicy = pick(form.budgetPolicy, tpl.budgetPolicies);
+}
 
 export type ProgramInputResult =
     | { input: SaveRebateProgramDraftInput }

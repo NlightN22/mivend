@@ -7,9 +7,11 @@ import {
     type RebateTemplate,
 } from '../api/rebate';
 import {
+    applyTemplate,
     draftFromAgreement,
     draftToInput,
     emptyDraft,
+    pickOnlyTemplate,
     type RebateDraftForm,
 } from '../utils/rebateDraft';
 import {
@@ -17,6 +19,7 @@ import {
     agreementServerIssues,
     isUnreadable,
 } from '../utils/rebateFormIssues';
+import { useFormAutosave } from './useFormAutosave';
 import type { FormError } from './useFormIssueView';
 
 export function useRebateDraftForm(
@@ -24,32 +27,38 @@ export function useRebateDraftForm(
     currency: Ref<string | null>,
     templates: Ref<RebateTemplate[]>,
     editing: RebateAgreement | null,
+    userId: () => string | null = () => null,
 ) {
-    const form = ref<RebateDraftForm>(emptyDraft());
+    const form = ref<RebateDraftForm>(editing ? draftFromAgreement(editing) : emptyDraft());
+    const slot = (uuid: string): string => `rebate-agreement:${uuid}`;
+    const settle = (target: RebateDraftForm): void => {
+        if (!editing) pickOnlyTemplate(target, templates.value);
+        const tpl = templates.value.find(t => t.uuid === target.templateUuid);
+        if (tpl) applyTemplate(target, tpl);
+    };
+    const autosave = useFormAutosave({
+        form,
+        userId,
+        slot: slot(editing?.uuid ?? `new:${partnerUuid.value}`),
+        settle,
+    });
     const saving = ref(false);
     const error = ref<FormError | null>(null);
     const template = computed(
         () => templates.value.find(t => t.uuid === form.value.templateUuid) ?? null,
     );
 
-    // A single published template is the common case: it is chosen for the person, the others stay a choice.
     watch(
         templates,
         list => {
-            if (editing || form.value.templateUuid || list.length === 0) return;
-            if (list.length === 1) form.value.templateUuid = list[0].uuid;
+            if (!editing) pickOnlyTemplate(form.value, list);
         },
         { immediate: true },
     );
-    if (editing) form.value = draftFromAgreement(editing);
     watch(
         template,
         tpl => {
-            if (!tpl) return;
-            if (!tpl.metrics.includes(form.value.metric))
-                form.value.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
-            if (!tpl.intervals.includes(form.value.settlementInterval))
-                form.value.settlementInterval = '';
+            if (tpl) applyTemplate(form.value, tpl);
         },
         { immediate: true },
     );
@@ -94,6 +103,7 @@ export function useRebateDraftForm(
             const saved = await saveRebateDraft(input);
             form.value.uuid = saved.uuid;
             form.value.expectedVersion = saved.version;
+            autosave.commit(draftFromAgreement(saved), slot(saved.uuid));
             return saved;
         } catch (e) {
             fail(e);
@@ -116,5 +126,21 @@ export function useRebateDraftForm(
         }
     }
 
-    return { form, template, saving, error, addStep, removeStep, submit, saveAndSend };
+    function discardRestored(): void {
+        autosave.discard();
+        error.value = null;
+    }
+
+    return {
+        form,
+        template,
+        saving,
+        error,
+        restored: autosave.restored,
+        discardRestored,
+        addStep,
+        removeStep,
+        submit,
+        saveAndSend,
+    };
 }

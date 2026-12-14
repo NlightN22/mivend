@@ -7,6 +7,8 @@ import { useCurrency } from '../../composables/useCurrency';
 import { useFormIssueView } from '../../composables/useFormIssueView';
 import { useRebateProgramForm } from '../../composables/useRebateProgramForm';
 import { codeLabel } from '../../utils/rebateProgramView';
+import { useAuthStore } from '../../stores/auth';
+import FormDraftNotice from './FormDraftNotice.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
 import RebateScaleEditor from './RebateScaleEditor.vue';
 
@@ -14,11 +16,14 @@ const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateP
 const emit = defineEmits<{ saved: [uuid: string] }>();
 const { t, te } = useI18n();
 const { currencyCode } = useCurrency();
-const { form, template, saving, error, addStep, removeStep, submit } = useRebateProgramForm(
-    currencyCode,
-    toRef(props, 'templates'),
-    props.editing,
-);
+const auth = useAuthStore();
+const { form, template, saving, error, restored, discardRestored, addStep, removeStep, submit } =
+    useRebateProgramForm(
+        currencyCode,
+        toRef(props, 'templates'),
+        props.editing,
+        () => auth.administrator?.id ?? null,
+    );
 
 const options = (prefix: string, codes: string[]): { value: string; label: string }[] => [
     { value: '', label: t('partners.rebate.form.choose') },
@@ -71,6 +76,7 @@ async function save(): Promise<void> {
 
 <template>
     <form class="program-form" novalidate data-testid="rebate-program-form" @submit.prevent="save">
+        <FormDraftNotice v-if="restored" :disabled="saving" @discard="discardRestored" />
         <RebateFormSummary
             :head="head"
             :fill="fillItems"

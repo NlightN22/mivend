@@ -6,12 +6,9 @@ export type RebateGoalMode = 'none' | 'commitment' | 'amount';
 
 // The goal is a commitment or a typed figure, never both: switching the mode empties the other one.
 export function useRebateGoal(form: Ref<RebateDraftForm>, commitments: Ref<CommitmentOption[]>) {
-    const initial: RebateGoalMode = form.value.goalCommitmentUuid
-        ? 'commitment'
-        : form.value.goalAmount
-          ? 'amount'
-          : 'none';
-    const mode = ref<RebateGoalMode>(initial);
+    const modeOfForm = (): RebateGoalMode =>
+        form.value.goalCommitmentUuid ? 'commitment' : form.value.goalAmount ? 'amount' : 'none';
+    const mode = ref<RebateGoalMode>(modeOfForm());
     const chosen = computed(
         () => commitments.value.find(c => c.uuid === form.value.goalCommitmentUuid) ?? null,
     );
@@ -32,5 +29,10 @@ export function useRebateGoal(form: Ref<RebateDraftForm>, commitments: Ref<Commi
         }
     }
 
-    return { mode, chosen, periodLocked, setMode, choose };
+    // After the form was replaced as a whole.
+    function reset(): void {
+        mode.value = modeOfForm();
+    }
+
+    return { mode, chosen, periodLocked, setMode, choose, reset };
 }
