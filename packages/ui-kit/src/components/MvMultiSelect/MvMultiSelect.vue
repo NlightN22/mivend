@@ -11,7 +11,7 @@ import {
 import type { SelectOption } from '../MvSelect/MvSelect.vue';
 const uiLabel = useUiLabels();
 
-const props = defineProps<{ modelValue: string[]; options: SelectOption[] }>();
+const props = defineProps<{ modelValue: string[]; options: SelectOption[]; error?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
 
 const query = ref('');
@@ -27,7 +27,7 @@ function toggle(value: string): void {
 </script>
 
 <template>
-    <div class="mv-multi-select">
+    <div class="mv-multi-select" :class="{ 'mv-multi-select--error': error }">
         <input
             v-if="searchable"
             v-model="query"
@@ -62,6 +62,10 @@ function toggle(value: string): void {
     border: 1px solid var(--el-border-color);
     border-radius: var(--app-radius-md, 12px);
     background: var(--el-fill-color-light);
+}
+
+.mv-multi-select--error {
+    border-color: var(--app-danger-btn);
 }
 
 .mv-multi-select__search {
