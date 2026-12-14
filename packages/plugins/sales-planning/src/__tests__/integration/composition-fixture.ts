@@ -85,7 +85,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
     await dataSource.initialize();
     await installPartnerMemberMirror(dataSource);
     await dataSource.query(TABLES_SQL);
-    const connection = createTestConnection(dataSource);
+    const connection = createTestConnection(dataSource, { lockScope: schema });
     const ctx = testRequestContext;
     const scopes = {
         loadWritable: (_c: unknown, id: number) =>
