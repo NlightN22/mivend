@@ -43,6 +43,9 @@ export function applyCounterpartyListFilter(
         if (filter.ids.length > MAX_ERP_IDS) {
             throw new UserInputError(`At most ${MAX_ERP_IDS} ids per request`);
         }
+        if (!filter.ids.every(id => /^[1-9]\d{0,8}$/.test(String(id)))) {
+            throw new UserInputError('Invalid counterparty id');
+        }
         qb.andWhere('c.id IN (:...ids)', { ids: filter.ids.length ? filter.ids : [0] });
     }
     if (filter.erpIds) {
