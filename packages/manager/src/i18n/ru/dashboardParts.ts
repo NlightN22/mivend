@@ -23,6 +23,7 @@ const dashboardParts: typeof en = {
     section: {
         orders: 'заказы',
         clients: 'контрагенты',
+        partners: 'партнёры',
         approvals: 'согласования',
     },
     chips: {
@@ -39,6 +40,9 @@ const dashboardParts: typeof en = {
         departmentOrders: 'Заказы отдела',
         departmentClients: 'Контрагенты отдела',
         unassignedClients: 'Контрагенты без менеджера',
+        myPartners: 'Мои партнёры',
+        departmentPartners: 'Партнёры подразделения',
+        unassignedPartners: 'Партнёры без менеджера',
         placedLast24h: 'Размещено за 24 ч: {count}',
         overdue: 'Просрочено (>3 дней): {count}',
     },
@@ -76,8 +80,10 @@ const dashboardParts: typeof en = {
         findCustomerHint: 'Карточка контрагента, заказы и документы.',
         newDiscount: 'Новая скидка',
         newDiscountHint: 'Отправить заявку на согласование скидки.',
-        newClient: 'Новый контрагент',
-        newClientHint: 'Зарегистрировать нового контрагента.',
+        findPartner: 'Найти партнёра',
+        findPartnerHint: 'Открыть карточку партнёра, его контрагентов и документы.',
+        newPartner: 'Новый партнёр',
+        newPartnerHint: 'Создать партнёра из контрагента.',
     },
     approvalKind: {
         creditLimitExceeded: 'Превышение кредитного лимита',

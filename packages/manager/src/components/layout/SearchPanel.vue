@@ -25,6 +25,7 @@ defineProps<{
     state: SearchState;
     activeKey: string | null;
     desktop: boolean;
+    placeholder: string;
 }>();
 defineEmits<{
     run: [query: string];
@@ -97,7 +98,7 @@ defineEmits<{
             v-if="desktop && !state.active && !recent.length && !state.tooShort"
             class="search-panel__note"
         >
-            {{ t('shell.topbar.searchPlaceholder') }}
+            {{ placeholder }}
         </p>
     </div>
 </template>

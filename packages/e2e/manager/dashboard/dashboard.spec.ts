@@ -5,25 +5,23 @@ import { cancelTestOrder, createConfirmedOrder } from '../../helpers/manager-ord
 import { E2E_CUSTOMER } from '../../fixtures/seed';
 import { formatDocumentNumber } from '../../helpers/e2e-order';
 
-// One spec runs under four role projects, each pre-authenticated as a different seeded role.
-// The approvals card needs the external approvals service, which the e2e stack does not configure, so it is hidden for every role.
-// Expected cards per role must match api/dashboard-config.ts, not be hardcoded here.
+// Cards per role mirror api/dashboard-config.ts; the approvals card stays hidden without the external service.
 const CARDS_BY_ROLE: Record<string, { visible: string[]; hidden: string[] }> = {
     'manager-operator': {
         visible: ['Department orders', 'Department counterparties'],
         hidden: ['Awaiting your approval', 'My counterparties'],
     },
     'manager-manager': {
-        visible: ['Active orders', 'My counterparties'],
-        hidden: ['Awaiting your approval', 'Department orders', 'Department counterparties'],
+        visible: ['Active orders', 'My partners'],
+        hidden: ['Awaiting your approval', 'Department orders', 'My counterparties'],
     },
     'manager-department-head': {
-        visible: ['Department orders', 'Department counterparties'],
-        hidden: ['Awaiting your approval', 'My counterparties'],
+        visible: ['Department orders', 'Department partners'],
+        hidden: ['Awaiting your approval', 'Department counterparties'],
     },
     'manager-general-director': {
-        visible: ['Department orders', 'Department counterparties'],
-        hidden: ['Awaiting your approval', 'My counterparties'],
+        visible: ['Department orders', 'Department partners'],
+        hidden: ['Awaiting your approval', 'Department counterparties'],
     },
 };
 

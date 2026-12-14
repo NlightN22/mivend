@@ -29,6 +29,7 @@ export function searchStatusBadge(kind: string, status: string): SearchStatusBad
                 label: statusLabel(status),
                 variant: PROFORMA_INVOICE_STATUS_BADGE_VARIANT[status] ?? 'neutral',
             };
+        case 'partner':
         case 'counterparty':
             return {
                 label: statusLabel(status),

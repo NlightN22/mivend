@@ -58,6 +58,15 @@ query DashboardClients {
     unassignedCounterpartyCount
 }
 
+query DashboardPartners($unassigned: PartnerListOptions!) {
+    visiblePartners: partners(options: { take: 0 }) {
+        totalItems
+    }
+    unassignedPartners: partners(options: $unassigned) {
+        totalItems
+    }
+}
+
 query DashboardWorkTasks {
     myWorkTasks(scope: mine, state: open) {
         available

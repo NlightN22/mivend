@@ -4,6 +4,7 @@ import { describeWorkTask, type WorkTask } from './workTaskLabels';
 import {
     DashboardClientsDocument,
     DashboardOrdersDocument,
+    DashboardPartnersDocument,
     DashboardWorkTasksDocument,
     type DashboardOrdersQuery,
 } from './generated/graphql';
@@ -107,6 +108,19 @@ async function fetchClientsSection(): Promise<Partial<DashboardData>> {
     };
 }
 
+// The same filter as the list's "no responsible manager" view, so the tile equals its total.
+export const UNASSIGNED_PARTNERS_OPTIONS = { take: 0, filter: { responsibleId: { in: [''] } } };
+
+async function fetchPartnersSection(): Promise<Partial<DashboardData>> {
+    const result = await adminApi(DashboardPartnersDocument, {
+        unassigned: UNASSIGNED_PARTNERS_OPTIONS,
+    });
+    return {
+        myClientsCount: result.visiblePartners.totalItems,
+        unassignedClientsCount: result.unassignedPartners.totalItems,
+    };
+}
+
 const timeOf = (task: WorkTask): number =>
     task.createdAt ? new Date(task.createdAt).getTime() : 0;
 
@@ -121,11 +135,13 @@ async function fetchApprovalsSection(): Promise<Partial<DashboardData>> {
     };
 }
 
-const SECTION_FETCHERS: Record<DashboardSection, () => Promise<Partial<DashboardData>>> = {
+type SectionFetchers = Record<DashboardSection, () => Promise<Partial<DashboardData>>>;
+
+const sectionFetchers = (partners: boolean): SectionFetchers => ({
     orders: fetchOrdersSection,
-    clients: fetchClientsSection,
+    clients: partners ? fetchPartnersSection : fetchClientsSection,
     approvals: fetchApprovalsSection,
-};
+});
 
 function emptyDashboardData(): DashboardData {
     return {
@@ -144,9 +160,10 @@ function emptyDashboardData(): DashboardData {
 }
 
 // One query per section so a single failing query (permission, resolver error) blanks only its own tiles.
-export async function fetchDashboardData(): Promise<DashboardLoadResult> {
-    const sections = Object.keys(SECTION_FETCHERS) as DashboardSection[];
-    const settled = await Promise.allSettled(sections.map(section => SECTION_FETCHERS[section]()));
+export async function fetchDashboardData(partners = false): Promise<DashboardLoadResult> {
+    const fetchers = sectionFetchers(partners);
+    const sections = Object.keys(fetchers) as DashboardSection[];
+    const settled = await Promise.allSettled(sections.map(section => fetchers[section]()));
     const data = emptyDashboardData();
     const failed: DashboardLoadResult['failed'] = {};
     settled.forEach((outcome, index) => {

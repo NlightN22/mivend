@@ -1,4 +1,5 @@
 import { tr } from '../utils/lazyLabels';
+import { partnerConditionsToUrl, toggleUnassignedCondition } from './partnersList';
 import type { DashboardData, DashboardSection } from './dashboard';
 
 export interface KpiCardConfig {
@@ -145,9 +146,45 @@ const APPROVER_CARDS: KpiCardConfig[] = [
 // UI-only keys (not domain data), mirroring existing roleCode checks; role codes stay DB-driven.
 const APPROVER_ROLE_CODES = new Set(['department-head', 'general-director', 'security-officer']);
 
-export function getDashboardKpiCards(roleCode: string | null): KpiCardConfig[] {
+const unassignedPartnersPath = (): string =>
+    `/partners?pfilters=${encodeURIComponent(partnerConditionsToUrl(toggleUnassignedCondition([])))}`;
+
+const PARTNER_CARDS: Record<string, { key: string; label: string; to: () => string }> = {
+    'my-clients': { key: 'my-partners', label: 'myPartners', to: () => '/partners' },
+    'department-clients': {
+        key: 'department-partners',
+        label: 'departmentPartners',
+        to: () => '/partners',
+    },
+    'unassigned-clients': {
+        key: 'unassigned-partners',
+        label: 'unassignedPartners',
+        to: unassignedPartnersPath,
+    },
+};
+
+function toPartnerCard(card: KpiCardConfig): KpiCardConfig {
+    const partner = PARTNER_CARDS[card.key];
+    if (!partner) return card;
+    return {
+        ...card,
+        key: partner.key,
+        to: partner.to(),
+        get label() {
+            return tr(`dashboardParts.kpi.${partner.label}`);
+        },
+    };
+}
+
+function cardsOfRole(roleCode: string | null): KpiCardConfig[] {
     if (roleCode === null || roleCode === 'manager') return MANAGER_CARDS;
     if (roleCode === 'operator') return OPERATOR_CARDS;
     if (APPROVER_ROLE_CODES.has(roleCode)) return APPROVER_CARDS;
     return MANAGER_CARDS;
+}
+
+// With the partner right the client cards count and open partners, never the counterparty list.
+export function getDashboardKpiCards(roleCode: string | null, partners = false): KpiCardConfig[] {
+    const cards = cardsOfRole(roleCode);
+    return partners ? cards.map(toPartnerCard) : cards;
 }

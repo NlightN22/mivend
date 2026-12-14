@@ -1,25 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
-const actions = computed(() => [
-    {
-        label: t('dashboardParts.quick.findCustomer'),
-        description: t('dashboardParts.quick.findCustomerHint'),
-        to: '/customers',
-    },
-    {
-        label: t('dashboardParts.quick.newDiscount'),
-        description: t('dashboardParts.quick.newDiscountHint'),
-        to: '/discounts?source=requests',
-    },
-    {
-        label: t('dashboardParts.quick.newClient'),
-        description: t('dashboardParts.quick.newClientHint'),
-        to: '/customers/new',
-    },
-]);
+const authStore = useAuthStore();
+
+const action = (name: string, to: string): { label: string; description: string; to: string } => ({
+    label: t(`dashboardParts.quick.${name}`),
+    description: t(`dashboardParts.quick.${name}Hint`),
+    to,
+});
+
+const actions = computed(() => {
+    const partners = authStore.hasPermission('ReadPartners');
+    return [
+        partners ? action('findPartner', '/partners') : action('findCustomer', '/customers'),
+        action('newDiscount', '/discounts?source=requests'),
+        ...(partners && authStore.hasPermission('EditPartners')
+            ? [action('newPartner', '/partners/new')]
+            : []),
+    ];
+});
 </script>
 
 <template>

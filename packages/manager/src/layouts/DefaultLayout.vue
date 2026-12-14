@@ -59,6 +59,9 @@ const initials = computed(() => {
 });
 
 const approvalsBadgeCount = ref(0);
+const searchPlaceholder = computed(() =>
+    t(`shell.topbar.searchPlaceholder${authStore.hasPermission('ReadPartners') ? 'Partners' : ''}`),
+);
 
 const { menuItems, mobileNavItems, moreSheetItems } = useNavItems(approvalsBadgeCount);
 const search = useHeaderSearch(menuItems);
@@ -117,8 +120,8 @@ function handleRelogin(): void {
             :user-role-label="authStore.roleLabel ?? authStore.roleCode"
             :user-initials="initials"
             v-model:query="search.query.value"
-            :search-placeholder="t('shell.topbar.searchPlaceholder')"
-            :phone-search-placeholder="t('shell.topbar.searchPlaceholder')"
+            :search-placeholder="searchPlaceholder"
+            :phone-search-placeholder="searchPlaceholder"
             :search-active-id="
                 search.activeKey.value ? `search-hit-${search.activeKey.value}` : undefined
             "
@@ -138,6 +141,7 @@ function handleRelogin(): void {
                     :state="search.state.value"
                     :active-key="search.activeKey.value"
                     :desktop="desktop"
+                    :placeholder="searchPlaceholder"
                     @run="search.run"
                     @remove="search.remove"
                     @clear="search.clear"

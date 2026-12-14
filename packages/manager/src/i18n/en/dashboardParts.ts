@@ -21,6 +21,7 @@ export default {
     section: {
         orders: 'orders',
         clients: 'counterparties',
+        partners: 'partners',
         approvals: 'approvals',
     },
     chips: {
@@ -37,6 +38,9 @@ export default {
         departmentOrders: 'Department orders',
         departmentClients: 'Department counterparties',
         unassignedClients: 'Unassigned counterparties',
+        myPartners: 'My partners',
+        departmentPartners: 'Department partners',
+        unassignedPartners: 'Unassigned partners',
         placedLast24h: '{count} placed in the last 24h',
         overdue: '{count} overdue (>3 days)',
     },
@@ -74,8 +78,10 @@ export default {
         findCustomerHint: 'Open counterparty card, orders and documents.',
         newDiscount: 'New discount',
         newDiscountHint: 'Submit a discount grant approval request.',
-        newClient: 'New counterparty',
-        newClientHint: 'Register a new counterparty.',
+        findPartner: 'Find partner',
+        findPartnerHint: 'Open the partner card, its counterparties and documents.',
+        newPartner: 'New partner',
+        newPartnerHint: 'Create a partner from a counterparty.',
     },
     approvalKind: {
         creditLimitExceeded: 'Credit limit exceeded',

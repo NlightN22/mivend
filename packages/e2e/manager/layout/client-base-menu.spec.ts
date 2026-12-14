@@ -21,12 +21,7 @@ test.describe('Client base menu group @on:manager-general-director @read-only', 
         await expect(group).toHaveAttribute('aria-expanded', 'false');
         await group.click();
         await expect(group).toHaveAttribute('aria-expanded', 'true');
-        await expect(children(page)).toHaveText([
-            'Partners',
-            'Counterparties',
-            'Sites',
-            'Data quality',
-        ]);
+        await expect(children(page)).toHaveText(['Partners', 'Sites', 'Data quality']);
     });
 
     test('there is no top-level Customers or Counterparties entry any more', async ({ page }) => {

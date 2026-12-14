@@ -95,7 +95,7 @@ export function useDashboard(): UseDashboard {
             const wantsReconciliationPanels =
                 authStore.hasPermission('ReadOrder') || authStore.hasPermission('ReadPayment');
             const [dashboard] = await Promise.all([
-                fetchDashboardData(),
+                fetchDashboardData(authStore.hasPermission('ReadPartners')),
                 grants.load(),
                 authStore.hasPermission('ManageAccessControl') ? inboxEvents.load() : undefined,
                 // Both reconciliation panels read one generic unread-notifications query, split by sourceType.

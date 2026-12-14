@@ -36,6 +36,7 @@ export default {
     },
     topbar: {
         searchPlaceholder: 'Search counterparties, orders, documents…',
+        searchPlaceholderPartners: 'Search partners, orders, documents…',
     },
     userMenu: {
         account: 'Account',
@@ -63,6 +64,7 @@ export default {
         quickLinks: 'Quick links',
         results: 'Search results',
         kind: {
+            partner: 'Partners',
             counterparty: 'Counterparties',
             order: 'Orders',
             proformaInvoice: 'Proforma invoices',

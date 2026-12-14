@@ -19,6 +19,8 @@ export function searchKindLabel(kind: string): string {
 // (a discount's card is its approval request), so they open their list filtered by the number.
 export function searchTarget(kind: string, hit: SearchHit): RouteLocationRaw | null {
     switch (kind) {
+        case 'partner':
+            return `/partners/${hit.id}`;
         case 'counterparty':
             return `/customers/${hit.id}`;
         case 'order':

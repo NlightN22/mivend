@@ -153,7 +153,14 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         const items: AppMobileNavItem[] = [
             { key: 'dashboard', label: t('shell.nav.dashboard'), path: '/', icon: 'home' },
         ];
-        if (authStore.hasPermission('ReadCustomer'))
+        if (authStore.hasPermission('ReadPartners'))
+            items.push({
+                key: 'partners',
+                label: t('shell.nav.partners'),
+                path: '/partners',
+                icon: 'customers',
+            });
+        else if (authStore.hasPermission('ReadCustomer'))
             items.push({
                 key: 'customers',
                 label: t('shell.nav.customers'),
@@ -248,7 +255,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         items.push(...commercialTermsSheetItems(authStore.hasPermission, t));
         items.push(
             ...clientBaseNavItems(authStore.hasPermission, t)
-                .filter(item => item.key !== 'customers')
+                .filter(item => item.key !== 'customers' && item.key !== 'partners')
                 .map(({ key, label, path }) => ({ key, label, path })),
         );
         if (authStore.hasPermission('ReadOrder'))

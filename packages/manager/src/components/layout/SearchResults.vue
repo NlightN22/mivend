@@ -28,7 +28,7 @@ defineEmits<{ select: [kind: string, hit: SearchHit] }>();
                 <span class="search-results__text">
                     <span class="search-results__line">
                         <strong v-if="hit.number" class="search-results__number">{{
-                            group.kind === 'counterparty'
+                            group.kind === 'counterparty' || group.kind === 'partner'
                                 ? hit.number
                                 : formatDocumentNumber(hit.number)
                         }}</strong>

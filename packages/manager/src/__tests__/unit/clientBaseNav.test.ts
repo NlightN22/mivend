@@ -27,12 +27,7 @@ const only = (...rights: string[]): string[] =>
 describe('client base navigation', () => {
     it('lists the children in the working order, each behind its own right', () => {
         expect(only()).toEqual([]);
-        expect(only('ReadPartners', 'ReadCustomer')).toEqual([
-            'partners',
-            'customers',
-            'sites',
-            'dataQuality',
-        ]);
+        expect(only('ReadPartners', 'ReadCustomer')).toEqual(['partners', 'sites', 'dataQuality']);
         expect(only('ReadCustomer')).toEqual(['customers']);
         expect(only('ReadPartners')).toEqual(['partners', 'sites', 'dataQuality']);
     });
@@ -41,15 +36,9 @@ describe('client base navigation', () => {
         granted.clear();
         expect(useNavItems(ref(0)).menuItems.value.map(i => i.label)).not.toContain('Client base');
         granted.add('ReadPartners');
-        granted.add('ReadCustomer');
         const group = useNavItems(ref(0)).menuItems.value.find(i => i.label === 'Client base')!;
         expect(group.path).toBeUndefined();
-        expect(group.children?.map(c => c.label)).toEqual([
-            'Partners',
-            'Counterparties',
-            'Sites',
-            'Data quality',
-        ]);
+        expect(group.children?.map(c => c.label)).toEqual(['Partners', 'Sites', 'Data quality']);
         expect(
             useNavItems(ref(0)).menuItems.value.filter(i => i.label === 'Counterparties'),
         ).toEqual([]);

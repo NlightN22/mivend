@@ -15,7 +15,8 @@ export function clientBaseNavItems(
         ...(partners
             ? [{ key: 'partners', label: t('shell.nav.partners'), path: '/partners' }]
             : []),
-        ...(has('ReadCustomer')
+        // The counterparty list is an entry only for people who cannot open partners.
+        ...(!partners && has('ReadCustomer')
             ? [{ key: 'customers', label: t('shell.nav.customers'), path: '/customers' }]
             : []),
         ...(partners ? [{ key: 'sites', label: t('shell.nav.sites'), path: '/sites' }] : []),

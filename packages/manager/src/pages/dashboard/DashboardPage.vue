@@ -51,9 +51,12 @@ const filterChips = computed<FilterChip[]>(() => [
     { key: 'today', label: t('dashboardParts.chips.today') },
 ]);
 
+const partners = computed(() => authStore.hasPermission('ReadPartners'));
+const sectionName = (section: DashboardSection): string =>
+    t(`dashboardParts.section.${section === 'clients' && partners.value ? 'partners' : section}`);
 const sectionError = (section: DashboardSection): string =>
     t('dashboardParts.page.sectionFailed', {
-        section: t(`dashboardParts.section.${section}`),
+        section: sectionName(section),
         reason: failedSections.value[section] ?? '',
     });
 const activeFilter = ref('all');
@@ -76,7 +79,7 @@ const filteredOrders = computed(() => {
 });
 
 const kpiCards = computed(() =>
-    getDashboardKpiCards(authStore.roleCode).filter(
+    getDashboardKpiCards(authStore.roleCode, partners.value).filter(
         card =>
             !(card.section in failedSections.value) &&
             (!data.value || (card.available?.(data.value) ?? true)),

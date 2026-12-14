@@ -38,6 +38,7 @@ const shell: typeof en = {
     },
     topbar: {
         searchPlaceholder: 'Поиск контрагентов, заказов, документов…',
+        searchPlaceholderPartners: 'Поиск партнёров, заказов, документов…',
     },
     userMenu: {
         account: 'Учётная запись',
@@ -64,6 +65,7 @@ const shell: typeof en = {
         quickLinks: 'Быстрые ссылки',
         results: 'Результаты поиска',
         kind: {
+            partner: 'Партнёры',
             counterparty: 'Контрагенты',
             order: 'Заказы',
             proformaInvoice: 'Счета на оплату',

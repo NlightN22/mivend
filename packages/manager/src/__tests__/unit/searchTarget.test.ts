@@ -13,6 +13,7 @@ const hit = {
 describe('searchTarget', () => {
     it('opens a customer by id and a proforma invoice by id', () => {
         expect(searchTarget('counterparty', hit)).toBe('/customers/7');
+        expect(searchTarget('partner', hit)).toBe('/partners/7');
         expect(searchTarget('proformaInvoice', hit)).toBe('/proforma-invoices/7');
     });
 
