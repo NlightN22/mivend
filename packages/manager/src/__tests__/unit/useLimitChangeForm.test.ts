@@ -62,6 +62,22 @@ describe('useLimitChangeForm', () => {
         expect(form.rows.value).toHaveLength(1);
     });
 
+    it('raises the main contract in the same request, adding its row when needed', () => {
+        const form = useLimitChangeForm(contract({ id: '2', debtDaysLimit: 70 }), [
+            contract({ id: '1' }),
+            contract({ id: '3', currency: 'USD' }),
+        ]);
+        expect(form.mainState('1')).toBe('addable');
+        expect(form.mainState('3')).toBe('unavailable');
+        form.raiseMain('1', 70);
+        expect(form.mainState('1')).toBe('added');
+        form.raiseMain('1', 80);
+        expect(form.rows.value.map(r => [r.contractId, r.days])).toEqual([
+            ['2', '70'],
+            ['1', '80'],
+        ]);
+    });
+
     it('asks for one preview after a pause in typing, and not for an untouched form', async () => {
         const form = useLimitChangeForm(contract({}), []);
         await settle();

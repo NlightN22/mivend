@@ -24,6 +24,16 @@ export const amountChanged = (f: PartnerCreditForm, c: PartnerCreditCurrent): bo
 export const daysChanged = (f: PartnerCreditForm, c: PartnerCreditCurrent): boolean =>
     f.days.trim() !== '' && (c.termDays === null || Number(f.days) !== c.termDays);
 
+// Figures handed over in the card's address, for a request started elsewhere.
+export function prefillFromQuery(
+    query: Record<string, unknown>,
+): Partial<PartnerCreditForm> | null {
+    const out: Partial<PartnerCreditForm> = {};
+    if (typeof query.creditAmount === 'string') out.amount = query.creditAmount;
+    if (typeof query.creditDays === 'string') out.days = query.creditDays;
+    return Object.keys(out).length ? out : null;
+}
+
 export type FormProblem = 'amount' | 'days';
 
 export function formProblems(f: PartnerCreditForm): FormProblem[] {

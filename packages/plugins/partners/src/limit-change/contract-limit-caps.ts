@@ -49,7 +49,7 @@ export interface CounterpartyFigures {
 
 const SAME_REQUEST = 'the higher level must be changed in the same request';
 const PARTNER_NEUTRAL = 'partner';
-const PARTNER_PENDING = 'a partner level change cannot be sent yet';
+const PARTNER_FIRST = 'the partner figures are raised first by a partner credit change request';
 
 export function parseLimitMinor(value: string | null): number {
     return value !== null && /^[0-9]+(\.[0-9]+)?$/.test(value)
@@ -105,7 +105,7 @@ function partnerViolations(
                 cap: null,
                 requested: null,
                 exceededBy: minorToNumber(over),
-                message: `The limits of the partner's counterparties would exceed the partner amount by ${minorToNumber(over)}; ${SAME_REQUEST}, ${PARTNER_PENDING}`,
+                message: `The limits of the partner's counterparties would exceed the partner amount by ${minorToNumber(over)}; ${PARTNER_FIRST}`,
             });
         }
     }
@@ -120,7 +120,7 @@ function partnerViolations(
             cap: null,
             requested: null,
             exceededBy: over,
-            message: `The counterparty term would exceed the partner term by ${over} days; ${SAME_REQUEST}, ${PARTNER_PENDING}`,
+            message: `The counterparty term would exceed the partner term by ${over} days; ${PARTNER_FIRST}`,
         });
     }
     return out;

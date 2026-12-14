@@ -1496,8 +1496,30 @@ input ContractLimitChangeLineInput {
 type ContractLimitChangePreview {
   currency: String!
   lines: [ContractLimitChangeLine!]!
+  upperLevels: ContractLimitUpperLevels!
   valid: Boolean!
   violations: [ContractLimitViolation!]!
+}
+
+type ContractLimitMainContractStep {
+  contractId: ID!
+  requiredDebtDays: Int!
+}
+
+"""The partner credit change that must be approved first."""
+type ContractLimitPartnerStep {
+  """
+  Why the caller cannot file it: NO_RIGHT, OUT_OF_SCOPE or NO_ERP_ID; null when they can.
+  """
+  blockedBy: String
+  openRequestNumber: String
+
+  """
+  This and the figures below are empty when the caller may not see the partner.
+  """
+  partnerId: ID
+  requiredAmount: String
+  requiredTermDays: Int
 }
 
 """
@@ -1523,6 +1545,15 @@ type ContractLimitTurnoverMonth {
   """First day of the month, YYYY-MM-DD."""
   month: String!
   orderCount: Int
+}
+
+type ContractLimitUpperLevels {
+  """
+  NO_MAIN_CONTRACT or MAIN_LOWERED when the days breach has no main contract to raise.
+  """
+  daysBlock: String
+  mainContract: ContractLimitMainContractStep
+  partner: ContractLimitPartnerStep
 }
 
 """

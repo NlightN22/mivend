@@ -229,10 +229,13 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   `debtDaysLimit`), and the counterparty's days must not exceed `Partner.creditTermDays` when set. Null partner fields mean
   no cap. Only figures the request touches are judged; an existing breach elsewhere does not block an unrelated request.
 - **Refusal**: a request that would break a higher cap is not sent; the error names the figure and by how much it is exceeded and
-  says the higher level must change in the same request. A partner-level breach is worded neutrally (only the excess, no partner name or
+  says what must change above (the main contract in the same request, the partner by its own request first). A partner-level breach is worded neutrally (only the excess, no partner name or
   absolute cap, and `cap`/`requested` are empty), because the caller may not see the partner. The other counterparties' share of the partner
-  amount is summed from their active non-flagged contract limits (not the stored pool, which lags the job). The partner-level line cannot be sent yet (the Work service builds
-  the partner level later), so such a request is refused with that message.
+  amount is summed from their active non-flagged contract limits (not the stored pool, which lags the job). The contract approval has no partner level, so such a
+  request is refused until a partner credit change request is approved.
+- **Way out**: the preview's `upperLevels` names the main contract and the days it needs, and the partner step: figures judged
+  with the main contract already raised, shown only to a caller who may see the partner, else why they cannot file it
+  (`NO_RIGHT`, `OUT_OF_SCOPE`, `NO_ERP_ID`). The partner card opens its request prefilled from `creditAmount`/`creditDays`.
 - **Partner fields** `creditLimitAmount` (numeric 18,2) and `creditTermDays` are read-only on the admin `Partner` type, journaled,
   and have no edit API; only the future approved partner path writes them. Backfill from existing data is a separate task.
 - **API** (preview and request need `ManageContracts` and `ReadCounterpartyCredit`, plus counterparty write scope; the list needs `ManageContracts` and masks amounts and days to null without `ReadCounterpartyCredit`): `contractLimitChangePreview(input)` (violations, no write),

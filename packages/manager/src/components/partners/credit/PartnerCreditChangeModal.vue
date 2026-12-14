@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
 import type { PartnerCreditRequestView } from '../../../api/partnerCreditChange';
-import type { PartnerCreditCurrent } from '../../../api/partnerCreditRules';
+import type { PartnerCreditCurrent, PartnerCreditForm } from '../../../api/partnerCreditRules';
 import { usePartnerCreditChangeForm } from '../../../composables/usePartnerCreditChangeForm';
 import LimitJustification from '../../contracts/limit/LimitJustification.vue';
 import { formatDecimal } from '../../contracts/contractFormat';
@@ -11,10 +11,11 @@ const props = defineProps<{
     partnerId: string;
     current: PartnerCreditCurrent;
     currency: string | null;
+    prefill?: Partial<PartnerCreditForm> | null;
 }>();
 const emit = defineEmits<{ close: []; sent: [request: PartnerCreditRequestView] }>();
 const { t, te } = useI18n();
-const state = usePartnerCreditChangeForm(props.partnerId, props.current);
+const state = usePartnerCreditChangeForm(props.partnerId, props.current, props.prefill ?? {});
 
 const err = (field: 'amount' | 'days'): string | undefined =>
     state.problems.value.includes(field) ? t(`partners.credit.change.problem.${field}`) : undefined;

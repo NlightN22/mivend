@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
 import type { LimitChangePreviewView } from '../../../api/contractLimitChange';
@@ -9,10 +8,8 @@ import { formatDecimal } from '../contractFormat';
 const props = defineProps<{
     violations: LimitChangePreviewView['violations'];
     currency: string;
-    canAddContract: boolean;
 }>();
 const { t, te } = useI18n();
-const needsHigherLevel = computed(() => props.violations.some(v => v.capLevel === 'counterparty'));
 
 // Amounts are money of the request currency; days stay plain numbers.
 function text(v: LimitChangePreviewView['violations'][number]): string {
@@ -40,15 +37,7 @@ function text(v: LimitChangePreviewView['violations'][number]): string {
         <ul class="violations">
             <li v-for="(v, i) in violations" :key="i">{{ text(v) }}</li>
         </ul>
-        <p v-if="needsHigherLevel" class="violations__hint">
-            {{
-                t(
-                    canAddContract
-                        ? 'contracts.limit.sameRequestHint'
-                        : 'contracts.limit.sameRequestNoContract',
-                )
-            }}
-        </p>
+        <slot />
     </MvNotice>
 </template>
 
@@ -56,9 +45,5 @@ function text(v: LimitChangePreviewView['violations'][number]): string {
 .violations {
     margin: 6px 0;
     padding-inline-start: 18px;
-}
-
-.violations__hint {
-    margin: 0;
 }
 </style>
