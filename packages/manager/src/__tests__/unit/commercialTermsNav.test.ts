@@ -33,6 +33,7 @@ describe('the Commercial terms section', () => {
             '/commercial-terms',
             '/commercial-terms/rebates',
             '/commercial-terms/rebates/settlements',
+            '/commercial-terms/rebate-programs',
         ]);
         expect(commercialTermsSheetItems(has, t).map(i => i.path)).toEqual(
             group.children?.map(c => c.path),
@@ -52,7 +53,10 @@ describe('the Commercial terms section', () => {
         expect(visibleCommercialTermsCreate(none)).toEqual([]);
         expect(
             visibleCommercialTermsCreate(only('ManageRebateAgreement')).map(e => e.path),
-        ).toEqual(['/commercial-terms/rebate-agreements/new']);
+        ).toEqual([
+            '/commercial-terms/rebate-agreements/new',
+            '/commercial-terms/rebate-programs/new',
+        ]);
     });
 
     it('keeps every page key and path unique', () => {
