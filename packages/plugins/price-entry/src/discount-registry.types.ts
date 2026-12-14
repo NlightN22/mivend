@@ -1,3 +1,5 @@
+import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
+import type { SelectQueryBuilder } from 'typeorm';
 import type { ID } from '@vendure/common/lib/shared-types';
 
 import type { DiscountRegistryFilter, DiscountRegistrySort } from './discount-registry-list-query';
@@ -21,6 +23,8 @@ export interface DiscountRegistryListOptions {
     status?: DiscountRegistryFilterStatus;
     filter?: DiscountRegistryFilter;
     sort?: DiscountRegistrySort;
+    // Set by the resolver only: rights-dependent conditions on top of the filter.
+    narrow?: (qb: SelectQueryBuilder<DiscountRegistryEntry>) => Promise<void>;
 }
 
 export interface DiscountRegistryEntryInput {

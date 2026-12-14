@@ -9,6 +9,7 @@ import {
 
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryListOptions, DiscountRegistryService } from './discount-registry.service';
+import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 
 @Resolver()
 export class DiscountRegistryResolver {
@@ -16,6 +17,7 @@ export class DiscountRegistryResolver {
         private discountRegistryService: DiscountRegistryService,
         private priceTypeAccess: PriceTypeAccessService,
         private accessScope: AccessScopeService,
+        private partnerScope: PartnerCounterpartyScopeService,
     ) {}
 
     private async viewerId(ctx: RequestContext): Promise<string | null> {
@@ -35,6 +37,7 @@ export class DiscountRegistryResolver {
             priceTypeCode,
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
             viewerAdministratorId: await this.viewerId(ctx),
+            narrow: qb => this.partnerScope.narrow(ctx, qb, rest.filter, 'any'),
         });
     }
 

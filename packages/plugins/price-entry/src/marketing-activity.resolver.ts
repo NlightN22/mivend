@@ -9,12 +9,14 @@ import type {
     MarketingActivityListOptions,
     MarketingActivityView,
 } from './marketing-activity.types';
+import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 
 @Resolver()
 export class MarketingActivityResolver {
     constructor(
         private readonly service: MarketingActivityService,
         private readonly priceTypeAccess: PriceTypeAccessService,
+        private readonly partnerScope: PartnerCounterpartyScopeService,
     ) {}
 
     @Query()
@@ -23,11 +25,15 @@ export class MarketingActivityResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: MarketingActivityListOptions },
     ): Promise<PaginatedList<MarketingActivityView>> {
-        return this.service.findAllPaginated(
+        const options = args.options ?? {};
+        const page = await this.service.findAllPaginated(
             ctx,
-            args.options ?? {},
+            options,
             await this.priceTypeAccess.allowedCodes(ctx),
+            qb => this.partnerScope.narrow(ctx, qb, options.filter, 'current'),
         );
+        await this.partnerScope.nameRows(ctx, page.items);
+        return page;
     }
 
     @Query()

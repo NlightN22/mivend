@@ -248,6 +248,7 @@ export class DiscountRegistryService {
             );
         }
         applyListFilter(qb, options.filter);
+        await options.narrow?.(qb);
 
         return getPageAndCount(qb, take, clampSkip(options.skip), q =>
             applyListSort(q, options.sort),

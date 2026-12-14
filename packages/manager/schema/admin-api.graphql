@@ -6609,6 +6609,11 @@ type MarketingActivity {
   justification: String
   kind: String!
   number: String!
+
+  """
+  Current partners of the named customers the caller sees; filled on list rows only.
+  """
+  partnerNames: String
   percent: Int!
   periodFrom: DateTime!
   periodTo: DateTime!
@@ -6639,6 +6644,11 @@ input MarketingActivityFilterParameter {
   goal: StringOperators
   kind: StringOperators
   number: StringOperators
+
+  """
+  Partner ids; matches the current partners of the named customers. An activity for all customers names none.
+  """
+  partner: StringOperators
   percent: NumberOperators
   periodFrom: DateOperators
   periodTo: DateOperators

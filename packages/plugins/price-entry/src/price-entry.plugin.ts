@@ -29,6 +29,7 @@ import { GrantFloorLine } from './grant-floor-line.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { MarketingActivity } from './marketing-activity.entity';
 import { MarketingActivityResolver } from './marketing-activity.resolver';
+import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { marketingActivitySchema } from './marketing-activity.schema';
 import { MarketingActivityService } from './marketing-activity.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
@@ -157,6 +158,7 @@ import { GrantedDiscountService } from './granted-discount.service';
     providers: [
         DiscountRegistrySearchProvider,
         MarketingActivityService,
+        PartnerCounterpartyScopeService,
         VariantPriceCheck,
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
         PriceEntryService,
