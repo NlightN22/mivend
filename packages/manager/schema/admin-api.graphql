@@ -6923,6 +6923,9 @@ type Mutation {
 
   """Create a new ShippingMethod"""
   createShippingMethod(input: CreateShippingMethodInput!): ShippingMethod!
+
+  """A new vacant position reporting to the head (the caller by default)."""
+  createStaffPosition(headAdministratorId: ID, name: String!): StaffPosition!
   createStockLocation(input: CreateStockLocationInput!): StockLocation!
 
   """Create a new Tag"""
@@ -7501,9 +7504,14 @@ type Mutation {
   Set multiple key-value pairs in a transaction (each automatically scoped)
   """
   setSettingsStoreValues(inputs: [SettingsStoreInput!]!): [SetSettingsStoreValueResult!]!
+
+  """Appoints the person from today; the previous holder leaves."""
+  setStaffPositionHolder(administratorId: ID!, positionId: ID!): StaffPosition!
   setTableViewDefault(id: ID!, isDefault: Boolean!): SavedTableView
 
-  """The new assignee counts from today."""
+  """
+  The person becomes responsible from today, through the position the person holds if there is one.
+  """
   setTerritoryAssignee(administratorId: ID!, territoryId: ID!): TerritoryAssignee!
 
   """
@@ -7511,6 +7519,11 @@ type Mutation {
   """
   setTerritoryControl(channelId: ID!, controlled: Boolean!, groupErpId: String!): Boolean!
   setTerritoryHead(administratorId: ID!, territoryId: ID!): Territory!
+
+  """
+  The position is responsible for the territory from today, whoever holds it.
+  """
+  setTerritoryPosition(positionId: ID!, territoryId: ID!): TerritoryAssignee!
 
   """
   Closes the current rules at the start of the next plan period, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap.
@@ -7694,6 +7707,11 @@ type Mutation {
   upsertPriceEntry(price: Int!, priceTypeCode: String!, variantId: ID!): PriceEntry!
   upsertPriceType(code: String!, name: String!): PriceType!
   upsertTradingPoint(address: String!, counterpartyErpId: String!, erpId: String!, isActive: Boolean!, latitude: Float, longitude: Float, name: String!, workingHours: String): TradingPoint!
+
+  """
+  Leaves the position vacant from today; its areas of responsibility stay with it.
+  """
+  vacateStaffPosition(positionId: ID!): StaffPosition!
 
   """
   Withdraws the current proforma invoice of an organization without a replacement (status cancelled).
@@ -12941,6 +12959,9 @@ type Query {
 
   """Generate slug for entity"""
   slugForEntity(input: SlugForEntityInput!): String!
+
+  """Positions of the caller's area, vacancies first (EditTerritories)."""
+  staffPositions(options: StaffPositionListOptions): StaffPositionList!
   stockLocation(id: ID!): StockLocation
   stockLocations(options: StockLocationListOptions): StockLocationList!
   suggestAddress(query: String!): [String!]!
@@ -13037,6 +13058,11 @@ type Query {
   Active territories of the channel and type from every department, by name.
   """
   territoryTransferTargets(channelId: ID!, options: TerritoryTransferTargetOptions): TerritoryTransferTargetList!
+
+  """
+  Worklist: vacant positions responsible for territories of the caller's subtree (ReadTerritories, not for a manager).
+  """
+  territoryVacancies(options: TerritoryVacancyListOptions): TerritoryVacancyList!
   testEligibleShippingMethods(input: TestEligibleShippingMethodsInput!): [ShippingMethodQuote!]!
   testShippingMethod(input: TestShippingMethodInput!): TestShippingMethodResult!
   tradingPoint(id: ID!): TradingPoint
@@ -15430,6 +15456,36 @@ enum SortOrder {
   DESC
 }
 
+"""
+A unique staff position; territories and account owners are assigned to it, a person holds it from a date.
+"""
+type StaffPosition {
+  headAdministratorId: ID
+  headName: String
+  holderAdministratorId: ID
+  holderName: String
+  holderSince: String
+  id: ID!
+  name: String!
+
+  """Active territories the position is responsible for today."""
+  territoryCount: Int!
+  uuid: String!
+  vacant: Boolean!
+}
+
+type StaffPositionList {
+  items: [StaffPosition!]!
+  totalItems: Int!
+}
+
+input StaffPositionListOptions {
+  onlyVacant: Boolean
+  search: String
+  skip: Int
+  take: Int
+}
+
 union StartTwoFactorEnrolmentResult = TwoFactorEnrolment | TwoFactorError
 
 union StartTwoFactorSignInResult = TwoFactorChallenge | TwoFactorError
@@ -15924,12 +15980,16 @@ type TeamMember {
 Dates are calendar days YYYY-MM-DD; a record is valid from validFrom up to, not including, validTo.
 """
 type Territory {
+  """The responsible position has no holder today."""
+  assigneeVacant: Boolean!
   canEdit: Boolean!
   channelId: ID!
   channelName: String!
   currentAssigneeId: ID
   currentAssigneeName: String
   currentMemberCount: Int!
+  currentPositionId: ID
+  currentPositionName: String
   departmentErpId: String!
   headAdministratorId: ID!
 
@@ -15945,11 +16005,17 @@ type Territory {
 }
 
 type TerritoryAssignee {
-  administratorId: ID!
-  administratorName: String!
+  """Empty when the position is vacant."""
+  administratorId: ID
+  administratorName: String
   id: ID!
+
+  """Empty when a person is assigned directly, without a position."""
+  positionId: ID
+  positionName: String
   territoryId: ID!
   uuid: String!
+  vacant: Boolean!
   validFrom: String!
   validTo: String
 }
@@ -16824,6 +16890,41 @@ input TerritoryTypedCharacteristicInput {
 
   """boolean: required."""
   value: Boolean
+}
+
+"""
+A vacant position that is responsible for active territories the caller sees.
+"""
+type TerritoryVacancy {
+  """Heads of the territories the position is responsible for."""
+  headNames: [String!]!
+  positionId: ID!
+  positionName: String!
+  territoryCount: Int!
+
+  """The first territories by name."""
+  territoryNames: [String!]!
+
+  """The day the last holder left; empty when nobody held it."""
+  vacantSince: String
+}
+
+input TerritoryVacancyFilterParameter {
+  _and: [TerritoryVacancyFilterParameter!]
+  _or: [TerritoryVacancyFilterParameter!]
+  headId: StringOperators
+  positionName: StringOperators
+}
+
+type TerritoryVacancyList {
+  items: [TerritoryVacancy!]!
+  totalItems: Int!
+}
+
+input TerritoryVacancyListOptions {
+  filter: TerritoryVacancyFilterParameter
+  skip: Int
+  take: Int
 }
 
 input TestEligibleShippingMethodsInput {
