@@ -34,6 +34,8 @@ export class DiscountGrantDraftResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID },
     ): Promise<DiscountGrantRequestResult> {
-        return this.drafts.submit(ctx, args.id);
+        return this.drafts.submit(ctx, args.id, code =>
+            this.priceTypeAccess.assertCodeAllowed(ctx, code),
+        );
     }
 }
