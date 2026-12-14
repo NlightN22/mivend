@@ -155,7 +155,16 @@ export const router = createRouter({
                     component: () => import('../pages/partners/PartnerPage.vue'),
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
-                { path: 'commercial-terms', redirect: '/commercial-terms/rebates' },
+                {
+                    path: 'commercial-terms',
+                    name: 'commercial-terms-overview',
+                    component: () =>
+                        import('../pages/commercial-terms/CommercialTermsOverviewPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ReadRebate', 'ReadCatalog'],
+                    },
+                },
                 {
                     path: 'commercial-terms/rebates',
                     name: 'commercial-terms-rebates',

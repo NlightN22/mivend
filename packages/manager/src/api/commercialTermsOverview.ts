@@ -1,0 +1,56 @@
+import { fetchDiscountViewCounts } from './discountsList';
+import { fetchMarketingCounts, BLANK_MARKETING_FILTERS } from './marketingList';
+import { fetchRebateAgreementRegister } from './rebateRegister';
+import type { RebateAgreementFilterParameter } from './generated/graphql';
+
+export interface CountResult {
+    total: number;
+    capped: boolean;
+}
+
+const exact = (total: number): CountResult => ({ total, capped: false });
+
+export async function countSpecialTerms(): Promise<{
+    active: CountResult;
+    expiring: CountResult;
+    pending: CountResult;
+}> {
+    const counts = await fetchDiscountViewCounts('');
+    return {
+        active: exact(counts.active),
+        expiring: exact(counts['expiring-soon']),
+        pending: exact(counts.pending),
+    };
+}
+
+export async function countMarketing(): Promise<{ active: CountResult }> {
+    const counts = await fetchMarketingCounts(BLANK_MARKETING_FILTERS);
+    return { active: exact(counts.active) };
+}
+
+async function countAgreements(filter: RebateAgreementFilterParameter): Promise<CountResult> {
+    const page = await fetchRebateAgreementRegister({
+        take: 1,
+        filter,
+    });
+    return { total: page.totalItems, capped: page.totalItemsCapped };
+}
+
+const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
+
+export async function countRebates(now: Date = new Date()): Promise<{
+    active: CountResult;
+    ending: CountResult;
+    drafts: CountResult;
+}> {
+    const end = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
+    const [active, ending, drafts] = await Promise.all([
+        countAgreements({ status: { eq: 'active' } }),
+        countAgreements({
+            status: { eq: 'active' },
+            periodTo: { between: { start: isoDate(now), end: isoDate(end) } },
+        }),
+        countAgreements({ status: { eq: 'draft' } }),
+    ]);
+    return { active, ending, drafts };
+}

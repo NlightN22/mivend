@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, defineComponent, h } from 'vue';
+
+vi.mock('../../api/commercialTermsOverview', () => ({
+    countSpecialTerms: vi.fn(),
+    countMarketing: vi.fn(),
+    countRebates: vi.fn(),
+}));
+
+import * as api from '../../api/commercialTermsOverview';
+import { useCommercialTermsOverview } from '../../composables/useCommercialTermsOverview';
+
+const n = (total: number) => ({ total, capped: false });
+const only =
+    (...rights: string[]) =>
+    (right: string): boolean =>
+        rights.includes(right);
+
+function run(has: (p: string) => boolean): ReturnType<typeof useCommercialTermsOverview> {
+    let state!: ReturnType<typeof useCommercialTermsOverview>;
+    createApp(
+        defineComponent({
+            setup() {
+                state = useCommercialTermsOverview(has);
+                return () => h('div');
+            },
+        }),
+    ).mount(document.createElement('div'));
+    return state;
+}
+
+const flush = (): Promise<void> => new Promise(r => setTimeout(r, 0));
+
+describe('commercial terms overview counters', () => {
+    beforeEach(() => {
+        vi.mocked(api.countSpecialTerms).mockResolvedValue({
+            active: n(5),
+            expiring: n(2),
+            pending: n(0),
+        });
+        vi.mocked(api.countMarketing).mockResolvedValue({ active: n(3) });
+        vi.mocked(api.countRebates).mockResolvedValue({
+            active: n(7),
+            ending: n(1),
+            drafts: n(0),
+        });
+    });
+
+    it('reads only the sources the user may open and hides empty attention rows', async () => {
+        const state = run(only('ReadRebate'));
+        await flush();
+        expect(api.countSpecialTerms).not.toHaveBeenCalled();
+        expect(state.counters.value.map(c => [c.key, c.result?.total])).toEqual([['rebates', 7]]);
+        expect(state.attention.value.map(a => a.labelKey)).toEqual([
+            'commercialTerms.overview.attention.rebatesEnding',
+        ]);
+    });
+
+    it('marks a failed counter unavailable without losing the others', async () => {
+        vi.mocked(api.countMarketing).mockRejectedValue(new Error('boom'));
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const state = run(only('ReadRebate', 'ReadCatalog'));
+        await flush();
+        const byKey = Object.fromEntries(state.counters.value.map(c => [c.key, c]));
+        expect(byKey.marketing.failed).toBe(true);
+        expect(byKey.specialTerms.result?.total).toBe(5);
+        expect(byKey.rebates.result?.total).toBe(7);
+    });
+});
