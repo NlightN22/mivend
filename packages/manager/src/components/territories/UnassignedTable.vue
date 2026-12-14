@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -11,6 +11,7 @@ import {
 import type { TerritoryCoverageState } from '../../composables/useTerritoryCoverage';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { buildUnassignedColumns } from './unassignedColumns';
+import TerritoryClientCell from './TerritoryClientCell.vue';
 
 const props = defineProps<{
     coverage: TerritoryCoverageState;
@@ -65,6 +66,7 @@ const rows = computed(() =>
     c.items.value.map(item => ({
         id: item.id,
         name: item.name,
+        partner: item.partner,
         group: item.groupName ?? '—',
         reason: t(`territories.coverage.reason.${item.reason}`),
         daysWithout: item.daysWithout,
@@ -76,7 +78,8 @@ const router = useRouter();
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
-    void router.push(`/customers/${event.row.id}`);
+    const { partner, id } = event.row;
+    void router.push(partner ? `/partners/${partner.id}` : `/customers/${id}`);
 }
 </script>
 
@@ -105,12 +108,11 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         "
     >
         <template #cell-name="{ data }">
-            <RouterLink
-                class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).id}`"
-                @click.stop
-                >{{ (data as Row).name }}</RouterLink
-            >
+            <TerritoryClientCell
+                :partner="(data as Row).partner"
+                :counterparty-id="(data as Row).id"
+                :counterparty-name="(data as Row).name"
+            />
         </template>
         <template #empty>
             <MvErrorState

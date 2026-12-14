@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
 import { limitState, type SaveGate, type RangePreview } from '../../api/territoryProductRules';
-import { formatDate } from '../../i18n/format';
+import TerritoryConflictText from './TerritoryConflictText.vue';
 
 const props = defineProps<{
     preview: RangePreview | null;
@@ -20,10 +20,6 @@ const overPairs = computed(() => props.preview?.overPairsLimit === true);
 // The server counts up to the limit plus one, so an excess is shown as "more than the limit".
 const shown = (value: number, limit: number, over: boolean): string =>
     over ? t('territoryProduct.range.result.moreThan', { n: n(limit) }) : n(value);
-const period = (from: string, to: string | null): string =>
-    to
-        ? t('territoryProduct.range.periodRange', { from: formatDate(from), to: formatDate(to) })
-        : t('territoryProduct.range.periodFrom', { from: formatDate(from) });
 </script>
 
 <template>
@@ -108,14 +104,7 @@ const period = (from: string, to: string | null): string =>
                         v-for="c in preview.conflicts"
                         :key="`${c.counterpartyId}:${c.otherTerritoryId}:${c.from}`"
                     >
-                        {{
-                            t('territoryProduct.range.result.conflictRow', {
-                                counterparty: c.counterpartyErpId,
-                                territory: c.otherTerritoryName,
-                                products: n(c.products),
-                                period: period(c.from, c.to),
-                            })
-                        }}
+                        <TerritoryConflictText :conflict="c" />
                     </li>
                 </ul>
                 <p

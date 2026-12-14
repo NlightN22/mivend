@@ -1,0 +1,12 @@
+query ActingTradingPoints($counterpartyId: ID!) {
+    counterparty(id: $counterpartyId) {
+        id
+        tradingPoints {
+            id
+            name
+            address
+            isActive
+            customerStatus
+        }
+    }
+}

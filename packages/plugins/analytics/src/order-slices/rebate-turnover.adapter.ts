@@ -1,13 +1,22 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { type RequestContext, TransactionalConnection } from '@vendure/core';
-import { RebateFactPort, type RebateFactSource, type RebateTurnover } from '@mivend/plugin-rebate';
+import {
+    RebateFactPort,
+    type RebateFactSource,
+    type RebateTurnover,
+    type RebateTurnoverFilter,
+} from '@mivend/plugin-rebate';
 import { ctxQuery } from 'shared';
 
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
 import { OrderSlicesClient } from './order-slices.client';
 import { chunkIds } from './organization-split.service';
-import { MAX_SALES_CALLS_PER_READ, MAX_SALES_SLICES_PER_CALL } from './order-slices.types';
+import {
+    MAX_IDS_PER_CALL,
+    MAX_SALES_CALLS_PER_READ,
+    MAX_SALES_SLICES_PER_CALL,
+} from './order-slices.types';
 import type { TurnoverSlice } from './order-slices.types';
 
 const MAX_LINKS = 1000;
@@ -16,6 +25,10 @@ const day = (value: string): Date => new Date(`${value}T00:00:00Z`);
 const dayAfter = (value: string): Date => new Date(day(value).getTime() + 86_400_000);
 const later = (a: string, b: string): string => (a > b ? a : b);
 const earlier = (a: string, b: string): string => (a < b ? a : b);
+const idCount = (filter?: RebateTurnoverFilter): number =>
+    [...(filter?.include ?? []), ...(filter?.exclude ?? [])]
+        .flatMap(c => Object.values(c) as string[][])
+        .reduce((sum, ids) => sum + ids.length, 0);
 
 interface LinkRow {
     counterpartyId: number;
@@ -44,8 +57,9 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
         currency: string,
         from: string,
         to: string,
+        filter?: RebateTurnoverFilter,
     ): Promise<RebateTurnover | null> {
-        const links = await ctxQuery<LinkRow[]>(
+        const all = await ctxQuery<LinkRow[]>(
             this.connection,
             ctx,
             `SELECT pc."counterpartyId", c."erpId", pc."validFrom"::text, pc."validTo"::text
@@ -56,7 +70,9 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
               LIMIT ${MAX_LINKS + 1}`,
             [partnerUuid, from, to],
         );
-        if (links.length > MAX_LINKS) return null;
+        if (all.length > MAX_LINKS) return null;
+        const counted = filter?.counterpartyIds ? new Set(filter.counterpartyIds) : null;
+        const links = counted ? all.filter(l => counted.has(Number(l.counterpartyId))) : all;
         if (links.length === 0) return { amount: 0, dataDate: new Date() };
         const organizations = await ctxQuery<Array<{ organizationId: string }>>(
             this.connection,
@@ -69,10 +85,15 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
             customerIds: [link.erpId],
             validFrom: day(later(link.validFrom, from)),
             validTo: dayAfter(link.validTo ? earlier(link.validTo, to) : to),
+            ...(filter?.include.length ? { includeConditions: filter.include } : {}),
+            ...(filter?.exclude.length ? { excludeConditions: filter.exclude } : {}),
         }));
+        // Every slice repeats the condition ids, and one call carries a limited number of ids.
+        const perCall = Math.floor(MAX_IDS_PER_CALL / (idCount(filter) + 1));
+        if (perCall < 1) return null;
         const calls = chunkIds(
             slices.map(s => s.sliceId),
-            MAX_SALES_SLICES_PER_CALL,
+            Math.min(MAX_SALES_SLICES_PER_CALL, perCall),
         );
         if (calls.length > MAX_SALES_CALLS_PER_READ) return null;
         let minor = 0;

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { DocumentScopeOwnerService, SCOPED_DOCUMENT_TYPES } from '@mivend/plugin-price-entry';
-import { RebateProgramApprovalService } from '@mivend/plugin-rebate';
+import { RebateApprovalService, RebateProgramApprovalService } from '@mivend/plugin-rebate';
 
 import type { SubjectType } from './types';
 
@@ -20,6 +20,7 @@ export class ScopeOwnerLock {
     constructor(
         private readonly programs: RebateProgramApprovalService,
         private readonly documents: DocumentScopeOwnerService,
+        private readonly agreements: RebateApprovalService,
     ) {}
 
     // Pricing reads a document's scope per counterparty, so no other subject may be saved for it.
@@ -32,6 +33,9 @@ export class ScopeOwnerLock {
         owner: ScopeOwnerRef,
         work: (txCtx: RequestContext, editable: boolean) => Promise<T>,
     ): Promise<T> {
+        if (owner.ownerType === 'rebate-agreement') {
+            return this.agreements.holdRules(ctx, owner.ownerUuid, work);
+        }
         if (owner.ownerType === 'rebate-program') {
             return this.programs.withProgramLock(ctx, owner.ownerUuid, async txCtx =>
                 work(txCtx, await this.programs.rulesEditable(txCtx, owner.ownerUuid)),

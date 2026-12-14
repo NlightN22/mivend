@@ -51,7 +51,7 @@ Builder: simple filters by default; an advanced mode with AND/OR groups, include
 
 ## Mechanics
 
-Discount percent, total discount from the price list, fixed amount, fixed price, volume or threshold discount, Buy X Get Y or gift, bundle, free delivery, rebate. A promo code is an activation condition; personal, territory and segment are scope; a sale is a template.
+Discount percent, total discount from the price list, fixed amount, fixed price, volume or threshold discount, Buy X Get Y or gift, bundle, free delivery, rebate. A promo code is an activation condition; personal, territory and segment are scope; a sale is a template. The catalogue, with the documents that carry each mechanic and its state, is [adr-010-mechanics.md](adr-010-mechanics.md); the volume or threshold ladder is a marketing mechanic of its own, not only a rebate scale.
 
 Rebate parameters: the achievement metric is separate from the payout base (threshold 5 tonnes, 5% of money turnover). Metrics: volume, turnover, commitment fulfilment, growth, assortment, frequency, purchase structure, payment discipline. Accrual: percent of turnover, amount per unit, fixed, steps, combination. Two scale methods: the rate on the whole turnover (with revaluation of earlier accruals) and progressive. Boundaries, rounding, allocation of a money base to steps (an approved algorithm, never the average price), exclusions, returns and adjustments are defined; growth over a zero base needs its own policy.
 

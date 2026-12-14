@@ -11,6 +11,7 @@ import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import PartnerRebateProgress from '../partners/PartnerRebateProgress.vue';
 import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
 import PartnerRebateSettlements from '../partners/PartnerRebateSettlements.vue';
+import RebateScopeSummary from './RebateScopeSummary.vue';
 
 const props = defineProps<{
     agreement: RebateAgreement;
@@ -65,6 +66,22 @@ const partner = computed(() =>
                 <PartnerNameLink :name="commitment.counterparty" :partner="partner" />
             </template>
         </p>
+        <div class="rebate-view__scopes">
+            <RebateScopeSummary
+                :title="t('rebateTerms.scope.goods')"
+                subject-type="product"
+                owner-type="rebate-agreement"
+                :owner-uuid="agreement.uuid"
+                purpose="goods"
+            />
+            <RebateScopeSummary
+                :title="t('rebateTerms.scope.counterparties')"
+                subject-type="counterparty"
+                owner-type="rebate-agreement"
+                :owner-uuid="agreement.uuid"
+                purpose="counterparties"
+            />
+        </div>
         <PartnerRebateProgress :agreement="agreement" :progress="progress" />
         <h3 class="rebate-view__sub">{{ t('partners.rebate.scale.title') }}</h3>
         <PartnerRebateScale
@@ -84,6 +101,13 @@ const partner = computed(() =>
     margin: 8px 0;
     font-size: 13px;
     color: var(--app-text-grey);
+}
+
+.rebate-view__scopes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
 }
 
 .rebate-view__sub {

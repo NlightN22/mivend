@@ -60,17 +60,25 @@ query DiscountRegistryPage($options: DiscountRegistryListOptions) {
 
 query DiscountViewCounts(
     $search: String
+    $ownership: String
     $filter: DiscountRegistryFilterParameter
     $counterpartyId: ID
 ) {
     all: discountRegistryPage(
-        options: { take: 0, search: $search, filter: $filter, counterpartyId: $counterpartyId }
+        options: {
+            take: 0
+            ownership: $ownership
+            search: $search
+            filter: $filter
+            counterpartyId: $counterpartyId
+        }
     ) {
         totalItems
     }
     active: discountRegistryPage(
         options: {
             take: 0
+            ownership: $ownership
             status: "active"
             search: $search
             filter: $filter
@@ -82,6 +90,7 @@ query DiscountViewCounts(
     expiringSoon: discountRegistryPage(
         options: {
             take: 0
+            ownership: $ownership
             status: "expiring-soon"
             search: $search
             filter: $filter
@@ -93,6 +102,7 @@ query DiscountViewCounts(
     pending: discountRegistryPage(
         options: {
             take: 0
+            ownership: $ownership
             status: "pending"
             search: $search
             filter: $filter
@@ -104,6 +114,7 @@ query DiscountViewCounts(
     rejected: discountRegistryPage(
         options: {
             take: 0
+            ownership: $ownership
             status: "rejected"
             search: $search
             filter: $filter

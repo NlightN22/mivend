@@ -45,6 +45,8 @@ export const marketingActivitySchema = gql`
     }
 
     input MarketingActivityListOptions {
+        "mine (initiated by the caller), team (with every subordinate) or all; it only narrows."
+        ownership: String
         take: Int
         skip: Int
         "Substring match against the number, title and product group."

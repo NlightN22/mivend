@@ -116,6 +116,7 @@ const roles = computed(() =>
                 v-model="form.rules"
                 :fields="fields"
                 :presences="options.presences"
+                :intervals="form.intervals.length ? form.intervals : options.intervals"
                 :disabled="disabled"
             />
         </MvPanel>

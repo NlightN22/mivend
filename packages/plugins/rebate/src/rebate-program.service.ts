@@ -5,6 +5,9 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import type { RebateTemplateRules } from './rebate-agreement-validate';
+import { applyTerms, termIssues } from './templates/document-terms';
+import type { FieldRule } from './templates/mechanism-template.types';
+import { mayUseTemplate } from './templates/template-roles';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import {
     canMoveProgram,
@@ -15,6 +18,13 @@ import {
 export interface SaveProgramInput extends RebateProgramDraft {
     uuid?: string | null;
     expectedVersion?: number | null;
+}
+
+interface TemplateRow {
+    version: number;
+    definition: RebateTemplateRules;
+    allowedRoles: string[];
+    fieldRules: FieldRule[];
 }
 
 interface StatusRow {
@@ -32,11 +42,15 @@ export class RebateProgramService {
 
     async saveDraft(
         ctx: RequestContext,
-        input: SaveProgramInput,
+        raw: SaveProgramInput,
         userId: number | null,
     ): Promise<string> {
-        const template = await this.templateRules(ctx, input.templateUuid);
-        const issues = validateProgram(input, template.rules);
+        const template = await this.templateRules(ctx, raw.templateUuid);
+        const input = applyTerms(raw, template.terms);
+        const issues = [
+            ...validateProgram(input, template.rules),
+            ...termIssues(input, template.terms),
+        ];
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         if (!input.uuid) return this.create(ctx, input, template.version, userId);
         const uuid = input.uuid;
@@ -144,16 +158,20 @@ export class RebateProgramService {
     async templateRules(
         ctx: RequestContext,
         templateUuid: string,
-    ): Promise<{ rules: RebateTemplateRules; version: number }> {
-        const [row] = await ctxQuery<Array<{ version: number; definition: RebateTemplateRules }>>(
+    ): Promise<{ rules: RebateTemplateRules; version: number; terms: FieldRule[] }> {
+        const [row] = await ctxQuery<TemplateRow[]>(
             this.connection,
             ctx,
-            `SELECT version, definition FROM rebate_template WHERE uuid = $1 AND status = 'published' LIMIT 1`,
+            `SELECT version, definition, "allowedRoles", "fieldRules" FROM rebate_template
+              WHERE uuid = $1 AND status = 'published' LIMIT 1`,
             [templateUuid],
         );
         if (!row || row.definition.kind !== 'program') {
             throw new RebateProgramError('TEMPLATE_UNAVAILABLE');
         }
-        return { rules: row.definition, version: row.version };
+        if (!(await mayUseTemplate(this.connection, ctx, row.allowedRoles))) {
+            throw new RebateProgramError('ROLE_NOT_ALLOWED');
+        }
+        return { rules: row.definition, version: row.version, terms: row.fieldRules };
     }
 }

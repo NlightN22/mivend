@@ -7,6 +7,7 @@ export default {
     tabs: {
         overview: 'Overview',
         customers: 'Counterparties',
+        partners: 'Partners',
         orders: 'Orders',
         analytics: 'Analytics',
     },

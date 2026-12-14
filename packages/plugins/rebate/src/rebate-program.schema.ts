@@ -71,9 +71,11 @@ export const rebateProgramSchema: DocumentNode = gql`
 
     extend type Query {
         rebateProgram(uuid: String!): RebateProgram
-        rebatePrograms(take: Int): [RebateProgram!]!
+        rebatePrograms(take: Int, ownership: String): [RebateProgram!]!
         rebateProgramParticipants(programUuid: String!, take: Int): [RebateProgramParticipation!]!
         rebateProgramProgress(programUuid: String!, partnerUuid: String!): RebateProgress
+        "True when the partner is definitely outside the program scope now, so it is not participating."
+        rebateProgramOutsideScope(programUuid: String!, partnerUuid: String!): Boolean!
     }
 
     extend type Mutation {

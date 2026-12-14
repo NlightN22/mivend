@@ -4,10 +4,9 @@ import type { ProductConflictDto } from './product-rule-types';
 
 const SHOWN = 3;
 
+// The message never names the partner: it is not narrowed to the caller's partner scope.
 const holder = (c: ProductConflictDto): string =>
-    c.partnerNumber
-        ? `partner ${c.partnerNumber} "${c.partnerName}" (counterparty ${c.counterpartyErpId})`
-        : `counterparty ${c.counterpartyErpId}`;
+    `counterparty "${c.counterpartyName}" (${c.counterpartyErpId})`;
 
 const period = (c: ProductConflictDto): string => `${c.from} - ${c.to ?? 'open end'}`;
 

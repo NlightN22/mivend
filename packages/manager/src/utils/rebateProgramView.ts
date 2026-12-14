@@ -1,4 +1,5 @@
 import type { ProgramTransition, RebateProgram, RebateProgramApproval } from '../api/rebateProgram';
+import { TERM_ISSUE } from './templateTerms';
 
 export type ProgramTransitionKind = ProgramTransition;
 
@@ -51,6 +52,9 @@ export function programErrorText(
     const key = `commercialTerms.programs.errors.${error.key}`;
     const head = te(key) ? t(key) : t('commercialTerms.programs.errors.FAILED');
     const issue = (code: string): string => {
+        const term = TERM_ISSUE.exec(code);
+        if (term)
+            return `${t(`rebateTerms.field.${term[1]}`)}: ${t(`rebateTerms.issue.${term[2]}`)}`;
         const k = `commercialTerms.programs.issues.${code}`;
         return te(k) ? t(k) : code;
     };

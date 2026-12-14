@@ -6,7 +6,13 @@ const managerCard: typeof en = {
         notFound: 'Эта карточка вам недоступна',
         loadFailed: 'Не удалось загрузить карточку менеджера',
     },
-    tabs: { overview: 'Обзор', customers: 'Контрагенты', orders: 'Заказы', analytics: 'Аналитика' },
+    tabs: {
+        overview: 'Обзор',
+        customers: 'Контрагенты',
+        partners: 'Партнеры',
+        orders: 'Заказы',
+        analytics: 'Аналитика',
+    },
     partial: 'Показано {visible} из {total} контрагентов менеджера',
     kpi: {
         sales30: 'Продажи, последние 30 дней',

@@ -68,6 +68,8 @@ export const discountRegistrySchema = gql`
     }
 
     input DiscountRegistryListOptions {
+        "mine (initiated by the caller), team (with every subordinate) or all; it only narrows."
+        ownership: String
         take: Int
         skip: Int
         priceTypeCode: String

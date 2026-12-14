@@ -34,8 +34,8 @@ fragment RebateProgramParticipationFields on RebateProgramParticipation {
     exitedOn
 }
 
-query RebatePrograms($take: Int) {
-    rebatePrograms(take: $take) {
+query RebatePrograms($take: Int, $ownership: String) {
+    rebatePrograms(take: $take, ownership: $ownership) {
         ...RebateProgramFields
     }
 }
@@ -65,6 +65,14 @@ query RebateProgramTemplates {
         goalKinds
         budgetPolicies
         joiningModes
+        usable
+        fieldRules {
+            field
+            presence
+            default
+            min
+            max
+        }
     }
 }
 
@@ -86,6 +94,7 @@ query RebateProgramProgress($programUuid: String!, $partnerUuid: String!) {
         factBase
         dataDate
     }
+    rebateProgramOutsideScope(programUuid: $programUuid, partnerUuid: $partnerUuid)
 }
 
 query RebateProgramScope($ownerUuid: String!) {

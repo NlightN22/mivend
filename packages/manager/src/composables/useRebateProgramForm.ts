@@ -14,6 +14,7 @@ import {
     type RebateProgramForm,
 } from '../utils/rebateProgramDraft';
 import { isUnreadable, programInputIssues, programServerIssues } from '../utils/rebateFormIssues';
+import { fieldView } from '../utils/templateTerms';
 import { useFormAutosave } from './useFormAutosave';
 import type { FormError } from './useFormIssueView';
 
@@ -61,7 +62,8 @@ export function useRebateProgramForm(
     );
 
     const addStep = (): void => {
-        form.value.steps.push({ threshold: '', rate: '' });
+        const rate = fieldView(template.value?.fieldRules ?? [], 'ratePercent');
+        form.value.steps.push({ threshold: '', rate: rate.value });
     };
     const removeStep = (index: number): void => {
         if (form.value.steps.length < 2) return;
@@ -90,6 +92,8 @@ export function useRebateProgramForm(
         saving.value = true;
         try {
             const saved = await saveProgramDraft(result.input);
+            form.value.uuid = saved.uuid;
+            form.value.expectedVersion = saved.version;
             autosave.commit(programFormFrom(saved), slot(saved.uuid));
             return saved;
         } catch (e) {

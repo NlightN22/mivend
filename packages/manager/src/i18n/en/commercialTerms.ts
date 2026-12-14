@@ -2,6 +2,12 @@ import programs from './rebateProgram';
 
 export default {
     title: 'Commercial terms',
+    ownership: {
+        label: 'Whose records',
+        all: 'All available',
+        mine: 'Mine',
+        team: 'Department',
+    },
     tabs: {
         overview: 'Overview',
         specialTerms: 'Special terms',

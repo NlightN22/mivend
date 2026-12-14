@@ -5,6 +5,8 @@ import { MvFormField, MvInput, MvNotice, MvSelect } from '@mivend/ui-kit';
 import type { RebateGoalMode } from '../../composables/useRebateGoal';
 import { formatDate } from '../../i18n/format';
 import type { CommitmentOption } from '../../utils/rebateCommitmentView';
+import type { FieldView } from '../../utils/templateTerms';
+import TemplateHint from './TemplateHint.vue';
 
 const props = defineProps<{
     mode: RebateGoalMode;
@@ -17,6 +19,9 @@ const props = defineProps<{
     failed: boolean;
     fieldId: (field: string) => string;
     errorOf: (field: string) => string;
+    goalRule: FieldView;
+    commitmentRule: FieldView;
+    goalHint: string;
 }>();
 const emit = defineEmits<{
     'update:mode': [mode: RebateGoalMode];
@@ -34,11 +39,19 @@ const periodText = (o: CommitmentOption): string =>
 const unit = (o: CommitmentOption): string =>
     o.kind === 'amount' ? (o.currency ?? '') : t('rebatePages.goal.volumeUnit');
 
+const fixedGoal = computed(
+    () => (props.goalRule.locked || props.goalRule.hidden) && !!props.goalRule.value,
+);
+const allowed = computed(() => ({
+    none: !(props.goalRule.required || props.commitmentRule.required || fixedGoal.value),
+    commitment: !(props.commitmentRule.hidden || props.commitmentRule.locked || fixedGoal.value),
+    amount: !props.goalRule.hidden,
+}));
+// The current mode stays listed, so the control never shows a blank choice.
 const modeOptions = computed(() =>
-    (['none', 'commitment', 'amount'] as const).map(value => ({
-        value,
-        label: t(`rebatePages.goal.mode.${value}`),
-    })),
+    (['none', 'commitment', 'amount'] as const)
+        .filter(value => allowed.value[value] || value === props.mode)
+        .map(value => ({ value, label: t(`rebatePages.goal.mode.${value}`) })),
 );
 const commitmentOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
@@ -50,11 +63,16 @@ const commitmentOptions = computed(() => [
 </script>
 
 <template>
-    <section class="rebate-goal" data-testid="rebate-goal">
+    <section
+        v-if="allowed.commitment || allowed.amount"
+        class="rebate-goal"
+        data-testid="rebate-goal"
+    >
         <MvFormField
             :id="fieldId('goal')"
             :label="t('rebatePages.goal.title')"
             :error="errorOf('goal')"
+            :required="goalRule.required || commitmentRule.required"
         >
             <MvSelect
                 :model-value="mode"
@@ -96,8 +114,10 @@ const commitmentOptions = computed(() => [
                 :error="!!errorOf('goalAmount')"
                 :model-value="amount"
                 inputmode="decimal"
+                :disabled="goalRule.locked"
                 @update:model-value="emit('update:amount', String($event))"
             />
+            <TemplateHint :text="goalHint" />
         </MvFormField>
     </section>
 </template>

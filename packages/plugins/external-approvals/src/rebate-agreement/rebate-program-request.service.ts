@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateProgramApprovalPort } from '@mivend/plugin-rebate';
+import { RebateFactPort, RebateProgramApprovalPort } from '@mivend/plugin-rebate';
 import type { RebateProgramApprovalAttempt, RebateProgramFiling } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
@@ -11,10 +11,11 @@ import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildRebateProgramBody } from './rebate-program-body';
 import type { RebateProgramFacts } from './rebate-program-body';
+import { scopeConditions } from './rebate-words';
 
-type FactsRow = Omit<RebateProgramFacts, 'initiatorErpId' | 'participantsCount'>;
+type FactsRow = Omit<RebateProgramFacts, 'initiatorErpId' | 'participantsCount' | 'conditions'>;
 
-const FACTS_SQL = `SELECT p.uuid AS "programUuid", p.number, p.version, p.currency, t.key AS "templateKey", p."templateVersion", p."periodFrom"::text AS "periodFrom",
+const FACTS_SQL = `SELECT p.uuid AS "programUuid", p.number, p.version, p.currency, t.key AS "templateKey", t.name AS "ownTemplateName", p."templateVersion", p."periodFrom"::text AS "periodFrom",
         p."periodTo"::text AS "periodTo", p."settlementInterval", p.metric, p.scale,
         p."limitPerParticipant"::float8 AS "limitPerParticipant", p."limitProgram"::float8 AS "limitProgram",
         p."goalKind", p."goalAmount"::float8 AS "goalAmount", p."budgetPolicy",
@@ -39,6 +40,7 @@ export class RebateProgramApprovalRequestService implements OnApplicationBootstr
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly port: RebateProgramApprovalPort,
+        private readonly rebateFacts: RebateFactPort,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -55,8 +57,17 @@ export class RebateProgramApprovalRequestService implements OnApplicationBootstr
         const { programUuid, initiatorErpId, participantsCount } = filing;
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [programUuid]);
         if (!row) throw new Error(`Rebate program ${programUuid} not found`);
+        const { participants } = await this.rebateFacts.describeScopes(ctx, {
+            kind: 'program',
+            uuid: programUuid,
+        });
         const body = buildRebateProgramBody(
-            { ...row, initiatorErpId, participantsCount },
+            {
+                ...row,
+                initiatorErpId,
+                participantsCount,
+                conditions: scopeConditions(participants),
+            },
             {
                 sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
                 managerPublicUrl: this.options.managerPublicUrl,

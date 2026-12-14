@@ -7,7 +7,7 @@ import { MechanismTemplateError, MechanismTemplateService } from './mechanism-te
 import type { FieldRule, TemplateContent } from './mechanism-template.types';
 
 const READ = CustomPermission.ReadRebate.Permission;
-const MANAGE = CustomPermission.ManageCommercialScope.Permission;
+const MANAGE = CustomPermission.ManageCommercialSettings.Permission;
 
 type InputRule = Partial<FieldRule> & Pick<FieldRule, 'field' | 'presence'>;
 type TemplateInput = Omit<TemplateContent, 'name' | 'purpose' | 'fieldRules'> & {

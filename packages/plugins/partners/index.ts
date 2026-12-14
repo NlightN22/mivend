@@ -50,3 +50,5 @@ export { PartnerCommitment } from './src/entities/partner-commitment.entity';
 export { PartnerCommitmentPart } from './src/entities/partner-commitment-part.entity';
 export { PartnerCommitmentReadService } from './src/commitment/partner-commitment-read.service';
 export type { PartnerCommitmentTree } from './src/commitment/partner-commitment-view';
+export { CounterpartyPartnerLookupService } from './src/counterparty-partner-lookup.service';
+export type { CounterpartyPartnerRef } from './src/counterparty-partner-lookup.service';

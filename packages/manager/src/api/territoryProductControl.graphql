@@ -92,6 +92,11 @@ query ProductUncoveredCustomers($options: ProductUncoveredListOptions) {
             channelId
             channelName
             uncoveredProducts
+            partner {
+                id
+                number
+                name
+            }
         }
         totalItems
     }

@@ -42,6 +42,9 @@ describe('systemSettingsPath', () => {
         expect(systemSettingsPath(granted('ReadRebate'))).toBe(
             '/settings/commercial-terms/templates',
         );
+        expect(systemSettingsPath(granted('ManageCommercialSettings'))).toBe(
+            '/settings/commercial-terms/compatibility',
+        );
         expect(systemSettingsPath(granted('ManageCommercialScope'))).toBe(
             '/settings/commercial-terms/slices',
         );

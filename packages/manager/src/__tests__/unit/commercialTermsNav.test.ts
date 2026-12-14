@@ -53,10 +53,13 @@ describe('the Commercial terms section', () => {
         expect(visibleCommercialTermsCreate(none)).toEqual([]);
         expect(
             visibleCommercialTermsCreate(only('ManageRebateAgreement')).map(e => e.path),
-        ).toEqual([
-            '/commercial-terms/rebate-agreements/new',
+        ).toEqual(['/commercial-terms/rebate-agreements/new']);
+        expect(visibleCommercialTermsCreate(only('ManageRebateProgram')).map(e => e.path)).toEqual([
             '/commercial-terms/rebate-programs/new',
         ]);
+        expect(
+            visibleCommercialTermsCreate(only('ManageMarketingActivity')).map(e => e.path),
+        ).toEqual(['/commercial-terms/marketing/new']);
     });
 
     it('keeps every page key and path unique', () => {

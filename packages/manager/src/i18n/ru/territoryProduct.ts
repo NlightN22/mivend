@@ -139,7 +139,7 @@ export default {
             conflictsHint:
                 'Эти контрагенты уже получают часть этих товаров в другой товарной территории. Сначала сузьте ассортимент или состав.',
             conflictRow:
-                'Контрагент {counterparty}: {products} товаров уже в территории {territory}, {period}',
+                '{counterparty}: {products} товаров уже в территории {territory}, {period}',
             moreConflicts: 'И ещё {n} не показаны.',
             limit: {
                 products: 'В ассортименте слишком много товаров. Уточните условия.',
@@ -192,7 +192,7 @@ export default {
             status: 'Статус',
             territory: 'Территория',
             otherTerritory: 'Другая территория',
-            counterparty: 'Контрагент',
+            counterparty: 'Партнер / контрагент',
             productCount: 'Товаров',
             detectedAt: 'Найдено',
             actions: '',
@@ -239,7 +239,11 @@ export default {
             customers: 'Контрагенты с непокрытым товаром',
             pairsCaption: 'из {customers} контролируемых контрагентов',
         },
-        columns: { customer: 'Контрагент', channel: 'Канал', products: 'Непокрытых товаров' },
+        columns: {
+            customer: 'Партнер / контрагент',
+            channel: 'Канал',
+            products: 'Непокрытых товаров',
+        },
         search: 'Название контрагента…',
         noMatch: 'Нет контрагентов под выбранные условия',
         empty: 'Непокрытых товаров нет',

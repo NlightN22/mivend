@@ -49,6 +49,7 @@ describe('partner finance tab', () => {
                 canReadCommitments: false,
                 canReadRebate: false,
                 canManageRebate: false,
+                canManagePrograms: false,
             },
             global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
         });

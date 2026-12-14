@@ -9,7 +9,11 @@ import {
     RequestContext,
     Transaction,
 } from '@vendure/core';
-import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
+import {
+    AccessScopeService,
+    CustomPermission,
+    PriceTypeAccessService,
+} from '@mivend/plugin-access-control';
 
 import { MarketingActivityService } from './marketing-activity.service';
 import type {
@@ -19,6 +23,7 @@ import type {
 } from './marketing-activity.types';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { DiscountGrantStopService } from './discount-grant-stop.service';
+import { narrowByOwnership } from './registry-ownership';
 
 @Resolver()
 export class MarketingActivityResolver {
@@ -27,6 +32,7 @@ export class MarketingActivityResolver {
         private readonly priceTypeAccess: PriceTypeAccessService,
         private readonly partnerScope: PartnerCounterpartyScopeService,
         private readonly grantStop: DiscountGrantStopService,
+        private readonly accessScope: AccessScopeService,
     ) {}
 
     @Query()
@@ -40,7 +46,10 @@ export class MarketingActivityResolver {
             ctx,
             options,
             await this.priceTypeAccess.allowedCodes(ctx),
-            qb => this.partnerScope.narrow(ctx, qb, options.filter, 'current'),
+            async qb => {
+                await this.partnerScope.narrow(ctx, qb, options.filter, 'current');
+                await narrowByOwnership(this.accessScope, ctx, qb, options.ownership);
+            },
         );
         await this.partnerScope.nameRows(ctx, page.items);
         return page;
@@ -57,7 +66,7 @@ export class MarketingActivityResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    @Allow(CustomPermission.ManageMarketingActivity.Permission)
     async createMarketingActivity(
         @Ctx() ctx: RequestContext,
         @Args() args: { input: CreateMarketingActivityInput },
@@ -68,7 +77,7 @@ export class MarketingActivityResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    @Allow(CustomPermission.ManageMarketingActivity.Permission)
     async publishMarketingActivity(
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; published: boolean },

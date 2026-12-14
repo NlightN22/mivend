@@ -2,7 +2,8 @@
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
 import type { ProductTransferPreview } from '../../api/territoryProductTransfers';
-import { formatDate } from '../../i18n/format';
+import TerritoryClientCell from './TerritoryClientCell.vue';
+import TerritoryConflictText from './TerritoryConflictText.vue';
 
 defineProps<{ preview: ProductTransferPreview }>();
 const { t, te, n } = useI18n();
@@ -14,8 +15,6 @@ const shownOf = (shown: number, total: number): string =>
     t('territories.productTransfer.shownOf', { shown: n(shown), total: n(total) });
 const conflictTotal = (preview: ProductTransferPreview): number =>
     preview.blockers.find(b => b.code === 'conflicts')?.count ?? 0;
-const period = (from: string, to: string | null): string =>
-    `${formatDate(from)} – ${to ? formatDate(to) : '…'}`;
 </script>
 
 <template>
@@ -59,14 +58,7 @@ const period = (from: string, to: string | null): string =>
                 v-for="c in preview.conflicts"
                 :key="`${c.counterpartyId}:${c.otherTerritoryId}:${c.from}`"
             >
-                {{
-                    t('territoryProduct.range.result.conflictRow', {
-                        counterparty: c.counterpartyErpId,
-                        territory: c.otherTerritoryName,
-                        products: n(c.products),
-                        period: period(c.from, c.to),
-                    })
-                }}
+                <TerritoryConflictText :conflict="c" />
             </li>
         </ul>
         <p v-if="conflictTotal(preview) > preview.conflicts.length" class="transfer-preview__muted">
@@ -90,11 +82,12 @@ const period = (from: string, to: string | null): string =>
             </h3>
             <ul class="transfer-preview__list">
                 <li v-for="c in preview.customers.fallback" :key="c.counterpartyId">
-                    <RouterLink
-                        class="transfer-preview__link"
-                        :to="`/customers/${c.counterpartyId}`"
-                        >{{ c.name }}</RouterLink
-                    >
+                    <TerritoryClientCell
+                        inline
+                        :partner="c.partner"
+                        :counterparty-id="c.counterpartyId"
+                        :counterparty-name="c.name"
+                    />
                     <span v-if="!c.hasPrimary" class="transfer-preview__warn">
                         — {{ t('territories.productTransfer.noPrimary') }}</span
                     >
@@ -157,17 +150,6 @@ const period = (from: string, to: string | null): string =>
     flex-direction: column;
     gap: 4px;
     font-size: 14px;
-}
-
-.transfer-preview__link {
-    color: var(--el-text-color-primary);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.transfer-preview__link:hover,
-.transfer-preview__link:focus-visible {
-    text-decoration: underline;
 }
 
 .transfer-preview__warn {

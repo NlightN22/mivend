@@ -1,0 +1,16 @@
+export default {
+    action: 'Create order',
+    title: 'Order on behalf of a client',
+    close: 'Close',
+    partner: 'Partner',
+    counterparty: 'Counterparty',
+    searchPlaceholder: 'Search by name or tax id',
+    choose: 'Choose',
+    change: 'Change',
+    noCounterparties: 'No counterparties match.',
+    more: 'Showing {shown} of {total}; refine the search to find the rest.',
+    point: 'Trading point (optional)',
+    noPoint: 'No trading point',
+    loadFailed: 'Could not load the list. Try again.',
+    submit: 'Open the storefront',
+};

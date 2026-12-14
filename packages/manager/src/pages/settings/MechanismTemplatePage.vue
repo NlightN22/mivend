@@ -19,7 +19,7 @@ const page = useMechanismTemplatePage(uuid);
 const { template, options, form, loading, failed, busy, errors, saved, editable } = page;
 const { code, templateName, templatePurpose } = useMechanismTemplateLabels();
 
-const canManage = computed(() => auth.hasPermission('ManageCommercialScope'));
+const canManage = computed(() => auth.hasPermission('ManageCommercialSettings'));
 const title = computed(() =>
     template.value ? templateName(template.value) : t('mechanismTemplate.page.newTitle'),
 );

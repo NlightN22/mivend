@@ -2,6 +2,7 @@ import { computed, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { focusFormField, type ErrorSummaryItem } from '@mivend/ui-kit';
 import type { FormIssue } from '../utils/rebateFormIssues';
+import { TERM_ISSUE } from '../utils/templateTerms';
 
 export interface FormError {
     key: string;
@@ -23,6 +24,8 @@ export function useFormIssueView(error: Ref<FormError | null>, options: Options)
     const fieldId = (field: string): string => `${options.idPrefix}-${field}`;
 
     const codeText = (code: string): string => {
+        const term = TERM_ISSUE.exec(code);
+        if (term) return t(`rebateTerms.issue.${term[2]}`);
         const prefix = CLIENT_CODES.includes(code) ? 'formValidation.codes' : options.issuesPrefix;
         const key = `${prefix}.${code}`;
         return te(key) ? t(key) : code;

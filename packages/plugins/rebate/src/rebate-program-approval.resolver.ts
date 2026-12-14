@@ -28,7 +28,7 @@ export class RebateProgramApprovalResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.ManageRebateAgreement.Permission)
+    @Allow(CustomPermission.ManageRebateProgram.Permission)
     submitRebateProgram(
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },

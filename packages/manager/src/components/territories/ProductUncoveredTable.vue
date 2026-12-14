@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -16,6 +16,7 @@ import { withEntityOptions } from '../../api/entityFilters';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildProductUncoveredColumns } from './productUncoveredColumns';
+import TerritoryClientCell from './TerritoryClientCell.vue';
 import TerritoryProductListDialog from './TerritoryProductListDialog.vue';
 
 const props = defineProps<{ state: ProductUncoveredState; administratorId: string }>();
@@ -136,12 +137,11 @@ function applyView(state: TableViewState): void {
         @row-click="onRowClick"
     >
         <template #cell-name="{ data }">
-            <RouterLink
-                class="mv-cell-id mv-cell-link"
-                :to="`/customers/${(data as Row).customer.counterpartyId}`"
-                @click.stop
-                >{{ (data as Row).name }}</RouterLink
-            >
+            <TerritoryClientCell
+                :partner="(data as Row).customer.partner"
+                :counterparty-id="(data as Row).customer.counterpartyId"
+                :counterparty-name="(data as Row).name"
+            />
         </template>
         <template #empty>
             <MvErrorState

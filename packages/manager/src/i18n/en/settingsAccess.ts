@@ -16,6 +16,7 @@ export default {
         customers: 'Counterparties',
         pricing: 'Pricing & Discounts',
         analytics: 'Analytics',
+        commercialTerms: 'Commercial terms',
         admin: 'Administration & Audit',
     },
     roles: {

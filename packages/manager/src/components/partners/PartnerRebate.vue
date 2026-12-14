@@ -11,7 +11,12 @@ import PartnerRebateCounters from './PartnerRebateCounters.vue';
 import PartnerRebateHistory from './PartnerRebateHistory.vue';
 import PartnerRebatePrograms from './PartnerRebatePrograms.vue';
 
-const props = defineProps<{ partnerUuid: string; partnerId: string; canManage: boolean }>();
+const props = defineProps<{
+    partnerUuid: string;
+    partnerId: string;
+    canManage: boolean;
+    canManagePrograms: boolean;
+}>();
 const { t } = useI18n();
 const { card, loading, failed, reload } = usePartnerRebate(toRef(props, 'partnerUuid'));
 const open = computed(
@@ -60,7 +65,7 @@ const open = computed(
         <PartnerRebateAvailable
             :programs="card.availablePrograms"
             :partner-uuid="partnerUuid"
-            :can-manage="canManage"
+            :can-manage="canManagePrograms"
             @joined="reload"
         />
         <PartnerRebateHistory :card="card" />

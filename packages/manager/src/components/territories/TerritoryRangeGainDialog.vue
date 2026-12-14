@@ -11,15 +11,13 @@ import {
 } from '@mivend/ui-kit';
 import { DRAFT_LIST_PAGE_SIZE } from '../../composables/useDraftProductList';
 import { useRangeGain } from '../../composables/useRangeGain';
-import { formatDate } from '../../i18n/format';
+import TerritoryConflictText from './TerritoryConflictText.vue';
 
 const props = defineProps<{ territoryId: string; territoryName: string; canEdit: boolean }>();
 const emit = defineEmits<{ close: []; applied: [] }>();
 const { t, n } = useI18n();
 const state = useRangeGain(props.territoryId);
 const { list, gain } = state;
-const period = (from: string, to: string | null): string =>
-    `${formatDate(from)} – ${to ? formatDate(to) : '…'}`;
 
 async function apply(): Promise<void> {
     if (await state.apply()) emit('applied');
@@ -56,14 +54,7 @@ async function apply(): Promise<void> {
                     :key="`${c.counterpartyId}:${c.otherTerritoryId}`"
                     class="range-gain__line"
                 >
-                    {{
-                        t('territoryProduct.range.result.conflictRow', {
-                            counterparty: c.counterpartyErpId,
-                            territory: c.otherTerritoryName,
-                            products: n(c.products),
-                            period: period(c.from, c.to),
-                        })
-                    }}
+                    <TerritoryConflictText :conflict="c" />
                 </p>
             </MvNotice>
             <MvInput

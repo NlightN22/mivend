@@ -88,6 +88,7 @@ export async function fetchMarketingList(
     page: number,
     pageSize: number,
     sort: MarketingSort,
+    ownership?: string,
 ): Promise<{ items: MarketingActivityItem[]; totalItems: number }> {
     const result = await adminApi(MarketingActivityPageDocument, {
         options: {
@@ -96,6 +97,7 @@ export async function fetchMarketingList(
             status: filters.view === 'all' ? undefined : filters.view,
             search: filters.search || undefined,
             filter: toFilter(filters.conditions),
+            ownership,
             sort: { [sort.field]: sort.dir },
         },
     });
@@ -106,10 +108,12 @@ export type MarketingViewCounts = Record<MarketingView, number>;
 
 export async function fetchMarketingCounts(
     filters: MarketingFilters,
+    ownership?: string,
 ): Promise<MarketingViewCounts> {
     const result = await adminApi(MarketingActivityViewCountsDocument, {
         search: filters.search || undefined,
         filter: toFilter(filters.conditions),
+        ownership,
     });
     return {
         all: result.all.totalItems,

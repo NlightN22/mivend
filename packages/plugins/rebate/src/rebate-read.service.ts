@@ -4,6 +4,8 @@ import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+import type { FieldRule } from './templates/mechanism-template.types';
+import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
     "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
@@ -35,16 +37,23 @@ export class RebateReadService {
             name: string | null;
             status: string;
             definition: RebateTemplateRules;
+            allowedRoles: string[];
+            fieldRules: FieldRule[];
         }>(
             this.connection,
             ctx,
-            `SELECT uuid, key, version, "nameKey", name, status, definition FROM rebate_template
+            `SELECT uuid, key, version, "nameKey", name, status, definition,
+                    "allowedRoles", "fieldRules" FROM rebate_template
               WHERE status <> 'draft' AND coalesce(definition->>'kind', 'agreement') IN ('agreement', 'program')
               ORDER BY key, version DESC`,
             [],
             500,
         );
+        const restricted = rows.some(r => r.allowedRoles.length > 0);
+        const held = restricted ? await callerRoleCodes(this.connection, ctx) : new Set<string>();
         return rows.map(r => ({
+            usable: rolesAllow(r.allowedRoles, held),
+            fieldRules: r.fieldRules,
             uuid: r.uuid,
             key: r.key,
             version: r.version,

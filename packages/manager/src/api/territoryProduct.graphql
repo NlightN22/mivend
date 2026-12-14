@@ -22,7 +22,12 @@ fragment TerritoryProductRuleFields on TerritoryProductRule {
 
 fragment TerritoryProductConflictFields on TerritoryProductConflict {
     counterpartyId
-    counterpartyErpId
+    counterpartyName
+    partner {
+        id
+        number
+        name
+    }
     otherTerritoryId
     otherTerritoryName
     products

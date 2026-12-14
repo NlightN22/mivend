@@ -136,8 +136,7 @@ export default {
             moreThan: 'over {n}',
             conflictsHint:
                 'These counterparties already hold some of these products in another product territory. Narrow the range or the members first.',
-            conflictRow:
-                'Counterparty {counterparty}: {products} products also in {territory}, {period}',
+            conflictRow: '{counterparty}: {products} products also in {territory}, {period}',
             moreConflicts: 'And {n} more are not shown.',
             limit: {
                 products: 'The range holds too many products. Refine the conditions.',
@@ -190,7 +189,7 @@ export default {
             status: 'Status',
             territory: 'Territory',
             otherTerritory: 'Other territory',
-            counterparty: 'Counterparty',
+            counterparty: 'Partner / counterparty',
             productCount: 'Products',
             detectedAt: 'Detected',
             actions: '',
@@ -237,7 +236,11 @@ export default {
             customers: 'Counterparties with an uncovered product',
             pairsCaption: 'of {customers} controlled counterparties',
         },
-        columns: { customer: 'Counterparty', channel: 'Channel', products: 'Uncovered products' },
+        columns: {
+            customer: 'Partner / counterparty',
+            channel: 'Channel',
+            products: 'Uncovered products',
+        },
         search: 'Counterparty name…',
         noMatch: 'No counterparties match your filters',
         empty: 'No uncovered products',

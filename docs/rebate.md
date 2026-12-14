@@ -62,7 +62,20 @@ monotonic under the settlement lock. An unknown settlement and a stale or repeat
 
 ## Rights
 
-`ReadRebate` and `ManageRebateAgreement`, granted to the general director from release 1.1.177. The approval itself
+Each role of ADR-010 has its own right (actions, not roles; roles are data edited in the admin UI):
+
+| Right | Opens | Default roles |
+| --- | --- | --- |
+| `ReadRebate` | rebate reads and registries | general director, marketer |
+| `ManageRebateAgreement` | individual agreements | general director |
+| `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
+| `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
+| `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
+| `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
+
+The role `marketer` is created by bootstrap when missing; the rights
+added to existing roles are delivered by the 1.1.181 release grants. A custom role that created marketing activities
+with `RequestDiscountGrantApproval` alone needs `ManageMarketingActivity` added by an administrator. The approval itself
 belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
 `rebate.agreement` request (outbox `external_rebate_agreement_approval_request`, unique agreement uuid + version). Approved
 makes the agreement active; rejected, returned and cancelled return it to a draft as the next version, with the comment kept
@@ -104,7 +117,7 @@ earlier settlements paid, always above zero; a return after a settlement lowers 
   unknown fact settles nothing and the next run tries again. An ended or suspended agreement is not accrued further.
 - **Same-day repeat.** A second correction on the same day waits for the next run (the slice key is unique per day).
 - **Concession estimate for approval.** Goal only: top rate times the goal; limit only: the limit; both: the smaller; neither: unknown (null).
-- **Rights.** `ReadRebate` and `ManageRebateAgreement` are held by the general director only and are not narrowed to a partner
+- **Rights.** The rebate rights (table "Rights") are not narrowed to a partner
   or a reporting subtree; the narrowing waits for the owner's decision on who may file for which partners.
 - **Failures.** An agreement whose accrual throws is logged with its uuid and counted as `failed` in the run result, never as unknown.
 - **A skipped period shifts the next one.** When the fact is unknown at the end of a period, that period is not settled; the next period's amount (accrual to its end minus what was paid) then includes the skipped period's money, and the skipped period later computes to zero or below and is never created. The total is right, only the periods are shifted.
@@ -137,7 +150,7 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
 - Admin API: `saveRebateProgramDraft`, `submitRebateProgram`, `suspendRebateProgram`, `resumeRebateProgram`, `endRebateProgram`,
   `joinRebateProgram`, `exitRebateProgram`; queries `rebateProgram`, `rebatePrograms(take)`, `rebateProgramParticipants`,
   `rebateProgramProgress` (fact from `RebateFactPort` over the period cut at the exit date; unknown stays null). Reads need
-  `ReadRebate`, writes `ManageRebateAgreement`. The lists expose no filters.
+  `ReadRebate`, writes `ManageRebateProgram`. The program list has the registry switch only.
 - Joining checks the partner against the saved scope through the scope port that `commercial-scope` fills (access enforced): not matched is
   `OUT_OF_SCOPE`, unknown `SCOPE_UNKNOWN` (fail closed). A repeat join returns the same row. Join, exit and status moves hold
   the lock `rebate-program:<uuid>`, so a join racing a suspend is serialized and parallel joins give one row.
@@ -175,6 +188,9 @@ after an exit.
   chooses the route.
 - **Audience figure.** The body carries `participantScope.participantsCount`: partners the rules select at filing (capped at
   the preview limit). A stale slice makes it unknown and the filing is refused (`SCOPE_UNKNOWN`).
+- **Words for the approver (6.27.0).** Both filings send the scope as names, never keys or ids as text: goods
+  conditions, the counterparty scope with its count, the commitment target and the programme's participant conditions.
+  A participant condition that cannot be named is not sent at all (the count still is).
 - **Resume.** `resumeRebateProgram` moves only a suspended program to active, without a new approval. Turnover is still
   counted over the whole program period, the suspended time included.
 - **Approved terms are fixed.** Program terms are editable only in a draft, and so is the program's `applicability_scope`:
@@ -222,7 +238,23 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 - Status `draft`, `published`, `retired`. Only a draft row is edited. At most one draft and one published version per key (partial unique indexes plus an advisory lock). Publishing retires the version published before it.
 - Retire withdraws the whole template from new documents. Documents keep the version they were made from.
 - A rebate draft on a superseded version has to pick the current one before it can be saved or submitted; `rebateTemplates` lists superseded versions with `current: false`, so existing documents keep their name.
-- Rights: writes and drafts need `ManageCommercialScope`; `ReadRebate` reads published and retired versions.
+- Rights: writes and drafts need `ManageCommercialSettings`; `ReadRebate` reads published and retired versions.
 - Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
 - The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.
-- Read by documents today: metrics, intervals, goal kinds, budget policies, joining modes and the maximum rate, for rebate agreements and programs. Not read yet: allowed roles, field rules other than that maximum, control level, compatibility; special terms and marketing activities read the published version of their own kind (`docs/special-terms-and-marketing.md` "Templates").
+- Read by rebate agreements and programs: metrics, intervals, goal kinds, budget policies, joining modes, the maximum rate, allowed roles and field rules. Not read yet: control level, compatibility; special terms and marketing activities read the published version of their own kind (`docs/special-terms-and-marketing.md` "Templates").
+
+### Template terms in agreements and programs
+
+- Allowed roles: saving or filing a document from a template needs one of its roles (`ROLE_NOT_ALLOWED`); no role listed means everyone with `ManageRebateAgreement`; a superadmin passes. `RebateTemplate.usable` tells the form.
+- Field rules (`templates/document-terms.ts`, issues `TERM_<FIELD>_<REQUIRED|FIXED|BELOW_MIN|ABOVE_MAX>`), checked on save and again on filing: interval, rate of every step, goal figure, commitment (agreement), limits. A locked or hidden field takes the default when left empty and refuses another value; money defaults and ranges are minor units; "no limit" is refused when the limit is required or has a maximum.
+- Not enforced: `basis` (no such field on the documents), `period` and `scope` beyond what every document already needs. A linked commitment satisfies a required goal. When the goal has a range, the commitment must be an amount commitment in the currency of the agreement with its target inside it (`TERM_COMMITMENT_<BELOW_MIN|ABOVE_MAX|UNCOMPARABLE>`, checked on save and on filing).
+- Scope: a program's participants (`purpose` main) and an agreement's goods and counterparties (`ownerType` rebate-agreement, purposes `goods` and `counterparties`, optional) are edited in the forms by the scope builder (needs `ManageCommercialScope`). Both are fixed once the document leaves the draft (`SCOPE_OWNER_LOCKED`). The agreement card shows them read only.
+
+### Turnover under a scope
+
+Every reader of the turnover names the document it reads for, and the saved scopes become a filter (`rebate-turnover-filter.ts`, built by commercial-scope, applied by analytics):
+
+- Agreement counterparties: only the partner's counterparties that match count. Goods: only the matching sales lines count.
+- Program: a participant counts only while it matches the program scope. A participant definitely outside it is not participating: nothing new is accrued (`skipped`), nothing already booked is reversed, and what was accrued is still settled: a period due while it is outside pays the accrual slices dated up to the period end, less what was paid, and the program page and the partner card say so (`rebateProgramOutsideScope`, `RebatePartnerProgram.outsideScope`). When membership cannot be computed the turnover is unknown.
+- Goods conditions the sales service can filter by: products, brands and categories, included or excluded, and a fixed (frozen) list of at most 10000 products. A name condition, `not in` as an inclusion, two conditions of one kind that must both hold, more than 20 alternatives or a value without an ERP id make the turnover **unknown**, never the whole turnover.
+- Approval request: the Work contract of `rebate.agreement` takes the counterparty count (`scopeSize`) and the included brands and categories (`facts.brandIds`, `facts.categoryIds`). It has no field for the scope conditions, exclusions, products or the commitment target.

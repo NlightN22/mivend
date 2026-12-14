@@ -13,6 +13,7 @@ export interface TerritoryProductRuleDto {
 export interface ProductConflictDto {
     counterpartyId: string;
     counterpartyErpId: string;
+    counterpartyName: string;
     otherTerritoryId: string;
     otherTerritoryName: string;
     partnerNumber: string | null;

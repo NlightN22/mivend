@@ -1,6 +1,7 @@
 import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 import { periodDays } from './rebate-agreement-body';
+import { templateName, type ScopeConditions } from './rebate-words';
 
 export const REBATE_PROGRAM_APPROVAL_TYPE = 'rebate.program';
 
@@ -10,6 +11,7 @@ export interface RebateProgramFacts {
     version: number;
     currency: string;
     templateKey: string;
+    ownTemplateName: string | null;
     templateVersion: number;
     periodFrom: string;
     periodTo: string;
@@ -24,11 +26,9 @@ export interface RebateProgramFacts {
     scopeUuid: string;
     scopeVersion: number;
     participantsCount: number;
+    conditions: ScopeConditions | null;
     initiatorErpId: string;
 }
-
-// The template keeps a translation key, and neither a program nor its rules have a name of their own.
-const TEMPLATE_NAMES: Record<string, string> = { 'rebate-program-turnover': 'Turnover program' };
 
 export interface RebateProgramBody {
     source: string;
@@ -55,6 +55,7 @@ export interface RebateProgramBody {
             version: number;
             name: string;
             participantsCount: number;
+            conditions?: ScopeConditions;
         };
         facts: { concessionEstimate: number | null; maxRatePercent: number; periodDays: number };
     };
@@ -81,7 +82,7 @@ export function buildRebateProgramBody(
         rebateProgram: {
             template: {
                 key: facts.templateKey.slice(0, 128),
-                name: TEMPLATE_NAMES[facts.templateKey] ?? facts.templateKey.slice(0, 200),
+                name: templateName(facts.templateKey, facts.ownTemplateName),
                 version: facts.templateVersion,
             },
             period: { from: facts.periodFrom, to: facts.periodTo },
@@ -99,8 +100,9 @@ export function buildRebateProgramBody(
             participantScope: {
                 id: facts.scopeUuid,
                 version: facts.scopeVersion,
-                name: `Program ${facts.number}`.slice(0, 200),
+                name: `Участники программы № ${facts.number}`.slice(0, 200),
                 participantsCount: facts.participantsCount,
+                ...(facts.conditions && { conditions: facts.conditions }),
             },
             facts: {
                 concessionEstimate: facts.budgetPolicy === 'stop' ? facts.limitProgram : null,

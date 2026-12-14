@@ -83,13 +83,13 @@ export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
     {
         key: 'rebateProgram',
         path: '/commercial-terms/rebate-programs/new',
-        right: 'ManageRebateAgreement',
+        right: 'ManageRebateProgram',
         labelKey: 'commercialTerms.create.rebateProgram',
     },
     {
         key: 'marketing',
         path: '/commercial-terms/marketing/new',
-        right: 'RequestDiscountGrantApproval',
+        right: 'ManageMarketingActivity',
         labelKey: 'commercialTerms.create.marketing',
     },
 ];

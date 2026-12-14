@@ -1,6 +1,7 @@
 import type { SaveRebateProgramDraftInput } from '../api/generated/graphql';
 import type { RebateProgram, RebateProgramTemplate } from '../api/rebateProgram';
 import { fromMinor, toDecimal, toMinor, type RebateStepForm } from './rebateDraft';
+import { applyProgramRules } from './templateTerms';
 
 export interface RebateProgramForm {
     uuid: string | null;
@@ -74,6 +75,7 @@ export function applyProgramTemplate(form: RebateProgramForm, tpl: RebateProgram
     form.settlementInterval = pick(form.settlementInterval, tpl.intervals);
     form.goalKind = pick(form.goalKind, tpl.goalKinds);
     form.budgetPolicy = pick(form.budgetPolicy, tpl.budgetPolicies);
+    applyProgramRules(form, tpl.fieldRules);
 }
 
 export type ProgramInputResult =

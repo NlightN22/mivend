@@ -20,6 +20,7 @@ import { formatDateTime } from '../../i18n/format';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useAuthStore } from '../../stores/auth';
 import { buildProductViolationColumns } from './productViolationColumns';
+import TerritoryClientCell from './TerritoryClientCell.vue';
 import TerritoryRangeGainDialog from './TerritoryRangeGainDialog.vue';
 
 const props = defineProps<{ state: TerritoryProductCoverageState; administratorId: string }>();
@@ -74,7 +75,8 @@ const rows = computed(() =>
         otherTerritoryId: v.otherTerritoryId,
         otherTerritory: v.otherTerritoryName,
         counterpartyId: v.counterpartyId,
-        counterparty: v.counterpartyName ?? v.counterpartyErpId ?? '',
+        counterparty: v.counterpartyName ?? '',
+        partner: v.partner,
         productCount: v.productCount,
         detectedAt: v.detectedAt,
     })),
@@ -157,12 +159,12 @@ const typeLabel = (type: string): string =>
             <template v-else>—</template>
         </template>
         <template #cell-counterparty="{ data }">
-            <RouterLink
+            <TerritoryClientCell
                 v-if="(data as Row).counterpartyId"
-                class="violation-link"
-                :to="`/customers/${(data as Row).counterpartyId}`"
-                >{{ (data as Row).counterparty }}</RouterLink
-            >
+                :partner="(data as Row).partner"
+                :counterparty-id="(data as Row).counterpartyId"
+                :counterparty-name="(data as Row).counterparty"
+            />
             <template v-else>—</template>
         </template>
         <template #cell-detectedAt="{ data }">{{

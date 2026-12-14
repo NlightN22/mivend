@@ -156,6 +156,7 @@ export class ProductRangeService {
         const rows = await ctxQueryBounded<{
             counterpartyId: number;
             erpId: string;
+            counterpartyName: string;
             otherTerritoryId: number;
             otherName: string;
             partnerNumber: string | null;
@@ -180,7 +181,7 @@ export class ProductRangeService {
                        min(lower(ov))::text AS "from",
                        CASE WHEN bool_or(upper(ov) IS NULL) THEN NULL ELSE max(upper(ov))::text END AS "to"
                 FROM hits GROUP BY "counterpartyId", "otherTerritoryId" LIMIT ${CONFLICT_SCAN})
-             SELECT g."counterpartyId", c."erpId", g."otherTerritoryId", t."name" AS "otherName",
+             SELECT g."counterpartyId", c."erpId", c."shortName" AS "counterpartyName", g."otherTerritoryId", t."name" AS "otherName",
                     pr.number AS "partnerNumber", pr.name AS "partnerName",
                     g.products, g."from", g."to", (SELECT count(*) FROM grouped)::int AS total
              FROM grouped g
@@ -199,6 +200,7 @@ export class ProductRangeService {
             items: rows.slice(0, MAX_CONFLICT_GROUPS).map(row => ({
                 counterpartyId: String(row.counterpartyId),
                 counterpartyErpId: row.erpId,
+                counterpartyName: row.counterpartyName,
                 otherTerritoryId: String(row.otherTerritoryId),
                 otherTerritoryName: row.otherName,
                 partnerNumber: row.partnerNumber,

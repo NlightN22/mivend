@@ -8,6 +8,21 @@ import {
 import { planRoleGrants } from '../../grant-missing-permissions';
 import { DEFAULT_ROLE_PERMISSIONS_AT_1_1_18 } from './default-role-permissions-baseline';
 
+// Roles that first shipped after the baseline are created whole by bootstrap; only rights added later need an entry.
+const INITIAL_RIGHTS_OF_LATER_ROLES: Record<string, string[]> = {
+    marketer: [
+        'ReadCatalog',
+        'ReadCounterparty',
+        'ReadCounterpartyCredit',
+        'ReadPartners',
+        'ReadRebate',
+        'ManageRebateProgram',
+        'ManageMarketingActivity',
+        'RequestDiscountGrantApproval',
+        'ManageCommercialScope',
+    ],
+};
+
 const perm = [{ release: 'r1', roleCode: 'manager', permission: 'NewRight' }];
 
 describe('release grant entries', () => {
@@ -38,6 +53,7 @@ describe('release grant entries', () => {
         const missing = DEFAULT_ROLES.flatMap(role =>
             role.permissions
                 .filter(p => !DEFAULT_ROLE_PERMISSIONS_AT_1_1_18[role.code]?.includes(p))
+                .filter(p => !INITIAL_RIGHTS_OF_LATER_ROLES[role.code]?.includes(p))
                 .filter(p => !listed.has(`${role.code}:${p}`))
                 .map(p => `${role.code}:${p}`),
         );

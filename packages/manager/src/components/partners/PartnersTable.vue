@@ -32,19 +32,27 @@ import { usePartnerLifecycleStates } from '../../composables/usePartnerLifecycle
 import PartnerLifecycleBadge from './PartnerLifecycleBadge.vue';
 import { buildPartnerColumns } from './partnersColumns';
 
-const props = defineProps<{ list: PartnersListState; administratorId: string }>();
+// `nested`: the list of one manager inside their card, without what only the whole list has.
+const props = defineProps<{
+    list: PartnersListState;
+    administratorId: string;
+    nested?: boolean;
+}>();
 const list = props.list;
 const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 
 const canReadCommitments = authStore.hasPermission('ReadCounterparty');
-const baseColumns = buildPartnerColumns(canReadCommitments);
+const viewsKey = props.nested ? 'manager-partners' : 'partners';
+const baseColumns = buildPartnerColumns(canReadCommitments).filter(
+    column => !props.nested || column.field !== 'responsible',
+);
 const defaultSort: PartnersSort = { field: 'name', dir: 'ASC' };
 const columns = computed(() => withEntityOptions(baseColumns));
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
-    `partners-list-v1:${props.administratorId}`,
+    `${viewsKey}-list-v1:${props.administratorId}`,
     {
         columnOrder: baseColumns.map(c => c.field),
         columnWidths: Object.fromEntries(baseColumns.map(c => [c.field, c.width])),
@@ -123,9 +131,10 @@ const emptyText = computed(() =>
 );
 const reviewOnly = computed(() => hasReviewCondition(list.filters.value.conditions));
 const unassignedOnly = computed(() => hasUnassignedCondition(list.filters.value.conditions));
-const canCreate = computed(() => authStore.hasPermission('EditPartners'));
-const openedWithLink = ['psearch', 'pfilters', 'psortField', 'ppageSize'].some(
-    k => k in useRoute().query,
+const canCreate = computed(() => !props.nested && authStore.hasPermission('EditPartners'));
+const urlPrefix = props.nested ? 'partners.' : 'p';
+const openedWithLink = ['search', 'filters', 'sortField', 'pageSize'].some(
+    k => `${urlPrefix}${k}` in useRoute().query,
 );
 
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
@@ -205,6 +214,7 @@ function applyView(state: TableViewState): void {
                 >{{ t('partners.list.needsReview') }}</MvButton
             >
             <MvButton
+                v-if="!nested"
                 :variant="unassignedOnly ? 'primary' : 'secondary'"
                 :aria-pressed="unassignedOnly"
                 @click="
@@ -215,7 +225,7 @@ function applyView(state: TableViewState): void {
                 >{{ t('partners.list.unassigned') }}</MvButton
             >
             <TableViewsMenu
-                views-key="partners"
+                :views-key="viewsKey"
                 :owner-key="administratorId"
                 :capture="captureView"
                 :apply="applyView"
