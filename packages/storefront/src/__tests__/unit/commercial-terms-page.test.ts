@@ -58,6 +58,19 @@ describe('My terms page', () => {
         expect(cards[1].text()).toContain('Upcoming');
     });
 
+    it('shows a stopped term as stopped, with the day it ended', async () => {
+        api.shopApi.mockResolvedValue({
+            myCommercialTerms: {
+                items: [term({ status: 'stopped', stoppedAt: '2027-02-03T10:00:00Z' })],
+                totalItems: 1,
+            },
+        });
+        const w = mountPage();
+        await flushPromises();
+        expect(w.text()).toContain('Stopped early');
+        expect(w.find('[data-testid=commercial-term-stopped]').exists()).toBe(true);
+    });
+
     it('marks a marketing activity with its kind chip and its own untitled label', async () => {
         api.shopApi.mockResolvedValue({
             myCommercialTerms: {

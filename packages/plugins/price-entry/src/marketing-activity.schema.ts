@@ -13,8 +13,12 @@ export const marketingActivitySchema = gql`
         "Planned spend in minor units."
         budget: Float
         kind: String!
-        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: String!
+        "Set when a manager ended the activity early; it no longer applies from this moment."
+        stoppedAt: DateTime
+        stopReason: String
+        stoppedByName: String
         periodFrom: DateTime!
         periodTo: DateTime!
         "all | customers"
@@ -44,7 +48,7 @@ export const marketingActivitySchema = gql`
         skip: Int
         "Substring match against the number, title and product group."
         search: String
-        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: String
         filter: MarketingActivityFilterParameter
         sort: MarketingActivitySortParameter
@@ -58,7 +62,7 @@ export const marketingActivitySchema = gql`
         goal: StringOperators
         budget: NumberOperators
         kind: StringOperators
-        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: StringOperators
         periodFrom: DateOperators
         periodTo: DateOperators
@@ -116,5 +120,7 @@ export const marketingActivitySchema = gql`
         createMarketingActivity(input: CreateMarketingActivityInput!): MarketingActivity!
         "Shows a settled activity to the customers it names, or withdraws it. Same right as filing."
         publishMarketingActivity(id: ID!, published: Boolean!): MarketingActivity!
+        "Ends an approved activity now; needs a reason. A repeated call changes nothing. Same right as filing."
+        stopMarketingActivity(id: ID!, reason: String!): MarketingActivity!
     }
 `;

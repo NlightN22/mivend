@@ -161,6 +161,7 @@ describe('myCommercialTerms', () => {
             'percent',
             'productGroupName',
             'status',
+            'stoppedAt',
             'title',
             'uuid',
             'validFrom',

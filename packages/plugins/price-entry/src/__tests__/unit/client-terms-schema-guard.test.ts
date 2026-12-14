@@ -77,6 +77,7 @@ describe('customer commercial terms schema guard', () => {
                 'currencyCode',
                 'validFrom',
                 'validTo',
+                'stoppedAt',
                 'sourceKind',
                 'sourceNumber',
                 'sourceTitle',

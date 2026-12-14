@@ -34,6 +34,9 @@ export class TestRegistryEntry {
     @Column({ type: 'boolean', default: false }) allowsBelowFloor!: boolean;
     @Column({ type: 'varchar', nullable: true }) ruleErpId!: string | null;
     @Column({ type: 'boolean', default: false }) publishedToClient!: boolean;
+    @Column({ type: 'timestamp', nullable: true }) stoppedAt!: Date | null;
+    @Column({ type: 'varchar', nullable: true }) stopReason!: string | null;
+    @Column({ type: 'varchar', nullable: true }) stoppedByName!: string | null;
     @Column({ type: 'varchar', nullable: true }) initiatorAdministratorId!: string | null;
     @Column({ type: 'varchar', nullable: true }) initiatorName!: string | null;
     @Column({ type: 'text', array: true, nullable: true }) partnerIds!: string[] | null;

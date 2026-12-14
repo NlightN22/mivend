@@ -15,6 +15,12 @@ export default {
         allProducts: 'Все товары',
         period: 'Действуют',
         number: 'Номер',
-        status: { active: 'Действуют', upcoming: 'Скоро начнут действовать', ended: 'Завершены' },
+        status: {
+            active: 'Действуют',
+            upcoming: 'Скоро начнут действовать',
+            ended: 'Завершены',
+            stopped: 'Остановлены досрочно',
+        },
+        stoppedAt: 'Остановлено',
     },
 } satisfies typeof en;

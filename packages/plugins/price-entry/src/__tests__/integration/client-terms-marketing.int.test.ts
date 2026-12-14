@@ -109,20 +109,23 @@ describe('myCommercialTerms, marketing activities', () => {
             status: 'active',
             productGroupName: 'Acme',
         });
-        expect(Object.keys(mine.items[0]).sort()).toEqual([
-            'benefitType',
-            'currencyCode',
-            'fixedPrice',
-            'kind',
-            'number',
-            'percent',
-            'productGroupName',
-            'status',
-            'title',
-            'uuid',
-            'validFrom',
-            'validTo',
-        ]);
+        expect(Object.keys(mine.items[0]).sort()).toEqual(
+            [
+                'benefitType',
+                'currencyCode',
+                'fixedPrice',
+                'kind',
+                'number',
+                'percent',
+                'productGroupName',
+                'status',
+                'stoppedAt',
+                'title',
+                'uuid',
+                'validFrom',
+                'validTo',
+            ].sort(),
+        );
         expect((await terms.list(NEIGHBOUR, {}, TYPE)).items.map(i => i.title).sort()).toEqual([
             'Everyone',
             'Neighbour only',
@@ -161,5 +164,25 @@ describe('myCommercialTerms, marketing activities', () => {
         expect(all.totalItems).toBe(
             only.totalItems + (await terms.list(ME, { kind: 'special-terms' }, TYPE)).totalItems,
         );
+    });
+
+    it('shows a stopped term as stopped, with the moment it ended', async () => {
+        await dataSource.getRepository(TestRegistryEntry).save({
+            number: '2888888888',
+            priceTypeCode: 'price-type-wholesale',
+            status: 'materialized',
+            publishedToClient: true,
+            percent: 3,
+            validFrom: day(-1),
+            validTo: day(9),
+            stoppedAt: day(0),
+            stopReason: 'internal',
+            counterpartyIds: ['10'],
+            title: 'Stopped terms',
+        });
+        const row = (await terms.list(ME, {}, TYPE)).items.find(i => i.title === 'Stopped terms');
+        expect(row?.status).toBe('stopped');
+        expect(row?.stoppedAt).toBeInstanceOf(Date);
+        expect(JSON.stringify(row)).not.toContain('internal');
     });
 });

@@ -109,6 +109,16 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'boolean', default: false })
     publishedToClient!: boolean;
 
+    // Ended early by a manager: the rule and the grant end at this moment, validTo stays as approved.
+    @Column({ type: 'timestamp', nullable: true })
+    stoppedAt!: Date | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    stopReason!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    stoppedByName!: string | null;
+
     // Denormalized copy of counterpartyIds so the list can resolve names without a per-row query.
     // Source of truth stays in DiscountGrant / ApprovalRequest payload; null means company-wide.
     @Column({ type: 'simple-json', nullable: true })

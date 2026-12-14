@@ -13,6 +13,12 @@ export default {
         allProducts: 'All products',
         period: 'Valid',
         number: 'Number',
-        status: { active: 'Active', upcoming: 'Upcoming', ended: 'Ended' },
+        status: {
+            active: 'Active',
+            upcoming: 'Upcoming',
+            ended: 'Ended',
+            stopped: 'Stopped early',
+        },
+        stoppedAt: 'Stopped on',
     },
 };

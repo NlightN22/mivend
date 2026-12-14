@@ -13,6 +13,7 @@ query MyCommercialTerms($options: CommercialTermsOptions) {
             productGroupName
             validFrom
             validTo
+            stoppedAt
         }
         totalItems
     }

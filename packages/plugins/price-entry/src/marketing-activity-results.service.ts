@@ -62,7 +62,11 @@ export class MarketingActivityResultsService {
             lines: [],
         };
         if (!activity.applied) return { ...answer, state: 'not-approved' };
-        const window = resultsWindow(activity.periodFrom, activity.periodTo);
+        const end =
+            activity.stoppedAt && activity.stoppedAt < activity.periodTo
+                ? activity.stoppedAt
+                : activity.periodTo;
+        const window = end > activity.periodFrom ? resultsWindow(activity.periodFrom, end) : null;
         if (!window) return { ...answer, state: 'not-started' };
         const dated = {
             ...answer,

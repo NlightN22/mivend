@@ -11,7 +11,8 @@ export interface CustomerTermRow {
     kind: CustomerTermKind;
     number: string;
     title: string | null;
-    status: 'active' | 'upcoming' | 'ended';
+    status: 'active' | 'upcoming' | 'ended' | 'stopped';
+    stoppedAt: Date | null;
     percent: number | null;
     benefitType: string;
     fixedPrice: number | null;
@@ -27,12 +28,12 @@ export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized'`;
 
 // A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
 const TERMS_CTE = `terms AS (
-    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode"
+    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode"
       FROM discount_registry_entry e
      WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
        AND NOT EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
     UNION ALL
-    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode"
+    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode"
       FROM marketing_activity m
       JOIN discount_registry_entry e ON e."id" = m."registryEntryId"
      WHERE m."publishedToClient" AND e."status" = 'materialized'
@@ -81,8 +82,9 @@ export class ClientTermsReadService {
             this.connection,
             ctx,
             `WITH ${TERMS_CTE}
-             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."benefitType", t."fixedPrice", t."currencyCode", t."validFrom", t."validTo",
-                    CASE WHEN t."validFrom" > LOCALTIMESTAMP THEN 'upcoming'
+             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."benefitType", t."fixedPrice", t."currencyCode", t."validFrom", t."validTo", t."stoppedAt",
+                    CASE WHEN t."stoppedAt" IS NOT NULL THEN 'stopped'
+                         WHEN t."validFrom" > LOCALTIMESTAMP THEN 'upcoming'
                          WHEN t."validTo" < LOCALTIMESTAMP THEN 'ended' ELSE 'active' END AS "status",
                     (SELECT tr."name" FROM facet_value fv
                        JOIN facet f ON f."id" = fv."facetId"
@@ -91,7 +93,7 @@ export class ClientTermsReadService {
                       ORDER BY (tr."languageCode" = $6) DESC, tr."id" LIMIT 1) AS "productGroupName"
                FROM terms t
               WHERE ($2 = 'all' OR t."kind" = $2)
-              ORDER BY CASE WHEN t."validTo" < LOCALTIMESTAMP THEN 2 WHEN t."validFrom" > LOCALTIMESTAMP THEN 1 ELSE 0 END,
+              ORDER BY CASE WHEN t."stoppedAt" IS NOT NULL OR t."validTo" < LOCALTIMESTAMP THEN 2 WHEN t."validFrom" > LOCALTIMESTAMP THEN 1 ELSE 0 END,
                        t."validTo", t."number"
               LIMIT $4 OFFSET $5`,
             [

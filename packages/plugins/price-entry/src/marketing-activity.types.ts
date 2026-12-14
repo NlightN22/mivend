@@ -45,6 +45,9 @@ export interface MarketingActivityView {
     status: string;
     // The discount was actually granted; a registry 'expired' can also mean approved too late.
     applied: boolean;
+    stoppedAt: Date | null;
+    stopReason: string | null;
+    stoppedByName: string | null;
     periodFrom: Date;
     periodTo: Date;
     scope: string;

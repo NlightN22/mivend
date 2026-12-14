@@ -10,6 +10,7 @@ import {
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryListOptions, DiscountRegistryService } from './discount-registry.service';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
+import { DiscountGrantStopService } from './discount-grant-stop.service';
 
 @Resolver()
 export class DiscountRegistryResolver {
@@ -18,6 +19,7 @@ export class DiscountRegistryResolver {
         private priceTypeAccess: PriceTypeAccessService,
         private accessScope: AccessScopeService,
         private partnerScope: PartnerCounterpartyScopeService,
+        private grantStop: DiscountGrantStopService,
     ) {}
 
     private async viewerId(ctx: RequestContext): Promise<string | null> {
@@ -66,6 +68,21 @@ export class DiscountRegistryResolver {
             ctx,
             args.id,
             args.published,
+            await this.priceTypeAccess.allowedCodes(ctx),
+        );
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async stopSpecialTerms(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; reason: string },
+    ): Promise<DiscountRegistryEntry> {
+        return this.grantStop.stop(
+            ctx,
+            args.id,
+            args.reason,
             await this.priceTypeAccess.allowedCodes(ctx),
         );
     }

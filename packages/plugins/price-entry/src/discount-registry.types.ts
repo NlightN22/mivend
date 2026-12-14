@@ -10,6 +10,7 @@ export type DiscountRegistryFilterStatus =
     | 'active'
     | 'expiring-soon'
     | 'expired'
+    | 'stopped'
     | 'pending'
     | 'rejected';
 

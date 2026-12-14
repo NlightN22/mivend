@@ -179,6 +179,10 @@ export class DiscountRegistryService {
             ctx,
             `discount-registry-published:${String(id)}`,
             async txCtx => {
+                // Row lock: save() would otherwise write stale columns over a concurrent stop.
+                await this.connection
+                    .getRepository(txCtx, DiscountRegistryEntry)
+                    .findOne({ where: { id: Number(id) }, lock: { mode: 'pessimistic_write' } });
                 const entry = await this.findVisibleById(txCtx, id, allowedPriceTypeCodes);
                 if (!entry) throw new EntityNotFoundError('DiscountRegistryEntry', id);
                 if (entry.publishedToClient === published) return entry;

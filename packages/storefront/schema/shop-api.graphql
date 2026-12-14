@@ -1187,8 +1187,11 @@ type CustomerTerm {
   percent: Int
   productGroupName: String
 
-  """active | upcoming | ended"""
+  """active | upcoming | ended | stopped"""
   status: String!
+
+  """When the term was ended early; it no longer applies from this moment."""
+  stoppedAt: DateTime
   title: String
   uuid: String!
   validFrom: DateTime!

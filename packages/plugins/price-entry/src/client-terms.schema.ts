@@ -16,8 +16,10 @@ export const clientTermsSchema: DocumentNode = gql`
         kind: String!
         number: String!
         title: String
-        "active | upcoming | ended"
+        "active | upcoming | ended | stopped"
         status: String!
+        "When the term was ended early; it no longer applies from this moment."
+        stoppedAt: DateTime
         "Null for a fixed price."
         percent: Int
         "additional-discount | final-discount | fixed-price"

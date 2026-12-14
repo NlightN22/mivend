@@ -8,7 +8,12 @@ import type { CommercialTerm } from './useCommercialTerms';
 const props = defineProps<{ term: CommercialTerm }>();
 const { t } = useI18n();
 
-const VARIANT = { active: 'success', upcoming: 'info', ended: 'neutral' } as const;
+const VARIANT = {
+    active: 'success',
+    upcoming: 'info',
+    ended: 'neutral',
+    stopped: 'warning',
+} as const;
 const variant = computed(() => VARIANT[props.term.status as keyof typeof VARIANT] ?? 'neutral');
 const number = computed(() => formatDocumentNumber(props.term.number));
 const benefit = computed(() => {
@@ -48,6 +53,10 @@ const benefit = computed(() => {
             <div>
                 <dt>{{ t('commercialTerms.period') }}</dt>
                 <dd>{{ formatDate(term.validFrom) }} – {{ formatDate(term.validTo) }}</dd>
+            </div>
+            <div v-if="term.stoppedAt">
+                <dt>{{ t('commercialTerms.stoppedAt') }}</dt>
+                <dd data-testid="commercial-term-stopped">{{ formatDate(term.stoppedAt) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commercialTerms.number') }}</dt>

@@ -80,6 +80,19 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - The shop reads `myCommercialTerms` and `priceExplanation` for the caller's own counterparty only. The schema carries
   no floor, purchase price, cost, reserve, margin, approval, justification, trace or scope words (guarded by a test).
 
+## Early stop
+
+- `stopSpecialTerms(id, reason)` and `stopMarketingActivity(id, reason)` (right `RequestDiscountGrantApproval`, the price
+  type and every named counterparty visible to the caller, as for filing) end an approved grant at once. A reason is
+  required; a repeated call changes nothing; a discount loaded from outside the portal is refused.
+- Under the grant request lock the `DiscountRule` and the `DiscountGrant` take the moment of the stop as their end, so
+  price calculation, tier badges, below-floor coverage and active counts stop honouring the grant. The registry row
+  keeps the approved period and records `stoppedAt`, who and why; its status is `stopped`. All are journaled.
+- Staff see the status, date, author and reason; a customer who was shown the term sees `stopped` and the date only.
+- Placed orders keep their prices; an open cart is repriced at its next recalculation.
+- The grant is not sent to the ERP or other services, so nothing is notified. The approvals service keeps its approved
+  request: its contract has no message for a stop.
+
 ## Phone layout
 
 Forms and cards use `minmax(0, 1fr)` tracks and a single column under 640px; a wide table scrolls inside its card.

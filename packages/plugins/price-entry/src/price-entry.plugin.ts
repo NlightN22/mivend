@@ -82,6 +82,7 @@ import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
+import { DiscountGrantStopService } from './discount-grant-stop.service';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
 import { PriceEntryService } from './price-entry.service';
 import { FloorPriceService } from './floor-price.service';
@@ -170,6 +171,7 @@ import { GrantedDiscountService } from './granted-discount.service';
     providers: [
         DiscountRegistrySearchProvider,
         MarketingActivityService,
+        DiscountGrantStopService,
         PartnerCounterpartyScopeService,
         VariantPriceCheck,
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
