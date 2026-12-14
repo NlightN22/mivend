@@ -63,8 +63,6 @@ export default {
     },
     templateNames: { 'rebate-turnover': 'Ребейт за оборот' },
     form: {
-        newTitle: 'Новое соглашение о ребейте',
-        editTitle: 'Правка черновика ребейта',
         close: 'Отмена',
         save: 'Сохранить черновик',
         choose: 'Выберите…',

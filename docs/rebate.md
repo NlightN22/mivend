@@ -67,7 +67,9 @@ The manager portal section "Commercial terms" (`/commercial-terms`, pages listed
 registries over all partners: `rebateAgreements(options)` and `rebateSettlementsRegister(options)`, both on the shared list
 filter engine (`rebate-register-query.ts`; the order comes from `listSortSql`) behind `ReadRebate`. Rate, step and goal
 come from the latest accrual slice and stay empty, never zero, until the first accrual. `take` is clamped, `totalItems`
-stops at the capped-count ceiling (`totalItemsCapped`). A row opens the finance tab of the partner card.
+stops at the capped-count ceiling (`totalItemsCapped`). An agreement row opens the agreement page
+(`/commercial-terms/rebate-agreements/:uuid`; a new one is `/new`, with `partner` and `partnerId` when the partner card
+starts it), a settlement row the settlement page (`/commercial-terms/rebate-settlements/:uuid`, read by `rebateSettlement`).
 
 ## Source of truth of the amount
 

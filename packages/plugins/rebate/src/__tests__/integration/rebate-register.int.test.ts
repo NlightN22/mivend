@@ -39,7 +39,9 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, kind varchar default 'accrual',
         "sliceTo" date, "factBase" bigint)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
-        "periodFrom" date, "periodTo" date, amount bigint, status varchar default 'created', "erpTransferStatus" varchar default 'not_sent')`);
+        "periodFrom" date, "periodTo" date, amount bigint, status varchar default 'created', "erpTransferStatus" varchar default 'not_sent',
+        "agreementVersion" int default 1, "factBase" bigint default 0, "ratePercent" numeric default 0, "settledBefore" bigint default 0,
+        "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid)`);
     service = new RebateRegisterService(createTestConnection(db));
 });
 
@@ -155,5 +157,33 @@ describe('RebateRegisterService settlements on real Postgres', () => {
         });
         const all = await service.settlements(ctx, { sort: { periodTo: 'ASC' } });
         expect(all.items.map(i => i.number)).toEqual(['2001', '2002']);
+    });
+});
+
+describe('RebateRegisterService settlement card on real Postgres', () => {
+    it('reads one settlement with its agreement, partner and ERP transfer fields', async () => {
+        const [row] = await db.query(`SELECT uuid FROM rebate_settlement WHERE number = '2002'`);
+        await db.query(
+            `UPDATE rebate_settlement SET "factBase" = 600, "ratePercent" = 3, "settledBefore" = 2000, "erpId" = 'erp-1',
+                    "erpTransferNote" = 'DOC-1', "erpTransferStatus" = 'posted' WHERE uuid = $1`,
+            [row.uuid],
+        );
+        expect(await service.settlement(ctx, row.uuid)).toMatchObject({
+            number: '2002',
+            agreementNumber: '1001',
+            partnerName: 'Alpha Trade',
+            currency: 'RUB',
+            factBase: 600,
+            ratePercent: 3,
+            settledBefore: 2000,
+            amount: 18000,
+            erpTransferStatus: 'posted',
+            erpId: 'erp-1',
+            erpTransferNote: 'DOC-1',
+        });
+    });
+
+    it('is null for an unknown settlement', async () => {
+        expect(await service.settlement(ctx, A3)).toBeNull();
     });
 });

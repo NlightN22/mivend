@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    partnerRebateLink,
-    registerLastSettlement,
-    registerRateView,
-} from '../../utils/rebateRegisterView';
+import { registerLastSettlement, registerRateView } from '../../utils/rebateRegisterView';
 import { searchCondition } from '../../api/rebateRegister';
 
 describe('registerRateView', () => {
@@ -47,13 +43,6 @@ describe('registerLastSettlement', () => {
                 lastSettlementAmount: 18000,
             }),
         ).toEqual({ number: '2002', from: '2027-04-01', to: '2027-06-30', amount: 18000 });
-    });
-});
-
-describe('partnerRebateLink', () => {
-    it('opens the finance tab of the partner card', () => {
-        expect(partnerRebateLink('42')).toBe('/partners/42?tab=finance');
-        expect(partnerRebateLink(null)).toBeNull();
     });
 });
 

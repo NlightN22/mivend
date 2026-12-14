@@ -17,6 +17,7 @@ export interface RebateDraftForm {
     steps: RebateStepForm[];
     limit: string;
     goalAmount: string;
+    goalCommitmentUuid: string;
 }
 
 export const emptyDraft = (): RebateDraftForm => ({
@@ -30,6 +31,7 @@ export const emptyDraft = (): RebateDraftForm => ({
     steps: [{ threshold: '0', rate: '' }],
     limit: '',
     goalAmount: '',
+    goalCommitmentUuid: '',
 });
 
 export const toDecimal = (text: string, places: number): number | null => {
@@ -62,6 +64,7 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         })),
         limit: fromMinor(a.limitAmount),
         goalAmount: fromMinor(a.goalAmount),
+        goalCommitmentUuid: a.goalCommitmentUuid ?? '',
     };
 }
 
@@ -97,7 +100,7 @@ export function draftToInput(
             ratePercent: s.ratePercent as number,
         })),
         limitAmount: limit,
-        goalCommitmentUuid: null,
+        goalCommitmentUuid: form.goalCommitmentUuid || null,
         goalAmount: goal,
     };
 }

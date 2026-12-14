@@ -5,9 +5,11 @@ import { clampTake, ctxQuery } from 'shared';
 import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 
-const AGREEMENT = `uuid, number, version, "partnerUuid", status, "templateUuid", "templateVersion", currency,
-    "periodFrom"::text, "periodTo"::text, "settlementInterval", metric, scale, "limitAmount"::float8 AS "limitAmount",
-    "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", "publishedToClient"`;
+const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
+    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
+    "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."publishedToClient",
+    "p".id::text AS "partnerId", "p".name AS "partnerName"`;
+const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;
 
 @Injectable()
 export class RebateReadService {
@@ -17,7 +19,7 @@ export class RebateReadService {
         const [row] = await ctxQuery<Array<Record<string, unknown>>>(
             this.connection,
             ctx,
-            `SELECT ${AGREEMENT} FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            `SELECT ${AGREEMENT} ${AGREEMENT_FROM} WHERE "a".uuid = $1 LIMIT 1`,
             [uuid],
         );
         return row ?? null;
@@ -59,7 +61,7 @@ export class RebateReadService {
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT ${AGREEMENT} FROM rebate_agreement WHERE "partnerUuid" = $1 ORDER BY id DESC LIMIT $2`,
+            `SELECT ${AGREEMENT} ${AGREEMENT_FROM} WHERE "a"."partnerUuid" = $1 ORDER BY "a".id DESC LIMIT $2`,
             [partnerUuid, clampTake(take)],
         );
     }

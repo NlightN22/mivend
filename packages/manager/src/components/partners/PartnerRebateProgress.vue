@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
+import { formatDateTime, formatMoney } from '../../i18n/format';
+import type { RebateAgreement, RebateProgress } from '../../api/rebate';
+import { rebateProgressView } from '../../utils/rebateView';
+
+const props = defineProps<{ agreement: RebateAgreement; progress: RebateProgress | null }>();
+const { t } = useI18n();
+const view = computed(() =>
+    props.progress ? rebateProgressView(props.progress, props.agreement.scale) : null,
+);
+</script>
+
+<template>
+    <div v-if="view && progress" class="rebate-progress">
+        <div class="rebate-progress__rate" data-testid="partner-rebate-rate">
+            {{ t('partners.rebate.rate', { rate: view.ratePercent }) }}
+            <span v-if="view.stepLabel.current" class="rebate-progress__step">{{
+                t('partners.rebate.step', view.stepLabel)
+            }}</span>
+        </div>
+        <MvProgressBar
+            v-if="view.barPercent !== null"
+            :value="view.barPercent"
+            :max="100"
+            :label="
+                t('partners.rebate.toNext', {
+                    missing: formatMoney(view.next?.missing ?? 0, agreement.currency),
+                    rate: view.next?.ratePercent ?? 0,
+                })
+            "
+        />
+        <p v-else class="rebate-progress__meta" data-testid="partner-rebate-top-step">
+            {{ t('partners.rebate.topStep') }}
+        </p>
+        <p class="rebate-progress__meta">
+            {{
+                t('partners.rebate.base', {
+                    amount: formatMoney(progress.factBase, agreement.currency),
+                })
+            }}
+            ·
+            {{ t('partners.rebate.dataDate', { date: formatDateTime(progress.dataDate) }) }}
+        </p>
+        <p v-if="view.goalPercent !== null" class="rebate-progress__meta">
+            {{ t('partners.rebate.goal', { percent: view.goalPercent }) }}
+        </p>
+    </div>
+    <MvNotice v-else-if="agreement.status !== 'ended'" variant="info">{{
+        t('partners.rebate.noProgress')
+    }}</MvNotice>
+</template>
+
+<style scoped>
+.rebate-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.rebate-progress__rate {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.rebate-progress__step {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--app-text-grey);
+}
+
+.rebate-progress__meta {
+    margin: 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+</style>

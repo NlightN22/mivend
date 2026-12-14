@@ -12685,6 +12685,7 @@ type Query {
   rebateProgramProgress(partnerUuid: String!, programUuid: String!): RebateProgress
   rebatePrograms(take: Int): [RebateProgram!]!
   rebateProgress(agreementUuid: String!): RebateProgress
+  rebateSettlement(uuid: String!): RebateSettlementCard
   rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
   rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
   rebateTemplates: [RebateTemplate!]!
@@ -13074,6 +13075,8 @@ type RebateAgreement {
   limitAmount: Float
   metric: String!
   number: String!
+  partnerId: ID
+  partnerName: String
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
@@ -13215,6 +13218,32 @@ type RebateSettlement {
   erpTransferStatus: String!
   factBase: Float!
   number: String!
+  periodFrom: String!
+  periodTo: String!
+  ratePercent: Float!
+  settledBefore: Float!
+  status: String!
+  uuid: String!
+}
+
+"""
+One settlement with what the stored row holds; there is no per-sale breakdown.
+"""
+type RebateSettlementCard {
+  agreementNumber: String!
+  agreementUuid: String!
+  agreementVersion: Int!
+  amount: Float!
+  correctsSettlementUuid: String
+  currency: String!
+  erpId: String
+  erpTransferNote: String
+  erpTransferStatus: String!
+  factBase: Float!
+  number: String!
+  partnerId: ID
+  partnerName: String
+  partnerUuid: String!
   periodFrom: String!
   periodTo: String!
   ratePercent: Float!

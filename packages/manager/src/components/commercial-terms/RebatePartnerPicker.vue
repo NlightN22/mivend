@@ -4,6 +4,7 @@ import { MvButton, MvFormField, MvInput } from '@mivend/ui-kit';
 import { usePartnerSearch } from '../../composables/usePartnerSearch';
 
 export interface PickedPartner {
+    id: string;
     uuid: string;
     name: string;
 }
@@ -42,9 +43,11 @@ function pick(partner: PickedPartner): void {
             <li v-for="p in state.candidates.value" :key="p.id" class="rebate-partner-picker__row">
                 <span class="rebate-partner-picker__name">{{ p.name }}</span>
                 <span class="rebate-partner-picker__meta">{{ p.number }}</span>
-                <MvButton native-type="button" @click="pick({ uuid: p.uuid, name: p.name })">{{
-                    t('commercialTerms.rebates.create.choose')
-                }}</MvButton>
+                <MvButton
+                    native-type="button"
+                    @click="pick({ id: p.id, uuid: p.uuid, name: p.name })"
+                    >{{ t('commercialTerms.rebates.create.choose') }}</MvButton
+                >
             </li>
         </ul>
     </div>

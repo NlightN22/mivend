@@ -37,7 +37,7 @@ export default {
     programs,
     rebates: {
         title: 'Rebate agreements',
-        hint: 'Every partner agreement in one list. Open a row to see the partner rebate card.',
+        hint: 'Every partner agreement in one list. Open a row to see the agreement.',
         searchPlaceholder: 'Number or partner',
         empty: 'No rebate agreements yet.',
         noMatch: 'No rebate agreement matches the filters.',
@@ -61,7 +61,6 @@ export default {
         },
         create: {
             button: 'Create agreement',
-            title: 'New rebate agreement',
             partner: 'Partner',
             placeholder: 'Start typing the partner name',
             choose: 'Choose',
@@ -70,7 +69,7 @@ export default {
     },
     settlements: {
         title: 'Rebate settlements',
-        hint: 'Settlements of all rebate agreements. Open a row to see the partner rebate card.',
+        hint: 'Settlements of all rebate agreements. Open a row to see the settlement.',
         searchPlaceholder: 'Number or partner',
         empty: 'No rebate settlements yet.',
         noMatch: 'No rebate settlement matches the filters.',

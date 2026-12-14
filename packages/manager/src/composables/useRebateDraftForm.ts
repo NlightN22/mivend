@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import {
     rebateErrorParts,
     saveRebateDraft,
+    transitionRebate,
     type RebateAgreement,
     type RebateTemplate,
 } from '../api/rebate';
@@ -13,7 +14,7 @@ import {
 } from '../utils/rebateDraft';
 
 export function useRebateDraftForm(
-    partnerUuid: string,
+    partnerUuid: Ref<string>,
     currency: Ref<string | null>,
     templates: Ref<RebateTemplate[]>,
     editing: RebateAgreement | null,
@@ -54,31 +55,51 @@ export function useRebateDraftForm(
         if (form.value.steps.length > 1) form.value.steps.splice(index, 1);
     }
 
+    function fail(e: unknown): void {
+        const parts = rebateErrorParts(e);
+        error.value = parts
+            ? { key: parts.code, issues: parts.issues }
+            : { key: 'FAILED', issues: [] };
+        if (!parts) console.warn('[commercial-terms] rebate draft request failed:', e);
+    }
+
     async function submit(): Promise<RebateAgreement | null> {
         error.value = null;
         if (!currency.value) {
             error.value = { key: 'CURRENCY_UNKNOWN', issues: [] };
             return null;
         }
-        const input = draftToInput(form.value, partnerUuid, currency.value);
+        const input = draftToInput(form.value, partnerUuid.value, currency.value);
         if (!input) {
             error.value = { key: 'NUMBER_UNREADABLE', issues: [] };
             return null;
         }
         saving.value = true;
         try {
-            return await saveRebateDraft(input);
+            const saved = await saveRebateDraft(input);
+            form.value.uuid = saved.uuid;
+            form.value.expectedVersion = saved.version;
+            return saved;
         } catch (e) {
-            const parts = rebateErrorParts(e);
-            error.value = parts
-                ? { key: parts.code, issues: parts.issues }
-                : { key: 'FAILED', issues: [] };
-            if (!parts) console.warn('[partners] could not save the rebate draft:', e);
+            fail(e);
             return null;
         } finally {
             saving.value = false;
         }
     }
 
-    return { form, template, saving, error, addStep, removeStep, submit };
+    // The draft is saved first; when filing fails the saved draft stays and the next save updates it.
+    async function saveAndSend(): Promise<RebateAgreement | null> {
+        const saved = await submit();
+        if (!saved) return null;
+        try {
+            await transitionRebate(saved.uuid, 'submit');
+            return saved;
+        } catch (e) {
+            fail(e);
+            return null;
+        }
+    }
+
+    return { form, template, saving, error, addStep, removeStep, submit, saveAndSend };
 }
