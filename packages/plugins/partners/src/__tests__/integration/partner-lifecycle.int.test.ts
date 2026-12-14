@@ -127,10 +127,7 @@ describe('read and scope', () => {
     it('lists states only for partners inside the partner scope', async () => {
         const a = await mk('A');
         const b = await mk('B');
-        await f.dataSource.query(
-            `UPDATE partner SET "responsibleAdministratorId" = '2' WHERE id = $1`,
-            [b.id],
-        );
+        await f.owners.change(f.ctx, b.id, '2', null);
         await apply(a.id, steady);
         await apply(b.id, steady);
         f.state.scope = { kind: 'own', administratorId: 1 };
@@ -210,10 +207,7 @@ describe('manager record', () => {
         const p = await mk('A');
         await apply(p.id, steady);
         const transitionId = await latest(p.id);
-        await f.dataSource.query(
-            `UPDATE partner SET "responsibleAdministratorId" = '2' WHERE id = $1`,
-            [p.id],
-        );
+        await f.owners.change(f.ctx, p.id, '2', null);
         f.state.scope = { kind: 'own', administratorId: 1 };
         await expect(
             f.lifecycleRecord.record(f.ctx, { transitionId, reasonCode: 'price' }),
