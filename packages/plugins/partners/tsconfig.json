@@ -12,6 +12,7 @@
         { "path": "../analytics" },
         { "path": "../commitment-tracking" },
         { "path": "../counterparty" },
-        { "path": "../numbering" }
+        { "path": "../numbering" },
+        { "path": "../staff-search" }
     ]
 }

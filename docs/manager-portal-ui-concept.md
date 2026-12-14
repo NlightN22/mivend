@@ -382,11 +382,13 @@ point) and needs its own index or query rework; counts and text search scan the 
 
 `globalSearch(term, limitPerKind)` is an admin query in the `staff-search` plugin. The term is trimmed, at least two
 and at most 64 characters (shorter answers an empty list), `limitPerKind` defaults to 5 and is capped at 10. The answer
-is one group per kind that has hits: `kind` (`counterparty`, `order`, `proformaInvoice`, `settlementDocument`,
+is one group per kind that has hits: `kind` (`partner`, `counterparty`, `order`, `proformaInvoice`, `settlementDocument`,
 `discount`), and items `id`, `number`, `title`, `subtitle`, `status`, `counterpartyId`. The portal opens `kind` + `id`
 (the settlement document id is the list row id) and builds the route itself. Matching is case-insensitive and Cyrillic
 safe, `%` and `_` are plain characters, and a displayed order number (`100-0000303`) matches its stored form.
 
+- With `ReadPartners`, partners are searched (name, number, name and tax id of their counterparties) and only
+  counterparties without a partner keep their own hit.
 - Fields searched: customer short and legal name and INN; order code; proforma invoice number; settlement document
   number; discount registry number, price type, product group and customer names.
 - Scope and permissions are the lists' own (see `docs/access-control.md`); kinds run in parallel and a failing kind is

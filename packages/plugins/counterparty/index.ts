@@ -1,6 +1,7 @@
 export { CounterpartyPlugin } from './src/counterparty.plugin';
 export { geoProviderHosts } from './src/geo/geo-registry';
 export { CounterpartyService } from './src/counterparty.service';
+export { CounterpartySearchProvider } from './src/counterparty-search.provider';
 export { applyCounterpartyVisibilityScope } from './src/counterparty-visibility';
 export { TradingPointService } from './src/trading-point.service';
 export { TradingPointContactFactsService } from './src/trading-point-contact-facts.service';

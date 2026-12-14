@@ -353,6 +353,7 @@ const adminResolvers = [
         CreditLimitRecomputeService,
     ],
     exports: [
+        CounterpartySearchProvider,
         CounterpartyService,
         CreditTermApplyService,
         CreditTermRequestPort,

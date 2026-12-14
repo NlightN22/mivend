@@ -5,6 +5,7 @@ import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CommitmentTrackingPlugin } from '@mivend/plugin-commitment-tracking';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 
 import { partnerCreditChangeApiExtensions } from './api/partner-credit-change.schema';
 import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
@@ -82,6 +83,7 @@ import { PartnerPortalUsersResolver } from './partner-portal-users.resolver';
 import { PartnerPortalUsersService } from './partner-portal-users.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerScopeService } from './partner-scope.service';
+import { PartnerSearchProvider } from './partner-search.provider';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
 import { PartnerStructureResolver } from './partner-structure.resolver';
@@ -117,6 +119,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         CommitmentTrackingPlugin,
         CounterpartyPlugin,
         NumberingPlugin,
+        StaffSearchPlugin,
     ],
     entities: [
         Partner,
@@ -142,6 +145,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerOwnerService,
         StaffPositionService,
         PartnerReadService,
+        PartnerSearchProvider,
         PartnerCommitmentSummaryService,
         PartnerPortalUsersService,
         PartnerTaxIdOverlapService,

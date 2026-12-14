@@ -1737,6 +1737,9 @@ importers:
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering
+      '@mivend/plugin-staff-search':
+        specifier: workspace:*
+        version: link:../staff-search
       graphql-tag:
         specifier: ^2.12.6
         version: 2.12.7(graphql@16.14.2)

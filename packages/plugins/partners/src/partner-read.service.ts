@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService, type Counterparty } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake, ctxQueryBounded, getRawManyBounded, partnerOwnerSql } from 'shared';
+import {
+    clampSkip,
+    clampTake,
+    ctxQueryBounded,
+    getRawManyBounded,
+    likeTerm,
+    partnerOwnerSql,
+} from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
@@ -46,6 +53,27 @@ export class PartnerReadService {
             .limit(take)
             .getMany();
         return { items: await this.hydrate(ctx, rows), totalItems };
+    }
+
+    // Global search: the partner's name or number, or a name or tax id of a counterparty the caller sees.
+    async search(ctx: RequestContext, term: string, limit: number): Promise<PartnerDto[]> {
+        const linked = (await this.openLinks(ctx))
+            .andWhere(
+                '(c.shortName ILIKE :psTerm OR c.legalName ILIKE :psTerm OR c.inn ILIKE :psTerm)',
+            )
+            .select('"l"."partnerId"')
+            .orderBy();
+        const rows = await this.baseQuery(ctx, await this.scopes.resolve(ctx))
+            .andWhere(
+                `("p"."name" ILIKE :psTerm OR "p"."number" ILIKE :psTerm OR "p"."id" IN (${linked.getQuery()}))`,
+            )
+            .setParameters(linked.getParameters())
+            .setParameter('psTerm', likeTerm(term))
+            .orderBy('"p"."name"', 'ASC')
+            .addOrderBy('"p"."id"', 'ASC')
+            .limit(limit)
+            .getMany();
+        return this.hydrate(ctx, rows);
     }
 
     async get(ctx: RequestContext, requestedId: number): Promise<PartnerDto | null> {
