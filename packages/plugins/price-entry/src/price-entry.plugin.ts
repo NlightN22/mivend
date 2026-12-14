@@ -8,6 +8,7 @@ import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { DiscountRegistrySearchProvider } from './discount-registry-search.provider';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChecksPlugin } from '@mivend/plugin-checks';
+import { CommercialPoliciesPlugin } from '@mivend/plugin-commercial-policies';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -110,6 +111,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         PluginCommonModule,
         AccessControlPlugin,
         ChecksPlugin,
+        CommercialPoliciesPlugin,
         CounterpartyPlugin,
         ErpOrderPlugin,
         NumberingPlugin,

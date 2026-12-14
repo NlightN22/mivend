@@ -88,6 +88,7 @@ const service = new PriceResolutionService(
     { resolveEffective: async () => ({ defaultPriceTypeId: 1 }) } as never,
     new PromoDiscountRuleService(connection),
     new DiscountSetupRulesService(connection),
+    { priceRules: async () => ({ priority: null, cap: null }) } as never,
 );
 
 // two lines of v1, a variant without a price for the customer's type, a product without externalId

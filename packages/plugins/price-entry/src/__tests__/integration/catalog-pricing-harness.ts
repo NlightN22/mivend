@@ -288,6 +288,7 @@ export function buildCatalogServices(
         } as never,
         new PromoDiscountRuleService(connection),
         setupRules,
+        { priceRules: async () => ({ priority: null, cap: null }) } as never,
     );
     const catalog = new CatalogPricingService(resolution, priceEntry, setupRules, connection);
     return { connection, priceEntry, resolution, catalog };
