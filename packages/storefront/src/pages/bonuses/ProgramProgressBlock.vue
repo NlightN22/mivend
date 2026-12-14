@@ -96,7 +96,7 @@ const statusLabel = (code: string): string =>
 }
 .prog__list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 14px;
     margin: 0;
     padding: 0;
@@ -125,5 +125,10 @@ const statusLabel = (code: string): string =>
     margin: 6px 0 0;
     color: var(--app-nav-label);
     font-size: 13px;
+}
+@media (max-width: 640px) {
+    .prog__list {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>
