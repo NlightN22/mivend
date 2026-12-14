@@ -2,6 +2,7 @@ import { adminApi } from './client';
 import {
     CreateMarketingActivityDocument,
     MarketingActivityDocument,
+    PublishMarketingActivityDocument,
     type CreateMarketingActivityInput,
     type MarketingActivityFieldsFragment,
 } from './generated/graphql';
@@ -16,4 +17,15 @@ export async function createMarketingActivity(
     input: CreateMarketingActivityInput,
 ): Promise<{ id: string }> {
     return (await adminApi(CreateMarketingActivityDocument, { input })).createMarketingActivity;
+}
+
+export async function publishMarketingActivity(id: string, published: boolean): Promise<boolean> {
+    const { publishMarketingActivity: activity } = await adminApi(
+        PublishMarketingActivityDocument,
+        {
+            id,
+            published,
+        },
+    );
+    return activity.publishedToClient;
 }

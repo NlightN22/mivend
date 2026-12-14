@@ -75,4 +75,9 @@ export default {
         loadFailedTitle: 'Could not load the activity',
         loadFailedMessage: 'Try again in a moment.',
     },
+    publish: {
+        show: 'Show to customers',
+        withdraw: 'Withdraw from customers',
+        failed: 'Could not change the visibility. Try again.',
+    },
 };
