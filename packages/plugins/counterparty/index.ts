@@ -37,6 +37,12 @@ export { noLocationSql } from './src/trading-point-location';
 export { tradingPointDefects } from './src/trading-point-usability';
 export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
+export { CounterpartyTurnoverPort } from './src/counterparty-turnover.port';
+export type {
+    CounterpartyTurnoverFigure,
+    CounterpartyTurnoverRequest,
+    CounterpartyTurnoverSource,
+} from './src/counterparty-turnover.port';
 export {
     ContractConsumptionPort,
     ContractConsumptionUnavailableError,

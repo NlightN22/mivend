@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
+import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
 import SpecialTermsFormBenefit from '../../components/special-terms/SpecialTermsFormBenefit.vue';
 import SpecialTermsFormScope from '../../components/special-terms/SpecialTermsFormScope.vue';
 import SpecialTermsFormTerms from '../../components/special-terms/SpecialTermsFormTerms.vue';
@@ -83,6 +84,7 @@ function setCustomers(ids: string[]): void {
                             :price-types="priceTypes"
                             :facets="facets"
                         />
+                        <SpecialTermsEconomics :subject="form" :company-wide="form.allCustomers" />
                         <SpecialTermsFormTerms
                             v-model:form="form"
                             :errors="errors"

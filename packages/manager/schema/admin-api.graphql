@@ -1496,30 +1496,8 @@ input ContractLimitChangeLineInput {
 type ContractLimitChangePreview {
   currency: String!
   lines: [ContractLimitChangeLine!]!
-  upperLevels: ContractLimitUpperLevels!
   valid: Boolean!
   violations: [ContractLimitViolation!]!
-}
-
-type ContractLimitMainContractStep {
-  contractId: ID!
-  requiredDebtDays: Int!
-}
-
-"""The partner credit change that must be approved first."""
-type ContractLimitPartnerStep {
-  """
-  Why the caller cannot file it: NO_RIGHT, OUT_OF_SCOPE or NO_ERP_ID; null when they can.
-  """
-  blockedBy: String
-  openRequestNumber: String
-
-  """
-  This and the figures below are empty when the caller may not see the partner.
-  """
-  partnerId: ID
-  requiredAmount: String
-  requiredTermDays: Int
 }
 
 """
@@ -1545,15 +1523,6 @@ type ContractLimitTurnoverMonth {
   """First day of the month, YYYY-MM-DD."""
   month: String!
   orderCount: Int
-}
-
-type ContractLimitUpperLevels {
-  """
-  NO_MAIN_CONTRACT or MAIN_LOWERED when the days breach has no main contract to raise.
-  """
-  daysBlock: String
-  mainContract: ContractLimitMainContractStep
-  partner: ContractLimitPartnerStep
 }
 
 """
@@ -2424,9 +2393,6 @@ input CreatePaymentMethodInput {
 }
 
 input CreatePlanningModelInput {
-  """Omitted: the default policy of the kind."""
-  compositionPolicy: String
-
   """
   In key order: the period dimension first, every dimension the kind requires marked required.
   """
@@ -6840,11 +6806,6 @@ type Mutation {
   Adjusts a draft OrderLine. If custom fields are defined on the OrderLine entity, a third argument 'customFields' of type `OrderLineCustomFieldsInput` will be available.
   """
   adjustDraftOrderLine(input: AdjustDraftOrderLineInput!, orderId: ID!): UpdateOrderItemsResult!
-
-  """
-  Writes the children of one line as the preview computes them and stores the method and the reserve; ALLOCATION_STALE when the line or its children changed since.
-  """
-  allocateSalesPlanLine(input: SalesPlanAllocationInput!): SalesPlanVersion!
   applyCounterpartyPortalAccessChanges(changes: [CounterpartyPortalAccessChangeInput!]!): [CounterpartyPortalAccessChangeResult!]!
 
   """Applies the given coupon code to the draft Order"""
@@ -7048,9 +7009,6 @@ type Mutation {
 
   """Create a new ShippingMethod"""
   createShippingMethod(input: CreateShippingMethodInput!): ShippingMethod!
-
-  """A new vacant position reporting to the head (the caller by default)."""
-  createStaffPosition(headAdministratorId: ID, name: String!): StaffPosition!
   createStockLocation(input: CreateStockLocationInput!): StockLocation!
 
   """Create a new Tag"""
@@ -7337,11 +7295,6 @@ type Mutation {
   recomputeOrderChecks(orderId: ID!): [CheckResult!]!
 
   """
-  Records the reason and action of a manager on a transition (EditPartners, partner write scope); append-only.
-  """
-  recordPartnerLifecycle(input: PartnerLifecycleRecordInput!): PartnerLifecycleRecord!
-
-  """
   Records a real Dispute/chargeback row for a payment — its own lifecycle, never folded into PaymentAttempt.paymentStatus.
   """
   recordPaymentDispute(amount: Int!, paymentId: ID!, status: String, type: String!): Dispute!
@@ -7361,11 +7314,6 @@ type Mutation {
   Raise the manual unit price of a placed order line toward its price without a discount. Never deepens a discount.
   """
   reduceOrderLineDiscount(justification: String, orderId: ID!, orderLineId: ID!, targetUnitPrice: Int!): Boolean!
-
-  """
-  Recomputes the state of every partner now (ManagePartnerStructure, whole-company scope).
-  """
-  refreshPartnerLifecycle: PartnerLifecycleRefreshResult!
 
   """
   Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. When lines with amounts would leave, nothing changes and COMPOSITION_DROPS_LINES lists them (extensions dropped, total, confirmation); sending that confirmation back as confirmDrop accepts exactly that loss.
@@ -7609,16 +7557,6 @@ type Mutation {
   Deactivate or reactivate a model; a system model is refused. Plans already made keep their model.
   """
   setPlanningModelActive(active: Boolean!, id: ID!): PlanningModel!
-
-  """
-  Set the composition policy of a model; a system model is refused. Plans already made keep the policy they froze.
-  """
-  setPlanningModelCompositionPolicy(id: ID!, policy: String!): PlanningModel!
-
-  """
-  Allow or forbid a stored reserve line in the plans of the model; a system model is refused.
-  """
-  setPlanningModelReserveAllowed(id: ID!, reserveAllowed: Boolean!): PlanningModel!
   setPositionRoleRule(input: PositionRoleRuleInput!): Boolean!
   setPreferredTradingPoint(tradingPointId: ID!): Boolean!
 
@@ -7644,14 +7582,9 @@ type Mutation {
   Set multiple key-value pairs in a transaction (each automatically scoped)
   """
   setSettingsStoreValues(inputs: [SettingsStoreInput!]!): [SetSettingsStoreValueResult!]!
-
-  """Appoints the person from today; the previous holder leaves."""
-  setStaffPositionHolder(administratorId: ID!, positionId: ID!): StaffPosition!
   setTableViewDefault(id: ID!, isDefault: Boolean!): SavedTableView
 
-  """
-  The person becomes responsible from today, through the position the person holds if there is one.
-  """
+  """The new assignee counts from today."""
   setTerritoryAssignee(administratorId: ID!, territoryId: ID!): TerritoryAssignee!
 
   """
@@ -7659,11 +7592,6 @@ type Mutation {
   """
   setTerritoryControl(channelId: ID!, controlled: Boolean!, groupErpId: String!): Boolean!
   setTerritoryHead(administratorId: ID!, territoryId: ID!): Territory!
-
-  """
-  The position is responsible for the territory from today, whoever holds it.
-  """
-  setTerritoryPosition(positionId: ID!, territoryId: ID!): TerritoryAssignee!
 
   """
   Closes the current rules at the start of the next plan period, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap.
@@ -7694,7 +7622,7 @@ type Mutation {
   submitRebateAgreement(uuid: String!): RebateAgreement!
 
   """
-  Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges. Refused with PLAN_UNRECONCILED while a line of the part has children and its amount differs from them plus the stored reserve.
+  Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges.
   """
   submitSalesPlanPart(acknowledgedRangeChanges: [String!], anchorLineId: ID!): SalesPlanPart!
 
@@ -7852,11 +7780,6 @@ type Mutation {
   upsertPriceEntry(price: Int!, priceTypeCode: String!, variantId: ID!): PriceEntry!
   upsertPriceType(code: String!, name: String!): PriceType!
   upsertTradingPoint(address: String!, counterpartyErpId: String!, erpId: String!, isActive: Boolean!, latitude: Float, longitude: Float, name: String!, workingHours: String): TradingPoint!
-
-  """
-  Leaves the position vacant from today; its areas of responsibility stay with it.
-  """
-  vacateStaffPosition(positionId: ID!): StaffPosition!
 
   """
   Withdraws the current proforma invoice of an organization without a replacement (status cancelled).
@@ -9471,9 +9394,6 @@ input PartnerFilterParameter {
   counterpartyName: GroupStringOperators
   createdAt: DateOperators
   inn: StringOperators
-
-  """Computed relationship state; a partner without one matches isNull"""
-  lifecycleState: StringOperators
   name: StringOperators
   number: StringOperators
   responsibleId: StringOperators
@@ -9486,89 +9406,6 @@ input PartnerInput {
   status: String
 }
 
-type PartnerLifecycleMethod {
-  decliningPercent: Int!
-  isCurrent: Boolean!
-  lostAfterDays: Int!
-  newWithinDays: Int!
-  note: String
-  recoveredHoldDays: Int!
-  version: Int!
-  windowDays: Int!
-}
-
-type PartnerLifecycleReason {
-  code: String!
-  sortOrder: Int!
-}
-
-type PartnerLifecycleRecord {
-  actionText: String
-  authorName: String
-  comment: String
-  createdAt: DateTime!
-
-  """Calendar day YYYY-MM-DD the manager wants to look at the partner again"""
-  followUpOn: String
-
-  """
-  completed or not-needed once the assignee closed the follow-up task in Work; empty while open
-  """
-  followUpOutcome: String
-  id: ID!
-  reasonCode: String!
-}
-
-input PartnerLifecycleRecordInput {
-  actionText: String
-  comment: String
-  followUpOn: String
-  reasonCode: String!
-  transitionId: ID!
-}
-
-type PartnerLifecycleRefreshResult {
-  changed: Int!
-
-  """
-  OK, NOT_CONFIGURED, TOO_LARGE or UNAVAILABLE: the analytics answer; nothing is written for a failed batch
-  """
-  outcome: String!
-  partners: Int!
-  skippedTooLarge: Int!
-}
-
-"""
-The computed commercial relationship state of a partner; the facts behind it are not exposed.
-"""
-type PartnerLifecycleState {
-  computedAt: DateTime!
-  methodVersion: Int!
-  partnerId: ID!
-
-  """Calendar day YYYY-MM-DD the partner entered this state"""
-  since: String!
-
-  """new, active, declining, fading, lost or recovered"""
-  state: String!
-}
-
-type PartnerLifecycleTransition {
-  fromState: String
-  id: ID!
-  methodVersion: Int!
-
-  """Newest first"""
-  records: [PartnerLifecycleRecord!]!
-  toState: String!
-  transitionDate: String!
-}
-
-type PartnerLifecycleTransitionList {
-  items: [PartnerLifecycleTransition!]!
-  totalItems: Int!
-}
-
 type PartnerList {
   items: [Partner!]!
   totalItems: Int!
@@ -9579,14 +9416,6 @@ input PartnerListOptions {
   skip: Int
   sort: PartnerSortParameter
   take: Int
-}
-
-"""A counterparty behind a partner member."""
-type PartnerMemberCounterparty {
-  erpId: String!
-  id: ID!
-  inn: String
-  name: String!
 }
 
 """
@@ -9789,46 +9618,6 @@ type PartnerPortalUser {
   id: ID!
   lastName: String!
   portalRole: String
-}
-
-"""
-An active partner with a controlled channel that has products no product territory serves for it, or sits in no territory of the channel.
-"""
-type PartnerProductGap {
-  channelId: ID!
-  channelName: String!
-  inTerritory: Boolean!
-  partnerId: ID!
-  partnerName: String!
-  partnerNumber: String!
-  uncoveredProducts: Int!
-}
-
-input PartnerProductGapFilterParameter {
-  _and: [PartnerProductGapFilterParameter!]
-  _or: [PartnerProductGapFilterParameter!]
-  channelId: StringOperators
-  inTerritory: BooleanOperators
-  partnerName: StringOperators
-  partnerNumber: StringOperators
-  uncovered: NumberOperators
-}
-
-type PartnerProductGapList {
-  items: [PartnerProductGap!]!
-  totalItems: Int!
-}
-
-input PartnerProductGapListOptions {
-  filter: PartnerProductGapFilterParameter
-  skip: Int
-  sort: PartnerProductGapSortParameter
-  take: Int
-}
-
-input PartnerProductGapSortParameter {
-  partnerName: SortOrder
-  uncovered: SortOrder
 }
 
 """
@@ -10063,11 +9852,6 @@ input PartnerTerritoryMemberListOptions {
   """A calendar day YYYY-MM-DD; without it the members not ended yet."""
   asOf: String
   includeClosed: Boolean
-
-  """
-  Substring of the partner name or number, or of the name, ERP id or tax number of a readable counterparty behind it; only for partners inside the caller's partner scope.
-  """
-  search: String
   skip: Int
   take: Int
 }
@@ -10979,22 +10763,12 @@ The shape of a plan: its kind, period grain and key dimensions. A system model i
 type PlanningModel {
   active: Boolean!
   code: String!
-
-  """
-  FIXED, DYNAMIC or HYBRID: how the participants of a plan of the model are composed; a plan keeps the policy it froze.
-  """
-  compositionPolicy: String!
   createdAt: DateTime!
   dimensions: [PlanningModelDimension!]!
   granularity: String!
   id: ID!
   kindCode: String!
   name: String!
-
-  """
-  A stored reserve line may close an allocation that is not fully distributed.
-  """
-  reserveAllowed: Boolean!
   system: Boolean!
   uuid: String!
 }
@@ -11016,7 +10790,6 @@ input PlanningModelDimensionInput {
 """A kind of planning model and the dimensions a model of it may carry."""
 type PlanningModelKind {
   code: String!
-  defaultCompositionPolicy: String!
   dimensions: [PlanningModelKindDimension!]!
   name: String!
 }
@@ -12703,20 +12476,6 @@ type Query {
   partnerCreditChangePreview(input: PartnerCreditChangeInput!): PartnerCreditChangePreview!
   partnerCreditChangeRequests(partnerId: ID!): [PartnerCreditChange!]!
 
-  """Method versions with their parameters, newest first"""
-  partnerLifecycleMethods: [PartnerLifecycleMethod!]!
-  partnerLifecycleReasons: [PartnerLifecycleReason!]!
-
-  """
-  States of the given partners inside the caller's partner scope (ReadPartners); a partner outside it or without a state is absent; at most 200 ids.
-  """
-  partnerLifecycleStates(partnerIds: [ID!]!): [PartnerLifecycleState!]!
-
-  """
-  Transitions of one partner with the manager records, newest first (ReadPartners and partner scope).
-  """
-  partnerLifecycleTransitions(partnerId: ID!, skip: Int, take: Int): PartnerLifecycleTransitionList!
-
   """Empty when the partner is outside the caller's scope."""
   partnerOwner(partnerId: ID!): PartnerOwner
 
@@ -12729,11 +12488,6 @@ type Query {
   Portal logins per open counterparty of the partner, within the caller's counterparty visibility (ReadPartners and ManageCounterpartyPortalAccess); take is capped at 50.
   """
   partnerPortalUsers(partnerId: ID!, skip: Int, take: Int): PartnerPortalCounterpartyList!
-
-  """
-  Partners with uncovered controlled products or no territory, inside the caller's team; a bounded page.
-  """
-  partnerProductGaps(options: PartnerProductGapListOptions): PartnerProductGapList!
 
   """
   Whom the caller may name responsible: themselves and the reporting subtree (EditPartners).
@@ -12841,11 +12595,6 @@ type Query {
   Products and uncovered pairs of a draft controlled range, nothing saved (ManageSalesChannels).
   """
   previewProductControlRules(channelId: ID!, rules: [TerritoryProductRuleInput!]!, validFrom: String): ProductControlPreview!
-
-  """
-  Dry run of an allocation: nothing is saved. Refused with HISTORY_UNAVAILABLE (reason) when the fact cannot be read, NO_BASIS when every figure is zero.
-  """
-  previewSalesPlanAllocation(input: SalesPlanAllocationInput!): SalesPlanAllocationPreview!
 
   """One page (take at most 50) of the products of a draft rule set."""
   previewSalesSliceProductList(rules: [TerritoryProductRuleInput!]!, search: String, setId: ID!, skip: Int, take: Int, validFrom: String): TerritoryProductList!
@@ -13114,9 +12863,7 @@ type Query {
 
   """Generate slug for entity"""
   slugForEntity(input: SlugForEntityInput!): String!
-
-  """Positions of the caller's area, vacancies first (EditTerritories)."""
-  staffPositions(options: StaffPositionListOptions): StaffPositionList!
+  specialTermsEconomics(input: SpecialTermsEconomicsInput!): SpecialTermsEconomics!
   stockLocation(id: ID!): StockLocation
   stockLocations(options: StockLocationListOptions): StockLocationList!
   suggestAddress(query: String!): [String!]!
@@ -13169,7 +12916,7 @@ type Query {
   territoryOutsidePlanProducts(partnerId: ID!, search: String, skip: Int, take: Int, territoryId: ID!): TerritoryOutsidePlanProductList!
 
   """Partners of a territory the caller sees (ReadTerritories)."""
-  territoryPartnerMembers(options: PartnerTerritoryMemberListOptions, territoryId: ID!): TerritoryPartnerRowList!
+  territoryPartnerMembers(options: PartnerTerritoryMemberListOptions, territoryId: ID!): PartnerTerritoryMemberList!
 
   """
   type is primary or product. Needs ReadTerritories and ReadSalesPlans; territory scope.
@@ -13182,11 +12929,6 @@ type Query {
   """
   territoryProductConflicts(territoryId: ID!): TerritoryProductConflictList!
   territoryProductCoverage: TerritoryProductCoverage!
-
-  """
-  Territory pairs that hold one partner and share products, inside the caller's territory scope; a bounded page.
-  """
-  territoryProductOverlaps(options: TerritoryProductOverlapListOptions): TerritoryProductOverlapList!
 
   """
   Current and future rules of a product territory; includeClosed adds the closed ones.
@@ -13213,11 +12955,6 @@ type Query {
   Active territories of the channel and type from every department, by name.
   """
   territoryTransferTargets(channelId: ID!, options: TerritoryTransferTargetOptions): TerritoryTransferTargetList!
-
-  """
-  Worklist: vacant positions responsible for territories of the caller's subtree (ReadTerritories, not for a manager).
-  """
-  territoryVacancies(options: TerritoryVacancyListOptions): TerritoryVacancyList!
   testEligibleShippingMethods(input: TestEligibleShippingMethodsInput!): [ShippingMethodQuote!]!
   testShippingMethod(input: TestShippingMethodInput!): TestShippingMethodResult!
   tradingPoint(id: ID!): TradingPoint
@@ -14016,11 +13753,6 @@ type SalesPlan {
   True when the caller may start a new revision: the whole plan is theirs and no revision is open.
   """
   canRevise: Boolean!
-
-  """
-  The composition policy the plan froze at creation (FIXED, DYNAMIC, HYBRID); the model's current one for a plan made before it was stored.
-  """
-  compositionPolicy: String
   createdAt: DateTime!
   departmentErpId: String!
   departmentName: String
@@ -14058,77 +13790,6 @@ type SalesPlan {
   Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID, HEAD_WITHOUT_ERP_ID (the territory head has no ERP id).
   """
   warnings: [String!]!
-}
-
-input SalesPlanAllocationFigureInput {
-  lineId: ID!
-  value: Money!
-}
-
-input SalesPlanAllocationInput {
-  """
-  weights: relative figures; manual: the amounts typed. A child left out counts zero.
-  """
-  figures: [SalesPlanAllocationFigureInput!]
-
-  """
-  history and seasonality: the basis of the fact, the plan basis when omitted.
-  """
-  historyBasis: SalesPlanBasis
-
-  """history only: the past period read, both days included."""
-  historyFrom: String
-  historyTo: String
-  method: SalesPlanAllocationMethod!
-  parentLineId: ID!
-
-  """
-  Kept back from the children; refused unless the planning model allows a reserve.
-  """
-  reserveAmount: Money!
-  versionId: ID!
-}
-
-"""
-How a line is distributed to its children: typed or weighted by hand, evenly, by the fact of a past period, or by the same months a year earlier.
-"""
-enum SalesPlanAllocationMethod {
-  even
-  history
-  manual
-  seasonality
-  weights
-}
-
-type SalesPlanAllocationPreview {
-  amount: Money!
-  historyBasis: SalesPlanBasis
-  historyFrom: String
-  historyTo: String
-  method: SalesPlanAllocationMethod!
-  metric: String!
-  parentLineId: ID!
-
-  """
-  amount - children - reserve; zero for every computed method, free for manual.
-  """
-  remainder: Money!
-  reserveAllowed: Boolean!
-  reserveAmount: Money!
-  rows: [SalesPlanAllocationRow!]!
-}
-
-type SalesPlanAllocationRow {
-  currentAmount: Money!
-
-  """
-  The figure the share comes from (weight, fact); null for even and manual.
-  """
-  figure: Money
-  lineId: ID!
-  proposedAmount: Money!
-  subjectId: String!
-  subjectName: String
 }
 
 enum SalesPlanBasis {
@@ -14539,7 +14200,7 @@ For a count KPI the amount fields hold numbers of units, not money, and nothing 
 """
 type SalesPlanLine {
   """
-  Sum of the child lines; remainder = amount - allocated - reserve, negative when over allocated.
+  Sum of the child lines; remainder = amount - allocated, negative when over allocated.
   """
   allocated: Money!
   amount: Money!
@@ -14548,11 +14209,6 @@ type SalesPlanLine {
   True when the caller may create lines under it with replaceSalesPlanLinesUnder.
   """
   canAddChildren: Boolean!
-
-  """
-  True when the caller may allocate the line to its children (draft, additive measure, children exist).
-  """
-  canAllocate: Boolean!
 
   """
   True when the caller may change the amounts of the line: strictly below a line they own (the plan owner: the top line too).
@@ -14569,11 +14225,6 @@ type SalesPlanLine {
   proposable: Boolean!
   proposalAmount: Money
   remainder: Money!
-
-  """
-  The stored reserve kept back from the children; zero unless the planning model allows it.
-  """
-  reserve: Money!
   subjectId: String!
   subjectName: String
   targetAmount: Money!
@@ -15692,34 +15343,30 @@ enum SortOrder {
   DESC
 }
 
-"""
-A unique staff position; territories and account owners are assigned to it, a person holds it from a date.
-"""
-type StaffPosition {
-  headAdministratorId: ID
-  headName: String
-  holderAdministratorId: ID
-  holderName: String
-  holderSince: String
-  id: ID!
-  name: String!
+type SpecialTermsEconomics {
+  """The figures count all products, not only the chosen group."""
+  allProducts: Boolean!
 
-  """Active territories the position is responsible for today."""
-  territoryCount: Int!
-  uuid: String!
-  vacant: Boolean!
+  """False means no trustworthy figure; it is never shown as zero."""
+  available: Boolean!
+  lines: [SpecialTermsEconomicsLine!]!
+  periodFrom: DateTime!
+  periodTo: DateTime!
 }
 
-type StaffPositionList {
-  items: [StaffPosition!]!
-  totalItems: Int!
+input SpecialTermsEconomicsInput {
+  counterpartyIds: [ID!]!
+  facetCode: String
+  facetValueCode: String
+  percent: Int!
+  validFrom: DateTime!
+  validTo: DateTime!
 }
 
-input StaffPositionListOptions {
-  onlyVacant: Boolean
-  search: String
-  skip: Int
-  take: Int
+type SpecialTermsEconomicsLine {
+  cost: String!
+  currency: String!
+  turnover: String!
 }
 
 union StartTwoFactorEnrolmentResult = TwoFactorEnrolment | TwoFactorError
@@ -16216,16 +15863,12 @@ type TeamMember {
 Dates are calendar days YYYY-MM-DD; a record is valid from validFrom up to, not including, validTo.
 """
 type Territory {
-  """The responsible position has no holder today."""
-  assigneeVacant: Boolean!
   canEdit: Boolean!
   channelId: ID!
   channelName: String!
   currentAssigneeId: ID
   currentAssigneeName: String
   currentMemberCount: Int!
-  currentPositionId: ID
-  currentPositionName: String
   departmentErpId: String!
   headAdministratorId: ID!
 
@@ -16241,17 +15884,11 @@ type Territory {
 }
 
 type TerritoryAssignee {
-  """Empty when the position is vacant."""
-  administratorId: ID
-  administratorName: String
+  administratorId: ID!
+  administratorName: String!
   id: ID!
-
-  """Empty when a person is assigned directly, without a position."""
-  positionId: ID
-  positionName: String
   territoryId: ID!
   uuid: String!
-  vacant: Boolean!
   validFrom: String!
   validTo: String
 }
@@ -16528,43 +16165,6 @@ type TerritoryParitySample {
 }
 
 """
-A partner member of a territory with the counterparties behind it. The partner fields and the counts follow the caller's partner scope; a counterparty is listed only when the caller may read it as a counterparty (ReadCounterparty and the counterparty scope).
-"""
-type TerritoryPartnerRow {
-  channelId: ID!
-
-  """The first 20 readable ones by name."""
-  counterparties: [PartnerMemberCounterparty!]!
-
-  """
-  Counterparties behind the partner that the caller may not read; null when the partner is outside the caller's partner scope.
-  """
-  hiddenCounterpartyCount: Int
-  id: ID!
-  kind: String!
-  partnerId: ID!
-  partnerName: String
-
-  """Null when the partner is outside the caller's partner scope."""
-  partnerNumber: String
-  territoryId: ID!
-  territoryName: String!
-  uuid: String!
-  validFrom: String!
-  validTo: String
-
-  """
-  Counterparties behind the partner that the caller may read; null when the partner is outside the caller's partner scope.
-  """
-  visibleCounterpartyCount: Int
-}
-
-type TerritoryPartnerRowList {
-  items: [TerritoryPartnerRow!]!
-  totalItems: Int!
-}
-
-"""
 What is outside the approved plans covering today, over the visible active territories of one type.
 """
 type TerritoryPlanCoverage {
@@ -16662,10 +16262,6 @@ type TerritoryProductConflict {
   from: String!
   otherTerritoryId: ID!
   otherTerritoryName: String!
-  partnerName: String
-
-  """The partner the counterparty belongs to today, when it has one."""
-  partnerNumber: String
   products: Int!
   to: String
 }
@@ -16708,51 +16304,6 @@ type TerritoryProductListItem {
   code: String
   id: ID!
   name: String!
-}
-
-"""
-Two territories of one channel that hold the same partner and share products today; the partner is named.
-"""
-type TerritoryProductOverlap {
-  channelId: ID!
-  channelName: String!
-  otherTerritoryId: ID!
-  otherTerritoryName: String!
-  partnerId: ID!
-  partnerName: String!
-  partnerNumber: String!
-  partners: Int!
-  products: Int!
-  territoryId: ID!
-  territoryName: String!
-}
-
-input TerritoryProductOverlapFilterParameter {
-  _and: [TerritoryProductOverlapFilterParameter!]
-  _or: [TerritoryProductOverlapFilterParameter!]
-  channelId: StringOperators
-  otherTerritoryName: StringOperators
-  partners: NumberOperators
-  products: NumberOperators
-  territoryName: StringOperators
-}
-
-type TerritoryProductOverlapList {
-  items: [TerritoryProductOverlap!]!
-  totalItems: Int!
-}
-
-input TerritoryProductOverlapListOptions {
-  filter: TerritoryProductOverlapFilterParameter
-  skip: Int
-  sort: TerritoryProductOverlapSortParameter
-  take: Int
-}
-
-input TerritoryProductOverlapSortParameter {
-  partners: SortOrder
-  products: SortOrder
-  territoryName: SortOrder
 }
 
 type TerritoryProductRule {
@@ -17126,41 +16677,6 @@ input TerritoryTypedCharacteristicInput {
 
   """boolean: required."""
   value: Boolean
-}
-
-"""
-A vacant position that is responsible for active territories the caller sees.
-"""
-type TerritoryVacancy {
-  """Heads of the territories the position is responsible for."""
-  headNames: [String!]!
-  positionId: ID!
-  positionName: String!
-  territoryCount: Int!
-
-  """The first territories by name."""
-  territoryNames: [String!]!
-
-  """The day the last holder left; empty when nobody held it."""
-  vacantSince: String
-}
-
-input TerritoryVacancyFilterParameter {
-  _and: [TerritoryVacancyFilterParameter!]
-  _or: [TerritoryVacancyFilterParameter!]
-  headId: StringOperators
-  positionName: StringOperators
-}
-
-type TerritoryVacancyList {
-  items: [TerritoryVacancy!]!
-  totalItems: Int!
-}
-
-input TerritoryVacancyListOptions {
-  filter: TerritoryVacancyFilterParameter
-  skip: Int
-  take: Int
 }
 
 input TestEligibleShippingMethodsInput {
