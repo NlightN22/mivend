@@ -14,6 +14,7 @@ function winners(over: {
     resolve?: () => Promise<unknown>;
     lines?: Array<{ id: number; productVariantId: number }>;
     trace?: Map<string, unknown>;
+    variant?: unknown;
 }): VariantWinnerService {
     const connection = {
         getRepository: () => ({ findOne: async () => ({ lines: over.lines ?? [] }) }),
@@ -40,6 +41,9 @@ function winners(over: {
                 return over.resolve ? over.resolve() : priced;
             },
         } as never,
+        {
+            findOne: async () => ('variant' in over ? over.variant : { enabled: true }),
+        } as never,
     );
 }
 
@@ -52,6 +56,14 @@ describe('VariantWinnerService', () => {
             basePrice: 1000,
             storedUnitPrice: 930,
         });
+    });
+
+    it('answers null for a variant the catalog does not show to the caller, without reading a price', async () => {
+        const resolve = vi.fn();
+        const hidden = winners({ variant: undefined, resolve });
+        expect(await hidden.winnerFor(ctx, '5')).toBeNull();
+        expect(await winners({ variant: { enabled: false } }).winnerFor(ctx, '5')).toBeNull();
+        expect(resolve).not.toHaveBeenCalled();
     });
 
     it('answers null when the customer has no price for the variant', async () => {

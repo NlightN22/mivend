@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { ActiveOrderService, Order, RequestContext, TransactionalConnection } from '@vendure/core';
+import {
+    ActiveOrderService,
+    Order,
+    ProductVariantService,
+    RequestContext,
+    TransactionalConnection,
+} from '@vendure/core';
 
 import { OrderDiscountService } from './order-discount.service';
 import { winnerRowOf, type WinnerRow } from './price-explanation';
@@ -13,12 +19,15 @@ export class VariantWinnerService {
         private readonly activeOrders: ActiveOrderService,
         private readonly orderDiscounts: OrderDiscountService,
         private readonly priceResolution: PriceResolutionService,
+        private readonly variants: ProductVariantService,
     ) {}
 
     // A cart line is priced with its order (quantity ladder, promo, counterparty rules); without one, the catalog price.
     async winnerFor(ctx: RequestContext, variantId: string): Promise<WinnerRow | null> {
         const inCart = await this.inActiveOrder(ctx, variantId);
         if (inCart) return winnerRowOf(inCart);
+        const variant = await this.variants.findOne(ctx, variantId);
+        if (!variant?.enabled) return null;
         const collector = new PriceTraceCollector();
         const { customerPrice } = await this.priceResolution.resolve(ctx, variantId, undefined, {
             trace: collector,
