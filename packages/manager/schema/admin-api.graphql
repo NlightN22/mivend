@@ -3673,6 +3673,25 @@ type DiscountGrantCounterparty {
   legalName: String!
 }
 
+"""
+An unfinished request: any field may be missing; a value that could never be sent is refused.
+"""
+input DiscountGrantDraftInput {
+  allowsBelowFloor: Boolean
+  commitmentExceptionReason: String
+  contractCommitmentId: ID
+  counterpartyIds: [ID!]
+  facetCode: String
+  facetValueCode: String
+  justification: String
+  percent: Int
+  priceTypeCode: String
+  supersedesDiscountRuleId: String
+  title: String
+  validFrom: DateTime
+  validTo: DateTime
+}
+
 type DiscountGrantForCustomer {
   createdAt: DateTime!
   facetValueCode: String
@@ -3770,8 +3789,8 @@ type DiscountRegistryEntry {
   """
   partnerIds: [String!]
   partnerNames: String
-  percent: Int!
-  priceTypeCode: String!
+  percent: Int
+  priceTypeCode: String
 
   """Shown to the named customers in their portal."""
   publishedToClient: Boolean!
@@ -3783,8 +3802,8 @@ type DiscountRegistryEntry {
   status: String!
   title: String
   uuid: String!
-  validFrom: DateTime!
-  validTo: DateTime!
+  validFrom: DateTime
+  validTo: DateTime
 }
 
 type DiscountRegistryEntryList {
@@ -3817,7 +3836,7 @@ input DiscountRegistryFilterParameter {
   priceType: StringOperators
   productGroup: StringOperators
 
-  """active | expiring-soon | expired | pending | rejected"""
+  """draft | active | expiring-soon | expired | pending | rejected"""
   status: StringOperators
   title: StringOperators
   validFrom: DateOperators
@@ -7425,6 +7444,11 @@ type Mutation {
   runPendingSearchIndexUpdates: Success!
   runScheduledTask(id: String!): Success!
   saveApplicabilityScope(input: SaveApplicabilityScopeInput!): ApplicabilityScope!
+
+  """
+  Saves an unfinished request without sending it. id updates that draft; uuid (a new v4 per form) makes creating it repeatable.
+  """
+  saveDiscountGrantDraft(id: ID, input: DiscountGrantDraftInput!, uuid: String): DiscountGrantRequestResult!
   saveRebateAgreementDraft(input: SaveRebateAgreementDraftInput!): RebateAgreement!
   saveRebateProgramDraft(input: SaveRebateProgramDraftInput!): RebateProgram!
   saveSalesPlanLines(lines: [SalesPlanLineInput!]!, versionId: ID!): SalesPlanVersion!
@@ -7552,6 +7576,11 @@ type Mutation {
   startOidcSignIn: OidcSignInStart!
   startTwoFactorEnrolment(challenge: String, currentCode: String, password: String): StartTwoFactorEnrolmentResult!
   startTwoFactorSignIn(password: String!, username: String!): StartTwoFactorSignInResult!
+
+  """
+  Sends a draft for approval by the same rules as a new request; repeating it changes nothing.
+  """
+  submitDiscountGrantDraft(id: ID!): DiscountGrantRequestResult!
   submitRebateAgreement(uuid: String!): RebateAgreement!
 
   """

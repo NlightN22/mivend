@@ -16,11 +16,12 @@ export type DiscountRow = {
     partner: string;
     initiator: string;
     shared: boolean;
-    priceType: string;
+    // Null only in an unfinished draft.
+    priceType: string | null;
     productGroup: string;
-    percent: number;
-    validFrom: string;
-    validTo: string;
+    percent: number | null;
+    validFrom: string | null;
+    validTo: string | null;
     status: DiscountStatus;
     statusLabel: string;
     statusVariant: StatusBadgeVariant;
@@ -37,11 +38,11 @@ export type DiscountRow = {
 const EXPIRING_SOON_DAYS = 14;
 
 // Decided or waiting entries keep their stored status; only a materialized one is derived from validTo.
-const STORED_STATUSES = new Set(['pending', 'rejected', 'returned', 'cancelled']);
+const STORED_STATUSES = new Set(['draft', 'pending', 'rejected', 'returned', 'cancelled']);
 
 function displayStatus(item: DiscountRegistryItem, now: number): DiscountStatus {
     if (STORED_STATUSES.has(item.status)) return item.status as DiscountStatus;
-    const validTo = new Date(item.validTo).getTime();
+    const validTo = new Date(item.validTo ?? 0).getTime();
     if (validTo < now) return 'expired';
     return validTo - now < EXPIRING_SOON_DAYS * 86_400_000 ? 'expiring-soon' : 'active';
 }
@@ -67,12 +68,14 @@ export function toDiscountRows(
 ): DiscountRow[] {
     return items.map(item => {
         const status = displayStatus(item, now);
+        // A draft without counterparties has not said whom it is for, which is not "everyone".
+        const unnamed = status === 'draft' && !item.counterpartyIds?.length;
         return {
             id: item.id,
             number: item.number,
             createdAt: item.createdAt,
-            customer: customerLabel(item.counterpartyIds, namesById),
-            scope: scopeLabel(item.counterpartyIds),
+            customer: unnamed ? '—' : customerLabel(item.counterpartyIds, namesById),
+            scope: unnamed ? '—' : scopeLabel(item.counterpartyIds),
             partner: item.partnerNames ?? '—',
             initiator: item.initiatorName ?? '—',
             shared: (item.counterpartyIds?.length ?? 0) !== 1,

@@ -7,9 +7,13 @@ import {
     ExpiringDiscountGrantsDocument,
     PriceTypeCodesDocument,
     RequestDiscountGrantDocument,
+    SaveDiscountGrantDraftDocument,
+    SubmitDiscountGrantDraftDocument,
+    type DiscountGrantDraftInput,
 } from './generated/graphql';
 
 export type DiscountStatus =
+    | 'draft'
     | 'active'
     | 'expiring-soon'
     | 'expired'
@@ -24,7 +28,16 @@ export function camelKey(key: string): string {
 
 // Labels resolve on read so a language switch reaches this module-level list.
 export const DISCOUNT_STATUS_OPTIONS: { value: DiscountStatus; readonly label: string }[] = (
-    ['active', 'expiring-soon', 'expired', 'pending', 'rejected', 'returned', 'cancelled'] as const
+    [
+        'draft',
+        'active',
+        'expiring-soon',
+        'expired',
+        'pending',
+        'rejected',
+        'returned',
+        'cancelled',
+    ] as const
 ).map(value => ({
     value,
     get label(): string {
@@ -34,6 +47,7 @@ export const DISCOUNT_STATUS_OPTIONS: { value: DiscountStatus; readonly label: s
 
 // Single source of truth for the row badges and the chips that stand for the same status.
 export const DISCOUNT_STATUS_BADGE_VARIANT: Record<DiscountStatus, StatusBadgeVariant> = {
+    draft: 'neutral',
     active: 'success',
     'expiring-soon': 'warning',
     expired: 'neutral',
@@ -78,6 +92,20 @@ export async function fetchFacets(): Promise<FacetOption[]> {
 export async function requestDiscountGrant(input: DiscountGrantInput): Promise<{ id: string }> {
     const result = await adminApi(RequestDiscountGrantDocument, { input });
     return result.requestDiscountGrant;
+}
+
+export async function saveDiscountGrantDraft(
+    input: DiscountGrantDraftInput,
+    id: string | null,
+    uuid: string | null,
+): Promise<{ id: string }> {
+    const result = await adminApi(SaveDiscountGrantDraftDocument, { input, id, uuid });
+    return result.saveDiscountGrantDraft;
+}
+
+export async function submitDiscountGrantDraft(id: string): Promise<{ id: string }> {
+    const result = await adminApi(SubmitDiscountGrantDraftDocument, { id });
+    return result.submitDiscountGrantDraft;
 }
 
 export interface ExpiringDiscountGrant {

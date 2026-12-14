@@ -253,6 +253,24 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'commercial-terms/special-terms/new',
+                    name: 'special-terms-new',
+                    component: () => import('../pages/special-terms/SpecialTermsFormPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['RequestDiscountGrantApproval'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/special-terms/:id/edit',
+                    name: 'special-terms-edit',
+                    component: () => import('../pages/special-terms/SpecialTermsFormPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['RequestDiscountGrantApproval'],
+                    },
+                },
+                {
                     path: 'commercial-terms/special-terms/:id',
                     name: 'special-terms-detail',
                     component: () => import('../pages/special-terms/SpecialTermsDetailPage.vue'),

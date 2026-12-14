@@ -120,6 +120,18 @@ mutation RequestDiscountGrant($input: DiscountGrantInput!) {
     }
 }
 
+mutation SaveDiscountGrantDraft($id: ID, $uuid: String, $input: DiscountGrantDraftInput!) {
+    saveDiscountGrantDraft(id: $id, uuid: $uuid, input: $input) {
+        id
+    }
+}
+
+mutation SubmitDiscountGrantDraft($id: ID!) {
+    submitDiscountGrantDraft(id: $id) {
+        id
+    }
+}
+
 query ExpiringDiscountGrants($withinDays: Int!) {
     expiringDiscountGrants(withinDays: $withinDays) {
         totalItems

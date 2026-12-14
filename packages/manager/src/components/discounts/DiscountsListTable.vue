@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import {
@@ -18,7 +18,8 @@ import {
     type DiscountsListFilters,
     type DiscountsSort,
 } from '../../api/discountsList';
-import { fetchFacets, fetchPriceTypeCodes } from '../../api/discounts';
+import { withEntityOptions } from '../../api/entityFilters';
+import { useDiscountsColumnOptions } from '../../composables/useDiscountsColumnOptions';
 import { DISCOUNTS_URL_DEFAULTS } from '../../composables/discountsListUrl';
 import { sortFromState, sortToState } from './discountsSort';
 import type { TableViewState } from '../../composables/tableViewState';
@@ -65,23 +66,9 @@ const emit = defineEmits<{
     renew: [row: DiscountRow];
 }>();
 
-const groupOptions = ref<{ value: string; label: string }[]>([]);
-const priceTypeOptions = ref<{ value: string; label: string }[]>([]);
-onMounted(async () => {
-    const [codes, facets] = await Promise.allSettled([fetchPriceTypeCodes(), fetchFacets()]);
-    if (codes.status === 'fulfilled') {
-        priceTypeOptions.value = codes.value.map(code => ({ value: code, label: code }));
-    }
-    if (facets.status === 'fulfilled') {
-        const byCode = new Map<string, string>();
-        for (const v of facets.value.flatMap(f => f.values)) byCode.set(v.code, v.name);
-        groupOptions.value = [...byCode]
-            .map(([value, label]) => ({ value, label }))
-            .sort((x, y) => x.label.localeCompare(y.label));
-    }
-});
+const { priceTypeOptions, groupOptions } = useDiscountsColumnOptions();
 const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
-    visibleColumns().map(c => {
+    withEntityOptions(visibleColumns()).map(c => {
         if (c.field === 'priceType') return { ...c, filterOptions: priceTypeOptions.value };
         if (c.field === 'productGroup') return { ...c, filterOptions: groupOptions.value };
         return c;
@@ -175,7 +162,7 @@ function applyView(state: TableViewState): void {
     emit('update:filters', restoreDiscountsFilters(state.filters));
 }
 
-const dateLabel = (value: string): string => formatDate(value);
+const dateLabel = (value: string | null): string => (value ? formatDate(value) : '—');
 </script>
 
 <template>
@@ -261,7 +248,10 @@ const dateLabel = (value: string): string => formatDate(value);
         </template>
 
         <template #cell-percent="{ data }">
-            <span :class="{ 'discounts-list-table__negative': (data as DiscountRow).percent < 0 }"
+            <span v-if="(data as DiscountRow).percent === null">—</span>
+            <span
+                v-else
+                :class="{ 'discounts-list-table__negative': (data as DiscountRow).percent! < 0 }"
                 >{{ (data as DiscountRow).percent }}%</span
             >
         </template>
