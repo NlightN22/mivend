@@ -838,7 +838,8 @@ Effective access is the union of:
 
 Context: a customer's own type is shown in that customer's/counterparty's context even outside the
 branch list, as long as it is a `customer` type. Derived values (floor, markup, margin, profit)
-need `ReadConfidentialPriceTypes`; a derived value is never more accessible than its source.
+need `ReadConfidentialPriceTypes`; a derived value is never more accessible than its source. The special terms payback
+growth (`specialTermsPayback`) is such a value: it needs `ReadAnalytics` and `ReadConfidentialPriceTypes`, both checked.
 
 Consumers (admin API): `priceTypeCodes`, `priceTypes`, `priceEntriesForVariants`,
 `upsertPriceEntry`/`bulkUpsertPriceEntries`, `discountRules` and its upserts, `discountRegistryPage`,

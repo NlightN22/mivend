@@ -1,6 +1,6 @@
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit/src/composables/useLatestRequest';
-import { fetchSpecialTermsEconomics, type EconomicsAnswer } from '../api/specialTermsEconomics';
+import type { SpecialTermsEconomicsInput } from '../api/generated/graphql';
 
 export interface EconomicsSubject {
     counterpartyIds: string[];
@@ -9,14 +9,18 @@ export interface EconomicsSubject {
     validTo: string | null;
     facetCode: string | null;
     facetValueCode: string | null;
+    contractCommitmentId?: string | null;
 }
 
 const DELAY_MS = 500;
 const UNAVAILABLE = 'unavailable' as const;
 
 // Read only: a failed or slow figure never blocks the form, and is never shown as zero.
-export function useSpecialTermsEconomics(subject: () => EconomicsSubject) {
-    const answer = ref<EconomicsAnswer | typeof UNAVAILABLE | null>(null);
+export function useSpecialTermsEconomics<T>(
+    subject: () => EconomicsSubject,
+    fetch: (input: SpecialTermsEconomicsInput) => Promise<T>,
+) {
+    const answer = shallowRef<T | typeof UNAVAILABLE | null>(null);
 
     const input = computed(() => {
         const s = subject();
@@ -38,9 +42,9 @@ export function useSpecialTermsEconomics(subject: () => EconomicsSubject) {
     const request = useLatestRequest(
         async (value: NonNullable<typeof input.value>) => {
             try {
-                return await fetchSpecialTermsEconomics(value);
+                return await fetch(value);
             } catch (e) {
-                console.warn('[special-terms] turnover is unavailable:', e);
+                console.warn('[special-terms] economics are unavailable:', e);
                 return UNAVAILABLE;
             }
         },

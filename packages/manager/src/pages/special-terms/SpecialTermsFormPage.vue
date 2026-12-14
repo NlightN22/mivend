@@ -5,6 +5,7 @@ import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { fieldId, focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
+import SpecialTermsRebateOffer from '../../components/special-terms/SpecialTermsRebateOffer.vue';
 import SpecialTermsFormBenefit from '../../components/special-terms/SpecialTermsFormBenefit.vue';
 import SpecialTermsFormScope from '../../components/special-terms/SpecialTermsFormScope.vue';
 import SpecialTermsFormTerms from '../../components/special-terms/SpecialTermsFormTerms.vue';
@@ -103,6 +104,10 @@ function setCustomers(ids: string[]): void {
                             v-if="form.benefitType === 'additional-discount'"
                             :subject="form"
                             :company-wide="form.allCustomers"
+                        />
+                        <SpecialTermsRebateOffer
+                            v-if="form.benefitType !== 'fixed-price' && party.partner.value"
+                            :partner-id="party.partner.value.value"
                         />
                         <SpecialTermsFormTerms
                             v-model:form="form"

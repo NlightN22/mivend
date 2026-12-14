@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatDecimal } from '../contracts/contractFormat';
 import { formatDate } from '../../i18n/format';
+import { fetchSpecialTermsEconomics } from '../../api/specialTermsEconomics';
+import SpecialTermsPayback from './SpecialTermsPayback.vue';
 import {
     useSpecialTermsEconomics,
     type EconomicsSubject,
@@ -13,8 +15,12 @@ const props = defineProps<{ subject: EconomicsSubject; companyWide: boolean }>()
 const { t } = useI18n();
 const auth = useAuthStore();
 const allowed = computed(() => auth.hasPermission('ReadAnalytics'));
-const { answer, ready } = useSpecialTermsEconomics(() =>
-    allowed.value && !props.companyWide ? props.subject : { ...props.subject, counterpartyIds: [] },
+const { answer, ready } = useSpecialTermsEconomics(
+    () =>
+        allowed.value && !props.companyWide
+            ? props.subject
+            : { ...props.subject, counterpartyIds: [] },
+    fetchSpecialTermsEconomics,
 );
 const note = computed(() => {
     if (!allowed.value) return 'noRight';
@@ -59,6 +65,10 @@ const figures = computed(() =>
                 </div>
             </dl>
         </template>
+        <SpecialTermsPayback
+            v-if="subject.contractCommitmentId && !companyWide"
+            :subject="subject"
+        />
     </section>
 </template>
 

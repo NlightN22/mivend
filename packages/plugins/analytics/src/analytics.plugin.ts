@@ -21,6 +21,7 @@ import { CustomerBaseAnalyticsService } from './customer-base/customer-base-anal
 import { CustomerBaseClient } from './customer-base/customer-base.client';
 import { RebateTurnoverAdapter } from './order-slices/rebate-turnover.adapter';
 import { ContractConsumptionAdapter } from './order-slices/contract-consumption.adapter';
+import { CounterpartyMarginAdapter } from './gross-profit/counterparty-margin.adapter';
 import { CounterpartyTurnoverAdapter } from './order-slices/counterparty-turnover.adapter';
 import { OrderSliceAnalyticsService } from './order-slices/order-slice-analytics.service';
 import { OrderSlicesClient } from './order-slices/order-slices.client';
@@ -48,6 +49,7 @@ import type { AnalyticsPluginOptions } from './types';
         OrganizationSplitService,
         ContractConsumptionAdapter,
         CounterpartyTurnoverAdapter,
+        CounterpartyMarginAdapter,
         RebateTurnoverAdapter,
         OrderSliceAnalyticsService,
         CustomerBaseClient,

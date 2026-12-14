@@ -4,6 +4,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import {
     Counterparty,
     CounterpartyTurnoverPort,
+    type CounterpartyMarginRequest,
     type CounterpartyTurnoverFigure,
 } from '@mivend/plugin-counterparty';
 import { In } from 'typeorm';
@@ -32,6 +33,12 @@ export interface SpecialTermsEconomics {
     lines: Array<{ currency: string; turnover: string; cost: string }>;
 }
 
+export interface SpecialTermsSubject {
+    // Null when a counterparty has no ERP id, so no figure can be complete.
+    request: CounterpartyMarginRequest | null;
+    answer: Pick<SpecialTermsEconomics, 'periodFrom' | 'periodTo' | 'allProducts'>;
+}
+
 // Information for the author and the card: previous turnover and what the percent of it would cost.
 @Injectable()
 export class SpecialTermsEconomicsService {
@@ -41,10 +48,11 @@ export class SpecialTermsEconomicsService {
         private readonly turnover: CounterpartyTurnoverPort,
     ) {}
 
-    async estimate(
+    // The validated, visible counterparties and the previous period every figure is counted on.
+    async subject(
         ctx: RequestContext,
         input: SpecialTermsEconomicsInput,
-    ): Promise<SpecialTermsEconomics> {
+    ): Promise<SpecialTermsSubject> {
         const ids = [...new Set(input.counterpartyIds.map(String))];
         if (ids.length === 0 || ids.length > MAX_COUNTERPARTIES) {
             throw new UserInputError(`Name from 1 to ${MAX_COUNTERPARTIES} counterparties`);
@@ -56,12 +64,37 @@ export class SpecialTermsEconomicsService {
         await assertNamedParties(this.connection, this.accessScope, ctx, ids);
         const { from, to } = previousPeriod(input.validFrom, input.validTo);
         const scope = productScope(input.facetCode, input.facetValueCode);
-        const answer = {
-            periodFrom: from,
-            periodTo: new Date(to.getTime() - 86_400_000),
-            allProducts: !scope.manufacturerId && !scope.productCategoryId,
+        const found = await this.connection.getRepository(ctx, Counterparty).find({
+            where: { id: In(ids) },
+            select: { id: true, erpId: true },
+            take: ids.length,
+        });
+        const customerErpIds = found.flatMap(c => c.erpId ?? []);
+        return {
+            request:
+                customerErpIds.length === ids.length
+                    ? {
+                          customerErpIds,
+                          from,
+                          to,
+                          manufacturerId: scope.manufacturerId,
+                          productCategoryId: scope.productCategoryId,
+                      }
+                    : null,
+            answer: {
+                periodFrom: from,
+                periodTo: new Date(to.getTime() - 86_400_000),
+                allProducts: !scope.manufacturerId && !scope.productCategoryId,
+            },
         };
-        const figures = await this.figures(ctx, ids, from, to, scope);
+    }
+
+    async estimate(
+        ctx: RequestContext,
+        input: SpecialTermsEconomicsInput,
+    ): Promise<SpecialTermsEconomics> {
+        const { request, answer } = await this.subject(ctx, input);
+        const figures = request ? await this.figures(ctx, request) : null;
         return {
             ...answer,
             available: figures !== null,
@@ -75,26 +108,10 @@ export class SpecialTermsEconomicsService {
 
     private async figures(
         ctx: RequestContext,
-        ids: string[],
-        from: Date,
-        to: Date,
-        scope: { manufacturerId: string | null; productCategoryId: string | null },
+        request: CounterpartyMarginRequest,
     ): Promise<CounterpartyTurnoverFigure[] | null> {
-        const found = await this.connection.getRepository(ctx, Counterparty).find({
-            where: { id: In(ids) },
-            select: { id: true, erpId: true },
-            take: ids.length,
-        });
-        const customerErpIds = found.flatMap(c => c.erpId ?? []);
-        if (customerErpIds.length !== ids.length) return null;
         try {
-            return await this.turnover.turnover(ctx, {
-                customerErpIds,
-                from,
-                to,
-                manufacturerId: scope.manufacturerId,
-                productCategoryId: scope.productCategoryId,
-            });
+            return await this.turnover.turnover(ctx, request);
         } catch (error) {
             Logger.warn(`Turnover is unavailable: ${String(error)}`, loggerCtx);
             return null;

@@ -38,6 +38,12 @@ export { tradingPointDefects } from './src/trading-point-usability';
 export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
 export { CounterpartyTurnoverPort } from './src/counterparty-turnover.port';
+export { CounterpartyMarginPort } from './src/counterparty-margin.port';
+export type {
+    CounterpartyMarginFigure,
+    CounterpartyMarginRequest,
+    CounterpartyMarginSource,
+} from './src/counterparty-margin.port';
 export type {
     CounterpartyTurnoverFigure,
     CounterpartyTurnoverRequest,

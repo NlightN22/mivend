@@ -71,6 +71,21 @@ export default {
         noSales: 'No sales in this period.',
         turnover: 'Turnover of the counterparties',
         cost: 'Cost of the concession',
+        offerRebate: 'Offer a retro bonus instead of a discount',
+        offerRebateHint: 'Opens the agreement form in a new tab with this partner.',
+        payback: {
+            title: 'Growth that pays the concession back',
+            growth: 'Sales volume has to grow by {growth}% for the gross profit to stay the same.',
+            notPayable:
+                'Volume growth does not pay it back: the discount is not below the gross margin.',
+            unavailable: 'The margin is unavailable, so the growth is not calculated.',
+            noRight: 'Needs the rights to analytics and to confidential prices.',
+            loading: 'Calculating...',
+            basis: 'By the gross margin of sales for {from} – {to}, at the same prices and product mix. Other discounts and bonuses of these terms are not added.',
+            coverage:
+                'The cost is known for {known} of {total} sale lines; the rest are not counted.',
+            estimated: 'The cost of {n} of these lines is an estimate.',
+        },
     },
     benefit: {
         additionalDiscount: 'Additional discount',

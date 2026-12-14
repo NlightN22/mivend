@@ -27,7 +27,22 @@ export const specialTermsEconomicsSchema = gql`
         lines: [SpecialTermsEconomicsLine!]!
     }
 
+    # Sales volume growth that keeps the gross profit of the previous period after the discount.
+    type SpecialTermsPayback {
+        "ok, not_payable (margin not above the discount) or unavailable (never shown as zero)."
+        state: String!
+        growthPercent: String
+        periodFrom: DateTime!
+        periodTo: DateTime!
+        allProducts: Boolean!
+        "Sale lines of the period, those with a known cost and those whose cost is an estimate."
+        linesTotal: Int!
+        linesWithCost: Int!
+        linesEstimated: Int!
+    }
+
     extend type Query {
+        specialTermsPayback(input: SpecialTermsEconomicsInput!): SpecialTermsPayback!
         specialTermsEconomics(input: SpecialTermsEconomicsInput!): SpecialTermsEconomics!
     }
 `;

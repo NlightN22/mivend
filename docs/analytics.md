@@ -101,6 +101,13 @@ integration service: the sum of order amounts, not sales documents; cancelled an
 With `customerErpIds: null` (every customer, only for a viewer without a customer restriction) it reads the same sales
 lines from `GetGrossProfit` revenue without a customer filter, since a slice needs a customer selector.
 
+`CounterpartyMarginPort` (special terms payback) answers the gross profit of named customers over the lines with a known
+cost, with the coverage counts. A customer outside the viewer scope, a row without profit (another currency), no line with
+a cost or a failed read gives no figure. The payback is the volume growth `g = d / (m - d)` that keeps the gross profit of
+the previous period after a discount `d` at margin `m`; with `m <= d` growth does not pay the discount back. It is
+information only, and `specialTermsPayback` needs `ReadAnalytics` and `ReadConfidentialPriceTypes` (the figure reveals
+the margin).
+
 ## Slices by product range (contract v0.17.0)
 
 `analytics.v1.OrderSliceMetricsService/GetOrderTurnoverBySlices` returns order-line turnover per slice: customers (by id or
