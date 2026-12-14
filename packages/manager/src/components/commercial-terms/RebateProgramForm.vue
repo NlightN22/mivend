@@ -14,7 +14,7 @@ import type { RebateProgram, RebateProgramTemplate } from '../../api/rebateProgr
 import { useCurrency } from '../../composables/useCurrency';
 import { useRebateProgramForm } from '../../composables/useRebateProgramForm';
 import { codeLabel, programErrorText } from '../../utils/rebateProgramView';
-import RebateScaleEditor from '../partners/RebateScaleEditor.vue';
+import RebateScaleEditor from './RebateScaleEditor.vue';
 
 const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateProgram | null }>();
 const emit = defineEmits<{ saved: [uuid: string] }>();
