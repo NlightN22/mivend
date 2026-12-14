@@ -41,11 +41,11 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, kind varchar, "sliceTo" date,
         "factBase" bigint, "factDataDate" timestamp)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
-        "agreementUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
+        "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, status varchar default 'created', "erpTransferStatus" varchar)`);
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
         currency varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitPerParticipant" bigint, "goalAmount" bigint)`);
-    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid default gen_random_uuid(), "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, "joinedAt" timestamp default now(), status varchar default 'joined', "exitedOn" date)`);
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, definition jsonb)`,
@@ -145,7 +145,13 @@ describe('RebatePartnerCardService on real Postgres', () => {
         ]);
         expect(card.availablePrograms).toMatchObject([{ number: '2002' }]);
         expect(card.settlements).toMatchObject([
-            { settlement: { number: '9002' }, agreementNumber: '1001', currency: 'RUB' },
+            {
+                settlement: { number: '9002' },
+                sourceKind: 'agreement',
+                sourceUuid: A1,
+                sourceNumber: '1001',
+                currency: 'RUB',
+            },
             { settlement: { number: '9001' } },
         ]);
         expect(turnoverCalls).toBe(1);
@@ -161,6 +167,29 @@ describe('RebatePartnerCardService on real Postgres', () => {
             programs: [],
             settlements: [],
         });
+    });
+
+    it('lists a program settlement only for the partner of the participation', async () => {
+        await db.query(
+            `INSERT INTO rebate_settlement (number, "agreementUuid", "programUuid", "periodFrom", "periodTo", "factBase",
+                "ratePercent", "settledBefore", amount, "erpTransferStatus")
+             SELECT '9003', uuid, "programUuid", '2027-07-01', '2027-09-30', 500, 2, 0, 10, 'not_sent'
+               FROM rebate_program_participation`,
+        );
+        const card = await service.card(ctx, P1);
+        expect(card.settlements).toMatchObject([
+            {
+                settlement: { number: '9003' },
+                sourceKind: 'program',
+                sourceUuid: JOINED,
+                sourceNumber: '2001',
+                currency: 'RUB',
+            },
+            { settlement: { number: '9002' } },
+            { settlement: { number: '9001' } },
+        ]);
+        expect(card.agreements).toMatchObject([{ confirmedAmount: 0 }, { confirmedAmount: 10 }]);
+        expect((await service.card(ctx, P2)).settlements).toEqual([]);
     });
 
     it('checks a partner against the program scope', async () => {

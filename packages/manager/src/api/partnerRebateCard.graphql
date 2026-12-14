@@ -70,7 +70,9 @@ query RebatePartnerCard($partnerUuid: String!) {
                 amount
                 erpTransferStatus
             }
-            agreementNumber
+            sourceKind
+            sourceUuid
+            sourceNumber
             currency
         }
     }

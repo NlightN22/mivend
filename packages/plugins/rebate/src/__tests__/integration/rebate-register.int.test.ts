@@ -37,6 +37,12 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint,
         version int default 1, "goalCommitmentUuid" uuid)`);
+    await db.query(
+        `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, currency varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid)`,
+    );
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, kind varchar default 'accrual',
         "sliceTo" date, "factBase" bigint, "agreementVersion" int default 1, "amountAccrued" bigint default 0)`);
     await db.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
@@ -63,7 +69,7 @@ beforeAll(async () => {
         kind varchar, "validFrom" date, "validTo" date)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "periodFrom" date, "periodTo" date, amount bigint, status varchar default 'created', "erpTransferStatus" varchar default 'not_sent',
-        "agreementVersion" int default 1, "factBase" bigint default 0, "ratePercent" numeric default 0, "settledBefore" bigint default 0,
+        "agreementVersion" int default 1, "programUuid" uuid, "factBase" bigint default 0, "ratePercent" numeric default 0, "settledBefore" bigint default 0,
         "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid)`);
     service = new RebateRegisterService(createTestConnection(db));
 });
@@ -244,7 +250,9 @@ describe('RebateRegisterService settlements on real Postgres', () => {
         expect(page.totalItems).toBe(1);
         expect(page.items[0]).toMatchObject({
             number: '2002',
-            agreementNumber: '1001',
+            sourceKind: 'agreement',
+            sourceUuid: A1,
+            sourceNumber: '1001',
             partnerName: 'Alpha Trade',
             amount: 18000,
             factBase: 0,
@@ -265,7 +273,9 @@ describe('RebateRegisterService settlement card on real Postgres', () => {
         );
         expect(await service.settlement(ctx, row.uuid)).toMatchObject({
             number: '2002',
-            agreementNumber: '1001',
+            sourceKind: 'agreement',
+            sourceUuid: A1,
+            sourceNumber: '1001',
             partnerName: 'Alpha Trade',
             currency: 'RUB',
             factBase: 600,

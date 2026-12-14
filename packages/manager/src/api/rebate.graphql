@@ -111,9 +111,10 @@ query RebateSettlementCard($uuid: String!) {
     rebateSettlement(uuid: $uuid) {
         uuid
         number
-        agreementUuid
-        agreementNumber
-        agreementVersion
+        sourceKind
+        sourceUuid
+        sourceNumber
+        sourceVersion
         partnerUuid
         partnerId
         partnerName

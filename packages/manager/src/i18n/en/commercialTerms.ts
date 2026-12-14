@@ -74,10 +74,11 @@ export default {
     },
     settlements: {
         title: 'Rebate settlements',
-        hint: 'Settlements of all rebate agreements. Open a row to see the settlement.',
+        hint: 'Settlements of all rebate agreements and mass programs. Open a row to see the settlement.',
         searchPlaceholder: 'Number or partner',
         empty: 'No rebate settlements yet.',
         noMatch: 'No rebate settlement matches the filters.',
         sourceAgreement: 'Agreement {number}',
+        sourceProgram: 'Program {number}',
     },
 };

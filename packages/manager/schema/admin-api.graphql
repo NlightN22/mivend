@@ -13212,9 +13212,17 @@ type RebatePartnerProgram {
 }
 
 type RebatePartnerSettlement {
-  agreementNumber: String!
   currency: String!
   settlement: RebateSettlement!
+
+  """
+  'agreement' or 'program'; for a program settlement.agreementUuid is the participation.
+  """
+  sourceKind: String!
+  sourceNumber: String!
+
+  """Uuid and number of the agreement or of the program."""
+  sourceUuid: String!
 }
 
 type RebateProgram {
@@ -13296,9 +13304,6 @@ type RebateSettlement {
 One settlement with what the stored row holds; there is no per-sale breakdown.
 """
 type RebateSettlementCard {
-  agreementNumber: String!
-  agreementUuid: String!
-  agreementVersion: Int!
   amount: Float!
   correctsSettlementUuid: String
   currency: String!
@@ -13314,13 +13319,16 @@ type RebateSettlementCard {
   periodTo: String!
   ratePercent: Float!
   settledBefore: Float!
+  sourceKind: String!
+  sourceNumber: String!
+  sourceUuid: String!
+  sourceVersion: Int!
   status: String!
   uuid: String!
 }
 
 input RebateSettlementFilterParameter {
   _and: [RebateSettlementFilterParameter!]
-  agreementNumber: StringOperators
   amount: NumberOperators
   erpTransferStatus: StringOperators
   factBase: NumberOperators
@@ -13329,6 +13337,7 @@ input RebateSettlementFilterParameter {
   partnerName: StringOperators
   periodFrom: DateOperators
   periodTo: DateOperators
+  sourceNumber: StringOperators
   status: StringOperators
 }
 
@@ -13340,13 +13349,13 @@ input RebateSettlementListOptions {
 }
 
 type RebateSettlementRow {
-  agreementNumber: String!
-  agreementUuid: String!
   amount: Float!
   currency: String!
   erpTransferStatus: String!
 
-  """Turnover from the agreement start to the period end."""
+  """
+  Turnover from the start of the agreement or program period to the period end.
+  """
   factBase: Float!
   number: String!
   partnerId: ID
@@ -13354,6 +13363,13 @@ type RebateSettlementRow {
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
+
+  """'agreement' or 'program' (a mass program)."""
+  sourceKind: String!
+  sourceNumber: String!
+
+  """Uuid and number of the agreement or of the program."""
+  sourceUuid: String!
   status: String!
   uuid: String!
 }

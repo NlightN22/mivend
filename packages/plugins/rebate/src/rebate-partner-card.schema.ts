@@ -35,7 +35,11 @@ export const rebatePartnerCardSchema: DocumentNode = gql`
 
     type RebatePartnerSettlement {
         settlement: RebateSettlement!
-        agreementNumber: String!
+        "'agreement' or 'program'; for a program settlement.agreementUuid is the participation."
+        sourceKind: String!
+        "Uuid and number of the agreement or of the program."
+        sourceUuid: String!
+        sourceNumber: String!
         currency: String!
     }
 

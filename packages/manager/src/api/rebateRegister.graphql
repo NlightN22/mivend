@@ -35,8 +35,9 @@ query RebateSettlementsRegister($options: RebateSettlementListOptions) {
         items {
             uuid
             number
-            agreementUuid
-            agreementNumber
+            sourceKind
+            sourceUuid
+            sourceNumber
             partnerUuid
             partnerId
             partnerName

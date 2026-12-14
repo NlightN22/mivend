@@ -35,13 +35,13 @@ describe('buildRelatedDocuments', () => {
         expect(buildRelatedDocuments({ partner: { id: '7', name: null } })).toEqual([]);
     });
 
-    it('keeps the program and the scope as text until they have pages', () => {
+    it('links the program and keeps the scope as text until it has a page', () => {
         const docs = buildRelatedDocuments({
-            program: { number: '77' },
+            program: { uuid: 'g1', number: '77' },
             scope: { summary: 'brand-a' },
         });
         expect(docs.map(d => [d.kind, d.text, d.to])).toEqual([
-            ['program', '№ 77', null],
+            ['program', '№ 77', '/commercial-terms/rebate-programs/g1'],
             ['scope', 'brand-a', null],
         ]);
     });

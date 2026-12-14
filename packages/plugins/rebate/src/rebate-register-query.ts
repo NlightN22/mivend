@@ -9,6 +9,8 @@ import {
     partnerOwnerSql,
 } from 'shared';
 
+import { SOURCE_NUMBER } from './rebate-settlement-source';
+
 export interface RegisterListInput {
     skip?: number | null;
     take?: number | null;
@@ -51,7 +53,7 @@ const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
 
 const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
     number: documentNumber(`${S}."number"`),
-    agreementNumber: documentNumber(`${A}."number"`),
+    sourceNumber: documentNumber(SOURCE_NUMBER),
     partnerName: PARTNER_NAME,
     partnerId: PARTNER_ID,
     status: select(`${S}."status"`),

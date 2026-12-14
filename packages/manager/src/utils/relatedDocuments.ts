@@ -19,7 +19,7 @@ export interface RelatedDocumentsInput {
     agreement?: { uuid: string; number: string } | null;
     settlements?: Array<{ uuid: string; number: string }>;
     commitment?: { number: string; contractId: string } | null;
-    program?: { number: string } | null;
+    program?: { uuid: string; number: string } | null;
     scope?: { summary: string } | null;
     erp?: { status: string; id: string | null } | null;
 }
@@ -30,6 +30,8 @@ export const rebateSettlementLink = (uuid: string): string =>
     `/commercial-terms/rebate-settlements/${uuid}`;
 export const rebateProgramLink = (uuid: string): string =>
     `/commercial-terms/rebate-programs/${uuid}`;
+export const rebateSourceLink = (kind: string, uuid: string): string =>
+    kind === 'program' ? rebateProgramLink(uuid) : rebateAgreementLink(uuid);
 export const newRebateAgreementLink = (partner?: { uuid: string; id: string }): string =>
     partner
         ? `/commercial-terms/rebate-agreements/new?partner=${partner.uuid}&partnerId=${partner.id}`
@@ -53,7 +55,13 @@ export function buildRelatedDocuments(input: RelatedDocumentsInput): RelatedDocu
             to: `/contracts/${commitment.contractId}`,
             code: null,
         });
-    if (program) out.push({ kind: 'program', text: `№ ${program.number}`, to: null, code: null });
+    if (program)
+        out.push({
+            kind: 'program',
+            text: `№ ${program.number}`,
+            to: rebateProgramLink(program.uuid),
+            code: null,
+        });
     if (scope) out.push({ kind: 'scope', text: scope.summary, to: null, code: null });
     if (agreement)
         out.push({

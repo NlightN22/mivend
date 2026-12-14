@@ -144,7 +144,7 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
     return [
         numberColumn(),
         {
-            field: 'agreementNumber',
+            field: 'sourceNumber',
             header: col('source'),
             width: 140,
             minWidth: 120,

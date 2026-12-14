@@ -46,6 +46,7 @@ export default {
         partner: 'Partner',
         agreement: 'Agreement',
         version: 'Agreement version {version}',
+        programVersion: 'Program version {version}',
         period: 'Period',
         status: 'Status',
         statusNames: { created: 'Created' },
