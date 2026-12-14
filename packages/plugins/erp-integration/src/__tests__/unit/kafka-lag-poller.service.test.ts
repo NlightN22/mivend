@@ -1,5 +1,5 @@
 import { testRequestContextService } from '../test-request-context-service';
-import { describe, expect, it, Mock, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@vendure/core', async importOriginal => {
     const actual = await importOriginal<typeof import('@vendure/core')>();
@@ -8,71 +8,61 @@ vi.mock('@vendure/core', async importOriginal => {
 
 import { Logger } from '@vendure/core';
 import { KafkaLagPollerService } from '../../kafka-lag-poller.service';
-import type { ErpIntegrationPluginOptions } from '../../types';
-
-function makeOptions(
-    overrides: Partial<ErpIntegrationPluginOptions> = {},
-): ErpIntegrationPluginOptions {
-    return {
-        instanceType: 'central',
-        kafkaEnabled: true,
-        kafka: { brokers: ['x'], clientId: 'x' },
-        kafkaConsumer: {
-            brokers: ['x'],
-            clientId: 'x',
-            groupId: 'grp',
-            topics: { category: 'topic-a', product: 'topic-b' } as never,
-        },
-        schemaRegistry: { url: 'http://x' },
-        ...overrides,
-    };
-}
-interface MakeAdminResult {
-    connect: Mock;
-    disconnect: Mock;
-    fetchTopicOffsets: Mock<(topic: string) => Promise<{ partition: number; offset: string }[]>>;
-    fetchOffsets: Mock<
-        ({
-            topics,
-        }: {
-            topics: string[];
-        }) => Promise<{ topic: string; partitions: { partition: number; offset: string }[] }[]>
-    >;
-}
-
-function makeAdmin(behavior: {
-    topicOffsetsByTopic: Record<string, Array<{ partition: number; offset: string }>>;
-    groupOffsetsByTopic: Record<string, Array<{ partition: number; offset: string }>>;
-    failTopics?: string[];
-}): MakeAdminResult {
-    return {
-        connect: vi.fn().mockResolvedValue(undefined),
-        disconnect: vi.fn().mockResolvedValue(undefined),
-        fetchTopicOffsets: vi.fn(async (topic: string) => {
-            if (behavior.failTopics?.includes(topic)) throw new Error(`denied: ${topic}`);
-            return behavior.topicOffsetsByTopic[topic] ?? [];
-        }),
-        fetchOffsets: vi.fn(async ({ topics }: { topics: string[] }) => {
-            const topic = topics[0];
-            return [{ topic, partitions: behavior.groupOffsetsByTopic[topic] ?? [] }];
-        }),
-    };
-}
-
-function makeDataSource(): { rows: Record<string, unknown>[]; dataSource: never } {
-    const rows: Array<Record<string, unknown>> = [];
-    const upsert = vi.fn(async (data: Record<string, unknown>) => {
-        rows.push(data);
-    });
-    return {
-        rows,
-        dataSource: {
-            getRepository: (_entity: unknown) => ({ upsert, delete: vi.fn(async () => undefined) }),
-        } as never,
-    };
-}
+import { makeAdmin, makeDataSource, makeOptions, makeService } from './kafka-lag-poller-fixtures';
 
 describe('KafkaLagPollerService', () => {
+    beforeEach(() => {
+        vi.mocked(Logger.warn).mockClear();
+        vi.mocked(Logger.error).mockClear();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('skips a topic the broker does not show, asking nothing about it, and warns once an hour', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        const admin = makeAdmin({
+            topicOffsetsByTopic: { 'topic-b': [{ partition: 0, offset: '10' }] },
+            groupOffsetsByTopic: { 'topic-b': [{ partition: 0, offset: '5' }] },
+            hiddenTopics: ['topic-a'],
+        });
+        const service = makeService(admin);
+
+        const result = await service.pollAll();
+        vi.advanceTimersByTime(3_599_000);
+        await service.pollAll();
+
+        expect(result).toEqual({ polledTopics: 1, failedTopics: [], skippedTopics: ['topic-a'] });
+        expect(admin.fetchTopicOffsets).not.toHaveBeenCalledWith('topic-a');
+        expect(admin.fetchOffsets).not.toHaveBeenCalledWith(
+            expect.objectContaining({ topics: ['topic-a'] }),
+        );
+        expect(Logger.warn).toHaveBeenCalledTimes(1);
+        expect(Logger.error).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1_000);
+        await service.pollAll();
+
+        expect(Logger.warn).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        { type: 'TOPIC_AUTHORIZATION_FAILED' },
+        { originalError: { type: 'UNKNOWN_TOPIC_OR_PARTITION' } },
+    ])('treats a listed topic refused with %o as skipped, not failed', async refusal => {
+        const admin = makeAdmin({ topicOffsetsByTopic: {}, groupOffsetsByTopic: {} });
+        admin.fetchTopicOffsets.mockImplementation(async topic => {
+            if (topic === 'topic-a') throw Object.assign(new Error('refused'), refusal);
+            return [];
+        });
+
+        const result = await makeService(admin).pollAll();
+
+        expect(result).toEqual({ polledTopics: 1, failedTopics: [], skippedTopics: ['topic-a'] });
+        expect(Logger.error).not.toHaveBeenCalled();
+    });
+
     it('computes lag as endOffset - committedOffset per partition', async () => {
         const admin = makeAdmin({
             topicOffsetsByTopic: { 'topic-a': [{ partition: 0, offset: '100' }] },
@@ -98,7 +88,7 @@ describe('KafkaLagPollerService', () => {
 
         const result = await service.pollAll();
 
-        expect(result).toEqual({ polledTopics: 1, failedTopics: [] });
+        expect(result).toEqual({ polledTopics: 1, failedTopics: [], skippedTopics: [] });
         expect(rows).toEqual([
             expect.objectContaining({
                 topic: 'topic-a',
@@ -189,7 +179,12 @@ describe('KafkaLagPollerService', () => {
 
         const result = await service.pollAll();
 
-        expect(result).toEqual({ polledTopics: 1, failedTopics: ['topic-a'] });
+        expect(result).toEqual({
+            polledTopics: 1,
+            failedTopics: ['topic-a'],
+            skippedTopics: [],
+        });
+        expect(Logger.error).toHaveBeenCalledTimes(1);
         expect(rows).toHaveLength(1);
         expect(rows[0]).toEqual(expect.objectContaining({ topic: 'topic-b', lag: '5' }));
     });

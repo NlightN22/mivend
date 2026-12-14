@@ -16,12 +16,24 @@ import type { ErpIntegrationPluginOptions, InboundStream } from './types';
 export interface KafkaLagPollResult {
     polledTopics: number;
     failedTopics: string[];
+    skippedTopics: string[];
+}
+
+const UNAVAILABLE_TOPIC_WARN_INTERVAL_MS = 3_600_000;
+const UNAVAILABLE_TOPIC_ERRORS = ['UNKNOWN_TOPIC_OR_PARTITION', 'TOPIC_AUTHORIZATION_FAILED'];
+
+function isTopicUnavailable(err: unknown): boolean {
+    const error = err as { type?: string; originalError?: { type?: string } } | undefined;
+    const type = error?.originalError?.type ?? error?.type;
+    return type !== undefined && UNAVAILABLE_TOPIC_ERRORS.includes(type);
 }
 
 // Persisted, not in-memory: the poller runs in the worker, readers in the main HTTP process.
 // Own short-lived Admin client; a connected consumer can still lag indefinitely.
 @Injectable()
 export class KafkaLagPollerService {
+    private readonly unavailableWarnedAt = new Map<string, number>();
+
     constructor(
         @Inject(ERP_INTEGRATION_PLUGIN_OPTIONS)
         private readonly options: ErpIntegrationPluginOptions,
@@ -33,9 +45,12 @@ export class KafkaLagPollerService {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         const admin = this.createAdmin();
         const failedTopics: string[] = [];
+        const skippedTopics: string[] = [];
         let polledTopics = 0;
         await admin.connect();
         try {
+            // Asking kafkajs about a missing or hidden topic logs ERROR on every retry, so check the list first.
+            const visibleTopics = new Set(await admin.listTopics());
             // Each topic is polled in isolation: one denied or moved topic must not blank lag for the rest.
             const topics = this.options.kafkaConsumer.topics;
             const streamByTopic = new Map<string, string>();
@@ -43,10 +58,20 @@ export class KafkaLagPollerService {
                 if (!streamByTopic.has(topic)) streamByTopic.set(topic, stream);
             }
             for (const [topic, stream] of streamByTopic) {
+                if (!visibleTopics.has(topic)) {
+                    skippedTopics.push(topic);
+                    this.warnUnavailable(topic, stream);
+                    continue;
+                }
                 try {
                     await this.pollTopic(ctx, admin, stream as InboundStream, topic);
                     polledTopics += 1;
                 } catch (err) {
+                    if (isTopicUnavailable(err)) {
+                        skippedTopics.push(topic);
+                        this.warnUnavailable(topic, stream);
+                        continue;
+                    }
                     failedTopics.push(topic);
                     Logger.error(
                         `Failed to poll Kafka lag for topic=${topic} (stream=${stream}): ${
@@ -65,7 +90,18 @@ export class KafkaLagPollerService {
                 .getRepository(ctx, KafkaConsumerLagEntry)
                 .delete({ topic: Not(In(configuredTopics)) });
         }
-        return { polledTopics, failedTopics };
+        return { polledTopics, failedTopics, skippedTopics };
+    }
+
+    private warnUnavailable(topic: string, stream: string): void {
+        const now = Date.now();
+        const warnedAt = this.unavailableWarnedAt.get(topic);
+        if (warnedAt !== undefined && now - warnedAt < UNAVAILABLE_TOPIC_WARN_INTERVAL_MS) return;
+        this.unavailableWarnedAt.set(topic, now);
+        Logger.warn(
+            `Kafka lag not polled for topic=${topic} (stream=${stream}): it does not exist or is not authorized`,
+            loggerCtx,
+        );
     }
 
     private createAdmin(): Admin {
