@@ -22,6 +22,7 @@ const props = defineProps<{
 }>();
 defineSlots<Record<string, (props: { data: Row }) => unknown>>();
 const s = props.state;
+const rowSlot = (slot: unknown): { data: Row } => slot as { data: Row };
 const { t } = useI18n();
 const columns = computed(() => withEntityOptions(props.columns));
 
@@ -77,7 +78,7 @@ watch(
         @clear-filters="s.conditions.value = []"
     >
         <template v-for="(_, name) in $slots" #[name]="slotData" :key="name">
-            <slot :name="name" v-bind="slotData as { data: Row }" />
+            <slot :name="name" v-bind="rowSlot(slotData)" />
         </template>
         <template #empty>
             <MvErrorState
