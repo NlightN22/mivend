@@ -5,6 +5,8 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { lockAggregates } from 'shared';
 import { In, IsNull } from 'typeorm';
 
+import { PartnerCommitmentTransferService } from './commitment/partner-commitment-transfer.service';
+
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerRefusalError } from './partner-errors';
@@ -24,6 +26,11 @@ import { PartnerScopeService } from './partner-scope.service';
 import { PartnerSiteMoveService } from './partner-site-move.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
+const withMoved = (text: string, label: string, ids: ReadonlyArray<string | number>): string =>
+    ids.length
+        ? `${text} [${ids.length} ${label}: ${ids.slice(0, 50).join(',')}${ids.length > 50 ? ',...' : ''}]`
+        : text;
+
 // Structure operations change links from today; each writes one audit row in the same transaction.
 @Injectable()
 export class PartnerStructureService {
@@ -37,6 +44,7 @@ export class PartnerStructureService {
         private readonly log: PartnerStructureLogService,
         private readonly siteMoves: PartnerSiteMoveService,
         private readonly membership: PartnerMembershipPort,
+        private readonly commitments: PartnerCommitmentTransferService,
     ) {}
 
     async moveCounterparty(
@@ -64,9 +72,12 @@ export class PartnerStructureService {
                     source.retiredIntoPartnerId !== null || target.retiredIntoPartnerId !== null,
             });
             await this.shift(tx, [open], toPartnerId);
+            const carried = await this.commitments.carry(tx, sourceId, toPartnerId, [
+                counterpartyId,
+            ]);
             await this.log.record(tx, {
                 operation: 'move',
-                reason: why,
+                reason: withMoved(why, 'commitments carried', carried),
                 partnerIds: [sourceId, toPartnerId],
                 counterpartyIds: [counterpartyId],
             });
@@ -103,9 +114,10 @@ export class PartnerStructureService {
             await this.owners.copyOpen(tx, partnerId, Number(created.id));
             await this.shift(tx, rows, Number(created.id));
             await this.membership.split(tx, partnerId, Number(created.id));
+            const carried = await this.commitments.carry(tx, partnerId, Number(created.id), chosen);
             await this.log.record(tx, {
                 operation: 'split',
-                reason: why,
+                reason: withMoved(why, 'commitments carried', carried),
                 partnerIds: [partnerId, Number(created.id)],
                 counterpartyIds: chosen,
             });
@@ -144,11 +156,14 @@ export class PartnerStructureService {
                 );
             const sites = await this.siteMoves.moveAll(tx, sourceId, targetId);
             await this.membership.merge(tx, sourceId, targetId);
+            const commitments = await this.commitments.moveAll(tx, sourceId, targetId);
             await this.log.record(tx, {
                 operation: 'merge',
-                reason: sites.length
-                    ? `${why} [${sites.length} sites moved: ${sites.slice(0, 50).join(',')}${sites.length > 50 ? ',...' : ''}]`
-                    : why,
+                reason: withMoved(
+                    withMoved(why, 'sites moved', sites),
+                    'commitments moved',
+                    commitments,
+                ),
                 partnerIds: [sourceId, targetId],
                 counterpartyIds: ids,
             });
@@ -185,7 +200,7 @@ export class PartnerStructureService {
         });
     }
 
-    // The partner locks in one hash-ordered statement (the order every member writer and the backfill use), then the link locks.
+    // Partner locks in one hash-ordered statement (as every member writer does), then link locks, then commitments.
     private locked<T>(
         ctx: RequestContext,
         partnerIds: number[],
@@ -195,6 +210,7 @@ export class PartnerStructureService {
         return this.connection.withTransaction(ctx, async tx => {
             await lockAggregates(this.connection, tx, [...new Set(partnerIds)].map(unlinkLockKey));
             await lockAggregates(this.connection, tx, counterpartyIds.map(linkLockKey));
+            await this.commitments.lock(tx, [...new Set(partnerIds)]);
             return work(tx);
         });
     }

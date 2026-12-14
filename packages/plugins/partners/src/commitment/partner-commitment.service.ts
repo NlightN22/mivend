@@ -14,6 +14,8 @@ import { PartnerCommitmentStoreService } from './partner-commitment-store.servic
 import { PartnerCommitmentTreeService, storedInput } from './partner-commitment-tree.service';
 import {
     cleanScope,
+    commitmentLockKey,
+    commitmentSetLockKey,
     MAX_PARTNER_COMMITMENTS,
     type DistributionInput,
     type PartnerCommitmentCreateInput,
@@ -45,8 +47,10 @@ export class PartnerCommitmentService {
         return withAggregateLock(
             this.connection,
             ctx,
-            `partner-commitments:${partnerId}`,
+            commitmentSetLockKey(partnerId),
             async tx => {
+                // A merge may have retired the partner while this waited.
+                await this.access.assertPartnerWritable(tx, partnerId);
                 const repo = this.connection.getRepository(tx, PartnerCommitment);
                 if ((await repo.count({ where: { partnerId } })) >= MAX_PARTNER_COMMITMENTS)
                     throw new PartnerCommitmentError('tooMany');
@@ -172,7 +176,7 @@ export class PartnerCommitmentService {
         return withAggregateLock(
             this.connection,
             ctx,
-            `partner-commitment:${visible.id}`,
+            commitmentLockKey(Number(visible.id)),
             async tx => {
                 const repo = this.connection.getRepository(tx, PartnerCommitment);
                 const header = await repo.findOne({ where: { id: visible.id } });

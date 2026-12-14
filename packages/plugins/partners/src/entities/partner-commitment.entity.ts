@@ -2,6 +2,11 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+export interface CommitmentHolder {
+    partnerId: number;
+    until: string;
+}
+
 // Portal-owned header of a partner commitment; cancelled rows stay for the history.
 @Entity()
 export class PartnerCommitment extends UuidEntity {
@@ -52,4 +57,12 @@ export class PartnerCommitment extends UuidEntity {
 
     @Column({ type: 'int', default: 1 })
     version!: number;
+
+    // Partners that held it before a merge, oldest first; their sales up to `until` stay in its fact.
+    @Column({ type: 'jsonb', default: () => "'[]'" })
+    lineage!: CommitmentHolder[];
+
+    // Number of the commitment it was carried from when a counterparty changed partner.
+    @Column({ type: 'varchar', nullable: true })
+    carriedFromNumber!: string | null;
 }

@@ -9,6 +9,7 @@ import { PartnerLinkService } from '../partner-link.service';
 import { PartnerReadService } from '../partner-read.service';
 import { PartnerScopeService } from '../partner-scope.service';
 import { PartnerCommitmentError } from './partner-commitment-errors';
+import { lineageLinks } from './partner-commitment-lineage';
 
 // Partner visibility and write scope as on the partner card; anything unclear is refused.
 @Injectable()
@@ -44,6 +45,16 @@ export class PartnerCommitmentAccessService {
             where: { partnerId },
             order: { counterpartyId: 'ASC', validFrom: 'ASC' },
         });
+    }
+
+    // Links the fact of this commitment counts, including those of partners merged away before.
+    async factLinks(
+        ctx: RequestContext,
+        header: PartnerCommitment,
+    ): Promise<PartnerCounterparty[]> {
+        const holders = [...header.lineage.map(step => step.partnerId), header.partnerId];
+        const links = await Promise.all(holders.map(id => this.linksOf(ctx, id)));
+        return lineageLinks(header.lineage, links);
     }
 
     // Counterparty ids of the given set the caller may see.

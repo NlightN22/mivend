@@ -25,7 +25,9 @@ import { PartnerCommitmentMaterializeService } from './commitment/partner-commit
 import { PartnerCommitmentReadService } from './commitment/partner-commitment-read.service';
 import { PartnerCommitmentScopeService } from './commitment/partner-commitment-scope.service';
 import { PartnerCommitmentStoreService } from './commitment/partner-commitment-store.service';
+import { PartnerCommitmentTransferService } from './commitment/partner-commitment-transfer.service';
 import { PartnerCommitmentTreeService } from './commitment/partner-commitment-tree.service';
+import { PartnerCommitmentWarningService } from './commitment/partner-commitment-warning.service';
 import { PartnerCommitmentResolver } from './commitment/partner-commitment.resolver';
 import { PartnerCommitmentService } from './commitment/partner-commitment.service';
 import { PartnerCommitment } from './entities/partner-commitment.entity';
@@ -178,6 +180,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCommitmentFactPort,
         PartnerCommitmentFactService,
         PartnerCommitmentReadService,
+        PartnerCommitmentTransferService,
+        PartnerCommitmentWarningService,
     ],
     exports: [
         PartnerCommitmentFactPort,
