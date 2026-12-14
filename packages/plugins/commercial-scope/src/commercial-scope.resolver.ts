@@ -4,7 +4,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { assertMayUseTree } from './scope-access';
 import { ScopeError } from './scope-errors';
-import { scopeValueLabels, searchScopeRegions, type ScopeValueOption } from './scope-options';
+import { ScopeOptionsService, type ScopeValueOption } from './scope-options';
 import { toSubjectId, toSubjectType, toTree, toUuid, type GroupInput } from './scope-input';
 import { ScopeFreezeService } from './scope-freeze.service';
 import { ScopePreviewService, type ScopeCheck, type ScopePreview } from './scope-preview.service';
@@ -36,6 +36,7 @@ export class CommercialScopeResolver {
         private readonly saver: ScopeSaveService,
         private readonly freezer: ScopeFreezeService,
         private readonly saved: ScopeSavedEvaluationService,
+        private readonly options: ScopeOptionsService,
     ) {}
 
     @Query()
@@ -67,7 +68,7 @@ export class CommercialScopeResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { search: string },
     ): Promise<ScopeValueOption[]> {
-        return searchScopeRegions(this.connection, ctx, args.search);
+        return this.options.regions(ctx, args.search);
     }
 
     @Query()
@@ -76,7 +77,7 @@ export class CommercialScopeResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { sliceKey: string; ids: string[] },
     ): Promise<ScopeValueOption[]> {
-        return scopeValueLabels(this.connection, ctx, args.sliceKey, args.ids);
+        return this.options.labels(ctx, args.sliceKey, args.ids);
     }
 
     @Query()
@@ -128,7 +129,7 @@ export class CommercialScopeResolver {
             ctx,
             toUuid(args.uuid),
             [toSubjectId(args.subjectId)],
-            { enforceAccess: true },
+            { enforceAccess: true, limitToCaller: true },
         );
         const [evaluation] = answer.subjects;
         if (!evaluation) throw new ScopeError('subjectNotFound');
@@ -139,6 +140,7 @@ export class CommercialScopeResolver {
             dataDate: answer.dataDate,
             result: evaluation.result,
             evaluation,
+            limited: answer.limited,
         };
     }
 

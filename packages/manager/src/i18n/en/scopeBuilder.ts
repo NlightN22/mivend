@@ -67,6 +67,7 @@ export default {
     preview: 'Preview',
     runPreview: 'Show members',
     showMore: 'Show more',
+    limited: 'The result is limited to the records you have access to.',
     total: {
         partner: 'Partners: {n}',
         counterparty: 'Counterparties: {n}',

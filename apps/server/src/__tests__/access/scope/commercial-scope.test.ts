@@ -7,6 +7,8 @@ import type { ActorKey } from '../seed/fixture-plan';
 const SLICES = `query { scopeSlices { key subject operators } }`;
 const PREVIEW = `query($s: String!, $t: ScopeGroupInput!) { previewScope(subjectType: $s, tree: $t) { total totalCapped dataDate sample { subjectId } } }`;
 const CHECK = `query($s: String!, $t: ScopeGroupInput!, $id: ID!) { checkScope(subjectType: $s, tree: $t, subjectId: $id) { result evaluation { criteria { sliceKey result reason } } } }`;
+const LABELS = `query { scopeValueLabels(sliceKey: "partner.member", ids: ["1"]) { id } }`;
+const REGIONS = `query { scopeRegionOptions(search: "a") { id } }`;
 const SAVED = `query($u: String!) { applicabilityScope(uuid: $u) { uuid } }`;
 const SAVED_CHECK = `query($u: String!, $id: ID!) { checkApplicabilityScope(uuid: $u, subjectId: $id) { mode result } }`;
 const SAVE = `mutation($i: SaveApplicabilityScopeInput!) { saveApplicabilityScope(input: $i) { uuid version mode } }`;
@@ -48,6 +50,8 @@ describe('commercial scope', () => {
             [SLICES, {}],
             [PREVIEW, { s: 'counterparty', t: ALL_TREE }],
             [CHECK, { s: 'counterparty', t: ALL_TREE, id: seed().counterparties['a-own'] }],
+            [LABELS, {}],
+            [REGIONS, {}],
             [SAVED, { u: owner }],
             [SAVED_CHECK, { u: owner, id: '1' }],
             [

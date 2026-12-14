@@ -61,6 +61,9 @@ const tone = (result: string): 'success' | 'warning' | 'danger' =>
                 <p class="scope-check__date">
                     {{ t('scopeBuilder.dataDate', { date: formatDateTime(result.dataDate) }) }}
                 </p>
+                <p v-if="result.limited" class="scope-check__date">
+                    {{ t('scopeBuilder.limited') }}
+                </p>
                 <ScopeReasons :criteria="result.evaluation.criteria" />
             </template>
         </div>

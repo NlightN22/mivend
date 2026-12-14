@@ -18,6 +18,7 @@ query ScopeBuilderPreview($subjectType: String!, $tree: ScopeGroupInput!, $skip:
         cap
         dataDate
         staleSlices
+        limited
         sample {
             ...ScopeSubjectEvaluationFields
         }
@@ -28,6 +29,7 @@ query ScopeBuilderCheck($subjectType: String!, $tree: ScopeGroupInput!, $subject
     checkScope(subjectType: $subjectType, tree: $tree, subjectId: $subjectId) {
         dataDate
         result
+        limited
         evaluation {
             ...ScopeSubjectEvaluationFields
         }

@@ -7,6 +7,7 @@ import { compileScope } from './scope-compile';
 import { withStatementTimeout } from './scope-db';
 import { ScopeError } from './scope-errors';
 import { ScopeEvaluationService, type SubjectEvaluation } from './scope-evaluation.service';
+import { bindNarrowing, ScopeVisibility } from './scope-visibility';
 import { scopeCondition, SUBJECT_BASE } from './scope-sql';
 import { validateTree } from './scope-validate';
 import { SliceFreshnessService } from './slice-freshness.service';
@@ -27,6 +28,8 @@ export interface ScopePreview {
     dataDate: Date;
     staleSlices: string[];
     sample: SubjectEvaluation[];
+    // Counts and lists cover only the records the caller may see.
+    limited: boolean;
 }
 
 export interface ScopeCheck {
@@ -36,6 +39,7 @@ export interface ScopeCheck {
     dataDate: Date;
     result: CriterionResult;
     evaluation: SubjectEvaluation;
+    limited: boolean;
 }
 
 // Draft trees: previews and per-criterion checks never write.
@@ -45,6 +49,7 @@ export class ScopePreviewService {
         private readonly connection: TransactionalConnection,
         private readonly freshness: SliceFreshnessService,
         private readonly evaluation: ScopeEvaluationService,
+        private readonly visibility: ScopeVisibility,
     ) {}
 
     async preview(
@@ -58,6 +63,11 @@ export class ScopePreviewService {
         const base = SUBJECT_BASE[subject];
         const condition = scopeCondition(subject, compileScope(tree, fresh.stale));
         const offset = Math.min(clampSkip(skip), PREVIEW_CAP);
+        const narrowing = await this.visibility.of(ctx, subject);
+        if (narrowing) {
+            const seen = bindNarrowing(narrowing, condition.values);
+            condition.sql = `(${condition.sql}) AND (${seen})`;
+        }
         const { total, ids } = await withStatementTimeout(this.connection, ctx, async txCtx => {
             const [{ n }] = await ctxQuery<Array<{ n: number }>>(
                 this.connection,
@@ -83,6 +93,7 @@ export class ScopePreviewService {
             dataDate: fresh.dataDate,
             staleSlices: [...fresh.stale],
             sample: await this.evaluation.evaluate(ctx, subject, tree, ids, fresh),
+            limited: !!narrowing,
         };
     }
 
@@ -94,13 +105,22 @@ export class ScopePreviewService {
     ): Promise<ScopeCheck> {
         const criteria = validateTree(tree, subject, callerMayUse(ctx));
         const fresh = await this.freshness.of(ctx, criteria);
-        const [evaluation] = await this.evaluation.evaluate(ctx, subject, tree, [subjectId], fresh);
+        const narrowing = await this.visibility.of(ctx, subject);
+        const [evaluation] = await this.evaluation.evaluate(
+            ctx,
+            subject,
+            tree,
+            [subjectId],
+            fresh,
+            narrowing,
+        );
         if (!evaluation) throw new ScopeError('subjectNotFound');
         return {
             subjectType: subject,
             dataDate: fresh.dataDate,
             result: evaluation.result,
             evaluation,
+            limited: !!narrowing,
         };
     }
 }

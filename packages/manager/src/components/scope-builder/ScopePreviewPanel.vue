@@ -49,6 +49,9 @@ const name = (member: ScopeEvaluation): string => member.label || `#${member.sub
                         t('scopeBuilder.dataDate', { date: formatDateTime(preview.dataDate) })
                     }}</span>
                 </p>
+                <MvNotice v-if="preview.limited" variant="info" data-testid="scope-limited">
+                    {{ t('scopeBuilder.limited') }}
+                </MvNotice>
                 <MvNotice v-if="preview.staleSlices.length" variant="warning">
                     {{
                         t('scopeBuilder.stale', {

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { scopeValueLabels } from '../../scope-options';
 import { PREVIEW_CAP } from '../../types';
 import { crit, ctxWith, openScopeDb, seedBase, tree, type ScopeDb } from './scope-fixture';
 
@@ -13,7 +12,10 @@ beforeAll(async () => {
     scopes = await openScopeDb('scope_preview');
 });
 afterAll(async () => scopes.close());
-beforeEach(async () => seedBase(scopes.db));
+beforeEach(async () => {
+    Object.assign(scopes.seen, { counterparties: null, partners: null });
+    await seedBase(scopes.db);
+});
 
 describe('previewScope', () => {
     it('a counterparty group is the group and its subgroups, every member counted once', async () => {
@@ -199,14 +201,44 @@ describe('the member list and stored value names', () => {
     });
 
     it('names stored values, an unknown slice or id answers nothing', async () => {
-        const named = await scopeValueLabels(scopes.connection, ctx, 'counterparty.member', ['2']);
+        const { options } = scopes;
+        const named = await options.labels(ctx, 'counterparty.member', ['2']);
         expect(named).toEqual([{ id: '2', label: 'Beta' }]);
-        const product = await scopeValueLabels(scopes.connection, ctx, 'product.member', ['1']);
+        const product = await options.labels(ctx, 'product.member', ['1']);
         expect(product).toEqual([{ id: '1', label: 'Bolt M6' }]);
-        expect(await scopeValueLabels(scopes.connection, ctx, 'order.total', ['1'])).toEqual([]);
-        expect(
-            await scopeValueLabels(scopes.connection, ctx, 'partner.member', ["1' OR true --"]),
-        ).toEqual([]);
+        expect(await options.labels(ctx, 'order.total', ['1'])).toEqual([]);
+        expect(await options.labels(ctx, 'partner.member', ["1' OR true --"])).toEqual([]);
+    });
+});
+
+describe('a caller who sees only some counterparties', () => {
+    const all = tree([crit('all', 'all', null)]);
+
+    it('counts, lists and checks only the visible ones', async () => {
+        scopes.seen.counterparties = [1, 3];
+        const result = await scopes.preview.preview(ctx, 'counterparty', all);
+        expect(result.sample.map(s => s.subjectId)).toEqual([1, 3]);
+        expect(result).toMatchObject({ total: 2, limited: true });
+        await expect(scopes.preview.check(ctx, 'counterparty', all, 2)).rejects.toMatchObject({
+            code: 'SCOPE_SUBJECT_NOT_FOUND',
+        });
+    });
+
+    it('sees nothing when the rule gives nobody, never everything', async () => {
+        Object.assign(scopes.seen, { counterparties: [], partners: [] });
+        expect((await scopes.preview.preview(ctx, 'counterparty', all)).total).toBe(0);
+        expect((await scopes.preview.preview(ctx, 'partner', all)).total).toBe(0);
+    });
+
+    it('names only visible records and their groups with the parent groups', async () => {
+        scopes.seen.counterparties = [2];
+        const { options } = scopes;
+        expect(await options.labels(ctx, 'counterparty.member', ['1', '2'])).toEqual([
+            { id: '2', label: 'Beta' },
+        ]);
+        await scopes.db.query(`UPDATE counterparty_group_erp SET name = "erpId"`);
+        const groups = await options.labels(ctx, 'counterparty.group', ['G1', 'G2', 'G3']);
+        expect(groups.map(g => g.id).sort()).toEqual(['G1', 'G2']);
     });
 });
 

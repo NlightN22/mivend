@@ -67,6 +67,7 @@ export default {
     preview: 'Предпросмотр',
     runPreview: 'Показать состав',
     showMore: 'Показать ещё',
+    limited: 'Результат ограничен записями, к которым у вас есть доступ.',
     total: {
         partner: 'Партнёров: {n}',
         counterparty: 'Контрагентов: {n}',

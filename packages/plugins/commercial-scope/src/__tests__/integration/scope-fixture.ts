@@ -16,6 +16,8 @@ import { RebateProgramApprovalService } from '@mivend/plugin-rebate';
 
 import { ScopeOwnerLock } from '../../scope-owner-lock';
 import { ScopeFreezeService } from '../../scope-freeze.service';
+import { ScopeOptionsService } from '../../scope-options';
+import { ScopeVisibility } from '../../scope-visibility';
 import { ScopePreviewService } from '../../scope-preview.service';
 import { ScopeSaveService } from '../../scope-save.service';
 import { ScopeSavedEvaluationService } from '../../scope-saved-evaluation.service';
@@ -82,7 +84,15 @@ export const ctxWith = (permissions: string[] = ['ReadCounterpartyCredit']): Req
         userHasPermissions: (wanted: string[]) => wanted.every(p => permissions.includes(p)),
     }) as unknown as RequestContext;
 
+// The portal's own rules are replaced by the ids a test lets the caller see; null sees everything.
+export interface Seen {
+    counterparties: number[] | null;
+    partners: string[] | null;
+}
+
 export interface ScopeDb {
+    seen: Seen;
+    options: ScopeOptionsService;
     db: DataSource;
     connection: TransactionalConnection;
     catalog: SliceCatalogService;
@@ -119,14 +129,39 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
             {} as never,
         ),
     );
+    const seen: Seen = { counterparties: null, partners: null };
+    const visibility = new ScopeVisibility(
+        {
+            visibleIdsSql: async () =>
+                seen.counterparties && {
+                    sql: 'SELECT v.id::text FROM counterparty v WHERE v.id IN (:...seenIds)',
+                    params: { seenIds: seen.counterparties },
+                },
+        } as never,
+        {
+            resolve: async () => ({
+                all: seen.partners === null,
+                administratorIds: seen.partners ?? [],
+            }),
+        } as never,
+        { visibleOrderPredicate: async () => null } as never,
+    );
     return {
         db,
         connection,
         catalog,
-        preview: new ScopePreviewService(connection, freshness, evaluation),
+        seen,
+        options: new ScopeOptionsService(connection, visibility),
+        preview: new ScopePreviewService(connection, freshness, evaluation, visibility),
         saver: new ScopeSaveService(connection, catalog, owners),
         freezer: new ScopeFreezeService(connection, freshness, owners),
-        saved: new ScopeSavedEvaluationService(connection, evaluation, freshness, catalog),
+        saved: new ScopeSavedEvaluationService(
+            connection,
+            evaluation,
+            freshness,
+            catalog,
+            visibility,
+        ),
         close: async (): Promise<void> => {
             await db.destroy();
             await dropTestSchema(schema);
