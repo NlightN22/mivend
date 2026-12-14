@@ -22,6 +22,9 @@ const template = props.templates.find(x => x.uuid === props.program.templateUuid
 </script>
 
 <template>
+    <p v-if="program.status !== 'draft'" data-testid="program-locked">
+        {{ t('commercialTerms.programs.scope.locked') }}
+    </p>
     <dl class="program-summary" data-testid="program-summary">
         <dt>{{ t('commercialTerms.programs.columns.status') }}</dt>
         <dd>

@@ -45,6 +45,7 @@ export interface RebateHarness {
     sender: RebateAgreementRequestSenderService;
     answer: { status: number; body: unknown };
     actor: { erpId: string | null };
+    audience: { count: number | null };
 }
 
 export async function startRebateHarness(name: string): Promise<RebateHarness> {
@@ -87,11 +88,18 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         instanceType: 'central',
         sourceId: 'mivend',
     }).onApplicationBootstrap();
+    const audience: { count: number | null } = { count: 12 };
     const programs = new RebateProgramService(connection, {} as never);
     const programPort = new RebateProgramApprovalPort();
-    const programApprovals = new RebateProgramApprovalService(connection, programs, programPort, {
-        getActorErpId: async () => actor.erpId,
-    } as never);
+    const programApprovals = new RebateProgramApprovalService(
+        connection,
+        programs,
+        programPort,
+        {
+            getActorErpId: async () => actor.erpId,
+        } as never,
+        { countPartners: async () => audience.count } as never,
+    );
     const documents = new RebateDocuments(approvals, programApprovals);
     const programRequests = new RebateProgramApprovalRequestService(connection, programPort, {
         instanceType: 'central',
@@ -111,6 +119,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         approvals,
         programs: programApprovals,
         programRequests,
+        audience,
         documents,
         agreements,
         actor,

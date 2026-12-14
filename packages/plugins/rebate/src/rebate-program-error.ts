@@ -26,4 +26,5 @@ export class RebateProgramError extends Error {
     }
 }
 
-export const programLockKey = (programUuid: string): string => `rebate-program:${programUuid}`;
+export const programLockKey = (programUuid: string): string =>
+    `rebate-program:${programUuid.toLowerCase()}`;

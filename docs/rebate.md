@@ -169,12 +169,17 @@ after an exit.
   in the outbox of agreements (`external_rebate_agreement_approval_request`, unique program uuid + version). Approved makes
   the program active only when the participant rules still have the filed version; otherwise, and on rejected, returned,
   cancelled or a failed delivery, it returns to a draft as the next version. The last attempt is `RebateProgram.approval`.
-- **The kind is not published yet.** `rebate.program` is absent from the pinned request contract, so the client refuses the
-  body before sending and the program returns to a draft with that reason. When the approvals service publishes the kind,
-  add it to `request-contract/approval-request.schema.json` (and cross rules) and the flow works unchanged.
+- **The kind waits for the pinned contract.** `rebate.program` (service contract 6.24.0) is absent from the pinned request
+  contract, so the client refuses the body before sending and the program returns to a draft with that reason. When the
+  published schema is pinned in `request-contract/approval-request.schema.json`, the flow works unchanged.
+- **Audience figure.** The body carries `participantScope.participantsCount`: partners the rules select at filing (capped at
+  the preview limit). A stale slice makes it unknown and the filing is refused (`SCOPE_UNKNOWN`).
 - **Resume.** `resumeRebateProgram` moves only a suspended program to active, without a new approval. Turnover is still
   counted over the whole program period, the suspended time included.
-- **Known gap.** Participant rules of an active or suspended program can still be edited without a new approval.
+- **Approved terms are fixed.** Program terms are editable only in a draft, and so is the program's `applicability_scope`:
+  save, freeze and unfreeze refuse with `SCOPE_OWNER_LOCKED` otherwise (under the program lock, taken before the scope lock).
+  A repeat save of the same rules is a no-op. Other conditions need a new program; participations stay. A dynamic scope
+  still follows the data: the rules are approved, not a member list.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.

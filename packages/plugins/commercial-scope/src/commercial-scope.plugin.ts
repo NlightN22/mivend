@@ -15,6 +15,7 @@ import { CommercialScopeResolver } from './commercial-scope.resolver';
 import { RebateScopeAdapter } from './rebate-scope.adapter';
 import { ScopeEvaluationService } from './scope-evaluation.service';
 import { ScopeFreezeService } from './scope-freeze.service';
+import { ScopeOwnerLock } from './scope-owner-lock';
 import { ScopePreviewService } from './scope-preview.service';
 import { ScopeSaveService } from './scope-save.service';
 import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
@@ -36,6 +37,7 @@ import { SliceFreshnessService } from './slice-freshness.service';
         RebateScopeAdapter,
         ScopeEvaluationService,
         ScopeFreezeService,
+        ScopeOwnerLock,
         ScopePreviewService,
         ScopeSaveService,
         ScopeSavedEvaluationService,

@@ -10,7 +10,7 @@ const adapter = (result: string | undefined) => {
         subjects: result === undefined ? [] : [{ subjectId: 1, result }],
     }));
     const port = new RebateScopePort();
-    const instance = new RebateScopeAdapter({ evaluate } as never, port);
+    const instance = new RebateScopeAdapter({ evaluate } as never, port, {} as never, {} as never);
     return { instance, port, evaluate };
 };
 

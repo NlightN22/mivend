@@ -46,6 +46,7 @@ export default {
         budgetPolicy: 'When the budget is used up',
     },
     scope: {
+        locked: 'The terms and participant rules were filed for approval and cannot be changed. Other conditions need a new program.',
         title: 'Participant rules',
         set: 'Saved, version {version}',
         notSet: 'Not set',

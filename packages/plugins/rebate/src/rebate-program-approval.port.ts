@@ -10,8 +10,14 @@ export interface RebateProgramApprovalAttempt {
     detail: string | null;
 }
 
+export interface RebateProgramFiling {
+    programUuid: string;
+    initiatorErpId: string;
+    participantsCount: number;
+}
+
 export interface RebateProgramApprovalSender {
-    enqueue(ctx: RequestContext, programUuid: string, initiatorErpId: string): Promise<void>;
+    enqueue(ctx: RequestContext, filing: RebateProgramFiling): Promise<void>;
     lastAttempt(
         ctx: RequestContext,
         programUuid: string,
@@ -26,9 +32,9 @@ export class RebateProgramApprovalPort {
         this.sender = sender;
     }
 
-    enqueue(ctx: RequestContext, programUuid: string, initiatorErpId: string): Promise<void> {
+    enqueue(ctx: RequestContext, filing: RebateProgramFiling): Promise<void> {
         if (!this.sender) throw new RebateProgramError('APPROVAL_UNAVAILABLE');
-        return this.sender.enqueue(ctx, programUuid, initiatorErpId);
+        return this.sender.enqueue(ctx, filing);
     }
 
     async lastAttempt(

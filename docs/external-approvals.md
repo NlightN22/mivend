@@ -611,8 +611,8 @@ The partner amount and term (`Partner.creditLimitAmount`, `creditTermDays`) chan
 ## Mass rebate program approvals (`rebate.program`, not published yet)
 
 `submitRebateProgram` queues the request in the rebate agreement outbox and shares its sender and result handler; the
-`approvalType` of the body tells the two apart (`rebate-document.ts`). Body: `rebate-program-body.ts`. The kind is not in the
-pinned contract, so it is refused before sending and the program returns to a draft with the reason. Lifecycle and rules:
+`approvalType` of the body tells the two apart (`rebate-document.ts`). Body: `rebate-program-body.ts`. The kind (contract 6.24.0) is not in
+the pinned schema yet, so it is refused before sending and the program returns to a draft with the reason. Lifecycle and rules:
 `docs/rebate.md` "Mass programs".
 
 ## Reservation term approvals (`reservation.extension`, #357)

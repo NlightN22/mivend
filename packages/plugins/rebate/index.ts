@@ -32,5 +32,6 @@ export { RebateProgramApprovalPort } from './src/rebate-program-approval.port';
 export type {
     RebateProgramApprovalAttempt,
     RebateProgramApprovalSender,
+    RebateProgramFiling,
 } from './src/rebate-program-approval.port';
 export { RebateProgramApprovalService } from './src/rebate-program-approval.service';

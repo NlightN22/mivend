@@ -2,7 +2,7 @@ import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { RebateProgramApprovalPort } from '@mivend/plugin-rebate';
-import type { RebateProgramApprovalAttempt } from '@mivend/plugin-rebate';
+import type { RebateProgramApprovalAttempt, RebateProgramFiling } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
@@ -12,10 +12,9 @@ import type { ExternalApprovalsOptions } from '../types';
 import { buildRebateProgramBody } from './rebate-program-body';
 import type { RebateProgramFacts } from './rebate-program-body';
 
-type FactsRow = Omit<RebateProgramFacts, 'initiatorErpId'>;
+type FactsRow = Omit<RebateProgramFacts, 'initiatorErpId' | 'participantsCount'>;
 
-const FACTS_SQL = `SELECT p.uuid AS "programUuid", p.number, p.version, p.currency, t.key AS "templateKey",
-        t."nameKey" AS "templateName", p."templateVersion", p."periodFrom"::text AS "periodFrom",
+const FACTS_SQL = `SELECT p.uuid AS "programUuid", p.number, p.version, p.currency, t.key AS "templateKey", p."templateVersion", p."periodFrom"::text AS "periodFrom",
         p."periodTo"::text AS "periodTo", p."settlementInterval", p.metric, p.scale,
         p."limitPerParticipant"::float8 AS "limitPerParticipant", p."limitProgram"::float8 AS "limitProgram",
         p."goalKind", p."goalAmount"::float8 AS "goalAmount", p."budgetPolicy",
@@ -46,18 +45,22 @@ export class RebateProgramApprovalRequestService implements OnApplicationBootstr
     onApplicationBootstrap(): void {
         if (this.options.instanceType !== 'central') return;
         this.port.register({
-            enqueue: (ctx, uuid, erpId) => this.enqueue(ctx, uuid, erpId),
+            enqueue: (ctx, filing) => this.enqueue(ctx, filing),
             lastAttempt: (ctx, uuid) => this.lastAttempt(ctx, uuid),
         });
     }
 
     // One row per program version: a repeat of the same filing is a no-op.
-    async enqueue(ctx: RequestContext, programUuid: string, initiatorErpId: string): Promise<void> {
+    async enqueue(ctx: RequestContext, filing: RebateProgramFiling): Promise<void> {
+        const { programUuid, initiatorErpId, participantsCount } = filing;
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [programUuid]);
         if (!row) throw new Error(`Rebate program ${programUuid} not found`);
         const body = buildRebateProgramBody(
-            { ...row, initiatorErpId },
-            { sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID },
+            { ...row, initiatorErpId, participantsCount },
+            {
+                sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
+                managerPublicUrl: this.options.managerPublicUrl,
+            },
         );
         await this.connection
             .getRepository(ctx, ExternalRebateAgreementApprovalRequest)

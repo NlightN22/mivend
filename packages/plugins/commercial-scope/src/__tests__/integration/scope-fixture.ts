@@ -12,6 +12,9 @@ import {
 } from 'shared';
 
 import { ScopeEvaluationService } from '../../scope-evaluation.service';
+import { RebateProgramApprovalService } from '@mivend/plugin-rebate';
+
+import { ScopeOwnerLock } from '../../scope-owner-lock';
 import { ScopeFreezeService } from '../../scope-freeze.service';
 import { ScopePreviewService } from '../../scope-preview.service';
 import { ScopeSaveService } from '../../scope-save.service';
@@ -21,6 +24,7 @@ import { SliceFreshnessService } from '../../slice-freshness.service';
 import type { CriterionNode, GroupNode } from '../../types';
 
 const TABLES = `
+CREATE TABLE rebate_program (uuid uuid, status varchar);
 CREATE TABLE counterparty_group_erp ("erpId" varchar, "parentId" varchar);
 CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "erpGroupLabel" varchar,
   "branchId" varchar, "priceType" varchar default 'retail', "managerErpId" varchar, "regionId" varchar,
@@ -106,13 +110,22 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
     const evaluation = new ScopeEvaluationService(connection);
     const catalog = new SliceCatalogService(connection);
     await catalog.sync(ctxWith());
+    const owners = new ScopeOwnerLock(
+        new RebateProgramApprovalService(
+            connection,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        ),
+    );
     return {
         db,
         connection,
         catalog,
         preview: new ScopePreviewService(connection, freshness, evaluation),
-        saver: new ScopeSaveService(connection, catalog),
-        freezer: new ScopeFreezeService(connection, freshness),
+        saver: new ScopeSaveService(connection, catalog, owners),
+        freezer: new ScopeFreezeService(connection, freshness, owners),
         saved: new ScopeSavedEvaluationService(connection, evaluation, freshness, catalog),
         close: async (): Promise<void> => {
             await db.destroy();

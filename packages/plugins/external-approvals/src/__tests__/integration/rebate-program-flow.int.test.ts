@@ -26,6 +26,7 @@ beforeEach(async () => {
     await h.dataSource.query(TRUNCATE);
     await h.dataSource.query(`TRUNCATE rebate_program, applicability_scope`);
     h.actor.erpId = 'staff-1';
+    h.audience.count = 12;
     await h.dataSource.query(
         `INSERT INTO rebate_template (uuid, key, version, "nameKey", definition, status)
          VALUES ($1, 'rebate-program-turnover', 1, 'Turnover program', $2, 'published')`,
@@ -81,7 +82,12 @@ describe('submitting a mass program', () => {
             documentVersion: 1,
             initiator: { system: 'erp', id: 'staff-1' },
             rebateProgram: {
-                participantScope: { id: SCOPE, version: 1 },
+                participantScope: {
+                    id: SCOPE,
+                    version: 1,
+                    name: 'Program 2000000001',
+                    participantsCount: 12,
+                },
                 facts: { concessionEstimate: 700_000, maxRatePercent: 2, periodDays: 365 },
             },
         });
@@ -97,7 +103,11 @@ describe('submitting a mass program', () => {
         await expect(h.programs.submit(ctx, PROGRAM)).rejects.toMatchObject({
             code: 'BAD_TRANSITION',
         });
-        await h.programRequests.enqueue(ctx, PROGRAM, 'staff-1');
+        await h.programRequests.enqueue(ctx, {
+            programUuid: PROGRAM,
+            initiatorErpId: 'staff-1',
+            participantsCount: 12,
+        });
         expect(await outbox()).toHaveLength(1);
     });
 
@@ -111,6 +121,14 @@ describe('submitting a mass program', () => {
         });
         expect((await program()).status).toBe('draft');
         expect(await outbox()).toEqual([]);
+    });
+
+    it('refuses to file when the audience cannot be counted', async () => {
+        h.audience.count = null;
+        await expect(h.programs.submit(ctx, PROGRAM)).rejects.toMatchObject({
+            code: 'SCOPE_UNKNOWN',
+        });
+        expect((await program()).status).toBe('draft');
     });
 
     it('rolls the status back when the outbox row cannot be written', async () => {

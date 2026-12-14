@@ -8,6 +8,7 @@ import type { RebateApprovalOutcome } from './rebate-approval.service';
 import { RebateProgramApprovalPort } from './rebate-program-approval.port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import { programScope } from './rebate-program-scope';
+import { RebateScopePort } from './rebate-scope-port';
 import {
     canMoveProgram,
     validateProgram,
@@ -47,6 +48,7 @@ export class RebateProgramApprovalService {
         private readonly programs: RebateProgramService,
         private readonly port: RebateProgramApprovalPort,
         private readonly accessScope: AccessScopeService,
+        private readonly scopes: RebateScopePort,
     ) {}
 
     withProgramLock<T>(
@@ -55,6 +57,17 @@ export class RebateProgramApprovalService {
         work: (txCtx: RequestContext) => Promise<T>,
     ): Promise<T> {
         return withAggregateLock(this.connection, ctx, programLockKey(programUuid), work);
+    }
+
+    // The approval covers the participant rules, so they change only while the program is a draft.
+    async rulesEditable(ctx: RequestContext, programUuid: string): Promise<boolean> {
+        const [row] = await ctxQuery<Array<{ status: string }>>(
+            this.connection,
+            ctx,
+            `SELECT status FROM rebate_program WHERE uuid = $1 LIMIT 1`,
+            [programUuid],
+        );
+        return !row || row.status === 'draft';
     }
 
     async submit(ctx: RequestContext, programUuid: string): Promise<void> {
@@ -71,10 +84,11 @@ export class RebateProgramApprovalService {
             const { rules } = await this.programs.templateRules(txCtx, row.templateUuid);
             const issues = validateProgram(row, rules);
             if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
-            if (!(await programScope(this.connection, txCtx, programUuid))) {
-                throw new RebateProgramError('SCOPE_MISSING');
-            }
-            await this.port.enqueue(txCtx, programUuid, initiatorErpId);
+            const scope = await programScope(this.connection, txCtx, programUuid);
+            if (!scope) throw new RebateProgramError('SCOPE_MISSING');
+            const participantsCount = await this.scopes.countPartners(txCtx, scope.uuid);
+            if (participantsCount === null) throw new RebateProgramError('SCOPE_UNKNOWN');
+            await this.port.enqueue(txCtx, { programUuid, initiatorErpId, participantsCount });
             await ctxQuery(
                 this.connection,
                 txCtx,
