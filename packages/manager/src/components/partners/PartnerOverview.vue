@@ -57,9 +57,14 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
             :portal-users-partial="portalUsersPartial"
         />
         <div class="partner-overview__grid">
-            <PartnerResponsible :partner="partner" :can-edit="canEdit" @saved="emit('saved')" />
+            <PartnerResponsible
+                v-if="!partner.limitedView"
+                :partner="partner"
+                :can-edit="canEdit"
+                @saved="emit('saved')"
+            />
             <PartnerOverviewCredit
-                v-if="tabs.includes('finance')"
+                v-if="tabs.includes('finance') && !partner.limitedView"
                 :partner-id="partner.id"
                 :finance-link="linkFor('finance')"
             />
@@ -70,7 +75,11 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
                 :portal-link="linkFor('portal')"
             />
         </div>
-        <PartnerLifecycleBlock :partner-id="partner.id" :can-record="canEdit" />
+        <PartnerLifecycleBlock
+            v-if="!partner.limitedView"
+            :partner-id="partner.id"
+            :can-record="canEdit"
+        />
         <div class="partner-overview__grid">
             <PartnerOverviewStructure
                 :partner-id="partner.id"

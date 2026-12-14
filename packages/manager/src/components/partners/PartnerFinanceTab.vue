@@ -16,6 +16,8 @@ defineProps<{
     canReadCommitments: boolean;
     canReadRebate: boolean;
     canManageRebate: boolean;
+    // The partner is seen only through visible counterparties: no partner-wide figures.
+    limitedView?: boolean;
 }>();
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -24,7 +26,7 @@ const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
 
 <template>
     <div class="finance-tab">
-        <PartnerCredit :partner-id="partnerId" />
+        <PartnerCredit v-if="!limitedView" :partner-id="partnerId" />
         <PartnerCounterpartyFinance :partner-id="partnerId" />
         <MvPanel :title="t('partners.view.finance.events.title')" data-testid="finance-events">
             <MvInDevelopment :badge="t('common.inDevelopment')" />

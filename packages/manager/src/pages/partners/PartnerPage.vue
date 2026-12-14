@@ -137,6 +137,7 @@ onMounted(load);
             :can-read-commitments="canReadCommitments"
             :can-read-rebate="canReadRebate"
             :can-manage-rebate="canManageRebate"
+            :limited-view="partner.limitedView"
         />
         <PartnerPortalTab
             v-else-if="active === 'portal'"

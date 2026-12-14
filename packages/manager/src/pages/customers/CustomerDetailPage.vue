@@ -29,12 +29,14 @@ import CustomerChangeManager from '../../components/customers/CustomerChangeMana
 import CreatePartnerLink from '../../components/partners/CreatePartnerLink.vue';
 import ActAsCustomerButton from '../../components/acting/ActAsCustomerButton.vue';
 import CounterpartyCrumbs from '../../components/customers/CounterpartyCrumbs.vue';
+import { counterpartyListPath } from '../../utils/counterpartyRegistry';
 import { useCounterpartyCardLocation } from '../../composables/useCounterpartyCardLocation';
 
 const props = defineProps<{ counterpartyId: string; routePartnerId?: string }>();
 const { t } = useI18n();
 const location = useCounterpartyCardLocation();
 const authStore = useAuthStore();
+const listPath = computed(() => counterpartyListPath(p => authStore.hasPermission(p)));
 const { activeTab, primaryTabs, overflowTabs, selectTab } = useCustomerDetailTabs();
 
 const customer = ref<CustomerListItem | null>(null);
@@ -112,7 +114,9 @@ watch(
 <template>
     <div v-if="notFound" class="customer-detail__not-found">
         <h1>{{ t('customers.detail.notFound') }}</h1>
-        <RouterLink to="/customers">{{ t('customers.detail.backToCustomers') }}</RouterLink>
+        <RouterLink v-if="listPath" :to="listPath">{{
+            t(listPath === '/partners' ? 'partners.card.back' : 'customers.detail.backToCustomers')
+        }}</RouterLink>
     </div>
 
     <!-- First load only; later refetches fall through to the panel's own `v-if="!loading"` gap. -->

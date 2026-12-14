@@ -28,7 +28,14 @@ describe('client base navigation', () => {
     it('lists the children in the working order, each behind its own right', () => {
         expect(only()).toEqual([]);
         expect(only('ReadPartners', 'ReadCustomer')).toEqual(['partners', 'sites', 'dataQuality']);
-        expect(only('ReadCustomer')).toEqual(['customers']);
+        expect(only('ReadCustomer')).toEqual([]);
+        expect(only('ReadCounterpartyRegistry')).toEqual(['customers']);
+        expect(only('ReadPartners', 'ReadCounterpartyRegistry')).toEqual([
+            'partners',
+            'customers',
+            'sites',
+            'dataQuality',
+        ]);
         expect(only('ReadPartners')).toEqual(['partners', 'sites', 'dataQuality']);
     });
 

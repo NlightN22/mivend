@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { isMissingPermission } from './permissions';
 import { counterpartyCardRoutes } from './counterpartyCardRoutes';
+import { counterpartyRegistryGuard } from './counterpartyRegistryGuard';
 import { useAuthStore } from '../stores/auth';
 import {
     ERP_DOCUMENT_KINDS,
@@ -279,6 +280,7 @@ export const router = createRouter({
                     name: 'customers',
                     component: () => import('../pages/customers/CustomersPage.vue'),
                     meta: { requiresAuth: true },
+                    beforeEnter: counterpartyRegistryGuard,
                 },
                 ...counterpartyCardRoutes,
                 {
