@@ -118,7 +118,7 @@ Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsF
 
 - **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible column and filter show the derived partner owner and do not narrow visibility.
 
-`rebateProgramsForMe` adds the mass programs the own partner has joined: only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining is what publishes a program to a participant. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The portal shows it on the account page and on the bonuses page.
+`rebateProgramsForMe` adds the mass programs the own partner has joined: only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining is what publishes a program to a participant. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
 
 ## Mass programs (#486, ADR-010 stage 3, first slice)
 
