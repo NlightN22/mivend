@@ -53,7 +53,7 @@ import { marketingActivityResultsSchema } from './marketing-activity-results.sch
 import { MarketingActivityResultsService } from './marketing-activity-results.service';
 import { SpecialTermsEconomicsResolver } from './special-terms-economics.resolver';
 import { specialTermsEconomicsSchema } from './special-terms-economics.schema';
-import { SpecialTermsEconomicsService } from './special-terms-economics.service';
+import { specialTermsEconomicsProviders } from './special-terms-economics.providers';
 import { DiscountSetupResolver } from './discount-setup.resolver';
 import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
@@ -190,7 +190,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         DocumentScopePort,
         DocumentScopeOwnerService,
         DiscountRegistryService,
-        SpecialTermsEconomicsService,
+        ...specialTermsEconomicsProviders,
         MarketingActivityResultsService,
         GrantedDiscountService,
         LineDiscountService,

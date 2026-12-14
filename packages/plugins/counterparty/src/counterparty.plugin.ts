@@ -58,6 +58,7 @@ import { contractCommitmentSchema } from './contract-commitment.schema';
 import { ContractCommitmentService } from './contract-commitment.service';
 import { ContractConsumptionPort } from './contract-consumption.port';
 import { CounterpartyTurnoverPort } from './counterparty-turnover.port';
+import { CounterpartyMarginPort } from './counterparty-margin.port';
 import { PortalPartnerGate } from './portal-partner.gate';
 import { ContractRenewalExecutor } from './contract-renewal.executor';
 import { ContractRenewalResolver } from './contract-renewal.resolver';
@@ -319,6 +320,7 @@ const adminResolvers = [
         CreditTermRequestPort,
         ContractConsumptionPort,
         CounterpartyTurnoverPort,
+        CounterpartyMarginPort,
         CreditTermSeedService,
         CounterpartyTeamService,
         CounterpartyManagerAssignmentService,
@@ -338,6 +340,7 @@ const adminResolvers = [
         ContractCommitmentConsumptionService,
         ContractConsumptionPort,
         CounterpartyTurnoverPort,
+        CounterpartyMarginPort,
         ContractExpiringListService,
         ContractSettingsService,
         ContractReferenceService,
@@ -369,6 +372,7 @@ const adminResolvers = [
         ContractCommitmentConsumptionService,
         ContractConsumptionPort,
         CounterpartyTurnoverPort,
+        CounterpartyMarginPort,
         ErpContactPersonService,
         ErpIdLookupService,
         TradingPointService,

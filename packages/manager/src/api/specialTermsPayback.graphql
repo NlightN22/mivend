@@ -1,0 +1,12 @@
+query SpecialTermsPayback($input: SpecialTermsEconomicsInput!) {
+    specialTermsPayback(input: $input) {
+        state
+        growthPercent
+        periodFrom
+        periodTo
+        allProducts
+        linesTotal
+        linesWithCost
+        linesEstimated
+    }
+}

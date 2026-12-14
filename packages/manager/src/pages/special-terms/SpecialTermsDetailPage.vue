@@ -67,6 +67,7 @@ const economicsSubject = computed(() => {
         validTo: entry.validTo,
         facetCode: entry.facetCode,
         facetValueCode: entry.facetValueCode,
+        contractCommitmentId: entry.contractCommitmentId,
     };
 });
 

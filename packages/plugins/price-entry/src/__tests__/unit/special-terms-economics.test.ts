@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { percentOf, previousPeriod, productScope } from '../../special-terms-economics';
+import {
+    paybackGrowth,
+    percentOf,
+    previousPeriod,
+    productScope,
+} from '../../special-terms-economics';
 
 const day = (value: string): Date => new Date(`${value}T00:00:00Z`);
 const iso = (value: Date): string => value.toISOString().slice(0, 10);
@@ -50,5 +55,26 @@ describe('the product group the turnover is narrowed to', () => {
             narrowed: false,
         });
         expect(productScope(null, null).narrowed).toBe(true);
+    });
+});
+
+describe('the volume growth that pays the concession back', () => {
+    it('keeps the gross profit after the discount, rounded up to one decimal', () => {
+        // margin 20%, discount 2%: 2 / 18 = 11.11%
+        expect(paybackGrowth('100.00', '20.00', 2)).toEqual({
+            state: 'ok',
+            growthPercent: '11.2',
+        });
+        expect(paybackGrowth('100.00', '20.00', 10)).toEqual({
+            state: 'ok',
+            growthPercent: '100.0',
+        });
+    });
+
+    it('is not payable when the margin is not above the discount, unavailable without revenue', () => {
+        expect(paybackGrowth('100.00', '5.00', 5)).toEqual({ state: 'not_payable' });
+        expect(paybackGrowth('100.00', '-3.00', 1)).toEqual({ state: 'not_payable' });
+        expect(paybackGrowth('0.00', '0.00', 1)).toEqual({ state: 'unavailable' });
+        expect(paybackGrowth('-10.00', '-2.00', 1)).toEqual({ state: 'unavailable' });
     });
 });

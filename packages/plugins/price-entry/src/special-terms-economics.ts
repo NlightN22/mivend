@@ -35,3 +35,25 @@ export function productScope(
     const narrowed = !facetValueCode || !!manufacturerId || !!productCategoryId;
     return { manufacturerId, productCategoryId, narrowed };
 }
+
+const cents = (amount: string): bigint => {
+    const [whole, fraction = ''] = amount.replace('-', '').split('.');
+    const value = BigInt(whole + fraction.padEnd(2, '0').slice(0, 2));
+    return amount.startsWith('-') ? -value : value;
+};
+
+// Volume growth g that keeps gross profit after a price cut d at margin m: (1 + g)(m - d) = m, rounded up.
+export function paybackGrowth(
+    revenue: string,
+    profit: string,
+    percent: number,
+): { state: 'ok'; growthPercent: string } | { state: 'not_payable' | 'unavailable' } {
+    const r = cents(revenue);
+    if (r <= BigInt(0)) return { state: 'unavailable' };
+    const concession = r * BigInt(percent);
+    const left = cents(profit) * BigInt(100) - concession;
+    if (left <= BigInt(0)) return { state: 'not_payable' };
+    const tenths = (concession * BigInt(1000) + left - BigInt(1)) / left;
+    const text = tenths.toString().padStart(2, '0');
+    return { state: 'ok', growthPercent: `${text.slice(0, -1)}.${text.slice(-1)}` };
+}
