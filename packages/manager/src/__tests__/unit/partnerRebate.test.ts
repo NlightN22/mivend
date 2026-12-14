@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { i18n, setLocale } from '../../i18n';
 
@@ -86,7 +86,17 @@ const mountBlock = (canManage = false) =>
     });
 
 describe('partner rebate block', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
     beforeEach(() => {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
         setLocale('en');
         api.card.mockReset();
         api.check.mockReset();
