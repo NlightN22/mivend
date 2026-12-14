@@ -427,13 +427,20 @@ price" action instead of a dash; guests see "Log in to see prices".
 
 ## Special terms that set a price (#487)
 
-Special terms give one of three benefits (`benefitType` on the request, registry row and `DiscountRule`):
+Special terms give one of four benefits (`benefitType` on the request, registry row and `DiscountRule`):
 
 | Benefit | Price of a unit |
 | --- | --- |
 | `additional-discount` | `round(customer base price x (1 - percent/100))`, only for the rule's price type; the highest percent of all sources wins |
 | `final-discount` | `round(list price of the rule's price type x (1 - percent/100))`, whatever the customer's own price type |
 | `fixed-price` | `fixedPrice` (minor units per unit, channel currency), for 1 to 100 chosen products or one product group value |
+| `markup` | the negative-percent form of an additional discount (`percent` -100 to -1): `round(base price x (1 - percent/100))` |
+
+A markup (#499) is given to named counterparties only (never company-wide, and a rule without a customer grant applies to
+nobody), has no thresholds and no below-floor request, and competes by max like every percent, so it applies only when
+nothing better matches. It cannot be published to the customer, is left out of their terms, and "why this price" shows the
+raised price as their list price. Templates offer it through the `markup` mechanic (special terms only). Routing (head of
+sales) is the approvals service's.
 
 A final discount and a fixed price replace the price only when it is strictly below what every percent source gives
 (`price-benefit-resolution.ts`), so they never raise a price and never stack. They have no thresholds, apply in the
@@ -443,10 +450,11 @@ such a rule is kind `grant`, its `percent` being what it takes off the customer'
 ordinary one; a below-floor request scans the chosen products or the group at the resulting price. The price list of a price
 benefit is never the purchase type, and a final discount takes only a `customer`-visible type.
 
-The approvals contract knows a percent only (`discount.grant`): a final discount sends its percent, a fixed price the
-largest discount from the named price list (rounded up), and the justification starts with the benefit in words. A
-fixed price that is not below that list for any product is refused. Economics on the form are shown for an additional
-discount only.
+`discount.grant` carries `benefitKind`, `percent`, `fixedPrice` (fixed price only) and `unmetConsequence`. A fixed price
+also sends the largest discount from the named price list over the covered products (rounded up, negative when above the
+list; refused on submit when it is exactly 0 or below -100), and for a final discount or a fixed price the justification starts with
+the benefit in words, naming the price list. A fixed price above the customer's own price never applies. Economics on the
+form are shown for an additional discount (cost) and a markup (amount added).
 
 ## Order-dependent discounts (one pass, #196)
 

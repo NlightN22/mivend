@@ -10,6 +10,7 @@ import {
     toGrantInput,
     validateSpecialTerms,
 } from '../../components/special-terms/specialTermsForm';
+import { serverMessage } from '../../utils/documentTemplateMessage';
 
 const api = vi.hoisted(() => ({
     request: vi.fn(),
@@ -100,6 +101,25 @@ describe('special terms validation', () => {
         expect(validateSpecialTerms({ ...form, fixedPrice: '-5' }, 'draft')).toEqual({
             fixedPrice: 'priceRange',
         });
+    });
+
+    it('words the refusal of a fixed price that changes nothing', () => {
+        const error = new Error('specialTerms.FIXED_PRICE_EQUALS_LIST');
+        for (const locale of ['en', 'ru'] as const) {
+            setLocale(locale);
+            const text = serverMessage(i18n.global.t, error, 'fallback');
+            expect(text).not.toContain('specialTerms.');
+            expect(text).not.toBe('fallback');
+        }
+    });
+
+    it('sends a markup as a negative percent, to named counterparties only', () => {
+        const form = { ...filled(), benefitType: 'markup', percent: '10', allowsBelowFloor: true };
+        expect(toGrantInput(form, null)).toMatchObject({ percent: -10, allowsBelowFloor: false });
+        expect(toDraftInput(form, null).percent).toBe(-10);
+        expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit').percent).toBe(
+            'markupNamedOnly',
+        );
     });
 
     it('sends a fixed price in minor units, with the products instead of the group', () => {

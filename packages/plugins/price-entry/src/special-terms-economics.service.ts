@@ -49,8 +49,10 @@ export class SpecialTermsEconomicsService {
         if (ids.length === 0 || ids.length > MAX_COUNTERPARTIES) {
             throw new UserInputError(`Name from 1 to ${MAX_COUNTERPARTIES} counterparties`);
         }
-        const percentValid = Number.isInteger(input.percent) && input.percent > 0;
-        if (!percentValid || input.percent > 100 || !(input.validTo >= input.validFrom)) {
+        // A negative percent is a markup: the figure is then what it adds.
+        const size = Math.abs(input.percent);
+        const percentValid = Number.isInteger(size) && size > 0 && size <= 100;
+        if (!percentValid || !(input.validTo >= input.validFrom)) {
             throw new UserInputError('The percent or the period is invalid');
         }
         await assertNamedParties(this.connection, this.accessScope, ctx, ids);
@@ -68,7 +70,7 @@ export class SpecialTermsEconomicsService {
             lines: (figures ?? []).map(f => ({
                 currency: f.currency,
                 turnover: f.amount,
-                cost: percentOf(f.amount, input.percent),
+                cost: percentOf(f.amount, size),
             })),
         };
     }

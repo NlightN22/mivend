@@ -100,6 +100,34 @@ describe('price benefits over real rules', () => {
         expect(await priceOf(1)).toBe(before);
     });
 
+    it('raises the price by a markup for its named counterparty only, within its price type', async () => {
+        const before = [await priceOf(1), await priceOf(2)];
+        const markup = { benefitType: 'markup', percent: -10, priceTypeCode: WHOLESALE } as const;
+        await terms(markup, '2');
+        expect(await priceOf(1)).toBe(before[0]);
+        await terms({ ...markup, erpId: 'portal-markup' });
+        const raised = await services.resolution.resolve(viewer(1), ids[0]);
+        expect(raised).toEqual({ customerPrice: 11_001, compareAtPrice: null });
+        const card = await services.catalog.get(viewer(1), ids[0]);
+        expect(card.price).toEqual(raised);
+    });
+
+    it('applies a markup of another price type or without a customer grant to nobody', async () => {
+        const before = await priceOf(1);
+        await terms({ benefitType: 'markup', percent: -10, priceTypeCode: RETAIL });
+        await dataSource.getRepository(CatalogRule).save({
+            erpId: 'portal-ungranted',
+            priceTypeCode: WHOLESALE,
+            facetCode: null,
+            facetValueCode: null,
+            benefitType: 'markup',
+            percent: -10,
+            validFrom: new Date(Date.now() - 86_400_000),
+            validTo: new Date(Date.now() + 86_400_000),
+        });
+        expect(await priceOf(1)).toBe(before);
+    });
+
     it('takes a final discount off the named list for a customer of another price type', async () => {
         await terms({ benefitType: 'final-discount', percent: 50 });
         expect(await priceOf(1)).toBe(6_001);

@@ -55,6 +55,11 @@ export default {
             periodEnded: 'The period has already ended',
             partnerRequired: 'Pick a partner or make the terms company-wide',
             customersRequired: 'Pick counterparties or confirm the terms are for all of them',
+            markupNamedOnly: 'A markup needs named counterparties',
+            FIXED_PRICE_EQUALS_LIST:
+                'The fixed price equals the price in the price list, so there is nothing to approve. Change the price.',
+            FIXED_PRICE_TOO_HIGH:
+                'The fixed price is more than double the price list. Lower the price.',
             titleTooLong: 'At most 200 characters',
             renewalReason: 'Say why this is renewed, do not repeat the previous reason',
         },
@@ -71,11 +76,16 @@ export default {
         noSales: 'No sales in this period.',
         turnover: 'Turnover of the counterparties',
         cost: 'Cost of the concession',
+        markupAmount: 'Amount the markup adds',
     },
     benefit: {
         additionalDiscount: 'Additional discount',
         finalDiscount: 'Final discount from the price list',
         fixedPrice: 'Fixed price',
+        markup: 'Markup',
+        markupPercent: 'Markup, %',
+        markupHint:
+            'The price of the chosen price type is raised by this percent for the named counterparties, only when nothing better applies. Customers never see it as a discount or a saving.',
         products: 'Chosen products',
         productsSearch: 'Search by product name or code...',
         group: 'A product group',

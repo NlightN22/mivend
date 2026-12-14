@@ -158,6 +158,7 @@ describe('what a filing may say', () => {
         expect(check({ percent: 5 })).not.toThrow();
         expect(check({ benefitType: 'final-discount', percent: 100 })).not.toThrow();
         expect(check(fixed)).not.toThrow();
+        expect(check({ benefitType: 'markup', percent: -100 })).not.toThrow();
         expect(
             check({ ...fixed, productIds: null, facetCode: 'brand', facetValueCode: 'a' }),
         ).not.toThrow();
@@ -169,6 +170,10 @@ describe('what a filing may say', () => {
         ['a price on a percent', { percent: 5, fixedPrice: 1 }],
         ['products on a percent', { percent: 5, productIds: ['1'] }],
         ['no percent', { benefitType: 'final-discount' }],
+        ['a negative percent on a discount', { percent: -5 }],
+        ['a positive markup', { benefitType: 'markup', percent: 5 }],
+        ['a markup below -100', { benefitType: 'markup', percent: -101 }],
+        ['a price on a markup', { benefitType: 'markup', percent: -5, fixedPrice: 1 }],
         ['a percent on a fixed price', { ...fixed, percent: 5 }],
         ['a zero price', { ...fixed, fixedPrice: 0 }],
         ['a negative price', { ...fixed, fixedPrice: -1 }],
@@ -189,6 +194,12 @@ describe('what a filing may say', () => {
         expect(fixedPriceApprovalPercent(700, [1000, 900, 0])).toBe(30);
         expect(fixedPriceApprovalPercent(1, [3])).toBe(66.67);
         expect(() => fixedPriceApprovalPercent(700, [])).toThrow(/price list/);
-        expect(() => fixedPriceApprovalPercent(700, [700, 500])).toThrow(/not below/);
+        expect(fixedPriceApprovalPercent(1100, [1000, 500])).toBe(-10);
+        expect(() => fixedPriceApprovalPercent(700, [700, 500])).toThrow(
+            'specialTerms.FIXED_PRICE_EQUALS_LIST',
+        );
+        expect(() => fixedPriceApprovalPercent(2001, [1000])).toThrow(
+            'specialTerms.FIXED_PRICE_TOO_HIGH',
+        );
     });
 });

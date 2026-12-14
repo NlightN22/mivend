@@ -192,6 +192,9 @@ export class DiscountRegistryService {
                         'Special terms can be shown to customers only after the approval is settled',
                     );
                 }
+                if (published && entry.benefitType === 'markup') {
+                    throw new UserInputError('A markup is never shown to customers');
+                }
                 entry.publishedToClient = published;
                 return this.connection.getRepository(txCtx, DiscountRegistryEntry).save(entry);
             },

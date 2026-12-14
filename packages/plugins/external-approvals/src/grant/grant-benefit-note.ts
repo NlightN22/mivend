@@ -13,8 +13,8 @@ export interface GrantBenefitFacts {
 
 const MAX_NAMES = 20;
 
-// The approvals contract knows a discount percent only, so what the terms really give is said first, in words.
-export function grantBenefitNote(benefit: GrantBenefitFacts): string {
+// What the request fields cannot say (price list, products) is said first, in words.
+export function grantBenefitNote(benefit: GrantBenefitFacts, requestPercent: number): string {
     if (benefit.type === 'final-discount') {
         return (
             `ИТОГОВАЯ скидка ${benefit.percent}% от прайс-листа ${benefit.priceTypeCode} (не дополнительная скидка) / ` +
@@ -30,7 +30,10 @@ export function grantBenefitNote(benefit: GrantBenefitFacts): string {
         : (benefit.productGroup ?? '');
     return (
         `ФИКСИРОВАННАЯ ЦЕНА ${price} за единицу / FIXED PRICE ${price} per unit: ${scope}. ` +
-        `Процент в заявке: наибольшая скидка от прайс-листа ${benefit.priceTypeCode} / ` +
-        `The percent of the request is the largest discount from price list ${benefit.priceTypeCode}`
+        (requestPercent < 0
+            ? `Цена выше прайс-листа ${benefit.priceTypeCode}, процент в заявке отрицательный / ` +
+              `The price is above price list ${benefit.priceTypeCode}, so the percent is negative`
+            : `Процент в заявке: наибольшая скидка от прайс-листа ${benefit.priceTypeCode} / ` +
+              `The percent of the request is the largest discount from price list ${benefit.priceTypeCode}`)
     );
 }

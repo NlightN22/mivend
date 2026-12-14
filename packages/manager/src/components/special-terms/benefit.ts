@@ -1,7 +1,12 @@
 import { formatMoney } from '../../i18n/format';
 import { tr } from '../../utils/lazyLabels';
 
-export const BENEFIT_TYPES = ['additional-discount', 'final-discount', 'fixed-price'] as const;
+export const BENEFIT_TYPES = [
+    'additional-discount',
+    'final-discount',
+    'fixed-price',
+    'markup',
+] as const;
 export type BenefitType = (typeof BENEFIT_TYPES)[number];
 
 export interface BenefitValue {
@@ -24,7 +29,8 @@ export function benefitText(value: BenefitValue): string {
             ? formatMoney(value.fixedPrice, value.currencyCode)
             : '—';
     }
-    return value.percent === null ? '—' : `${value.percent}%`;
+    // A markup is stored as a negative percent; the label already says which way it goes.
+    return value.percent === null ? '—' : `${Math.abs(value.percent)}%`;
 }
 
 const AMOUNT = /^(\d{1,8})(?:[.,](\d{1,2}))?$/;

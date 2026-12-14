@@ -282,8 +282,8 @@ describe('DiscountRuleService', () => {
             await service.getBestPercent(mockCtx, 'WHOLESALE', [], now);
 
             expect(mockQb.where).toHaveBeenCalledWith(
-                '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType <> :additional)',
-                { priceTypeCode: 'WHOLESALE', additional: 'additional-discount' },
+                '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType IN (:...priced))',
+                { priceTypeCode: 'WHOLESALE', priced: ['final-discount', 'fixed-price'] },
             );
             expect(mockQb.andWhere).toHaveBeenCalledWith(
                 'dr.validFrom <= :now AND dr.validTo >= :now',

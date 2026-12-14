@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 import { APPROVAL_ID, IDEMPOTENCY_KEY } from '../fixtures/approval-event';
 import {
     TRUNCATE,
@@ -91,6 +92,25 @@ describe('filing a grant for approval', () => {
         expect(rows[0].requestBody.discountGrant.number).toMatch(/^[0-9]+$/);
         expect(await registryStatus()).toBe('pending');
         expect((await requestRow(filed.requestId)).status).toBe('submitted');
+    });
+
+    it('files a markup for named counterparties with a negative percent and never for everyone', async () => {
+        const markup = { benefitType: 'markup', percent: -10, commitmentMissAction: 'stop' };
+        await expect(fileGrant(h, [], { ...markup, counterpartyIds: [] })).rejects.toThrow(
+            /named counterparties/,
+        );
+        const filed = await fileGrant(h, ids, markup);
+        const [row] = await outbox();
+        expect(row.requestBody).toMatchObject({
+            documentId: filed.uuid,
+            discountGrant: {
+                percent: -10,
+                benefitKind: 'markup',
+                unmetConsequence: 'stop-further-application',
+                justification: 'Volume held steady',
+            },
+        });
+        expect(approvalBodyViolations(row.requestBody)).toEqual([]);
     });
 
     it('files a company-wide grant with scope all-customers and no counterparty list', async () => {

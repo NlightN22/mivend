@@ -1,7 +1,13 @@
 import { UserInputError } from '@vendure/core';
 
 // ADR-010: what the terms give. A final discount and a fixed price compete by the resulting price, never stack.
-export const BENEFIT_TYPES = ['additional-discount', 'final-discount', 'fixed-price'] as const;
+// A markup is a negative percent for named customers, competing like any percent (docs/pricing.md).
+export const BENEFIT_TYPES = [
+    'additional-discount',
+    'final-discount',
+    'fixed-price',
+    'markup',
+] as const;
 export type BenefitType = (typeof BENEFIT_TYPES)[number];
 
 export const DEFAULT_BENEFIT: BenefitType = 'additional-discount';
@@ -22,9 +28,26 @@ export interface BenefitInput {
 export const benefitTypeOf = (input: { benefitType?: string | null }): BenefitType =>
     (input.benefitType as BenefitType | null | undefined) ?? DEFAULT_BENEFIT;
 
+export const PRICE_BENEFITS: BenefitType[] = ['final-discount', 'fixed-price'];
+
 // A rule that sets the price itself instead of competing as a percent of the customer's own price.
 export const isPriceBenefit = (rule: { benefitType?: string | null }): boolean =>
-    rule.benefitType === 'final-discount' || rule.benefitType === 'fixed-price';
+    PRICE_BENEFITS.includes(rule.benefitType as BenefitType);
+
+export const isMarkup = (rule: { benefitType?: string | null }): boolean =>
+    rule.benefitType === 'markup';
+
+export function assertBenefitPercent(type: string, percent: number): void {
+    if (type === 'markup') {
+        if (!(percent < 0 && percent >= -100)) {
+            throw new UserInputError('The percent of a markup must be below 0 and at least -100');
+        }
+        return;
+    }
+    if (!(percent > 0 && percent <= 100)) {
+        throw new UserInputError('The percent must be above 0 and at most 100');
+    }
+}
 
 // Null when the rule cannot price the unit: no list price, or a price in another currency.
 export function benefitUnitPrice(
@@ -58,9 +81,7 @@ export function assertBenefit(
         if (input.fixedPrice != null || input.currencyCode || products.length > 0) {
             throw new UserInputError('A price and products belong to a fixed price only');
         }
-        if (complete && !(Number(input.percent) > 0 && Number(input.percent) <= 100)) {
-            throw new UserInputError('The percent must be above 0 and at most 100');
-        }
+        if (complete) assertBenefitPercent(type, Number(input.percent));
         return;
     }
     if (input.percent) throw new UserInputError('A fixed price has no percent');

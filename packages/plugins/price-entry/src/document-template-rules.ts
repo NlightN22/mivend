@@ -9,6 +9,7 @@ const BENEFITS: Record<TemplatedKind, Array<[benefitType: string, mechanic: stri
         ['additional-discount', 'extra-discount-percent'],
         ['final-discount', 'total-discount-from-list'],
         ['fixed-price', 'fixed-price'],
+        ['markup', 'markup'],
     ],
     'marketing-activity': [['additional-discount', 'extra-discount-percent']],
 };
@@ -126,8 +127,11 @@ export function applyRules<T extends TemplatedInput>(
         const issue = (code: TemplateIssue['code']): void => {
             issues.push({ code, field: rule.field });
         };
+        // Template figures give the size of a markup; the document keeps it as a negative percent.
+        const sign = benefitType === 'markup' && access.key === 'percent' ? -1 : 1;
         const text = rule.default?.trim() || null;
-        const fallback = text === null ? null : access.numeric ? access.scale(Number(text)) : text;
+        const fallback =
+            text === null ? null : access.numeric ? sign * access.scale(Number(text)) : text;
         const given = present(next[access.key], access.numeric);
         if (fixes(rule)) {
             if (given && next[access.key] !== fallback) issue('LOCKED');
@@ -142,8 +146,8 @@ export function applyRules<T extends TemplatedInput>(
         if (!present(value, access.numeric)) {
             if (rule.presence === 'required' && mode === 'submit') issue('REQUIRED');
         } else if (access.numeric) {
-            const low = rule.min !== null && Number(value) < access.scale(rule.min);
-            const high = rule.max !== null && Number(value) > access.scale(rule.max);
+            const low = rule.min !== null && sign * Number(value) < access.scale(rule.min);
+            const high = rule.max !== null && sign * Number(value) > access.scale(rule.max);
             if (low || high) issue('RANGE');
         }
     }

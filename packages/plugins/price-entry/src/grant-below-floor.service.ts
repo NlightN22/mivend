@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, UserInputError } from '@vendure/core';
 
+import { isMarkup } from './discount-benefit';
 import type { DiscountGrantInput } from './discount-grant.types';
 import { MAX_BELOW_FLOOR_COUNTERPARTIES, type GrantFloorLine } from './grant-floor-scan';
 import { GrantFloorScanService } from './grant-floor-scan.service';
@@ -16,7 +17,8 @@ export class GrantBelowFloorService {
         input: DiscountGrantInput,
         counterpartyIds: string[],
     ): Promise<GrantFloorLine[] | null> {
-        if (!input.allowsBelowFloor) return null;
+        // A markup only raises the price, so it never asks to go under the floor.
+        if (!input.allowsBelowFloor || isMarkup(input)) return null;
         if (
             counterpartyIds.length === 0 ||
             counterpartyIds.length > MAX_BELOW_FLOOR_COUNTERPARTIES

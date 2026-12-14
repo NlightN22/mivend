@@ -177,6 +177,11 @@ describe('myCommercialTerms', () => {
         });
     });
 
+    it('never shows a markup, even a row marked as published', async () => {
+        const markup = await term({ benefitType: 'markup', percent: -10, counterpartyIds: ['10'] });
+        expect((await terms.list(ME)).items.map(i => i.number)).not.toContain(markup.number);
+    });
+
     it('does not show a term of the caller to a neighbour counterparty of the same partner or a stranger', async () => {
         await term({ title: 'Only me', counterpartyIds: ['10'] });
         expect((await terms.list(ME)).items.map(i => i.title)).toContain('Only me');
@@ -351,6 +356,15 @@ describe('priceExplanationForVariant', () => {
 
 describe('publishSpecialTerms', () => {
     const allowed = ['price-type-wholesale'];
+
+    it('refuses to publish a markup', async () => {
+        const markup = await term({
+            benefitType: 'markup',
+            percent: -10,
+            publishedToClient: false,
+        });
+        await expect(registry.setPublished(ME, markup.id, true, allowed)).rejects.toThrow(/markup/);
+    });
 
     it('publishes only a settled row, idempotently, and always withdraws', async () => {
         const pending = await term({ status: 'pending', publishedToClient: false });

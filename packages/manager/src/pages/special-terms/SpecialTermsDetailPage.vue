@@ -32,6 +32,7 @@ const canToggle = computed(
     () =>
         publish.allowed.value &&
         !!detail.value &&
+        detail.value.entry.benefitType !== 'markup' &&
         (detail.value.entry.publishedToClient || detail.value.entry.status === 'materialized'),
 );
 
@@ -142,8 +143,11 @@ onMounted(load);
                     />
                     <SpecialTermsFacts :detail="detail" />
                 </MvPanel>
-                <MvPanel v-if="detail.entry.benefitType === 'additional-discount'">
+                <MvPanel
+                    v-if="['additional-discount', 'markup'].includes(detail.entry.benefitType)"
+                >
                     <SpecialTermsEconomics
+                        :markup="detail.entry.benefitType === 'markup'"
                         :subject="economicsSubject"
                         :company-wide="!detail.entry.counterpartyIds?.length"
                     />

@@ -8,8 +8,9 @@ export const DOCUMENT_KINDS = [
 export const REBATE_DOCUMENT_KINDS = ['rebate-agreement', 'rebate-program'];
 
 const PRICE = ['extra-discount-percent', 'total-discount-from-list', 'fixed-amount', 'fixed-price'];
+const SPECIAL_TERMS = [...PRICE, 'markup'];
 export const MECHANICS = [
-    ...PRICE,
+    ...SPECIAL_TERMS,
     'volume-threshold',
     'buy-x-get-y',
     'bundle',
@@ -17,10 +18,10 @@ export const MECHANICS = [
     'rebate',
 ];
 export const DOCUMENT_MECHANICS: Record<string, string[]> = {
-    'special-terms': PRICE,
+    'special-terms': SPECIAL_TERMS,
     'rebate-agreement': ['rebate'],
     'rebate-program': ['rebate'],
-    'marketing-activity': MECHANICS,
+    'marketing-activity': MECHANICS.filter(code => code !== 'markup'),
 };
 
 export const PRESENCES = ['required', 'optional', 'hidden', 'locked'];

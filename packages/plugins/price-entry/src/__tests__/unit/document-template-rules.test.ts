@@ -51,6 +51,15 @@ describe('template rules on a document', () => {
         expect(codes(apply(hidden, { contractCommitmentId: '7' }))).toEqual(['HIDDEN:commitment']);
     });
 
+    it('reads the template percent as the size of a markup', () => {
+        const rules = [rule('discountPercent', 'optional', { default: '5', min: 2, max: 10 })];
+        const run = (percent: number | null) =>
+            apply(rules, { benefitType: 'markup', percent }, 'submit', ['markup']);
+        expect(run(null).input.percent).toBe(-5);
+        expect(codes(run(-10))).toEqual([]);
+        expect(codes(run(-11))).toEqual(['RANGE:discountPercent']);
+    });
+
     it('reads money in major units and keeps it in minor units', () => {
         const rules = [rule('fixedPrice', 'required', { min: 10, max: 20 })];
         const price = (fixedPrice: number): string[] =>

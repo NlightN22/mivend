@@ -2,6 +2,7 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { In } from 'typeorm';
 import { findBounded, KEYSET_CEILING } from 'shared';
 
+import { isMarkup } from './discount-benefit';
 import { DiscountGrant } from './discount-grant.entity';
 import type { DiscountRule } from './discount-rule.entity';
 import { ladderCandidate, thresholdProgress } from './ladder-trace';
@@ -34,10 +35,10 @@ export async function filterByGrantScope(
     }
     return rules.filter(rule => {
         const grant = grantByRuleId.get(String(rule.id));
-        const inScope =
-            !grant ||
-            grant.scopeType === 'all' ||
-            (!!counterpartyId && grant.counterparties.some(c => String(c.id) === counterpartyId));
+        const named =
+            !!counterpartyId && !!grant?.counterparties.some(c => String(c.id) === counterpartyId);
+        // A markup reaches its named recipients only, never "everyone" by a missing grant.
+        const inScope = isMarkup(rule) ? named : !grant || grant.scopeType === 'all' || named;
         if (inScope && onlyRefused) return true;
         trace?.add(
             ladderCandidate(

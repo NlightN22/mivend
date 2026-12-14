@@ -27,6 +27,19 @@ const values = computed(
     () => props.facets.find(f => f.code === form.value.facetCode)?.values ?? [],
 );
 const fixed = computed(() => form.value.benefitType === 'fixed-price');
+const HINTS: Record<string, string> = {
+    'final-discount': 'finalHint',
+    'fixed-price': 'fixedHint',
+    markup: 'markupHint',
+};
+const PERCENT_LABELS: Record<string, string> = {
+    'final-discount': 'specialTerms.benefit.finalPercent',
+    markup: 'specialTerms.benefit.markupPercent',
+};
+// A markup is relative to the customer's own price type, like an additional discount.
+const ownPriceType = computed(() =>
+    ['additional-discount', 'markup'].includes(form.value.benefitType),
+);
 const benefits = computed(() =>
     BENEFIT_TYPES.filter(type => props.template?.benefitTypes.includes(type) ?? true),
 );
@@ -64,11 +77,8 @@ function setScope(scope: string): void {
                     :options="benefits.map(value => ({ value, label: benefitTypeLabel(value) }))"
                 />
             </MvFormField>
-            <p
-                v-if="form.benefitType !== 'additional-discount'"
-                class="special-terms-benefit__hint"
-            >
-                {{ t(`specialTerms.benefit.${fixed ? 'fixedHint' : 'finalHint'}`) }}
+            <p v-if="HINTS[form.benefitType]" class="special-terms-benefit__hint">
+                {{ t(`specialTerms.benefit.${HINTS[form.benefitType]}`) }}
             </p>
         </div>
         <MvFormField v-if="fixed" :label="t('specialTerms.benefit.appliesTo')">
@@ -126,7 +136,7 @@ function setScope(scope: string): void {
         <MvFormField
             :label="
                 t(
-                    form.benefitType === 'additional-discount'
+                    ownPriceType
                         ? 'specialTerms.form.fields.priceTypeCode'
                         : 'specialTerms.benefit.priceList',
                 )
@@ -166,13 +176,7 @@ function setScope(scope: string): void {
         <MvFormField
             v-else-if="!fixed && !percentRule.hidden"
             :required="percentRule.required"
-            :label="
-                t(
-                    form.benefitType === 'final-discount'
-                        ? 'specialTerms.benefit.finalPercent'
-                        : 'specialTerms.form.fields.percent',
-                )
-            "
+            :label="t(PERCENT_LABELS[form.benefitType] ?? 'specialTerms.form.fields.percent')"
             :error="message(errors.percent)"
         >
             <div :id="fieldId('percent')">

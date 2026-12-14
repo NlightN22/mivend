@@ -31,7 +31,7 @@ export class GrantBenefitService {
     // The price a customer pays is derived from the list, so it is never the purchase type, and a final discount takes only a customer list.
     async assertPriceList(ctx: RequestContext, input: DiscountGrantInput): Promise<void> {
         const type = benefitTypeOf(input);
-        if (type === 'additional-discount') return;
+        if (type === 'additional-discount' || type === 'markup') return;
         const [list] = await ctxQuery<Array<{ isPurchase: boolean; visibility: string }>>(
             this.connection,
             ctx,

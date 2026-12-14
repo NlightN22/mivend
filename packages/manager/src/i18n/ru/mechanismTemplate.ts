@@ -109,6 +109,7 @@ export default {
             'total-discount-from-list': 'Итоговая скидка от прайса',
             'fixed-amount': 'Фиксированная сумма скидки',
             'fixed-price': 'Фиксированная цена',
+            markup: 'Наценка, процент',
             'volume-threshold': 'Объёмная или пороговая скидка',
             'buy-x-get-y': 'Купи X получи Y или подарок',
             bundle: 'Комплект',

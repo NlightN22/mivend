@@ -157,9 +157,7 @@ describe('a special terms draft', () => {
         const [sentRow] = await h.dataSource.query(
             `SELECT "requestBody" FROM external_grant_approval_request`,
         );
-        expect(sentRow.requestBody.discountGrant.justification).toContain(
-            'recalculate per contract',
-        );
+        expect(sentRow.requestBody.discountGrant.unmetConsequence).toBe('recalculate');
         await expect(save({ commitmentMissAction: 'fine' as never })).rejects.toThrow(/Unknown/);
     });
 

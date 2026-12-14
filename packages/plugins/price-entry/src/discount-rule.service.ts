@@ -5,11 +5,11 @@ import { getPageAndCount, readAllByKeysetWarned } from 'shared';
 
 import { DEFAULT_LIST_TAKE, type ReadLimits } from './read-batches';
 import { LookupMemo, memoized } from './lookup-memo';
-import { type BenefitType, DEFAULT_BENEFIT, isPriceBenefit } from './discount-benefit';
+import { type BenefitType, isPriceBenefit, PRICE_BENEFITS } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { filterByGrantScope, traceUnmetRungs } from './grant-scope-filter';
-import { ladderCandidate, thresholdProgress } from './ladder-trace';
+import { thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
 
 const loggerCtx = 'DiscountRulePlugin';
@@ -161,8 +161,8 @@ export class DiscountRuleService {
                         .createQueryBuilder('dr')
                         // Price benefits name their own price list, so they are read for every price type.
                         .where(
-                            '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType <> :additional)',
-                            { priceTypeCode, additional: DEFAULT_BENEFIT },
+                            '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType IN (:...priced))',
+                            { priceTypeCode, priced: PRICE_BENEFITS },
                         )
                         .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
                         .andWhere('dr.id > :lastId', { lastId: afterId ?? 0 })

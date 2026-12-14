@@ -5,6 +5,7 @@ import {
     buildGrantRequestBody,
     type GrantFacts,
 } from '../../grant/grant-request-body';
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 
 const facts: GrantFacts = {
     grantRequestUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
@@ -47,6 +48,34 @@ describe('buildGrantRequestBody', () => {
             { sourceId: 'mivend' },
         );
         expect(long.discountGrant.justification.length).toBeLessThanOrEqual(4000);
+    });
+
+    it('sends the kind of benefit, the price of a fixed price and the consequence', () => {
+        const benefit = {
+            type: 'fixed-price',
+            priceTypeCode: 'price-type-wholesale',
+            percent: 0,
+            fixedPrice: 12_345,
+            currencyCode: 'RUB',
+            productNames: ['Product A'],
+            productGroup: null,
+        };
+        const body = buildGrantRequestBody(
+            { ...facts, percent: -3, benefit, commitmentMissAction: 'target_only' },
+            { sourceId: 'mivend' },
+        );
+        expect(body.discountGrant).toMatchObject({
+            percent: -3,
+            benefitKind: 'fixed-price',
+            fixedPrice: { amount: 12_345, currency: 'RUB' },
+            unmetConsequence: 'no-sanction',
+        });
+        expect(body.discountGrant.justification).toContain('above price list');
+        expect(approvalBodyViolations(body)).toEqual([]);
+        const plain = buildGrantRequestBody(facts, { sourceId: 'mivend' }).discountGrant;
+        expect(plain.benefitKind).toBe('additional-discount');
+        expect(plain).not.toHaveProperty('fixedPrice');
+        expect(plain).not.toHaveProperty('unmetConsequence');
     });
 
     it('carries the agreed fields, a uuid document id, the rule percent and no currency', () => {

@@ -100,7 +100,8 @@ function setCustomers(ids: string[]): void {
                             :template="templates.selected.value"
                         />
                         <SpecialTermsEconomics
-                            v-if="form.benefitType === 'additional-discount'"
+                            v-if="['additional-discount', 'markup'].includes(form.benefitType)"
+                            :markup="form.benefitType === 'markup'"
                             :subject="form"
                             :company-wide="form.allCustomers"
                         />

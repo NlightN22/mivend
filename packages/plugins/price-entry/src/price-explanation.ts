@@ -37,6 +37,8 @@ export const sourceKindOf = (kind: string): PriceSourceKind => KIND[kind] ?? 'li
 
 // Only the winner leaves: no candidates, floor or cost; a special term is named only when it is shown to the customer.
 export function explainWinner(row: WinnerRow, source: PublishedSource | null): PriceExplanation {
+    // A markup is never explained to the customer: the price reads as their own list price.
+    if ((row.percent ?? 0) < 0) return explainWinner(listRow(row), null);
     const sourceKind = sourceKindOf(row.kind);
     const named = sourceKind === 'personal' && source;
     return {
@@ -49,6 +51,14 @@ export function explainWinner(row: WinnerRow, source: PublishedSource | null): P
         price: row.storedUnitPrice,
     };
 }
+
+const listRow = (row: WinnerRow): WinnerRow => ({
+    kind: 'none',
+    ruleId: null,
+    percent: null,
+    basePrice: row.storedUnitPrice,
+    storedUnitPrice: row.storedUnitPrice,
+});
 
 export function winnerRowOf(trace: LineTrace): WinnerRow {
     return {

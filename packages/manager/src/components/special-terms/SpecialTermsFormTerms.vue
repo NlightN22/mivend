@@ -79,6 +79,7 @@ const basisRule = computed(() => fieldState(props.template, 'basis'));
             </div>
         </MvFormField>
         <DiscountGrantBelowFloor
+            v-if="form.benefitType !== 'markup'"
             v-model="form.allowsBelowFloor"
             :customers="form.counterpartyIds.length"
             :has-group-value="!!form.facetValueCode || !!form.productIds.length"

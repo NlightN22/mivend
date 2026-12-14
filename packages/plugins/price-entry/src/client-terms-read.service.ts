@@ -24,7 +24,7 @@ export interface CustomerTermRow {
 
 export const OWN_COUNTERPARTY = `e."counterpartyIds" IS NOT NULL AND CAST(e."counterpartyIds" AS jsonb) @> jsonb_build_array(CAST($1 AS text))`;
 export const COMMERCIAL_TERMS_KINDS = ['special-terms', 'marketing', 'all'] as const;
-export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized'`;
+export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized' AND e."benefitType" <> 'markup'`;
 
 // A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
 const TERMS_CTE = `terms AS (

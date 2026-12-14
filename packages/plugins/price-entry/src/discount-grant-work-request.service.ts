@@ -8,7 +8,7 @@ import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
-import { assertBenefit, benefitTypeOf, isPriceBenefit } from './discount-benefit';
+import { assertBenefit, benefitTypeOf, isMarkup, isPriceBenefit } from './discount-benefit';
 import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.types';
@@ -146,8 +146,12 @@ export class DiscountGrantWorkRequestService {
         const ids = [...new Set(counterpartyIds)];
         validateSpecialTerms(input, rules);
         assertBenefit(input, () => ctx.channel.defaultCurrencyCode, true);
-        if (isPriceBenefit(input) && (input.minWeightKg != null || input.minAmount != null)) {
-            throw new UserInputError('Terms that set a price have no weight or amount threshold');
+        const thresholds = input.minWeightKg != null || input.minAmount != null;
+        if ((isPriceBenefit(input) || isMarkup(input)) && thresholds) {
+            throw new UserInputError('Only a discount can have a weight or amount threshold');
+        }
+        if (isMarkup(input) && ids.length === 0) {
+            throw new UserInputError('A markup is given to named counterparties only');
         }
         await this.benefits.assertProducts(ctx, input.productIds);
         await this.benefits.assertPriceList(ctx, input);

@@ -22,22 +22,20 @@ export interface GrantFacts {
 
 export const ALL_CUSTOMERS_SCOPE = 'all-customers';
 
-// The contract has no field for the note, so the approver reads it at the end of the justification.
-const MISS_ACTION_TEXT: Record<string, { en: string; ru: string }> = {
-    do_not_renew: { en: 'do not renew', ru: 'не продлевать' },
-    stop: { en: 'stop further application', ru: 'прекратить дальнейшее применение' },
-    recalculate: { en: 'recalculate per contract', ru: 'пересчитать по договору' },
-    target_only: { en: 'no sanction, target only', ru: 'без санкций, только цель' },
-};
+const UNMET_CONSEQUENCES = {
+    do_not_renew: 'do-not-renew',
+    stop: 'stop-further-application',
+    recalculate: 'recalculate',
+    target_only: 'no-sanction',
+} as const;
 
+type UnmetConsequence = (typeof UNMET_CONSEQUENCES)[keyof typeof UNMET_CONSEQUENCES];
+
+// The contract has no field for the price list or the products of a price, so the approver reads them first.
 function justificationOf(facts: GrantFacts): string {
-    const action = MISS_ACTION_TEXT[facts.commitmentMissAction ?? ''];
-    const note = action
-        ? `\n\nЕсли обязательство не выполнено: ${action.ru} / If the commitment is not met: ${action.en}`
-        : '';
-    const benefit = facts.benefit ? grantBenefitNote(facts.benefit) : '';
+    const benefit = facts.benefit ? grantBenefitNote(facts.benefit, facts.percent) : '';
     const head = benefit ? `${benefit.slice(0, 1500)}\n\n` : '';
-    return `${head}${facts.justification.trim().slice(0, 4000 - note.length - head.length)}${note}`;
+    return `${head}${facts.justification.trim().slice(0, 4000 - head.length)}`;
 }
 
 export interface GrantRequestBody {
@@ -53,6 +51,9 @@ export interface GrantRequestBody {
         number: string;
         discountRuleId: string;
         percent: number;
+        benefitKind: string;
+        fixedPrice?: { amount: number; currency: string };
+        unmetConsequence?: UnmetConsequence;
         validTo: string;
         counterparties?: Array<{ id: string; name: string }>;
         justification: string;
@@ -60,13 +61,15 @@ export interface GrantRequestBody {
     };
 }
 
-// Currency is not part of this kind; the counterparty list is the snapshot the approver sees. No counterparties means a company-wide grant (scope all-customers).
+// Only a fixed price carries money; the counterparty list is the snapshot the approver sees. No counterparties means a company-wide grant (scope all-customers).
 export function buildGrantRequestBody(
     facts: GrantFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): GrantRequestBody {
     const documentUrl = httpsLink(options.managerPublicUrl, '/discounts');
     const documentNumber = documentNumberOf(facts.number);
+    const { fixedPrice, currencyCode, type } = facts.benefit ?? {};
+    const unmet = UNMET_CONSEQUENCES[facts.commitmentMissAction as keyof typeof UNMET_CONSEQUENCES];
     return {
         source: options.sourceId,
         approvalType: GRANT_APPROVAL_TYPE,
@@ -80,6 +83,11 @@ export function buildGrantRequestBody(
             number: facts.number,
             discountRuleId: facts.ruleErpId,
             percent: facts.percent,
+            benefitKind: type ?? 'additional-discount',
+            ...(type === 'fixed-price' && {
+                fixedPrice: { amount: fixedPrice as number, currency: currencyCode as string },
+            }),
+            ...(unmet && { unmetConsequence: unmet }),
             validTo: facts.validTo,
             ...(facts.counterparties.length > 0 && {
                 counterparties: facts.counterparties.map(c => ({

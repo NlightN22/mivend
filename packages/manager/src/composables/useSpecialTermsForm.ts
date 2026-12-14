@@ -84,7 +84,7 @@ export function useSpecialTermsForm() {
             priceTypeCode: entry.priceTypeCode ?? '',
             facetCode: entry.facetCode ?? '',
             facetValueCode: entry.facetValueCode ?? '',
-            percent: entry.percent === null ? '' : String(entry.percent),
+            percent: entry.percent === null ? '' : String(Math.abs(entry.percent)),
             benefitType: entry.benefitType,
             fixedPrice: entry.fixedPrice == null ? '' : fromMinorUnits(entry.fixedPrice),
             productIds: entry.productIds ?? [],

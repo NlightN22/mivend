@@ -148,6 +148,9 @@ export function validateSpecialTerms(
         else if (form.counterpartyIds.length === 0) errors.counterpartyIds = 'customersRequired';
     }
     if (submit && !form.justification.trim()) errors.justification = 'required';
+    if (submit && form.benefitType === 'markup' && form.allCustomers) {
+        errors.percent = 'markupNamedOnly';
+    }
     const broken = templateErrors(
         template.selected,
         TEMPLATE_KEYS,
@@ -179,7 +182,11 @@ function benefitInput(form: SpecialTermsFormState): BenefitInput {
     const products = fixed && form.productIds.length ? form.productIds : null;
     return {
         benefitType: form.benefitType,
-        percent: fixed || !form.percent.trim() ? null : Number(form.percent),
+        // The form takes the size of a markup, the server a negative percent.
+        percent:
+            fixed || !form.percent.trim()
+                ? null
+                : (form.benefitType === 'markup' ? -1 : 1) * Number(form.percent),
         fixedPrice: fixed ? toMinorUnits(form.fixedPrice) : null,
         currencyCode: fixed ? form.currencyCode || null : null,
         productIds: products,
@@ -206,7 +213,7 @@ export function toGrantInput(
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,
-        allowsBelowFloor: form.allowsBelowFloor,
+        allowsBelowFloor: form.benefitType !== 'markup' && form.allowsBelowFloor,
     };
 }
 
@@ -230,6 +237,6 @@ export function toDraftInput(
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
         commitmentMissAction: form.commitmentMissAction || null,
-        allowsBelowFloor: form.allowsBelowFloor,
+        allowsBelowFloor: form.benefitType !== 'markup' && form.allowsBelowFloor,
     };
 }

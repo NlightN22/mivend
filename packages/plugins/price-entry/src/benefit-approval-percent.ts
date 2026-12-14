@@ -1,7 +1,7 @@
 import { UserInputError } from '@vendure/core';
 
-// The approvals service routes by a percent: for a fixed price it is the largest discount from the named price list,
-// rounded up so a route is never picked by a smaller figure than the terms give.
+// The approvals service routes by a percent: for a fixed price it is the largest discount from the named price list
+// (negative when above the list), rounded up so a route is never picked by a smaller figure than the terms give.
 export function fixedPriceApprovalPercent(
     fixedPrice: number,
     listPrices: Iterable<number>,
@@ -15,8 +15,12 @@ export function fixedPriceApprovalPercent(
     if (best === null) {
         throw new UserInputError('None of the chosen products has a price in the price list');
     }
-    if (best <= 0) {
-        throw new UserInputError('The fixed price is not below the price list for any product');
+    // The contract takes a percent from -100 to 100 except 0.
+    if (best === 0) {
+        throw new UserInputError('specialTerms.FIXED_PRICE_EQUALS_LIST');
+    }
+    if (best < -100) {
+        throw new UserInputError('specialTerms.FIXED_PRICE_TOO_HIGH');
     }
     return best;
 }

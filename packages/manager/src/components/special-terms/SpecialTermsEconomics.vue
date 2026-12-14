@@ -9,7 +9,11 @@ import {
 } from '../../composables/useSpecialTermsEconomics';
 import { useAuthStore } from '../../stores/auth';
 
-const props = defineProps<{ subject: EconomicsSubject; companyWide: boolean }>();
+const props = defineProps<{
+    subject: EconomicsSubject;
+    companyWide: boolean;
+    markup?: boolean;
+}>();
 const { t } = useI18n();
 const auth = useAuthStore();
 const allowed = computed(() => auth.hasPermission('ReadAnalytics'));
@@ -54,7 +58,7 @@ const figures = computed(() =>
                     <dd>{{ formatDecimal(line.turnover, line.currency || null) }}</dd>
                 </div>
                 <div>
-                    <dt>{{ t('specialTerms.economics.cost') }}</dt>
+                    <dt>{{ t(`specialTerms.economics.${markup ? 'markupAmount' : 'cost'}`) }}</dt>
                     <dd>{{ formatDecimal(line.cost, line.currency || null) }}</dd>
                 </div>
             </dl>
