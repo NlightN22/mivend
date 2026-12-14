@@ -77,10 +77,10 @@ export class PartnerCounterpartyScopeService {
             .innerJoin(Partner, 'p', 'p.id = pl.partnerId AND p.retiredIntoPartnerId IS NULL')
             .where('c.id IN (:...namedIds)', { namedIds: ids });
         await applyCounterpartyVisibilityScope(this.accessScope, ctx, qb);
-        // unbounded-ok: the named counterparties of one page, one current link each
         const found = await qb
             .select('c.id', 'counterpartyId')
             .addSelect('p.name', 'name')
+            .limit(ids.length)
             .getRawMany<{ counterpartyId: number; name: string }>();
         const byCounterparty = new Map(found.map(f => [String(f.counterpartyId), f.name]));
         for (const row of rows) {
