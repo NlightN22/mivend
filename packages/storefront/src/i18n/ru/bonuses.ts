@@ -39,6 +39,13 @@ const ru: typeof en = {
             nextRate: 'Ставка на следующей ступени: {rate}',
             top: 'Достигнута высшая ступень.',
             dataDate: 'Данные на {date}',
+            purchases: 'Закупки: {fact}',
+            purchasesOfGoal: 'Закупки: {fact} из {goal}',
+            goalPercent: '{percent}% от цели',
+            toNext: 'До следующей ступени: {amount}',
+            ifEndedNow: 'Бонус, если период закончился бы сейчас: {amount}',
+            atGoal: 'Бонус при достижении цели: {amount}',
+            atGoalUnknown: 'Бонус при достижении цели: пока неизвестен',
         },
         ladder: {
             title: 'Ступени ставки',
