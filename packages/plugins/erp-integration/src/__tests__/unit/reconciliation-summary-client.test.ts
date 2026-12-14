@@ -79,6 +79,7 @@ const OPTIONS: ErpIntegrationPluginOptions = {
             individual: 'erp.individual.events.v1',
             'contact-person': 'erp.contact-person.events.v1',
             'personal-contact': 'erp.personal-contact.events.v1',
+            'rebate-settlement': 'erp.rebate-settlement.events.v1',
         },
     },
     schemaRegistry: { url: 'http://x' },

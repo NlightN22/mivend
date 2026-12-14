@@ -1,7 +1,13 @@
+import { ERP_REBATE_SETTLEMENT_EVENTS_TOPIC } from '@nlightn22/event-contracts';
 import { describe, expect, it } from 'vitest';
 
-import { listContractStreams, streamNameFromSchemaExport } from '../../contract-streams';
+import {
+    listContractStreams,
+    streamNameFromJsonExport,
+    streamNameFromSchemaExport,
+} from '../../contract-streams';
 import { IGNORED_CONTRACT_STREAMS } from '../../ignored-contract-streams';
+import { JSON_STREAMS } from '../../kafka-consumer-schemas';
 import { ALL_INBOUND_STREAMS } from '../../types';
 
 describe('streamNameFromSchemaExport', () => {
@@ -35,6 +41,16 @@ describe('contract drift', () => {
     it('every consumed stream exists in the contract', () => {
         const contract = listContractStreams();
         expect(ALL_INBOUND_STREAMS.filter(s => !contract.includes(s))).toEqual([]);
+    });
+
+    it('names a JSON-union stream from its export and consumes the topic the contract names', () => {
+        expect(streamNameFromJsonExport('ERP_REBATE_SETTLEMENT_EVENTS_JSON_SCHEMA')).toBe(
+            'rebate-settlement',
+        );
+        expect(streamNameFromJsonExport('ORDER_EVENTS_JSON_SCHEMA')).toBeNull();
+        expect(listContractStreams()).toContain('rebate-settlement');
+        expect(JSON_STREAMS).toEqual(['rebate-settlement']);
+        expect(ERP_REBATE_SETTLEMENT_EVENTS_TOPIC).toBe('erp.rebate-settlement.events.v1');
     });
 
     it('no ignored stream is also consumed', () => {

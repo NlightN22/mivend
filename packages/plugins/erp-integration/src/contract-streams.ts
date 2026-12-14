@@ -78,9 +78,17 @@ export function streamNameFromSchemaExport(exportName: string): string | null {
     return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 }
 
+// A JSON-union topic exports ERP_<STREAM>_EVENTS_JSON_SCHEMA instead of a protobuf schema.
+const JSON_STREAM_EXPORT = /^ERP_([A-Z0-9_]+)_EVENTS_JSON_SCHEMA$/;
+
+export function streamNameFromJsonExport(exportName: string): string | null {
+    const match = JSON_STREAM_EXPORT.exec(exportName);
+    return match ? match[1].toLowerCase().replace(/_/g, '-') : null;
+}
+
 export function listContractStreams(): string[] {
     const names = Object.keys(contracts)
-        .map(streamNameFromSchemaExport)
+        .map(name => streamNameFromSchemaExport(name) ?? streamNameFromJsonExport(name))
         .filter((n): n is string => n !== null);
     return [...new Set(names)].sort();
 }

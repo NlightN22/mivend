@@ -15,7 +15,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Turnover from analytics by the dated partner-counterparty link | implemented (`RebateTurnoverAdapter`) |
 | Approval kind `rebate.agreement` in Work | body and thresholds agreed with Work (contract 6.19.0, two levels by concession estimate and top rate); send and receive not wired until Work releases |
 | `ready` event to the Integration Service (`mivend.rebate-settlement.commands.v1`) | implemented: queued through the outbox when a settlement is created, one event per settlement (skipped with a reason when the organization or the counterparties are ambiguous), re-published while not sent; contract `event-contracts` 0.122.0 published; topic and ACL wait for the owner |
-| Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | contract 0.123.0 published; the mivend consumer is not built (JSON union stream, new inbound kind), `erpTransferStatus` stays `not_sent` until it is |
+| Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); no program can be active yet |
@@ -51,6 +51,14 @@ read until analytics exposes its snapshot date.
 
 A scheduled run (twice a week, central only) settles every period that ended: the unsettled slices up to the period end
 are summed; an amount of zero or below creates nothing; the unique period key makes a repeat or a parallel run a no-op.
+
+## Facts back
+
+Topic `erp.rebate-settlement.events.v1` is a JSON union (Confluent framing, key = settlement uuid, `type` also in the header).
+The consumer decodes it in `rebate-settlement-message.ts` into inbox stream `rebate-settlement` (entity = settlement uuid,
+dedup by `eventId`); `RebateSettlementHandler` hands the fact to `RebateTransferStatusService`, which keeps the status
+monotonic under the settlement lock. An unknown settlement and a stale or repeated fact are processed no-ops; an unlisted
+`type` is skipped; a malformed message is dead-lettered like any other stream.
 
 ## Rights
 

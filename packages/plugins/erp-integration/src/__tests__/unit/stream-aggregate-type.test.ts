@@ -41,6 +41,7 @@ describe('streamToAggregateType', () => {
                 'order-state',
                 'personal-contact',
                 'point-of-sale-type',
+                'rebate-settlement',
                 'property-values',
                 'object-property',
                 'object-property-value',
