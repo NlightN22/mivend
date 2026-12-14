@@ -101,6 +101,7 @@ export class MarketingActivityService {
         ctx: RequestContext,
         options: MarketingActivityListOptions,
         allowedPriceTypeCodes: string[],
+        narrow?: (qb: SelectQueryBuilder<MarketingActivity>) => Promise<void>,
     ): Promise<PaginatedList<MarketingActivityView>> {
         const qb = this.baseQuery(ctx, allowedPriceTypeCodes);
         if (options.status) {
@@ -119,6 +120,7 @@ export class MarketingActivityService {
             );
         }
         applyListFilter(qb, options.filter);
+        await narrow?.(qb);
         const now = new Date();
         const totalItems = await qb.getCount();
         const take = clampTake(options.take);

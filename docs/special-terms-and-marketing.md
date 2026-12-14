@@ -34,6 +34,13 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   meet the special terms policy above.
 - The activity links to its grant request and registry row; the card shows the approval state and period.
 
+## Filter by partner
+
+- The registry's `partner` filter matches the partners snapshotted when the request was filed; the marketing list's
+  matches the partners the named counterparties belong to today. An activity for all customers names none.
+- Picking partners (`in`) matches only through a named counterparty of them that the caller's counterparty scope
+  covers. The partner card reads both lists with this filter.
+
 ## Publishing to the client
 
 - `publishSpecialTerms` (right `RequestDiscountGrantApproval`) sets `publishedToClient` on the registry row. It works

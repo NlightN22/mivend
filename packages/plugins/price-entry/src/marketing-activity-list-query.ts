@@ -11,6 +11,7 @@ import {
 
 import { REGISTRY_STATUS_SQL } from './discount-registry-list-query';
 import type { MarketingActivity } from './marketing-activity.entity';
+import { CURRENT_PARTNER_IDS_SQL } from './partner-link-sql';
 
 export type MarketingActivityFilter = ListFilter;
 export type MarketingActivitySort = ListSort;
@@ -32,11 +33,17 @@ const FIELDS: Record<string, FieldSpec> = {
     scope: { kind: 'string', sql: `${A}."scope"` },
     percent: { kind: 'number', sql: `${E}."percent"` },
     productGroup: { kind: 'string', sql: `${E}."facetValueCode"` },
+    partner: {
+        kind: 'string',
+        sql: CURRENT_PARTNER_IDS_SQL,
+        array: true,
+        operators: ['in', 'notIn'],
+    },
 };
 
 export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
-    sortable: Object.keys(FIELDS),
+    sortable: Object.keys(FIELDS).filter(field => field !== 'partner'),
     paramPrefix: 'mktFilter',
     defaultSql: `${A}."createdAt"`,
     tiebreakerSql: `${A}."id"`,
