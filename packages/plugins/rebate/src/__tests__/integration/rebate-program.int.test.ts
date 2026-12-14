@@ -81,7 +81,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
+    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await db.query(
         `CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar)`,
     );
@@ -117,7 +117,10 @@ beforeEach(async () => {
     await db.query(
         `TRUNCATE partner, applicability_scope, rebate_template, rebate_program, rebate_program_participation RESTART IDENTITY`,
     );
-    await db.query(`INSERT INTO partner (uuid) VALUES ($1), ($2)`, [PARTNER_A, PARTNER_B]);
+    await db.query(`INSERT INTO partner (uuid, name) VALUES ($1, 'Partner A'), ($2, 'Partner B')`, [
+        PARTNER_A,
+        PARTNER_B,
+    ]);
     await db.query(
         `INSERT INTO rebate_template (uuid, key, version, "nameKey", definition, status) VALUES ($1, 'rebate-program-turnover', 1, 'n', $2, 'published')`,
         [
@@ -270,6 +273,8 @@ describe('RebateProgramReadService progress', () => {
         await join(uuid);
         expect((await reads.programs(ctx, 1)).length).toBe(1);
         expect(await reads.participants(ctx, uuid, 0)).toEqual([]);
+        const [row] = await reads.participants(ctx, uuid, 10);
+        expect([row.partnerId, row.partnerName]).toEqual(['1', 'Partner A']);
     });
 
     it('refuses to join a program whose period is over and checks the exit date', async () => {
