@@ -4,7 +4,11 @@ import type { RequestContext } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { ApprovalBodyOptions, ApprovalKind, ApprovalKindLoad } from './approval-kind';
-import { CreditFactsService, OVER_LIMIT_PLACEMENT_SQL } from './credit-facts.service';
+import {
+    CreditFactsService,
+    HELD_PAYMENT_ORDERS_SQL,
+    OVER_LIMIT_PLACEMENT_SQL,
+} from './credit-facts.service';
 import { buildCreditRequestBody, creditSection } from './credit-request-body';
 import { approvalCovers } from './credit-triggers';
 import { CREDIT_SKIP_REASON } from './order-credit-guard.service';
@@ -79,7 +83,14 @@ export class CreditApprovalKind implements ApprovalKind {
             this.connection,
             ctx,
             `SELECT o.id FROM "order" o
-              WHERE o.state <> 'Cancelled' AND o."customFieldsUuid" IS NOT NULL
+              WHERE o.id = ANY(ARRAY(
+                      ${HELD_PAYMENT_ORDERS_SQL}
+                      UNION
+                      SELECT CASE WHEN e.payload ->> 'orderId' ~ '^[1-9][0-9]{0,8}$'
+                                  THEN (e.payload ->> 'orderId')::int END
+                        FROM integration_outbox e
+                       WHERE e.event_type = 'order.confirmed' AND e.status = 'skipped' AND e.last_error = $2))
+                AND o.state <> 'Cancelled' AND o."customFieldsUuid" IS NOT NULL
                 AND o."customFieldsApprovalstate" <> 'NEEDS_MANAGER_DECISION'
                 AND o."updatedAt" < now() - interval '5 minutes'
                 AND (${OVER_LIMIT_PLACEMENT_SQL}
