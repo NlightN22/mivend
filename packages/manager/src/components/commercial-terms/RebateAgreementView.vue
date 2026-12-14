@@ -1,21 +1,31 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import type { RebateAgreement, RebateProgress, RebateSettlement } from '../../api/rebate';
+import { useAuthStore } from '../../stores/auth';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { CommitmentOption } from '../../utils/rebateCommitmentView';
 import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import PartnerRebateProgress from '../partners/PartnerRebateProgress.vue';
 import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
 import PartnerRebateSettlements from '../partners/PartnerRebateSettlements.vue';
 
-defineProps<{
+const props = defineProps<{
     agreement: RebateAgreement;
     progress: RebateProgress | null;
     settlements: RebateSettlement[];
     commitment: CommitmentOption | null;
 }>();
 const { t } = useI18n();
+const auth = useAuthStore();
+// The commitments offered are those of the agreement partner's own counterparties.
+const partner = computed(() =>
+    auth.hasPermission('ReadPartners') && props.commitment && props.agreement.partnerId
+        ? { id: props.agreement.partnerId, name: props.commitment.counterparty }
+        : null,
+);
 </script>
 
 <template>
@@ -51,7 +61,8 @@ const { t } = useI18n();
         <p v-else-if="agreement.goalCommitmentUuid" class="rebate-view__meta">
             {{ t('rebatePages.agreement.goalCommitment') }}
             <template v-if="commitment">
-                № {{ commitment.number }} · {{ commitment.counterparty }}
+                № {{ commitment.number }} ·
+                <PartnerNameLink :name="commitment.counterparty" :partner="partner" />
             </template>
         </p>
         <PartnerRebateProgress :agreement="agreement" :progress="progress" />

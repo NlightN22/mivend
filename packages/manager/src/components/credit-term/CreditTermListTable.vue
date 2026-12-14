@@ -23,6 +23,8 @@ import {
 import { CREDIT_TERM_URL_DEFAULTS } from '../../composables/creditTermListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import { CREDIT_TERM_COLUMNS as COLUMNS } from './creditTermColumns';
 import { sortFromState, sortToState } from './creditTermSort';
 import type { CreditTermTableRow } from './creditTermRows';
@@ -41,6 +43,8 @@ const props = defineProps<{
     viewCounts: Record<string, number> | null;
     administratorId: string;
 }>();
+
+const partners = useCounterpartyPartners(() => props.rows.map(r => r.counterpartyErpId), 'erpIds');
 
 const emit = defineEmits<{
     'update:filters': [filters: CreditTermListFilters];
@@ -199,9 +203,12 @@ const row = (data: unknown): CreditTermTableRow => data as CreditTermTableRow;
         </template>
 
         <template #cell-customer="{ data }">
-            <span class="mv-cell-primary" :title="row(data).customer">{{
-                row(data).customer
-            }}</span>
+            <span class="mv-cell-primary" :title="row(data).customer">
+                <PartnerNameLink
+                    :name="row(data).customer"
+                    :partner="partners.get(row(data).counterpartyErpId)"
+                />
+            </span>
         </template>
 
         <template #cell-extraDays="{ data }">

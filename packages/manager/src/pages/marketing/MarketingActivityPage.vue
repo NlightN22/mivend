@@ -4,7 +4,8 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { MvErrorState, MvSkeleton, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
-import { fetchCounterpartyNames } from '../../api/customers';
+import { fetchCounterpartyParties, type PartnerRef } from '../../api/counterpartyParties';
+import PartnerNameLink from '../../components/partners/PartnerNameLink.vue';
 import {
     DISCOUNT_STATUS_BADGE_VARIANT,
     camelKey,
@@ -27,7 +28,7 @@ const { formatMinor } = useCurrency();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const activity = ref<MarketingActivityDetail | null>(null);
-const customerNames = ref<string[]>([]);
+const audience = ref<Array<{ id: string; name: string; partner: PartnerRef | null }>>([]);
 const groupName = ref('');
 const loading = ref(true);
 const failed = ref(false);
@@ -41,13 +42,14 @@ async function load(): Promise<void> {
         const found = activity.value;
         if (!found) return;
         const ids = found.counterpartyIds ?? [];
-        const [names, facets] = await Promise.allSettled([
-            ids.length ? fetchCounterpartyNames(ids) : Promise.resolve(new Map<string, string>()),
+        const [parties, facets] = await Promise.allSettled([
+            fetchCounterpartyParties(ids),
             fetchFacets(),
         ]);
-        customerNames.value = ids.map(
-            i => (names.status === 'fulfilled' && names.value.get(i)) || i,
-        );
+        audience.value = ids.map(i => {
+            const party = parties.status === 'fulfilled' ? parties.value.get(i) : undefined;
+            return { id: i, name: party?.name ?? i, partner: party?.partner ?? null };
+        });
         const values = facets.status === 'fulfilled' ? facets.value.flatMap(f => f.values) : [];
         groupName.value =
             values.find(v => v.code === found.productGroup)?.name ?? found.productGroup ?? '';
@@ -138,7 +140,9 @@ onMounted(load);
                     {{ t('marketing.scope.all') }}
                 </p>
                 <ul v-else class="marketing-card__customers">
-                    <li v-for="name in customerNames" :key="name">{{ name }}</li>
+                    <li v-for="customer in audience" :key="customer.id">
+                        <PartnerNameLink :name="customer.name" :partner="customer.partner" />
+                    </li>
                 </ul>
             </MarketingCardSection>
 

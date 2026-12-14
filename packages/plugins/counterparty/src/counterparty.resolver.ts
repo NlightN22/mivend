@@ -201,6 +201,7 @@ export class CounterpartyResolver {
                 take?: number;
                 skip?: number;
                 search?: string;
+                ids?: ID[];
                 erpIds?: string[];
                 status?: string;
                 managerId?: ID;

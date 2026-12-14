@@ -10,6 +10,8 @@ import type { OrderHeaderCommands } from '../../composables/useOrderHeaderComman
 import type { useReservationActions } from '../../composables/useReservationActions';
 import OrderHeaderActions from './OrderHeaderActions.vue';
 import OrderHeaderFields from './OrderHeaderFields.vue';
+import { toPartnerRef } from '../../api/counterpartyParties';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import { heldConfirmationCase } from '../../utils/confirmationHold';
 import { toneOfConsequence, type ProblemTone } from '../../utils/problemTone';
 import { policyStageKey, type FindingConsequence } from '../../utils/findingConsequence';
@@ -51,6 +53,8 @@ const heldTone = computed(() => {
         (code && props.consequences.get(policyStageKey(code, 'placement'))?.consequence) || 'warn',
     );
 });
+
+const partner = computed(() => toPartnerRef(props.order.counterparty?.currentPartner));
 
 const customerName = computed(() => {
     const { customer, counterparty } = props.order;
@@ -109,6 +113,14 @@ const customerName = computed(() => {
                     {{ customerName }}
                 </RouterLink>
                 <strong v-else>{{ customerName }}</strong>
+            </span>
+            <span v-if="partner" class="order-header__item">
+                {{ t('partnerLink.label') }}
+                <PartnerNameLink
+                    class="order-header__link"
+                    :name="partner.name"
+                    :partner="partner"
+                />
             </span>
             <span v-if="managerName" class="order-header__item">
                 <IconUserCircle :size="16" />

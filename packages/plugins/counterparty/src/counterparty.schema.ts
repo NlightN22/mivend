@@ -120,6 +120,8 @@ export const adminApiSchema = gql`
         take: Int
         skip: Int
         search: String
+        "Exact ids, at most 200; narrows inside the caller's visibility scope (batch lookup for references)"
+        ids: [ID!]
         "Exact ERP ids; narrows inside the caller's visibility scope (batch lookup for references)"
         erpIds: [String!]
         "active | inactive"

@@ -100,6 +100,10 @@ query OrderDetail($code: String!) {
             }
             counterparty {
                 id
+                currentPartner {
+                    id
+                    name
+                }
                 shortName
                 inn
                 assignedManagerId

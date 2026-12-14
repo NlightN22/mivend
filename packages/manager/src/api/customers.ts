@@ -1,9 +1,9 @@
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
 import { adminApi } from './client';
+import { fetchCounterpartyParties } from './counterpartyParties';
 import {
     AcceptTradingPointChangeDocument,
     ActiveDiscountCountsDocument,
-    CounterpartyShortNameDocument,
     CreditByCounterpartyIdDocument,
     CreditForCounterpartyDocument,
     CreditLimitExceededCounterpartyIdsDocument,
@@ -136,17 +136,10 @@ export async function fetchCustomerById(counterpartyId: string): Promise<Custome
     return result.counterparty ? toCustomerListItem(result.counterparty) : null;
 }
 
-// Counterparties aren't a small preloadable set, so names are fetched per page by id
+// Counterparties aren't a small preloadable set, so names are fetched per page by id.
 export async function fetchCounterpartyNames(ids: string[]): Promise<Map<string, string>> {
-    const uniqueIds = [...new Set(ids)];
-    const results = await Promise.all(
-        uniqueIds.map(id => adminApi(CounterpartyShortNameDocument, { id })),
-    );
-    return new Map(
-        uniqueIds
-            .map((id, i) => [id, results[i].counterparty?.shortName] as const)
-            .filter((entry): entry is [string, string] => !!entry[1]),
-    );
+    const found = await fetchCounterpartyParties(ids);
+    return new Map([...found].map(([id, party]) => [id, party.name]));
 }
 
 // Dept-heads are limited to their own department; portal-admin is unrestricted

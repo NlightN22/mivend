@@ -307,3 +307,20 @@ describe('the hierarchy never grants a write (#467)', () => {
         await expect(write(String(adminIds.peer), 'branch-a')).resolves.toBeUndefined();
     });
 });
+
+describe('a batch lookup by id', () => {
+    it('returns only the asked rows the caller may see, and refuses an unbounded batch', async () => {
+        const rows = await dataSource.getRepository(TestCounterparty).find();
+        const idOf = (erpId: string): string => String(rows.find(r => r.erpId === erpId)!.id);
+        const page = await counterparties.findVisiblePage(freshCtx(), {
+            ids: [idOf('cp-lead-b'), idOf('cp-head-b')],
+            take: 2,
+        });
+        expect(page.items.map(c => c.erpId)).toEqual(['cp-lead-b']);
+        await expect(
+            counterparties.findVisiblePage(freshCtx(), {
+                ids: Array.from({ length: 201 }, (_, i) => String(i + 1)),
+            }),
+        ).rejects.toThrow(/At most 200 ids/);
+    });
+});

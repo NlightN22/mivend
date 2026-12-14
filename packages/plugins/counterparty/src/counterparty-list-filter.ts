@@ -12,6 +12,7 @@ export const MAX_ERP_IDS = 200;
 
 export interface CounterpartyListFilter {
     search?: string;
+    ids?: ID[];
     erpIds?: string[];
     status?: string;
     managerId?: ID;
@@ -37,6 +38,15 @@ export function applyCounterpartyListFilter(
                 search: `%${filter.search}%`,
             },
         );
+    }
+    if (filter.ids) {
+        if (filter.ids.length > MAX_ERP_IDS) {
+            throw new UserInputError(`At most ${MAX_ERP_IDS} ids per request`);
+        }
+        if (!filter.ids.every(id => /^[1-9]\d{0,8}$/.test(String(id)))) {
+            throw new UserInputError('Invalid counterparty id');
+        }
+        qb.andWhere('c.id IN (:...ids)', { ids: filter.ids.length ? filter.ids : [0] });
     }
     if (filter.erpIds) {
         if (filter.erpIds.length > MAX_ERP_IDS) {

@@ -20,6 +20,10 @@ fragment OrderListItemFields on Order {
         lastName
     }
     counterparty {
+        currentPartner {
+            id
+            name
+        }
         shortName
         inn
         priceType

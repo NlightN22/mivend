@@ -13,6 +13,9 @@ export type DiscountRow = {
     number: string;
     createdAt: string;
     customer: string;
+    // Named recipients, each leading to its partner; empty when the cell is a phrase.
+    customers: Array<{ key: string; name: string }>;
+    counterpartyIds: string[];
     scope: string;
     partner: string;
     initiator: string;
@@ -78,6 +81,11 @@ export function toDiscountRows(
             number: item.number,
             createdAt: item.createdAt,
             customer: unnamed ? '—' : customerLabel(item.counterpartyIds, namesById),
+            customers: (item.counterpartyIds ?? []).map(id => ({
+                key: id,
+                name: namesById.get(id) ?? id,
+            })),
+            counterpartyIds: item.counterpartyIds ?? [],
             scope: unnamed ? '—' : scopeLabel(item.counterpartyIds),
             partner: item.partnerNames ?? '—',
             initiator: item.initiatorName ?? '—',

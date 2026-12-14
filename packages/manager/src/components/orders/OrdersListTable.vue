@@ -20,6 +20,7 @@ import type { TableViewState } from '../../composables/tableViewState';
 import { withEntityOptions } from '../../api/entityFilters';
 import { usePriceTypeNames } from '../../composables/usePriceTypeNames';
 import { customerMetaText } from './orderCustomerMeta';
+import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import type { OrderListRow } from './ordersListRows';
 import {
@@ -225,9 +226,12 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<OrderListRow>): void
 
         <template #cell-customer="{ data }">
             <div class="orders-list-table__customer">
-                <span class="mv-cell-primary" :title="(data as OrderListRow).customer">{{
-                    (data as OrderListRow).customer
-                }}</span>
+                <span class="mv-cell-primary" :title="(data as OrderListRow).customer">
+                    <PartnerNameLink
+                        :name="(data as OrderListRow).customer"
+                        :partner="(data as OrderListRow).partner"
+                    />
+                </span>
                 <span
                     v-if="customerMetaText(data as OrderListRow, priceTypes.names.value)"
                     class="mv-cell-meta"

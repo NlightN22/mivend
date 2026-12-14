@@ -90,6 +90,7 @@ describe('orders list rows', () => {
             priceType: 'price-type-wholesale',
             assignedManagerId: '4',
             branchId: 'branch-a',
+            currentPartner: null,
         },
     });
     const ctx = {

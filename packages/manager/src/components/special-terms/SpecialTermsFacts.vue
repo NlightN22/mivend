@@ -3,7 +3,9 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
 import type { SpecialTermsDetail } from '../../api/specialTerms';
+import { useCounterpartyPartners } from '../../composables/useCounterpartyPartners';
 import { toDiscountRows } from '../discounts/discountsRows';
+import PartnerNameLinks from '../partners/PartnerNameLinks.vue';
 import { formatDate } from '../../i18n/format';
 import { productsByIds } from '../../api/territoryProduct';
 import { benefitText, benefitTypeLabel } from './benefit';
@@ -12,6 +14,8 @@ import { useMechanismTemplateLabels } from '../../composables/useMechanismTempla
 const props = defineProps<{ detail: SpecialTermsDetail }>();
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
+
+const partners = useCounterpartyPartners(() => props.detail.customers.map(c => c.id));
 
 const row = computed(
     () =>
@@ -102,9 +106,16 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
         <div>
             <dt>{{ t('specialTerms.detail.customers') }}</dt>
             <dd data-testid="special-terms-customers">
-                <template v-if="detail.customers.length">{{
-                    detail.customers.map(c => c.name).join(', ')
-                }}</template>
+                <PartnerNameLinks
+                    v-if="detail.customers.length"
+                    :items="
+                        detail.customers.map(c => ({
+                            key: c.id,
+                            name: c.name,
+                            partner: partners.get(c.id),
+                        }))
+                    "
+                />
                 <template v-else>{{ t('specialTerms.detail.allCustomers') }}</template>
             </dd>
         </div>
