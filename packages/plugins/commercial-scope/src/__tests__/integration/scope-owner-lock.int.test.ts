@@ -7,7 +7,7 @@ import { RebateScopeAdapter } from '../../rebate-scope.adapter';
 import type { SaveScopeInput } from '../../scope-save.service';
 import { crit, ctxWith, openScopeDb, seedBase, tree, type ScopeDb } from './scope-fixture';
 
-// Real Postgres: the participant rules of a rebate program change only while it is a draft.
+// Real Postgres: the scope of a rebate program or agreement changes only while it is a draft.
 let scopes: ScopeDb;
 const ctx = ctxWith();
 let program: string;
@@ -29,7 +29,7 @@ afterAll(async () => scopes.close());
 beforeEach(async () => {
     await seedBase(scopes.db);
     await scopes.db.query(
-        `TRUNCATE rebate_program, applicability_scope, scope_group, scope_criterion, scope_frozen_member, scope_history RESTART IDENTITY`,
+        `TRUNCATE rebate_program, rebate_agreement, applicability_scope, scope_group, scope_criterion, scope_frozen_member, scope_history RESTART IDENTITY`,
     );
     program = randomUUID();
     await scopes.db.query(`INSERT INTO rebate_program (uuid, status) VALUES ($1, 'draft')`, [
@@ -76,4 +76,29 @@ describe('scope of a rebate program', () => {
         expect(await adapter.countPartners(ctx, saved.uuid)).toBe(1);
         expect(await adapter.countPartners(ctx, randomUUID())).toBeNull();
     });
+});
+
+describe('scope of a rebate agreement', () => {
+    it.each(['approval', 'active', 'ended'])(
+        'keeps the goods and counterparties of an agreement that is %s',
+        async value => {
+            const agreement = randomUUID();
+            await scopes.db.query(
+                `INSERT INTO rebate_agreement (uuid, status) VALUES ($1, 'draft')`,
+                [agreement],
+            );
+            const own = (group: string, expectedVersion?: number): SaveScopeInput => ({
+                ...input(group, expectedVersion),
+                ownerType: 'rebate-agreement',
+                ownerUuid: agreement,
+                purpose: 'counterparties',
+            });
+            await scopes.saver.save(ctx, own('1'));
+            await scopes.db.query(`UPDATE rebate_agreement SET status = $1`, [value]);
+            await expect(scopes.saver.save(ctx, own('2', 1))).rejects.toMatchObject({
+                code: 'SCOPE_OWNER_LOCKED',
+            });
+            expect((await scopes.saver.save(ctx, own('1', 1))).version).toBe(1);
+        },
+    );
 });

@@ -9,6 +9,7 @@ import { RebateAgreementError, RebateAgreementService } from './rebate-agreement
 import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
+import { termIssues } from './templates/document-terms';
 
 export type RebateApprovalOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
@@ -49,6 +50,28 @@ export class RebateApprovalService {
     ): Promise<T> {
         return this.withPartnerLock(ctx, agreementUuid, txCtx =>
             this.lockAgreement(txCtx, agreementUuid, work),
+        );
+    }
+
+    // Goods and counterparties are terms of the agreement, so they change only while it is a draft.
+    holdRules<T>(
+        ctx: RequestContext,
+        agreementUuid: string,
+        work: (txCtx: RequestContext, editable: boolean) => Promise<T>,
+    ): Promise<T> {
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            rebateLockKey(agreementUuid),
+            async txCtx => {
+                const [row] = await ctxQuery<Array<{ status: string }>>(
+                    this.connection,
+                    txCtx,
+                    `SELECT status FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+                    [agreementUuid],
+                );
+                return work(txCtx, !row || row.status === 'draft');
+            },
         );
     }
 
@@ -107,8 +130,8 @@ export class RebateApprovalService {
             if (!canTransition(row.status, 'checking') || !canTransition('checking', 'approval')) {
                 throw new RebateAgreementError('BAD_TRANSITION');
             }
-            const { rules } = await this.agreements.templateRules(txCtx, row.templateUuid);
-            const issues = validateDraft(row, rules);
+            const { rules, terms } = await this.agreements.templateRules(txCtx, row.templateUuid);
+            const issues = [...validateDraft(row, rules), ...termIssues(row, terms)];
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             if (await this.overlaps(txCtx, agreementUuid))
                 throw new RebateAgreementError('OVERLAP');

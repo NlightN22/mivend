@@ -104,6 +104,7 @@ export default {
         NOT_JOINED: 'The partner has not joined this program.',
         JOINING_MODE_NOT_ALLOWED: 'The program does not allow joining by a manager.',
         NO_ERP_ID: 'Your account has no ERP identifier, so an approval cannot be filed.',
+        ROLE_NOT_ALLOWED: 'Your role may not use this template.',
         APPROVAL_UNAVAILABLE: 'Approval is not available on this server.',
         PROGRAM_ENDED: 'The program period is over.',
     },

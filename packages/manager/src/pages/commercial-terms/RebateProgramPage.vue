@@ -80,11 +80,15 @@ function onSaved(savedUuid: string): void {
                 :templates="page.templates.value"
                 :scope-version="page.scopeVersion.value"
             />
-            <RebateProgramActions
-                v-if="canManage"
-                :status="program.status"
-                @move="page.transition"
-            />
+            <RebateProgramActions v-if="canManage" :status="program.status" @move="page.transition">
+                <template #terms>
+                    <RebateProgramSummary
+                        :program="program"
+                        :templates="page.templates.value"
+                        :scope-version="page.scopeVersion.value"
+                    />
+                </template>
+            </RebateProgramActions>
             <RebateProgramParticipants
                 v-if="program.status !== 'draft' && program.status !== 'approval'"
                 :participants="page.participants.value"

@@ -1,4 +1,5 @@
 import type { RebateProgramForm } from './rebateProgramDraft';
+import { TERM_ISSUE } from './templateTerms';
 import { toDecimal, toMinor, type RebateDraftForm, type RebateStepForm } from './rebateDraft';
 
 export interface FormIssue {
@@ -100,8 +101,11 @@ function serverIssues(
     codes: string[],
     steps: RebateStepForm[],
     limitField: () => string,
+    termFields: Record<string, string>,
 ): FormIssue[] {
     return codes.flatMap((code): FormIssue[] => {
+        const term = TERM_ISSUE.exec(code);
+        if (term) return [fill(termFields[term[1]] ?? null, code)];
         if (code === 'RATE_ABOVE_TEMPLATE_MAXIMUM')
             return [{ field: 'scale', code, kind: 'financial' }];
         if (code === 'LIMIT_INVALID') return [fill(limitField(), code)];
@@ -113,13 +117,34 @@ function serverIssues(
     });
 }
 
+const AGREEMENT_TERMS = {
+    INTERVAL: 'interval',
+    RATE: 'scale',
+    GOAL: 'goal',
+    COMMITMENT: 'goal',
+    LIMIT: 'limit',
+};
+const PROGRAM_TERMS = {
+    INTERVAL: 'interval',
+    RATE: 'scale',
+    GOAL: 'goalAmount',
+    LIMIT_EACH: 'eachLimit',
+    LIMIT_PROGRAM: 'totalLimit',
+};
+
 export const agreementServerIssues = (codes: string[], form: RebateDraftForm): FormIssue[] =>
-    serverIssues(codes, form.steps, () => 'limit');
+    serverIssues(codes, form.steps, () => 'limit', AGREEMENT_TERMS);
 
 export const programServerIssues = (codes: string[], form: RebateProgramForm): FormIssue[] =>
-    serverIssues(codes, form.steps, () => {
-        const bad = (none: boolean, text: string): boolean => !none && !((toMinor(text) ?? 0) > 0);
-        return !bad(form.noEachLimit, form.eachLimit) && bad(form.noTotalLimit, form.totalLimit)
-            ? 'totalLimit'
-            : 'eachLimit';
-    });
+    serverIssues(
+        codes,
+        form.steps,
+        () => {
+            const bad = (none: boolean, text: string): boolean =>
+                !none && !((toMinor(text) ?? 0) > 0);
+            return !bad(form.noEachLimit, form.eachLimit) && bad(form.noTotalLimit, form.totalLimit)
+                ? 'totalLimit'
+                : 'eachLimit';
+        },
+        PROGRAM_TERMS,
+    );

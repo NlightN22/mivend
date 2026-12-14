@@ -66,7 +66,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "validTo" date)`,
     );
     await dataSource.query(
-        `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar)`,
+        `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
     await dataSource.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',

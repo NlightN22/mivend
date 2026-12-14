@@ -129,6 +129,7 @@ export default {
         NOT_FOUND: 'The agreement was not found.',
         PARTNER_NOT_FOUND: 'The partner was not found.',
         TEMPLATE_UNAVAILABLE: 'The template is not available.',
+        ROLE_NOT_ALLOWED: 'Your role may not use this template.',
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
         OVERLAP: 'The partner already has an agreement with an overlapping period.',
         NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',

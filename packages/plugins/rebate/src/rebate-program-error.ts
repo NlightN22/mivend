@@ -1,6 +1,7 @@
 export type RebateProgramErrorCode =
     | 'NOT_FOUND'
     | 'TEMPLATE_UNAVAILABLE'
+    | 'ROLE_NOT_ALLOWED'
     | 'NOT_EDITABLE'
     | 'STALE'
     | 'BAD_TRANSITION'

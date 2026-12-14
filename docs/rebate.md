@@ -236,4 +236,11 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 - Rights: writes and drafts need `ManageCommercialSettings`; `ReadRebate` reads published and retired versions.
 - Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
 - The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.
-- Read by documents today: metrics, intervals, goal kinds, budget policies, joining modes and the maximum rate, for rebate agreements and programs. Not read yet: allowed roles, field rules other than that maximum, control level, compatibility; special terms and marketing activities read no template.
+- Read by rebate agreements and programs: metrics, intervals, goal kinds, budget policies, joining modes, the maximum rate, allowed roles and field rules. Not read yet: control level, compatibility; special terms and marketing activities read no template.
+
+### Template terms in agreements and programs
+
+- Allowed roles: saving or filing a document from a template needs one of its roles (`ROLE_NOT_ALLOWED`); no role listed means everyone with `ManageRebateAgreement`; a superadmin passes. `RebateTemplate.usable` tells the form.
+- Field rules (`templates/document-terms.ts`, issues `TERM_<FIELD>_<REQUIRED|FIXED|BELOW_MIN|ABOVE_MAX>`), checked on save and again on filing: interval, rate of every step, goal figure, commitment (agreement), limits. A locked or hidden field takes the default when left empty and refuses another value; money defaults and ranges are minor units; "no limit" is refused when the limit is required or has a maximum.
+- Not enforced: `basis` (no such field on the documents), `period` and `scope` beyond what every document already needs. A linked commitment satisfies a required goal; its target is not compared with the goal range.
+- Scope: a program's participants (`purpose` main) and an agreement's goods and counterparties (`ownerType` rebate-agreement, purposes `goods` and `counterparties`, optional) are edited in the forms by the scope builder (needs `ManageCommercialScope`). Both are fixed once the document leaves the draft (`SCOPE_OWNER_LOCKED`). The agreement's conditions are recorded only: accrual does not filter by them yet, and the approval request does not carry them.

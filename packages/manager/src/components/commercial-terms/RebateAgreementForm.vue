@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvDateField, MvFormField, MvInput, MvSelect } from '@mivend/ui-kit';
 import type { RebateAgreement, RebateTemplate } from '../../api/rebate';
@@ -7,9 +7,15 @@ import { useCurrency } from '../../composables/useCurrency';
 import { useFormIssueView } from '../../composables/useFormIssueView';
 import { useRebateDraftForm } from '../../composables/useRebateDraftForm';
 import { useRebateGoal, type RebateGoalMode } from '../../composables/useRebateGoal';
+import { useRebateTemplateOptions } from '../../composables/useRebateTemplateOptions';
+import { useTemplateFields } from '../../composables/useTemplateFields';
+import { agreementTermRows } from '../../utils/rebateTermsRows';
 import type { CommitmentOption } from '../../utils/rebateCommitmentView';
 import { useAuthStore } from '../../stores/auth';
 import FormDraftNotice from './FormDraftNotice.vue';
+import RebateAgreementScopes from './RebateAgreementScopes.vue';
+import RebateTermsSummary from './RebateTermsSummary.vue';
+import TemplateHint from './TemplateHint.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
 import RebateGoalSection from './RebateGoalSection.vue';
 import RebateScaleEditor from './RebateScaleEditor.vue';
@@ -23,7 +29,7 @@ const props = defineProps<{
     editing: RebateAgreement | null;
 }>();
 const emit = defineEmits<{ saved: [uuid: string]; sent: [uuid: string] }>();
-const { t, te } = useI18n();
+const { t } = useI18n();
 const { currencyCode } = useCurrency();
 const auth = useAuthStore();
 const {
@@ -50,33 +56,11 @@ const discard = (): void => {
     goal.reset();
 };
 
-const templateName = (tpl: RebateTemplate, index: number): string => {
-    if (tpl.name) return tpl.name;
-    return te(`partners.rebate.templateNames.${tpl.key}`)
-        ? t(`partners.rebate.templateNames.${tpl.key}`)
-        : t('partners.rebate.form.templateN', { n: index + 1 });
-};
-const choose = { value: '', label: t('partners.rebate.form.choose') };
-const templateOptions = computed(() => [
-    choose,
-    ...props.templates
-        .filter(x => x.current)
-        .map((x, i) => ({ value: x.uuid, label: templateName(x, i) })),
-]);
-const metricOptions = computed(() => [
-    choose,
-    ...(template.value?.metrics ?? []).map(m => ({
-        value: m,
-        label: t(`partners.rebate.metric.${m}`),
-    })),
-]);
-const intervalOptions = computed(() => [
-    choose,
-    ...(template.value?.intervals ?? []).map(i => ({
-        value: i,
-        label: t(`partners.rebate.interval.${i}`),
-    })),
-]);
+const { templateName, templateOptions, metricOptions, intervalOptions } = useRebateTemplateOptions(
+    toRef(props, 'templates'),
+    template,
+    () => form.value.templateUuid,
+);
 const FIELD_LABELS: Record<string, string> = {
     template: 'partners.rebate.form.template',
     periodFrom: 'partners.rebate.form.periodFrom',
@@ -98,12 +82,40 @@ const advancedOpen = computed(
     () => !!form.value.limit || !!errorOf('metric') || !!errorOf('limit'),
 );
 
+const { view, hint } = useTemplateFields(() => template.value?.fieldRules);
+watch(
+    () => template.value?.uuid,
+    () => goal.reset(),
+);
+
+const limitRequired = computed(() => view('limitAmount').required || !!view('limitAmount').max);
+const limitLabel = computed(() =>
+    limitRequired.value ? 'rebateTerms.summary.limit' : 'partners.rebate.form.limit',
+);
+const scopes = ref<InstanceType<typeof RebateAgreementScopes> | null>(null);
+const confirming = ref(false);
+const summaryRows = computed(() =>
+    agreementTermRows(t, form.value, {
+        template: template.value ? templateName(template.value, 0) : '—',
+        commitment: goal.chosen.value?.number ?? null,
+        goods: !!scopes.value?.state.goods,
+        counterparties: !!scopes.value?.state.counterparties,
+        currency: currencyCode.value ?? '',
+    }),
+);
+const persist = async (uuid: string): Promise<boolean> => (await scopes.value?.save(uuid)) ?? true;
+
 async function save(): Promise<void> {
+    if (!(scopes.value?.check() ?? true)) return;
     const saved = await submit();
-    if (saved) emit('saved', saved.uuid);
+    if (saved && (await persist(saved.uuid))) emit('saved', saved.uuid);
+}
+function review(): void {
+    confirming.value = scopes.value?.check() ?? true;
 }
 async function send(): Promise<void> {
-    const saved = await saveAndSend();
+    const saved = await saveAndSend(persist);
+    confirming.value = false;
     if (saved) emit('sent', saved.uuid);
 }
 </script>
@@ -141,6 +153,9 @@ async function send(): Promise<void> {
             :failed="commitmentsFailed"
             :field-id="fieldId"
             :error-of="errorOf"
+            :goal-rule="view('goalAmount')"
+            :commitment-rule="view('commitment')"
+            :goal-hint="hint('goalAmount')"
             @update:mode="goal.setMode($event as RebateGoalMode)"
             @update:commitment-uuid="goal.choose($event)"
             @update:amount="form.goalAmount = $event"
@@ -177,10 +192,13 @@ async function send(): Promise<void> {
             :field-id="fieldId"
             :error-of="errorOf"
             :warning-of="warningOf"
+            :rate="view('ratePercent')"
+            :rate-hint="hint('ratePercent')"
             @add="addStep"
             @remove="removeStep"
         />
         <MvFormField
+            v-if="!view('settlementInterval').hidden"
             :id="fieldId('interval')"
             :label="t('partners.rebate.form.interval')"
             :error="errorOf('interval')"
@@ -190,7 +208,7 @@ async function send(): Promise<void> {
                 v-model="form.settlementInterval"
                 :error="!!errorOf('interval')"
                 :options="intervalOptions"
-                :disabled="!template"
+                :disabled="!template || view('settlementInterval').locked"
             />
         </MvFormField>
         <details class="rebate-form__advanced" :open="advancedOpen">
@@ -210,19 +228,35 @@ async function send(): Promise<void> {
                     />
                 </MvFormField>
                 <MvFormField
+                    v-if="!view('limitAmount').hidden"
                     :id="fieldId('limit')"
-                    :label="t('partners.rebate.form.limit')"
+                    :label="t(limitLabel)"
                     :error="errorOf('limit')"
+                    :required="limitRequired"
                 >
-                    <MvInput v-model="form.limit" :error="!!errorOf('limit')" inputmode="decimal" />
+                    <MvInput
+                        v-model="form.limit"
+                        :error="!!errorOf('limit')"
+                        inputmode="decimal"
+                        :disabled="view('limitAmount').locked"
+                    />
+                    <TemplateHint :text="hint('limitAmount')" />
                 </MvFormField>
             </div>
         </details>
-        <div class="rebate-form__actions">
+        <RebateAgreementScopes ref="scopes" :owner-uuid="editing?.uuid" />
+        <RebateTermsSummary
+            v-if="confirming"
+            :rows="summaryRows"
+            :busy="saving"
+            @confirm="send"
+            @back="confirming = false"
+        />
+        <div v-else class="rebate-form__actions">
             <MvButton native-type="submit" variant="secondary" :loading="saving">{{
                 t('partners.rebate.form.save')
             }}</MvButton>
-            <MvButton native-type="button" :disabled="saving" @click="send">{{
+            <MvButton native-type="button" :disabled="saving" @click="review">{{
                 t('partners.rebate.actions.submit')
             }}</MvButton>
         </div>

@@ -19,6 +19,7 @@ import {
     agreementServerIssues,
     isUnreadable,
 } from '../utils/rebateFormIssues';
+import { fieldView } from '../utils/templateTerms';
 import { useFormAutosave } from './useFormAutosave';
 import type { FormError } from './useFormIssueView';
 
@@ -72,7 +73,8 @@ export function useRebateDraftForm(
     );
 
     function addStep(): void {
-        form.value.steps.push({ threshold: '', rate: '' });
+        const rate = fieldView(template.value?.fieldRules ?? [], 'ratePercent');
+        form.value.steps.push({ threshold: '', rate: rate.value });
     }
     function removeStep(index: number): void {
         if (form.value.steps.length < 2) return;
@@ -122,9 +124,11 @@ export function useRebateDraftForm(
     }
 
     // The draft is saved first; when filing fails the saved draft stays and the next save updates it.
-    async function saveAndSend(): Promise<RebateAgreement | null> {
+    async function saveAndSend(
+        beforeFiling: (uuid: string) => Promise<boolean> = async () => true,
+    ): Promise<RebateAgreement | null> {
         const saved = await submit();
-        if (!saved) return null;
+        if (!saved || !(await beforeFiling(saved.uuid))) return null;
         try {
             await transitionRebate(saved.uuid, 'submit');
             return saved;

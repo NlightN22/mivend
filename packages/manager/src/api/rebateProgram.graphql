@@ -65,6 +65,14 @@ query RebateProgramTemplates {
         goalKinds
         budgetPolicies
         joiningModes
+        usable
+        fieldRules {
+            field
+            presence
+            default
+            min
+            max
+        }
     }
 }
 

@@ -40,6 +40,8 @@ const template = {
     intervals: ['month', 'quarter'],
     goalKinds: ['none'],
     budgetPolicies: ['stop'],
+    fieldRules: [],
+    usable: true,
 };
 const templates = ref([template] as unknown as RebateTemplate[]);
 const programTemplates = ref([template] as unknown as RebateProgramTemplate[]);

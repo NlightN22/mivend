@@ -2,6 +2,8 @@
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
 import type { RebateStepForm } from '../../utils/rebateDraft';
+import type { FieldView } from '../../utils/templateTerms';
+import TemplateHint from './TemplateHint.vue';
 
 defineProps<{
     steps: RebateStepForm[];
@@ -9,6 +11,8 @@ defineProps<{
     fieldId: (field: string) => string;
     errorOf: (field: string) => string;
     warningOf: (field: string) => string;
+    rate?: FieldView;
+    rateHint?: string;
 }>();
 const emit = defineEmits<{ add: []; remove: [index: number] }>();
 const { t } = useI18n();
@@ -20,6 +24,7 @@ const { t } = useI18n();
         <p class="rebate-scale-editor__hint">
             {{ t('partners.rebate.form.scaleHint', { currency }) }}
         </p>
+        <TemplateHint :text="rateHint ? t('rebateTerms.range.rate', { range: rateHint }) : ''" />
         <MvNotice v-if="errorOf('scale')" variant="error">{{ errorOf('scale') }}</MvNotice>
         <MvNotice v-if="warningOf('scale')" variant="warning">{{ warningOf('scale') }}</MvNotice>
         <div
@@ -40,6 +45,7 @@ const { t } = useI18n();
                 />
             </MvFormField>
             <MvFormField
+                v-if="!rate?.hidden"
                 :id="fieldId(`step-${i}-rate`)"
                 :label="t('partners.rebate.form.stepRate')"
                 :error="errorOf(`step-${i}-rate`)"
@@ -48,6 +54,7 @@ const { t } = useI18n();
                     v-model="step.rate"
                     inputmode="decimal"
                     :error="!!errorOf(`step-${i}-rate`)"
+                    :disabled="rate?.locked"
                 />
             </MvFormField>
             <MvButton

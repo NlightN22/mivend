@@ -1,6 +1,7 @@
 import { validDay, wholePositive, type RebateTemplateRules } from './rebate-agreement-validate';
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
+import type { TermIssue } from './templates/document-terms';
 
 export interface RebateProgramDraft {
     templateUuid: string;
@@ -22,6 +23,7 @@ export interface RebateProgramDraft {
 
 export type ProgramIssue =
     | ScaleIssue
+    | TermIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'

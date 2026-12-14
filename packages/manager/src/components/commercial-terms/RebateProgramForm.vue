@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvCheckbox, MvDateField, MvFormField, MvInput, MvSelect } from '@mivend/ui-kit';
 import type { RebateProgram, RebateProgramTemplate } from '../../api/rebateProgram';
 import { useCurrency } from '../../composables/useCurrency';
 import { useFormIssueView } from '../../composables/useFormIssueView';
 import { useRebateProgramForm } from '../../composables/useRebateProgramForm';
+import { useTemplateFields } from '../../composables/useTemplateFields';
 import { codeLabel } from '../../utils/rebateProgramView';
 import { useAuthStore } from '../../stores/auth';
 import FormDraftNotice from './FormDraftNotice.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
 import RebateScaleEditor from './RebateScaleEditor.vue';
+import RebateScopeSection from './RebateScopeSection.vue';
+import TemplateHint from './TemplateHint.vue';
 
 const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateProgram | null }>();
 const emit = defineEmits<{ saved: [uuid: string] }>();
@@ -31,10 +34,12 @@ const options = (prefix: string, codes: string[]): { value: string; label: strin
 ];
 const templateOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
-    ...props.templates.filter(x => x.current).map(x => ({
-        value: x.uuid,
-        label: x.name ?? codeLabel(t, te, 'commercialTerms.programs.templateNames', x.key),
-    })),
+    ...props.templates
+        .filter(x => x.current && (x.usable || x.uuid === form.value.templateUuid))
+        .map(x => ({
+            value: x.uuid,
+            label: x.name ?? codeLabel(t, te, 'commercialTerms.programs.templateNames', x.key),
+        })),
 ]);
 const metricOptions = computed(() =>
     options('partners.rebate.metric', template.value?.metrics ?? []),
@@ -68,9 +73,14 @@ const { fieldId, head, fillItems, financialItems, errorOf, warningOf } = useForm
     fieldLabel: field => t(FIELD_LABELS[field]),
 });
 
+const { view, hint } = useTemplateFields(() => template.value?.fieldRules);
+const participants = ref<InstanceType<typeof RebateScopeSection> | null>(null);
+const limitRequired = (field: string): boolean => view(field).required || !!view(field).max;
+
 async function save(): Promise<void> {
+    if (!(participants.value?.check() ?? true)) return;
     const saved = await submit();
-    if (saved) emit('saved', saved.uuid);
+    if (saved && ((await participants.value?.save(saved.uuid)) ?? true)) emit('saved', saved.uuid);
 }
 </script>
 
@@ -129,6 +139,7 @@ async function save(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
+                v-if="!view('settlementInterval').hidden"
                 :id="fieldId('interval')"
                 :label="t('partners.rebate.form.interval')"
                 :error="errorOf('interval')"
@@ -138,7 +149,7 @@ async function save(): Promise<void> {
                     v-model="form.settlementInterval"
                     :error="!!errorOf('interval')"
                     :options="intervalOptions"
-                    :disabled="!template"
+                    :disabled="!template || view('settlementInterval').locked"
                 />
             </MvFormField>
         </div>
@@ -148,44 +159,54 @@ async function save(): Promise<void> {
             :field-id="fieldId"
             :error-of="errorOf"
             :warning-of="warningOf"
+            :rate="view('ratePercent')"
+            :rate-hint="hint('ratePercent')"
             @add="addStep"
             @remove="removeStep"
         />
         <div class="program-form__row">
-            <div class="program-form__limit">
+            <div v-if="!view('limitPerParticipant').hidden" class="program-form__limit">
                 <MvFormField
                     :id="fieldId('eachLimit')"
                     :label="t('commercialTerms.programs.form.limitEach')"
                     :error="errorOf('eachLimit')"
+                    :required="limitRequired('limitPerParticipant')"
                 >
                     <MvInput
                         v-model="form.eachLimit"
                         :error="!!errorOf('eachLimit')"
                         inputmode="decimal"
-                        :disabled="form.noEachLimit"
+                        :disabled="form.noEachLimit || view('limitPerParticipant').locked"
                     />
+                    <TemplateHint :text="hint('limitPerParticipant')" />
                 </MvFormField>
                 <MvCheckbox
                     v-model="form.noEachLimit"
                     :label="t('commercialTerms.programs.form.noLimit')"
+                    :disabled="
+                        view('limitPerParticipant').locked || limitRequired('limitPerParticipant')
+                    "
                 />
             </div>
-            <div class="program-form__limit">
+            <div v-if="!view('limitProgram').hidden" class="program-form__limit">
                 <MvFormField
                     :id="fieldId('totalLimit')"
                     :label="t('commercialTerms.programs.form.limitProgram')"
                     :error="errorOf('totalLimit')"
+                    :required="limitRequired('limitProgram')"
                 >
                     <MvInput
                         v-model="form.totalLimit"
                         :error="!!errorOf('totalLimit')"
                         inputmode="decimal"
-                        :disabled="form.noTotalLimit"
+                        :disabled="form.noTotalLimit || view('limitProgram').locked"
                     />
+                    <TemplateHint :text="hint('limitProgram')" />
                 </MvFormField>
                 <MvCheckbox
                     v-model="form.noTotalLimit"
                     :label="t('commercialTerms.programs.form.noLimit')"
+                    :disabled="view('limitProgram').locked || limitRequired('limitProgram')"
                 />
             </div>
         </div>
@@ -204,15 +225,19 @@ async function save(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
+                v-if="!view('goalAmount').hidden"
                 :id="fieldId('goalAmount')"
                 :label="t('commercialTerms.programs.form.goalAmount')"
                 :error="errorOf('goalAmount')"
+                :required="view('goalAmount').required"
             >
                 <MvInput
                     v-model="form.goalAmount"
                     :error="!!errorOf('goalAmount')"
                     inputmode="decimal"
+                    :disabled="view('goalAmount').locked"
                 />
+                <TemplateHint :text="hint('goalAmount')" />
             </MvFormField>
         </div>
         <MvFormField
@@ -228,6 +253,13 @@ async function save(): Promise<void> {
                 :disabled="!template"
             />
         </MvFormField>
+        <RebateScopeSection
+            ref="participants"
+            :title="t('rebateTerms.scope.participants')"
+            subject-type="partner"
+            owner-type="rebate-program"
+            :owner-uuid="editing?.uuid"
+        />
         <div class="program-form__actions">
             <MvButton native-type="submit" :loading="saving">{{
                 t('partners.rebate.form.save')
