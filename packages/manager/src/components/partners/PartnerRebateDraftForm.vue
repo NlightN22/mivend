@@ -13,6 +13,7 @@ import {
 import type { RebateAgreement, RebateTemplate } from '../../api/rebate';
 import { useCurrency } from '../../composables/useCurrency';
 import { useRebateDraftForm } from '../../composables/useRebateDraftForm';
+import RebateScaleEditor from './RebateScaleEditor.vue';
 
 const props = defineProps<{
     partnerUuid: string;
@@ -106,35 +107,12 @@ async function save(): Promise<void> {
                     />
                 </MvFormField>
             </div>
-            <fieldset class="rebate-form__scale">
-                <legend>{{ t('partners.rebate.form.scale') }}</legend>
-                <p class="rebate-form__hint">
-                    {{ t('partners.rebate.form.scaleHint', { currency: currencyCode ?? '' }) }}
-                </p>
-                <div
-                    v-for="(step, i) in form.steps"
-                    :key="i"
-                    class="rebate-form__step"
-                    data-testid="rebate-step"
-                >
-                    <MvFormField :label="t('partners.rebate.form.stepFrom')">
-                        <MvInput v-model="step.threshold" inputmode="decimal" />
-                    </MvFormField>
-                    <MvFormField :label="t('partners.rebate.form.stepRate')">
-                        <MvInput v-model="step.rate" inputmode="decimal" />
-                    </MvFormField>
-                    <MvButton
-                        variant="secondary"
-                        native-type="button"
-                        :disabled="form.steps.length < 2"
-                        @click="removeStep(i)"
-                        >{{ t('partners.rebate.form.removeStep') }}</MvButton
-                    >
-                </div>
-                <MvButton variant="secondary" native-type="button" @click="addStep">{{
-                    t('partners.rebate.form.addStep')
-                }}</MvButton>
-            </fieldset>
+            <RebateScaleEditor
+                :steps="form.steps"
+                :currency="currencyCode ?? ''"
+                @add="addStep"
+                @remove="removeStep"
+            />
             <div class="rebate-form__row">
                 <MvFormField :label="t('partners.rebate.form.limit')">
                     <MvInput v-model="form.limit" inputmode="decimal" />
@@ -171,32 +149,6 @@ async function save(): Promise<void> {
     gap: 12px;
 }
 
-.rebate-form__scale {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.rebate-form__scale legend {
-    padding: 0;
-    font-weight: 600;
-}
-
-.rebate-form__hint {
-    margin: 0;
-    font-size: 13px;
-    color: var(--app-text-grey);
-}
-
-.rebate-form__step {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 8px;
-}
-
 .rebate-form__actions {
     display: flex;
     justify-content: flex-end;
@@ -204,8 +156,7 @@ async function save(): Promise<void> {
 }
 
 @media (max-width: 640px) {
-    .rebate-form__row,
-    .rebate-form__step {
+    .rebate-form__row {
         grid-template-columns: minmax(0, 1fr);
     }
 }

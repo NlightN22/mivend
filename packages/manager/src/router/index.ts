@@ -178,6 +178,24 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
                 },
                 {
+                    path: 'commercial-terms/rebate-programs',
+                    name: 'commercial-terms-rebate-programs',
+                    component: () => import('../pages/commercial-terms/RebateProgramsPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                },
+                {
+                    path: 'commercial-terms/rebate-programs/new',
+                    name: 'commercial-terms-rebate-program-new',
+                    component: () => import('../pages/commercial-terms/RebateProgramNewPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ManageRebateAgreement'] },
+                },
+                {
+                    path: 'commercial-terms/rebate-programs/:uuid',
+                    name: 'commercial-terms-rebate-program',
+                    component: () => import('../pages/commercial-terms/RebateProgramPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                },
+                {
                     path: 'territories',
                     name: 'territories',
                     component: () => import('../pages/territories/TerritoriesPage.vue'),

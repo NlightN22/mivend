@@ -32,7 +32,7 @@ export const emptyDraft = (): RebateDraftForm => ({
     goalAmount: '',
 });
 
-const toDecimal = (text: string, places: number): number | null => {
+export const toDecimal = (text: string, places: number): number | null => {
     const clean = text.replace(/\s/g, '').replace(',', '.');
     if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(clean)) return null;
     return Number(clean);
@@ -44,7 +44,8 @@ export const toMinor = (text: string): number | null => {
     return value === null ? null : Math.round(value * 100);
 };
 
-const fromMinor = (minor: number | null): string => (minor === null ? '' : String(minor / 100));
+export const fromMinor = (minor: number | null): string =>
+    minor === null ? '' : String(minor / 100);
 
 export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
     return {
