@@ -125,8 +125,10 @@ describe('rebate recipient', () => {
         await recipients.setForAgreement(ctx, AGREEMENT, 11);
         expect(await keep()).toBe(11);
         await leave(11);
+        expect(await keep()).toBeNull();
+        expect(await stored('rebate_agreement')).toBe(11);
+        await db.query(`UPDATE rebate_agreement SET "recipientCounterpartyId" = NULL`);
         expect(await keep()).toBe(10);
-        expect(await stored('rebate_agreement')).toBe(10);
     });
 
     it('names a counterparty of the partner only, and only in a draft', async () => {
@@ -144,8 +146,8 @@ describe('rebate recipient', () => {
         await settle();
         expect(await code(pick(10))).toBe('RECIPIENT_LOCKED');
         await leave(11);
-        await pick(10);
-        expect(await stored('rebate_program_participation')).toBe(10);
+        expect(await code(pick(10))).toBe('RECIPIENT_LOCKED');
+        expect(await stored('rebate_program_participation')).toBe(11);
     });
 
     it('waits for a settlement being written and then refuses the change', async () => {

@@ -50,7 +50,7 @@ export class RebateRecipientService {
         });
     }
 
-    // Changeable until money was calculated for the named recipient; an empty or departed one can always be replaced.
+    // Changeable until money was calculated for the named recipient; an empty one can always be named.
     async setForParticipation(
         ctx: RequestContext,
         programUuid: string,
@@ -67,14 +67,12 @@ export class RebateRecipientService {
             );
             if (!row) throw new RebateProgramError('NOT_JOINED');
             if (row.recipient === counterparty) return;
-            if (!(await this.ofPartner(txCtx, partnerUuid, counterparty))) {
+            if (
+                !(await isCounterpartyOfPartner(this.connection, txCtx, partnerUuid, counterparty))
+            ) {
                 throw new RebateProgramError('RECIPIENT_NOT_OF_PARTNER');
             }
-            if (
-                row.recipient !== null &&
-                (await this.ofPartner(txCtx, partnerUuid, row.recipient)) &&
-                (await this.settled(txCtx, row.uuid))
-            ) {
+            if (row.recipient !== null && (await this.settled(txCtx, row.uuid))) {
                 throw new RebateProgramError('RECIPIENT_LOCKED');
             }
             await ctxQuery(
@@ -84,10 +82,6 @@ export class RebateRecipientService {
                 [row.uuid, counterparty],
             );
         });
-    }
-
-    private ofPartner(ctx: RequestContext, partnerUuid: string, id: number): Promise<boolean> {
-        return isCounterpartyOfPartner(this.connection, ctx, partnerUuid, id);
     }
 
     private async settled(ctx: RequestContext, participationUuid: string): Promise<boolean> {

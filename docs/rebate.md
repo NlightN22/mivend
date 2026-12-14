@@ -132,10 +132,13 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
 - An agreement cannot be filed without a recipient (`RECIPIENT_REQUIRED`); it changes only in a draft, so it is fixed
   with the approved version.
 - A participation recipient can be named or changed until a settlement exists for it (then `RECIPIENT_LOCKED`); an empty
-  or departed one can always be replaced.
+  one can always be named.
+- A named recipient that left the partner is never replaced automatically; what happens then is an open owner question.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
-- Not sent to the approvals service: the pinned contract has no field for it.
+- The approver reads it in `counterpartyScope.name` of `rebate.agreement` ("Получатель бонуса: ..."), since the pinned
+  contract has no field for it. Without counted-counterparty rules that block describes all counterparties of the partner.
+  Rules whose match is unknown leave no place for the name, so the filing is refused (`SCOPE_UNKNOWN`).
 
 ## Internal agreements and programs
 

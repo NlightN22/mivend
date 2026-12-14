@@ -137,6 +137,8 @@ export default {
         NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',
         RECIPIENT_REQUIRED:
             'The draft is saved. Name the bonus recipient, then send it for approval.',
+        SCOPE_UNKNOWN:
+            'It is not known which counterparties are counted, so the agreement cannot be sent. Try again later.',
         RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
         NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
     },

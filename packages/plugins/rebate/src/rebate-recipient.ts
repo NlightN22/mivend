@@ -21,7 +21,7 @@ export async function isCounterpartyOfPartner(
     return rows.length > 0;
 }
 
-// The stored recipient while it is still the partner's, else the partner's only counterparty (stored); null when ambiguous.
+// A named recipient is never swapped for another; an empty one takes the partner's only counterparty. Null: not determined.
 // Call it under the lock of the document.
 export async function keepRecipient(
     connection: TransactionalConnection,
@@ -37,8 +37,9 @@ export async function keepRecipient(
         [uuid],
     );
     const stored = row?.stored ?? null;
-    if (stored !== null && (await isCounterpartyOfPartner(connection, ctx, partnerUuid, stored))) {
-        return stored;
+    if (stored !== null) {
+        const linked = await isCounterpartyOfPartner(connection, ctx, partnerUuid, stored);
+        return linked ? stored : null;
     }
     const links = await ctxQuery<Array<{ id: number }>>(
         connection,

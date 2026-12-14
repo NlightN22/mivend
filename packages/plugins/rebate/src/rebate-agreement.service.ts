@@ -32,6 +32,7 @@ export class RebateAgreementError extends Error {
             | 'OVERLAP'
             | 'NOT_PUBLISHABLE'
             | 'RECIPIENT_REQUIRED'
+            | 'SCOPE_UNKNOWN'
             | 'RECIPIENT_NOT_OF_PARTNER'
             | 'INVALID',
         readonly issues: DraftIssue[] = [],
