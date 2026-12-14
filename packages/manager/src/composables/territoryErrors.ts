@@ -13,6 +13,11 @@ const REASONS = new Map<string, string>(
         TERRITORY_FILL_PRODUCT_REFUSED: 'territories.errors.fillProductRefused',
         TERRITORY_RANGE_GAIN_NOTHING: 'territories.errors.rangeGainNothing',
         TERRITORY_RANGE_GAIN_CHANGED: 'territories.errors.rangeGainChanged',
+        TERRITORY_POSITION_DATE_INVALID: 'territories.errors.positionDateInvalid',
+        TERRITORY_POSITION_HOLDER_UNCHANGED: 'territories.errors.positionHolderUnchanged',
+        TERRITORY_POSITION_NOT_HELD: 'territories.errors.positionNotHeld',
+        TERRITORY_POSITION_NOT_VISIBLE: 'territories.errors.positionNotVisible',
+        TERRITORY_HOLDER_IN_ANOTHER_POSITION: 'territories.errors.holderInAnotherPosition',
         FORBIDDEN: 'territories.errors.forbidden',
     }),
 );
