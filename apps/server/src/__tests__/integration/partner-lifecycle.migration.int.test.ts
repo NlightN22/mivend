@@ -7,8 +7,8 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { PartnerLifecycle1791806700000 } from '../../migrations/1791806700000-partner-lifecycle';
-import { PartnerFollowupTask1791806800000 } from '../../migrations/1791806800000-partner-followup-task';
+import { partnerLifecycleUp } from '../../migrations/wave180/partner-lifecycle';
+import { partnerFollowupTaskUp } from '../../migrations/wave180/partner-followup-task';
 
 const { schema, extra } = testSchemaOptions('partner_lifecycle_migration');
 let dataSource: DataSource;
@@ -24,8 +24,8 @@ beforeAll(async () => {
     await dataSource.initialize();
     const runner = dataSource.createQueryRunner();
     try {
-        await new PartnerLifecycle1791806700000().up(runner);
-        await new PartnerFollowupTask1791806800000().up(runner);
+        await partnerLifecycleUp(runner);
+        await partnerFollowupTaskUp(runner);
     } finally {
         await runner.release();
     }

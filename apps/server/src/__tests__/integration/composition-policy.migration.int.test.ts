@@ -7,7 +7,10 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { PlanningModelCompositionPolicy1791807300000 } from '../../migrations/1791807300000-planning-model-composition-policy';
+import {
+    compositionPolicyDown,
+    compositionPolicyUp,
+} from '../../migrations/wave180/planning-model-composition-policy';
 
 const { schema, extra } = testSchemaOptions('composition_policy_migration');
 let dataSource: DataSource;
@@ -15,7 +18,7 @@ let dataSource: DataSource;
 const run = async (direction: 'up' | 'down'): Promise<void> => {
     const qr = dataSource.createQueryRunner();
     try {
-        await new PlanningModelCompositionPolicy1791807300000()[direction](qr);
+        await { up: compositionPolicyUp, down: compositionPolicyDown }[direction](qr);
     } finally {
         await qr.release();
     }
