@@ -102,6 +102,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     { release: '1.1.177', roleCode: 'general-director', permission: 'ManageRebateAgreement' },
     ...[
         'ManageRebateProgram',
+        'ReviewRebateSettlement',
         'ManageMarketingActivity',
         'ManageCommercialSettings',
     ].map(permission => ({ release: '1.1.181', roleCode: 'general-director', permission })),

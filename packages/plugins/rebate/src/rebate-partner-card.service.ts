@@ -126,7 +126,7 @@ export class RebatePartnerCardService {
         );
         const sums = await this.query<{ agreementUuid: string; amount: number }>(
             ctx,
-            `SELECT "agreementUuid", SUM(amount)::float8 AS amount FROM rebate_settlement
+            `SELECT "agreementUuid", SUM(amount + "adjustmentAmount")::float8 AS amount FROM rebate_settlement
               WHERE "agreementUuid" = ANY($1::uuid[]) AND "erpTransferStatus" <> 'rejected' GROUP BY "agreementUuid"`,
             [uuids],
         );
@@ -220,7 +220,7 @@ export class RebatePartnerCardService {
             ctx,
             `SELECT "st".uuid, "st".number, "st"."agreementUuid", "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
                     "st"."factBase"::float8 AS "factBase", "st"."ratePercent"::float8 AS "ratePercent",
-                    "st"."settledBefore"::float8 AS "settledBefore", "st".amount::float8 AS amount, "st".status, "st"."erpTransferStatus",
+                    "st"."settledBefore"::float8 AS "settledBefore", ("st".amount + "st"."adjustmentAmount")::float8 AS amount, "st".status, "st"."erpTransferStatus",
                     ${SOURCE_KIND} AS "sourceKind", ${SOURCE_UUID} AS "sourceUuid", ${SOURCE_NUMBER} AS "sourceNumber",
                     ${SOURCE_CURRENCY} AS currency
                FROM rebate_settlement "st" ${SETTLEMENT_SOURCE_JOIN}

@@ -68,6 +68,7 @@ export default {
             source: 'Source',
             base: 'Turnover base',
             amount: 'Retro bonus amount',
+            review: 'Check',
             transfer: 'In the ERP',
         },
         create: {

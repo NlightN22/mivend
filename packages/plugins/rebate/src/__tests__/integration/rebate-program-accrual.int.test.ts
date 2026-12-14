@@ -77,7 +77,8 @@ beforeAll(async () => {
         unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, "programUuid" uuid, "erpTransferStatus" varchar default 'not_sent',
+        "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid,
+        status varchar default 'created', revision int default 0, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent',
         "createdAt" timestamp default now(), unique ("agreementUuid", "periodFrom", "periodTo"))`);
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(
@@ -91,12 +92,7 @@ beforeAll(async () => {
     const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };
     const eventBus = { publish: async () => undefined };
     accrual = new RebateAccrualService(connection, facts);
-    settlements = new RebateSettlementService(
-        connection,
-        numbering as never,
-        eventBus as never,
-        facts,
-    );
+    settlements = new RebateSettlementService(connection, numbering as never, facts);
     outbound = new RebateSettlementOutboundService(connection);
     runner = new RebateAccrualRunService(connection, accrual, settlements, eventBus as never);
 });
@@ -210,6 +206,8 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
 
     it('sends a program settlement with the participation uuid and the program number', async () => {
         const [uuid] = await settle(2);
+        expect(await outbound.load(ctx, uuid)).toBeNull();
+        await db.query(`UPDATE rebate_settlement SET status = 'confirmed'`);
         expect(await outbound.load(ctx, uuid)).toMatchObject({
             agreementUuid: participation(2),
             agreementNumber: '2000000001',

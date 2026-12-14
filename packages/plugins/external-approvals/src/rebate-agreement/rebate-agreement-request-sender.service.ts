@@ -121,7 +121,7 @@ export class RebateAgreementRequestSenderService {
             if (plan.status === 'failed') {
                 Logger.warn(`Returned ${document.label} ${row.documentUuid}: ${reason}`, loggerCtx);
             }
-            const decision = await document.apply(txCtx, plan.decision, plan.approvalId);
+            const decision = await document.apply(txCtx, plan.decision, plan.approvalId, reason);
             if (decision.applied && decision.invalidated) {
                 await ctxQuery(
                     this.connection,

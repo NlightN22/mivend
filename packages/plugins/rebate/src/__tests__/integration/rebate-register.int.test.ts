@@ -9,6 +9,7 @@ import {
 } from 'shared';
 
 import { RebateRegisterService } from '../../rebate-register.service';
+import { createRegisterTables } from './register-tables';
 
 // Real Postgres: the registry lists every partner's agreements with the shared filter engine.
 const { schema, extra } = testSchemaOptions('rebate_register');
@@ -33,44 +34,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
-        currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint,
-        version int default 1, "goalCommitmentUuid" uuid)`);
-    await db.query(
-        `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, currency varchar)`,
-    );
-    await db.query(
-        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid)`,
-    );
-    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, kind varchar default 'accrual',
-        "sliceTo" date, "factBase" bigint, "agreementVersion" int default 1, "amountAccrued" bigint default 0)`);
-    await db.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
-    await db.query(
-        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
-    );
-    await db.query(
-        `CREATE TABLE contract_commitment_fact (id serial primary key, "commitmentId" int, state varchar, consumed numeric(18,3))`,
-    );
-    await db.query(
-        `CREATE TABLE administrator (id serial primary key, "firstName" varchar, "lastName" varchar)`,
-    );
-    await db.query(
-        `CREATE TABLE staff_position (id serial primary key, "administratorId" varchar)`,
-    );
-    await db.query(
-        `CREATE TABLE partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,
-    );
-    await db.query(`CREATE TABLE territory (id serial primary key, "headAdministratorId" varchar)`);
-    await db.query(
-        `CREATE TABLE territory_assignee (id serial primary key, "territoryId" int, "administratorId" varchar, "validFrom" date, "validTo" date)`,
-    );
-    await db.query(`CREATE TABLE partner_territory_member (id serial primary key, "territoryId" int, "partnerId" int, "channelId" int,
-        kind varchar, "validFrom" date, "validTo" date)`);
-    await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
-        "periodFrom" date, "periodTo" date, amount bigint, status varchar default 'created', "erpTransferStatus" varchar default 'not_sent',
-        "agreementVersion" int default 1, "programUuid" uuid, "factBase" bigint default 0, "ratePercent" numeric default 0, "settledBefore" bigint default 0,
-        "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid)`);
+    await createRegisterTables(db);
     service = new RebateRegisterService(createTestConnection(db));
 });
 

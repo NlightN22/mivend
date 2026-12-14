@@ -193,6 +193,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadRebate',
             'ManageRebateAgreement',
             'ManageRebateProgram',
+            'ReviewRebateSettlement',
             'ManageMarketingActivity',
             'ManageCommercialSettings',
         ],

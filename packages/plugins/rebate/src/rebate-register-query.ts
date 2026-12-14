@@ -65,7 +65,7 @@ const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
     periodFrom: { kind: 'date', sql: `${S}."periodFrom"` },
     periodTo: { kind: 'date', sql: `${S}."periodTo"` },
     factBase: { kind: 'number', sql: `${S}."factBase"` },
-    amount: { kind: 'number', sql: `${S}."amount"` },
+    amount: { kind: 'number', sql: `(${S}."amount" + ${S}."adjustmentAmount")` },
 };
 
 const LIMITS = { maxConditions: 20, maxValues: 100, maxTextLength: 200 };
