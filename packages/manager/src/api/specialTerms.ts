@@ -1,5 +1,10 @@
 import { adminApi } from './client';
-import { DiscountRegistryEntryDocument, PublishSpecialTermsDocument } from './generated/graphql';
+import {
+    DiscountRegistryEntryDocument,
+    PublishSpecialTermsDocument,
+    StopSpecialTermsDocument,
+    type StopSpecialTermsMutation,
+} from './generated/graphql';
 import { fetchCounterpartyNames } from './customers';
 import type { DiscountRegistryItem } from './discountsList';
 
@@ -26,4 +31,10 @@ export async function publishSpecialTerms(id: string, published: boolean): Promi
         published,
     });
     return entry.publishedToClient;
+}
+
+export type StoppedSpecialTerms = StopSpecialTermsMutation['stopSpecialTerms'];
+
+export async function stopSpecialTerms(id: string, reason: string): Promise<StoppedSpecialTerms> {
+    return (await adminApi(StopSpecialTermsDocument, { id, reason })).stopSpecialTerms;
 }

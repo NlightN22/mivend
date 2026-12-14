@@ -33,6 +33,7 @@ const discounts: typeof en = {
         rejected: 'Отклонена',
         returned: 'Возвращена на доработку',
         cancelled: 'Отменена',
+        stopped: 'Остановлена',
     },
     views: {
         all: 'Все',

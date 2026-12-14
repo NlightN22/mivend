@@ -44,6 +44,7 @@ const STORED_STATUSES = new Set(['draft', 'pending', 'rejected', 'returned', 'ca
 
 function displayStatus(item: DiscountRegistryItem, now: number): DiscountStatus {
     if (STORED_STATUSES.has(item.status)) return item.status as DiscountStatus;
+    if (item.stoppedAt) return 'stopped';
     const validTo = new Date(item.validTo ?? 0).getTime();
     if (validTo < now) return 'expired';
     return validTo - now < EXPIRING_SOON_DAYS * 86_400_000 ? 'expiring-soon' : 'active';

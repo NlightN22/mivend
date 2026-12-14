@@ -8,6 +8,9 @@ fragment MarketingActivityFields on MarketingActivity {
     budget
     kind
     status
+    stoppedAt
+    stopReason
+    stoppedByName
     periodFrom
     periodTo
     scope
@@ -75,5 +78,15 @@ mutation PublishMarketingActivity($id: ID!, $published: Boolean!) {
     publishMarketingActivity(id: $id, published: $published) {
         id
         publishedToClient
+    }
+}
+
+mutation StopMarketingActivity($id: ID!, $reason: String!) {
+    stopMarketingActivity(id: $id, reason: $reason) {
+        id
+        status
+        stoppedAt
+        stopReason
+        stoppedByName
     }
 }

@@ -19,7 +19,8 @@ const row = computed(
         )[0],
 );
 const approvalKey = computed(() => {
-    const { status } = props.detail.entry;
+    const { status, stoppedAt } = props.detail.entry;
+    if (stoppedAt) return 'approvalStopped';
     return status === 'materialized'
         ? 'approvalApproved'
         : `approval${status[0].toUpperCase()}${status.slice(1)}`;

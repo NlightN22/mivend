@@ -38,6 +38,9 @@ const entry = (over: object = {}) => ({
     commitmentExceptionReason: null,
     allowsBelowFloor: false,
     publishedToClient: false,
+    stoppedAt: null,
+    stopReason: null,
+    stoppedByName: null,
     ...over,
 });
 

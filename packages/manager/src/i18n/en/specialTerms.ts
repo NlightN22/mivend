@@ -120,6 +120,7 @@ export default {
         editDraft: 'Edit draft',
         approvalPending: 'Waiting for the approvals service',
         approvalApproved: 'Approved, the discount applies',
+        approvalStopped: 'Approved, stopped early',
         approvalRejected: 'Rejected',
         approvalReturned: 'Returned for changes',
         approvalCancelled: 'Cancelled',

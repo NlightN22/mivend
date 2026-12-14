@@ -12,6 +12,7 @@ import {
     type DiscountStatus,
 } from '../../api/discounts';
 import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
+import MarketingStopAction from './MarketingStopAction.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
@@ -92,6 +93,11 @@ onMounted(load);
                     >
                 </div>
             </div>
+
+            <MarketingStopAction
+                :activity="activity"
+                @stopped="patch => Object.assign(activity!, patch)"
+            />
 
             <MarketingCardSection
                 :title="t('marketing.card.main')"

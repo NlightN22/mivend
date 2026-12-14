@@ -3,6 +3,8 @@ import {
     CreateMarketingActivityDocument,
     MarketingActivityDocument,
     PublishMarketingActivityDocument,
+    StopMarketingActivityDocument,
+    type StopMarketingActivityMutation,
     type CreateMarketingActivityInput,
     type MarketingActivityFieldsFragment,
 } from './generated/graphql';
@@ -28,4 +30,13 @@ export async function publishMarketingActivity(id: string, published: boolean): 
         },
     );
     return activity.publishedToClient;
+}
+
+export type StoppedMarketingActivity = StopMarketingActivityMutation['stopMarketingActivity'];
+
+export async function stopMarketingActivity(
+    id: string,
+    reason: string,
+): Promise<StoppedMarketingActivity> {
+    return (await adminApi(StopMarketingActivityDocument, { id, reason })).stopMarketingActivity;
 }

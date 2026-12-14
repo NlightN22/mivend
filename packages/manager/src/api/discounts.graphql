@@ -16,6 +16,9 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     productIds
     validFrom
     validTo
+    stoppedAt
+    stopReason
+    stoppedByName
     justification
     counterpartyIds
     title
@@ -164,5 +167,14 @@ mutation PublishSpecialTerms($id: ID!, $published: Boolean!) {
     publishSpecialTerms(id: $id, published: $published) {
         id
         publishedToClient
+    }
+}
+
+mutation StopSpecialTerms($id: ID!, $reason: String!) {
+    stopSpecialTerms(id: $id, reason: $reason) {
+        id
+        stoppedAt
+        stopReason
+        stoppedByName
     }
 }

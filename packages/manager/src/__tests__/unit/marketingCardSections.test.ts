@@ -11,6 +11,9 @@ const base = {
     percent: 7,
     productGroup: 'group-a',
     publishedToClient: false,
+    stoppedAt: null,
+    stopReason: null,
+    stoppedByName: null,
 } as unknown as MarketingActivityDetail;
 
 describe('filledSections', () => {

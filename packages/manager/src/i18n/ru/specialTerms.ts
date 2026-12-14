@@ -120,6 +120,7 @@ export default {
         editDraft: 'Редактировать черновик',
         approvalPending: 'Ждёт сервиса согласований',
         approvalApproved: 'Согласовано, скидка действует',
+        approvalStopped: 'Согласовано, действие остановлено досрочно',
         approvalRejected: 'Отклонено',
         approvalReturned: 'Возвращено на доработку',
         approvalCancelled: 'Отменено',

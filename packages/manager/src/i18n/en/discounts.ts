@@ -31,6 +31,7 @@ export default {
         rejected: 'Rejected',
         returned: 'Returned for rework',
         cancelled: 'Cancelled',
+        stopped: 'Stopped',
     },
     views: {
         all: 'All',
