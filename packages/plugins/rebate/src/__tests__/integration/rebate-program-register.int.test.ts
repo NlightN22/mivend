@@ -23,7 +23,9 @@ const SETTLEMENT = '70000000-0000-4000-8000-000000000002';
 let db: DataSource;
 let service: RebateRegisterService;
 
-const found = async (filter: object): Promise<unknown[]> =>
+type Filter = NonNullable<Parameters<RebateRegisterService['settlements']>[1]>['filter'];
+
+const found = async (filter: Filter): Promise<unknown[]> =>
     (await service.settlements(ctx, { filter })).items.map(i => i.number);
 
 beforeAll(async () => {
