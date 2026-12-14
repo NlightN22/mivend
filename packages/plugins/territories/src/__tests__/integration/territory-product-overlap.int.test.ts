@@ -121,7 +121,7 @@ describe('product overlap', () => {
         await f.members.add(f.ctx, a, [cp], '2026-01-01');
         const error = await f.members.add(f.ctx, b, [cp], '2026-02-01').catch(e => e);
         expect(String(error.message)).toMatch(
-            /Product overlap: (partner \d+ "[^"]*" \()?counterparty cp-\d+\)?: 2 product\(s\) already in territory "Territory A" \(2026-02-01 - open end\)/,
+            /Product overlap: counterparty "[^"]*" \(cp-\d+\): 2 product\(s\) already in territory "Territory A" \(2026-02-01 - open end\)/,
         );
         expect(await sliceCount(b)).toBe(0);
         const members = await f.dataSource.query(
@@ -144,7 +144,7 @@ describe('product overlap', () => {
             products: 2,
         });
         await expect(f.productRules.set(f.ctx, b, rules, '2026-02-01')).rejects.toThrow(
-            /Product overlap: (partner \d+ "[^"]*" \()?counterparty cp-\d+\)?: 2 product\(s\) already in territory "Territory A"/,
+            /Product overlap: counterparty "[^"]*" \(cp-\d+\): 2 product\(s\) already in territory "Territory A"/,
         );
         expect(await sliceCount(b)).toBe(1);
         expect(await f.productRules.list(f.ctx, b, true)).toHaveLength(1);
