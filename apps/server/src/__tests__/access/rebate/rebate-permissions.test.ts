@@ -112,6 +112,16 @@ const PROGRAM_WRITES: Array<[string, string, Record<string, unknown>]> = [
         `mutation($u: String!) { exitRebateProgram(programUuid: $u, partnerUuid: $u) { uuid } }`,
         { u: UUID },
     ],
+    [
+        'submitRebateProgram',
+        `mutation($u: String!) { submitRebateProgram(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
+    [
+        'resumeRebateProgram',
+        `mutation($u: String!) { resumeRebateProgram(uuid: $u) { uuid } }`,
+        { u: UUID },
+    ],
 ];
 
 const REVIEWS: Array<[string, string]> = [

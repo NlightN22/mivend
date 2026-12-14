@@ -21,11 +21,6 @@ const INITIAL_RIGHTS_OF_LATER_ROLES: Record<string, string[]> = {
         'RequestDiscountGrantApproval',
         'ManageCommercialScope',
     ],
-    'commercial-settings-admin': [
-        'ReadCatalog',
-        'ManageCommercialSettings',
-        'ManageCommercialScope',
-    ],
 };
 
 const perm = [{ release: 'r1', roleCode: 'manager', permission: 'NewRight' }];

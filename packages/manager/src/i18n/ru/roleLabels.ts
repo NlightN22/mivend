@@ -31,10 +31,6 @@ const roleLabels: typeof en = {
         name: 'Маркетолог',
         description: 'Массовые бонусные программы и маркетинговые активности',
     },
-    'commercial-settings-admin': {
-        name: 'Администратор коммерческих настроек',
-        description: 'Шаблоны и политики коммерческих условий',
-    },
 };
 
 export default roleLabels;

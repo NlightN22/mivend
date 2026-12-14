@@ -265,11 +265,4 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
         ],
         accessScopeConfig: { counterparty: 'all', order: 'own', partner: 'all' },
     },
-    {
-        code: 'commercial-settings-admin',
-        description:
-            'Commercial settings administrator — templates and policies of commercial terms',
-        permissions: ['ReadCatalog', 'ManageCommercialSettings', 'ManageCommercialScope'],
-        accessScopeConfig: { counterparty: 'own', order: 'own' },
-    },
 ];

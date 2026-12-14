@@ -43,7 +43,7 @@ interface Listed {
     mechanismTemplates: Array<{ uuid: string; key: string; status: string }>;
 }
 
-// ManageCommercialScope writes templates; ReadRebate reads published ones only; anyone else sees nothing.
+// ManageCommercialSettings writes templates; ReadRebate reads published ones only; the scope right opens nothing.
 describe('mechanism template API permissions', () => {
     const base = (): string => inject('accessBaseUrl');
     const password = 'access-test-password';
@@ -51,6 +51,7 @@ describe('mechanism template API permissions', () => {
     let root: string;
     let none: string;
     let reader: string;
+    let scoper: string;
     let settings: string;
 
     const call = <T>(
@@ -88,7 +89,8 @@ describe('mechanism template API permissions', () => {
         root = await staffToken('superadmin');
         none = await actorWith('template-none', ['ReadCatalog']);
         reader = await actorWith('template-read', ['ReadRebate']);
-        settings = await actorWith('template-settings', ['ManageCommercialScope']);
+        scoper = await actorWith('template-scope', ['ManageCommercialScope']);
+        settings = await actorWith('template-settings', ['ManageCommercialSettings']);
     });
 
     afterAll(async () => {
@@ -110,8 +112,8 @@ describe('mechanism template API permissions', () => {
         }
     });
 
-    it.each(WRITES)('refuses %s with ReadRebate alone', async (_name, query) => {
-        for (const token of [none, reader]) {
+    it.each(WRITES)('refuses %s without the settings right', async (_name, query) => {
+        for (const token of [none, reader, scoper]) {
             const result = await admin(token, query, { u: 'x', i: INPUT });
             expect(result.errors.join()).toMatch(DENIED);
         }

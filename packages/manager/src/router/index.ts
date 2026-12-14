@@ -504,7 +504,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/MechanismTemplatesPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialScope'],
+                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
                             },
                         },
                         {
@@ -513,7 +513,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/MechanismTemplatePage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialScope'],
+                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
                             },
                         },
                         {
@@ -526,7 +526,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/CommercialPoliciesPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
+                                requiresAnyPermission: ['ManageCommercialSettings'],
                                 policyKind: 'compatibility',
                                 policyPath: 'compatibility',
                             },
@@ -537,7 +537,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/CommercialPolicyPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
+                                requiresAnyPermission: ['ManageCommercialSettings'],
                                 policyKind: 'compatibility',
                                 policyPath: 'compatibility',
                             },
@@ -548,7 +548,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/CommercialPolicyPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
+                                requiresAnyPermission: ['ManageCommercialSettings'],
                                 policyKind: 'compatibility',
                                 policyPath: 'compatibility',
                             },
@@ -559,7 +559,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/CommercialPoliciesPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
+                                requiresAnyPermission: ['ManageCommercialSettings'],
                                 policyKind: 'limit',
                                 policyPath: 'limits',
                             },
@@ -570,7 +570,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/CommercialPolicyPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
+                                requiresAnyPermission: ['ManageCommercialSettings'],
                                 policyKind: 'limit',
                                 policyPath: 'limits',
                             },
@@ -581,7 +581,7 @@ export const router = createRouter({
                             component: () => import('../pages/settings/CommercialPolicyPage.vue'),
                             meta: {
                                 requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
+                                requiresAnyPermission: ['ManageCommercialSettings'],
                                 policyKind: 'limit',
                                 policyPath: 'limits',
                             },

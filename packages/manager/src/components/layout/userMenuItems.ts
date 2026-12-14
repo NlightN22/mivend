@@ -30,6 +30,8 @@ export function systemSettingsPath(hasPermission: (name: string) => boolean): st
     if (hasPermission('ReadExchangeHealth')) return '/settings/integration-health';
     if (hasPermission('ManagePartnerStructure')) return '/settings/partner-sync';
     if (hasPermission('ReadRebate')) return '/settings/commercial-terms/templates';
+    if (hasPermission('ManageCommercialSettings'))
+        return '/settings/commercial-terms/compatibility';
     if (hasPermission('ManageCommercialScope')) return '/settings/commercial-terms/slices';
     return null;
 }

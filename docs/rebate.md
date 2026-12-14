@@ -66,14 +66,14 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 
 | Right | Opens | Default roles |
 | --- | --- | --- |
-| `ReadRebate` | rebate reads and registries | general director, marketer, finance reviewer |
+| `ReadRebate` | rebate reads and registries | general director, marketer |
 | `ManageRebateAgreement` | individual agreements | general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
 | `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
-| `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer, commercial settings administrator |
-| `ManageCommercialSettings` | administrative settings pages: templates and policies | general director, commercial settings administrator |
+| `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
+| `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
 
-The roles `marketer` and `commercial-settings-admin` are created by bootstrap when missing; the rights
+The role `marketer` is created by bootstrap when missing; the rights
 added to existing roles are delivered by the 1.1.181 release grants. A custom role that created marketing activities
 with `RequestDiscountGrantApproval` alone needs `ManageMarketingActivity` added by an administrator. The approval itself
 belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
@@ -233,7 +233,7 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 - Status `draft`, `published`, `retired`. Only a draft row is edited. At most one draft and one published version per key (partial unique indexes plus an advisory lock). Publishing retires the version published before it.
 - Retire withdraws the whole template from new documents. Documents keep the version they were made from.
 - A rebate draft on a superseded version has to pick the current one before it can be saved or submitted; `rebateTemplates` lists superseded versions with `current: false`, so existing documents keep their name.
-- Rights: writes and drafts need `ManageCommercialScope`; `ReadRebate` reads published and retired versions.
+- Rights: writes and drafts need `ManageCommercialSettings`; `ReadRebate` reads published and retired versions.
 - Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
 - The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.
 - Read by documents today: metrics, intervals, goal kinds, budget policies, joining modes and the maximum rate, for rebate agreements and programs. Not read yet: allowed roles, field rules other than that maximum, control level, compatibility; special terms and marketing activities read no template.
