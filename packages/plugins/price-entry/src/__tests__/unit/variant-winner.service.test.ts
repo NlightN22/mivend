@@ -142,6 +142,7 @@ describe('PriceExplanationService.forVariant', () => {
             sourceNumber: null,
             sourceTitle: null,
             percent: null,
+            benefitType: null,
             referencePrice: 1000,
             price: 1000,
         });

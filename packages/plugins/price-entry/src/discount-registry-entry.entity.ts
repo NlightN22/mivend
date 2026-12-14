@@ -2,6 +2,7 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
 
 export type DiscountRegistryStatus =
@@ -58,6 +59,18 @@ export class DiscountRegistryEntry extends UuidEntity {
 
     @Column({ type: 'int', nullable: true })
     percent!: number | null;
+
+    @Column({ type: 'varchar', default: 'additional-discount' })
+    benefitType!: BenefitType;
+
+    @Column({ type: 'int', nullable: true })
+    fixedPrice!: number | null;
+
+    @Column({ type: 'varchar', length: 3, nullable: true })
+    currencyCode!: string | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    productIds!: string[] | null;
 
     @Column({ type: 'timestamp', nullable: true })
     validFrom!: Date | null;

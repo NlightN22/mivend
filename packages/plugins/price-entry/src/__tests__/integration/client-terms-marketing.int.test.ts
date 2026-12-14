@@ -110,6 +110,9 @@ describe('myCommercialTerms, marketing activities', () => {
             productGroupName: 'Acme',
         });
         expect(Object.keys(mine.items[0]).sort()).toEqual([
+            'benefitType',
+            'currencyCode',
+            'fixedPrice',
             'kind',
             'number',
             'percent',

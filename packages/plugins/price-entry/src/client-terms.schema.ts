@@ -18,7 +18,13 @@ export const clientTermsSchema: DocumentNode = gql`
         title: String
         "active | upcoming | ended"
         status: String!
-        percent: Int!
+        "Null for a fixed price."
+        percent: Int
+        "additional-discount | final-discount | fixed-price"
+        benefitType: String!
+        "Minor units per unit, for a fixed price."
+        fixedPrice: Int
+        currencyCode: String
         productGroupName: String
         validFrom: DateTime!
         validTo: DateTime!
@@ -36,6 +42,8 @@ export const clientTermsSchema: DocumentNode = gql`
         sourceNumber: String
         sourceTitle: String
         percent: Float
+        "The kind of benefit of the shown special terms; null when they are not named."
+        benefitType: String
         referencePrice: Int!
         price: Int!
     }

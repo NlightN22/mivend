@@ -8,6 +8,8 @@ import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
+import { assertBenefit, benefitTypeOf, isPriceBenefit } from './discount-benefit';
+import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.types';
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
@@ -55,6 +57,7 @@ export class DiscountGrantWorkRequestService {
         private readonly port: GrantRequestPort,
         private readonly checks: ChecksService,
         private readonly belowFloor: GrantBelowFloorService,
+        private readonly benefits: GrantBenefitService,
     ) {}
 
     async file(
@@ -142,13 +145,22 @@ export class DiscountGrantWorkRequestService {
     ): Promise<PreparedGrant> {
         const ids = [...new Set(counterpartyIds)];
         validateSpecialTerms(input, rules);
+        assertBenefit(input, () => ctx.channel.defaultCurrencyCode, true);
+        if (isPriceBenefit(input) && (input.minWeightKg != null || input.minAmount != null)) {
+            throw new UserInputError('Terms that set a price have no weight or amount threshold');
+        }
+        await this.benefits.assertProducts(ctx, input.productIds);
+        await this.benefits.assertPriceList(ctx, input);
         const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
         await this.assertCounterparties(ctx, ids);
 
         const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
         const needsFloorApproval = floorLines.length > 0;
+        const approvalPercent = await this.benefits.approvalPercent(ctx, input);
         const payload: DiscountGrantPayload = {
             ...input,
+            benefitType: benefitTypeOf(input),
+            ...(approvalPercent !== null && { approvalPercent }),
             facetCode: input.facetCode ?? null,
             facetValueCode: input.facetValueCode ?? null,
             minWeightKg: input.minWeightKg ?? null,
@@ -205,7 +217,11 @@ export class DiscountGrantWorkRequestService {
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode ?? null,
             facetValueCode: input.facetValueCode ?? null,
-            percent: input.percent,
+            percent: benefitTypeOf(input) === 'fixed-price' ? null : input.percent,
+            benefitType: benefitTypeOf(input),
+            fixedPrice: input.fixedPrice ?? null,
+            currencyCode: input.currencyCode ?? null,
+            productIds: input.productIds?.length ? input.productIds.map(String) : null,
             validFrom: new Date(input.validFrom),
             validTo: new Date(input.validTo),
             justification: input.justification,

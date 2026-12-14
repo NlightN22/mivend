@@ -1,6 +1,7 @@
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { ID } from '@vendure/common/lib/shared-types';
+import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
 
 import type { DiscountRegistryFilter, DiscountRegistrySort } from './discount-registry-list-query';
@@ -37,6 +38,10 @@ export interface DiscountRegistryEntryInput {
     facetCode: string | null;
     facetValueCode: string | null;
     percent: number | null;
+    benefitType?: BenefitType;
+    fixedPrice?: number | null;
+    currencyCode?: string | null;
+    productIds?: string[] | null;
     validFrom: Date | null;
     validTo: Date | null;
     justification: string | null;

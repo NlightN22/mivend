@@ -6,6 +6,7 @@ export type PriceSourceKind = 'list' | 'personal' | 'marketing' | 'volume' | 'pr
 export interface PublishedSource {
     number: string;
     title: string | null;
+    benefitType?: string | null;
 }
 
 export interface PriceExplanation {
@@ -13,6 +14,7 @@ export interface PriceExplanation {
     sourceNumber: string | null;
     sourceTitle: string | null;
     percent: number | null;
+    benefitType: string | null;
     referencePrice: number;
     price: number;
 }
@@ -42,6 +44,7 @@ export function explainWinner(row: WinnerRow, source: PublishedSource | null): P
         sourceNumber: named ? source.number : null,
         sourceTitle: named ? source.title : null,
         percent: row.percent,
+        benefitType: named ? (source.benefitType ?? null) : null,
         referencePrice: row.basePrice,
         price: row.storedUnitPrice,
     };

@@ -97,6 +97,24 @@ async function seedCatalog(): Promise<void> {
 }
 
 describe('the positions of a grant under the floor (real SQL)', () => {
+    it('judges a fixed price on the chosen products only', async () => {
+        await seedCatalog();
+        for (const id of ['1', '2', '3', '4', '5']) floorOf.set(id, 9_500);
+        const found = await scan.scan(ctx, {
+            priceTypeCode: 'WHOLESALE',
+            productIds: ['2'],
+            percent: 0,
+            fixedPrice: 9_000,
+        });
+        expect(found.outcome === 'ok' && found.lines.map(l => [l.variantId, l.unitPrice])).toEqual([
+            ['2', 9_000],
+            ['3', 9_000],
+        ]);
+        await expect(
+            scan.listPrices(ctx, { priceTypeCode: 'WHOLESALE', productIds: ['2'], percent: 0 }),
+        ).resolves.toEqual([REFERENCE, REFERENCE]);
+    });
+
     it('reads the positions of the facet value by product or by variant, enabled and not deleted only', async () => {
         await seedCatalog();
         for (const id of ['1', '2', '3', '4', '5']) floorOf.set(id, 9_500);

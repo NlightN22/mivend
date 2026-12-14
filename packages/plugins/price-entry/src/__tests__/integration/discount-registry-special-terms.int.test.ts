@@ -144,6 +144,24 @@ describe('the special terms fields of the registry (real Postgres)', () => {
         expect((await sorted({ contract: 'DESC' }))[0]).toBe('1000000003');
     });
 
+    it('filters and sorts by the kind of benefit', async () => {
+        await dataSource
+            .getRepository(TestRegistryEntry)
+            .update({ number: '1000000002' }, { benefitType: 'fixed-price' });
+        expect(await numbers(where({ benefitType: { in: ['fixed-price'] } }))).toEqual([
+            '1000000002',
+        ]);
+        expect(await numbers(where({ benefitType: { notIn: ['fixed-price'] } }))).toEqual([
+            '1000000001',
+            '1000000003',
+        ]);
+        const sorted = await service.findAllPaginated(ctx, {
+            allowedPriceTypeCodes: [WHOLESALE],
+            sort: { benefitType: 'DESC' } as never,
+        });
+        expect(sorted.items[0]?.number).toBe('1000000002');
+    });
+
     it('searches the title', async () => {
         expect(await numbers({ search: 'autumn' })).toEqual(['1000000002']);
     });

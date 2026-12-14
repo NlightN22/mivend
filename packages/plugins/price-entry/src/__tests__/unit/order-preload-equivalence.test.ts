@@ -81,7 +81,7 @@ const priceEntry = {
 
 const service = new PriceResolutionService(
     priceEntry as never,
-    { getBestPercent: async () => null } as never,
+    { getBestPercent: async () => null, getPriceBenefits: async () => [] } as never,
     connection,
     {} as never,
     { getForCustomer: async () => null } as never,

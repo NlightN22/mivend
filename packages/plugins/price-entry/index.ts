@@ -51,3 +51,4 @@ export { DiscountRegistryEntry } from './src/discount-registry-entry.entity';
 export { DiscountRegistryService } from './src/discount-registry.service';
 export { DiscountGrantSeedService } from './src/discount-grant-seed.service';
 export type { SeedGrantDecision, SeedGrantInput } from './src/discount-grant-seed.service';
+export { GrantBenefitService } from './src/grant-benefit.service';

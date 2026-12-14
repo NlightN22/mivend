@@ -4,6 +4,7 @@ import { withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 import { Counterparty } from '@mivend/plugin-counterparty';
 
+import { benefitTypeOf } from './discount-benefit';
 import { DiscountGrant } from './discount-grant.entity';
 import { GrantFloorLine } from './grant-floor-line.entity';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
@@ -116,6 +117,10 @@ export class DiscountGrantApplyService {
             facetCode: payload.facetCode ?? null,
             facetValueCode: payload.facetValueCode ?? null,
             percent: payload.percent,
+            benefitType: benefitTypeOf(payload),
+            fixedPrice: payload.fixedPrice ?? null,
+            currencyCode: payload.currencyCode ?? null,
+            productIds: payload.productIds?.length ? payload.productIds : null,
             validFrom: new Date(payload.validFrom),
             validTo: new Date(payload.validTo),
             minWeightKg: payload.minWeightKg ?? null,

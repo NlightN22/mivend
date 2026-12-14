@@ -11,6 +11,8 @@ import { AccessScopeService, CustomPermission } from '@mivend/plugin-access-cont
 import { NumberingService } from '@mivend/plugin-numbering';
 import { withAggregateLock } from 'shared';
 
+import { assertBenefit } from './discount-benefit';
+import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { draftEntryFields, draftValues, submittedInput } from './discount-grant-draft-fields';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
@@ -40,6 +42,7 @@ export class DiscountGrantDraftService {
         private readonly registry: DiscountRegistryService,
         private readonly port: GrantRequestPort,
         private readonly work: DiscountGrantWorkRequestService,
+        private readonly benefits: GrantBenefitService,
     ) {}
 
     async save(
@@ -50,6 +53,8 @@ export class DiscountGrantDraftService {
     ): Promise<DiscountGrantRequestResult> {
         const actor = await this.actor(ctx);
         validateDraft(input);
+        assertBenefit(input, () => ctx.channel.defaultCurrencyCode, false);
+        await this.benefits.assertProducts(ctx, input.productIds);
         if (uuid && !UUID_V4.test(uuid)) throw new UserInputError('The uuid is not a v4 uuid');
         const key = id ? (await this.requestOfEntry(ctx, id)).uuid : (uuid ?? randomUUID());
         return withAggregateLock(this.connection, ctx, `discount-grant-draft:${key}`, async tx => {

@@ -34,6 +34,7 @@ class TestRule {
     @Column({ type: 'float', nullable: true }) minWeightKg!: number | null;
     @Column({ type: 'bigint', nullable: true, transformer: bigintToNumber })
     minAmount!: number | null;
+    @Column({ type: 'varchar', default: 'additional-discount' }) benefitType!: string;
 }
 
 const { schema, extra } = testSchemaOptions('manufacturer_ladder');

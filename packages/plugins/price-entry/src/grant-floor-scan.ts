@@ -29,12 +29,14 @@ export function classifyFloorLines(
     references: ReadonlyMap<string, number>,
     details: ReadonlyMap<string, VariantFloorDetails>,
     percent: number,
+    // A fixed price is known without a reference price, so it is judged at every position.
+    fixedPrice: number | null = null,
 ): GrantFloorLine[] {
     const lines: GrantFloorLine[] = [];
     for (const variantId of variantIds) {
-        const referencePrice = references.get(variantId);
-        if (referencePrice === undefined) continue;
-        const unitPrice = discountedPrice(referencePrice, percent);
+        const referencePrice = references.get(variantId) ?? fixedPrice;
+        if (referencePrice === null) continue;
+        const unitPrice = fixedPrice ?? discountedPrice(referencePrice, percent);
         const detail = details.get(variantId);
         const floorPrice = detail?.floorPrice ?? null;
         if (floorPrice !== null && unitPrice >= floorPrice) continue;

@@ -81,6 +81,10 @@ export class CatalogRule {
     @Column({ type: 'varchar', nullable: true }) giftProductErpId!: string | null;
     @Column({ type: 'float', nullable: true }) giftQuantity!: number | null;
     @Column({ type: 'varchar', nullable: true }) operationKind!: string | null;
+    @Column({ type: 'varchar', default: 'additional-discount' }) benefitType!: string;
+    @Column({ type: 'int', nullable: true }) fixedPrice!: number | null;
+    @Column({ type: 'varchar', nullable: true }) currencyCode!: string | null;
+    @Column({ type: 'jsonb', nullable: true }) productIds!: string[] | null;
 }
 
 export const CATALOG_ENTITIES = [
@@ -136,7 +140,7 @@ export const PLAIN_CTX = (userId?: number): RequestContext =>
 
 export async function createCatalogTables(ds: DataSource): Promise<void> {
     await ds.query(`CREATE TABLE price_type (id serial PRIMARY KEY, code varchar, "externalId" varchar,
-        "isActive" boolean DEFAULT true, "isPurchase" boolean DEFAULT false)`);
+        "isActive" boolean DEFAULT true, "isPurchase" boolean DEFAULT false, visibility varchar DEFAULT 'customer')`);
     await ds.query(
         `CREATE TABLE customer (id serial PRIMARY KEY, "userId" int, "customFieldsCounterpartyid" varchar)`,
     );

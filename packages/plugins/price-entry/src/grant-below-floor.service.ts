@@ -25,14 +25,16 @@ export class GrantBelowFloorService {
                 `A grant below the floor price needs a list of 1 to ${MAX_BELOW_FLOOR_COUNTERPARTIES} counterparties`,
             );
         }
-        if (!input.facetCode || !input.facetValueCode) {
+        if (!input.productIds?.length && !(input.facetCode && input.facetValueCode)) {
             throw new UserInputError('A grant below the floor price needs a product group');
         }
         const found = await this.scan.scan(ctx, {
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode,
             facetValueCode: input.facetValueCode,
+            productIds: input.productIds,
             percent: input.percent,
+            fixedPrice: input.fixedPrice,
         });
         if (found.outcome === 'too-many') {
             throw new UserInputError(

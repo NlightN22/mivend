@@ -1,0 +1,52 @@
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { In } from 'typeorm';
+import { findBounded, KEYSET_CEILING } from 'shared';
+
+import { DiscountGrant } from './discount-grant.entity';
+import type { DiscountRule } from './discount-rule.entity';
+import { ladderCandidate } from './ladder-trace';
+import { type LookupMemo, memoized } from './lookup-memo';
+import type { PriceTraceCollector } from './price-trace';
+
+// DiscountRule has no counterparty column, so a grant-materialized rule must filter by the grant's
+// counterparties; the grant join was display-only and once applied to every customer on the price type.
+export async function filterByGrantScope(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    rules: DiscountRule[],
+    counterpartyId: string | null,
+    memo?: LookupMemo,
+    trace?: PriceTraceCollector,
+    onlyRefused = false,
+): Promise<DiscountRule[]> {
+    if (rules.length === 0) return rules;
+    const ruleIds = rules.map(r => String(r.id));
+    const grants = await memoized(memo, `grants:${ruleIds.join(',')}`, () =>
+        findBounded(
+            connection.getRepository(ctx, DiscountGrant),
+            { where: { discountRuleId: In(ruleIds) }, relations: ['counterparties'] },
+            KEYSET_CEILING,
+        ),
+    );
+    const grantByRuleId = new Map<string, DiscountGrant>();
+    for (const grant of grants ?? []) {
+        grantByRuleId.set(grant.discountRuleId, grant);
+    }
+    return rules.filter(rule => {
+        const grant = grantByRuleId.get(String(rule.id));
+        const inScope =
+            !grant ||
+            grant.scopeType === 'all' ||
+            (!!counterpartyId && grant.counterparties.some(c => String(c.id) === counterpartyId));
+        if (inScope && onlyRefused) return true;
+        trace?.add(
+            ladderCandidate(
+                rule,
+                grant ? 'grant' : 'ladder',
+                inScope,
+                inScope ? '' : 'grant-scope',
+            ),
+        );
+        return inScope;
+    });
+}

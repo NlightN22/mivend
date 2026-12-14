@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { In } from 'typeorm';
-import { findBounded, getPageAndCount, KEYSET_CEILING, readAllByKeysetWarned } from 'shared';
+import { getPageAndCount, readAllByKeysetWarned } from 'shared';
 
 import { DEFAULT_LIST_TAKE, type ReadLimits } from './read-batches';
 import { LookupMemo, memoized } from './lookup-memo';
+import { type BenefitType, DEFAULT_BENEFIT, isPriceBenefit } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
-import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { filterByGrantScope } from './grant-scope-filter';
 import { ladderCandidate, thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
 
@@ -34,6 +35,10 @@ export interface DiscountRuleInput {
     validTo: Date;
     minWeightKg: number | null;
     minAmount: number | null;
+    benefitType?: BenefitType;
+    fixedPrice?: number | null;
+    currencyCode?: string | null;
+    productIds?: string[] | null;
 }
 
 export interface VariantFacetValue {
@@ -154,7 +159,11 @@ export class DiscountRuleService {
                     this.connection
                         .getRepository(ctx, DiscountRule)
                         .createQueryBuilder('dr')
-                        .where('dr.priceTypeCode = :priceTypeCode', { priceTypeCode })
+                        // Price benefits name their own price list, so they are read for every price type.
+                        .where(
+                            '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType <> :additional)',
+                            { priceTypeCode, additional: DEFAULT_BENEFIT },
+                        )
                         .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
                         .andWhere('dr.id > :lastId', { lastId: afterId ?? 0 })
                         .orderBy('dr.id', 'ASC')
@@ -183,6 +192,7 @@ export class DiscountRuleService {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
 
         const matching = rules.filter(rule => {
+            if (isPriceBenefit(rule)) return false;
             const facetMatches =
                 (rule.facetCode === null && rule.facetValueCode === null) ||
                 variantFacetValues.some(
@@ -199,50 +209,50 @@ export class DiscountRuleService {
         });
 
         if (matching.length === 0) return null;
-        const scoped = await this.filterByGrantScope(ctx, matching, counterpartyId, memo, trace);
+        const scoped = await filterByGrantScope(
+            this.connection,
+            ctx,
+            matching,
+            counterpartyId,
+            memo,
+            trace,
+        );
         if (scoped.length === 0) return null;
         return Math.max(...scoped.map(r => r.percent));
     }
 
-    // DiscountRule has no counterparty column, so a grant-materialized rule must filter by the grant's
-    // counterparties; the grant join was display-only and once applied to every customer on the price type.
-    private async filterByGrantScope(
+    // The final discounts and fixed prices that cover this product for this counterparty.
+    async getPriceBenefits(
         ctx: RequestContext,
-        rules: DiscountRule[],
+        priceTypeCode: string,
+        productId: string,
+        variantFacetValues: VariantFacetValue[],
+        now: Date,
         counterpartyId: string | null,
         memo?: LookupMemo,
         trace?: PriceTraceCollector,
     ): Promise<DiscountRule[]> {
-        if (rules.length === 0) return rules;
-        const ruleIds = rules.map(r => String(r.id));
-        const grants = await memoized(memo, `grants:${ruleIds.join(',')}`, () =>
-            findBounded(
-                this.connection.getRepository(ctx, DiscountGrant),
-                { where: { discountRuleId: In(ruleIds) }, relations: ['counterparties'] },
-                KEYSET_CEILING,
-            ),
-        );
-        const grantByRuleId = new Map<string, DiscountGrant>();
-        for (const grant of grants ?? []) {
-            grantByRuleId.set(grant.discountRuleId, grant);
-        }
-        return rules.filter(rule => {
-            const grant = grantByRuleId.get(String(rule.id));
-            const inScope =
-                !grant ||
-                grant.scopeType === 'all' ||
-                (!!counterpartyId &&
-                    grant.counterparties.some(c => String(c.id) === counterpartyId));
-            trace?.add(
-                ladderCandidate(
-                    rule,
-                    grant ? 'grant' : 'ladder',
-                    inScope,
-                    inScope ? '' : 'grant-scope',
-                ),
+        const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
+        const covering = rules.filter(rule => {
+            if (!isPriceBenefit(rule)) return false;
+            if (rule.productIds?.length) return rule.productIds.includes(productId);
+            return (
+                rule.facetCode === null ||
+                variantFacetValues.some(
+                    fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
+                )
             );
-            return inScope;
         });
+        // The caller traces these with their price; only the refused ones are traced here.
+        return filterByGrantScope(
+            this.connection,
+            ctx,
+            covering,
+            counterpartyId,
+            memo,
+            trace,
+            true,
+        );
     }
 
     // Flat rules are excluded: they already show via compareAtPrice/customerPrice, not the tier badge.
@@ -264,6 +274,7 @@ export class DiscountRuleService {
         );
 
         const matching = own.filter(rule => {
+            if (isPriceBenefit(rule)) return false;
             const facetMatches = variantFacetValues.some(
                 fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
             );

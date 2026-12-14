@@ -1,4 +1,5 @@
 import type { DiscountRule } from './discount-rule.entity';
+import { isPriceBenefit } from './discount-benefit';
 import { facetKey } from './order-aggregates';
 import { ruleVersion, type TraceCandidate, type TraceKind } from './price-trace';
 
@@ -47,6 +48,10 @@ export function ladderCandidate(
             rule.giftProductErpId,
             rule.giftQuantity,
             rule.operationKind,
+            // Appended only for price benefits, so the versions of existing percent rules stay as they were.
+            ...(isPriceBenefit(rule)
+                ? [rule.benefitType, rule.fixedPrice, rule.currencyCode, rule.productIds]
+                : []),
         ]),
         percent: rule.percent,
         applicable,

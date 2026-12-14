@@ -19,6 +19,13 @@ export const discountRegistrySchema = gql`
         facetCode: String
         facetValueCode: String
         percent: Int
+        "additional-discount | final-discount (from the list price) | fixed-price (per unit)"
+        benefitType: String!
+        "Minor units per unit, for a fixed price."
+        fixedPrice: Int
+        currencyCode: String
+        "The chosen products of a fixed price."
+        productIds: [ID!]
         validFrom: DateTime
         validTo: DateTime
         justification: String
@@ -77,6 +84,8 @@ export const discountRegistrySchema = gql`
         priceType: StringOperators
         productGroup: StringOperators
         percent: NumberOperators
+        "additional-discount | final-discount | fixed-price"
+        benefitType: StringOperators
         validFrom: DateOperators
         validTo: DateOperators
         "draft | active | expiring-soon | expired | pending | rejected"
@@ -103,6 +112,7 @@ export const discountRegistrySchema = gql`
         priceType: SortOrder
         productGroup: SortOrder
         percent: SortOrder
+        benefitType: SortOrder
         validFrom: SortOrder
         validTo: SortOrder
         status: SortOrder

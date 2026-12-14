@@ -1,5 +1,6 @@
 import { UserInputError } from '@vendure/core';
 
+import { benefitTypeOf } from './discount-benefit';
 import { COMMITMENT_MISS_ACTIONS } from './discount-grant.types';
 import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 
@@ -22,7 +23,7 @@ export function validateSpecialTerms(
     if (!input.priceTypeCode?.trim()) {
         throw new UserInputError('A price type is required');
     }
-    assertPercent(input.percent);
+    if (benefitTypeOf(input) !== 'fixed-price') assertPercent(input.percent);
     const validFrom = new Date(input.validFrom);
     const validTo = new Date(input.validTo);
     if (Number.isNaN(validFrom.getTime()) || Number.isNaN(validTo.getTime())) {
@@ -72,7 +73,9 @@ function assertTexts(input: DiscountGrantDraftInput): void {
 
 // A draft may be incomplete but never holds a value that could not be sent.
 export function validateDraft(input: DiscountGrantDraftInput): void {
-    if (input.percent != null) assertPercent(input.percent);
+    if (input.percent != null && benefitTypeOf(input) !== 'fixed-price') {
+        assertPercent(input.percent);
+    }
     const validFrom = input.validFrom ? new Date(input.validFrom) : null;
     const validTo = input.validTo ? new Date(input.validTo) : null;
     if ([validFrom, validTo].some(date => date && Number.isNaN(date.getTime()))) {

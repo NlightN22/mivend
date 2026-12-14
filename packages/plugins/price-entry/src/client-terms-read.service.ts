@@ -12,7 +12,10 @@ export interface CustomerTermRow {
     number: string;
     title: string | null;
     status: 'active' | 'upcoming' | 'ended';
-    percent: number;
+    percent: number | null;
+    benefitType: string;
+    fixedPrice: number | null;
+    currencyCode: string | null;
     productGroupName: string | null;
     validFrom: Date;
     validTo: Date;
@@ -24,12 +27,12 @@ export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized'`;
 
 // A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
 const TERMS_CTE = `terms AS (
-    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."facetCode", e."facetValueCode"
+    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode"
       FROM discount_registry_entry e
      WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
        AND NOT EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
     UNION ALL
-    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."facetCode", e."facetValueCode"
+    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode"
       FROM marketing_activity m
       JOIN discount_registry_entry e ON e."id" = m."registryEntryId"
      WHERE m."publishedToClient" AND e."status" = 'materialized'
@@ -78,7 +81,7 @@ export class ClientTermsReadService {
             this.connection,
             ctx,
             `WITH ${TERMS_CTE}
-             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."validFrom", t."validTo",
+             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."benefitType", t."fixedPrice", t."currencyCode", t."validFrom", t."validTo",
                     CASE WHEN t."validFrom" > LOCALTIMESTAMP THEN 'upcoming'
                          WHEN t."validTo" < LOCALTIMESTAMP THEN 'ended' ELSE 'active' END AS "status",
                     (SELECT tr."name" FROM facet_value fv

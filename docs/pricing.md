@@ -402,6 +402,29 @@ not in stock) has no price row at all (staging, 2026-10-06: ~38% of variants), w
 upstream data, not a sync loss. A logged-in customer sees "Price on request" with a "Request
 price" action instead of a dash; guests see "Log in to see prices".
 
+## Special terms that set a price (#487)
+
+Special terms give one of three benefits (`benefitType` on the request, registry row and `DiscountRule`):
+
+| Benefit | Price of a unit |
+| --- | --- |
+| `additional-discount` | `round(customer base price x (1 - percent/100))`, only for the rule's price type; the highest percent of all sources wins |
+| `final-discount` | `round(list price of the rule's price type x (1 - percent/100))`, whatever the customer's own price type |
+| `fixed-price` | `fixedPrice` (minor units per unit, channel currency), for 1 to 100 chosen products or one product group value |
+
+A final discount and a fixed price replace the price only when it is strictly below what every percent source gives
+(`price-benefit-resolution.ts`), so they never raise a price and never stack. They have no thresholds, apply in the
+catalog, cart and order alike, and need a customer base price: a variant without one stays "price on request".
+`compareAtPrice` is the customer's base price when the result is below it. In the decision trace and "why this price"
+such a rule is kind `grant`, its `percent` being what it takes off the customer's base price. The floor check is the
+ordinary one; a below-floor request scans the chosen products or the group at the resulting price. The price list of a price
+benefit is never the purchase type, and a final discount takes only a `customer`-visible type.
+
+The approvals contract knows a percent only (`discount.grant`): a final discount sends its percent, a fixed price the
+largest discount from the named price list (rounded up), and the justification starts with the benefit in words. A
+fixed price that is not below that list for any product is refused. Economics on the form are shown for an additional
+discount only.
+
 ## Order-dependent discounts (one pass, #196)
 
 Tier ladders (weight/amount), promo rules and discount setup documents depend on the whole order, so they are a

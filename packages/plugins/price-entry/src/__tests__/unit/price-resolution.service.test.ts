@@ -70,6 +70,7 @@ describe('PriceResolutionService', () => {
     let discountRuleService: {
         getBestPercent: ReturnType<typeof vi.fn>;
         getTiers: ReturnType<typeof vi.fn>;
+        getPriceBenefits: ReturnType<typeof vi.fn>;
     };
     let promoDiscountRuleService: { getBestPromoPercent: ReturnType<typeof vi.fn> };
     let counterpartyDiscountRuleService: { getBestPercent: ReturnType<typeof vi.fn> };
@@ -95,6 +96,7 @@ describe('PriceResolutionService', () => {
         discountRuleService = {
             getBestPercent: vi.fn(async () => null),
             getTiers: vi.fn(async () => []),
+            getPriceBenefits: vi.fn(async () => []),
         };
         promoDiscountRuleService = { getBestPromoPercent: vi.fn(async () => null) };
         counterpartyDiscountRuleService = { getBestPercent: vi.fn(async () => null) };

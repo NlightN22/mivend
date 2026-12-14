@@ -1,5 +1,7 @@
 import { ID } from '@vendure/common/lib/shared-types';
 
+import type { BenefitType } from './discount-benefit';
+
 import { DiscountGrantScopeType } from './discount-grant.entity';
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
 import type { GrantFloorLine } from './grant-floor-scan';
@@ -14,6 +16,9 @@ export interface DiscountGrantForCustomer {
     createdAt: Date;
     facetValueCode: string | null;
     percent: number;
+    benefitType: BenefitType;
+    fixedPrice: number | null;
+    currencyCode: string | null;
     validTo: Date;
     scopeType: DiscountGrantScopeType;
     // Computed server-side so the client never re-derives it with its own clock.
@@ -61,7 +66,12 @@ export interface DiscountGrantInput {
     priceTypeCode: string;
     facetCode?: string | null;
     facetValueCode?: string | null;
+    // 0 for a fixed price.
     percent: number;
+    benefitType?: BenefitType | null;
+    fixedPrice?: number | null;
+    currencyCode?: string | null;
+    productIds?: string[] | null;
     validFrom: string;
     validTo: string;
     minWeightKg?: number | null;
@@ -86,6 +96,8 @@ export interface DiscountGrantPayload extends DiscountGrantInput {
     requestedByJustification: string;
     // The positions under the floor at filing time; what the floor approvals are asked about.
     floorLines?: GrantFloorLine[];
+    // For terms that set a price: the largest discount they give from the named price list, which the approvers are shown.
+    approvalPercent?: number;
 }
 
 // What a saved, unfinished request holds: every field may still be missing.

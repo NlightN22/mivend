@@ -8,6 +8,7 @@ describe('price explanation projection', () => {
     it('keeps only the winner fields', () => {
         const leaky = { ...row, candidates: [{ ruleId: 'x' }], floor: 1, setterErpId: 'm' };
         expect(Object.keys(explainWinner(leaky, null)).sort()).toEqual([
+            'benefitType',
             'percent',
             'price',
             'referencePrice',

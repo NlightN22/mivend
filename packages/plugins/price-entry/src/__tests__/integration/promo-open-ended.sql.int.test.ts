@@ -29,6 +29,7 @@ class TestRule {
     @Column({ type: 'varchar', nullable: true }) facetValueCode!: string | null;
     @Column({ type: 'double precision', nullable: true }) minWeightKg!: number | null;
     @Column({ type: 'bigint', nullable: true }) minAmount!: number | null;
+    @Column({ type: 'varchar', default: 'additional-discount' }) benefitType!: string;
 }
 
 function mapEntity(base: TransactionalConnection): TransactionalConnection {

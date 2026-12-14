@@ -153,6 +153,9 @@ describe('myCommercialTerms', () => {
         expect(totalItems).toBe(1);
         expect(items).toHaveLength(1);
         expect(Object.keys(items[0]).sort()).toEqual([
+            'benefitType',
+            'currencyCode',
+            'fixedPrice',
             'kind',
             'number',
             'percent',
@@ -230,6 +233,7 @@ describe('priceExplanation', () => {
         await trace(100, 1000, { kind: 'grant', ruleId: 'rule-a' });
         const result = await explain.forOrderLine(ME, 1000);
         expect(Object.keys(result ?? {}).sort()).toEqual([
+            'benefitType',
             'percent',
             'price',
             'referencePrice',
@@ -311,6 +315,7 @@ describe('priceExplanationForVariant', () => {
         const result = await explain.forVariant(ME, 55);
         expect(result).toMatchObject({ sourceKind: 'personal', sourceTitle: 'Autumn', price: 930 });
         expect(Object.keys(result ?? {}).sort()).toEqual([
+            'benefitType',
             'percent',
             'price',
             'referencePrice',

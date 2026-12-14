@@ -17,6 +17,7 @@ import {
     normalizeDocumentNumber,
     withAggregateLock,
 } from 'shared';
+import { DEFAULT_BENEFIT } from './discount-benefit';
 import { snapshotCounterparties } from './discount-registry-snapshot';
 import { markGrantRequestEntry } from './discount-registry-grant-request';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
@@ -87,6 +88,10 @@ export class DiscountRegistryService {
             facetCode: input.facetCode,
             facetValueCode: input.facetValueCode,
             percent: input.percent,
+            benefitType: input.benefitType ?? DEFAULT_BENEFIT,
+            fixedPrice: input.fixedPrice ?? null,
+            currencyCode: input.currencyCode ?? null,
+            productIds: input.productIds ?? null,
             validFrom: input.validFrom,
             validTo: input.validTo,
             justification: input.justification,

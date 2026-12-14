@@ -16,6 +16,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - A named-customer grant meets the special terms policy: a commitment link or an exception reason is required
   (`manager.special-terms-commitment-required`, default warn). A company-wide grant skips it.
 
+- The benefit is an additional discount, a final discount from the price list, or a fixed price per unit for chosen
+  products or a product group (`docs/pricing.md` "Special terms that set a price"). Marketing activities are
+  additional discounts only. The registry has a Benefit column and filter.
 - "If the commitment is not met" (do not renew, stop, recalculate, target only) is a stored note shown in the form,
   on the card and at the end of the approver's justification. Nothing executes it (#491).
 - The special terms form starts from the partner: a server search, then that partner's counterparties and contract.

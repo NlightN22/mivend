@@ -53,7 +53,11 @@ export class DiscountGrantService {
         // Stringify explicitly so it matches the string ids returned by counterparties().
         const counterpartyIds = (input.counterpartyIds ?? []).map(String);
         await this.workRequests.assertParties(ctx, counterpartyIds, input.partnerId, true);
-        return this.workRequests.file(ctx, input, counterpartyIds);
+        return this.workRequests.file(
+            ctx,
+            { ...input, percent: input.percent ?? 0 },
+            counterpartyIds,
+        );
     }
 
     // Must filter to grants applying to this customer: scopeType 'all' or matching counterparty id.
@@ -134,6 +138,9 @@ export class DiscountGrantService {
                     createdAt: grant.createdAt,
                     facetValueCode: rule.facetValueCode,
                     percent: rule.percent,
+                    benefitType: rule.benefitType,
+                    fixedPrice: rule.fixedPrice,
+                    currencyCode: rule.currencyCode,
                     validTo: grant.validTo,
                     scopeType: grant.scopeType,
                     status: computeGrantStatus(grant.validTo, now),

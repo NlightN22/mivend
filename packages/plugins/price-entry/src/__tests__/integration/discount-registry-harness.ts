@@ -38,6 +38,10 @@ export class TestRegistryEntry {
     @Column({ type: 'varchar', nullable: true }) initiatorName!: string | null;
     @Column({ type: 'text', array: true, nullable: true }) partnerIds!: string[] | null;
     @Column({ type: 'varchar', nullable: true }) partnerNames!: string | null;
+    @Column({ type: 'varchar', default: 'additional-discount' }) benefitType!: string;
+    @Column({ type: 'int', nullable: true }) fixedPrice!: number | null;
+    @Column({ type: 'varchar', nullable: true }) currencyCode!: string | null;
+    @Column({ type: 'jsonb', nullable: true }) productIds!: string[] | null;
 }
 
 @Entity('counterparty')

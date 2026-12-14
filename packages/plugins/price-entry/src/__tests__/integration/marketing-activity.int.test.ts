@@ -14,6 +14,7 @@ import {
 } from 'shared';
 
 import { DiscountGrantRequest } from '../../discount-grant-request.entity';
+import { GrantBenefitService } from '../../grant-benefit.service';
 import { DiscountGrantWorkRequestService } from '../../discount-grant-work-request.service';
 import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
@@ -107,6 +108,7 @@ beforeAll(async () => {
         port,
         { evaluate: async () => policy } as never,
         { plan: async () => null } as never,
+        new GrantBenefitService(connection, {} as never),
     );
     service = new MarketingActivityService(
         connection,
