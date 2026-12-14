@@ -16,6 +16,7 @@ import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { applyPartnerFilter, applyPartnerSort } from './partner-list-query';
 import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { PartnerScopeService } from './partner-scope.service';
+import { linkedPartnerSql } from './partner-linked-sql';
 import type { PartnerCounterpartyDto, PartnerDto, PartnerListOptions, PartnerScope } from './types';
 
 const PAGE_CEILING = 200;
@@ -38,11 +39,13 @@ export class PartnerReadService {
         ctx: RequestContext,
         options: PartnerListOptions | null | undefined,
     ): Promise<{ items: PartnerDto[]; totalItems: number }> {
-        const qb = this.baseQuery(ctx, await this.scopes.resolve(ctx));
+        const scope = await this.scopes.resolve(ctx);
+        const qb = await this.baseQuery(ctx, scope);
         applyPartnerFilter(
             qb,
             options?.filter ?? undefined,
             await this.counterpartyService.visibleIdsSql(ctx),
+            scope.linked,
         );
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
@@ -63,7 +66,7 @@ export class PartnerReadService {
             )
             .select('"l"."partnerId"')
             .orderBy();
-        const rows = await this.baseQuery(ctx, await this.scopes.resolve(ctx))
+        const rows = await (await this.baseQuery(ctx, await this.scopes.resolve(ctx)))
             .andWhere(
                 `("p"."name" ILIKE :psTerm OR "p"."number" ILIKE :psTerm OR "p"."id" IN (${linked.getQuery()}))`,
             )
@@ -81,7 +84,9 @@ export class PartnerReadService {
         ctx: RequestContext,
         qb: SelectQueryBuilder<Counterparty>,
     ): Promise<void> {
-        const visible = this.baseQuery(ctx, await this.scopes.resolve(ctx)).select('"p"."id"');
+        const visible = (await this.baseQuery(ctx, await this.scopes.resolve(ctx))).select(
+            '"p"."id"',
+        );
         qb.andWhere(
             `NOT EXISTS (SELECT 1 FROM "partner_counterparty" "gsl" WHERE "gsl"."counterpartyId" = "c"."id"
                 AND "gsl"."validTo" IS NULL AND "gsl"."partnerId" IN (${visible.getQuery()}))`,
@@ -90,7 +95,7 @@ export class PartnerReadService {
 
     async get(ctx: RequestContext, requestedId: number): Promise<PartnerDto | null> {
         const id = await this.survivorOf(ctx, requestedId);
-        const row = await this.baseQuery(ctx, await this.scopes.resolve(ctx))
+        const row = await (await this.baseQuery(ctx, await this.scopes.resolve(ctx)))
             .andWhere('"p"."id" = :id', { id })
             .getOne();
         return row ? (await this.hydrate(ctx, [row]))[0] : null;
@@ -137,7 +142,7 @@ export class PartnerReadService {
 
     async visibleIds(ctx: RequestContext, ids: readonly number[]): Promise<number[]> {
         if (ids.length === 0) return [];
-        const qb = this.baseQuery(ctx, await this.scopes.resolve(ctx))
+        const qb = (await this.baseQuery(ctx, await this.scopes.resolve(ctx)))
             .select('"p"."id"', 'id')
             .andWhere('"p"."id" IN (:...askedIds)', { askedIds: ids });
         const rows = await getRawManyBounded<{ id: number }>(qb, ids.length);
@@ -204,12 +209,19 @@ export class PartnerReadService {
     }
 
     // Retired partners stay out of every list; they are reachable only through their id.
-    private baseQuery(ctx: RequestContext, scope: PartnerScope): SelectQueryBuilder<Partner> {
+    private async baseQuery(
+        ctx: RequestContext,
+        scope: PartnerScope,
+    ): Promise<SelectQueryBuilder<Partner>> {
         const qb = this.connection
             .getRepository(ctx, Partner)
             .createQueryBuilder('p')
             .where('"p"."retiredIntoPartnerId" IS NULL');
         if (scope.all) return qb;
+        if (scope.linked) {
+            const visible = await this.counterpartyService.visibleIdsSql(ctx);
+            return qb.andWhere(linkedPartnerSql('"p"."id"', visible), visible?.params ?? {});
+        }
         return scope.administratorIds.length
             ? qb.andWhere(`${partnerOwnerSql('"p"."id"')} IN (:...scopeIds)`, {
                   scopeIds: scope.administratorIds,
@@ -238,6 +250,7 @@ export class PartnerReadService {
             [responsible],
             PAGE_CEILING,
         );
+        const { linked } = await this.scopes.resolve(ctx);
         const countOf = new Map(counts.map(c => [c.partnerId, Number(c.total)]));
         const nameOf = new Map(names.map(n => [n.id, n.name]));
         return rows.map(row => ({
@@ -248,11 +261,13 @@ export class PartnerReadService {
             responsibleAdministratorId: ownerOf.get(Number(row.id)) ?? null,
             responsibleName: nameOf.get(ownerOf.get(Number(row.id)) ?? '') ?? null,
             status: row.status,
-            reviewReason: row.reviewReason,
-            reviewedAt: row.reviewedAt,
-            reviewedById: row.reviewedById,
-            creditLimitAmount: row.creditLimitAmount,
-            creditTermDays: row.creditTermDays,
+            // Partner-wide facts cover counterparties a linked caller cannot see.
+            reviewReason: linked ? '' : row.reviewReason,
+            reviewedAt: linked ? null : row.reviewedAt,
+            reviewedById: linked ? null : row.reviewedById,
+            creditLimitAmount: linked ? null : row.creditLimitAmount,
+            creditTermDays: linked ? null : row.creditTermDays,
+            limitedView: Boolean(linked),
             counterpartyCount: countOf.get(Number(row.id)) ?? 0,
             createdAt: row.createdAt,
         }));

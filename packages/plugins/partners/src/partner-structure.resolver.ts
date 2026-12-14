@@ -35,7 +35,9 @@ export class PartnerStructureResolver {
         @Args() args: { partnerId: ID; take?: number; skip?: number },
     ): Promise<{ items: PartnerStructureLogDto[]; totalItems: number }> {
         const partnerId = entityId(args.partnerId);
-        if (!(await this.read.get(ctx, partnerId))) return { items: [], totalItems: 0 };
+        const partner = await this.read.get(ctx, partnerId);
+        // The log names counterparties moved in and out, so a linked caller gets none of it.
+        if (!partner || partner.limitedView) return { items: [], totalItems: 0 };
         return this.log.list(ctx, partnerId, args);
     }
 

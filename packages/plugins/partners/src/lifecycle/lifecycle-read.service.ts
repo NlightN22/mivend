@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { clampSkip, clampTake, ctxQueryBounded, getManyBounded, getRawManyBounded } from 'shared';
 
 import { PartnerReadService } from '../partner-read.service';
+import { PartnerScopeService } from '../partner-scope.service';
 import { PartnerLifecycleMethod } from './entities/partner-lifecycle-method.entity';
 import { PartnerLifecycleReason } from './entities/partner-lifecycle-reason.entity';
 import { PartnerLifecycleState } from './entities/partner-lifecycle-state.entity';
@@ -45,12 +46,19 @@ export class LifecycleReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly partners: PartnerReadService,
+        private readonly scopes: PartnerScopeService,
     ) {}
+
+    // Lifecycle facts cover every counterparty of a partner, so a linked caller gets none.
+    private async wholeViewIds(ctx: RequestContext, ids: number[]): Promise<number[]> {
+        if ((await this.scopes.resolve(ctx)).linked) return [];
+        return this.partners.visibleIds(ctx, ids);
+    }
 
     async states(ctx: RequestContext, partnerIds: readonly number[]): Promise<LifecycleStateDto[]> {
         if (partnerIds.length > LIFECYCLE_STATES_MAX_IDS) throw new UserInputError('Too many ids');
         const ids = [...new Set(partnerIds)];
-        const visible = await this.partners.visibleIds(ctx, ids);
+        const visible = await this.wholeViewIds(ctx, ids);
         if (visible.length === 0) return [];
         const qb = this.connection
             .getRepository(ctx, PartnerLifecycleState)
@@ -73,7 +81,7 @@ export class LifecycleReadService {
         partnerId: number,
         options: { take?: number | null; skip?: number | null },
     ): Promise<{ items: LifecycleTransitionDto[]; totalItems: number }> {
-        if ((await this.partners.visibleIds(ctx, [partnerId])).length === 0)
+        if ((await this.wholeViewIds(ctx, [partnerId])).length === 0)
             return { items: [], totalItems: 0 };
         const repo = this.connection.getRepository(ctx, PartnerLifecycleTransition);
         const where = { partnerId };

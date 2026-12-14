@@ -25,6 +25,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         "Counterparties linked today."
         counterpartyCount: Int!
         createdAt: DateTime!
+        "The caller sees this partner only through counterparties it sees: partner-wide figures are withheld."
+        limitedView: Boolean!
     }
 
     type PartnerPerson {

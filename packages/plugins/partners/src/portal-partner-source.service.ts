@@ -7,6 +7,7 @@ import { ctxQuery, partnerOwnerSql, withAggregateLock } from 'shared';
 
 import { linkLockKey } from './partner-link.service';
 import { canSeePartner } from './partner-rules';
+import { PartnerReadService } from './partner-read.service';
 import { PartnerScopeService } from './partner-scope.service';
 
 interface PartnerRow {
@@ -28,6 +29,7 @@ export class PortalPartnerSourceService implements OnModuleInit {
         private readonly connection: TransactionalConnection,
         private readonly gate: PortalPartnerGate,
         private readonly scopes: PartnerScopeService,
+        private readonly partners: PartnerReadService,
     ) {}
 
     onModuleInit(): void {
@@ -64,10 +66,18 @@ export class PortalPartnerSourceService implements OnModuleInit {
         if (!rows.length) return new Map();
         const mayRead = ctx.userHasPermissions([CustomPermission.ReadPartners.Permission]);
         const scope = await this.scopes.resolve(ctx);
+        const linked = new Set(
+            mayRead && scope.linked
+                ? await this.partners.visibleIds(
+                      ctx,
+                      rows.map(r => Number(r.id)),
+                  )
+                : [],
+        );
         return new Map(
             rows.map(r => [
                 r.counterpartyId,
-                mayRead && canSeePartner(scope, r.responsible)
+                mayRead && (canSeePartner(scope, r.responsible) || linked.has(Number(r.id)))
                     ? { id: r.id, number: r.number, name: r.name }
                     : { id: null, number: null, name: null },
             ]),

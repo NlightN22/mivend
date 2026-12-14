@@ -67,7 +67,10 @@ export class PartnerSiteReadService {
             `(btrim("tp"."address") = '' OR ${noLocationSql('"tp".')})`,
         );
         if (!asksForInactive(options?.filter)) qb.andWhere('"tp"."isActive" = true');
-        if (options?.filter) applySiteFilter(qb, options.filter, await this.scopes.resolve(ctx));
+        if (options?.filter) {
+            const visible = await this.counterparties.visibleIdsSql(ctx);
+            applySiteFilter(qb, options.filter, await this.scopes.resolve(ctx), visible);
+        }
         return this.page(this.outsidePartner(qb), options);
     }
 

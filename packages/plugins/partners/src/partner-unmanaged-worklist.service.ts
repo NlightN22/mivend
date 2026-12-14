@@ -45,7 +45,8 @@ export class PartnerUnmanagedWorklistService {
         args: { filter?: ListFilter | null; take?: number | null; skip?: number | null },
     ): Promise<{ items: UnmanagedPartnerDto[]; totalItems: number }> {
         const scope = await this.scopes.resolve(ctx);
-        if (!scope.all && scope.administratorIds.length === 0) return { items: [], totalItems: 0 };
+        if (!scope.all && !scope.linked && scope.administratorIds.length === 0)
+            return { items: [], totalItems: 0 };
         const visible = await this.counterparties.visibleIdsSql(ctx);
         const seen = visible ? ` AND "l"."counterpartyId"::text IN (${visible.sql})` : '';
         const open = `"l"."partnerId" = "p"."id" AND "l"."validTo" IS NULL${seen}`;
@@ -56,7 +57,7 @@ export class PartnerUnmanagedWorklistService {
             .where(PARTNER_WITHOUT_MANAGER_SQL);
         if (visible) qb.setParameters(visible.params);
         if (!scope.all) qb.andWhere(`EXISTS (SELECT 1 ${openLinks})`);
-        applyPartnerFilter(qb, args.filter ?? undefined, visible);
+        applyPartnerFilter(qb, args.filter ?? undefined, visible, scope.linked);
         const totalItems = await qb.getCount();
         const take = Math.min(clampTake(args.take ?? undefined), TAKE_CEILING);
         if (take === 0 || totalItems === 0) return { items: [], totalItems };
