@@ -253,6 +253,11 @@ describe('lifecycle', () => {
         expect(v.status).toBe('submitted');
         expect(v.snapshot).toEqual({
             ...snapshot,
+            composition: {
+                modelUuid: expect.any(String),
+                policy: 'FIXED',
+                kpiVersions: { margin: 1, turnover: 2 },
+            },
             sets: {},
             kpis: {
                 turnover: {
