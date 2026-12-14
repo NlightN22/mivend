@@ -43,7 +43,7 @@ watch(open, isOpen => {
 .why-price {
     display: block;
     margin: 2px 0 0 auto;
-    max-width: 7em;
+    max-width: 5.5em;
     text-align: right;
     white-space: normal;
     padding: 0;

@@ -161,4 +161,19 @@ function formatUntil(iso: string): string {
 .olt-bold {
     font-weight: 950;
 }
+
+@media (max-width: 640px) {
+    .olt {
+        padding: 14px 10px;
+    }
+
+    .olt-table th,
+    .olt-table td {
+        padding: 8px 5px;
+    }
+
+    .olt-sku {
+        font-size: 11px;
+    }
+}
 </style>
