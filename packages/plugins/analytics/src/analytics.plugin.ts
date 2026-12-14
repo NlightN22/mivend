@@ -31,19 +31,12 @@ import { SalesAnalyticsService } from './sales-analytics/sales-analytics.service
 import { SalesClientTotalsService } from './sales-analytics/sales-client-totals.service';
 import { SalesMetricsClient } from './sales-analytics/sales-metrics.client';
 import { ANALYTICS_PLUGIN_OPTIONS } from './types';
-import { PartnersPlugin } from '@mivend/plugin-partners';
 import { RebatePlugin } from '@mivend/plugin-rebate';
 import { ClientTurnoverSeriesService } from './client-turnover/client-turnover-series.service';
 import type { AnalyticsPluginOptions } from './types';
 
 @VendurePlugin({
-    imports: [
-        PluginCommonModule,
-        CounterpartyPlugin,
-        AccessControlPlugin,
-        PartnersPlugin,
-        RebatePlugin,
-    ],
+    imports: [PluginCommonModule, CounterpartyPlugin, AccessControlPlugin, RebatePlugin],
     providers: [
         { provide: ANALYTICS_PLUGIN_OPTIONS, useFactory: () => AnalyticsPlugin.options },
         OrderMetricsClient,

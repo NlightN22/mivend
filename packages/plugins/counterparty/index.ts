@@ -40,6 +40,8 @@ export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
 export { CounterpartyTurnoverPort } from './src/counterparty-turnover.port';
 export { CounterpartyMarginPort } from './src/counterparty-margin.port';
+export { PartnerCommitmentFactPort } from './src/partner-commitment-fact.port';
+export type { PartnerFactRequest, PartnerFactSource } from './src/partner-commitment-fact.port';
 export type {
     CounterpartyMarginFigure,
     CounterpartyMarginRequest,

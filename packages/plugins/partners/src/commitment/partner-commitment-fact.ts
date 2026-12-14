@@ -7,7 +7,7 @@ import {
 
 import type { PartnerCommitment } from '../entities/partner-commitment.entity';
 import type { PartnerCounterparty } from '../entities/partner-counterparty.entity';
-import type { PartnerFactRequest } from './partner-commitment-fact.port';
+import type { PartnerFactRequest } from '@mivend/plugin-counterparty';
 
 export type PartnerFact =
     | CommitmentConsumption

@@ -11,7 +11,7 @@ import { In } from 'typeorm';
 
 import type { PartnerCommitment } from '../entities/partner-commitment.entity';
 import type { PartnerCounterparty } from '../entities/partner-counterparty.entity';
-import { PartnerCommitmentFactPort } from './partner-commitment-fact.port';
+import { PartnerCommitmentFactPort } from '@mivend/plugin-counterparty';
 import { factOf, planFacts, type FactNode, type PartnerFact } from './partner-commitment-fact';
 
 const PARTY_CEILING = 2_000;

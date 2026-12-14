@@ -3,7 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import {
     ContractConsumptionUnavailableError,
     type ConsumptionFigure,
-} from '@mivend/plugin-counterparty';
+} from './contract-consumption.port';
 
 export interface PartnerFactRequest {
     // Echoed in the answer; unique within one call.

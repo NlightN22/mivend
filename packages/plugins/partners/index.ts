@@ -50,8 +50,3 @@ export { PartnerCommitment } from './src/entities/partner-commitment.entity';
 export { PartnerCommitmentPart } from './src/entities/partner-commitment-part.entity';
 export { PartnerCommitmentReadService } from './src/commitment/partner-commitment-read.service';
 export type { PartnerCommitmentTree } from './src/commitment/partner-commitment-view';
-export { PartnerCommitmentFactPort } from './src/commitment/partner-commitment-fact.port';
-export type {
-    PartnerFactRequest,
-    PartnerFactSource,
-} from './src/commitment/partner-commitment-fact.port';

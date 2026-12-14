@@ -2,13 +2,11 @@ import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import {
     ContractConsumptionUnavailableError,
-    type ConsumptionFigure,
-} from '@mivend/plugin-counterparty';
-import {
     PartnerCommitmentFactPort,
+    type ConsumptionFigure,
     type PartnerFactRequest,
     type PartnerFactSource,
-} from '@mivend/plugin-partners';
+} from '@mivend/plugin-counterparty';
 import { QueryTooLargeError } from 'shared';
 
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';

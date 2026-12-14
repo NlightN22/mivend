@@ -21,7 +21,6 @@ import { partnerCommitmentSummaryApiExtensions } from './api/partner-commitment-
 import { partnersApiExtensions } from './api/partners.schema';
 import { partnerCommitmentApiExtensions } from './api/partner-commitment.schema';
 import { PartnerCommitmentAccessService } from './commitment/partner-commitment-access.service';
-import { PartnerCommitmentFactPort } from './commitment/partner-commitment-fact.port';
 import { PartnerCommitmentFactService } from './commitment/partner-commitment-fact.service';
 import { PartnerCommitmentMaterializeService } from './commitment/partner-commitment-materialize.service';
 import { PartnerCommitmentReadService } from './commitment/partner-commitment-read.service';
@@ -213,12 +212,10 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCommitmentStoreService,
         PartnerCommitmentMaterializeService,
         PartnerCommitmentService,
-        PartnerCommitmentFactPort,
         PartnerCommitmentFactService,
         PartnerCommitmentReadService,
     ],
     exports: [
-        PartnerCommitmentFactPort,
         PartnerCommitmentReadService,
         ContractLimitApplyService,
         ContractLimitRequestPort,
