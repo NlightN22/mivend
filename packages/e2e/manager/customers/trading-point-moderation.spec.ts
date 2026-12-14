@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { E2E_CUSTOMER } from '../../fixtures/seed';
 import { SEED_LOCATION } from '../../fixtures/seed-location';
 import { shopGql, shopLoginCookie } from '../../helpers/api';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 const POINT_ERP_ID = 'e2e-tp-002';
 const POINT_NAME = 'E2E North Depot';
@@ -45,11 +46,7 @@ async function customerProposesRename(id: string): Promise<void> {
 }
 
 async function openCustomer(page: Page): Promise<void> {
-    await page.goto('/customers?search=E2E%20Co');
-    const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-    await row.waitFor({ timeout: 15000 });
-    await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+    await openCounterpartyCard(page, 'E2E Co');
 }
 
 test.describe('Trading point moderation', () => {

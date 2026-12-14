@@ -21,7 +21,12 @@ test.describe('Client base menu group @on:manager-general-director @read-only', 
         await expect(group).toHaveAttribute('aria-expanded', 'false');
         await group.click();
         await expect(group).toHaveAttribute('aria-expanded', 'true');
-        await expect(children(page)).toHaveText(['Partners', 'Sites', 'Data quality']);
+        await expect(children(page)).toHaveText([
+            'Partners',
+            'Counterparties',
+            'Sites',
+            'Data quality',
+        ]);
     });
 
     test('there is no top-level Customers or Counterparties entry any more', async ({ page }) => {
@@ -69,12 +74,13 @@ test.describe('Client base menu group @on:manager-general-director @read-only', 
     });
 });
 
-test.describe('Client base menu group without the partners right @on:manager-operator @read-only', () => {
-    test('the group has the counterparties entry only', async ({ page }) => {
+test.describe('Client base menu group without the registry right @on:manager-operator @read-only', () => {
+    test('the group leads to partners and the old list address goes there too', async ({
+        page,
+    }) => {
         await openDesktop(page, '/');
         await sidebar(page).getByRole('button', { name: 'Client base' }).click();
-        await expect(children(page)).toHaveText(['Counterparties']);
-        for (const name of ['Partners', 'Sites', 'Data quality'])
-            await expect(children(page).filter({ hasText: name })).toHaveCount(0);
+        await expect(children(page)).toHaveText(['Partners', 'Sites', 'Data quality']);
+        await loadUntil(page, '/customers', fast => fast(page).toHaveURL(/\/partners$/));
     });
 });

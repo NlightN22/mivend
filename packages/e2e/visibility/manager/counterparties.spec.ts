@@ -52,56 +52,59 @@ for (const actor of ACTORS) {
     const hidden = CLIENTS.filter(c => !visible.has(c.key)).map(c => c.key);
 
     test.describe(`09: ${actor.key} (${actor.role}) on the customers pages`, () => {
-        test('list size and the active-clients KPI match the scope', async ({ browser }) => {
-            const all = actor.key === 'director';
-            const s = await openManagerAs(browser, actor.key);
-            try {
-                await s.page.goto('/customers');
-                await expect(s.page.locator('.mv-filter-chip').first()).toBeVisible({
-                    timeout: 15000,
-                });
-                await expect
-                    .poll(() => listCount(s.page), { timeout: 15000 })
-                    .toBe(all ? total.all : visible.size);
-                await expect
-                    .poll(() => activeKpi(s.page), { timeout: 15000 })
-                    .toBe(all ? total.active : visible.size);
-                await shot(s.page, `customers-${actor.key}`);
-            } finally {
-                await s.context.close();
-            }
-        });
+        // The list is the registry of the general director; the other actors reach cards by address.
+        if (actor.key === 'director') {
+            test('the registry size and the active-clients KPI match the scope', async ({
+                browser,
+            }) => {
+                const s = await openManagerAs(browser, actor.key);
+                try {
+                    await s.page.goto('/customers');
+                    await expect(s.page.locator('.mv-filter-chip').first()).toBeVisible({
+                        timeout: 15000,
+                    });
+                    await expect.poll(() => listCount(s.page), { timeout: 15000 }).toBe(total.all);
+                    await expect
+                        .poll(() => activeKpi(s.page), { timeout: 15000 })
+                        .toBe(total.active);
+                    await shot(s.page, `customers-${actor.key}`);
+                } finally {
+                    await s.context.close();
+                }
+            });
 
-        test('search, CSV export and the detail page show a client exactly when the scope allows', async ({
-            browser,
-        }, testInfo) => {
+            test('registry search and CSV export find every client', async ({
+                browser,
+            }, testInfo) => {
+                test.setTimeout(120_000);
+                const s = await openManagerAs(browser, actor.key);
+                try {
+                    await s.page.goto('/customers');
+                    await expect(s.page.locator('.mv-filter-chip').first()).toBeVisible({
+                        timeout: 15000,
+                    });
+                    for (const c of CLIENTS) {
+                        await search(s.page, clientName(c.key));
+                        await expect.poll(() => listCount(s.page), { timeout: 15000 }).toBe(1);
+                        const [download] = await Promise.all([
+                            s.page.waitForEvent('download'),
+                            s.page.getByRole('button', { name: 'Export page (CSV)' }).click(),
+                        ]);
+                        const csv = testInfo.outputPath(`${actor.key}-${c.key}.csv`);
+                        await download.saveAs(csv);
+                        expect(fs.readFileSync(csv, 'utf8')).toContain(clientName(c.key));
+                    }
+                } finally {
+                    await s.context.close();
+                }
+            });
+        }
+
+        test('the card shows a client exactly when the scope allows', async ({ browser }) => {
             test.setTimeout(120_000);
             if (actor.key !== 'director') expect(hidden.length).toBeGreaterThan(0);
             const s = await openManagerAs(browser, actor.key);
             try {
-                await s.page.goto('/customers');
-                await expect(s.page.locator('.mv-filter-chip').first()).toBeVisible({
-                    timeout: 15000,
-                });
-                for (const c of CLIENTS) {
-                    const shown = visible.has(c.key);
-                    await search(s.page, clientName(c.key));
-                    await expect
-                        .poll(() => listCount(s.page), { timeout: 15000 })
-                        .toBe(shown ? 1 : 0);
-                    const row = s.page.getByRole('row').filter({ hasText: clientName(c.key) });
-                    await expect(row).toHaveCount(shown ? 1 : 0);
-                    const [download] = await Promise.all([
-                        s.page.waitForEvent('download'),
-                        s.page.getByRole('button', { name: 'Export page (CSV)' }).click(),
-                    ]);
-                    const csv = testInfo.outputPath(`${actor.key}-${c.key}.csv`);
-                    await download.saveAs(csv);
-                    expect(
-                        fs.readFileSync(csv, 'utf8').includes(clientName(c.key)),
-                        `${c.key} in CSV`,
-                    ).toBe(shown);
-                }
                 for (const c of CLIENTS) {
                     await s.page.goto(`/customers/${ids.clients[c.key]}`);
                     const target = visible.has(c.key)
