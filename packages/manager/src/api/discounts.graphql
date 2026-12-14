@@ -10,6 +10,10 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     facetCode
     facetValueCode
     percent
+    benefitType
+    fixedPrice
+    currencyCode
+    productIds
     validFrom
     validTo
     justification

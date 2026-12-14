@@ -7,6 +7,7 @@ import {
     blankSpecialTermsForm,
     firstErrorField,
     toDraftInput,
+    toGrantInput,
     validateSpecialTerms,
 } from '../../components/special-terms/specialTermsForm';
 
@@ -87,6 +88,37 @@ describe('special terms validation', () => {
 
         expect(validateSpecialTerms(form, 'submit').counterpartyIds).toBe('customersRequired');
         expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit')).toEqual({});
+    });
+
+    it('asks a fixed price for an amount and products or a group, and no percent', () => {
+        const form = { ...filled(), benefitType: 'fixed-price', percent: '' };
+
+        expect(validateSpecialTerms(form, 'submit')).toEqual({
+            fixedPrice: 'required',
+            productIds: 'productsRequired',
+        });
+        expect(validateSpecialTerms({ ...form, fixedPrice: '-5' }, 'draft')).toEqual({
+            fixedPrice: 'priceRange',
+        });
+    });
+
+    it('sends a fixed price in minor units, with the products instead of the group', () => {
+        const form = {
+            ...filled(),
+            benefitType: 'fixed-price',
+            fixedPrice: '10,5',
+            currencyCode: 'RUB',
+            facetCode: 'brand',
+            productIds: ['3'],
+        };
+
+        expect(toGrantInput(form, null)).toMatchObject({
+            percent: null,
+            fixedPrice: 1050,
+            currencyCode: 'RUB',
+            productIds: ['3'],
+            facetCode: null,
+        });
     });
 
     it('sends empty fields of a draft as null', () => {

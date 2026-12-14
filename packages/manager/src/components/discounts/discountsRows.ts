@@ -6,6 +6,7 @@ import {
 } from '../../api/discounts';
 import type { DiscountRegistryItem } from '../../api/discountsList';
 import { tr } from '../../utils/lazyLabels';
+import { benefitText, benefitTypeLabel } from '../special-terms/benefit';
 
 export type DiscountRow = {
     id: string;
@@ -20,6 +21,7 @@ export type DiscountRow = {
     priceType: string | null;
     productGroup: string;
     percent: number | null;
+    benefit: string;
     validFrom: string | null;
     validTo: string | null;
     status: DiscountStatus;
@@ -82,6 +84,10 @@ export function toDiscountRows(
             priceType: item.priceTypeCode,
             productGroup: item.facetValueCode ?? tr('discounts.rows.allProducts'),
             percent: item.percent,
+            benefit:
+                item.benefitType === 'fixed-price'
+                    ? `${benefitTypeLabel(item.benefitType)} ${benefitText(item)}`
+                    : benefitTypeLabel(item.benefitType),
             validFrom: item.validFrom,
             validTo: item.validTo,
             status,

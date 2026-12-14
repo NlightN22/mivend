@@ -61,7 +61,12 @@ export interface DiscountGrantInput {
     priceTypeCode: string;
     facetCode?: string | null;
     facetValueCode?: string | null;
-    percent: number;
+    // Null for a fixed price.
+    percent: number | null;
+    benefitType?: string | null;
+    fixedPrice?: number | null;
+    currencyCode?: string | null;
+    productIds?: string[] | null;
     validFrom: string;
     validTo: string;
     justification: string;

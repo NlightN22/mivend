@@ -61,7 +61,7 @@ const { t } = useI18n();
         <DiscountGrantBelowFloor
             v-model="form.allowsBelowFloor"
             :customers="form.counterpartyIds.length"
-            :has-group-value="!!form.facetValueCode"
+            :has-group-value="!!form.facetValueCode || !!form.productIds.length"
         />
     </div>
 </template>

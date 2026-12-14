@@ -26,6 +26,7 @@ const entry = (over: object = {}) => ({
     facetCode: 'brand',
     facetValueCode: 'acme',
     percent: 7,
+    benefitType: 'additional-discount',
     validFrom: '2027-01-01T00:00:00Z',
     validTo: '2027-12-31T00:00:00Z',
     justification: 'Volume held steady',

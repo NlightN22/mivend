@@ -113,7 +113,7 @@ onMounted(load);
                     </div>
                     <SpecialTermsFacts :detail="detail" />
                 </MvPanel>
-                <MvPanel>
+                <MvPanel v-if="detail.entry.benefitType === 'additional-discount'">
                     <SpecialTermsEconomics
                         :subject="economicsSubject"
                         :company-wide="!detail.entry.counterpartyIds?.length"

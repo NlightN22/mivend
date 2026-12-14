@@ -8,6 +8,8 @@ export default {
         failed: 'Не удалось загрузить условия. Попробуйте позже.',
         untitled: { 'special-terms': 'Условия {number}', marketing: 'Акция {number}' },
         kind: { 'special-terms': 'Особые условия', marketing: 'Акция' },
+        finalPercent: 'Скидка {percent}% от прайс-листа',
+        fixedPrice: '{price} за единицу',
         percent: 'Скидка {percent}%',
         productGroup: 'Группа товаров',
         allProducts: 'Все товары',

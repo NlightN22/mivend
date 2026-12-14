@@ -13,6 +13,7 @@ const discounts: typeof en = {
         priceType: 'Тип цены',
         productGroup: 'Группа товаров',
         percent: 'Скидка',
+        benefit: 'Вид выгоды',
         validFrom: 'Начало',
         validTo: 'Конец',
         status: 'Статус',

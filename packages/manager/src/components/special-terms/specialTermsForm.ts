@@ -1,6 +1,7 @@
 import { datePeriodError } from '@mivend/ui-kit';
 import type { DiscountGrantInput } from '../../api/discounts';
 import type { DiscountGrantDraftInput } from '../../api/generated/graphql';
+import { toMinorUnits } from './benefit';
 
 export interface SpecialTermsFormState {
     title: string;
@@ -8,6 +9,12 @@ export interface SpecialTermsFormState {
     facetCode: string;
     facetValueCode: string;
     percent: string;
+    benefitType: string;
+    // Decimal text in the channel currency.
+    fixedPrice: string;
+    currencyCode: string;
+    // Chosen products of a fixed price, instead of a product group.
+    productIds: string[];
     validFrom: string;
     validTo: string;
     justification: string;
@@ -26,6 +33,8 @@ export type SpecialTermsField =
     | 'title'
     | 'priceTypeCode'
     | 'percent'
+    | 'fixedPrice'
+    | 'productIds'
     | 'validFrom'
     | 'validTo'
     | 'partnerId'
@@ -39,6 +48,8 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'title',
     'priceTypeCode',
     'percent',
+    'fixedPrice',
+    'productIds',
     'validFrom',
     'validTo',
     'partnerId',
@@ -58,6 +69,10 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         facetCode: '',
         facetValueCode: '',
         percent: '',
+        benefitType: 'additional-discount',
+        fixedPrice: '',
+        currencyCode: '',
+        productIds: [],
         validFrom: '',
         validTo: '',
         justification: '',
@@ -81,8 +96,19 @@ export function validateSpecialTerms(
     const submit = mode === 'submit';
     if (form.title.trim().length > MAX_TITLE) errors.title = 'titleTooLong';
     if (submit && !form.priceTypeCode) errors.priceTypeCode = 'required';
+    const fixed = form.benefitType === 'fixed-price';
+    if (fixed) {
+        if (!form.fixedPrice.trim()) {
+            if (submit) errors.fixedPrice = 'required';
+        } else if (toMinorUnits(form.fixedPrice) === null) errors.fixedPrice = 'priceRange';
+        if (submit && !form.productIds.length && !form.facetValueCode) {
+            errors.productIds = 'productsRequired';
+        }
+    }
     const percent = Number(form.percent);
-    if (form.percent.trim() === '') {
+    if (fixed) {
+        // A fixed price has no percent.
+    } else if (form.percent.trim() === '') {
         if (submit) errors.percent = 'required';
     } else if (!Number.isInteger(percent) || percent <= 0 || percent > 100) {
         errors.percent = 'percentRange';
@@ -107,16 +133,40 @@ export function firstErrorField(errors: SpecialTermsErrors): SpecialTermsField |
     return FIELD_ORDER.find(field => errors[field]) ?? null;
 }
 
+type BenefitInput = Pick<
+    DiscountGrantInput,
+    | 'benefitType'
+    | 'percent'
+    | 'fixedPrice'
+    | 'currencyCode'
+    | 'productIds'
+    | 'facetCode'
+    | 'facetValueCode'
+>;
+
+// The percent or the price, whichever the kind of benefit has.
+function benefitInput(form: SpecialTermsFormState): BenefitInput {
+    const fixed = form.benefitType === 'fixed-price';
+    const products = fixed && form.productIds.length ? form.productIds : null;
+    return {
+        benefitType: form.benefitType,
+        percent: fixed || !form.percent.trim() ? null : Number(form.percent),
+        fixedPrice: fixed ? toMinorUnits(form.fixedPrice) : null,
+        currencyCode: fixed ? form.currencyCode || null : null,
+        productIds: products,
+        facetCode: (!products && form.facetCode) || null,
+        facetValueCode: (!products && form.facetValueCode) || null,
+    };
+}
+
 export function toGrantInput(
     form: SpecialTermsFormState,
     supersedesDiscountRuleId: string | null,
 ): DiscountGrantInput {
     return {
         priceTypeCode: form.priceTypeCode,
-        facetCode: form.facetCode || null,
-        facetValueCode: form.facetValueCode || null,
+        ...benefitInput(form),
         title: form.title.trim() || null,
-        percent: Number(form.percent),
         validFrom: new Date(form.validFrom).toISOString(),
         validTo: new Date(form.validTo).toISOString(),
         justification: form.justification,
@@ -138,10 +188,8 @@ export function toDraftInput(
     const iso = (day: string): string | null => (day ? new Date(day).toISOString() : null);
     return {
         priceTypeCode: form.priceTypeCode || null,
-        facetCode: form.facetCode || null,
-        facetValueCode: form.facetValueCode || null,
+        ...benefitInput(form),
         title: form.title.trim() || null,
-        percent: form.percent.trim() ? Number(form.percent) : null,
         validFrom: iso(form.validFrom),
         validTo: iso(form.validTo),
         justification: form.justification || null,

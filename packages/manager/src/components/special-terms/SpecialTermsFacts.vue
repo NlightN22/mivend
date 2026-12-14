@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
 import type { SpecialTermsDetail } from '../../api/specialTerms';
 import { toDiscountRows } from '../discounts/discountsRows';
 import { formatDate } from '../../i18n/format';
+import { productsByIds } from '../../api/territoryProduct';
+import { benefitText, benefitTypeLabel } from './benefit';
 
 const props = defineProps<{ detail: SpecialTermsDetail }>();
 const { t } = useI18n();
@@ -23,6 +25,17 @@ const approvalKey = computed(() => {
         : `approval${status[0].toUpperCase()}${status.slice(1)}`;
 });
 
+const products = ref('');
+onMounted(async () => {
+    const ids = props.detail.entry.productIds ?? [];
+    if (!ids.length) return;
+    try {
+        products.value = (await productsByIds(ids)).map(p => p.label).join(', ');
+    } catch (e) {
+        console.warn('[special-terms] could not name the products:', e);
+    }
+});
+
 const dateOrDash = (value: string | null): string => (value ? formatDate(value) : '—');
 </script>
 
@@ -39,16 +52,30 @@ const dateOrDash = (value: string | null): string => (value ? formatDate(value) 
             </dd>
         </div>
         <div>
-            <dt>{{ t('specialTerms.detail.discount') }}</dt>
-            <dd>
-                {{ detail.entry.percent === null ? '—' : `${detail.entry.percent}%` }}
+            <dt>{{ t('specialTerms.detail.benefitType') }}</dt>
+            <dd data-testid="special-terms-benefit">
+                {{ benefitTypeLabel(detail.entry.benefitType) }}
             </dd>
+        </div>
+        <div>
+            <dt>
+                {{
+                    detail.entry.benefitType === 'fixed-price'
+                        ? t('specialTerms.detail.fixedPrice')
+                        : t('specialTerms.detail.discount')
+                }}
+            </dt>
+            <dd>{{ benefitText(detail.entry) }}</dd>
+        </div>
+        <div v-if="detail.entry.productIds?.length" class="special-terms-detail__wide">
+            <dt>{{ t('specialTerms.detail.products') }}</dt>
+            <dd data-testid="special-terms-products">{{ products || '…' }}</dd>
         </div>
         <div>
             <dt>{{ t('specialTerms.detail.priceType') }}</dt>
             <dd>{{ detail.entry.priceTypeCode ?? '—' }}</dd>
         </div>
-        <div>
+        <div v-if="!detail.entry.productIds?.length">
             <dt>{{ t('specialTerms.detail.productGroup') }}</dt>
             <dd>
                 {{ detail.entry.facetValueCode ?? t('specialTerms.detail.allProducts') }}

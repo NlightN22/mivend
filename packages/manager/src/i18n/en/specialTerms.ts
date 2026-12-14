@@ -43,6 +43,8 @@ export default {
         errors: {
             required: 'Required',
             percentRange: 'A whole number from 1 to 100',
+            priceRange: 'An amount above zero, at most two decimals',
+            productsRequired: 'Choose products or a product group value',
             periodReversed: 'The end date is before the start date',
             periodEnded: 'The period has already ended',
             partnerRequired: 'Pick a partner or make the terms company-wide',
@@ -64,6 +66,23 @@ export default {
         turnover: 'Turnover of the counterparties',
         cost: 'Cost of the concession',
     },
+    benefit: {
+        additionalDiscount: 'Additional discount',
+        finalDiscount: 'Final discount from the price list',
+        fixedPrice: 'Fixed price',
+        products: 'Chosen products',
+        productsSearch: 'Search by product name or code...',
+        group: 'A product group',
+        appliesTo: 'The price applies to',
+        price: 'Price per unit, {currency}',
+        finalPercent: 'Final discount, %',
+        priceList: 'Price list',
+        finalHint:
+            'The customer pays the price of this list less the percent, if that is lower than their other price.',
+        fixedHint:
+            'The customer pays this price if it is lower than their other price. The price list is what the approvers compare it with.',
+        list: 'What the terms give',
+    },
     missAction: {
         unset: 'Not stated',
         do_not_renew: 'Do not renew',
@@ -79,6 +98,9 @@ export default {
         number: 'Number',
         status: 'Status',
         discount: 'Discount',
+        benefitType: 'Kind of benefit',
+        fixedPrice: 'Price per unit',
+        products: 'Products',
         priceType: 'Price type',
         productGroup: 'Product group',
         allProducts: 'All products',

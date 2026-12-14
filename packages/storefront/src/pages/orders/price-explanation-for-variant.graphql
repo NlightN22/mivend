@@ -4,6 +4,7 @@ query PriceExplanationForVariant($variantId: ID!) {
         sourceNumber
         sourceTitle
         percent
+        benefitType
         referencePrice
         price
     }

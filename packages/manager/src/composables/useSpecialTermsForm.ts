@@ -18,6 +18,8 @@ import {
     type SpecialTermsErrors,
     type SpecialTermsField,
 } from '../components/special-terms/specialTermsForm';
+import { fromMinorUnits } from '../components/special-terms/benefit';
+import { useCurrency } from './useCurrency';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
 
@@ -44,6 +46,8 @@ export function useSpecialTermsForm() {
         () => form.partnerId,
     );
     const party = useSpecialTermsParty(form, options.remember);
+    const { currencyCode } = useCurrency();
+    watch(currencyCode, code => (form.currencyCode = code ?? ''), { immediate: true });
     const errors = ref<SpecialTermsErrors>({});
     const serverError = ref('');
     const busy = ref<'' | 'draft' | 'submit'>('');
@@ -71,6 +75,9 @@ export function useSpecialTermsForm() {
             facetCode: entry.facetCode ?? '',
             facetValueCode: entry.facetValueCode ?? '',
             percent: entry.percent === null ? '' : String(entry.percent),
+            benefitType: entry.benefitType,
+            fixedPrice: entry.fixedPrice == null ? '' : fromMinorUnits(entry.fixedPrice),
+            productIds: entry.productIds ?? [],
             validFrom: day(entry.validFrom),
             validTo: day(entry.validTo),
             justification: entry.justification ?? '',

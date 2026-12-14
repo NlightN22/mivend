@@ -7,6 +7,9 @@ query MyCommercialTerms($options: CommercialTermsOptions) {
             title
             status
             percent
+            benefitType
+            fixedPrice
+            currencyCode
             productGroupName
             validFrom
             validTo

@@ -11,6 +11,7 @@ export default {
         priceType: 'Price type',
         productGroup: 'Product group',
         percent: 'Discount %',
+        benefit: 'Benefit',
         validFrom: 'Valid from',
         validTo: 'Valid to',
         status: 'Status',

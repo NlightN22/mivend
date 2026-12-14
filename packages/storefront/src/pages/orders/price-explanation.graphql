@@ -4,6 +4,7 @@ query PriceExplanation($orderLineId: ID!) {
         sourceNumber
         sourceTitle
         percent
+        benefitType
         referencePrice
         price
     }

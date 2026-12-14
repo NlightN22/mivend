@@ -7,6 +7,8 @@ export default {
         untitled: { 'special-terms': 'Terms {number}', marketing: 'Promotion {number}' },
         kind: { 'special-terms': 'Special terms', marketing: 'Promotion' },
         percent: '{percent}% discount',
+        finalPercent: '{percent}% off the price list',
+        fixedPrice: '{price} per unit',
         productGroup: 'Product group',
         allProducts: 'All products',
         period: 'Valid',

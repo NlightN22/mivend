@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { formatDate } from '../../i18n/format';
+import { benefitText, benefitTypeLabel } from '../special-terms/benefit';
 import type { DiscountRegistryItemFieldsFragment } from '../../api/generated/graphql';
 
 defineProps<{ items: DiscountRegistryItemFieldsFragment[]; total: number; link: string }>();
@@ -19,7 +20,11 @@ const { t } = useI18n();
                     item.title || `№ ${item.number}`
                 }}</RouterLink>
                 <span class="partner-terms-list__meta">
-                    {{ t('partners.terms.benefit', { percent: item.percent }) }}
+                    {{
+                        item.benefitType === 'additional-discount'
+                            ? t('partners.terms.benefit', { percent: item.percent })
+                            : `${benefitTypeLabel(item.benefitType)} ${benefitText(item)}`
+                    }}
                     <template v-if="item.facetValueCode"> · {{ item.facetValueCode }}</template>
                     · {{ t('partners.terms.until', { date: formatDate(item.validTo) }) }}
                     <template v-if="item.commitmentNumber">
