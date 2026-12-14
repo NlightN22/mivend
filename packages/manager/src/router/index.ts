@@ -193,6 +193,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'territory-vacancies',
+                    name: 'territory-vacancies',
+                    component: () => import('../pages/territories/TerritoryVacanciesPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadTerritories'] },
+                },
+                {
                     path: 'territories/new',
                     name: 'territory-create',
                     component: () => import('../pages/territories/TerritoryCreatePage.vue'),

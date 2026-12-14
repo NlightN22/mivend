@@ -11,6 +11,9 @@ fragment TerritoryFields on Territory {
     headName
     currentAssigneeId
     currentAssigneeName
+    currentPositionId
+    currentPositionName
+    assigneeVacant
     currentMemberCount
     canEdit
 }
@@ -92,8 +95,11 @@ query TerritoryJournal($territoryId: ID!, $filter: ChangeJournalFilter, $skip: I
 query TerritoryAssigneeHistory($territoryId: ID!) {
     territoryAssignees(territoryId: $territoryId) {
         id
+        positionId
+        positionName
         administratorId
         administratorName
+        vacant
         validFrom
         validTo
     }
@@ -194,5 +200,57 @@ query TerritoryHeadCandidates {
     territoryHeadCandidates {
         id
         name
+    }
+}
+
+query StaffPositionsPage($options: StaffPositionListOptions) {
+    staffPositions(options: $options) {
+        items {
+            id
+            name
+            holderAdministratorId
+            holderName
+            vacant
+            territoryCount
+        }
+        totalItems
+    }
+}
+
+query TerritoryVacanciesPage($options: TerritoryVacancyListOptions) {
+    territoryVacancies(options: $options) {
+        items {
+            positionId
+            positionName
+            headNames
+            vacantSince
+            territoryCount
+            territoryNames
+        }
+        totalItems
+    }
+}
+
+mutation CreateStaffPosition($name: String!) {
+    createStaffPosition(name: $name) {
+        id
+    }
+}
+
+mutation SetStaffPositionHolder($positionId: ID!, $administratorId: ID!) {
+    setStaffPositionHolder(positionId: $positionId, administratorId: $administratorId) {
+        id
+    }
+}
+
+mutation VacateStaffPosition($positionId: ID!) {
+    vacateStaffPosition(positionId: $positionId) {
+        id
+    }
+}
+
+mutation SetTerritoryPosition($territoryId: ID!, $positionId: ID!) {
+    setTerritoryPosition(territoryId: $territoryId, positionId: $positionId) {
+        id
     }
 }

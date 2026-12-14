@@ -23,6 +23,7 @@ export default {
         territoryCoverage: 'Coverage and control',
         territoryProductCoverage: 'Product coverage',
         territoryGaps: 'Gaps and overlaps',
+        territoryVacancies: 'Vacancies',
         approvals: 'Approvals',
         team: 'Team',
         bulkOperations: 'Bulk operations',
