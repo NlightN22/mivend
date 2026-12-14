@@ -4,7 +4,7 @@ import { findBounded, KEYSET_CEILING } from 'shared';
 
 import { DiscountGrant } from './discount-grant.entity';
 import type { DiscountRule } from './discount-rule.entity';
-import { ladderCandidate } from './ladder-trace';
+import { ladderCandidate, thresholdProgress } from './ladder-trace';
 import { type LookupMemo, memoized } from './lookup-memo';
 import type { PriceTraceCollector } from './price-trace';
 
@@ -49,4 +49,25 @@ export async function filterByGrantScope(
         );
         return inScope;
     });
+}
+
+// An unmet rung of somebody else's grant is traced as out of scope, never as a threshold to reach.
+export async function traceUnmetRungs(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    unmet: DiscountRule[],
+    counterpartyId: string | null,
+    trace: PriceTraceCollector,
+    have: {
+        weightByFacet: Map<string, number>;
+        amountByFacet: Map<string, number>;
+        memo?: LookupMemo;
+    },
+): Promise<void> {
+    const own = await filterByGrantScope(connection, ctx, unmet, counterpartyId, have.memo);
+    for (const rule of unmet) {
+        const progress = thresholdProgress(rule, have.weightByFacet, have.amountByFacet);
+        const reason = own.includes(rule) ? 'threshold-not-reached' : 'grant-scope';
+        trace.add(ladderCandidate(rule, 'ladder', false, reason, progress));
+    }
 }

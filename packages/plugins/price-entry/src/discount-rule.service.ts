@@ -8,7 +8,7 @@ import { LookupMemo, memoized } from './lookup-memo';
 import { type BenefitType, DEFAULT_BENEFIT, isPriceBenefit } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
 import { DiscountRegistryService } from './discount-registry.service';
-import { filterByGrantScope } from './grant-scope-filter';
+import { filterByGrantScope, traceUnmetRungs } from './grant-scope-filter';
 import { ladderCandidate, thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
 
@@ -205,12 +205,11 @@ export class DiscountRuleService {
             return met;
         });
         if (trace) {
-            const own = await filterByGrantScope(this.connection, ctx, unmet, counterpartyId, memo);
-            for (const rule of unmet) {
-                const progress = thresholdProgress(rule, weightByFacet, amountByFacet);
-                const reason = own.includes(rule) ? 'threshold-not-reached' : 'grant-scope';
-                trace.add(ladderCandidate(rule, 'ladder', false, reason, progress));
-            }
+            await traceUnmetRungs(this.connection, ctx, unmet, counterpartyId, trace, {
+                weightByFacet,
+                amountByFacet,
+                memo,
+            });
         }
 
         if (matching.length === 0) return null;
@@ -226,7 +225,6 @@ export class DiscountRuleService {
         return Math.max(...scoped.map(r => r.percent));
     }
 
-    // The final discounts and fixed prices that cover this product for this counterparty.
     async getPriceBenefits(
         ctx: RequestContext,
         priceTypeCode: string,
@@ -260,7 +258,6 @@ export class DiscountRuleService {
         );
     }
 
-    // Flat rules are excluded: they already show via compareAtPrice/customerPrice, not the tier badge.
     async getTiers(
         ctx: RequestContext,
         priceTypeCode: string,
