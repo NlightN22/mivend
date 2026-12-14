@@ -13,6 +13,8 @@ export type DiscountRow = {
     createdAt: string;
     customer: string;
     scope: string;
+    partner: string;
+    initiator: string;
     shared: boolean;
     priceType: string;
     productGroup: string;
@@ -71,6 +73,8 @@ export function toDiscountRows(
             createdAt: item.createdAt,
             customer: customerLabel(item.counterpartyIds, namesById),
             scope: scopeLabel(item.counterpartyIds),
+            partner: item.partnerNames ?? '—',
+            initiator: item.initiatorName ?? '—',
             shared: (item.counterpartyIds?.length ?? 0) !== 1,
             priceType: item.priceTypeCode,
             productGroup: item.facetValueCode ?? tr('discounts.rows.allProducts'),

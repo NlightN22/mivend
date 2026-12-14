@@ -1,0 +1,139 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { dropTestSchema } from 'shared';
+
+import {
+    TRUNCATE,
+    ctx,
+    grantInput,
+    seedCounterparties,
+    startHarness,
+} from './grant-approval-harness';
+import type { GrantHarness } from './grant-approval-harness';
+
+// Real Postgres: a draft is never sent, and the request lock makes submit send it exactly once.
+let h: GrantHarness;
+let ids: string[];
+const manager = Object.assign(Object.create(ctx), { userHasPermissions: () => true }) as typeof ctx;
+
+beforeAll(async () => {
+    h = await startHarness('external_grant_drafts');
+});
+
+afterAll(async () => {
+    await h.dataSource.destroy();
+    await dropTestSchema(h.schema);
+});
+
+beforeEach(async () => {
+    await h.dataSource.query(TRUNCATE);
+    ids = await seedCounterparties(h.dataSource);
+    h.actor.administratorId = '41';
+});
+
+const count = async (table: string): Promise<number> =>
+    (await h.dataSource.query(`SELECT count(*)::int AS total FROM ${table}`))[0].total;
+const sent = (): Promise<number> => count('external_grant_approval_request');
+const request = async (): Promise<Record<string, unknown>> =>
+    (
+        await h.dataSource.query(
+            `SELECT status, payload, draft, title, number FROM discount_grant_request`,
+        )
+    )[0];
+const entry = async (): Promise<Record<string, unknown>> =>
+    (await h.dataSource.query(`SELECT * FROM discount_registry_entry`))[0];
+const save = (input: object, id?: string, uuid?: string) => h.drafts.save(manager, input, id, uuid);
+
+describe('a special terms draft', () => {
+    it('saves incomplete, with nothing sent to the approvals service', async () => {
+        const saved = await save({ title: 'Winter', counterpartyIds: [ids[0]] });
+
+        expect(saved.status).toBe('draft');
+        expect(await sent()).toBe(0);
+        expect(await request()).toMatchObject({ status: 'draft', payload: null, title: 'Winter' });
+        expect(await entry()).toMatchObject({
+            status: 'draft',
+            priceTypeCode: null,
+            percent: null,
+            validFrom: null,
+            initiatorAdministratorId: '41',
+        });
+    });
+
+    it('creates one draft for a repeated or concurrent save with the same uuid', async () => {
+        const uuid = randomUUID();
+        const [a, b] = await Promise.all([
+            save({ title: 'A' }, undefined, uuid),
+            save({ title: 'B' }, undefined, uuid),
+        ]);
+        const again = await save({ title: 'C' }, undefined, uuid);
+
+        expect(new Set([a.id, b.id, again.id]).size).toBe(1);
+        expect(await count('discount_grant_request')).toBe(1);
+        expect(await count('discount_registry_entry')).toBe(1);
+    });
+
+    it('is updated by its id and keeps its number', async () => {
+        const first = await save({ title: 'A' });
+        const second = await save(grantInput(ids), first.id);
+
+        expect(second.number).toBe(first.number);
+        expect(await entry()).toMatchObject({ percent: 7, priceTypeCode: 'WHOLESALE' });
+        expect(await sent()).toBe(0);
+    });
+
+    it('refuses a value that could never be sent', async () => {
+        await expect(save({ percent: 150 })).rejects.toThrow(/percent/);
+        await expect(save({ validFrom: '2030-02-01', validTo: '2030-01-01' })).rejects.toThrow(
+            /ends before/,
+        );
+        await expect(save({ counterpartyIds: ['999999'] })).rejects.toThrow(/unknown/);
+        expect(await count('discount_grant_request')).toBe(0);
+    });
+
+    it('belongs to whoever saved it', async () => {
+        const saved = await save(grantInput(ids));
+        h.actor.administratorId = '42';
+
+        await expect(save({ title: 'theirs' }, saved.id)).rejects.toThrow(/not found/);
+        await expect(h.drafts.submit(manager, saved.id)).rejects.toThrow(/not found/);
+        expect(await request()).toMatchObject({ status: 'draft' });
+        expect(await sent()).toBe(0);
+    });
+
+    it('stays a draft when what is missing is asked for at submit', async () => {
+        const saved = await save({ title: 'A', counterpartyIds: ids });
+
+        await expect(h.drafts.submit(manager, saved.id)).rejects.toThrow(/price type/i);
+        expect(await request()).toMatchObject({ status: 'draft' });
+        expect(await sent()).toBe(0);
+    });
+
+    it('is sent by submit as a new filing is, once, however often it is repeated', async () => {
+        const saved = await save(grantInput(ids));
+
+        const first = await h.drafts.submit(manager, saved.id);
+        const second = await h.drafts.submit(manager, saved.id);
+
+        expect(first.status).toBe('pending');
+        expect(second).toEqual(first);
+        expect(await sent()).toBe(1);
+        expect(await request()).toMatchObject({ status: 'submitted', draft: null });
+        expect(await entry()).toMatchObject({ status: 'pending', percent: 7 });
+        await expect(save({ title: 'late' }, saved.id)).rejects.toThrow(/no longer a draft/);
+    });
+
+    it('is sent once by two concurrent submits', async () => {
+        const saved = await save(grantInput(ids));
+
+        const results = await Promise.all([
+            h.drafts.submit(manager, saved.id),
+            h.drafts.submit(manager, saved.id),
+            h.drafts.submit(manager, saved.id),
+        ]);
+
+        expect(new Set(results.map(r => r.status))).toEqual(new Set(['pending']));
+        expect(await sent()).toBe(1);
+        expect(await count('discount_registry_entry')).toBe(1);
+    });
+});

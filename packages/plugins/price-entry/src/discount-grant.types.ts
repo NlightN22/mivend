@@ -75,3 +75,8 @@ export interface DiscountGrantPayload extends DiscountGrantInput {
     // The positions under the floor at filing time; what the floor approvals are asked about.
     floorLines?: GrantFloorLine[];
 }
+
+// What a saved, unfinished request holds: every field may still be missing.
+export type DiscountGrantDraftInput = {
+    [K in keyof DiscountGrantInput]?: DiscountGrantInput[K] | null;
+};

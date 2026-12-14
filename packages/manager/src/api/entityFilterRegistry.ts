@@ -141,6 +141,7 @@ export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
             'granteeName',
             'managerName',
             'owner',
+            'initiator',
         ],
         true,
     ),

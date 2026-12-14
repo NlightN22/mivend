@@ -1,0 +1,58 @@
+import type { ID } from '@vendure/common/lib/shared-types';
+
+import type { DiscountRegistryFilter, DiscountRegistrySort } from './discount-registry-list-query';
+
+export type DiscountRegistryFilterStatus =
+    | 'active'
+    | 'expiring-soon'
+    | 'expired'
+    | 'pending'
+    | 'rejected';
+
+export interface DiscountRegistryListOptions {
+    take?: number;
+    skip?: number;
+    search?: string;
+    priceTypeCode?: string;
+    counterpartyId?: string;
+    // Set by the resolver from PriceTypeAccessService and the session; never client arguments.
+    allowedPriceTypeCodes?: string[];
+    viewerAdministratorId?: string | null;
+    status?: DiscountRegistryFilterStatus;
+    filter?: DiscountRegistryFilter;
+    sort?: DiscountRegistrySort;
+}
+
+export interface DiscountRegistryEntryInput {
+    grantRequestId?: ID | null;
+    ruleErpId?: string | null;
+    number?: string;
+    status?: 'draft' | 'pending';
+    priceTypeCode: string | null;
+    facetCode: string | null;
+    facetValueCode: string | null;
+    percent: number | null;
+    validFrom: Date | null;
+    validTo: Date | null;
+    justification: string | null;
+    counterpartyIds: string[] | null;
+    title?: string | null;
+    contractCommitmentId?: number | null;
+    contractNumber?: string | null;
+    commitmentNumber?: string | null;
+    commitmentExceptionReason?: string | null;
+    allowsBelowFloor?: boolean;
+    initiator?: { administratorId: string; name: string } | null;
+}
+
+export interface DiscountRuleForRegistry {
+    id: ID;
+    // Promo-type rules have no priceTypeCode (see DiscountRule.priceTypeCode's own comment) —
+    // upsertFromRule coerces to the registry entry's own non-null column.
+    priceTypeCode: string | null;
+    facetCode: string | null;
+    facetValueCode: string | null;
+    percent: number;
+    validFrom: Date;
+    validTo: Date;
+}

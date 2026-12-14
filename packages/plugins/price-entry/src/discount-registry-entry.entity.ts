@@ -3,6 +3,7 @@ import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 export type DiscountRegistryStatus =
+    | 'draft'
     | 'pending'
     | 'rejected'
     | 'returned'
@@ -43,8 +44,9 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'varchar' })
     status!: DiscountRegistryStatus;
 
-    @Column({ type: 'varchar' })
-    priceTypeCode!: string;
+    // Price type, percent and period are null only while a draft is incomplete.
+    @Column({ type: 'varchar', nullable: true })
+    priceTypeCode!: string | null;
 
     @Column({ type: 'varchar', nullable: true })
     facetCode!: string | null;
@@ -52,14 +54,14 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'varchar', nullable: true })
     facetValueCode!: string | null;
 
-    @Column({ type: 'int' })
-    percent!: number;
+    @Column({ type: 'int', nullable: true })
+    percent!: number | null;
 
-    @Column({ type: 'timestamp' })
-    validFrom!: Date;
+    @Column({ type: 'timestamp', nullable: true })
+    validFrom!: Date | null;
 
-    @Column({ type: 'timestamp' })
-    validTo!: Date;
+    @Column({ type: 'timestamp', nullable: true })
+    validTo!: Date | null;
 
     @Column({ type: 'varchar', nullable: true })
     justification!: string | null;
@@ -97,4 +99,19 @@ export class DiscountRegistryEntry extends UuidEntity {
     // Accepted staleness after renames; UI display names are always resolved live, never from here.
     @Column({ type: 'varchar', nullable: true })
     customerNamesForSearch!: string | null;
+
+    // Snapshot when the request is filed: who filed it. The name is for display; filters use the id. Null for ERP-pushed rules.
+    @Index('IDX_discount_registry_entry_initiator')
+    @Column({ type: 'varchar', nullable: true })
+    initiatorAdministratorId!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    initiatorName!: string | null;
+
+    // Snapshot of the partners the named counterparties belonged to when filed; accepted staleness after a merge or a move.
+    @Column({ type: 'text', array: true, nullable: true })
+    partnerIds!: string[] | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    partnerNames!: string | null;
 }

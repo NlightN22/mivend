@@ -1,0 +1,39 @@
+import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { ID } from '@vendure/common/lib/shared-types';
+import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
+import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
+
+import { DiscountGrantDraftService } from './discount-grant-draft.service';
+import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
+import type { DiscountGrantDraftInput } from './discount-grant.types';
+
+@Resolver()
+export class DiscountGrantDraftResolver {
+    constructor(
+        private drafts: DiscountGrantDraftService,
+        private priceTypeAccess: PriceTypeAccessService,
+    ) {}
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async saveDiscountGrantDraft(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id?: ID | null; uuid?: string | null; input: DiscountGrantDraftInput },
+    ): Promise<DiscountGrantRequestResult> {
+        if (args.input.priceTypeCode) {
+            await this.priceTypeAccess.assertCodeAllowed(ctx, args.input.priceTypeCode);
+        }
+        return this.drafts.save(ctx, args.input, args.id, args.uuid);
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async submitDiscountGrantDraft(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID },
+    ): Promise<DiscountGrantRequestResult> {
+        return this.drafts.submit(ctx, args.id);
+    }
+}

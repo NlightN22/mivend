@@ -84,6 +84,16 @@ export class AccessScopeService {
         return customFields?.erpId ?? null;
     }
 
+    // The acting administrator's id and display name; null for a login without an administrator.
+    async getActorAdministrator(ctx: RequestContext): Promise<{ id: string; name: string } | null> {
+        const admin = await this.getAdministrator(ctx);
+        if (!admin) return null;
+        return {
+            id: String(admin.id),
+            name: `${admin.firstName} ${admin.lastName}`.trim(),
+        };
+    }
+
     // All the acting administrator's role codes (a limit is the most permissive among them) and branch.
     async getActorIdentity(
         ctx: RequestContext,
