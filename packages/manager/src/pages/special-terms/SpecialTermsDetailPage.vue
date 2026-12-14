@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -70,151 +71,161 @@ onMounted(load);
 </script>
 
 <template>
-    <div class="special-terms-detail">
-        <RouterLink class="special-terms-detail__back" to="/commercial-terms/special-terms">{{
-            t('specialTerms.detail.back')
-        }}</RouterLink>
-        <MvSkeleton v-if="loading" />
-        <MvErrorState
-            v-else-if="failed"
-            :title="t('specialTerms.detail.loadFailed')"
-            :message="t('specialTerms.detail.retry')"
-            :retry-label="t('specialTerms.detail.retry')"
-            @retry="load"
-        />
-        <MvNotice
-            v-else-if="!detail || !row"
-            variant="info"
-            data-testid="special-terms-not-found"
-            >{{ t('specialTerms.detail.notFound') }}</MvNotice
-        >
-        <template v-else>
-            <h1 class="special-terms-detail__title" data-testid="special-terms-title">
-                {{ detail.entry.title || formatDocumentNumber(detail.entry.number) }}
-            </h1>
-            <MvPanel>
-                <div v-if="detail.entry.status === 'draft'" class="special-terms-detail__actions">
-                    <RouterLink
-                        :to="`/commercial-terms/special-terms/${detail.entry.id}/edit`"
-                        data-testid="special-terms-edit"
-                        >{{ t('specialTerms.detail.editDraft') }}</RouterLink
+    <CommercialTermsShell :title="t('specialTerms.page.title')">
+        <div class="special-terms-detail">
+            <RouterLink class="special-terms-detail__back" to="/commercial-terms/special-terms">{{
+                t('specialTerms.detail.back')
+            }}</RouterLink>
+            <MvSkeleton v-if="loading" />
+            <MvErrorState
+                v-else-if="failed"
+                :title="t('specialTerms.detail.loadFailed')"
+                :message="t('specialTerms.detail.retry')"
+                :retry-label="t('specialTerms.detail.retry')"
+                @retry="load"
+            />
+            <MvNotice
+                v-else-if="!detail || !row"
+                variant="info"
+                data-testid="special-terms-not-found"
+                >{{ t('specialTerms.detail.notFound') }}</MvNotice
+            >
+            <template v-else>
+                <h2 class="special-terms-detail__title" data-testid="special-terms-title">
+                    {{ detail.entry.title || formatDocumentNumber(detail.entry.number) }}
+                </h2>
+                <MvPanel>
+                    <div
+                        v-if="detail.entry.status === 'draft'"
+                        class="special-terms-detail__actions"
                     >
-                </div>
-                <div v-if="canToggle" class="special-terms-detail__actions">
-                    <MvButton
-                        :variant="detail.entry.publishedToClient ? 'secondary' : 'primary'"
-                        :disabled="publish.busy.value"
-                        data-testid="special-terms-publish"
-                        @click="togglePublished"
-                        >{{
-                            detail.entry.publishedToClient
-                                ? t('specialTerms.detail.unpublish')
-                                : t('specialTerms.detail.publish')
-                        }}</MvButton
-                    >
-                    <MvNotice v-if="publish.error.value" variant="error">{{
-                        publish.error.value
-                    }}</MvNotice>
-                </div>
-                <dl class="special-terms-detail__facts">
-                    <div>
-                        <dt>{{ t('specialTerms.detail.number') }}</dt>
-                        <dd>{{ formatDocumentNumber(detail.entry.number) }}</dd>
+                        <RouterLink
+                            :to="`/commercial-terms/special-terms/${detail.entry.id}/edit`"
+                            data-testid="special-terms-edit"
+                            >{{ t('specialTerms.detail.editDraft') }}</RouterLink
+                        >
                     </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.status') }}</dt>
-                        <dd>
-                            <MvStatusBadge :variant="row.statusVariant">{{
-                                row.statusLabel
-                            }}</MvStatusBadge>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.discount') }}</dt>
-                        <dd>
-                            {{ detail.entry.percent === null ? '—' : `${detail.entry.percent}%` }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.priceType') }}</dt>
-                        <dd>{{ detail.entry.priceTypeCode ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.productGroup') }}</dt>
-                        <dd>
-                            {{
-                                detail.entry.facetValueCode ?? t('specialTerms.detail.allProducts')
-                            }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.period') }}</dt>
-                        <dd>
-                            {{ dateOrDash(detail.entry.validFrom) }} –
-                            {{ dateOrDash(detail.entry.validTo) }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.customers') }}</dt>
-                        <dd data-testid="special-terms-customers">
-                            <template v-if="detail.customers.length">{{
-                                detail.customers.map(c => c.name).join(', ')
-                            }}</template>
-                            <template v-else>{{ t('specialTerms.detail.allCustomers') }}</template>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.contract') }}</dt>
-                        <dd>{{ detail.entry.contractNumber ?? '—' }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.commitment') }}</dt>
-                        <dd data-testid="special-terms-commitment">
-                            {{
-                                detail.entry.commitmentNumber
-                                    ? formatDocumentNumber(detail.entry.commitmentNumber)
-                                    : t('specialTerms.detail.noCommitment')
-                            }}
-                        </dd>
-                    </div>
-                    <div v-if="detail.entry.commitmentExceptionReason">
-                        <dt>{{ t('specialTerms.detail.exceptionReason') }}</dt>
-                        <dd>{{ detail.entry.commitmentExceptionReason }}</dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.belowFloor') }}</dt>
-                        <dd>
-                            {{
-                                detail.entry.allowsBelowFloor
-                                    ? t('specialTerms.detail.belowFloorAsked')
-                                    : t('specialTerms.detail.belowFloorNo')
-                            }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.approval') }}</dt>
-                        <dd data-testid="special-terms-approval">
-                            {{ t(`specialTerms.detail.${approvalKey}`) }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>{{ t('specialTerms.detail.shownToCustomer') }}</dt>
-                        <dd data-testid="special-terms-published">
-                            {{
+                    <div v-if="canToggle" class="special-terms-detail__actions">
+                        <MvButton
+                            :variant="detail.entry.publishedToClient ? 'secondary' : 'primary'"
+                            :disabled="publish.busy.value"
+                            data-testid="special-terms-publish"
+                            @click="togglePublished"
+                            >{{
                                 detail.entry.publishedToClient
-                                    ? t('specialTerms.detail.shown')
-                                    : t('specialTerms.detail.notShown')
-                            }}
-                        </dd>
+                                    ? t('specialTerms.detail.unpublish')
+                                    : t('specialTerms.detail.publish')
+                            }}</MvButton
+                        >
+                        <MvNotice v-if="publish.error.value" variant="error">{{
+                            publish.error.value
+                        }}</MvNotice>
                     </div>
-                    <div v-if="detail.entry.justification" class="special-terms-detail__wide">
-                        <dt>{{ t('specialTerms.detail.justification') }}</dt>
-                        <dd>{{ detail.entry.justification }}</dd>
-                    </div>
-                </dl>
-            </MvPanel>
-        </template>
-    </div>
+                    <dl class="special-terms-detail__facts">
+                        <div>
+                            <dt>{{ t('specialTerms.detail.number') }}</dt>
+                            <dd>{{ formatDocumentNumber(detail.entry.number) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.status') }}</dt>
+                            <dd>
+                                <MvStatusBadge :variant="row.statusVariant">{{
+                                    row.statusLabel
+                                }}</MvStatusBadge>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.discount') }}</dt>
+                            <dd>
+                                {{
+                                    detail.entry.percent === null ? '—' : `${detail.entry.percent}%`
+                                }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.priceType') }}</dt>
+                            <dd>{{ detail.entry.priceTypeCode ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.productGroup') }}</dt>
+                            <dd>
+                                {{
+                                    detail.entry.facetValueCode ??
+                                    t('specialTerms.detail.allProducts')
+                                }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.period') }}</dt>
+                            <dd>
+                                {{ dateOrDash(detail.entry.validFrom) }} –
+                                {{ dateOrDash(detail.entry.validTo) }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.customers') }}</dt>
+                            <dd data-testid="special-terms-customers">
+                                <template v-if="detail.customers.length">{{
+                                    detail.customers.map(c => c.name).join(', ')
+                                }}</template>
+                                <template v-else>{{
+                                    t('specialTerms.detail.allCustomers')
+                                }}</template>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.contract') }}</dt>
+                            <dd>{{ detail.entry.contractNumber ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.commitment') }}</dt>
+                            <dd data-testid="special-terms-commitment">
+                                {{
+                                    detail.entry.commitmentNumber
+                                        ? formatDocumentNumber(detail.entry.commitmentNumber)
+                                        : t('specialTerms.detail.noCommitment')
+                                }}
+                            </dd>
+                        </div>
+                        <div v-if="detail.entry.commitmentExceptionReason">
+                            <dt>{{ t('specialTerms.detail.exceptionReason') }}</dt>
+                            <dd>{{ detail.entry.commitmentExceptionReason }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.belowFloor') }}</dt>
+                            <dd>
+                                {{
+                                    detail.entry.allowsBelowFloor
+                                        ? t('specialTerms.detail.belowFloorAsked')
+                                        : t('specialTerms.detail.belowFloorNo')
+                                }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.approval') }}</dt>
+                            <dd data-testid="special-terms-approval">
+                                {{ t(`specialTerms.detail.${approvalKey}`) }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ t('specialTerms.detail.shownToCustomer') }}</dt>
+                            <dd data-testid="special-terms-published">
+                                {{
+                                    detail.entry.publishedToClient
+                                        ? t('specialTerms.detail.shown')
+                                        : t('specialTerms.detail.notShown')
+                                }}
+                            </dd>
+                        </div>
+                        <div v-if="detail.entry.justification" class="special-terms-detail__wide">
+                            <dt>{{ t('specialTerms.detail.justification') }}</dt>
+                            <dd>{{ detail.entry.justification }}</dd>
+                        </div>
+                    </dl>
+                </MvPanel>
+            </template>
+        </div>
+    </CommercialTermsShell>
 </template>
 
 <style scoped>

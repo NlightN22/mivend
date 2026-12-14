@@ -42,7 +42,13 @@ const entry = (over: object = {}) => ({
 
 const mountPage = () =>
     mount(SpecialTermsDetailPage, {
-        global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+        global: {
+            plugins: [i18n],
+            stubs: {
+                RouterLink: { template: '<a><slot /></a>' },
+                CommercialTermsShell: { template: '<div><slot /></div>' },
+            },
+        },
     });
 
 describe('special terms detail', () => {
