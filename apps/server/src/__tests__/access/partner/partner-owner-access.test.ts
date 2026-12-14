@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import type { ActorKey } from '../seed/fixture-plan';
 import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
+import { asRoleWithoutPartners } from '../harness/without-partners';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const OWNER = `query($id: ID!) { partnerOwner(partnerId: $id) { ownerAdministratorId source visibleVia history { positionName } } }`;
@@ -65,8 +66,10 @@ describe('partner owner card visibility', () => {
     );
 
     it('is refused to a role without ReadPartners', async () => {
-        const result = await card(await staffToken('operator-a'), ids.own);
-        expect(result.errors.join()).toMatch(DENIED);
+        await asRoleWithoutPartners(async token => {
+            const result = await card(token, ids.own);
+            expect(result.errors.join()).toMatch(DENIED);
+        });
     });
 });
 

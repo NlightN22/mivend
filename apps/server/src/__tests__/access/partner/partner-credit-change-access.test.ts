@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { DENIED, admin, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
+import { asRoleWithoutPartners } from '../harness/without-partners';
 
 const PREVIEW = `query($i: PartnerCreditChangeInput!) { partnerCreditChangePreview(input: $i) { valid currency } }`;
 const REQUEST = `mutation($i: PartnerCreditChangeInput!) { requestPartnerCreditChange(input: $i) { id } }`;
@@ -115,7 +116,9 @@ describe('partner credit change access', () => {
     });
 
     it('a role without ReadPartners is refused the list', async () => {
-        const result = await admin(await staffToken('operator-a'), LIST, { id: partnerId });
-        expect(result.errors.join()).toMatch(DENIED);
+        await asRoleWithoutPartners(async token => {
+            const result = await admin(token, LIST, { id: partnerId });
+            expect(result.errors.join()).toMatch(DENIED);
+        });
     });
 });

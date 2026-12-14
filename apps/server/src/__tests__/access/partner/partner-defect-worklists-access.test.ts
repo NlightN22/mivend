@@ -4,6 +4,7 @@ import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import type { CounterpartyKey } from '../seed/fixture-plan';
 import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
+import { asRoleWithoutPartners } from '../harness/without-partners';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const CLEAR = `mutation($id: ID!) { clearPartnerOwner(partnerId: $id) { source } }`;
@@ -60,8 +61,10 @@ describe('partners without a manager', () => {
     });
 
     it('a role without ReadPartners is refused', async () => {
-        const result = await admin(await staffToken('operator-a'), UNMANAGED);
-        expect(result.errors.join()).toMatch(DENIED);
+        await asRoleWithoutPartners(async token => {
+            const result = await admin(token, UNMANAGED);
+            expect(result.errors.join()).toMatch(DENIED);
+        });
     });
 
     it('the whole-company scope sees every unmanaged partner', async () => {
