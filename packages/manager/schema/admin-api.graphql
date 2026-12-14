@@ -9416,6 +9416,7 @@ type PartnerMemberCounterparty {
   id: ID!
   inn: String
   name: String!
+}
 
 """
 The effective account owner of a partner: an individual dated assignment, else the responsible of the primary territory.
@@ -9455,7 +9456,6 @@ type PartnerOwnerHistory {
 
   """Calendar day YYYY-MM-DD, exclusive; empty while open."""
   validTo: String
-
 }
 
 type PartnerPerson {
