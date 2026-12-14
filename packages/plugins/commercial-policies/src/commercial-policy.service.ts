@@ -1,3 +1,4 @@
+import { findBounded } from 'shared';
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
@@ -151,8 +152,7 @@ export class CommercialPolicyService {
         ctx: RequestContext,
         policy: CommercialPolicy,
     ): Promise<CommercialPolicyVersion[]> {
-        // unbounded-ok: one row per edit of one policy
-        return this.versions(ctx).find({ where: { policyId: Number(policy.id) } });
+        return findBounded(this.versions(ctx), { where: { policyId: Number(policy.id) } });
     }
 
     private policies(ctx: RequestContext): Repository<CommercialPolicy> {

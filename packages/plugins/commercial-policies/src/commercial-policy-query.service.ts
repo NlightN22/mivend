@@ -1,3 +1,4 @@
+import { findBounded } from 'shared';
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, getPageAndCount, type ListFilter, type ListSort } from 'shared';
@@ -88,10 +89,10 @@ export class CommercialPolicyQueryService {
             .getRepository(ctx, CommercialPolicy)
             .findOne({ where: { uuid } });
         if (!policy) return null;
-        // unbounded-ok: one row per edit of one policy
-        const versions = await this.connection
-            .getRepository(ctx, CommercialPolicyVersion)
-            .find({ where: { policyId: Number(policy.id) }, order: { version: 'DESC' } });
+        const versions = await findBounded(
+            this.connection.getRepository(ctx, CommercialPolicyVersion),
+            { where: { policyId: Number(policy.id) }, order: { version: 'DESC' } },
+        );
         return {
             uuid: policy.uuid,
             number: policy.number,

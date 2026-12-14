@@ -2,7 +2,6 @@ import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 import { periodDays } from './rebate-agreement-body';
 
-// Not in the published contract of the approvals service yet: it is refused before sending until the kind is pinned.
 export const REBATE_PROGRAM_APPROVAL_TYPE = 'rebate.program';
 
 export interface RebateProgramFacts {

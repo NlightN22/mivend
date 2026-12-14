@@ -18,7 +18,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
-| Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval wired, the kind `rebate.program` waits for the approvals service, so no program can be active yet |
+| Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
 | Volume metric, progressive scale, payment condition | later |
 
 ## Model
@@ -169,9 +169,8 @@ after an exit.
   in the outbox of agreements (`external_rebate_agreement_approval_request`, unique program uuid + version). Approved makes
   the program active only when the participant rules still have the filed version; otherwise, and on rejected, returned,
   cancelled or a failed delivery, it returns to a draft as the next version. The last attempt is `RebateProgram.approval`.
-- **The kind waits for the pinned contract.** `rebate.program` (service contract 6.24.0) is absent from the pinned request
-  contract, so the client refuses the body before sending and the program returns to a draft with that reason. When the
-  published schema is pinned in `request-contract/approval-request.schema.json`, the flow works unchanged.
+- **Contract.** `rebate.program` is pinned from service contract 6.24.0 (`docs/external-approvals.md`); the approval service
+  chooses the route.
 - **Audience figure.** The body carries `participantScope.participantsCount`: partners the rules select at filing (capped at
   the preview limit). A stale slice makes it unknown and the filing is refused (`SCOPE_UNKNOWN`).
 - **Resume.** `resumeRebateProgram` moves only a suspended program to active, without a new approval. Turnover is still

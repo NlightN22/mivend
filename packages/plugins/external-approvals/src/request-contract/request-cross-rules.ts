@@ -44,6 +44,18 @@ function grantRules(body: Rec, now: Date): string[] {
     if (validTo < now.getTime() - 2 * MS_PER_DAY)
         problems.push('discountGrant.validTo is in the past');
     if (year < 2000 || year > 2200) problems.push('discountGrant.validTo is outside 2000..2200');
+    const percent = num(grant.percent);
+    if (grant.benefitKind === 'markup' && percent > 0) {
+        problems.push('discountGrant.percent must be negative for the benefitKind markup');
+    }
+    if (grant.benefitKind !== 'markup' && grant.benefitKind !== 'fixed-price' && percent < 0) {
+        problems.push(
+            'discountGrant.percent may be negative only for the benefitKind markup or fixed-price',
+        );
+    }
+    if ((grant.fixedPrice != null) !== (grant.benefitKind === 'fixed-price')) {
+        problems.push('discountGrant.fixedPrice goes with the benefitKind fixed-price only');
+    }
     if (duplicates(list(grant.counterparties).map(c => text(c.id)))) {
         problems.push('discountGrant.counterparties repeats a counterparty');
     }
@@ -200,6 +212,24 @@ function rebateRules(body: Rec): string[] {
     return problems;
 }
 
+function rebateProgramRules(body: Rec): string[] {
+    const program = isRec(body.rebateProgram) ? body.rebateProgram : {};
+    const facts = isRec(program.facts) ? program.facts : {};
+    const period = isRec(program.period) ? program.period : {};
+    const scale = list(program.scale);
+    const problems: string[] = [];
+    if (dayOf(period.to) < dayOf(period.from))
+        problems.push('rebateProgram.period ends before it starts');
+    const thresholds = scale.map(step => num(step.threshold));
+    if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
+        problems.push('rebateProgram.scale thresholds must be strictly ascending');
+    }
+    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
+        problems.push('rebateProgram.facts.maxRatePercent must equal the highest scale rate');
+    }
+    return problems;
+}
+
 // What bean validation of the approvals service cannot express per field: ids, sums and dates across fields.
 export function crossFieldProblems(body: unknown, now: Date = new Date()): string[] {
     if (!isRec(body)) return [];
@@ -216,6 +246,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return partnerCreditRules(body);
         case 'rebate.agreement':
             return rebateRules(body);
+        case 'rebate.program':
+            return rebateProgramRules(body);
         case 'sales-plan.approval':
             return planRules(body);
         case 'sales-plan.cancellation':
