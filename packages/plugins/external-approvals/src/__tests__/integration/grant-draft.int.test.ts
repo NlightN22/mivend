@@ -146,4 +146,20 @@ describe('a special terms draft', () => {
         expect(await request()).toMatchObject({ status: 'draft' });
         expect(await sent()).toBe(0);
     });
+
+    it('keeps the missed-commitment note through save and submit and tells the approver', async () => {
+        const saved = await save({ ...grantInput(ids), commitmentMissAction: 'recalculate' });
+        expect(await entry()).toMatchObject({ commitmentMissAction: 'recalculate' });
+
+        await submit(saved.id);
+
+        expect(await entry()).toMatchObject({ commitmentMissAction: 'recalculate' });
+        const [sentRow] = await h.dataSource.query(
+            `SELECT "requestBody" FROM external_grant_approval_request`,
+        );
+        expect(sentRow.requestBody.discountGrant.justification).toContain(
+            'recalculate per contract',
+        );
+        await expect(save({ commitmentMissAction: 'fine' as never })).rejects.toThrow(/Unknown/);
+    });
 });

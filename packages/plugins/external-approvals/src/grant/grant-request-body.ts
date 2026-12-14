@@ -12,11 +12,28 @@ export interface GrantFacts {
     validTo: string;
     counterparties: Array<{ erpId: string; name: string }>;
     justification: string;
+    commitmentMissAction?: string | null;
     supersedesDiscountRuleId: string | null;
     initiatorErpId: string;
 }
 
 export const ALL_CUSTOMERS_SCOPE = 'all-customers';
+
+// The contract has no field for the note, so the approver reads it at the end of the justification.
+const MISS_ACTION_TEXT: Record<string, { en: string; ru: string }> = {
+    do_not_renew: { en: 'do not renew', ru: 'не продлевать' },
+    stop: { en: 'stop further application', ru: 'прекратить дальнейшее применение' },
+    recalculate: { en: 'recalculate per contract', ru: 'пересчитать по договору' },
+    target_only: { en: 'no sanction, target only', ru: 'без санкций, только цель' },
+};
+
+function justificationOf(facts: GrantFacts): string {
+    const action = MISS_ACTION_TEXT[facts.commitmentMissAction ?? ''];
+    const note = action
+        ? `\n\nЕсли обязательство не выполнено: ${action.ru} / If the commitment is not met: ${action.en}`
+        : '';
+    return `${facts.justification.trim().slice(0, 4000 - note.length)}${note}`;
+}
 
 export interface GrantRequestBody {
     source: string;
@@ -65,7 +82,7 @@ export function buildGrantRequestBody(
                     name: c.name.trim().slice(0, 200) || c.erpId.slice(0, 200),
                 })),
             }),
-            justification: facts.justification.trim().slice(0, 4000),
+            justification: justificationOf(facts),
             ...(facts.supersedesDiscountRuleId && {
                 supersedesDiscountRuleId: facts.supersedesDiscountRuleId,
             }),

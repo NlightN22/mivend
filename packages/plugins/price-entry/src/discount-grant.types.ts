@@ -48,6 +48,15 @@ export const RULE_PRICE_TYPE_ALLOWED_SQL = `(grant.discountRuleId IN (
     SELECT dr.id::varchar FROM discount_rule dr
     WHERE dr."priceTypeCode" IS NULL OR dr."priceTypeCode" IN (:...allowedPriceTypeCodes)))`;
 
+// What the terms say happens when the commitment is missed: a stored note, nothing runs on it (#491).
+export const COMMITMENT_MISS_ACTIONS = [
+    'do_not_renew',
+    'stop',
+    'recalculate',
+    'target_only',
+] as const;
+export type CommitmentMissAction = (typeof COMMITMENT_MISS_ACTIONS)[number];
+
 export interface DiscountGrantInput {
     priceTypeCode: string;
     facetCode?: string | null;
@@ -68,6 +77,7 @@ export interface DiscountGrantInput {
     allowsBelowFloor?: boolean;
     contractCommitmentId?: string | null;
     commitmentExceptionReason?: string | null;
+    commitmentMissAction?: CommitmentMissAction | null;
 }
 
 export interface DiscountGrantPayload extends DiscountGrantInput {

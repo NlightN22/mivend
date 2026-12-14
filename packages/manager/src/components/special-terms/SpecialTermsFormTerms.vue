@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvFormField, MvNotice, MvTextarea } from '@mivend/ui-kit';
+import { MvFormField, MvNotice, MvSelect, MvTextarea } from '@mivend/ui-kit';
 import { fieldId } from '../../composables/useSpecialTermsForm';
 import DiscountGrantBelowFloor from '../discounts/DiscountGrantBelowFloor.vue';
 import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
-import type { SpecialTermsErrors, SpecialTermsFormState } from './specialTermsForm';
+import {
+    COMMITMENT_MISS_ACTIONS,
+    type SpecialTermsErrors,
+    type SpecialTermsFormState,
+} from './specialTermsForm';
 
 defineProps<{ errors: SpecialTermsErrors; contractNumber?: string | null }>();
 const form = defineModel<SpecialTermsFormState>('form', { required: true });
@@ -29,6 +33,19 @@ const { t } = useI18n();
         >
             {{ t('specialTerms.form.commitmentMissing') }}
         </MvNotice>
+        <MvFormField :label="t('specialTerms.form.fields.commitmentMissAction')">
+            <MvSelect
+                v-model="form.commitmentMissAction"
+                :title="t('specialTerms.form.fields.commitmentMissAction')"
+                :options="[
+                    { value: '', label: t('specialTerms.missAction.unset') },
+                    ...COMMITMENT_MISS_ACTIONS.map(a => ({
+                        value: a,
+                        label: t(`specialTerms.missAction.${a}`),
+                    })),
+                ]"
+            />
+        </MvFormField>
         <MvFormField
             :label="t('specialTerms.form.fields.justification')"
             :error="

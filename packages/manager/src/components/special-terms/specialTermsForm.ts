@@ -16,6 +16,7 @@ export interface SpecialTermsFormState {
     allCustomers: boolean;
     contractCommitmentId: string;
     commitmentExceptionReason: string;
+    commitmentMissAction: string;
     allowsBelowFloor: boolean;
 }
 
@@ -41,6 +42,8 @@ export const FIELD_ORDER: SpecialTermsField[] = [
     'justification',
 ];
 
+export const COMMITMENT_MISS_ACTIONS = ['do_not_renew', 'stop', 'recalculate', 'target_only'];
+
 const MAX_TITLE = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -58,6 +61,7 @@ export function blankSpecialTermsForm(): SpecialTermsFormState {
         allCustomers: false,
         contractCommitmentId: '',
         commitmentExceptionReason: '',
+        commitmentMissAction: '',
         allowsBelowFloor: false,
     };
 }
@@ -114,6 +118,7 @@ export function toGrantInput(
         counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
+        commitmentMissAction: form.commitmentMissAction || null,
         allowsBelowFloor: form.allowsBelowFloor,
     };
 }
@@ -137,6 +142,7 @@ export function toDraftInput(
         counterpartyIds: form.counterpartyIds,
         contractCommitmentId: form.contractCommitmentId || null,
         commitmentExceptionReason: form.commitmentExceptionReason.trim() || null,
+        commitmentMissAction: form.commitmentMissAction || null,
         allowsBelowFloor: form.allowsBelowFloor,
     };
 }

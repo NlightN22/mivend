@@ -126,6 +126,11 @@ const line = floorFacts.lines[0];
 const cases: Array<[string, () => unknown, string | null]> = [
     ['credit: valid', () => credit({}), null],
     [
+        'grant: missed-commitment note on a maximal justification',
+        () => grant({ justification: 'x'.repeat(5000), commitmentMissAction: 'do_not_renew' }),
+        null,
+    ],
+    [
         'credit: negative debt and limit',
         () => credit({ creditBalanceRubles: -5, creditLimitRubles: -1 }),
         'limit',

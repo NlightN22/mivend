@@ -33,6 +33,7 @@ export default {
             validFrom: 'Действует с',
             validTo: 'Действует по',
             counterpartyIds: 'Контрагенты',
+            commitmentMissAction: 'Если обязательство не выполнено',
             justification: 'Основание',
         },
         errors: {
@@ -44,6 +45,13 @@ export default {
             titleTooLong: 'Не более 200 символов',
             renewalReason: 'Объясните, почему продлевается, не повторяя прежнее основание',
         },
+    },
+    missAction: {
+        unset: 'Не указано',
+        do_not_renew: 'Не продлевать',
+        stop: 'Прекратить дальнейшее применение',
+        recalculate: 'Пересчитать по договору',
+        target_only: 'Без санкций (только цель)',
     },
     detail: {
         back: 'Все особые условия',
