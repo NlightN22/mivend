@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvFilterChips, MvPanel, type FilterChip } from '@mivend/ui-kit';
+import { MvFilterChips, type FilterChip } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useMarketingList } from '../../composables/useMarketingList';
 import {
@@ -12,13 +12,11 @@ import {
     type MarketingView,
 } from '../../api/marketingList';
 import MarketingActivitiesTable from '../../components/marketing/MarketingActivitiesTable.vue';
-import MarketingActivityForm from '../../components/marketing/MarketingActivityForm.vue';
 
 const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 const list = useMarketingList();
-const showForm = ref(false);
 const canCreate = computed(() => authStore.hasPermission('RequestDiscountGrantApproval'));
 
 const chips = computed<FilterChip[]>(() =>
@@ -38,9 +36,8 @@ function selectView(view: string): void {
         view: view as MarketingView,
     };
 }
-function created(id: string): void {
-    showForm.value = false;
-    void router.push(`/commercial-terms/marketing/${id}`);
+function openCreate(): void {
+    void router.push('/commercial-terms/marketing/new');
 }
 </script>
 
@@ -51,15 +48,11 @@ function created(id: string): void {
             <h1 class="marketing-page__title">{{ t('marketing.page.title') }}</h1>
         </div>
 
-        <MvPanel v-if="showForm" :title="t('marketing.form.title')">
-            <MarketingActivityForm @created="created" @cancel="showForm = false" />
-        </MvPanel>
-
         <MarketingActivitiesTable
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
             :can-create="canCreate"
-            @new="showForm = true"
+            @new="openCreate"
         >
             <template #view-chips>
                 <MvFilterChips

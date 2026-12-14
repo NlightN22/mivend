@@ -277,6 +277,15 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadCatalog'] },
                 },
                 {
+                    path: 'commercial-terms/marketing/new',
+                    name: 'marketing-activity-new',
+                    component: () => import('../pages/marketing/MarketingActivityCreatePage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['RequestDiscountGrantApproval'],
+                    },
+                },
+                {
                     path: 'commercial-terms/marketing/:id',
                     name: 'marketing-activity',
                     component: () => import('../pages/marketing/MarketingActivityPage.vue'),

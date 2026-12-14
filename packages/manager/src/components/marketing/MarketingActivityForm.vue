@@ -1,279 +1,221 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
     MvDateRangeField,
+    MvFormField,
     MvInput,
-    MvMultiSelect,
     MvNotice,
     MvSelect,
-    datePeriodError,
 } from '@mivend/ui-kit';
-import {
-    fetchFacets,
-    fetchPriceTypeCodes,
-    searchDiscountCounterparties,
-    type CounterpartyOption,
-    type FacetOption,
-} from '../../api/discounts';
-import { createMarketingActivity } from '../../api/marketing';
-import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
-import { MAX_GOAL_LENGTH, parseBudgetMinor } from '../../utils/marketingBudget';
-import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
+import { useMarketingForm } from '../../composables/useMarketingForm';
+import { MAX_GOAL_LENGTH } from '../../utils/marketingBudget';
+import type { MarketingFormField } from '../../utils/marketingFormValidation';
+import MarketingActivityAudienceFields from './MarketingActivityAudienceFields.vue';
 
 const emit = defineEmits<{ created: [id: string]; cancel: [] }>();
 const { t } = useI18n();
+const root = ref<HTMLElement | null>(null);
 
-const priceTypes = ref<string[]>([]);
-const facets = ref<FacetOption[]>([]);
-const { term: customerSearch, results: customerMatches } = useDebouncedSearch(
-    searchDiscountCounterparties,
-    [],
-);
-const pickedCustomers = ref(new Map<string, CounterpartyOption>());
-const submitting = ref(false);
-const error = ref('');
-const form = reactive({
-    title: '',
-    priceTypeCode: '',
-    facetCode: '',
-    facetValueCode: '',
-    percent: '',
-    periodFrom: '',
-    periodTo: '',
-    justification: '',
-    goal: '',
-    budget: '',
-    counterpartyIds: [] as string[],
-    contractCommitmentId: '',
-    commitmentExceptionReason: '',
-});
-
-const facetValueOptions = computed(() => {
-    const facet = facets.value.find(f => f.code === form.facetCode);
-    return facet ? facet.values.map(v => ({ value: v.code, label: v.name })) : [];
-});
-const customerOptions = computed(() => {
-    const picked = form.counterpartyIds.flatMap(id => pickedCustomers.value.get(id) ?? []);
-    const pickedIds = new Set(picked.map(o => o.value));
-    return [...picked, ...customerMatches.value.filter(o => !pickedIds.has(o.value))];
-});
-
-function updateCustomers(ids: string[]): void {
-    for (const option of customerOptions.value) pickedCustomers.value.set(option.value, option);
-    form.counterpartyIds = ids;
-}
-function pickFacet(code: string): void {
-    form.facetCode = code;
-    form.facetValueCode = '';
+function focusField(field: MarketingFormField): void {
+    root.value
+        ?.querySelector<HTMLElement>(
+            `[data-field="${field}"] :is(input, select, textarea, button:not([type="submit"]))`,
+        )
+        ?.focus();
 }
 
-onMounted(async () => {
-    try {
-        [priceTypes.value, facets.value] = await Promise.all([
-            fetchPriceTypeCodes(),
-            fetchFacets(),
-        ]);
-    } catch (e) {
-        error.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
-    }
-});
+const m = useMarketingForm(focusField);
+const { form } = m;
+const err = (field: MarketingFormField): string =>
+    m.errors.value[field] ? t(`marketing.form.errors.${m.errors.value[field]}`) : '';
 
 async function submit(): Promise<void> {
-    error.value = '';
-    const percent = Number(form.percent);
-    if (
-        !form.title.trim() ||
-        !form.priceTypeCode ||
-        !form.facetCode ||
-        !form.facetValueCode ||
-        !form.percent ||
-        !form.periodFrom ||
-        !form.periodTo ||
-        !form.justification.trim()
-    ) {
-        error.value = t('marketing.form.fillRequired');
-        return;
-    }
-    if (!(percent > 0 && percent <= 100)) {
-        error.value = t('marketing.form.percentInvalid');
-        return;
-    }
-    if (datePeriodError(form.periodFrom, form.periodTo)) {
-        error.value = t('marketing.form.periodInvalid');
-        return;
-    }
-    if (form.goal.trim().length > MAX_GOAL_LENGTH) {
-        error.value = t('marketing.form.goalTooLong');
-        return;
-    }
-    const budget = parseBudgetMinor(form.budget);
-    if (budget === 'invalid') {
-        error.value = t('marketing.form.budgetInvalid');
-        return;
-    }
-    submitting.value = true;
-    try {
-        const { id } = await createMarketingActivity({
-            title: form.title.trim(),
-            goal: form.goal.trim() || null,
-            budget,
-            priceTypeCode: form.priceTypeCode,
-            facetCode: form.facetCode,
-            facetValueCode: form.facetValueCode,
-            percent,
-            periodFrom: new Date(form.periodFrom).toISOString(),
-            periodTo: new Date(form.periodTo).toISOString(),
-            justification: form.justification.trim(),
-            counterpartyIds: form.counterpartyIds.length ? form.counterpartyIds : null,
-            contractCommitmentId: form.counterpartyIds.length
-                ? form.contractCommitmentId || null
-                : null,
-            commitmentExceptionReason: form.counterpartyIds.length
-                ? form.commitmentExceptionReason.trim() || null
-                : null,
-        });
-        emit('created', id);
-    } catch (e) {
-        error.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
-    } finally {
-        submitting.value = false;
-    }
+    const id = await m.submit();
+    if (id) emit('created', id);
 }
 </script>
 
 <template>
-    <div class="marketing-form">
-        <label class="marketing-form__field">
-            {{ t('marketing.form.name') }}
+    <form ref="root" class="marketing-form" novalidate @submit.prevent="submit">
+        <MvNotice v-if="m.summary.value.length" variant="error">
+            <p class="marketing-form__summary-title">{{ t('marketing.form.errorSummary') }}</p>
+            <ul class="marketing-form__summary">
+                <li v-for="item in m.summary.value" :key="item.field">
+                    <a href="#" @click.prevent="focusField(item.field)">{{ item.message }}</a>
+                </li>
+            </ul>
+        </MvNotice>
+
+        <MvFormField
+            data-field="title"
+            :label="t('marketing.form.name')"
+            :error="err('title')"
+            required
+        >
             <MvInput
                 size="sm"
                 :model-value="form.title"
                 :maxlength="200"
+                :error="!!err('title')"
                 :placeholder="t('marketing.form.nameHint')"
-                @update:model-value="form.title = $event"
+                @update:model-value="
+                    form.title = $event;
+                    m.clearError('title');
+                "
             />
-        </label>
+        </MvFormField>
 
         <div class="marketing-form__pair">
-            <label class="marketing-form__field">
-                {{ t('marketing.form.goal') }}
+            <MvFormField data-field="goal" :label="t('marketing.form.goal')" :error="err('goal')">
                 <MvInput
                     size="sm"
                     :model-value="form.goal"
                     :maxlength="MAX_GOAL_LENGTH"
+                    :error="!!err('goal')"
                     :placeholder="t('marketing.form.goalHint')"
-                    @update:model-value="form.goal = $event"
+                    @update:model-value="
+                        form.goal = $event;
+                        m.clearError('goal');
+                    "
                 />
-            </label>
-            <label class="marketing-form__field">
-                {{ t('marketing.form.budget') }}
+            </MvFormField>
+            <MvFormField
+                data-field="budget"
+                :label="t('marketing.form.budget')"
+                :error="err('budget')"
+            >
                 <MvInput
                     size="sm"
                     inputmode="decimal"
                     :model-value="form.budget"
+                    :error="!!err('budget')"
                     :placeholder="t('marketing.form.budgetHint')"
-                    @update:model-value="form.budget = $event"
+                    @update:model-value="
+                        form.budget = $event;
+                        m.clearError('budget');
+                    "
                 />
-            </label>
+            </MvFormField>
         </div>
 
         <div class="marketing-form__grid">
-            <label class="marketing-form__field">
-                {{ t('marketing.form.priceType') }}
+            <MvFormField
+                data-field="priceTypeCode"
+                :label="t('marketing.form.priceType')"
+                :error="err('priceTypeCode')"
+                required
+            >
                 <MvSelect
                     :model-value="form.priceTypeCode"
+                    :error="!!err('priceTypeCode')"
                     :options="[
                         { value: '', label: t('marketing.form.selectPriceType') },
-                        ...priceTypes.map(p => ({ value: p, label: p })),
+                        ...m.priceTypes.value.map(p => ({ value: p, label: p })),
                     ]"
-                    @update:model-value="form.priceTypeCode = $event"
+                    @update:model-value="
+                        form.priceTypeCode = $event;
+                        m.clearError('priceTypeCode');
+                    "
                 />
-            </label>
-            <label class="marketing-form__field">
-                {{ t('marketing.form.productGroup') }}
+            </MvFormField>
+            <MvFormField
+                data-field="facetCode"
+                :label="t('marketing.form.productGroup')"
+                :error="err('facetCode')"
+                required
+            >
                 <MvSelect
                     :model-value="form.facetCode"
+                    :error="!!err('facetCode')"
                     :options="[
                         { value: '', label: t('marketing.form.selectProperty') },
-                        ...facets.map(f => ({ value: f.code, label: f.name })),
+                        ...m.facets.value.map(f => ({ value: f.code, label: f.name })),
                     ]"
-                    @update:model-value="pickFacet"
+                    @update:model-value="m.pickFacet"
                 />
-            </label>
-            <label class="marketing-form__field">
-                {{ t('marketing.form.value') }}
+            </MvFormField>
+            <MvFormField
+                data-field="facetValueCode"
+                :label="t('marketing.form.value')"
+                :error="err('facetValueCode')"
+                required
+            >
                 <MvSelect
                     :model-value="form.facetValueCode"
+                    :error="!!err('facetValueCode')"
                     :options="[
                         { value: '', label: t('marketing.form.selectValue') },
-                        ...facetValueOptions,
+                        ...m.facetValueOptions.value,
                     ]"
-                    @update:model-value="form.facetValueCode = $event"
+                    @update:model-value="
+                        form.facetValueCode = $event;
+                        m.clearError('facetValueCode');
+                    "
                 />
-            </label>
-            <label class="marketing-form__field">
-                {{ t('marketing.form.percent') }}
+            </MvFormField>
+            <MvFormField
+                data-field="percent"
+                :label="t('marketing.form.percent')"
+                :error="err('percent')"
+                required
+            >
                 <MvInput
                     size="sm"
                     type="number"
                     :model-value="form.percent"
-                    @update:model-value="form.percent = $event"
+                    :error="!!err('percent')"
+                    @update:model-value="
+                        form.percent = $event;
+                        m.clearError('percent');
+                    "
                 />
-            </label>
-            <MvDateRangeField
-                v-model:from="form.periodFrom"
-                v-model:to="form.periodTo"
-                class="marketing-form__period"
-                :from-label="t('marketing.form.periodFrom')"
-                :to-label="t('marketing.form.periodTo')"
-            />
+            </MvFormField>
+            <MvFormField data-field="period" class="marketing-form__period" :error="err('period')">
+                <MvDateRangeField
+                    v-model:from="form.periodFrom"
+                    v-model:to="form.periodTo"
+                    :from-label="t('marketing.form.periodFrom')"
+                    :to-label="t('marketing.form.periodTo')"
+                    :from-error="!!err('period') && !form.periodFrom"
+                    :to-error="!!err('period')"
+                    @update:from="m.clearError('period')"
+                    @update:to="m.clearError('period')"
+                />
+            </MvFormField>
         </div>
 
-        <label class="marketing-form__field">
-            {{ t('marketing.form.customers') }}
-            <span class="marketing-form__hint">{{ t('marketing.form.customersHint') }}</span>
-            <MvInput
-                size="sm"
-                :model-value="customerSearch"
-                :placeholder="t('marketing.form.customerSearch')"
-                @update:model-value="customerSearch = $event"
-            />
-            <MvMultiSelect
-                :model-value="form.counterpartyIds"
-                :options="customerOptions"
-                @update:model-value="updateCustomers"
-            />
-        </label>
+        <MarketingActivityAudienceFields :state="m" />
 
-        <DiscountGrantCommitmentFields
-            v-if="form.counterpartyIds.length"
-            v-model:commitment-id="form.contractCommitmentId"
-            v-model:reason="form.commitmentExceptionReason"
-            :counterparty-ids="form.counterpartyIds"
-        />
-
-        <label class="marketing-form__field">
-            {{ t('marketing.form.justification') }}
+        <MvFormField
+            data-field="justification"
+            :label="t('marketing.form.justification')"
+            :error="err('justification')"
+            required
+        >
             <textarea
                 v-model="form.justification"
+                class="marketing-form__textarea"
+                :class="{ 'marketing-form__textarea--error': err('justification') }"
+                :aria-invalid="!!err('justification') || undefined"
                 rows="3"
                 :placeholder="t('marketing.form.justificationHint')"
+                @input="m.clearError('justification')"
             />
-        </label>
+        </MvFormField>
 
-        <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
+        <MvNotice v-if="m.serverError.value" variant="error">{{ m.serverError.value }}</MvNotice>
 
         <div class="marketing-form__actions">
-            <MvButton :loading="submitting" @click="submit">{{
+            <MvButton native-type="submit" :loading="m.submitting.value">{{
                 t('marketing.form.submit')
             }}</MvButton>
             <button type="button" class="marketing-form__cancel" @click="emit('cancel')">
                 {{ t('marketing.form.cancel') }}
             </button>
         </div>
-    </div>
+    </form>
 </template>
 
 <style scoped>
@@ -283,10 +225,14 @@ async function submit(): Promise<void> {
     gap: 14px;
 }
 
-.marketing-form__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+.marketing-form__summary-title {
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
+.marketing-form__summary {
+    margin: 0;
+    padding-left: 18px;
 }
 
 .marketing-form__pair {
@@ -295,37 +241,29 @@ async function submit(): Promise<void> {
     gap: 14px;
 }
 
+.marketing-form__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
 .marketing-form__period {
     grid-column: span 2;
 }
 
-.marketing-form__field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-weight: 800;
-    color: var(--el-text-color-secondary);
-}
-
-.marketing-form__hint {
-    font-size: 11px;
-    text-transform: none;
-    font-weight: 400;
-}
-
-.marketing-form__field textarea {
+.marketing-form__textarea {
+    box-sizing: border-box;
+    width: 100%;
     border: 1px solid var(--el-border-color);
     border-radius: var(--app-radius-md, 12px);
     padding: 10px 12px;
     font-family: inherit;
     font-size: 14px;
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: normal;
     resize: vertical;
+}
+
+.marketing-form__textarea--error {
+    border-color: var(--app-danger-btn);
 }
 
 .marketing-form__actions {
@@ -343,7 +281,7 @@ async function submit(): Promise<void> {
     cursor: pointer;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 640px) {
     .marketing-form__grid,
     .marketing-form__pair {
         grid-template-columns: minmax(0, 1fr);
