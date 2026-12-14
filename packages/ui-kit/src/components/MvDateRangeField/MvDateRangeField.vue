@@ -12,7 +12,13 @@ import {
 const uiLabel = useUiLabels();
 const from = defineModel<string>('from', { required: true });
 const to = defineModel<string>('to', { required: true });
-const props = defineProps<{ fromLabel?: string; toLabel?: string; presets?: string[] }>();
+const props = defineProps<{
+    fromLabel?: string;
+    toLabel?: string;
+    presets?: string[];
+    fromError?: boolean;
+    toError?: boolean;
+}>();
 
 const presetOptions = computed(() =>
     DATE_RANGE_PRESETS.filter(preset => props.presets?.includes(preset.key)),
@@ -35,11 +41,11 @@ const error = computed(() =>
     <div class="mv-date-range">
         <label class="mv-date-range__side">
             <span>{{ fromLabel ?? uiLabel('periodFrom', 'From') }}</span>
-            <MvDateField v-model="from" />
+            <MvDateField v-model="from" :error="fromError" />
         </label>
         <label class="mv-date-range__side">
             <span>{{ toLabel ?? uiLabel('periodTo', 'To') }}</span>
-            <MvDateField v-model="to" />
+            <MvDateField v-model="to" :error="toError" />
         </label>
         <div v-if="presetOptions.length" class="mv-date-range__presets">
             <button

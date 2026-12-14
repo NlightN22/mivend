@@ -16,8 +16,9 @@ const props = withDefaults(
         options: SelectOption[];
         disabled?: boolean;
         title?: string;
+        error?: boolean;
     }>(),
-    { disabled: false, title: '' },
+    { disabled: false, title: '', error: false },
 );
 defineEmits<{ 'update:modelValue': [value: string] }>();
 const searchable = computed(() => props.options.length > SEARCHABLE_OPTION_COUNT);
@@ -30,11 +31,14 @@ const searchable = computed(() => props.options.length > SEARCHABLE_OPTION_COUNT
         :options="options"
         :disabled="disabled"
         :title="title"
+        :error="error"
         @update:model-value="$emit('update:modelValue', $event)"
     />
     <select
         v-else
         class="mv-select"
+        :class="{ 'mv-select--error': error }"
+        :aria-invalid="error || undefined"
         :value="modelValue"
         :disabled="disabled"
         @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
@@ -62,6 +66,14 @@ const searchable = computed(() => props.options.length > SEARCHABLE_OPTION_COUNT
     border-color: var(--el-color-primary-light-7);
     box-shadow: 0 0 0 4px var(--el-color-primary-light-9);
     background: var(--app-surface);
+}
+
+.mv-select--error {
+    border-color: var(--app-danger-btn);
+}
+
+.mv-select--error:focus {
+    box-shadow: 0 0 0 4px var(--app-danger-glow);
 }
 
 .mv-select:disabled {
