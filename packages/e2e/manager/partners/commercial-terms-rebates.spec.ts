@@ -43,7 +43,9 @@ test.describe('commercial terms: rebate registry @on:manager-general-director @r
         const picker = page.getByTestId('rebate-partner-picker');
         await picker.getByPlaceholder('Start typing the partner name').fill(PARTNER_ALPHA.name);
         await picker.getByRole('button', { name: 'Choose' }).first().click();
-        await expect(page.getByRole('dialog', { name: /New rebate agreement/ })).toBeVisible();
+        await expect(
+            page.getByRole('dialog').getByRole('heading', { name: 'New rebate agreement' }),
+        ).toBeVisible();
         await page.getByRole('button', { name: 'Cancel' }).click();
         await expect(page.getByRole('dialog')).toHaveCount(0);
     });
