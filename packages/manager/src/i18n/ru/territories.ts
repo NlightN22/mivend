@@ -4,7 +4,7 @@ export default {
     type: { primary: 'Основная', product: 'Товарная' },
     tabs: {
         range: 'Ассортимент',
-        members: 'Контрагенты',
+        members: 'Партнёры',
         transfers: 'Передачи',
         assignees: 'Ответственные',
         plan: 'План',

@@ -51,7 +51,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('kind');
         },
-        width: 180,
+        width: 170,
         priority: 9,
         minWidth: 130,
         filterConfig: NOT_FILTERED,
@@ -61,9 +61,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('granularity');
         },
-        width: 120,
+        width: 90,
         priority: 6,
-        minWidth: 90,
+        minWidth: 80,
         filterConfig: NOT_FILTERED,
         mobile: { hidden: true },
     },
@@ -72,9 +72,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('policy');
         },
-        width: 150,
+        width: 160,
         priority: 6,
-        minWidth: 110,
+        minWidth: 150,
         filterConfig: NOT_FILTERED,
         mobile: { hidden: true },
     },
@@ -83,7 +83,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('dimensions');
         },
-        width: 320,
+        width: 250,
         priority: 8,
         minWidth: 180,
         filterConfig: NOT_FILTERED,
@@ -93,7 +93,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('status');
         },
-        width: 160,
+        width: 130,
         priority: 7,
         minWidth: 110,
         filterConfig: NOT_FILTERED,
