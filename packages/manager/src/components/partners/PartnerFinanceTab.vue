@@ -33,7 +33,10 @@ const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
         <MvPanel :title="t('partners.view.finance.events.title')" data-testid="finance-events">
             <MvInDevelopment :badge="t('common.inDevelopment')" />
         </MvPanel>
-        <PartnerCommitmentsPanel v-if="canReadCommitments" :partner-id="partnerId" />
+        <PartnerCommitmentsPanel
+            v-if="canReadCommitments && !limitedView"
+            :partner-id="partnerId"
+        />
         <PartnerCommitments v-if="canReadCommitments" :partner-id="partnerId" />
         <PartnerRebate
             v-if="canReadRebate"

@@ -22,7 +22,9 @@ export class PartnerCommitmentAccessService {
         private readonly counterparties: CounterpartyService,
     ) {}
 
+    // A commitment is a partner-wide figure, which a linked caller never gets.
     async isVisible(ctx: RequestContext, partnerId: number): Promise<boolean> {
+        if ((await this.scopes.resolve(ctx)).linked) return false;
         return (await this.partners.visibleIds(ctx, [partnerId])).length === 1;
     }
 
