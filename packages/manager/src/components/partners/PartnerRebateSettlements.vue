@@ -7,7 +7,7 @@ import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import { rebateSettlementLink, rebateSourceLink } from '../../utils/relatedDocuments';
 
 // Rows of one agreement take its currency; rows of a partner name the agreement or program of each.
-const props = defineProps<{
+defineProps<{
     settlements: Array<
         Pick<
             RebateSettlement,
