@@ -174,21 +174,19 @@ Retro bonuses are a visible motivation tool, not a hidden report: brief progress
 
 ```text
 Your bonuses - brand-a - Q1 2027
-Purchases: 4 200 kg of 5 000 kg                 [P]
-[########--] 84%                                [P]
+Purchases: 4 200 kg of 5 000 kg              
+[########--] 84%
 Current step: 3% | Next: 5% of suitable turnover
-To the next step: 800 kg                        [P]
-Settlement if it ended now: 81 900              [P]
-At 5 000 kg and an average price of 650 per kg: 162 500   [P]
+To the next step: 800 kg                     
+Settlement if it ended now: 81 900           
+At 5 000 kg and an average price of 650 per kg: 162 500
 Conditions: no overdue payment on the settlement date
 [Detailed terms] [Counted purchases]
 ```
 
-`[P]` marks a line for the partner view only: by the owner decision of 2026-12-13 below, a counterparty of a partner never sees it, because it exposes the partner's turnover or the share of its other counterparties. The unmarked lines (step, rate, conditions, data date, settlements) are shown to every counterparty.
-
 Do not promise a payout before all conditions are met. Show the data date, period, progress, rate, expected amount, confirmed bonus and settlement history. If the terms need acceptance, show the version, the text and the confirm action. Never show to a client: cost, margin, internal employee limits, other parties' terms. A counterparty sees only the allowed legal and partner context.
 
-Owner decision of 2026-12-13 that narrows this mockup: a counterparty of a partner sees the partner's step and rate, never the partner's turnover, the goal percent, the next threshold or the distance to it, because each of them would reveal the share of the partner's other counterparties.
+Owner decision of 2026-12-14: a counterparty of a partner sees everything the mockup shows, including the partner's turnover, the goal percent, the distance to the next step and the amounts if the period ended now; the earlier access question about revealing the share of the partner's other counterparties is answered by showing it. Only agreements published to the client, a counterparty link valid today and settlements as calculated or posted are shown.
 
 ## 6. Order
 
