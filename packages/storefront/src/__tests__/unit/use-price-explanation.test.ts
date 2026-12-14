@@ -13,7 +13,7 @@ describe('usePriceExplanation', () => {
 
     it('asks once for the line and keeps the answer', async () => {
         api.shopApi.mockResolvedValue({ priceExplanation: { kind: 'special-terms' } });
-        const state = usePriceExplanation(() => '7');
+        const state = usePriceExplanation(() => ({ orderLineId: '7' }));
         await state.load();
         await state.load();
         expect(api.shopApi).toHaveBeenCalledTimes(1);
@@ -24,7 +24,7 @@ describe('usePriceExplanation', () => {
 
     it('treats no explanation as null, not as a failure', async () => {
         api.shopApi.mockResolvedValue({ priceExplanation: null });
-        const state = usePriceExplanation(() => '7');
+        const state = usePriceExplanation(() => ({ orderLineId: '7' }));
         await state.load();
         expect(state.explanation.value).toBeNull();
         expect(state.failed.value).toBe(false);
@@ -33,7 +33,7 @@ describe('usePriceExplanation', () => {
     it('marks a failed request and asks again on the next open', async () => {
         api.shopApi.mockRejectedValueOnce(new Error('network'));
         api.shopApi.mockResolvedValueOnce({ priceExplanation: null });
-        const state = usePriceExplanation(() => '7');
+        const state = usePriceExplanation(() => ({ orderLineId: '7' }));
         await state.load();
         expect(state.failed.value).toBe(true);
         expect(state.loading.value).toBe(false);
