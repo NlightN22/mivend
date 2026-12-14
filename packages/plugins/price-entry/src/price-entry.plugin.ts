@@ -57,6 +57,9 @@ import { PriceExplanationService } from './price-explanation.service';
 import { VariantWinnerService } from './variant-winner.service';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
 import { discountRegistrySchema } from './discount-registry.schema';
+import { SpecialTermsEconomicsResolver } from './special-terms-economics.resolver';
+import { specialTermsEconomicsSchema } from './special-terms-economics.schema';
+import { SpecialTermsEconomicsService } from './special-terms-economics.service';
 import { DiscountSetupResolver } from './discount-setup.resolver';
 import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
@@ -141,6 +144,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             discountRegistrySchema,
             marketingActivitySchema,
             priceDecisionTraceSchema,
+            specialTermsEconomicsSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -153,6 +157,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             OrderLineDiscountAdminResolver,
             DiscountSetupResolver,
             PriceDecisionTraceResolver,
+            SpecialTermsEconomicsResolver,
         ],
     },
     providers: [
@@ -193,6 +198,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrantSeedService,
         GrantRequestPort,
         DiscountRegistryService,
+        SpecialTermsEconomicsService,
         GrantedDiscountService,
         LineDiscountService,
         OrderLineDiscountService,
