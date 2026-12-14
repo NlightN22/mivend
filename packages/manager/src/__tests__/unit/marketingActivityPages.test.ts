@@ -34,6 +34,8 @@ const activity = {
     number: '1000000007',
     createdAt: '2026-12-01T10:00:00.000Z',
     title: 'Spring promotion',
+    goal: 'Sales growth',
+    budget: 1250000,
     kind: 'discount',
     status: 'pending',
     periodFrom: '2026-12-01T00:00:00.000Z',
@@ -93,6 +95,8 @@ describe('MarketingActivityPage', () => {
         expect(text).toContain('Spring promotion');
         expect(text).toContain('Pending approval');
         expect(text).toContain('7%');
+        expect(text).toContain('Sales growth');
+        expect(text).toContain('12,500');
         expect(text).toContain('Group A');
         expect(text).toContain('Customer Eleven');
         expect(wrapper.find('a[href="/commercial-terms/special-terms/9"]').exists()).toBe(true);
@@ -139,10 +143,16 @@ describe('MarketingActivityForm', () => {
             periodFrom: '2026-12-01',
             periodTo: '2027-01-01',
             justification: 'why',
+            goal: ' Sales growth ',
+            budget: '1250,5',
         });
         await submitButton(wrapper).trigger('click');
         await flushPromises();
         expect(api.createMarketingActivity).toHaveBeenCalledOnce();
+        expect(api.createMarketingActivity.mock.calls[0][0]).toMatchObject({
+            goal: 'Sales growth',
+            budget: 125050,
+        });
         expect(wrapper.text()).toContain('The period has already ended');
         expect(wrapper.emitted('created')).toBeUndefined();
     });

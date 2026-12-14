@@ -21,9 +21,9 @@ import type {
     MarketingActivityListOptions,
     MarketingActivityView,
 } from './marketing-activity.types';
+import { validateBudget, validateGoal, validateTitle } from './marketing-activity-validate';
 import { toMarketingActivityView } from './marketing-activity-view';
 
-const MAX_TITLE_LENGTH = 200;
 const ENTRY_JOIN = '"entry"."id" = "activity"."registryEntryId"';
 
 @Injectable()
@@ -40,11 +40,9 @@ export class MarketingActivityService {
         ctx: RequestContext,
         input: CreateMarketingActivityInput,
     ): Promise<MarketingActivityView> {
-        const title = input.title?.trim();
-        if (!title) throw new UserInputError('A title is required');
-        if (title.length > MAX_TITLE_LENGTH) {
-            throw new UserInputError(`The title is at most ${MAX_TITLE_LENGTH} characters`);
-        }
+        const title = validateTitle(input.title);
+        const goal = validateGoal(input.goal);
+        const budget = validateBudget(input.budget);
         const counterpartyIds = [...new Set((input.counterpartyIds ?? []).map(String))];
         const { request, entry } = await this.grantRequests.fileRequest(
             ctx,
@@ -69,6 +67,8 @@ export class MarketingActivityService {
             new MarketingActivity({
                 number: await this.numbering.next(ctx, 'marketing-activity'),
                 title,
+                goal,
+                budget,
                 kind: 'discount',
                 periodFrom: new Date(input.periodFrom),
                 periodTo: new Date(input.periodTo),

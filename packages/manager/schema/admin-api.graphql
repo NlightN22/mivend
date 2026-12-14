@@ -2383,6 +2383,8 @@ input CreateGroupOptionInput {
 }
 
 input CreateMarketingActivityInput {
+  """Planned spend in minor units, a whole number not below 0."""
+  budget: Float
   commitmentExceptionReason: String
 
   """
@@ -2394,6 +2396,7 @@ input CreateMarketingActivityInput {
   counterpartyIds: [ID!]
   facetCode: String!
   facetValueCode: String!
+  goal: String
   justification: String!
   percent: Int!
   periodFrom: DateTime!
@@ -6553,10 +6556,15 @@ type Manufacturer {
 A named, time-bounded promotion. Its mechanic (percent on a product group) is a discount grant request; the status follows that request.
 """
 type MarketingActivity {
+  """Planned spend in minor units."""
+  budget: Float
   counterpartyIds: [String!]
   createdAt: DateTime!
   createdBy: String!
   facetCode: String
+
+  """Short free-text goal of the activity."""
+  goal: String
   grantRequestNumber: String!
   id: ID!
   justification: String
@@ -6587,7 +6595,9 @@ type MarketingActivity {
 input MarketingActivityFilterParameter {
   _and: [MarketingActivityFilterParameter!]
   _or: [MarketingActivityFilterParameter!]
+  budget: NumberOperators
   createdAt: DateOperators
+  goal: StringOperators
   kind: StringOperators
   number: StringOperators
   percent: NumberOperators
@@ -6624,7 +6634,9 @@ input MarketingActivityListOptions {
 }
 
 input MarketingActivitySortParameter {
+  budget: SortOrder
   createdAt: SortOrder
+  goal: SortOrder
   kind: SortOrder
   number: SortOrder
   percent: SortOrder

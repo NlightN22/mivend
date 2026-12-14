@@ -17,10 +17,12 @@ import {
     type DiscountStatus,
 } from '../../api/discounts';
 import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
+import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
 
 const { t } = useI18n();
+const { formatMinor } = useCurrency();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const activity = ref<MarketingActivityDetail | null>(null);
@@ -99,6 +101,10 @@ onMounted(load);
             <dl class="marketing-card__facts">
                 <dt>{{ t('marketing.columns.kind') }}</dt>
                 <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
+                <dt>{{ t('marketing.columns.goal') }}</dt>
+                <dd>{{ activity.goal || '—' }}</dd>
+                <dt>{{ t('marketing.columns.budget') }}</dt>
+                <dd>{{ activity.budget === null ? '—' : formatMinor(activity.budget) }}</dd>
                 <dt>{{ t('marketing.columns.period') }}</dt>
                 <dd>
                     {{ formatDate(String(activity.periodFrom)) }} —

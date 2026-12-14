@@ -36,6 +36,18 @@ export function buildMarketingColumns(): AdvancedDataTableColumn[] {
             filterOperators: [...TEXT_OPERATORS],
         },
         {
+            field: 'goal',
+            header: col('goal'),
+            sortField: 'goal',
+            width: 200,
+            minWidth: 150,
+            priority: 4,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: [...TEXT_OPERATORS],
+            mobile: { hidden: true },
+        },
+        {
             field: 'createdAt',
             header: col('createdAt'),
             sortField: 'createdAt',
@@ -79,6 +91,18 @@ export function buildMarketingColumns(): AdvancedDataTableColumn[] {
             align: 'end',
             filterConfig: NOT_FILTERED,
             filterType: 'number',
+        },
+        {
+            field: 'budget',
+            header: col('budget'),
+            sortField: 'budget',
+            width: 140,
+            minWidth: 120,
+            priority: 5,
+            align: 'end',
+            filterConfig: NOT_FILTERED,
+            filterType: 'number',
+            mobile: { hidden: true },
         },
         {
             field: 'scope',
@@ -131,4 +155,4 @@ export function buildMarketingColumns(): AdvancedDataTableColumn[] {
     ];
 }
 
-export const MARKETING_HIDDEN_BY_DEFAULT = ['createdAt', 'periodFrom'];
+export const MARKETING_HIDDEN_BY_DEFAULT = ['createdAt', 'periodFrom', 'goal'];

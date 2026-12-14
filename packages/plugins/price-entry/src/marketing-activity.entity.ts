@@ -21,6 +21,20 @@ export class MarketingActivity extends UuidEntity {
     @Column({ type: 'varchar', length: 200 })
     title!: string;
 
+    @Column({ type: 'varchar', length: 300, nullable: true })
+    goal!: string | null;
+
+    // Planned spend in minor units; null means no budget set.
+    @Column({
+        type: 'bigint',
+        nullable: true,
+        transformer: {
+            to: (v: number | null) => v,
+            from: (v: string | null) => (v === null ? null : Number(v)),
+        },
+    })
+    budget!: number | null;
+
     @Column({ type: 'varchar', default: 'discount' })
     kind!: MarketingActivityKind;
 
