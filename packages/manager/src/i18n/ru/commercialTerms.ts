@@ -1,8 +1,34 @@
 export default {
     title: 'Коммерческие условия',
     tabs: {
+        overview: 'Обзор',
+        specialTerms: 'Особые условия',
+        marketing: 'Маркетинговые активности',
         rebates: 'Ребейты',
         rebateSettlements: 'Расчёты по ребейтам',
+    },
+    overview: {
+        title: 'Обзор',
+        unavailable: 'Недоступно',
+        counters: {
+            specialTerms: 'Действующие особые условия',
+            rebates: 'Действующие соглашения о ребейте',
+            marketing: 'Действующие маркетинговые активности',
+        },
+        attention: {
+            title: 'Требует внимания',
+            empty: 'Ничего не требует внимания.',
+            specialExpiring: 'Особые условия скоро закончатся',
+            specialPending: 'Особые условия на согласовании',
+            rebatesEnding: 'Соглашения о ребейте, заканчивающиеся в течение 30 дней',
+            rebateDrafts: 'Черновики соглашений о ребейте',
+        },
+    },
+    create: {
+        button: 'Создать',
+        specialTerms: 'Особые условия',
+        rebateAgreement: 'Соглашение о ребейте',
+        marketing: 'Маркетинговая активность',
     },
     rebates: {
         title: 'Соглашения о ребейте',
