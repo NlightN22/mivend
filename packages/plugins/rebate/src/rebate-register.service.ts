@@ -11,10 +11,20 @@ import {
 } from './rebate-register-query';
 import { toAgreementItem, type AgreementRow } from './rebate-register-item';
 import { registerOwners } from './rebate-register-owners';
+import {
+    SETTLEMENT_SOURCE_JOIN,
+    SOURCE_CURRENCY,
+    SOURCE_KIND,
+    SOURCE_NUMBER,
+    SOURCE_PARTNER_UUID,
+    SOURCE_UUID,
+} from './rebate-settlement-source';
 
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p"."uuid" = "a"."partnerUuid"`;
-const SETTLEMENT_FROM = `FROM rebate_settlement "st" JOIN rebate_agreement "a" ON "a"."uuid" = "st"."agreementUuid"
-    LEFT JOIN partner "p" ON "p"."uuid" = "a"."partnerUuid"`;
+const SETTLEMENT_FROM = `FROM rebate_settlement "st" ${SETTLEMENT_SOURCE_JOIN}
+    LEFT JOIN partner "p" ON "p"."uuid" = ${SOURCE_PARTNER_UUID}`;
+const SETTLEMENT_SOURCE = `${SOURCE_KIND} AS "sourceKind", ${SOURCE_UUID} AS "sourceUuid", ${SOURCE_NUMBER} AS "sourceNumber",
+    ${SOURCE_PARTNER_UUID} AS "partnerUuid", ${SOURCE_CURRENCY} AS "currency"`;
 
 export interface RegisterPage<T> {
     items: T[];
@@ -74,10 +84,9 @@ export class RebateRegisterService {
         const total = await this.count(ctx, SETTLEMENT_FROM, list, input);
         const items = await this.page<Record<string, unknown>>(
             ctx,
-            `SELECT "st"."uuid", "st"."number", "a"."uuid" AS "agreementUuid", "a"."number" AS "agreementNumber",
-                    "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+            `SELECT "st"."uuid", "st"."number", ${SETTLEMENT_SOURCE}, "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
-                    "a"."currency", "st"."factBase"::float8 AS "factBase", "st"."amount"::float8 AS "amount", "st"."status",
+                    "st"."factBase"::float8 AS "factBase", "st"."amount"::float8 AS "amount", "st"."status",
                     "st"."erpTransferStatus"
                ${SETTLEMENT_FROM}`,
             list,
@@ -90,9 +99,9 @@ export class RebateRegisterService {
         const [row] = await ctxQuery<Array<Record<string, unknown>>>(
             this.connection,
             ctx,
-            `SELECT "st"."uuid", "st"."number", "a"."uuid" AS "agreementUuid", "a"."number" AS "agreementNumber",
-                    "st"."agreementVersion", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
-                    "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo", "a"."currency",
+            `SELECT "st"."uuid", "st"."number", ${SETTLEMENT_SOURCE}, "st"."agreementVersion" AS "sourceVersion",
+                    "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+                    "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
                     "st"."factBase"::float8 AS "factBase", "st"."ratePercent"::float8 AS "ratePercent",
                     "st"."settledBefore"::float8 AS "settledBefore", "st"."amount"::float8 AS "amount", "st"."status",
                     "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid"

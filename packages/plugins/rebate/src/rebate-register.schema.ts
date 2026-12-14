@@ -43,15 +43,18 @@ export const rebateRegisterSchema: DocumentNode = gql`
     type RebateSettlementRow {
         uuid: String!
         number: String!
-        agreementUuid: String!
-        agreementNumber: String!
+        "'agreement' or 'program' (a mass program)."
+        sourceKind: String!
+        "Uuid and number of the agreement or of the program."
+        sourceUuid: String!
+        sourceNumber: String!
         partnerUuid: String!
         partnerId: ID
         partnerName: String
         periodFrom: String!
         periodTo: String!
         currency: String!
-        "Turnover from the agreement start to the period end."
+        "Turnover from the start of the agreement or program period to the period end."
         factBase: Float!
         amount: Float!
         status: String!
@@ -68,9 +71,10 @@ export const rebateRegisterSchema: DocumentNode = gql`
     type RebateSettlementCard {
         uuid: String!
         number: String!
-        agreementUuid: String!
-        agreementNumber: String!
-        agreementVersion: Int!
+        sourceKind: String!
+        sourceUuid: String!
+        sourceNumber: String!
+        sourceVersion: Int!
         partnerUuid: String!
         partnerId: ID
         partnerName: String
@@ -118,7 +122,7 @@ export const rebateRegisterSchema: DocumentNode = gql`
 
     input RebateSettlementFilterParameter {
         number: StringOperators
-        agreementNumber: StringOperators
+        sourceNumber: StringOperators
         partnerName: StringOperators
         partnerId: StringOperators
         status: StringOperators

@@ -37,7 +37,7 @@ export default {
         hide: 'Hide history and settlements',
         agreements: 'Ended agreements',
         programs: 'Programs left',
-        agreement: 'Agreement',
+        source: 'Source',
         empty: 'No history yet.',
     },
     status: {

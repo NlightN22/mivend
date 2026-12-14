@@ -7,6 +7,13 @@ import { programScopeUuid } from './rebate-program-scope';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import { RebateReadService } from './rebate-read.service';
 import { RebateScopePort } from './rebate-scope-port';
+import {
+    SETTLEMENT_SOURCE_JOIN,
+    SOURCE_CURRENCY,
+    SOURCE_KIND,
+    SOURCE_NUMBER,
+    SOURCE_UUID,
+} from './rebate-settlement-source';
 
 const TAKE = 20;
 
@@ -188,20 +195,30 @@ export class RebatePartnerCardService {
 
     private async settlements(ctx: RequestContext, partnerUuid: string): Promise<unknown[]> {
         const rows = await this.query<
-            Record<string, unknown> & { agreementNumber: string; currency: string }
+            Record<string, unknown> & {
+                sourceKind: string;
+                sourceUuid: string;
+                sourceNumber: string;
+                currency: string;
+            }
         >(
             ctx,
-            `SELECT s.uuid, s.number, s."agreementUuid", s."periodFrom"::text AS "periodFrom", s."periodTo"::text AS "periodTo",
-                    s."factBase"::float8 AS "factBase", s."ratePercent"::float8 AS "ratePercent",
-                    s."settledBefore"::float8 AS "settledBefore", s.amount::float8 AS amount, s.status, s."erpTransferStatus",
-                    a.number AS "agreementNumber", a.currency
-               FROM rebate_settlement s JOIN rebate_agreement a ON a.uuid = s."agreementUuid"
-              WHERE a."partnerUuid" = $1 ORDER BY s."periodTo" DESC, s.id DESC LIMIT $2`,
+            `SELECT "st".uuid, "st".number, "st"."agreementUuid", "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
+                    "st"."factBase"::float8 AS "factBase", "st"."ratePercent"::float8 AS "ratePercent",
+                    "st"."settledBefore"::float8 AS "settledBefore", "st".amount::float8 AS amount, "st".status, "st"."erpTransferStatus",
+                    ${SOURCE_KIND} AS "sourceKind", ${SOURCE_UUID} AS "sourceUuid", ${SOURCE_NUMBER} AS "sourceNumber",
+                    ${SOURCE_CURRENCY} AS currency
+               FROM rebate_settlement "st" ${SETTLEMENT_SOURCE_JOIN}
+              WHERE "st"."agreementUuid" IN (SELECT uuid FROM rebate_agreement WHERE "partnerUuid" = $1
+                    UNION ALL SELECT uuid FROM rebate_program_participation WHERE "partnerUuid" = $1)
+              ORDER BY "st"."periodTo" DESC, "st".id DESC LIMIT $2`,
             [partnerUuid, TAKE],
         );
-        return rows.map(({ agreementNumber, currency, ...settlement }) => ({
+        return rows.map(({ sourceKind, sourceUuid, sourceNumber, currency, ...settlement }) => ({
             settlement,
-            agreementNumber,
+            sourceKind,
+            sourceUuid,
+            sourceNumber,
             currency,
         }));
     }

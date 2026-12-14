@@ -13,7 +13,7 @@ import { withEntityOptions } from '../../api/entityFilters';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { RegisterListState } from '../../composables/useRebateRegisterList';
 import { useRegisterTableState } from '../../composables/useRegisterTableState';
-import { rebateSettlementLink } from '../../utils/relatedDocuments';
+import { rebateSettlementLink, rebateSourceLink } from '../../utils/relatedDocuments';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildSettlementColumns } from './rebateColumns';
@@ -115,11 +115,19 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         <template #cell-partner="{ data }">{{ (data as Row).partner || '—' }}</template>
         <template #cell-periodFrom="{ data }">{{ formatDate((data as Row).periodFrom) }}</template>
         <template #cell-periodTo="{ data }">{{ formatDate((data as Row).periodTo) }}</template>
-        <template #cell-agreementNumber="{ data }">{{
-            t('commercialTerms.settlements.sourceAgreement', {
-                number: (data as Row).agreementNumber,
-            })
-        }}</template>
+        <template #cell-sourceNumber="{ data }">
+            <RouterLink
+                :to="rebateSourceLink((data as Row).sourceKind, (data as Row).sourceUuid)"
+                >{{
+                    t(
+                        (data as Row).sourceKind === 'program'
+                            ? 'commercialTerms.settlements.sourceProgram'
+                            : 'commercialTerms.settlements.sourceAgreement',
+                        { number: (data as Row).sourceNumber },
+                    )
+                }}</RouterLink
+            >
+        </template>
         <template #cell-factBase="{ data }">{{
             formatMoney((data as Row).factBase, (data as Row).currency)
         }}</template>

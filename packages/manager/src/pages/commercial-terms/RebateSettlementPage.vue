@@ -39,7 +39,14 @@ const statusName = (code: string): string =>
             <RelatedDocuments
                 :documents="{
                     partner: { id: card.partnerId, name: card.partnerName },
-                    agreement: { uuid: card.agreementUuid, number: card.agreementNumber },
+                    agreement:
+                        card.sourceKind === 'agreement'
+                            ? { uuid: card.sourceUuid, number: card.sourceNumber }
+                            : null,
+                    program:
+                        card.sourceKind === 'program'
+                            ? { uuid: card.sourceUuid, number: card.sourceNumber }
+                            : null,
                     erp:
                         card.erpId || card.erpTransferStatus !== 'not_sent'
                             ? { status: card.erpTransferStatus, id: card.erpId }
@@ -49,7 +56,15 @@ const statusName = (code: string): string =>
             <p class="rebate-settlement__meta">
                 {{ t('rebatePages.settlement.period') }}: {{ formatDate(card.periodFrom) }} –
                 {{ formatDate(card.periodTo) }} ·
-                {{ t('rebatePages.settlement.version', { version: card.agreementVersion }) }} ·
+                {{
+                    t(
+                        card.sourceKind === 'program'
+                            ? 'rebatePages.settlement.programVersion'
+                            : 'rebatePages.settlement.version',
+                        { version: card.sourceVersion },
+                    )
+                }}
+                ·
                 {{ t('rebatePages.settlement.status') }}: {{ statusName(card.status) }}
             </p>
             <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.totals') }}</h2>

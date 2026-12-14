@@ -74,8 +74,8 @@ commitment's target; fulfilment is turnover against the typed figure, or the com
 A figure without a source is unknown, never zero. Known limit: a run that adds no money (limit reached) writes no
 slice, so turnover and fulfilment against a typed figure can lag.
 
-Settlement columns: source (the agreement; programs have no settlements yet), turnover base (agreement start to period
-end), rebate amount and ERP transfer status. There is no review status: the finance check is not built.
+Settlement columns: source (the agreement or the mass program, with a link to its page), turnover base (start of the
+agreement or program period to period end), rebate amount and ERP transfer status. There is no review status: the finance check is not built.
 `take` is clamped, `totalItems` stops at the capped-count ceiling (`totalItemsCapped`). An agreement row opens the agreement page
 (`/commercial-terms/rebate-agreements/:uuid`; a new one is `/new`, with `partner` and `partnerId` when the partner card
 starts it), a settlement row the settlement page (`/commercial-terms/rebate-settlements/:uuid`, read by `rebateSettlement`).
@@ -147,7 +147,10 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   the budget cannot be overdrawn by parallel writers. The turnover is read under the lock, one participant at a time.
 - The ERP `ready` event of a program settlement carries the participation uuid as `agreementUuid` and the program number
   as `agreementNumber`.
-- Not built: the settlement registry, settlement card and client view do not show program settlements yet.
+- The settlement registry, the settlement card and the partner card history show program settlements with the program as
+  the source; the partner is the one of the participation.
+- Not built: the client view does not show programs or their settlements. It is gated by the per-agreement publication
+  flag, and a program has no such flag or client publication rule yet.
 
 Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
 confirmation and automatic joining, the approval kind in Work (activation is closed until it exists, see below), rejoining

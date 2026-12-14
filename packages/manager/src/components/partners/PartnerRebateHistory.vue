@@ -15,11 +15,16 @@ const ended = computed(() =>
     props.card.agreements.filter(a => !isOpenAgreement(a.agreement.status)),
 );
 const settlements = computed(() => props.card.settlements.map(r => r.settlement));
-const agreements = computed(() =>
+const sources = computed(() =>
     Object.fromEntries(
         props.card.settlements.map(r => [
-            r.settlement.agreementUuid,
-            { number: r.agreementNumber, currency: r.currency },
+            r.settlement.uuid,
+            {
+                kind: r.sourceKind,
+                uuid: r.sourceUuid,
+                number: r.sourceNumber,
+                currency: r.currency,
+            },
         ]),
     ),
 );
@@ -59,7 +64,7 @@ const left = computed(() => props.card.programs.filter(p => p.participationStatu
                 </p>
             </template>
             <h4 class="rebate-history__sub">{{ t('partners.rebate.settlements.title') }}</h4>
-            <PartnerRebateSettlements :settlements="settlements" :agreements="agreements" />
+            <PartnerRebateSettlements :settlements="settlements" :sources="sources" />
         </div>
     </div>
 </template>
