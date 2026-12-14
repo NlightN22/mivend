@@ -4,6 +4,7 @@ export default {
         groups: {
             access: 'Access',
             organization: 'Organization',
+            commercialTerms: 'Commercial terms',
             system: 'System',
         },
         roles: 'Roles & access',
@@ -18,6 +19,8 @@ export default {
         priceTypeGaps: 'Price type gaps',
         checkPolicies: 'Controls and policies',
         notifications: 'Notifications',
+        rebateTemplates: 'Retro bonus templates',
+        scopeSlices: 'Slice catalogue',
         systemHealth: 'System health',
         dataDrift: 'Data drift reports',
         erpReconciliation: 'ERP reconciliation',

@@ -1,0 +1,15 @@
+query ScopeSliceCatalog {
+    scopeSlices {
+        key
+        subject
+        context
+        valueType
+        unit
+        operators
+        access
+        freshness
+        freshnessMaxAgeHours
+        missingMeaning
+        definitionVersion
+    }
+}

@@ -96,6 +96,21 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
         ],
     },
     {
+        label: 'commercialTerms',
+        entries: [
+            {
+                label: 'rebateTemplates',
+                to: '/settings/commercial-terms/rebate-templates',
+                visible: has => has('ReadRebate'),
+            },
+            {
+                label: 'scopeSlices',
+                to: '/settings/commercial-terms/slices',
+                visible: has => has('ManageCommercialScope'),
+            },
+        ],
+    },
+    {
         label: 'system',
         entries: [
             {

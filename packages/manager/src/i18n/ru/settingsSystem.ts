@@ -6,6 +6,7 @@ const settingsSystem: typeof en = {
         groups: {
             access: 'Доступ',
             organization: 'Организация',
+            commercialTerms: 'Коммерческие условия',
             system: 'Система',
         },
         roles: 'Роли и доступ',
@@ -20,6 +21,8 @@ const settingsSystem: typeof en = {
         priceTypeGaps: 'Пробелы типов цен',
         checkPolicies: 'Контроли и политики',
         notifications: 'Уведомления',
+        rebateTemplates: 'Шаблоны ретробонусов',
+        scopeSlices: 'Каталог срезов',
         systemHealth: 'Состояние системы',
         dataDrift: 'Расхождения данных',
         erpReconciliation: 'Сверка с ERP',
