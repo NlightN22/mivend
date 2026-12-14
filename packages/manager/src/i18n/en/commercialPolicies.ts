@@ -175,6 +175,8 @@ export default {
     error: {
         INVALID: 'The draft was not saved. Check the fields:',
         STALE: 'Someone else changed this policy. Reload the page.',
+        SCOPE_REFUSED:
+            'The draft was not saved. Some chosen entries of the scope are not available to your role.',
         PERIOD_OVER: 'The period is already over.',
         generic: 'The action failed. Reload the page and try again.',
     },

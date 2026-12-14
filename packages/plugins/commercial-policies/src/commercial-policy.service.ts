@@ -8,15 +8,21 @@ import type { Repository } from 'typeorm';
 import { CommercialPolicyError } from './commercial-policy-error';
 import { CommercialPolicyVersion } from './entities/commercial-policy-version.entity';
 import { CommercialPolicy } from './entities/commercial-policy.entity';
+import { PolicyScopeAccess } from './policy-scope-access';
 import { resolveScope } from './policy-scope-resolve';
 import { cleanRules, validatePolicyDraft, type PolicyDraft } from './policy-validate';
-import type { PolicyKind } from './types';
+import type { PolicyKind, PolicyScope } from './types';
 
 export interface SavePolicyInput extends PolicyDraft {
     uuid?: string | null;
     kind: PolicyKind;
     expectedRevision?: number | null;
 }
+
+type DraftValues = Pick<
+    CommercialPolicyVersion,
+    'name' | 'validFrom' | 'validTo' | 'precedence' | 'rules' | 'scope'
+>;
 
 export const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -28,6 +34,7 @@ export class CommercialPolicyService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
+        private readonly scopeAccess: PolicyScopeAccess,
     ) {}
 
     async saveDraft(
@@ -37,16 +44,9 @@ export class CommercialPolicyService {
     ): Promise<string> {
         const issues = validatePolicyDraft(input.kind, input);
         if (issues.length > 0) throw new CommercialPolicyError('INVALID', issues);
-        const values = {
-            name: input.name.trim(),
-            validFrom: input.validFrom,
-            validTo: input.validTo,
-            precedence: input.precedence,
-            rules: cleanRules(input.kind, input.rules),
-            scope: await resolveScope(this.connection, ctx, input.scope),
-        };
         if (!input.uuid) {
             return this.connection.withTransaction(ctx, async txCtx => {
+                const values = await this.valuesOf(txCtx, input);
                 const policy = await this.policies(txCtx).save(
                     new CommercialPolicy({
                         kind: input.kind,
@@ -75,6 +75,8 @@ export class CommercialPolicyService {
             if ((draft ? draft.revision : null) !== expected) {
                 throw new CommercialPolicyError('STALE');
             }
+            const latest = [...all].sort((a, b) => b.version - a.version)[0];
+            const values = await this.valuesOf(txCtx, input, (draft ?? latest)?.scope);
             if (draft) {
                 await this.versions(txCtx).save(
                     Object.assign(draft, values, { revision: draft.revision + 1 }),
@@ -90,6 +92,22 @@ export class CommercialPolicyService {
             }
             return uuid;
         });
+    }
+
+    private async valuesOf(
+        ctx: RequestContext,
+        input: SavePolicyInput,
+        saved?: PolicyScope,
+    ): Promise<DraftValues> {
+        await this.scopeAccess.assertMaySave(ctx, input.scope, saved);
+        return {
+            name: input.name.trim(),
+            validFrom: input.validFrom,
+            validTo: input.validTo,
+            precedence: input.precedence,
+            rules: cleanRules(input.kind, input.rules),
+            scope: await resolveScope(this.connection, ctx, input.scope),
+        };
     }
 
     // Publishing replaces the published version at once.
