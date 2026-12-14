@@ -6,6 +6,7 @@ import { ContractLimitChangeListService } from './contract-limit-change-list.ser
 import type { ContractLimitChangeView } from './contract-limit-change-list.service';
 import { ContractLimitChangeService } from './contract-limit-change.service';
 import type { ContractLimitChangeInput, LimitChangePlan } from './contract-limit-plan';
+import type { UpperLevels } from './contract-limit-upper-levels.service';
 
 const MANAGE = CustomPermission.ManageContracts.Permission;
 const CREDIT = CustomPermission.ReadCounterpartyCredit.Permission;
@@ -43,7 +44,7 @@ export class ContractLimitChangeResolver {
     async contractLimitChangePreview(
         @Ctx() ctx: RequestContext,
         @Args() args: { input: ContractLimitChangeInput },
-    ): Promise<LimitChangePlan & { valid: boolean }> {
+    ): Promise<LimitChangePlan & { valid: boolean; upperLevels: UpperLevels }> {
         requireCredit(ctx);
         const plan = await this.changes.preview(ctx, args.input);
         return { ...plan, valid: plan.violations.length === 0 };

@@ -57,6 +57,7 @@ import { ContractLimitChangeResolver } from './limit-change/contract-limit-chang
 import { ContractLimitChangeService } from './limit-change/contract-limit-change.service';
 import { ContractLimitRequestPort } from './limit-change/contract-limit-request.port';
 import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
+import { ContractLimitUpperLevelsService } from './limit-change/contract-limit-upper-levels.service';
 import { PartnerCreditApplyService } from './credit-change/partner-credit-apply.service';
 import { PartnerCreditChangeListService } from './credit-change/partner-credit-change-list.service';
 import { PartnerCreditChangeResolver } from './credit-change/partner-credit-change.resolver';
@@ -170,6 +171,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerEnsureService,
         PartnerSyncService,
         ContractLimitStateService,
+        ContractLimitUpperLevelsService,
         ContractLimitChangeService,
         ContractLimitChangeListService,
         ContractLimitApplyService,

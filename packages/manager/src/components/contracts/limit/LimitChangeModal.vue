@@ -10,6 +10,7 @@ import { formatDecimal } from '../contractFormat';
 import LimitChangeRow from './LimitChangeRow.vue';
 import LimitClientPicture from './LimitClientPicture.vue';
 import LimitJustification from './LimitJustification.vue';
+import LimitUpperLevels from './LimitUpperLevels.vue';
 import LimitViolations from './LimitViolations.vue';
 
 const props = defineProps<{ contract: ContractView; siblings: ContractView[] }>();
@@ -31,6 +32,8 @@ const options = computed(() => [
 ]);
 const total = computed(() => form.preview.value?.lines.find(l => l.level === 'counterparty'));
 const violations = computed(() => form.preview.value?.violations ?? []);
+const upper = computed(() => form.preview.value?.upperLevels);
+const mainId = computed(() => upper.value?.mainContract?.contractId ?? '');
 
 function add(id: string): void {
     if (id) form.addRow(id);
@@ -85,12 +88,16 @@ async function send(): Promise<void> {
                     })
                 }}</span>
             </div>
-            <LimitViolations
-                v-if="violations.length"
-                :violations="violations"
-                :currency="currency"
-                :can-add-contract="form.addable.value.length > 0"
-            />
+            <LimitViolations v-if="violations.length" :violations="violations" :currency="currency">
+                <LimitUpperLevels
+                    v-if="upper"
+                    :upper="upper"
+                    :currency="currency"
+                    :main-state="form.mainState(mainId)"
+                    :main-title="titleOf(mainId)"
+                    @raise-main="form.raiseMain"
+                />
+            </LimitViolations>
             <MvNotice v-else-if="form.previewFailed.value" variant="warning">{{
                 t('contracts.limit.previewFailed')
             }}</MvNotice>

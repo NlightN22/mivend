@@ -149,6 +149,8 @@ export async function startHarness(name: string): Promise<LimitHarness> {
             new ContractLimitStateService(connection),
             numbering,
             port,
+            // Who may file the partner step is judged on real rights in the access tests.
+            { describe: async () => null } as never,
         ),
         results: new ContractLimitResultHandler(connection, apply),
         sender: new ContractLimitRequestSenderService(

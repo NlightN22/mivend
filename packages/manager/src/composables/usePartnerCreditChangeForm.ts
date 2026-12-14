@@ -44,8 +44,9 @@ export interface PartnerCreditChangeFormState {
 export function usePartnerCreditChangeForm(
     partnerId: string,
     current: PartnerCreditCurrent,
+    prefill: Partial<PartnerCreditForm> = {},
 ): PartnerCreditChangeFormState {
-    const form = ref<PartnerCreditForm>(formFor(current));
+    const form = ref<PartnerCreditForm>({ ...formFor(current), ...prefill });
     const justification = ref('');
     const preview = ref<PartnerCreditPreviewView | null>(null);
     const previewedKey = ref('');
@@ -88,12 +89,14 @@ export function usePartnerCreditChangeForm(
             if (mine === seq) previewing.value = false;
         }
     }
-    watch(key, () => {
+    function schedulePreview(): void {
         clearTimeout(timer);
         failure.value = '';
         previewing.value = previewInput.value !== null;
         timer = setTimeout(() => void runPreview(), PREVIEW_DELAY_MS);
-    });
+    }
+    watch(key, schedulePreview);
+    if (previewInput.value !== null) schedulePreview();
     if (getCurrentInstance()) onBeforeUnmount(() => clearTimeout(timer));
 
     const justified = computed(
