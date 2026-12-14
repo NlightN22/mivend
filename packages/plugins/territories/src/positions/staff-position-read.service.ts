@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { SelectQueryBuilder } from 'typeorm';
 import { ForbiddenError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { StaffPosition } from '@mivend/plugin-partners';
 
@@ -125,7 +126,7 @@ export class StaffPositionReadService {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
         const day = todayIso();
-        const base = () => {
+        const base = (): SelectQueryBuilder<Territory> => {
             const qb = this.connection
                 .getRepository(ctx, Territory)
                 .createQueryBuilder('t')
