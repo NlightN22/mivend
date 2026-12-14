@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import DiscountsWorkspace from '../discounts/DiscountsWorkspace.vue';
 
-defineProps<{ counterpartyId: string; counterpartyName: string }>();
+defineProps<{ counterpartyId: string }>();
 </script>
 
 <template>
-    <DiscountsWorkspace
-        :counterparty-id="counterpartyId"
-        :counterparty-name="counterpartyName"
-        url-prefix="discounts."
-    />
+    <DiscountsWorkspace :counterparty-id="counterpartyId" url-prefix="discounts." />
 </template>

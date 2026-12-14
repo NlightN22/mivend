@@ -90,11 +90,7 @@ const historyEntityLabels = computed(() => ({
         url-prefix="analytics."
         storage-key="order-analytics:customer"
     />
-    <CustomerDiscountsTab
-        v-else-if="tab === 'discounts'"
-        :counterparty-id="customer.id"
-        :counterparty-name="customer.shortName || customer.inn || customer.id"
-    />
+    <CustomerDiscountsTab v-else-if="tab === 'discounts'" :counterparty-id="customer.id" />
     <CustomerContractsTab v-else-if="tab === 'contracts'" :counterparty-id="customer.id" />
     <CustomerDocumentsTab v-else-if="tab === 'documents'" :counterparty-id="customer.id" />
     <CustomerTeamTab

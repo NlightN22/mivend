@@ -22,7 +22,6 @@ const props = withDefaults(
     { counterpartyId: '', urlPrefix: '', variant: 'discounts' },
 );
 defineEmits<{ new: []; renew: [row: DiscountRow] }>();
-defineExpose({ reload: () => list.reload() });
 
 const authStore = useAuthStore();
 const list = useDiscountsList(props.counterpartyId, props.urlPrefix);
