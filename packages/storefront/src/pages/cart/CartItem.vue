@@ -10,6 +10,7 @@ import { useFavoritesStore } from '../../stores/favorites';
 import { useCartStore, type CartLine } from '../../stores/cart';
 import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import CartLinePrice from '../../components/CartLinePrice.vue';
+import LinePriceExplanation from '../orders/LinePriceExplanation.vue';
 import { brandOf } from '../../utils/brand';
 import { usePackagesOnly } from '../../composables/usePackagesOnly';
 import {
@@ -180,6 +181,7 @@ function cancelRemove(): void {
                 kind="unit"
                 :unit-factor="salesUnit?.ratio ?? 1"
             />
+            <LinePriceExplanation :variant-id="line.productVariant.id" />
         </div>
 
         <div class="cart-item__qty">
@@ -310,6 +312,10 @@ function cancelRemove(): void {
 .cart-item__unit,
 .cart-item__total {
     white-space: nowrap;
+}
+.cart-item__unit :deep(.why-price) {
+    margin-left: 0;
+    text-align: left;
 }
 .cart-item__price-trigger {
     border: none;

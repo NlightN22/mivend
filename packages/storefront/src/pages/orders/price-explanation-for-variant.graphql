@@ -1,0 +1,10 @@
+query PriceExplanationForVariant($variantId: ID!) {
+    priceExplanationForVariant(variantId: $variantId) {
+        sourceKind
+        sourceNumber
+        sourceTitle
+        percent
+        referencePrice
+        price
+    }
+}
