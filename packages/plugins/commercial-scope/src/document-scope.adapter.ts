@@ -14,12 +14,12 @@ import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
 
 // `requests` is a fixed SQL condition on the request uuid, never input.
 const scopesOfRequests = (requests: string): string => `
-SELECT s.uuid::text AS scope, r.uuid::text AS request
+SELECT s.uuid::text AS scope, r.uuid::text AS request, r.id AS "requestId"
   FROM discount_grant_request r
   JOIN applicability_scope s ON s."ownerType" = 'special-terms' AND s."ownerUuid"::text = r.uuid::text
  WHERE ${requests} AND s.purpose = 'main'
 UNION ALL
-SELECT s.uuid::text, r.uuid::text
+SELECT s.uuid::text, r.uuid::text, r.id
   FROM discount_grant_request r
   JOIN marketing_activity m ON m."grantRequestId" = r.id::text
   JOIN applicability_scope s ON s."ownerType" = 'marketing-activity' AND s."ownerUuid"::text = m.uuid::text
@@ -69,7 +69,7 @@ export class DocumentScopeAdapter implements DocumentScopeEvaluator, OnApplicati
         const [found] = await ctxQuery<Array<{ scope: string }>>(
             this.connection,
             ctx,
-            `SELECT x.scope FROM (${scopesOfRequests('r."ruleErpId" = $1')}) x LIMIT 1`,
+            `SELECT x.scope FROM (${scopesOfRequests('r."ruleErpId" = $1')}) x ORDER BY x."requestId" DESC LIMIT 1`,
             [fromRuleErpId],
         );
         if (!found) return;
