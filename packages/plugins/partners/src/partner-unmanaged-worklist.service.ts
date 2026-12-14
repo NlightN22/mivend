@@ -45,6 +45,7 @@ export class PartnerUnmanagedWorklistService {
         args: { filter?: ListFilter | null; take?: number | null; skip?: number | null },
     ): Promise<{ items: UnmanagedPartnerDto[]; totalItems: number }> {
         const scope = await this.scopes.resolve(ctx);
+        // "Has no manager" is an owner fact, which a linked caller does not get.
         if (!scope.all && scope.administratorIds.length === 0) return { items: [], totalItems: 0 };
         const visible = await this.counterparties.visibleIdsSql(ctx);
         const seen = visible ? ` AND "l"."counterpartyId"::text IN (${visible.sql})` : '';

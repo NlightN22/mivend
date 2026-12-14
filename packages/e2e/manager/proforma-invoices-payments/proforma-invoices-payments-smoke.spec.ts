@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 test('proforma invoices page loads and shows rows for an all-scope account @on:manager-operator @read-only', async ({
     page,
@@ -31,13 +32,7 @@ test('proforma invoices page pre-filters to one customer from the counterpartyId
     page,
 }) => {
     // The seeded e2e counterparty is the one every role project can see.
-    await page.goto('/customers?search=E2E%20Co');
-    await page
-        .getByRole('row')
-        .filter({ hasText: 'E2E Co' })
-        .first()
-        .getByRole('link', { name: /E2E Co/ })
-        .click({ timeout: 15000 });
+    await openCounterpartyCard(page, 'E2E Co');
     await expect(page).toHaveURL(/\/(customers|counterparties)\/\d+/);
     const counterpartyId = new URL(page.url()).pathname.split('/').pop();
 

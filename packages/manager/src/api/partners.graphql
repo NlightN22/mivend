@@ -10,6 +10,7 @@ fragment PartnerFields on Partner {
     reviewedAt
     counterpartyCount
     createdAt
+    limitedView
 }
 
 query PartnersPage($options: PartnerListOptions) {

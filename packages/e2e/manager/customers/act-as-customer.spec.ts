@@ -1,13 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { openCounterpartyCard } from '../../helpers/counterparty-card';
 
 test('the customer card starts acting as this customer and opens the storefront ticket page in a new tab @on:manager-operator', async ({
     page,
 }) => {
-    await page.goto('/customers?search=E2E%20Co');
-    const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
-    await row.waitFor({ timeout: 15000 });
-    await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
+    await openCounterpartyCard(page, 'E2E Co');
 
     const popupPromise = page.waitForEvent('popup');
     await page.getByRole('button', { name: 'Act as counterparty' }).click();

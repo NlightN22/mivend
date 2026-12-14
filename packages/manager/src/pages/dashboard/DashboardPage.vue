@@ -14,6 +14,7 @@ import { formatDate } from '../../i18n/format';
 import { useAuthStore } from '../../stores/auth';
 import { buildActivityFeed, type DashboardSection } from '../../api/dashboard';
 import { getDashboardKpiCards } from '../../api/dashboard-config';
+import { REGISTRY_RIGHT } from '../../utils/counterpartyRegistry';
 import { useDashboard } from '../../composables/useDashboard';
 import RecentOrdersTable from '../../components/dashboard/RecentOrdersTable.vue';
 import ApprovalStatusList from '../../components/dashboard/ApprovalStatusList.vue';
@@ -79,7 +80,11 @@ const filteredOrders = computed(() => {
 });
 
 const kpiCards = computed(() =>
-    getDashboardKpiCards(authStore.roleCode, partners.value).filter(
+    getDashboardKpiCards(
+        authStore.roleCode,
+        partners.value,
+        authStore.hasPermission(REGISTRY_RIGHT),
+    ).filter(
         card =>
             !(card.section in failedSections.value) &&
             (!data.value || (card.available?.(data.value) ?? true)),

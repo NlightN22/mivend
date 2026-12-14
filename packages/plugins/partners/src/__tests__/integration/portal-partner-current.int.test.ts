@@ -16,7 +16,7 @@ let gate: PortalPartnerGate;
 beforeAll(async () => {
     f = await createPartnerFixture('portal_partner_current');
     gate = new PortalPartnerGate();
-    new PortalPartnerSourceService(f.connection as never, gate, f.scopes).onModuleInit();
+    new PortalPartnerSourceService(f.connection as never, gate, f.scopes, f.read).onModuleInit();
 });
 beforeEach(() => f.reset());
 afterAll(async () => {

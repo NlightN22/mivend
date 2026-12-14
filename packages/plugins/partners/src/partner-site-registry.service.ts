@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { clampSkip, clampTake, ctxQueryBounded, partnerOwnerSql } from 'shared';
 
 import { applySiteFilter, applySiteSort } from './partner-site-list-query';
+import { PartnerReadService } from './partner-read.service';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerSiteReadService, toSiteDto, type SiteRow } from './partner-site-read.service';
 import type { SiteListOptions, SiteRegistryItemDto } from './types';
@@ -24,6 +26,8 @@ export class PartnerSiteRegistryService {
         private readonly connection: TransactionalConnection,
         private readonly sites: PartnerSiteReadService,
         private readonly scopes: PartnerScopeService,
+        private readonly reads: PartnerReadService,
+        private readonly counterparties: CounterpartyService,
     ) {}
 
     async list(
@@ -32,7 +36,8 @@ export class PartnerSiteRegistryService {
     ): Promise<{ items: SiteRegistryItemDto[]; totalItems: number }> {
         const scope = await this.scopes.resolve(ctx);
         const qb = await this.sites.siteQuery(ctx);
-        applySiteFilter(qb, options?.filter ?? undefined, scope);
+        const visible = scope.linked ? await this.counterparties.visibleIdsSql(ctx) : null;
+        applySiteFilter(qb, options?.filter ?? undefined, scope, visible);
         const counted = await qb
             .clone()
             .select('count(*)', 'total')
@@ -49,8 +54,9 @@ export class PartnerSiteRegistryService {
         const partners = await this.partnersOf(
             ctx,
             rows,
-            scope.all ? null : scope.administratorIds,
+            scope.all || scope.linked ? null : scope.administratorIds,
         );
+        if (scope.linked) await this.keepVisible(ctx, partners);
         return {
             items: rows.map(row => ({
                 ...toSiteDto(row),
@@ -58,6 +64,20 @@ export class PartnerSiteRegistryService {
             })),
             totalItems,
         };
+    }
+
+    // A direct site link can name a partner with no counterparty the linked caller sees.
+    private async keepVisible(
+        ctx: RequestContext,
+        bySite: Map<number, SiteRegistryItemDto['partners']>,
+    ): Promise<void> {
+        const ids = [...new Set([...bySite.values()].flatMap(list => list.map(p => p.id)))];
+        const shown = new Set(await this.reads.visibleIds(ctx, ids));
+        for (const [site, list] of bySite)
+            bySite.set(
+                site,
+                list.filter(p => shown.has(p.id)),
+            );
     }
 
     private async partnersOf(

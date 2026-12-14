@@ -13,8 +13,8 @@ test('mobile bottom nav navigates and the sidebar is hidden @on:manager-operator
     const bottomNav = page.locator('.mv-app-mobile-nav');
     await expect(bottomNav).toBeVisible();
 
-    await bottomNav.getByRole('link', { name: 'Counterparties' }).click();
-    await expect(page).toHaveURL(/\/customers/);
+    await bottomNav.getByRole('link', { name: 'Partners' }).click();
+    await expect(page).toHaveURL(/\/partners/);
 
     await bottomNav.getByRole('link', { name: 'Orders' }).click();
     await expect(page).toHaveURL(/\/orders/);
@@ -57,10 +57,10 @@ test('bottom nav highlights the correct item on a nested route @on:manager-opera
     const ordersLink = page.locator('.mv-app-mobile-nav').getByRole('link', { name: 'Orders' });
     await expect(ordersLink).toHaveClass(/mv-app-mobile-nav__item--active/);
 
-    await page.goto('/customers');
+    await page.goto('/partners');
     await expect(ordersLink).not.toHaveClass(/mv-app-mobile-nav__item--active/);
     await expect(
-        page.locator('.mv-app-mobile-nav').getByRole('link', { name: 'Counterparties' }),
+        page.locator('.mv-app-mobile-nav').getByRole('link', { name: 'Partners' }),
     ).toHaveClass(/mv-app-mobile-nav__item--active/);
 });
 

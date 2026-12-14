@@ -53,7 +53,7 @@ test.describe('05: manager-a (branch A) sees only allowed price types', () => {
         test.setTimeout(120_000);
         const s = await openManagerAs(browser, 'manager-a');
         try {
-            const paths = ['/', '/orders', '/customers', `/customers/${ids.clients['a-own']}`];
+            const paths = ['/', '/orders', '/partners', `/customers/${ids.clients['a-own']}`];
             paths.push(
                 '/discounts',
                 '/discounts?source=requests',

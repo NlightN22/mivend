@@ -10,6 +10,8 @@ import {
 } from 'shared';
 import { noLocationSql } from '@mivend/plugin-counterparty';
 
+import { linkedPartnerSql } from './partner-linked-sql';
+import type { VisibleCounterparties } from './partner-list-query';
 import type { PartnerScope } from './types';
 
 const TP = '"tp"';
@@ -24,8 +26,16 @@ const DEFECTS_SQL = `array_remove(ARRAY[
 ]::text[], NULL)`;
 
 // The partners a site belongs to through its counterparty or a direct link, inside the caller's partner scope.
-function sitePartnersSql(scope: PartnerScope, select: string): string {
-    const owned = scope.all ? '' : ` AND ${partnerOwnerSql('"pp"."id"')} = ANY(:${SCOPE_PARAM})`;
+function sitePartnersSql(
+    scope: PartnerScope,
+    select: string,
+    visible: VisibleCounterparties | null,
+): string {
+    const owned = scope.all
+        ? ''
+        : scope.linked
+          ? ` AND ${linkedPartnerSql('"pp"."id"', visible)}`
+          : ` AND ${partnerOwnerSql('"pp"."id"')} = ANY(:${SCOPE_PARAM})`;
     return `SELECT ${select} FROM "partner" "pp" WHERE "pp"."retiredIntoPartnerId" IS NULL${owned}
         AND (EXISTS (SELECT 1 FROM "partner_counterparty" "pc" WHERE "pc"."partnerId" = "pp"."id"
                 AND "pc"."counterpartyId" = "c"."id" AND "pc"."validTo" IS NULL)
@@ -41,7 +51,10 @@ export function asksForInactive(filter: ListFilter | null | undefined): boolean 
     return [...(filter._and ?? []), ...(filter._or ?? [])].some(asksForInactive);
 }
 
-const fields = (scope: PartnerScope): Record<string, FieldSpec> => ({
+const fields = (
+    scope: PartnerScope,
+    visible: VisibleCounterparties | null,
+): Record<string, FieldSpec> => ({
     number: { kind: 'string', sql: `${TP}."number"` },
     name: { kind: 'string', sql: `${TP}."name"` },
     address: { kind: 'string', sql: `${TP}."address"` },
@@ -53,7 +66,7 @@ const fields = (scope: PartnerScope): Record<string, FieldSpec> => ({
     },
     partnerId: {
         kind: 'string',
-        sql: `ARRAY(${sitePartnersSql(scope, '"pp"."id"::text')})`,
+        sql: `ARRAY(${sitePartnersSql(scope, '"pp"."id"::text', visible)})`,
         array: true,
         operators: ['in', 'notIn'],
     },
@@ -61,8 +74,11 @@ const fields = (scope: PartnerScope): Record<string, FieldSpec> => ({
     lastCheckedAt: { kind: 'date', sql: `${TP}."lastCheckedAt"` },
 });
 
-const configOf = (scope: PartnerScope): ListQueryConfig => ({
-    fields: fields(scope),
+const configOf = (
+    scope: PartnerScope,
+    visible: VisibleCounterparties | null = null,
+): ListQueryConfig => ({
+    fields: fields(scope, visible),
     sortable: ['number', 'name', 'address', 'counterpartyName', 'lastCheckedAt'],
     paramPrefix: 'siteFilter',
     defaultSql: `${TP}."name"`,
@@ -73,9 +89,11 @@ export function applySiteFilter<E extends object>(
     qb: SelectQueryBuilder<E>,
     filter: ListFilter | undefined,
     scope: PartnerScope,
+    visible: VisibleCounterparties | null,
 ): void {
     qb.setParameter(SCOPE_PARAM, scope.administratorIds);
-    applyFilter(configOf(scope), qb, filter);
+    if (visible) qb.setParameters(visible.params);
+    applyFilter(configOf(scope, visible), qb, filter);
 }
 
 export function applySiteSort<E extends object>(

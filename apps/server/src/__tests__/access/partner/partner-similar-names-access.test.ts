@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DENIED, admin, seed, staffToken } from '../harness/actors';
+import { admin, seed, staffToken } from '../harness/actors';
 import type { CounterpartyKey } from '../seed/fixture-plan';
 import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
@@ -60,11 +60,6 @@ describe('partners with similar names', () => {
     afterAll(async () => {
         const director = await staffToken('director');
         await restoreToSeedPartner(director, made);
-    });
-
-    it('a role without ReadPartners is refused', async () => {
-        const result = await admin(await staffToken('operator-a'), SIMILAR);
-        expect(result.errors.join()).toMatch(DENIED);
     });
 
     it('the whole-company scope sees the whole group', async () => {

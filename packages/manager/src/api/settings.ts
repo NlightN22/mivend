@@ -86,6 +86,8 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
         permissionNames: [
             'ReadCustomer',
             'ReadCounterparty',
+            'ReadCounterpartyRegistry',
+            'ReadPartners',
             'ReadCounterpartyCredit',
             'ReassignCounterpartyManager',
             'RemoveCounterpartyManager',

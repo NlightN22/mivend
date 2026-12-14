@@ -13,12 +13,9 @@ const UNKNOWN_PARTNER = '2000000000';
 
 // Read-only: no partner is created, every seed counterparty already belongs to another partner access file.
 describe('partner site permissions', () => {
-    it('a role without ReadPartners or EditPartners is refused every site operation', async () => {
+    it('a role without EditPartners is refused every site write', async () => {
         const token = await staffToken('operator-a');
         const calls = [
-            [SITES, { p: UNKNOWN_PARTNER }],
-            [DEFECTS, undefined],
-            [REGISTRY, undefined],
             [LINK, { p: UNKNOWN_PARTNER, s: seed().points['a-own'] }],
             [UNLINK, { p: UNKNOWN_PARTNER, s: seed().points['a-own'] }],
         ] as const;

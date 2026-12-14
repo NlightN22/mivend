@@ -1,6 +1,7 @@
 import { ID } from '@vendure/common/lib/shared-types';
 
-export type AccessScopeKind = 'own' | 'department' | 'all';
+// 'linked' exists only for the partner resource: read-only visibility through visible counterparties.
+export type AccessScopeKind = 'linked' | 'own' | 'department' | 'all';
 
 export interface AccessScope {
     kind: AccessScopeKind;
