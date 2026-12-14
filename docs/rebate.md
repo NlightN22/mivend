@@ -126,3 +126,24 @@ after an exit, UI.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
+
+## Document map
+
+How the documents of the commercial terms section lead to one another; the manager portal pages show this chain in a
+"Related documents" block (`RelatedDocuments.vue`).
+
+```text
+partner
+  -> bonus agreement (own page; draft until approved)
+       -> goal: a contract commitment of one of the partner's counterparties (link) OR a typed figure, never both
+       -> accrual slices (no page: the agreement page shows progress, rate, step)
+            -> settlement (own page per agreement and period)
+                 -> ERP document (transfer status, ERP id, note on the settlement page)
+mass program -> participation of a partner (no page yet; joined from the program, not copied per partner)
+applicability scope -> belongs to a program or a special term (no page yet; edited by the scope builder)
+```
+
+- The agreement stores the commitment by `uuid`; the commitment itself lives in the counterparty's contract, so its link opens the contract.
+- A settlement belongs to exactly one agreement and period; its page links back to the agreement and the partner.
+- Entries without a page are text in the block until their pages exist.
+
