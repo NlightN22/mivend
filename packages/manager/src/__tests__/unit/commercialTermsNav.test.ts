@@ -32,8 +32,8 @@ describe('the Commercial terms section', () => {
         expect(group.children?.map(c => c.path)).toEqual([
             '/commercial-terms',
             '/commercial-terms/rebates',
-            '/commercial-terms/rebates/settlements',
             '/commercial-terms/rebate-programs',
+            '/commercial-terms/rebates/settlements',
         ]);
         expect(commercialTermsSheetItems(has, t).map(i => i.path)).toEqual(
             group.children?.map(c => c.path),
