@@ -9,14 +9,18 @@ import { ctxQuery } from 'shared';
 import { ExternalRebateAgreementApprovalRequest } from '../entities/external-rebate-agreement-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { recipientRef } from './rebate-recipient-ref';
 import { buildRebateSettlementBody } from './rebate-settlement-body';
 import type { RebateSettlementFacts } from './rebate-settlement-body';
 
-type FactsRow = Omit<RebateSettlementFacts, 'initiatorErpId'>;
+type FactsRow = Omit<RebateSettlementFacts, 'initiatorErpId' | 'recipient'> & {
+    recipientId: string | null;
+    recipientName: string | null;
+};
 
 const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
         COALESCE(pr.currency, a.currency) AS currency, p.uuid AS "partnerUuid", p.id AS "partnerId",
-        p.name AS "partnerName", r.name AS "recipientName",
+        p.name AS "partnerName", r."erpId" AS "recipientId", r.name AS "recipientName",
         CASE WHEN s."programUuid" IS NULL THEN 'agreement' ELSE 'program' END AS "basisKind",
         COALESCE(pr.uuid, a.uuid) AS "basisUuid", COALESCE(pr.number, a.number) AS "basisNumber",
         t.key AS "templateKey", t.name AS "ownTemplateName",
@@ -54,7 +58,11 @@ export class RebateSettlementApprovalRequestService implements OnApplicationBoot
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [settlementUuid]);
         if (!row) throw new Error(`Rebate settlement ${settlementUuid} not found`);
         const body = buildRebateSettlementBody(
-            { ...row, initiatorErpId },
+            {
+                ...row,
+                recipient: recipientRef(row.recipientId, row.recipientName),
+                initiatorErpId,
+            },
             {
                 sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
                 managerPublicUrl: this.options.managerPublicUrl,

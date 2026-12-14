@@ -77,8 +77,10 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await dataSource.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
-    await dataSource.query(`CREATE TABLE counterparty (id int primary key, name varchar)`);
-    await dataSource.query(`INSERT INTO counterparty VALUES (1, 'Office')`);
+    await dataSource.query(
+        `CREATE TABLE counterparty (id int primary key, "erpId" varchar, name varchar)`,
+    );
+    await dataSource.query(`INSERT INTO counterparty VALUES (1, 'cp-1', 'Office')`);
     await dataSource.query(
         `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
     );

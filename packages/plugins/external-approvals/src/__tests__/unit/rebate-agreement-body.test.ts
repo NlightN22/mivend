@@ -35,7 +35,7 @@ const facts: RebateAgreementFacts = {
     categoryIds: [],
     goods: null,
     counterpartyScope: null,
-    recipientName: 'Office',
+    recipient: { id: 'cp-1', name: 'Office' },
     commitmentTarget: null,
     initiatorErpId: 'staff-1',
 };
@@ -86,7 +86,7 @@ describe('buildRebateAgreementBody', () => {
             options,
         );
         expect(body.rebateAgreement.counterpartyScope?.name).toBe(
-            `Получатель бонуса: Office. Контрагенты соглашения № ${facts.number}`,
+            `Контрагенты соглашения № ${facts.number}`,
         );
         expect(approvalBodyViolations(body)).toEqual([]);
         body.rebateAgreement.goalCommitmentTarget = { value: 1.5, currency: 'RUB' };
@@ -94,19 +94,12 @@ describe('buildRebateAgreementBody', () => {
         expect(approvalBodyViolations(body)).toHaveLength(2);
     });
 
-    it('names the recipient to the approver when every counterparty counts, within the contract', () => {
-        const body = buildRebateAgreementBody(
-            {
-                ...facts,
-                recipientName: 'Н'.repeat(300),
-                counterpartyScope: { id: 'partner:p1', version: 1, count: 12, all: true },
-            },
-            options,
-        );
-        expect(body.rebateAgreement.counterpartyScope?.name).toMatch(/^Получатель бонуса: Н+$/);
-        expect(body.rebateAgreement.counterpartyScope?.name).toHaveLength(200);
-        expect(body.rebateAgreement.counterpartyScope).not.toHaveProperty('all');
-        expect(approvalBodyViolations(body)).toEqual([]);
+    it('sends the recipient in its own field and omits it when unnamed', () => {
+        const sent = buildRebateAgreementBody(facts, options);
+        expect(sent.rebateAgreement.recipient).toEqual({ id: 'cp-1', name: 'Office' });
+        expect(approvalBodyViolations(sent)).toEqual([]);
+        const unnamed = buildRebateAgreementBody({ ...facts, recipient: null }, options);
+        expect(unnamed.rebateAgreement).not.toHaveProperty('recipient');
     });
 
     it('sends the highest rate of the scale, not the last one', () => {

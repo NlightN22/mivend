@@ -85,11 +85,11 @@ describe('settlement approval', () => {
                     kind: 'agreement',
                     id: AGREEMENT,
                     number: '1000000001',
-                    name: expect.stringContaining('Получатель бонуса: Office. '),
                 },
                 turnover: 1000000,
                 calculatedAmount: 20000,
                 totalAmount: 20000,
+                recipient: { id: 'cp-1', name: 'Office' },
             },
         });
         expect(approvalBodyViolations(rows[0].requestBody)).toEqual([]);

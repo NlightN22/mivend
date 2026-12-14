@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateAgreementError, RebateApprovalPort, RebateFactPort } from '@mivend/plugin-rebate';
+import { RebateApprovalPort, RebateFactPort } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
@@ -11,6 +11,7 @@ import type { ExternalApprovalsOptions } from '../types';
 import { buildRebateAgreementBody } from './rebate-agreement-body';
 import type { CommitmentTarget, RebateAgreementFacts } from './rebate-agreement-body';
 import { namedGoods } from './rebate-goods-names';
+import { recipientRef } from './rebate-recipient-ref';
 import { templateName } from './rebate-words';
 
 type FactsRow = Omit<
@@ -23,7 +24,10 @@ type FactsRow = Omit<
     | 'counterpartyScope'
     | 'commitmentTarget'
     | 'templateName'
+    | 'recipient'
 > & {
+    recipientId: string | null;
+    recipientName: string | null;
     scopeSize: string;
     ownTemplateName: string | null;
     commitmentKind: string | null;
@@ -36,7 +40,7 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
         a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid",
-        r.name AS "recipientName",
+        r."erpId" AS "recipientId", r.name AS "recipientName",
         cc.kind AS "commitmentKind", cc.target::text AS "commitmentTarget", k.currency AS "commitmentCurrency",
         (SELECT count(*) FROM partner_counterparty pc WHERE pc."partnerId" = p.id AND pc."validTo" IS NULL) AS "scopeSize"
     FROM rebate_agreement a
@@ -88,8 +92,6 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
             ...new Set((goods?.include ?? []).flatMap(c => c[list] ?? [])),
         ];
         const count = counterparties?.count ?? null;
-        // Unknown matches leave nowhere to name the recipient to the approver.
-        if (counterparties && count === null) throw new RebateAgreementError('SCOPE_UNKNOWN');
         const body = buildRebateAgreementBody(
             {
                 ...row,
@@ -98,14 +100,11 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
                 brandIds: included('manufacturerIds'),
                 categoryIds: included('productCategoryIds'),
                 goods: await namedGoods(this.connection, ctx, goods),
-                counterpartyScope: counterparties
-                    ? { id: counterparties.id, version: counterparties.version, count: count ?? 0 }
-                    : {
-                          id: `partner:${row.partnerUuid}`,
-                          version: 1,
-                          count: Number(row.scopeSize),
-                          all: true,
-                      },
+                counterpartyScope:
+                    counterparties && count !== null
+                        ? { id: counterparties.id, version: counterparties.version, count }
+                        : null,
+                recipient: recipientRef(row.recipientId, row.recipientName),
                 commitmentTarget: targetOf(row),
                 initiatorErpId,
             },

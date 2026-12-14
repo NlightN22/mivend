@@ -107,11 +107,7 @@ describe('submitting a rebate agreement', () => {
                 partner: { id: PARTNER, name: 'Partner 1' },
                 template: { name: 'Ретробонус за оборот' },
                 scopeSize: 2,
-                counterpartyScope: {
-                    id: `partner:${PARTNER}`,
-                    name: 'Получатель бонуса: Office. Все контрагенты партнёра',
-                    count: 2,
-                },
+                recipient: { id: 'cp-1', name: 'Office' },
                 facts: { maxRatePercent: 4, concessionEstimate: 40_000, periodDays: 365 },
             },
         });

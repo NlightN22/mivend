@@ -3,6 +3,8 @@ import type { UserRef } from '../types';
 export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
 
 import type { NamedGoods } from './rebate-goods-names';
+import { recipientBlock } from './rebate-recipient-ref';
+import type { RebateRecipientRef } from './rebate-recipient-ref';
 
 const MS_PER_DAY = 86_400_000;
 const MAX_SCOPE_SIZE = 1_000_000;
@@ -35,9 +37,8 @@ export interface RebateAgreementFacts {
     brandIds: string[];
     categoryIds: string[];
     goods: NamedGoods | null;
-    // `all` marks the block that stands for every counterparty of the partner (no counted rules).
-    counterpartyScope: { id: string; version: number; count: number; all?: boolean } | null;
-    recipientName: string;
+    counterpartyScope: { id: string; version: number; count: number } | null;
+    recipient: RebateRecipientRef | null;
     commitmentTarget: CommitmentTarget | null;
     initiatorErpId: string;
 }
@@ -64,6 +65,7 @@ export interface RebateAgreementBody {
         productConditions?: NamedGoods;
         counterpartyScope?: { id: string; version: number; name: string; count: number };
         goalCommitmentTarget?: CommitmentTarget;
+        recipient?: RebateRecipientRef;
         facts: {
             concessionEstimate: number | null;
             maxRatePercent: number;
@@ -86,14 +88,6 @@ export function concessionEstimate(
     const atGoal = goalAmount === null ? null : Math.round((goalAmount * maxRatePercent) / 100);
     if (atGoal === null) return limitAmount;
     return limitAmount === null ? atGoal : Math.min(limitAmount, atGoal);
-}
-
-// The contract has no recipient field yet, so the approver reads it here; it goes first to survive the cut.
-function scopeWords(facts: RebateAgreementFacts): string {
-    const counted = facts.counterpartyScope?.all
-        ? 'Все контрагенты партнёра'
-        : `Контрагенты соглашения № ${facts.number}`;
-    return `Получатель бонуса: ${facts.recipientName}. ${counted}`.slice(0, 200);
 }
 
 // Routing is decided by the approvals service; nothing here predicts approvers.
@@ -134,14 +128,13 @@ export function buildRebateAgreementBody(
             ...(facts.goods && { productConditions: facts.goods }),
             ...(facts.counterpartyScope && {
                 counterpartyScope: {
-                    id: facts.counterpartyScope.id,
-                    version: facts.counterpartyScope.version,
-                    count: facts.counterpartyScope.count,
-                    name: scopeWords(facts),
+                    ...facts.counterpartyScope,
+                    name: `Контрагенты соглашения № ${facts.number}`.slice(0, 200),
                 },
             }),
             ...(facts.goalCommitmentUuid &&
                 facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
+            ...recipientBlock(facts.recipient),
             facts: {
                 concessionEstimate: concessionEstimate(
                     maxRatePercent,

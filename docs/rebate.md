@@ -179,10 +179,8 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
 - The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
   without one the event is skipped with that reason.
-- The approver of a settlement (`rebate.settlement`) reads it at the start of `basis.name`, again for want of a field.
-- The approver reads it in `counterpartyScope.name` of `rebate.agreement` ("Получатель бонуса: ..."), since the pinned
-  contract has no field for it. Without counted-counterparty rules that block describes all counterparties of the partner.
-  Rules whose match is unknown leave no place for the name, so the filing is refused (`SCOPE_UNKNOWN`).
+- The approver reads it on the card: `rebate.agreement` and `rebate.settlement` send `recipient {id, name}` (Work 6.30.0),
+  the id being the counterparty's ERP id.
 
 ## Internal agreements and programs
 
