@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvInDevelopment, MvPanel } from '@mivend/ui-kit';
+import PartnerCommitmentsPanel from './commitment/PartnerCommitmentsPanel.vue';
 import PartnerCommitments from './PartnerCommitments.vue';
 import PartnerCounterpartyFinance from './PartnerCounterpartyFinance.vue';
 import PartnerCredit from './PartnerCredit.vue';
@@ -29,6 +30,7 @@ const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
         <MvPanel :title="t('partners.view.finance.events.title')" data-testid="finance-events">
             <MvInDevelopment :badge="t('common.inDevelopment')" />
         </MvPanel>
+        <PartnerCommitmentsPanel v-if="canReadCommitments" :partner-id="partnerId" />
         <PartnerCommitments v-if="canReadCommitments" :partner-id="partnerId" />
         <PartnerRebate
             v-if="canReadRebate"

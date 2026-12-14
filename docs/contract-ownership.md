@@ -137,8 +137,31 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   per-counterparty plan target read seam exists yet, so it is left as a follow-up instead of a parallel structure; UI (slice 4);
   exchange of commitments with the ERP (mivend-side data).
 
-**Decided, not built (2026-12-14, #498):** the commitment is taken by the partner and distributed to counterparties and
-their contracts; the parts may exceed the parent, never fall short of it.
+## Partner commitments (#498)
+
+- **Records** (partners plugin): `partner_commitment` (partner, numeric `number` from `mivend_number_seq_partner_commitment`, `uuid`,
+  kind, product scope, currency for `amount`, target, mode, mandatory period, `status` `draft | effective | cancelled`, `version`) and
+  `partner_commitment_part`, the tree: a counterparty part and under it contract parts.
+- **Rule**: for the partner target and for every counterparty part the children may add up to more (only reported) but never to less.
+  A draft may be saved under-distributed; it cannot be put into effect, and an edit in effect that would under-distribute is refused.
+- **Narrower parts**: a part may cover fewer products than the level above (all products, then a brand or a category; a category, then a
+  subcategory). Parts are added up by their targets, also when their product scopes differ.
+- **Period**: a contract part takes the commitment period or explicit dates inside it, and must lie inside the contract term.
+- **Contract commitments** are signed only when the commitment is put into effect (one `contract_commitment` per contract part with
+  `partnerCommitmentId`, each with its amendment and reason); an edit in effect changes, adds or deactivates them, cancelling
+  deactivates them. Such a row is read only on the contract card and in `updateContractCommitment`.
+- **Not counted**: a part on a terminated contract, or of a counterparty that left the partner. It may only stay unchanged or be removed.
+  Such an outside change can leave a commitment in effect under-distributed; the tree shows the gap.
+- **Fact**: the partner fact is the shipped sales net of returns of every counterparty for the days it belonged to the partner
+  (`PartnerCommitmentFactPort`, filled by the analytics plugin); a failure is an explicit state, never zero.
+- **Access**: read needs `ReadPartners`, `ReadCounterparty` and partner visibility (account owner chain); writes need
+  `ManageContracts` and partner write scope. Saving, activating and cancelling need every counterparty of the tree and every linked one
+  to be visible; a partially visible tree omits hidden parts, totals and the partner fact.
+- **Writers**: every write holds `partner-commitment:<id>`, then the contract locks in id order, and checks `expectedVersion`.
+- Reads for other plugins: `PartnerCommitmentReadService` (`list`, `effective`, `get`).
+
+A reader with partial counterparty access sees the partner target (a partner-level figure, like the credit limit) but
+no totals, remainder or partner fact, so hidden parts are not given away beyond that.
 
 ## Manager portal UI (#469 slice 4)
 

@@ -216,6 +216,8 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'NotificationTypeSetting',
     'Partner',
     'PartnerCounterparty',
+    'PartnerCommitment',
+    'PartnerCommitmentPart',
     'PartnerSite',
     'RebateAgreement',
     'RebateProgram',

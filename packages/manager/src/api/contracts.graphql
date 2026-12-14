@@ -102,6 +102,7 @@ fragment ContractCommitmentFields on ContractCommitment {
     id
     number
     contractId
+    partnerCommitmentId
     kind
     scope
     brandManufacturerId

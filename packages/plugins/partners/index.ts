@@ -46,3 +46,12 @@ export { LifecycleApplyService } from './src/lifecycle/lifecycle-apply.service';
 export { PartnerLifecycleState } from './src/lifecycle/entities/partner-lifecycle-state.entity';
 export { PARTNER_LIFECYCLE_STATES } from './src/lifecycle/lifecycle-states';
 export { StaffPositionHolder } from './src/entities/staff-position-holder.entity';
+export { PartnerCommitment } from './src/entities/partner-commitment.entity';
+export { PartnerCommitmentPart } from './src/entities/partner-commitment-part.entity';
+export { PartnerCommitmentReadService } from './src/commitment/partner-commitment-read.service';
+export type { PartnerCommitmentTree } from './src/commitment/partner-commitment-view';
+export { PartnerCommitmentFactPort } from './src/commitment/partner-commitment-fact.port';
+export type {
+    PartnerFactRequest,
+    PartnerFactSource,
+} from './src/commitment/partner-commitment-fact.port';

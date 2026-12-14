@@ -13,6 +13,7 @@ export type NumberingDocumentType =
     | 'contract'
     | 'contract-amendment'
     | 'contract-commitment'
+    | 'partner-commitment'
     | 'partner'
     | 'contract-limit-change'
     | 'partner-credit-change'
@@ -40,6 +41,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     contract: 'mivend_number_seq_contract',
     'contract-amendment': 'mivend_number_seq_contract_amendment',
     'contract-commitment': 'mivend_number_seq_contract_commitment',
+    'partner-commitment': 'mivend_number_seq_partner_commitment',
     partner: 'mivend_number_seq_partner',
     'contract-limit-change': 'mivend_number_seq_contract_limit_change',
     'partner-credit-change': 'mivend_number_seq_partner_credit_change',

@@ -19,6 +19,19 @@ import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.sche
 import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
 import { partnerCommitmentSummaryApiExtensions } from './api/partner-commitment-summary.schema';
 import { partnersApiExtensions } from './api/partners.schema';
+import { partnerCommitmentApiExtensions } from './api/partner-commitment.schema';
+import { PartnerCommitmentAccessService } from './commitment/partner-commitment-access.service';
+import { PartnerCommitmentFactPort } from './commitment/partner-commitment-fact.port';
+import { PartnerCommitmentFactService } from './commitment/partner-commitment-fact.service';
+import { PartnerCommitmentMaterializeService } from './commitment/partner-commitment-materialize.service';
+import { PartnerCommitmentReadService } from './commitment/partner-commitment-read.service';
+import { PartnerCommitmentScopeService } from './commitment/partner-commitment-scope.service';
+import { PartnerCommitmentStoreService } from './commitment/partner-commitment-store.service';
+import { PartnerCommitmentTreeService } from './commitment/partner-commitment-tree.service';
+import { PartnerCommitmentResolver } from './commitment/partner-commitment.resolver';
+import { PartnerCommitmentService } from './commitment/partner-commitment.service';
+import { PartnerCommitment } from './entities/partner-commitment.entity';
+import { PartnerCommitmentPart } from './entities/partner-commitment-part.entity';
 import { partnerOwnerApiExtensions } from './api/partner-owner.schema';
 import { PartnerOwnerAssignment } from './entities/partner-owner-assignment.entity';
 import { StaffPosition } from './entities/staff-position.entity';
@@ -137,6 +150,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
         PartnerCreditChangeRequest,
+        PartnerCommitment,
+        PartnerCommitmentPart,
     ],
     providers: [
         PartnerScopeService,
@@ -192,8 +207,19 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         LifecycleRefreshService,
         LifecycleReadService,
         LifecycleRecordService,
+        PartnerCommitmentAccessService,
+        PartnerCommitmentScopeService,
+        PartnerCommitmentTreeService,
+        PartnerCommitmentStoreService,
+        PartnerCommitmentMaterializeService,
+        PartnerCommitmentService,
+        PartnerCommitmentFactPort,
+        PartnerCommitmentFactService,
+        PartnerCommitmentReadService,
     ],
     exports: [
+        PartnerCommitmentFactPort,
+        PartnerCommitmentReadService,
         ContractLimitApplyService,
         ContractLimitRequestPort,
         PartnerCreditApplyService,
@@ -232,6 +258,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerSyncSettingsApiExtensions,
             partnerCommitmentSummaryApiExtensions,
             partnerLifecycleApiExtensions,
+            partnerCommitmentApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
@@ -248,6 +275,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerDefectWorklistsResolver,
             PartnerCommitmentSummaryResolver,
             LifecycleResolver,
+            PartnerCommitmentResolver,
         ],
     },
     compatibility: '>0.0.0',

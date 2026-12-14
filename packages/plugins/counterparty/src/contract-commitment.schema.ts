@@ -14,6 +14,8 @@ export const contractCommitmentSchema = gql`
         uuid: String!
         number: String!
         contractId: ID!
+        "Set for a part of a partner commitment: it is changed only there"
+        partnerCommitmentId: ID
         "volume | amount"
         kind: String!
         "contract | brand | category"

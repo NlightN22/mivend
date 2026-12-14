@@ -157,6 +157,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
                 },
                 {
+                    path: 'partners/:id/commitments/:commitmentId',
+                    name: 'partner-commitment',
+                    component: () => import('../pages/partners/PartnerCommitmentPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
+                },
+                {
                     path: 'commercial-terms',
                     name: 'commercial-terms-overview',
                     component: () =>

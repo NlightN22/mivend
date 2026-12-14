@@ -105,3 +105,12 @@ describe('arithmetic', () => {
         });
     });
 });
+
+describe('a stored amount target', () => {
+    it('is valid with the trailing zeros of the numeric column', () => {
+        const shape = { kind: 'amount', scope: 'contract', mode: 'target', target: '100.500' };
+        const term = { validFrom: null, validTo: null };
+        expect(() => assertValidCommitment(shape, term)).not.toThrow();
+        expect(() => assertValidCommitment({ ...shape, target: '1.005' }, term)).toThrow();
+    });
+});
