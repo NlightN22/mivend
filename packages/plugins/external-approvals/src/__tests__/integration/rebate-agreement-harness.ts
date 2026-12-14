@@ -135,7 +135,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         sourceId: 'mivend',
     }).onApplicationBootstrap();
     await dataSource.query(
-        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid)`,
+        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
     );
     const documents = new RebateDocuments(approvals, programApprovals, settlements);
     const programRequests = new RebateProgramApprovalRequestService(

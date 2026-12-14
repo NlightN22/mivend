@@ -16,7 +16,7 @@ type FactsRow = Omit<RebateSettlementFacts, 'initiatorErpId'>;
 
 const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
         COALESCE(pr.currency, a.currency) AS currency, p.uuid AS "partnerUuid", p.id AS "partnerId",
-        p.name AS "partnerName",
+        p.name AS "partnerName", r.name AS "recipientName",
         CASE WHEN s."programUuid" IS NULL THEN 'agreement' ELSE 'program' END AS "basisKind",
         COALESCE(pr.uuid, a.uuid) AS "basisUuid", COALESCE(pr.number, a.number) AS "basisNumber",
         t.key AS "templateKey", t.name AS "ownTemplateName",
@@ -29,6 +29,7 @@ const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
     LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
     LEFT JOIN rebate_program_participation pp ON s."programUuid" IS NOT NULL AND pp.uuid = s."agreementUuid"
     LEFT JOIN rebate_program pr ON pr.uuid = s."programUuid"
+    LEFT JOIN counterparty r ON r.id = COALESCE(a."recipientCounterpartyId", pp."recipientCounterpartyId")
     JOIN partner p ON p.uuid = COALESCE(pp."partnerUuid", a."partnerUuid")
     JOIN rebate_template t ON t.uuid = COALESCE(pr."templateUuid", a."templateUuid")
     WHERE s.uuid = $1`;

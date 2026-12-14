@@ -12,6 +12,7 @@ export interface RebateSettlementFacts {
     partnerUuid: string;
     partnerId: number;
     partnerName: string;
+    recipientName: string | null;
     basisKind: 'agreement' | 'program';
     basisUuid: string;
     basisNumber: string;
@@ -84,7 +85,11 @@ export function buildRebateSettlementBody(
                 kind: facts.basisKind,
                 id: facts.basisUuid,
                 number: facts.basisNumber.slice(0, 64),
-                name: templateName(facts.templateKey, facts.ownTemplateName),
+                // The contract has no field for the recipient, so the approver reads it in the basis name.
+                name: `Получатель бонуса: ${facts.recipientName ?? 'не определён'}. ${templateName(facts.templateKey, facts.ownTemplateName)}`.slice(
+                    0,
+                    200,
+                ),
                 ...(basisUrl && { url: basisUrl }),
             },
             period: { from: facts.periodFrom, to: facts.periodTo },

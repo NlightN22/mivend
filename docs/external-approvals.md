@@ -619,7 +619,8 @@ and rules: `docs/rebate.md` "Mass programs".
 
 `submitRebateSettlement` queues the request in the rebate agreement outbox (`documentId` settlement uuid,
 `documentVersion` the settlement revision, which grows on every change); sender and result handler are shared.
-Body: `rebate-settlement-body.ts` (money in minor units, adjustments as one signed sum with their reasons). Approved
+Body: `rebate-settlement-body.ts` (money in minor units, adjustments as one signed sum with their reasons; the bonus
+recipient leads `basis.name`, "Получатель бонуса: ...", since the contract has no field for it). Approved
 confirms the settlement and queues the ERP `ready` event; rejected, cancelled or a terminally refused request returns it
 with the comment. A result for another revision, or a repeated one, changes nothing.
 

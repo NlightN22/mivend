@@ -34,8 +34,8 @@ beforeEach(async () => {
         [TEMPLATE],
     );
     await h.dataSource.query(
-        `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", "templateUuid", currency)
-         VALUES ($1, '1000000001', $2, $3, 'RUB')`,
+        `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", "templateUuid", currency, "recipientCounterpartyId")
+         VALUES ($1, '1000000001', $2, $3, 'RUB', 1)`,
         [AGREEMENT, PARTNER, TEMPLATE],
     );
     await h.dataSource.query(
@@ -81,7 +81,12 @@ describe('settlement approval', () => {
             currency: 'RUB',
             rebateSettlement: {
                 partner: { id: PARTNER, name: 'Partner A' },
-                basis: { kind: 'agreement', id: AGREEMENT, number: '1000000001' },
+                basis: {
+                    kind: 'agreement',
+                    id: AGREEMENT,
+                    number: '1000000001',
+                    name: expect.stringContaining('Получатель бонуса: Office. '),
+                },
                 turnover: 1000000,
                 calculatedAmount: 20000,
                 totalAmount: 20000,
