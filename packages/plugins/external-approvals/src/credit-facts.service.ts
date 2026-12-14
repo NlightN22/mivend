@@ -29,6 +29,12 @@ export const EXCESS_PLACEMENT_SQL = heldBy(CREDIT_LIMIT_EXCEEDED_KEY);
 // Placed on the manager route by the amount control (excess) or the term control (overdue).
 export const OVER_LIMIT_PLACEMENT_SQL = `(${EXCESS_PLACEMENT_SQL} OR ${heldBy(CREDIT_OVERDUE_KEY)})`;
 
+// Every order OVER_LIMIT_PLACEMENT_SQL can match; the text must stay that of IDX_payment_held_placement.
+export const HELD_PAYMENT_ORDERS_SQL = `SELECT p."orderId" FROM payment p
+    WHERE (p.metadata::jsonb -> '${PLACEMENT_KEY}' ->> 'route') = 'manager-confirmation'
+      AND ((p.metadata::jsonb -> 'public' ->> '${CREDIT_LIMIT_EXCEEDED_KEY}') = 'true'
+        OR (p.metadata::jsonb -> 'public' ->> '${CREDIT_OVERDUE_KEY}') = 'true')`;
+
 export const UNPAID_SQL = `COALESCE((SELECT SUM(pay.amount) FROM payment pay
     WHERE pay."orderId" = o.id AND pay.state = 'Settled'), 0) < (o."subTotalWithTax" + o."shippingWithTax")`;
 

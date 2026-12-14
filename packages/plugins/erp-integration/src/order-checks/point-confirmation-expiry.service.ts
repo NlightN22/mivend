@@ -20,7 +20,8 @@ const loggerCtx = 'PointConfirmationExpiry';
 const SWEEP_LIMIT = 200;
 const SEND_STAGE = 'pre-send-to-erp';
 const dueFrom = (stale: boolean): string => `FROM check_result r
-               JOIN "order" o ON o.id::text = r."subjectId"
+               JOIN "order" o ON o.id = CASE WHEN r."subjectId" ~ '^[1-9][0-9]{0,8}$'
+                                             THEN r."subjectId"::int END
               WHERE r."subjectType" = 'order' AND r."checkCode" = '${FREIGHT_POINT_UNCONFIRMED}'
                 AND r.stage = '${SEND_STAGE}' AND r.stale = ${stale}
                 AND o.state <> 'Cancelled'
