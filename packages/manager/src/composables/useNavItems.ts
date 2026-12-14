@@ -9,6 +9,7 @@ import {
 import { documentNavItems } from './documentNavItems';
 import { commercialTermsNavItems, commercialTermsSheetItems } from './commercialTermsNavItems';
 import { clientBaseNavItems } from './clientBaseNavItems';
+import { territoryNavItems } from './territoryNavItems';
 import { useAuthStore } from '../stores/auth';
 import { CHANGE_JOURNAL_LABELS } from '../components/change-journal/changeJournalLabels';
 import { canOpenBulkOperations } from '../components/bulk-operations/operationUi';
@@ -77,25 +78,11 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                       },
                   ]
                 : []),
-            ...(authStore.hasPermission('ReadTerritories')
-                ? [
-                      {
-                          label: t('shell.nav.territories'),
-                          path: '/territories',
-                          icon: 'territories',
-                      },
-                      {
-                          label: t('shell.nav.territoryCoverage'),
-                          path: '/territory-coverage',
-                          icon: 'territoryCoverage',
-                      },
-                      {
-                          label: t('shell.nav.territoryProductCoverage'),
-                          path: '/territory-product-coverage',
-                          icon: 'territoryProductCoverage',
-                      },
-                  ]
-                : []),
+            ...territoryNavItems(authStore.hasPermission, t).map(({ label, path, icon }) => ({
+                label,
+                path,
+                icon,
+            })),
         ];
         const items: AppSidebarItem[] = [
             { label: t('shell.nav.dashboard'), path: '/', icon: 'dashboard' },
@@ -251,24 +238,13 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 label: t('shell.nav.salesChannels'),
                 path: '/planning/channels',
             });
-        if (authStore.hasPermission('ReadTerritories'))
-            items.push({
-                key: 'territories',
-                label: t('shell.nav.territories'),
-                path: '/territories',
-            });
-        if (authStore.hasPermission('ReadTerritories'))
-            items.push({
-                key: 'territoryCoverage',
-                label: t('shell.nav.territoryCoverage'),
-                path: '/territory-coverage',
-            });
-        if (authStore.hasPermission('ReadTerritories'))
-            items.push({
-                key: 'territoryProductCoverage',
-                label: t('shell.nav.territoryProductCoverage'),
-                path: '/territory-product-coverage',
-            });
+        items.push(
+            ...territoryNavItems(authStore.hasPermission, t).map(({ key, label, path }) => ({
+                key,
+                label,
+                path,
+            })),
+        );
         items.push(...commercialTermsSheetItems(authStore.hasPermission, t));
         items.push(
             ...clientBaseNavItems(authStore.hasPermission, t)

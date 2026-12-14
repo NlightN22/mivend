@@ -24,6 +24,7 @@ const shell: typeof en = {
         territories: 'Территории',
         territoryCoverage: 'Покрытие и контроль',
         territoryProductCoverage: 'Товарное покрытие',
+        territoryGaps: 'Пробелы и пересечения',
         approvals: 'Согласования',
         team: 'Команда',
         bulkOperations: 'Массовые операции',

@@ -1,0 +1,35 @@
+export default {
+    breadcrumb: 'Territories',
+    title: 'Gaps and overlaps',
+    hint: 'Checks of the product territories per partner: where one partner is held by two territories that share products, and which partners have products no product territory serves.',
+    noMatch: 'Nothing matches the filters',
+    failedMessage: 'Try again in a moment.',
+    overlaps: {
+        title: 'Overlaps between territories',
+        hint: 'Territories of one channel that hold the same partner and share products today. Such a pair blocks saving the range or the members until one side changes.',
+        empty: 'No overlaps',
+        failedTitle: 'The overlaps could not load',
+        morePartners: 'and {n} more',
+        columns: {
+            territory: 'Territory',
+            otherTerritory: 'Overlaps with',
+            channel: 'Channel',
+            partner: 'Partner',
+            products: 'Shared products',
+        },
+    },
+    gaps: {
+        title: 'Partners with gaps',
+        hint: 'Active partners of a controlled channel that sit in no territory of it, or have controlled products no product territory serves for them.',
+        empty: 'No gaps',
+        failedTitle: 'The gaps could not load',
+        placed: 'In a territory',
+        unplaced: 'No territory',
+        columns: {
+            partner: 'Partner',
+            channel: 'Channel',
+            inTerritory: 'Territory',
+            products: 'Uncovered products',
+        },
+    },
+};
