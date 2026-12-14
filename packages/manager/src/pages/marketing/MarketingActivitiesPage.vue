@@ -12,6 +12,7 @@ import {
     type MarketingView,
 } from '../../api/marketingList';
 import MarketingActivitiesTable from '../../components/marketing/MarketingActivitiesTable.vue';
+import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -42,12 +43,7 @@ function openCreate(): void {
 </script>
 
 <template>
-    <div class="marketing-page">
-        <div>
-            <div class="marketing-page__breadcrumb">{{ t('marketing.page.breadcrumb') }}</div>
-            <h1 class="marketing-page__title">{{ t('marketing.page.title') }}</h1>
-        </div>
-
+    <CommercialTermsShell :title="t('marketing.page.title')">
         <MarketingActivitiesTable
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
@@ -62,35 +58,5 @@ function openCreate(): void {
                 />
             </template>
         </MarketingActivitiesTable>
-    </div>
+    </CommercialTermsShell>
 </template>
-
-<style scoped>
-.marketing-page {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.marketing-page__breadcrumb {
-    color: var(--app-text-grey);
-    font-size: 13px;
-    margin-bottom: 6px;
-}
-
-.marketing-page__title {
-    margin: 0;
-    font-size: 28px;
-    letter-spacing: -0.03em;
-}
-
-@media (max-width: 800px) {
-    .marketing-page__breadcrumb {
-        display: none;
-    }
-
-    .marketing-page__title {
-        font-size: 22px;
-    }
-}
-</style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -59,145 +60,155 @@ onMounted(load);
 </script>
 
 <template>
-    <MvErrorState
-        v-if="failed"
-        :retry-label="t('common.retry')"
-        :title="t('marketing.card.loadFailedTitle')"
-        :message="t('marketing.card.loadFailedMessage')"
-        @retry="load"
-    />
-    <MvSkeleton v-else-if="loading && !activity" />
-    <div v-else-if="!activity">
-        <h1>{{ t('marketing.card.notFound') }}</h1>
-        <RouterLink to="/commercial-terms/marketing">{{ t('marketing.card.back') }}</RouterLink>
-    </div>
-    <div v-else class="marketing-card">
-        <div>
-            <RouterLink class="marketing-card__back" to="/commercial-terms/marketing">{{
-                t('marketing.card.back')
-            }}</RouterLink>
-            <h1 class="marketing-card__title">{{ activity.title }}</h1>
-            <div class="marketing-card__sub">
-                <span>{{
-                    t('marketing.card.number', { number: formatDocumentNumber(activity.number) })
-                }}</span>
-                <MvStatusBadge
-                    :variant="DISCOUNT_STATUS_BADGE_VARIANT[activity.status as DiscountStatus]"
-                    >{{ t(`discounts.status.${camelKey(activity.status)}`) }}</MvStatusBadge
-                >
-            </div>
+    <CommercialTermsShell :title="t('marketing.page.title')">
+        <MvErrorState
+            v-if="failed"
+            :retry-label="t('common.retry')"
+            :title="t('marketing.card.loadFailedTitle')"
+            :message="t('marketing.card.loadFailedMessage')"
+            @retry="load"
+        />
+        <MvSkeleton v-else-if="loading && !activity" />
+        <div v-else-if="!activity">
+            <h1>{{ t('marketing.card.notFound') }}</h1>
+            <RouterLink to="/commercial-terms/marketing">{{ t('marketing.card.back') }}</RouterLink>
         </div>
+        <div v-else class="marketing-card">
+            <div>
+                <RouterLink class="marketing-card__back" to="/commercial-terms/marketing">{{
+                    t('marketing.card.back')
+                }}</RouterLink>
+                <h2 class="marketing-card__title">{{ activity.title }}</h2>
+                <div class="marketing-card__sub">
+                    <span>{{
+                        t('marketing.card.number', {
+                            number: formatDocumentNumber(activity.number),
+                        })
+                    }}</span>
+                    <MvStatusBadge
+                        :variant="DISCOUNT_STATUS_BADGE_VARIANT[activity.status as DiscountStatus]"
+                        >{{ t(`discounts.status.${camelKey(activity.status)}`) }}</MvStatusBadge
+                    >
+                </div>
+            </div>
 
-        <MarketingCardSection
-            :title="t('marketing.card.main')"
-            :filled="filled!.main"
-            data-section="main"
-        >
-            <dl class="marketing-card__facts">
-                <dt>{{ t('marketing.columns.kind') }}</dt>
-                <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
-                <dt>{{ t('marketing.columns.goal') }}</dt>
-                <dd>{{ activity.goal || '—' }}</dd>
-                <dt>{{ t('marketing.columns.period') }}</dt>
-                <dd>
-                    {{ formatDate(String(activity.periodFrom)) }} —
-                    {{ formatDate(String(activity.periodTo)) }}
-                </dd>
-                <dt>{{ t('marketing.columns.createdAt') }}</dt>
-                <dd>{{ formatDate(String(activity.createdAt)) }}</dd>
-            </dl>
-        </MarketingCardSection>
+            <MarketingCardSection
+                :title="t('marketing.card.main')"
+                :filled="filled!.main"
+                data-section="main"
+            >
+                <dl class="marketing-card__facts">
+                    <dt>{{ t('marketing.columns.kind') }}</dt>
+                    <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
+                    <dt>{{ t('marketing.columns.goal') }}</dt>
+                    <dd>{{ activity.goal || '—' }}</dd>
+                    <dt>{{ t('marketing.columns.period') }}</dt>
+                    <dd>
+                        {{ formatDate(String(activity.periodFrom)) }} —
+                        {{ formatDate(String(activity.periodTo)) }}
+                    </dd>
+                    <dt>{{ t('marketing.columns.createdAt') }}</dt>
+                    <dd>{{ formatDate(String(activity.createdAt)) }}</dd>
+                </dl>
+            </MarketingCardSection>
 
-        <MarketingCardSection
-            :title="t('marketing.card.participants')"
-            :filled="filled!.participants"
-            data-section="participants"
-        >
-            <p v-if="activity.scope === 'all'" class="marketing-card__note">
-                {{ t('marketing.scope.all') }}
-            </p>
-            <ul v-else class="marketing-card__customers">
-                <li v-for="name in customerNames" :key="name">{{ name }}</li>
-            </ul>
-        </MarketingCardSection>
+            <MarketingCardSection
+                :title="t('marketing.card.participants')"
+                :filled="filled!.participants"
+                data-section="participants"
+            >
+                <p v-if="activity.scope === 'all'" class="marketing-card__note">
+                    {{ t('marketing.scope.all') }}
+                </p>
+                <ul v-else class="marketing-card__customers">
+                    <li v-for="name in customerNames" :key="name">{{ name }}</li>
+                </ul>
+            </MarketingCardSection>
 
-        <MarketingCardSection
-            :title="t('marketing.card.mechanic')"
-            :filled="filled!.mechanics"
-            data-section="mechanics"
-        >
-            <dl class="marketing-card__facts">
-                <dt>{{ t('marketing.columns.percent') }}</dt>
-                <dd>{{ activity.percent }}%</dd>
-                <dt>{{ t('marketing.columns.productGroup') }}</dt>
-                <dd>{{ groupName || '—' }}</dd>
-                <dt>{{ t('marketing.columns.priceType') }}</dt>
-                <dd>{{ activity.priceTypeCode }}</dd>
-                <dt>{{ t('marketing.card.justification') }}</dt>
-                <dd>{{ activity.justification || '—' }}</dd>
-            </dl>
-        </MarketingCardSection>
+            <MarketingCardSection
+                :title="t('marketing.card.mechanic')"
+                :filled="filled!.mechanics"
+                data-section="mechanics"
+            >
+                <dl class="marketing-card__facts">
+                    <dt>{{ t('marketing.columns.percent') }}</dt>
+                    <dd>{{ activity.percent }}%</dd>
+                    <dt>{{ t('marketing.columns.productGroup') }}</dt>
+                    <dd>{{ groupName || '—' }}</dd>
+                    <dt>{{ t('marketing.columns.priceType') }}</dt>
+                    <dd>{{ activity.priceTypeCode }}</dd>
+                    <dt>{{ t('marketing.card.justification') }}</dt>
+                    <dd>{{ activity.justification || '—' }}</dd>
+                </dl>
+            </MarketingCardSection>
 
-        <MarketingCardSection
-            :title="t('marketing.card.economics')"
-            :filled="filled!.economics"
-            data-section="economics"
-        >
-            <dl class="marketing-card__facts">
-                <dt>{{ t('marketing.columns.budget') }}</dt>
-                <dd>
+            <MarketingCardSection
+                :title="t('marketing.card.economics')"
+                :filled="filled!.economics"
+                data-section="economics"
+            >
+                <dl class="marketing-card__facts">
+                    <dt>{{ t('marketing.columns.budget') }}</dt>
+                    <dd>
+                        {{
+                            activity.budget === null
+                                ? t('marketing.card.noBudget')
+                                : formatMinor(activity.budget)
+                        }}
+                    </dd>
+                </dl>
+            </MarketingCardSection>
+
+            <MarketingCardSection
+                :title="t('marketing.card.publication')"
+                :filled="filled!.publication"
+                data-section="publication"
+            >
+                <dl class="marketing-card__facts">
+                    <dt>{{ t('marketing.card.published') }}</dt>
+                    <dd>
+                        {{
+                            t(
+                                activity.publishedToClient
+                                    ? 'marketing.card.yes'
+                                    : 'marketing.card.no',
+                            )
+                        }}
+                    </dd>
+                </dl>
+                <MarketingPublishButton
+                    v-model="activity.publishedToClient"
+                    :activity-id="activity.id"
+                    :status="activity.status"
+                />
+            </MarketingCardSection>
+
+            <MarketingCardSection
+                :title="t('marketing.card.approval')"
+                :filled="filled!.approval"
+                data-section="approval"
+            >
+                <p class="marketing-card__note">
                     {{
-                        activity.budget === null
-                            ? t('marketing.card.noBudget')
-                            : formatMinor(activity.budget)
+                        t('marketing.card.approvalHint', {
+                            number: formatDocumentNumber(activity.grantRequestNumber),
+                        })
                     }}
-                </dd>
-            </dl>
-        </MarketingCardSection>
+                </p>
+                <RouterLink :to="`/commercial-terms/special-terms/${activity.registryEntryId}`">{{
+                    t('marketing.card.openRegistryRow')
+                }}</RouterLink>
+            </MarketingCardSection>
 
-        <MarketingCardSection
-            :title="t('marketing.card.publication')"
-            :filled="filled!.publication"
-            data-section="publication"
-        >
-            <dl class="marketing-card__facts">
-                <dt>{{ t('marketing.card.published') }}</dt>
-                <dd>
-                    {{ t(activity.publishedToClient ? 'marketing.card.yes' : 'marketing.card.no') }}
-                </dd>
-            </dl>
-            <MarketingPublishButton
-                v-model="activity.publishedToClient"
-                :activity-id="activity.id"
-                :status="activity.status"
-            />
-        </MarketingCardSection>
-
-        <MarketingCardSection
-            :title="t('marketing.card.approval')"
-            :filled="filled!.approval"
-            data-section="approval"
-        >
-            <p class="marketing-card__note">
-                {{
-                    t('marketing.card.approvalHint', {
-                        number: formatDocumentNumber(activity.grantRequestNumber),
-                    })
-                }}
-            </p>
-            <RouterLink :to="`/commercial-terms/special-terms/${activity.registryEntryId}`">{{
-                t('marketing.card.openRegistryRow')
-            }}</RouterLink>
-        </MarketingCardSection>
-
-        <MarketingCardSection
-            :title="t('marketing.card.results')"
-            :filled="filled!.results"
-            data-section="results"
-        >
-            <p class="marketing-card__note">{{ t('marketing.card.noResults') }}</p>
-        </MarketingCardSection>
-    </div>
+            <MarketingCardSection
+                :title="t('marketing.card.results')"
+                :filled="filled!.results"
+                data-section="results"
+            >
+                <p class="marketing-card__note">{{ t('marketing.card.noResults') }}</p>
+            </MarketingCardSection>
+        </div>
+    </CommercialTermsShell>
 </template>
 
 <style scoped>

@@ -60,11 +60,10 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
     },
 ];
 
-// Special terms and marketing activities have no create route: their registry opens the form with its own button.
 export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
     {
         key: 'specialTerms',
-        path: '/commercial-terms/special-terms',
+        path: '/commercial-terms/special-terms/new',
         right: 'RequestDiscountGrantApproval',
         labelKey: 'commercialTerms.create.specialTerms',
     },
@@ -76,7 +75,7 @@ export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
     },
     {
         key: 'marketing',
-        path: '/commercial-terms/marketing',
+        path: '/commercial-terms/marketing/new',
         right: 'RequestDiscountGrantApproval',
         labelKey: 'commercialTerms.create.marketing',
     },

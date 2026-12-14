@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
@@ -32,79 +33,84 @@ function setCustomers(ids: string[]): void {
 </script>
 
 <template>
-    <div class="special-terms-form">
-        <div>
-            <RouterLink class="special-terms-form__back" to="/commercial-terms/special-terms">{{
-                t('specialTerms.detail.back')
-            }}</RouterLink>
-            <h1 class="special-terms-form__title">
-                {{
-                    draftId
-                        ? t('specialTerms.form.editTitle')
-                        : renewed
-                          ? t('specialTerms.form.renewTitle')
-                          : t('specialTerms.page.createTitle')
-                }}
-            </h1>
-        </div>
+    <CommercialTermsShell
+        :title="
+            draftId
+                ? t('specialTerms.form.editTitle')
+                : renewed
+                  ? t('specialTerms.form.renewTitle')
+                  : t('specialTerms.page.createTitle')
+        "
+    >
+        <div class="special-terms-form">
+            <div>
+                <RouterLink class="special-terms-form__back" to="/commercial-terms/special-terms">{{
+                    t('specialTerms.detail.back')
+                }}</RouterLink>
+            </div>
 
-        <MvPanel v-if="renewed">
-            <p class="special-terms-form__history">
-                {{ t('specialTerms.form.renewalOf') }} {{ renewed.percent }}%,
-                {{ t('specialTerms.form.until', { date: formatDate(renewed.validTo) }) }}.
-                {{ renewed.justification }}
-            </p>
-        </MvPanel>
-
-        <SpecialTermsErrorSummary :errors="errors" :server-error="serverError" @go="focusField" />
-
-        <MvSkeleton v-if="!ready" />
-        <form v-else novalidate @submit.prevent="submit">
-            <MvPanel>
-                <div class="special-terms-form__sections">
-                    <SpecialTermsFormScope
-                        v-model:form="form"
-                        v-model:search="customerSearch"
-                        :errors="errors"
-                        :customer-options="customerOptions"
-                        @customers="setCustomers"
-                    />
-                    <SpecialTermsFormBenefit
-                        v-model:form="form"
-                        :errors="errors"
-                        :price-types="priceTypes"
-                        :facets="facets"
-                    />
-                    <SpecialTermsFormTerms
-                        v-model:form="form"
-                        :errors="errors"
-                        :contract-number="draftContract"
-                    />
-                    <MvNotice v-if="saved" variant="success">{{
-                        t('specialTerms.form.saved')
-                    }}</MvNotice>
-                    <div class="special-terms-form__actions">
-                        <MvButton
-                            variant="secondary"
-                            :loading="busy === 'draft'"
-                            :disabled="!!busy"
-                            @click="saveDraft"
-                            >{{ t('specialTerms.form.saveDraft') }}</MvButton
-                        >
-                        <MvButton
-                            native-type="submit"
-                            :loading="busy === 'submit'"
-                            :disabled="!!busy"
-                            >{{ t('specialTerms.form.submit') }}</MvButton
-                        >
-                        <RouterLink to="/commercial-terms/special-terms">{{
-                            t('specialTerms.form.cancel')
-                        }}</RouterLink>
-                    </div>
-                </div>
+            <MvPanel v-if="renewed">
+                <p class="special-terms-form__history">
+                    {{ t('specialTerms.form.renewalOf') }} {{ renewed.percent }}%,
+                    {{ t('specialTerms.form.until', { date: formatDate(renewed.validTo) }) }}.
+                    {{ renewed.justification }}
+                </p>
             </MvPanel>
-        </form>
-    </div>
+
+            <SpecialTermsErrorSummary
+                :errors="errors"
+                :server-error="serverError"
+                @go="focusField"
+            />
+
+            <MvSkeleton v-if="!ready" />
+            <form v-else novalidate @submit.prevent="submit">
+                <MvPanel>
+                    <div class="special-terms-form__sections">
+                        <SpecialTermsFormScope
+                            v-model:form="form"
+                            v-model:search="customerSearch"
+                            :errors="errors"
+                            :customer-options="customerOptions"
+                            @customers="setCustomers"
+                        />
+                        <SpecialTermsFormBenefit
+                            v-model:form="form"
+                            :errors="errors"
+                            :price-types="priceTypes"
+                            :facets="facets"
+                        />
+                        <SpecialTermsFormTerms
+                            v-model:form="form"
+                            :errors="errors"
+                            :contract-number="draftContract"
+                        />
+                        <MvNotice v-if="saved" variant="success">{{
+                            t('specialTerms.form.saved')
+                        }}</MvNotice>
+                        <div class="special-terms-form__actions">
+                            <MvButton
+                                variant="secondary"
+                                :loading="busy === 'draft'"
+                                :disabled="!!busy"
+                                @click="saveDraft"
+                                >{{ t('specialTerms.form.saveDraft') }}</MvButton
+                            >
+                            <MvButton
+                                native-type="submit"
+                                :loading="busy === 'submit'"
+                                :disabled="!!busy"
+                                >{{ t('specialTerms.form.submit') }}</MvButton
+                            >
+                            <RouterLink to="/commercial-terms/special-terms">{{
+                                t('specialTerms.form.cancel')
+                            }}</RouterLink>
+                        </div>
+                    </div>
+                </MvPanel>
+            </form>
+        </div>
+    </CommercialTermsShell>
 </template>
 
 <style scoped>
@@ -117,12 +123,6 @@ function setCustomers(ids: string[]): void {
 
 .special-terms-form__back {
     font-size: 13px;
-}
-
-.special-terms-form__title {
-    margin: 0;
-    font-size: 26px;
-    letter-spacing: -0.03em;
 }
 
 .special-terms-form__history {
