@@ -1,4 +1,5 @@
 import { documentNumberOf, httpsLink } from '../request-links';
+import { grantBenefitNote, type GrantBenefitFacts } from './grant-benefit-note';
 import type { UserRef } from '../types';
 
 export const GRANT_APPROVAL_TYPE = 'discount.grant';
@@ -15,6 +16,8 @@ export interface GrantFacts {
     commitmentMissAction?: string | null;
     supersedesDiscountRuleId: string | null;
     initiatorErpId: string;
+    // Set for terms that are not an additional discount.
+    benefit?: GrantBenefitFacts;
 }
 
 export const ALL_CUSTOMERS_SCOPE = 'all-customers';
@@ -32,7 +35,9 @@ function justificationOf(facts: GrantFacts): string {
     const note = action
         ? `\n\nЕсли обязательство не выполнено: ${action.ru} / If the commitment is not met: ${action.en}`
         : '';
-    return `${facts.justification.trim().slice(0, 4000 - note.length)}${note}`;
+    const benefit = facts.benefit ? grantBenefitNote(facts.benefit) : '';
+    const head = benefit ? `${benefit.slice(0, 1500)}\n\n` : '';
+    return `${head}${facts.justification.trim().slice(0, 4000 - note.length - head.length)}${note}`;
 }
 
 export interface GrantRequestBody {

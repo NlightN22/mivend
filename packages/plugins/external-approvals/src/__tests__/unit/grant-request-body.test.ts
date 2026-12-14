@@ -23,6 +23,32 @@ const facts: GrantFacts = {
 };
 
 describe('buildGrantRequestBody', () => {
+    it('says what terms that set a price really give, before the justification', () => {
+        const benefit = {
+            type: 'fixed-price',
+            priceTypeCode: 'price-type-wholesale',
+            percent: 0,
+            fixedPrice: 12_345,
+            currencyCode: 'RUB',
+            productNames: ['Product A'],
+            productGroup: null,
+        };
+        const fixed = buildGrantRequestBody({ ...facts, benefit }, { sourceId: 'mivend' });
+        expect(fixed.discountGrant.justification).toMatch(
+            /^ФИКСИРОВАННАЯ ЦЕНА 123\.45 RUB[\s\S]*Product A[\s\S]*price-type-wholesale[\s\S]*Volume held steady$/,
+        );
+        const final = buildGrantRequestBody(
+            { ...facts, benefit: { ...benefit, type: 'final-discount', percent: 30 } },
+            { sourceId: 'mivend' },
+        );
+        expect(final.discountGrant.justification).toContain('FINAL discount 30%');
+        const long = buildGrantRequestBody(
+            { ...facts, justification: 'x'.repeat(5000), benefit },
+            { sourceId: 'mivend' },
+        );
+        expect(long.discountGrant.justification.length).toBeLessThanOrEqual(4000);
+    });
+
     it('carries the agreed fields, a uuid document id, the rule percent and no currency', () => {
         const body = buildGrantRequestBody(facts, { sourceId: 'mivend' });
         expect(body).toMatchObject({

@@ -8,6 +8,7 @@ import {
     DiscountGrant,
     DiscountGrantApplyService,
     DiscountGrantDraftService,
+    GrantBenefitService,
     DiscountGrantRequest,
     DiscountGrantWorkRequestService,
     DiscountRegistryEntry,
@@ -122,6 +123,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
                 plan: async (_c: unknown, input: { allowsBelowFloor?: boolean }) =>
                     input.allowsBelowFloor ? floor.lines : null,
             } as never,
+            new GrantBenefitService(connection, {} as never),
         ),
         results: new GrantResultHandler(connection, apply),
         sender: new GrantRequestSenderService(
@@ -149,6 +151,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         registry,
         port,
         harness.work,
+        new GrantBenefitService(connection, {} as never),
     );
     return harness;
 }
