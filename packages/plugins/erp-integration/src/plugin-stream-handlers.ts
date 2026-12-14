@@ -53,6 +53,7 @@ import {
     MultiplePropertyValueStreamHandler,
     ObjectPropertyValueStreamHandler,
 } from './handlers/object-property-value.handler';
+import { RebateSettlementHandler } from './handlers/rebate-settlement.handler';
 import { PropertyValuesStreamHandler } from './handlers/property-values.handler';
 
 import { IndividualStreamHandler } from './handlers/individual.handler';
@@ -118,4 +119,5 @@ export const STREAM_HANDLERS = [
     ObjectPropertyStreamHandler,
     ObjectPropertyValueStreamHandler,
     MultiplePropertyValueStreamHandler,
+    RebateSettlementHandler,
 ];

@@ -82,6 +82,7 @@ export const NOT_COMPARABLE_STREAMS: Readonly<Partial<Record<InboundStream, stri
         'Upstream counts rows without an organization and tombstones, which mivend does not store',
     'order-registration-result': EVENT_STREAM,
     'order-cancel-result': EVENT_STREAM,
+    'rebate-settlement': EVENT_STREAM,
     'counterparty-credit-balance':
         'Register entries are folded into a counterparty column; no entry is stored, deleted ones are skipped',
     'settlement-document':

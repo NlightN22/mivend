@@ -18,6 +18,7 @@ import type {
     InboundAfterCommit,
     InboundStreamHandler,
 } from './handlers/inbound-stream-handler';
+import { RebateSettlementHandler } from './handlers/rebate-settlement.handler';
 import { OrderCancelResultHandler } from './handlers/order-cancel-result.handler';
 import { OrderRegistrationResultHandler } from './handlers/order-registration-result.handler';
 import { OrderChangedStreamHandler } from './handlers/order-changed.handler';
@@ -119,6 +120,7 @@ export class IntegrationInboxProcessorService {
         orderRegistrationResultHandler: OrderRegistrationResultHandler,
         orderChangedHandler: OrderChangedStreamHandler,
         orderCancelResultHandler: OrderCancelResultHandler,
+        rebateSettlementHandler: RebateSettlementHandler,
         userHandler: UserStreamHandler,
         promoRuleHandler: PromoRuleStreamHandler,
         vatRateHandler: VatRateStreamHandler,
@@ -179,6 +181,7 @@ export class IntegrationInboxProcessorService {
             'order-registration-result': orderRegistrationResultHandler,
             'order-changed': orderChangedHandler,
             'order-cancel-result': orderCancelResultHandler,
+            'rebate-settlement': rebateSettlementHandler,
             user: userHandler,
             'promo-rule': promoRuleHandler,
             'vat-rate': vatRateHandler,
