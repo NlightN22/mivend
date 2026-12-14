@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { RebateFactPort } from '@mivend/plugin-rebate';
+import { RebateFactPort, type RebateTurnoverFilter } from '@mivend/plugin-rebate';
 
 import { RebateTurnoverFilterAdapter } from '../../rebate-turnover-filter.adapter';
 import type { CriterionNode } from '../../types';
@@ -60,6 +60,13 @@ async function save(
     return { owner: { kind, uuid }, scopeUuid: saved.uuid };
 }
 
+// An agreement is never outside a scope, so its filter is a filter or unknown.
+const applied = async (owner: {
+    kind: 'agreement' | 'program';
+    uuid: string;
+}): Promise<RebateTurnoverFilter | null> =>
+    (await adapter.filter(ctx, owner, partner)) as RebateTurnoverFilter | null;
+
 describe('turnover filter of a rebate agreement', () => {
     it('restricts nothing without saved conditions', async () => {
         const owner = { kind: 'agreement' as const, uuid: randomUUID() };
@@ -74,7 +81,7 @@ describe('turnover filter of a rebate agreement', () => {
         const { owner } = await save('rebate-agreement', 'counterparties', 'counterparty', [
             crit('counterparty.member', 'in', ['2', '3']),
         ]);
-        expect((await adapter.filter(ctx, owner, partner))?.counterpartyIds).toEqual([2]);
+        expect((await applied(owner))?.counterpartyIds).toEqual([2]);
     });
 
     it('names goods by their ERP ids, also once frozen', async () => {
@@ -82,13 +89,11 @@ describe('turnover filter of a rebate agreement', () => {
             crit('product.brand', 'in', ['5']),
             crit('product.category', 'in', ['100']),
         ]);
-        expect((await adapter.filter(ctx, owner, partner))?.include).toEqual([
+        expect((await applied(owner))?.include).toEqual([
             { manufacturerIds: ['m5'], productCategoryIds: ['c100'] },
         ]);
         await scopes.freezer.freeze(ctx, scopeUuid);
-        expect((await adapter.filter(ctx, owner, partner))?.include).toEqual([
-            { productIds: ['p1'] },
-        ]);
+        expect((await applied(owner))?.include).toEqual([{ productIds: ['p1'] }]);
     });
 
     it('is unknown when a value has no ERP id', async () => {
@@ -107,7 +112,12 @@ describe('turnover filter of a rebate program', () => {
         const outside = await save('rebate-program', 'main', 'partner', [
             crit('partner.member', 'in', ['2']),
         ]);
-        expect(await adapter.filter(ctx, inside.owner, partner)).not.toBeNull();
-        expect(await adapter.filter(ctx, outside.owner, partner)).toBeNull();
+        expect(await adapter.filter(ctx, inside.owner, partner)).toMatchObject({ include: [] });
+        expect(await adapter.filter(ctx, outside.owner, partner)).toBe('outside');
+    });
+
+    it('is unknown, not outside, when it cannot be computed', async () => {
+        const missing = { kind: 'program' as const, uuid: randomUUID() };
+        expect(await adapter.filter(ctx, missing, partner)).toBeNull();
     });
 });

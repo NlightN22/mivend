@@ -21,12 +21,12 @@ export interface RebateTurnoverFilter {
 }
 
 export interface RebateTurnoverFilterProvider {
-    // Null when the conditions cannot be applied, or a program participant is not inside its scope.
+    // 'outside': a program participant is definitely not in the program scope; null: it cannot be computed.
     filter(
         ctx: RequestContext,
         owner: RebateScopeOwner,
         partnerUuid: string,
-    ): Promise<RebateTurnoverFilter | null>;
+    ): Promise<RebateTurnoverFilter | 'outside' | null>;
 }
 
 export const scopeOwnerOf = (basis: {

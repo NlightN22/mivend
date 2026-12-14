@@ -93,6 +93,7 @@ function onSaved(savedUuid: string): void {
                 v-if="program.status !== 'draft' && program.status !== 'approval'"
                 :participants="page.participants.value"
                 :progress="page.progress.value"
+                :outside="page.outside.value"
                 :currency="program.currency"
                 :can-join="canJoinProgram(program.status)"
                 :can-manage="canManage"

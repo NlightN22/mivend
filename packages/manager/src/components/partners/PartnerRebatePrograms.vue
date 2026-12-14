@@ -38,7 +38,15 @@ const joined = computed(() => props.programs.filter(p => p.participationStatus =
             :agreement="{ scale: p.scale, currency: p.currency, status: p.status }"
             :progress="p.progress"
         />
-        <p v-else class="rebate-programs__meta">{{ t('partners.rebate.noProgramFact') }}</p>
+        <p v-else class="rebate-programs__meta">
+            {{
+                t(
+                    p.outsideScope
+                        ? 'partners.rebate.outsideProgramScope'
+                        : 'partners.rebate.noProgramFact',
+                )
+            }}
+        </p>
         <p v-if="p.progress" class="rebate-programs__amount">
             {{
                 t('partners.rebate.amounts.forecast', {

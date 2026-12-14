@@ -35,6 +35,7 @@ query RebatePartnerCard($partnerUuid: String!) {
             joinedAt
             participationStatus
             exitedOn
+            outsideScope
             progress {
                 ratePercent
                 currentStep

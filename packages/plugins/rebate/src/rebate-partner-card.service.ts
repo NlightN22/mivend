@@ -166,7 +166,7 @@ export class RebatePartnerCardService {
         return Promise.all(
             rows.map(async row => {
                 const live = row.participationStatus === 'joined' && row.status !== 'ended';
-                if (!live) return { ...row, progress: null };
+                if (!live) return { ...row, progress: null, outsideScope: false };
                 const key = `${row.programUuid}|${row.currency}|${row.periodFrom}|${row.factTo}`;
                 const read =
                     facts.get(key) ??
@@ -190,7 +190,10 @@ export class RebatePartnerCardService {
                           dataDate: fact.dataDate,
                       }
                     : null;
-                return { ...row, progress };
+                const owner = { kind: 'program', uuid: String(row.programUuid) } as const;
+                const outsideScope =
+                    !fact && (await this.facts.isOutsideScope(ctx, owner, partnerUuid));
+                return { ...row, progress, outsideScope };
             }),
         );
     }

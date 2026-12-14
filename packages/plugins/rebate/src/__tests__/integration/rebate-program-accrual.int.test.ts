@@ -30,6 +30,8 @@ let settlements: RebateSettlementService;
 let outbound: RebateSettlementOutboundService;
 let runner: RebateAccrualRunService;
 let amount: number;
+// Set when the fact cannot be given: the participant is outside the program scope or it cannot be computed.
+let noFact: '' | 'outside' | 'unknown';
 let asked: string[];
 let counter = 0;
 
@@ -40,10 +42,12 @@ const facts = {
         _cur: string,
         _from: string,
         to: string,
-    ): Promise<RebateTurnover> => {
+    ): Promise<RebateTurnover | null> => {
         asked.push(to);
+        if (noFact) return null;
         return { amount, dataDate: new Date('2027-04-01T00:00:00Z') };
     },
+    isOutsideScope: async () => noFact === 'outside',
 } as unknown as RebateFactPort;
 
 const accrue = (n: number, day = '2027-02-10'): Promise<string> =>
@@ -119,6 +123,7 @@ beforeEach(async () => {
     }
     amount = 1_000_000;
     asked = [];
+    noFact = '';
 });
 
 describe('Rebate program accrual and settlement on real Postgres', () => {
@@ -128,6 +133,16 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         expect(await runner.settleAll(ctx, '2027-04-05')).toBe(4);
         expect(await runner.settleAll(ctx, '2027-04-05')).toBe(0);
         expect([await accrued(), await paid()]).toEqual([80_000, 80_000]);
+    });
+
+    it('books nothing new and reverses nothing for a participant outside the scope', async () => {
+        await accrue(1);
+        noFact = 'outside';
+        expect(await accrue(1, '2027-03-10')).toBe('skipped');
+        expect(await settle(1)).toEqual([]);
+        noFact = 'unknown';
+        expect(await accrue(1, '2027-03-10')).toBe('unknown');
+        expect(await accrued()).toBe(20_000);
     });
 
     it('caps each participant by the participant limit', async () => {

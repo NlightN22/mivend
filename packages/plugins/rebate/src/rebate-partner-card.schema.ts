@@ -21,6 +21,8 @@ export const rebatePartnerCardSchema: DocumentNode = gql`
         participationStatus: String!
         exitedOn: String
         progress: RebateProgress
+        "Joined, but definitely outside the program scope now."
+        outsideScope: Boolean!
     }
 
     type RebatePartnerAvailableProgram {

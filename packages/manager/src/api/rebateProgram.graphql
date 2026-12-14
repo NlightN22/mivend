@@ -94,6 +94,7 @@ query RebateProgramProgress($programUuid: String!, $partnerUuid: String!) {
         factBase
         dataDate
     }
+    rebateProgramOutsideScope(programUuid: $programUuid, partnerUuid: $partnerUuid)
 }
 
 query RebateProgramScope($ownerUuid: String!) {

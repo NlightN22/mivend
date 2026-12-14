@@ -61,9 +61,12 @@ export async function fetchProgramParticipants(
 export async function fetchProgramProgress(
     programUuid: string,
     partnerUuid: string,
-): Promise<RebateProgramProgress | null> {
+): Promise<{ progress: RebateProgramProgress | null; outsideScope: boolean }> {
     const data = await adminApi(RebateProgramProgressDocument, { programUuid, partnerUuid });
-    return data.rebateProgramProgress;
+    return {
+        progress: data.rebateProgramProgress,
+        outsideScope: data.rebateProgramOutsideScope,
+    };
 }
 
 // The scope summary is optional context: a failed read shows as "not set", never blocks the page.

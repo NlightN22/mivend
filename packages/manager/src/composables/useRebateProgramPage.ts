@@ -30,6 +30,8 @@ export function useRebateProgramPage(uuid: string | null) {
     const participants = ref<RebateProgramParticipation[]>([]);
     const scopeVersion = ref<number | null>(null);
     const progress = ref<Record<string, RebateProgramProgress | null>>({});
+    // Participants now outside the program scope, told apart from an unknown turnover.
+    const outside = ref<string[]>([]);
     const loading = ref(false);
     const failed = ref(false);
     const actionError = ref<ProgramFailure | null>(null);
@@ -93,10 +95,10 @@ export function useRebateProgramPage(uuid: string | null) {
     async function loadProgress(partnerUuid: string): Promise<void> {
         if (!uuid) return;
         await act(async () => {
-            progress.value = {
-                ...progress.value,
-                [partnerUuid]: await fetchProgramProgress(uuid, partnerUuid),
-            };
+            const answer = await fetchProgramProgress(uuid, partnerUuid);
+            progress.value = { ...progress.value, [partnerUuid]: answer.progress };
+            const others = outside.value.filter(p => p !== partnerUuid);
+            outside.value = answer.outsideScope ? [...others, partnerUuid] : others;
         });
     }
 
@@ -107,6 +109,7 @@ export function useRebateProgramPage(uuid: string | null) {
         participants,
         scopeVersion,
         progress,
+        outside,
         loading,
         failed,
         actionError,

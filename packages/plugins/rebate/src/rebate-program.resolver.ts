@@ -59,6 +59,15 @@ export class RebateProgramResolver {
         return this.reads.progress(ctx, args.programUuid, args.partnerUuid);
     }
 
+    @Query()
+    @Allow(READ)
+    rebateProgramOutsideScope(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { programUuid: string; partnerUuid: string },
+    ): Promise<boolean> {
+        return this.reads.outsideScope(ctx, args.programUuid, args.partnerUuid);
+    }
+
     @Transaction()
     @Mutation()
     @Allow(MANAGE)

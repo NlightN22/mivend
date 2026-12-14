@@ -77,6 +77,11 @@ export class RebateProgramReadService {
         ).then(rows => rows[0] ?? null);
     }
 
+    outsideScope(ctx: RequestContext, programUuid: string, partnerUuid: string): Promise<boolean> {
+        const owner = { kind: 'program', uuid: programUuid } as const;
+        return this.facts.isOutsideScope(ctx, owner, partnerUuid);
+    }
+
     // The fact comes from the port over the program period, cut at the exit date; no fact means unknown, never zero progress.
     async progress(
         ctx: RequestContext,

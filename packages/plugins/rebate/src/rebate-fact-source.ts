@@ -37,13 +37,23 @@ export class RebateFactPort {
         this.filters = provider;
     }
 
-    // Undefined: the document has no conditions; null: they cannot be applied.
+    // Undefined: the document has no conditions; null: there is no filter to apply to the sales.
     async scopeFilter(
         ctx: RequestContext,
         owner: RebateScopeOwner,
         partnerUuid: string,
     ): Promise<RebateTurnoverFilter | null | undefined> {
-        return this.filters?.filter(ctx, owner, partnerUuid);
+        const filter = await this.filters?.filter(ctx, owner, partnerUuid);
+        return filter === 'outside' ? null : filter;
+    }
+
+    // Tells "not participating" from "unknown" when the turnover is null.
+    async isOutsideScope(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid: string,
+    ): Promise<boolean> {
+        return (await this.filters?.filter(ctx, owner, partnerUuid)) === 'outside';
     }
 
     // The owner is required so that no reader counts the whole turnover by omission.

@@ -82,6 +82,8 @@ export default {
         base: 'Turnover to date: {amount}',
         goal: 'Goal reached: {percent}%',
         dataDate: 'data as of {date}',
+        outside:
+            'Not participating: the partner is outside the participant conditions of the program, nothing new is accrued.',
         unknown: 'The turnover is unknown right now.',
     },
     errors: {

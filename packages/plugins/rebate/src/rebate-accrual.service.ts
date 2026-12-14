@@ -57,7 +57,17 @@ export class RebateAccrualService {
                 factTo,
                 scopeOwnerOf(basis),
             );
-            if (!turnover) return 'unknown';
+            if (!turnover) {
+                // Outside the program scope is not participating: nothing new, nothing booked is reversed.
+                const outside =
+                    basis.programUuid &&
+                    (await this.facts.isOutsideScope(
+                        txCtx,
+                        scopeOwnerOf(basis),
+                        basis.partnerUuid,
+                    ));
+                return outside ? 'skipped' : 'unknown';
+            }
             const [totals] = await ctxQuery<Array<{ accrued: string }>>(
                 this.connection,
                 txCtx,

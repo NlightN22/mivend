@@ -48,10 +48,12 @@ export class RebateTurnoverFilterAdapter
         ctx: RequestContext,
         owner: RebateScopeOwner,
         partnerUuid: string,
-    ): Promise<RebateTurnoverFilter | null> {
+    ): Promise<RebateTurnoverFilter | 'outside' | null> {
         const all: RebateTurnoverFilter = { counterpartyIds: null, include: [], exclude: [] };
         if (owner.kind === 'program') {
-            return (await this.participates(ctx, owner.uuid, partnerUuid)) ? all : null;
+            const verdict = await this.participation(ctx, owner.uuid, partnerUuid);
+            if (verdict === 'not_matched') return 'outside';
+            return verdict === 'matched' ? all : null;
         }
         const load = (purpose: string): Promise<StoredScope | null> =>
             loadScopeByOwner(this.connection, ctx, {
@@ -72,11 +74,11 @@ export class RebateTurnoverFilterAdapter
         return lines === 'nothing' ? { ...all, counterpartyIds: [] } : { ...all, ...lines };
     }
 
-    private async participates(
+    private async participation(
         ctx: RequestContext,
         programUuid: string,
         partnerUuid: string,
-    ): Promise<boolean> {
+    ): Promise<'matched' | 'not_matched' | 'unknown'> {
         const scope = await loadScopeByOwner(this.connection, ctx, {
             ownerType: 'rebate-program',
             ownerUuid: programUuid,
@@ -88,9 +90,9 @@ export class RebateTurnoverFilterAdapter
             `SELECT id FROM partner WHERE uuid = $1`,
             [partnerUuid],
         );
-        if (!scope || !partner) return false;
+        if (!scope || !partner) return 'unknown';
         const answer = await this.scopes.evaluate(ctx, scope.uuid, [Number(partner.id)]);
-        return answer.subjects[0]?.result === 'matched';
+        return answer.subjects[0]?.result ?? 'unknown';
     }
 
     private async matching(

@@ -16,6 +16,8 @@ export default {
     },
     sections: { agreements: 'Agreements', programs: 'Programs', available: 'Available programs' },
     noPrograms: 'The partner takes part in no program.',
+    outsideProgramScope:
+        'Not participating: the partner is outside the participant conditions of this program, nothing new is accrued.',
     noProgramFact: 'No turnover data for this program yet.',
     noAvailable: 'No other program is open now.',
     program: 'Program № {number}',
