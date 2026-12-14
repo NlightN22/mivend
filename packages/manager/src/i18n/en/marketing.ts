@@ -13,7 +13,7 @@ export default {
         number: 'Activity #',
         title: 'Name',
         goal: 'Goal',
-        budget: 'Budget',
+        budget: 'Budget (accounting currency)',
         createdAt: 'Created',
         kind: 'Mechanic',
         productGroup: 'Product group',
