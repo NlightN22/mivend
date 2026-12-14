@@ -33,6 +33,13 @@ describe('decideTransfer', () => {
         });
     });
 
+    it('lets a later refusal cancel an acceptance', () => {
+        expect(decideTransfer({ status: 'accepted', version: 1 }, rejected)).toMatchObject({
+            apply: true,
+            status: 'rejected',
+        });
+    });
+
     it('never lowers the status and ignores a repeat', () => {
         expect(decideTransfer({ status: 'posted', version: 1 }, rejected)).toEqual({
             apply: false,
