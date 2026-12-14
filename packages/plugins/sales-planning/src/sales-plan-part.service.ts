@@ -20,6 +20,7 @@ import {
     type PartLine,
     type SubmitBlock,
 } from './part-rules';
+import { AllocationReserveService } from './allocation-reserve.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import type { SalesPlanPartDto } from './sales-plan-api.types';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -49,6 +50,7 @@ export class SalesPlanPartService {
         private readonly port: PlanPartRequestPort,
         private readonly acks: SalesPlanRangeAckService,
         private readonly territories: SalesPlanTerritoryService,
+        private readonly reserves: AllocationReserveService,
     ) {}
 
     async hasParts(
@@ -230,6 +232,7 @@ export class SalesPlanPartService {
         if (block === 'NOT_OWNER') throw new ForbiddenError();
         if (block) throw new UserInputError(blockMessage(block));
         const anchor = lines.find(line => line.id === anchorLineId) as SalesPlanLine;
+        await this.reserves.assertReconciled(ctx, version, plan, lines, anchorLineId);
         if (rows.length === 0) await this.territories.assertUnchanged(ctx, plan, version);
         if (anchor.parentLineId === null)
             await this.acks.acknowledge(ctx, plan, version, acknowledged);

@@ -1,3 +1,4 @@
+import { AllocationReserveService } from '../../allocation-reserve.service';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
@@ -163,6 +164,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         { enqueue: async () => undefined } as never,
         { acknowledge: async () => undefined } as never,
         territories,
+        new AllocationReserveService(connection),
     );
     const ids = { primary: 0, product: 0, channel: 0, customers: [] as number[] };
     const fixture: CompositionFixture = {

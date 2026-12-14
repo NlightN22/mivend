@@ -93,10 +93,10 @@ describe('validateLineTree', () => {
 describe('allocateLines', () => {
     it('shows the allocated sum and the unallocated remainder per line', () => {
         const result = allocateLines(tree);
-        expect(result.get('dept')).toEqual({ allocated: 900, remainder: 100 });
-        expect(result.get('head-1')).toEqual({ allocated: 900, remainder: 0 });
-        expect(result.get('mgr-a')).toEqual({ allocated: 350, remainder: 250 });
-        expect(result.get('cust-1')).toEqual({ allocated: 0, remainder: 350 });
+        expect(result.get('dept')).toEqual({ allocated: 900, reserve: 0, remainder: 100 });
+        expect(result.get('head-1')).toEqual({ allocated: 900, reserve: 0, remainder: 0 });
+        expect(result.get('mgr-a')).toEqual({ allocated: 350, reserve: 0, remainder: 250 });
+        expect(result.get('cust-1')).toEqual({ allocated: 0, reserve: 0, remainder: 350 });
     });
 
     it('reports a negative remainder when the children exceed the line', () => {
@@ -105,6 +105,21 @@ describe('allocateLines', () => {
             line({ key: 'm', parentKey: 'dept', kind: 'head', amount: 70 }),
             line({ key: 'n', parentKey: 'dept', kind: 'head', amount: 70, subjectId: 'n' }),
         ];
-        expect(allocateLines(over).get('dept')).toEqual({ allocated: 140, remainder: -40 });
+        expect(allocateLines(over).get('dept')).toEqual({
+            allocated: 140,
+            reserve: 0,
+            remainder: -40,
+        });
+    });
+});
+
+describe('allocateLines with a reserve', () => {
+    it('takes the reserve out of the remainder', () => {
+        const rows = [
+            line({ key: 'dept', amount: 100 }),
+            line({ key: 'a', parentKey: 'dept', kind: 'head', amount: 70 }),
+        ];
+        const result = allocateLines(rows, new Map([['dept', 30]]));
+        expect(result.get('dept')).toEqual({ allocated: 70, reserve: 30, remainder: 0 });
     });
 });

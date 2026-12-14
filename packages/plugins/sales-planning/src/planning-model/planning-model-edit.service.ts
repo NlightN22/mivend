@@ -56,6 +56,16 @@ export class PlanningModelEditService {
         });
     }
 
+    setReserveAllowed(
+        ctx: RequestContext,
+        id: string | number,
+        reserveAllowed: boolean,
+    ): Promise<PlanningModelDto> {
+        return this.change(ctx, id, row => {
+            row.reserveAllowed = reserveAllowed;
+        });
+    }
+
     private async change(
         ctx: RequestContext,
         id: string | number,

@@ -30,6 +30,7 @@ import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
 import { SalesPlanVersionRule } from '../../entities/sales-plan-version-rule.entity';
+import { SalesPlanAllocation } from '../../entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
@@ -65,6 +66,7 @@ export const ENTITIES = [
     SalesPlanVersionRange,
     SalesPlanVersionRule,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanMetric,
     SalesPlanPart,
     SalesSliceSet,

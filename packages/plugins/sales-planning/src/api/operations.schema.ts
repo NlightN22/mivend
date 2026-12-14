@@ -65,7 +65,7 @@ export const operationsSdl = `
             proposals: [SalesPlanLineProposalInput!]!
         ): SalesPlanVersion!
         reviseSalesPlan(planId: ID!, justification: String): SalesPlanVersion!
-        "Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges."
+        "Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges. Refused with PLAN_UNRECONCILED while a line of the part has children and its amount differs from them plus the stored reserve."
         submitSalesPlanPart(anchorLineId: ID!, acknowledgedRangeChanges: [String!]): SalesPlanPart!
         "Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. When lines with amounts would leave, nothing changes and COMPOSITION_DROPS_LINES lists them (extensions dropped, total, confirmation); sending that confirmation back as confirmDrop accepts exactly that loss."
         refreshSalesPlanComposition(versionId: ID!, confirmDrop: String): SalesPlanVersion!

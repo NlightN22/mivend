@@ -59,6 +59,8 @@ export interface SalesPlanLineDto {
     proposalAmount: number | null;
     amount: number;
     allocated: number;
+    reserve: number;
+    canAllocate: boolean;
     remainder: number;
     editable: boolean;
     proposable: boolean;

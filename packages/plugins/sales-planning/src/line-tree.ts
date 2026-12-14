@@ -13,7 +13,8 @@ export interface LineDraft {
 
 export interface LineAllocation {
     allocated: number;
-    // Negative when the children together exceed the line.
+    reserve: number;
+    // Line less children less reserve; negative when the children together exceed the line.
     remainder: number;
 }
 
@@ -77,6 +78,7 @@ function assertNoCycle(byKey: Map<string, LineDraft>): void {
 // Children are summed for additive measures only; the caller passes the lines of such measures.
 export function allocateLines(
     lines: readonly { key: string; parentKey: string | null; amount: number }[],
+    reserves: ReadonlyMap<string, number> = new Map(),
 ): Map<string, LineAllocation> {
     const allocated = new Map<string, number>();
     for (const line of lines) {
@@ -87,7 +89,8 @@ export function allocateLines(
     return new Map(
         lines.map(line => {
             const sum = allocated.get(line.key) ?? 0;
-            return [line.key, { allocated: sum, remainder: line.amount - sum }];
+            const reserve = reserves.get(line.key) ?? 0;
+            return [line.key, { allocated: sum, reserve, remainder: line.amount - sum - reserve }];
         }),
     );
 }

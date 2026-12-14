@@ -13,6 +13,7 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
+import { copyAllocations } from './allocation-copy';
 import { insertLevels, loadDrafts } from './line-writer';
 import { insertDraftVersion } from './plan-version-insert';
 import { additiveKpis, assertKnownKpis } from './plan-kpi-lines';
@@ -242,10 +243,17 @@ export class SalesPlanService {
                     revised.lines,
                 );
             }
-            await insertLevels(
+            const idByKey = await insertLevels(
                 this.connection.getRepository(txCtx, SalesPlanLine),
                 next.id as number,
                 revised.lines,
+            );
+            await copyAllocations(
+                this.connection,
+                txCtx,
+                source.id as number,
+                next.id as number,
+                idByKey,
             );
             return next;
         });

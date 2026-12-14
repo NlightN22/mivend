@@ -1,3 +1,4 @@
+import { AllocationReserveService } from '@mivend/plugin-sales-planning';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
@@ -8,6 +9,7 @@ import {
     SalesPlan,
     SalesPlanLifecycleService,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanPart,
     SalesPlanPartDecisionService,
     SalesPlanPartService,
@@ -38,6 +40,7 @@ const ENTITIES = [
     ...PLANNING_MODEL_ENTITIES,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanAllocation,
     SalesPlanPart,
     SalesPlanRangeDismissal,
     TerritoryTransferRequest,
@@ -82,6 +85,7 @@ beforeAll(async () => {
         port,
         { acknowledge: async () => undefined } as never,
         { assertUnchanged: async () => undefined } as never,
+        new AllocationReserveService(connection),
     );
     decisions = new SalesPlanPartDecisionService(
         connection,

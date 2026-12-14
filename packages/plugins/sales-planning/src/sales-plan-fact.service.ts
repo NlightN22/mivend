@@ -170,7 +170,7 @@ export class SalesPlanFactService {
 
     // The figures of one KPI's lines: every month is asked with its own frozen members, then added up; one month
     // that cannot be answered gives no figure at all, never a partial sum.
-    private async forKpi(
+    async forKpi(
         ctx: RequestContext,
         version: SalesPlanVersion,
         code: string,

@@ -26,6 +26,7 @@ import { PlanCancellationRequestPort } from './plan-cancellation-request.port';
 import { SalesPlanCancellationDecisionService } from './sales-plan-cancellation-decision.service';
 import { SalesPlanCancellationResolver } from './sales-plan-cancellation.resolver';
 import { SalesPlanCancellationService } from './sales-plan-cancellation.service';
+import { SalesPlanAllocation } from './entities/sales-plan-allocation.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
@@ -40,6 +41,10 @@ import { SalesPlanningSliceRuleResolver } from './sales-planning-slice-rule.reso
 import { SliceRuleService } from './slice-rule.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import { SalesPlanPartDecisionService } from './sales-plan-part-decision.service';
+import { AllocationHistoryService } from './allocation-history.service';
+import { AllocationReserveService } from './allocation-reserve.service';
+import { SalesPlanAllocationResolver } from './sales-plan-allocation.resolver';
+import { SalesPlanAllocationService } from './sales-plan-allocation.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 import { PartnerLinksService } from './partner-links.service';
@@ -108,6 +113,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLine,
         SalesPlanMetric,
         SalesPlanPart,
+        SalesPlanAllocation,
         SalesPlanCancellation,
         SalesPlanRangeDismissal,
         SalesSliceSet,
@@ -167,6 +173,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartService,
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
+        AllocationHistoryService,
+        AllocationReserveService,
+        SalesPlanAllocationService,
         SalesPlanPartnerAccessService,
         PartnerLinksService,
         SalesPlanCancellationService,
@@ -193,6 +202,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         resolvers: [
             PlanningModelResolver,
             SalesPlanningResolver,
+            SalesPlanAllocationResolver,
             SalesPlanningKpiResolver,
             CountSplitResolver,
             SalesPlanningSliceRuleResolver,

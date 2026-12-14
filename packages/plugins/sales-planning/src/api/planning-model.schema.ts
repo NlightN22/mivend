@@ -20,6 +20,8 @@ export const planningModelSdl = `
         system: Boolean!
         "FIXED, DYNAMIC or HYBRID: how the participants of a plan of the model are composed; a plan keeps the policy it froze."
         compositionPolicy: String!
+        "A stored reserve line may close an allocation that is not fully distributed."
+        reserveAllowed: Boolean!
         dimensions: [PlanningModelDimension!]!
         createdAt: DateTime!
     }
@@ -81,5 +83,7 @@ export const planningModelSdl = `
         setPlanningModelCompositionPolicy(id: ID!, policy: String!): PlanningModel!
         "Deactivate or reactivate a model; a system model is refused. Plans already made keep their model."
         setPlanningModelActive(id: ID!, active: Boolean!): PlanningModel!
+        "Allow or forbid a stored reserve line in the plans of the model; a system model is refused."
+        setPlanningModelReserveAllowed(id: ID!, reserveAllowed: Boolean!): PlanningModel!
     }
 `;

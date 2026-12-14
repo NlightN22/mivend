@@ -84,8 +84,8 @@ export async function seedPlanningModels(query: Query): Promise<void> {
         ],
     );
     await query(
-        `INSERT INTO "planning_model" ("uuid", "code", "kindId", "name", "granularity", "active", "system")
-         SELECT gen_random_uuid(), $1, k.id, 'Territory plan', 'month', true, true FROM "planning_model_kind" k WHERE k.code = 'territory'
+        `INSERT INTO "planning_model" ("uuid", "code", "kindId", "name", "granularity", "active", "system", "reserveAllowed")
+         SELECT gen_random_uuid(), $1, k.id, 'Territory plan', 'month', true, true, true FROM "planning_model_kind" k WHERE k.code = 'territory'
          ON CONFLICT DO NOTHING`,
         [SYSTEM_MODEL_CODE],
     );
