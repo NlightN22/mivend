@@ -8,7 +8,6 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { Brackets, In, SelectQueryBuilder, WhereExpressionBuilder } from 'typeorm';
-import { Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import {
     clampSkip,
@@ -18,6 +17,7 @@ import {
     normalizeDocumentNumber,
     withAggregateLock,
 } from 'shared';
+import { snapshotCounterparties } from './discount-registry-snapshot';
 import { markGrantRequestEntry } from './discount-registry-grant-request';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { DiscountRegistryStatus } from './discount-registry-entry.entity';
@@ -26,63 +26,18 @@ import {
     REGISTRY_STATUS_SQL,
     applyListFilter,
     applyListSort,
-    type DiscountRegistryFilter,
-    type DiscountRegistrySort,
+    applyVisibility,
 } from './discount-registry-list-query';
 
+import type {
+    DiscountRegistryEntryInput,
+    DiscountRegistryFilterStatus,
+    DiscountRegistryListOptions,
+    DiscountRuleForRegistry,
+} from './discount-registry.types';
+
 export { EXPIRING_SOON_DAYS };
-
-export type DiscountRegistryFilterStatus =
-    | 'active'
-    | 'expiring-soon'
-    | 'expired'
-    | 'pending'
-    | 'rejected';
-
-export interface DiscountRegistryListOptions {
-    take?: number;
-    skip?: number;
-    search?: string;
-    priceTypeCode?: string;
-    counterpartyId?: string;
-    // Set by the resolver from PriceTypeAccessService; never a client argument.
-    allowedPriceTypeCodes?: string[];
-    status?: DiscountRegistryFilterStatus;
-    filter?: DiscountRegistryFilter;
-    sort?: DiscountRegistrySort;
-}
-
-export interface DiscountRegistryEntryInput {
-    grantRequestId?: ID | null;
-    ruleErpId?: string | null;
-    number?: string;
-    priceTypeCode: string;
-    facetCode: string | null;
-    facetValueCode: string | null;
-    percent: number;
-    validFrom: Date;
-    validTo: Date;
-    justification: string | null;
-    counterpartyIds: string[] | null;
-    title?: string | null;
-    contractCommitmentId?: number | null;
-    contractNumber?: string | null;
-    commitmentNumber?: string | null;
-    commitmentExceptionReason?: string | null;
-    allowsBelowFloor?: boolean;
-}
-
-export interface DiscountRuleForRegistry {
-    id: ID;
-    // Promo-type rules have no priceTypeCode (see DiscountRule.priceTypeCode's own comment) —
-    // upsertFromRule coerces to the registry entry's own non-null column.
-    priceTypeCode: string | null;
-    facetCode: string | null;
-    facetValueCode: string | null;
-    percent: number;
-    validFrom: Date;
-    validTo: Date;
-}
+export type * from './discount-registry.types';
 
 // The only file in the codebase allowed to touch DiscountRegistryEntry directly (see the backend-plugin-rules skill's
 // "Pagination" section — read-model/projection tables). Every other file goes through these methods.
@@ -92,17 +47,6 @@ export class DiscountRegistryService {
         private connection: TransactionalConnection,
         private numberingService: NumberingService,
     ) {}
-
-    private async resolveCustomerNamesForSearch(
-        ctx: RequestContext,
-        counterpartyIds: string[] | null,
-    ): Promise<string | null> {
-        if (!counterpartyIds || counterpartyIds.length === 0) return null;
-        const counterparties = await this.connection
-            .getRepository(ctx, Counterparty)
-            .findBy({ id: In(counterpartyIds) });
-        return counterparties.map(c => c.legalName).join(', ') || null;
-    }
 
     // Called by DiscountGrantService.requestGrant, right after the ApprovalRequest is created —
     // the registry entry starts its life as 'pending'.
@@ -114,9 +58,31 @@ export class DiscountRegistryService {
         const entry = repo.create({
             number: input.number ?? (await this.numberingService.next(ctx, 'discount-grant')),
             grantRequestId: input.grantRequestId ? String(input.grantRequestId) : null,
-            ruleErpId: input.ruleErpId ?? null,
             discountRuleId: null,
-            status: 'pending' as const,
+            ...(await this.requestFields(ctx, input)),
+        });
+        return repo.save(entry);
+    }
+
+    // The draft saved again or sent: the row follows the request. The caller holds the request lock.
+    async updateFromRequest(
+        ctx: RequestContext,
+        grantRequestId: ID,
+        input: DiscountRegistryEntryInput,
+    ): Promise<DiscountRegistryEntry> {
+        const repo = this.connection.getRepository(ctx, DiscountRegistryEntry);
+        const entry = await repo.findOneOrFail({
+            where: { grantRequestId: String(grantRequestId) },
+        });
+        Object.assign(entry, await this.requestFields(ctx, input));
+        return repo.save(entry);
+    }
+
+    private async requestFields(ctx: RequestContext, input: DiscountRegistryEntryInput) {
+        const snapshot = await snapshotCounterparties(this.connection, ctx, input.counterpartyIds);
+        return {
+            ruleErpId: input.ruleErpId ?? null,
+            status: input.status ?? ('pending' as const),
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode,
             facetValueCode: input.facetValueCode,
@@ -131,12 +97,10 @@ export class DiscountRegistryService {
             commitmentNumber: input.commitmentNumber ?? null,
             commitmentExceptionReason: input.commitmentExceptionReason ?? null,
             allowsBelowFloor: input.allowsBelowFloor ?? false,
-            customerNamesForSearch: await this.resolveCustomerNamesForSearch(
-                ctx,
-                input.counterpartyIds,
-            ),
-        });
-        return repo.save(entry);
+            ...snapshot,
+            initiatorAdministratorId: input.initiator?.administratorId ?? null,
+            initiatorName: input.initiator?.name ?? null,
+        };
     }
 
     // No ApprovalRequest exists for ERP-pushed rules, so they go straight to 'materialized'.
@@ -181,11 +145,19 @@ export class DiscountRegistryService {
         ctx: RequestContext,
         id: ID,
         allowedPriceTypeCodes: string[],
+        viewerAdministratorId: string | null = null,
     ): Promise<DiscountRegistryEntry | null> {
         const entry = await this.connection
             .getRepository(ctx, DiscountRegistryEntry)
             .findOne({ where: { id: Number(id) } });
-        return entry && allowedPriceTypeCodes.includes(entry.priceTypeCode) ? entry : null;
+        if (!entry) return null;
+        const visible =
+            entry.status === 'draft'
+                ? entry.initiatorAdministratorId === viewerAdministratorId &&
+                  viewerAdministratorId !== null
+                : entry.priceTypeCode !== null &&
+                  allowedPriceTypeCodes.includes(entry.priceTypeCode);
+        return visible ? entry : null;
     }
 
     // Idempotent; publishing needs a settled approval, withdrawing never does. Saved through the repository so the journal records it.
@@ -242,13 +214,7 @@ export class DiscountRegistryService {
             .getRepository(ctx, DiscountRegistryEntry)
             .createQueryBuilder('entry');
 
-        if (options.allowedPriceTypeCodes) {
-            qb.andWhere('entry.priceTypeCode IN (:...allowedPriceTypeCodes)', {
-                allowedPriceTypeCodes: options.allowedPriceTypeCodes.length
-                    ? options.allowedPriceTypeCodes
-                    : [''],
-            });
-        }
+        applyVisibility(qb, options.allowedPriceTypeCodes, options.viewerAdministratorId);
         if (options.priceTypeCode) {
             qb.andWhere('entry.priceTypeCode = :priceTypeCode', {
                 priceTypeCode: options.priceTypeCode,

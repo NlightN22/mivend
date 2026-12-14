@@ -24,6 +24,19 @@ const COMMITMENT_REFUSED =
 
 const STORING_RULES: SpecialTermsRules = { requireOpenPeriod: false, requireCommitment: false };
 
+export interface ResolvedCommitment {
+    id: number;
+    number: string;
+    contractNumber: string;
+}
+
+export interface PreparedGrant {
+    ids: string[];
+    commitment: ResolvedCommitment | null;
+    payload: DiscountGrantPayload;
+    needsFloorApproval: boolean;
+}
+
 export interface DiscountGrantRequestResult {
     id: string;
     number: string;
@@ -65,15 +78,33 @@ export class DiscountGrantWorkRequestService {
                 'Your account has no ERP id, so a discount grant cannot be sent for approval',
             );
         }
-        const created = await this.create(ctx, input, counterpartyIds, initiatorErpId, undefined, {
+        const rules = await this.filingRules(ctx, input, counterpartyIds, commitmentFree);
+        const created = await this.create(
+            ctx,
+            input,
+            counterpartyIds,
+            initiatorErpId,
+            undefined,
+            rules,
+        );
+        await this.port.enqueue(ctx, Number(created.request.id));
+        return created;
+    }
+
+    // What a new filing must satisfy: an open period and, unless the terms are a company-wide promotion, the commitment policy.
+    async filingRules(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+        counterpartyIds: string[],
+        commitmentFree: boolean,
+    ): Promise<SpecialTermsRules> {
+        return {
             requireOpenPeriod: true,
             requireCommitment:
                 commitmentFree && counterpartyIds.length === 0
                     ? false
                     : await this.needsExceptionReason(ctx, input),
-        });
-        await this.port.enqueue(ctx, Number(created.request.id));
-        return created;
+        };
     }
 
     // No link: the policy decides; `block` refuses, a softer consequence asks for a reason, no finding asks for nothing.
@@ -101,36 +132,20 @@ export class DiscountGrantWorkRequestService {
         return findings.length > 0;
     }
 
-    // Writes the request row and its registry entry without sending anything; the dev seed uses it directly.
-    async create(
+    // The checks every filing passes before anything is written: the set, the commitment and the below-floor plan.
+    async prepare(
         ctx: RequestContext,
         input: DiscountGrantInput,
         counterpartyIds: string[],
-        initiatorErpId: string,
-        ruleErpId?: string,
-        rules: SpecialTermsRules = STORING_RULES,
-    ): Promise<{ request: DiscountGrantRequest; entry: DiscountRegistryEntry }> {
+        rules: SpecialTermsRules,
+    ): Promise<PreparedGrant> {
         const ids = [...new Set(counterpartyIds)];
-        if (ids.length > MAX_GRANT_COUNTERPARTIES) {
-            throw new UserInputError(
-                `At most ${MAX_GRANT_COUNTERPARTIES} counterparties per grant`,
-            );
-        }
         validateSpecialTerms(input, rules);
         const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
-        const commitmentId = commitment?.id ?? null;
-        const known = ids.length
-            ? await this.connection
-                  .getRepository(ctx, Counterparty)
-                  .count({ where: { id: In(ids) } })
-            : 0;
-        if (known !== ids.length)
-            throw new UserInputError('A counterparty of the grant is unknown');
+        await this.assertCounterparties(ctx, ids);
 
         const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
         const needsFloorApproval = floorLines.length > 0;
-        const uuid = randomUUID();
-        const number = await this.numbering.next(ctx, 'discount-grant');
         const payload: DiscountGrantPayload = {
             ...input,
             facetCode: input.facetCode ?? null,
@@ -143,6 +158,27 @@ export class DiscountGrantWorkRequestService {
             allowsBelowFloor: needsFloorApproval,
             ...(needsFloorApproval && { floorLines }),
         };
+        return { ids, commitment, payload, needsFloorApproval };
+    }
+
+    // Writes the request row and its registry entry without sending anything; the dev seed uses it directly.
+    async create(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+        counterpartyIds: string[],
+        initiatorErpId: string,
+        ruleErpId?: string,
+        rules: SpecialTermsRules = STORING_RULES,
+    ): Promise<{ request: DiscountGrantRequest; entry: DiscountRegistryEntry }> {
+        const { ids, commitment, payload, needsFloorApproval } = await this.prepare(
+            ctx,
+            input,
+            counterpartyIds,
+            rules,
+        );
+        const uuid = randomUUID();
+        const number = await this.numbering.next(ctx, 'discount-grant');
+        const initiator = await this.accessScope.getActorAdministrator(ctx);
         const request = await this.connection.getRepository(ctx, DiscountGrantRequest).save(
             new DiscountGrantRequest({
                 uuid,
@@ -152,14 +188,16 @@ export class DiscountGrantWorkRequestService {
                 payload,
                 ruleErpId: ruleErpId ?? `portal-${uuid}`,
                 initiatorErpId,
+                initiatorAdministratorId: initiator?.id ?? null,
                 title: input.title?.trim() || null,
                 allowsBelowFloor: needsFloorApproval,
                 floorRequired: needsFloorApproval ? ids.length : 0,
-                contractCommitmentId: commitmentId,
+                contractCommitmentId: commitment?.id ?? null,
                 commitmentExceptionReason: input.commitmentExceptionReason?.trim() || null,
             }),
         );
         const entry = await this.registry.createFromRequest(ctx, {
+            initiator: initiator && { administratorId: initiator.id, name: initiator.name },
             grantRequestId: request.id,
             ruleErpId: request.ruleErpId,
             number,
@@ -172,7 +210,7 @@ export class DiscountGrantWorkRequestService {
             justification: input.justification,
             counterpartyIds: ids,
             title: request.title,
-            contractCommitmentId: commitmentId,
+            contractCommitmentId: commitment?.id ?? null,
             contractNumber: commitment?.contractNumber ?? null,
             commitmentNumber: commitment?.number ?? null,
             commitmentExceptionReason: request.commitmentExceptionReason,
@@ -181,11 +219,27 @@ export class DiscountGrantWorkRequestService {
         return { request, entry };
     }
 
-    private async resolveCommitment(
+    async assertCounterparties(ctx: RequestContext, ids: string[]): Promise<void> {
+        if (ids.length > MAX_GRANT_COUNTERPARTIES) {
+            throw new UserInputError(
+                `At most ${MAX_GRANT_COUNTERPARTIES} counterparties per grant`,
+            );
+        }
+        const known = ids.length
+            ? await this.connection
+                  .getRepository(ctx, Counterparty)
+                  .count({ where: { id: In(ids) } })
+            : 0;
+        if (known !== ids.length) {
+            throw new UserInputError('A counterparty of the grant is unknown');
+        }
+    }
+
+    async resolveCommitment(
         ctx: RequestContext,
         commitmentId: string | null | undefined,
         counterpartyIds: string[],
-    ): Promise<{ id: number; number: string; contractNumber: string } | null> {
+    ): Promise<ResolvedCommitment | null> {
         if (!commitmentId) return null;
         const commitment = await this.connection
             .getRepository(ctx, ContractCommitment)

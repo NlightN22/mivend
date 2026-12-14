@@ -47,6 +47,16 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             ...entityFilter('customer', { nullableLabelKey: 'nullableAllCustomers' }),
         },
         {
+            field: 'partner',
+            header: col('partner'),
+            sortField: 'partnerName',
+            width: 190,
+            priority: 8,
+            minWidth: 150,
+            filterConfig: NOT_FILTERED,
+            ...entityFilter('partner'),
+        },
+        {
             field: 'scope',
             header: col('scope'),
             width: 150,
@@ -167,6 +177,16 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             mobile: { hidden: true },
         },
         {
+            field: 'initiator',
+            header: col('initiator'),
+            sortField: 'initiatorName',
+            width: 170,
+            priority: 5,
+            minWidth: 140,
+            filterConfig: NOT_FILTERED,
+            ...entityFilter('administrator'),
+        },
+        {
             field: 'justification',
             header: col('justification'),
             width: 200,
@@ -180,6 +200,8 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
 
 // Not on screen until the person turns them on in the column settings.
 export const DISCOUNTS_HIDDEN_BY_DEFAULT = [
+    'partner',
+    'initiator',
     'validFrom',
     'justification',
     'title',

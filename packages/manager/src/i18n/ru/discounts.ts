@@ -8,6 +8,8 @@ const discounts: typeof en = {
         date: 'Дата',
         customer: 'Контрагент',
         scope: 'Действует для',
+        partner: 'Партнёр',
+        initiator: 'Инициатор',
         priceType: 'Тип цены',
         productGroup: 'Группа товаров',
         percent: 'Скидка',

@@ -95,6 +95,23 @@ export const adminApiSchema: DocumentNode = gql`
         decision: String!
     }
 
+    "An unfinished request: any field may be missing; a value that could never be sent is refused."
+    input DiscountGrantDraftInput {
+        priceTypeCode: String
+        facetCode: String
+        facetValueCode: String
+        percent: Int
+        validFrom: DateTime
+        validTo: DateTime
+        justification: String
+        supersedesDiscountRuleId: String
+        counterpartyIds: [ID!]
+        title: String
+        allowsBelowFloor: Boolean
+        contractCommitmentId: ID
+        commitmentExceptionReason: String
+    }
+
     input DiscountGrantInput {
         priceTypeCode: String!
         facetCode: String
@@ -237,5 +254,13 @@ export const adminApiSchema: DocumentNode = gql`
         # Standing policy discount — always requires approval, no direct-apply tier (see
         # DiscountGrantService).
         requestDiscountGrant(input: DiscountGrantInput!): DiscountGrantRequestResult!
+        "Saves an unfinished request without sending it. id updates that draft; uuid (a new v4 per form) makes creating it repeatable."
+        saveDiscountGrantDraft(
+            id: ID
+            uuid: String
+            input: DiscountGrantDraftInput!
+        ): DiscountGrantRequestResult!
+        "Sends a draft for approval by the same rules as a new request; repeating it changes nothing."
+        submitDiscountGrantDraft(id: ID!): DiscountGrantRequestResult!
     }
 `;

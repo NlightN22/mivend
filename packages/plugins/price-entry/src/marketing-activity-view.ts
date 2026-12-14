@@ -9,7 +9,7 @@ function viewStatus(activity: MarketingActivity, now: Date): string {
     const entry = activity.registryEntry;
     if (!entry) return 'pending';
     if (entry.status !== 'materialized') return entry.status;
-    const to = entry.validTo.getTime();
+    const to = entry.validTo?.getTime() ?? 0;
     if (to < now.getTime()) return 'expired';
     return to < now.getTime() + EXPIRING_SOON_DAYS * DAY_MS ? 'expiring-soon' : 'active';
 }

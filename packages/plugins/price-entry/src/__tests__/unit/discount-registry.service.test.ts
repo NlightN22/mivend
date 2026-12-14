@@ -28,11 +28,23 @@ const mockRepo = {
 
 const counterpartyRepo = { findBy: vi.fn(async (): Promise<{ legalName: string }[]> => []) };
 
+const linkQb = {
+    select: vi.fn(() => linkQb),
+    where: vi.fn(() => linkQb),
+    andWhere: vi.fn(() => linkQb),
+    getRawMany: vi.fn(async (): Promise<{ partnerId: number }[]> => []),
+};
+const linkRepo = { createQueryBuilder: vi.fn(() => linkQb) };
+const partnerRepo = { find: vi.fn(async (): Promise<{ id: number; name: string }[]> => []) };
+
 const mockConnection = {
     withTransaction: (c: unknown, work: (c: unknown) => unknown) => work(c),
-    getRepository: vi.fn((_ctx: unknown, entity: { name?: string }) =>
-        entity?.name === 'Counterparty' ? counterpartyRepo : mockRepo,
-    ),
+    getRepository: vi.fn((_ctx: unknown, entity: { name?: string }) => {
+        if (entity?.name === 'Counterparty') return counterpartyRepo;
+        if (entity?.name === 'PartnerCounterparty') return linkRepo;
+        if (entity?.name === 'Partner') return partnerRepo;
+        return mockRepo;
+    }),
 };
 
 const mockCtx = {} as unknown as RequestContext;
@@ -86,6 +98,43 @@ describe('DiscountRegistryService', () => {
 
             expect(mockRepo.create).toHaveBeenCalledWith(
                 expect.objectContaining({ customerNamesForSearch: 'Acme LLC' }),
+            );
+        });
+
+        it('snapshots the initiator and the partners of the counterparties', async () => {
+            counterpartyRepo.findBy.mockResolvedValueOnce([{ legalName: 'Acme LLC' }]);
+            linkQb.getRawMany.mockResolvedValueOnce([{ partnerId: 4 }, { partnerId: 9 }]);
+            partnerRepo.find.mockResolvedValueOnce([
+                { id: 4, name: 'partner-a' },
+                { id: 9, name: 'partner-b' },
+            ]);
+            await service.createFromRequest(
+                mockCtx,
+                entryInput({
+                    counterpartyIds: ['1'],
+                    initiator: { administratorId: '7', name: 'Maria Manager' },
+                }) as never,
+            );
+
+            expect(mockRepo.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    initiatorAdministratorId: '7',
+                    initiatorName: 'Maria Manager',
+                    partnerIds: ['4', '9'],
+                    partnerNames: 'partner-a, partner-b',
+                }),
+            );
+        });
+
+        it('leaves the initiator and partners empty for a company-wide request', async () => {
+            await service.createFromRequest(mockCtx, entryInput() as never);
+
+            expect(mockRepo.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    initiatorAdministratorId: null,
+                    partnerIds: null,
+                    partnerNames: null,
+                }),
             );
         });
     });
