@@ -26,7 +26,6 @@ export async function snapshotCounterparties(
     const counterparties = await connection
         .getRepository(ctx, Counterparty)
         .findBy({ id: In(ids) });
-    // unbounded-ok: at most one current partner link per counterparty of one grant
     const links = await connection
         .getRepository(ctx, PartnerCounterparty)
         .createQueryBuilder('link')
@@ -34,6 +33,7 @@ export async function snapshotCounterparties(
         .where('link.counterpartyId IN (:...ids)', { ids })
         .andWhere('link.validFrom <= CURRENT_DATE')
         .andWhere('(link.validTo IS NULL OR link.validTo > CURRENT_DATE)')
+        .limit(ids.length)
         .getRawMany<{ partnerId: number }>();
     const partners = links.length
         ? await connection.getRepository(ctx, Partner).find({
