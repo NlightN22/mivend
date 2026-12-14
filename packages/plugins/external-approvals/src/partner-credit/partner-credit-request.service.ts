@@ -20,9 +20,12 @@ interface FactsRow {
     initiatorErpId: string;
     payload: PartnerCreditChangePayload;
     partnerUuid: string;
+    partnerId: number;
 }
 
 interface CounterpartyRow {
+    counterpartyId: number;
+    mainContractId: number | null;
     erpId: string;
     name: string;
     pool: string;
@@ -30,10 +33,12 @@ interface CounterpartyRow {
     total: string;
 }
 
-const FACTS_SQL = `SELECT r.uuid, r.number, r.version, r.status, r."initiatorErpId", r.payload, p.uuid AS "partnerUuid"
+const FACTS_SQL = `SELECT r.uuid, r.number, r.version, r.status, r."initiatorErpId", r.payload, p.uuid AS "partnerUuid", p.id AS "partnerId"
     FROM partner_credit_change_request r JOIN partner p ON p.id = r."partnerId" WHERE r.id = $1`;
 
-const COUNTERPARTIES_SQL = `SELECT c."erpId", COALESCE(NULLIF(c."shortName", ''), c."legalName") AS name,
+const COUNTERPARTIES_SQL = `SELECT c.id AS "counterpartyId",
+    MAX(CASE WHEN k."erpId" IS NOT NULL AND k."erpId" = c."mainContractId" THEN k.id END) AS "mainContractId",
+    c."erpId", COALESCE(NULLIF(c."shortName", ''), c."legalName") AS name,
     COALESCE(SUM(CASE WHEN k."creditLimit" ~ '^[0-9]+(\\.[0-9]+)?$' AND k."controlledIndividually" IS NOT TRUE
         THEN k."creditLimit"::numeric END), 0) AS pool,
     MAX(CASE WHEN k."erpId" IS NOT NULL AND k."erpId" = c."mainContractId" THEN k."debtDaysLimit" END) AS "termDays",
@@ -72,6 +77,8 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
             name: c.name,
             poolAmount: Number(c.pool),
             mainContractTermDays: c.termDays ?? 0,
+            counterpartyId: Number(c.counterpartyId),
+            mainContractId: c.mainContractId === null ? null : Number(c.mainContractId),
         }));
         const { payload } = row;
         const body = buildPartnerCreditBody(
@@ -80,6 +87,7 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
                 number: row.number,
                 version: row.version,
                 partnerUuid: row.partnerUuid,
+                partnerId: Number(row.partnerId),
                 partnerNumber: payload.partnerNumber,
                 partnerName: payload.partnerName,
                 currency: payload.currency,
@@ -92,7 +100,10 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
                 justification: payload.justification,
                 initiatorErpId: row.initiatorErpId,
             },
-            { sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID },
+            {
+                sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
+                managerPublicUrl: this.options.managerPublicUrl,
+            },
         );
         await this.connection
             .getRepository(ctx, ExternalPartnerCreditApprovalRequest)

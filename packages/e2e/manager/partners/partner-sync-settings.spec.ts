@@ -71,6 +71,8 @@ test.describe('partner sync settings @on:manager-general-director', () => {
 
 test.describe('partner sync settings without the structure right @read-only', () => {
     test('the navigation has no entry and the page is refused', async ({ page }) => {
+        // The first page of a fresh stack compiles cold: one load can outlast the default test timeout.
+        test.slow();
         await loadUntil(page, '/partners/sync', fast => fast(page).toHaveURL(/\/$/));
         await expect(page.getByRole('link', { name: 'Partner sync' })).toHaveCount(0);
         await expect(page.getByRole('heading', { name: 'Partner sync' })).toHaveCount(0);

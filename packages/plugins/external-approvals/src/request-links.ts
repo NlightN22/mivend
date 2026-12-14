@@ -28,3 +28,9 @@ export function documentNumberOf(value: string | null | undefined): string | und
     const number = value?.trim();
     return number && number.length <= MAX_DOCUMENT_NUMBER_LENGTH ? number : undefined;
 }
+
+export const partnerUrlFor = (base: string | undefined, partnerId: number): string | undefined =>
+    httpsLink(base, `/partners/${partnerId}`);
+
+export const contractUrlFor = (base: string | undefined, contractId: number): string | undefined =>
+    httpsLink(base, `/contracts/${contractId}`);

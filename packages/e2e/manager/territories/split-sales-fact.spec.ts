@@ -8,6 +8,7 @@ import {
     createTurnoverKpi,
     deactivateChannel,
     deactivateKpi,
+    partnerNameOf,
     withdrawPlanDraft,
 } from '../../fixtures/territories/setup';
 import {
@@ -42,10 +43,12 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
     let channelId: string | undefined;
     let kpi: string | undefined;
     const plans: Array<{ planId: string; versionId: string }> = [];
-    let customerName: string;
+    let partnerName: string;
     let rows: { primary: PlanFactRow[]; product: PlanFactRow[] };
 
     test.beforeAll(async () => {
+        // An ERP user import, two territories and two plan trees take longer than one test's timeout.
+        test.setTimeout(180_000);
         await linkPlanPeople();
         const now = new Date().toISOString();
         const line = (productId: string, amount: string, at = now) => ({
@@ -63,7 +66,8 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         channelId = await createChannel(`e2e-split-channel-${RUN}`);
         const primary = await createTerritory(`e2e-split-primary-${RUN}`, channelId, 'primary');
         const product = await createTerritory(`e2e-split-product-${RUN}`, channelId, 'product');
-        customerName = await addMember(primary, E2E_COUNTERPARTY_ID);
+        await addMember(primary, E2E_COUNTERPARTY_ID);
+        partnerName = await partnerNameOf(E2E_COUNTERPARTY_ID);
         await addMember(product, E2E_COUNTERPARTY_ID);
         await assignManager(primary);
         await assignManager(product);
@@ -111,7 +115,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         const row = page
             .getByRole('main')
             .getByRole('row')
-            .filter({ hasText: customerName })
+            .filter({ hasText: partnerName })
             .filter({ hasText: text(FILTER_MINOR) });
         await expect(row).toBeVisible();
         await expect(row).toContainText(text(PRIMARY_PLAN_MINOR));

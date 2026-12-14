@@ -1,5 +1,5 @@
 import { boundedDays, nonNegative } from '../credit-request-body';
-import { customerUrlFor } from '../request-links';
+import { contractUrlFor, customerUrlFor } from '../request-links';
 import type { UserRef } from '../types';
 
 export const CONTRACT_CREDIT_CHANGE_APPROVAL_TYPE = 'contract.credit-change';
@@ -19,6 +19,7 @@ export interface LimitChangeLineFact {
     level: 'counterparty' | 'contract';
     subjectId: string;
     name: string;
+    contractId?: number | null;
     currentLimit: number;
     requestedLimit: number;
     currentDebtDays: number;
@@ -51,11 +52,26 @@ export interface ContractLimitBody {
     documentUrl?: string;
     participants?: { manager: UserRef };
     contractCreditChange: {
-        customer: { id: string; name: string };
-        limitChanges: LimitChangeLineFact[];
+        customer: { id: string; name: string; url?: string };
+        limitChanges: Array<Omit<LimitChangeLineFact, 'contractId'> & { url?: string }>;
         creditQuality: CreditQuality;
         justification: string;
     };
+}
+
+// The contract's page for a contract line, the customer's for the derived counterparty line.
+function lineLink(
+    base: string | undefined,
+    line: LimitChangeLineFact,
+    customerUrl: string | undefined,
+): { url?: string } {
+    const url =
+        line.level === 'counterparty'
+            ? customerUrl
+            : line.contractId
+              ? contractUrlFor(base, line.contractId)
+              : undefined;
+    return url ? { url } : {};
 }
 
 // Routing is decided by the approvals service (larger-of rule); nothing here predicts approvers.
@@ -81,8 +97,10 @@ export function buildContractLimitBody(
             customer: {
                 id: facts.counterpartyErpId.slice(0, 128),
                 name: facts.counterpartyName.slice(0, 200) || facts.counterpartyErpId.slice(0, 200),
+                ...(documentUrl && { url: documentUrl }),
             },
             limitChanges: facts.lines.map(l => ({
+                ...lineLink(options.managerPublicUrl, l, documentUrl),
                 level: l.level,
                 subjectId: l.subjectId.slice(0, 128),
                 name: l.name.slice(0, 200) || l.subjectId.slice(0, 200),

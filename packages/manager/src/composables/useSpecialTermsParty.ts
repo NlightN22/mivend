@@ -4,9 +4,7 @@ import { fetchPartner, fetchPartnerCounterparties } from '../api/partners';
 import { fetchCounterpartyParty, type PartyOption } from '../api/specialTermsParties';
 import type { SpecialTermsFormState } from '../components/special-terms/specialTermsForm';
 
-// One page of the partner's list and the most counterparties one grant takes.
 const PAGE = 100;
-const MAX_COUNTERPARTIES = 500;
 
 // The partner of the terms: chosen by hand, or taken from a link, a draft or a renewal.
 export function useSpecialTermsParty(
@@ -55,12 +53,10 @@ export function useSpecialTermsParty(
         set((await fetchCounterpartyParty(counterpartyId)).partner);
     }
 
-    // The link from a partner names all of its counterparties.
+    // A link from a partner follows the same rule as a choice by hand.
     async function fromPartner(partnerId: string): Promise<void> {
         await restore([partnerId]);
-        if (!form.partnerId) return;
-        const { found } = await counterpartiesOf(partnerId, MAX_COUNTERPARTIES);
-        form.counterpartyIds = found.map(c => c.value);
+        await choose(partner.value);
     }
 
     return { partner, choose, restore, fromCounterparty, fromPartner };

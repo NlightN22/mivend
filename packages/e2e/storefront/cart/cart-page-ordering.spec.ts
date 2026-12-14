@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { cartSaved } from './cart-saved';
 
 const BADGE = '.app-header__cart-badge';
 const CART_ITEM = '.cart-item';
@@ -29,7 +30,9 @@ async function addToCartFromCatalog(page: Page, count = 1): Promise<void> {
     await expect(page.locator('.mv-product-row').first()).toBeVisible({ timeout: 10000 });
     for (let i = 0; i < count; i++) {
         const row = page.locator('.mv-product-row').nth(i);
+        const saved = cartSaved(page, 'AddToCart');
         await row.getByRole('button', { name: '+ Add' }).click();
+        await saved;
         await expect(row.locator(STEPPER)).toBeVisible({ timeout: 5000 });
     }
 }
@@ -105,7 +108,9 @@ test.describe('Cart page — ordering', () => {
         await page.waitForLoadState('networkidle');
         await expect(page.locator('.mv-product-row').first()).toBeVisible({ timeout: 10000 });
         const secondRow = page.locator('.mv-product-row').nth(1);
+        const saved = cartSaved(page, 'AddToCart');
         await secondRow.getByRole('button', { name: '+ Add' }).click();
+        await saved;
         await expect(secondRow.locator(STEPPER)).toBeVisible({ timeout: 5000 });
 
         await openCart(page);

@@ -558,6 +558,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'castrol' }],
                 now,
+                null,
             );
 
             expect(result).toEqual([]);
@@ -573,6 +574,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil' }],
                 now,
+                null,
             );
 
             expect(result).toEqual([]);
@@ -590,6 +592,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil' }],
                 now,
+                null,
             );
 
             expect(result.map(t => t.percent)).toEqual([15, 18, 20]);
@@ -611,6 +614,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil' }],
                 now,
+                null,
             );
 
             expect(result).toEqual([]);

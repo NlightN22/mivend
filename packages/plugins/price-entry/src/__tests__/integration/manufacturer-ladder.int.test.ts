@@ -163,16 +163,24 @@ describe('manufacturer-scoped ladders (real Postgres)', () => {
             [200_000, 10],
         ]);
 
-        const tiers = await service.getTiers(ctx, PRICE_TYPE, facetsOf('maker-a'), new Date());
+        const tiers = await service.getTiers(
+            ctx,
+            PRICE_TYPE,
+            facetsOf('maker-a'),
+            new Date(),
+            null,
+        );
         expect(tiers.map(t => [t.minAmount, t.percent, t.facetCode, t.facetValueCode])).toEqual([
             [100_000, 5, 'manufacturer', 'maker-a'],
             [200_000, 10, 'manufacturer', 'maker-a'],
             [300_000, 15, 'manufacturer', 'maker-a'],
         ]);
-        expect(await service.getTiers(ctx, PRICE_TYPE, facetsOf('maker-b'), new Date())).toEqual(
+        expect(
+            await service.getTiers(ctx, PRICE_TYPE, facetsOf('maker-b'), new Date(), null),
+        ).toEqual([]);
+        expect(await service.getTiers(ctx, PRICE_TYPE, facetsOf(null), new Date(), null)).toEqual(
             [],
         );
-        expect(await service.getTiers(ctx, PRICE_TYPE, facetsOf(null), new Date())).toEqual([]);
     });
 
     it('picks the amount rung from the total of all lines of the brand', async () => {

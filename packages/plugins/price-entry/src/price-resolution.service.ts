@@ -210,8 +210,7 @@ export class PriceResolutionService {
         return priceAfterBestPercent(basePrice, [decision.percent]);
     }
 
-    // order.customerId wins on real order lines; activeUserId is used for catalog display.
-    // Returns the full Counterparty so the fallback path reads branchId without a second lookup.
+    // The order's customer wins over the caller; the whole Counterparty also carries branchId.
     private async resolveCounterparty(
         ctx: RequestContext,
         orderContext?: OrderPricingContext,
@@ -266,7 +265,23 @@ export class PriceResolutionService {
         const basePrice = await this.forVariant(ctx, variantId, priceTypeCode, memo);
         if (basePrice === null) return [];
         const { facetValues } = await this.getVariantFacetsAndWeight(ctx, variantId, memo);
-        return this.discountRuleService.getTiers(ctx, priceTypeCode, facetValues, new Date(), memo);
+        return this.discountRuleService.getTiers(
+            ctx,
+            priceTypeCode,
+            facetValues,
+            new Date(),
+            await this.counterpartyId(ctx, undefined, memo),
+            memo,
+        );
+    }
+
+    async counterpartyId(
+        ctx: RequestContext,
+        orderContext?: OrderPricingContext,
+        memo?: LookupMemo,
+    ): Promise<string | null> {
+        const counterparty = await this.resolveCounterparty(ctx, orderContext, memo);
+        return counterparty ? String(counterparty.id) : null;
     }
 
     // The viewer's price type, branch-default fallback and counterparty: what a catalog preload needs to know up front.
