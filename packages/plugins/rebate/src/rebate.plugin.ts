@@ -79,11 +79,9 @@ import { RebateScopePort } from './rebate-scope-port';
         schema: gql`
             ${rebateSchema}
             ${rebateRegisterSchema}
-        `,
-        resolvers: [RebateResolver, RebateRegisterResolver],
             ${rebateProgramSchema}
         `,
-        resolvers: [RebateResolver, RebateProgramResolver],
+        resolvers: [RebateResolver, RebateRegisterResolver, RebateProgramResolver],
     },
     shopApiExtensions: {
         schema: gql`
