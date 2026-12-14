@@ -13098,6 +13098,7 @@ input RebateAgreementFilterParameter {
   partnerName: StringOperators
   periodFrom: DateOperators
   periodTo: DateOperators
+  responsibleId: StringOperators
   settlementInterval: StringOperators
   status: StringOperators
 }
@@ -13110,14 +13111,28 @@ input RebateAgreementListOptions {
 }
 
 """
-One agreement of the registry; rate, step and goal are empty until the first accrual (unknown, not zero).
+One agreement of the registry; a figure without a data source is empty (unknown, not zero).
 """
 type RebateAgreementRow {
   currency: String!
   currentRatePercent: Float
   currentStep: Int
+
+  """
+  Accrued on the turnover to date by the current version, before settlements.
+  """
+  expectedBonus: Float
   factBase: Float
+  goalCurrency: String
+
+  """
+  amount (money in minor units of goalCurrency) or volume (quantity); empty when there is no goal figure.
+  """
+  goalKind: String
+
+  """Fulfilment of the goal, capped at 100."""
   goalPercent: Int
+  goalValue: Float
   lastSettlementAmount: Float
   lastSettlementNumber: String
   lastSettlementPeriodFrom: String
@@ -13128,6 +13143,8 @@ type RebateAgreementRow {
   partnerUuid: String!
   periodFrom: String!
   periodTo: String!
+  responsibleId: ID
+  responsibleName: String
   settlementInterval: String!
   status: String!
   uuid: String!
@@ -13257,6 +13274,7 @@ input RebateSettlementFilterParameter {
   agreementNumber: StringOperators
   amount: NumberOperators
   erpTransferStatus: StringOperators
+  factBase: NumberOperators
   number: StringOperators
   partnerId: StringOperators
   partnerName: StringOperators
@@ -13278,6 +13296,9 @@ type RebateSettlementRow {
   amount: Float!
   currency: String!
   erpTransferStatus: String!
+
+  """Turnover from the agreement start to the period end."""
+  factBase: Float!
   number: String!
   partnerId: ID
   partnerName: String
@@ -13296,6 +13317,7 @@ type RebateSettlementRowList {
 
 input RebateSettlementSortParameter {
   amount: SortOrder
+  factBase: SortOrder
   number: SortOrder
   periodTo: SortOrder
   status: SortOrder

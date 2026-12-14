@@ -39,6 +39,13 @@ beforeAll(async () => {
                 ($2, '1002', 1, $5, $4, 1, 'RUB', 'draft', '2027-01-01', '2027-12-31', 'quarter', 'turnover', '[]')`,
         [A1, A2, P1, T1, P_UNKNOWN],
     );
+    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, "agreementVersion" int,
+        kind varchar, "sliceTo" date, "factBase" bigint, "factDataDate" timestamp)`);
+    await db.query(
+        `INSERT INTO rebate_accrual_slice ("agreementUuid", "agreementVersion", kind, "sliceTo", "factBase", "factDataDate")
+         VALUES ($1, 1, 'accrual', '2027-03-31', 600, now()), ($1, 1, 'reversal', '2027-06-30', 300, now())`,
+        [A1],
+    );
     service = new RebateReadService(createTestConnection(db));
 });
 
@@ -62,5 +69,12 @@ describe('RebateReadService agreement on real Postgres', () => {
             partnerName: null,
         });
         expect((await service.agreementsOfPartner(ctx, P1)).map(a => a.number)).toEqual(['1001']);
+    });
+});
+
+describe('RebateReadService progress on real Postgres', () => {
+    it('takes the latest slice of the current version, a reversal too', async () => {
+        expect(await service.progress(ctx, A1)).toMatchObject({ factBase: 300 });
+        expect(await service.progress(ctx, A2)).toBeNull();
     });
 });

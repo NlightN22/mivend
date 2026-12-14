@@ -82,17 +82,17 @@ export class RebateReadService {
         );
     }
 
-    // The fact is the base of the latest accrual slice; no slice yet means unknown, not zero progress.
+    // The fact is the base of the latest slice (a reversal too) of the current version; no slice yet means unknown, not zero progress.
     async progress(
         ctx: RequestContext,
         agreementUuid: string,
     ): Promise<(RebateProgress & { factBase: number; dataDate: Date }) | null> {
         const [agreement] = await ctxQuery<
-            Array<{ scale: RebateScaleStep[]; goalAmount: string | null }>
+            Array<{ version: number; scale: RebateScaleStep[]; goalAmount: string | null }>
         >(
             this.connection,
             ctx,
-            `SELECT scale, "goalAmount"::text AS "goalAmount" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            `SELECT version, scale, "goalAmount"::text AS "goalAmount" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],
         );
         if (!agreement) return null;
@@ -100,8 +100,8 @@ export class RebateReadService {
             this.connection,
             ctx,
             `SELECT "factBase"::text AS "factBase", "factDataDate" FROM rebate_accrual_slice
-              WHERE "agreementUuid" = $1 AND kind = 'accrual' ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
-            [agreementUuid],
+              WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
+            [agreementUuid, agreement.version],
         );
         if (!slice) return null;
         const factBase = Number(slice.factBase);

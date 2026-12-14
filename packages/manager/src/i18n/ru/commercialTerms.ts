@@ -43,6 +43,7 @@ export default {
         noMatch: 'Нет соглашений, подходящих под фильтры.',
         loadFailedTitle: 'Список не загрузился',
         loadFailedMessage: 'Попробуйте ещё раз через минуту.',
+        unknown: 'Неизвестно',
         rate: '{rate}%',
         step: 'ступень {step}',
         columns: {
@@ -54,9 +55,13 @@ export default {
             interval: 'Расчёт',
             rate: 'Ставка',
             goal: 'Цель',
+            fulfilment: 'Выполнение',
+            expectedBonus: 'Ожидаемый ребейт',
+            responsible: 'Ответственный',
             lastSettlement: 'Последний расчёт',
-            agreement: 'Соглашение',
-            amount: 'Сумма',
+            source: 'Источник',
+            base: 'База оборота',
+            amount: 'Сумма ребейта',
             transfer: 'В учётной системе',
         },
         create: {
@@ -73,5 +78,6 @@ export default {
         searchPlaceholder: 'Номер или партнёр',
         empty: 'Расчётов по ребейтам пока нет.',
         noMatch: 'Нет расчётов, подходящих под фильтры.',
+        sourceAgreement: 'Соглашение {number}',
     },
 };

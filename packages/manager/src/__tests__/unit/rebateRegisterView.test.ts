@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { registerLastSettlement, registerRateView } from '../../utils/rebateRegisterView';
+import {
+    registerGoalView,
+    registerLastSettlement,
+    registerRateView,
+} from '../../utils/rebateRegisterView';
 import { searchCondition } from '../../api/rebateRegister';
 
 describe('registerRateView', () => {
@@ -51,5 +55,22 @@ describe('searchCondition', () => {
         expect(searchCondition(' 1001 ')).toEqual({ number: { contains: '1001' } });
         expect(searchCondition('Alpha')).toEqual({ partnerName: { contains: 'Alpha' } });
         expect(searchCondition('   ')).toBeNull();
+    });
+});
+
+describe('registerGoalView', () => {
+    it('is empty without a goal figure or a money currency', () => {
+        const none = { goalKind: null, goalValue: null, goalCurrency: null };
+        expect(registerGoalView(none)).toBeNull();
+        expect(registerGoalView({ ...none, goalKind: 'amount', goalValue: 5 })).toBeNull();
+    });
+
+    it('tells a money goal from a volume goal', () => {
+        expect(
+            registerGoalView({ goalKind: 'amount', goalValue: 500, goalCurrency: 'RUB' }),
+        ).toEqual({ kind: 'money', minor: 500, currency: 'RUB' });
+        expect(
+            registerGoalView({ goalKind: 'volume', goalValue: 1.5, goalCurrency: null }),
+        ).toEqual({ kind: 'volume', quantity: 1.5 });
     });
 });
