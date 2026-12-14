@@ -102,6 +102,7 @@ describe('manufacturer relation on the variant facet load (real Postgres)', () =
                 { facetCode: 'manufacturer', valueCode: 'maker-1', name: 'Maker One' },
             ],
             weight: 2,
+            productId: expect.any(String),
         });
     });
 

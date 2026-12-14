@@ -72,7 +72,7 @@ beforeAll(async () => {
             getPriceTypeCodeById: async () => 'RETAIL',
             getForVariant: async () => LIST,
         } as never,
-        { getBestPercent: async () => null } as never,
+        { getBestPercent: async () => null, getPriceBenefits: async () => [] } as never,
         connection,
         { findOneByUserId: async () => ({ id: 1 }) } as never,
         { getForCustomer: async () => ({ id: 1, erpId: 'cnt-1', branchId: null }) } as never,
