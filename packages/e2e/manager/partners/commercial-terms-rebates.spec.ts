@@ -18,11 +18,11 @@ test.describe('commercial terms: rebate registry @on:manager-general-director @r
         await openRegistry(page, '/commercial-terms');
         await expect(page).toHaveURL(/\/commercial-terms\/rebates$/);
         const main = page.getByRole('main');
-        await expect(main.getByRole('heading', { name: 'Rebate agreements' })).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Retro bonus agreements' })).toBeVisible();
         await expect(main.getByTestId('rebate-agreements-table')).toBeVisible();
         await main.getByTestId('commercial-tab-rebateSettlements').click();
         await expect(page).toHaveURL(/\/commercial-terms\/rebates\/settlements$/);
-        await expect(main.getByRole('heading', { name: 'Rebate settlements' })).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Retro bonus settlements' })).toBeVisible();
         await expect(main.getByTestId('rebate-settlements-table')).toBeVisible();
     });
 
