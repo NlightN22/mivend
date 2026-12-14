@@ -31,6 +31,7 @@ import OrderChangesPanel from '../../components/order-detail/OrderChangesPanel.v
 import OrderHistory from '../../components/order-detail/OrderHistory.vue';
 import OrderLinesTable from '../../components/order-detail/OrderLinesTable.vue';
 import OrderLinesTotals from '../../components/order-detail/OrderLinesTotals.vue';
+import OrderPriceSummary from '../../components/order-detail/OrderPriceSummary.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -218,6 +219,14 @@ watch([orderId, reservations], () => {
                 </template>
             </OrderLinesTable>
         </MvPanel>
+
+        <OrderPriceSummary
+            v-if="authStore.hasPermission('ReadOrder')"
+            :order-id="order.id"
+            :lines="order.lines"
+            :goods-total="order.subTotalWithTax"
+            :currency-code="order.currencyCode"
+        />
 
         <OrderChangesPanel :order="order" />
 
