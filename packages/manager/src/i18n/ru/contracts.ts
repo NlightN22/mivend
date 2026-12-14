@@ -3,7 +3,6 @@ import limit from './contractLimit';
 
 const contracts: typeof en = {
     limit,
-    breadcrumb: 'Контрагенты',
     title: 'Договор {number}',
     untitled: 'Договор без названия',
     columns: {

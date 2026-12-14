@@ -2,7 +2,6 @@ import limit from './contractLimit';
 
 export default {
     limit,
-    breadcrumb: 'Counterparties',
     title: 'Contract {number}',
     untitled: 'Untitled contract',
     columns: {
