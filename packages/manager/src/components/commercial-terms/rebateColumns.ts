@@ -39,6 +39,15 @@ const partnerColumn = (): AdvancedDataTableColumn => ({
     ...entityFilter('partner'),
 });
 
+const recipientColumn = (): AdvancedDataTableColumn => ({
+    field: 'recipient',
+    header: col('recipient'),
+    width: 220,
+    minWidth: 160,
+    priority: 4,
+    filterConfig: NOT_FILTERED,
+});
+
 const period = (
     field: 'periodFrom' | 'periodTo',
     priority: number,
@@ -59,6 +68,7 @@ export function buildAgreementColumns(): AdvancedDataTableColumn[] {
     return [
         numberColumn(),
         partnerColumn(),
+        recipientColumn(),
         {
             field: 'status',
             header: col('status'),
@@ -154,6 +164,7 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
             filterOperators: [...NUMBER_OPERATORS],
         },
         partnerColumn(),
+        recipientColumn(),
         period('periodFrom', 7, false),
         period('periodTo', 8),
         {

@@ -17,6 +17,9 @@ fragment RebateAgreementFields on RebateAgreement {
     goalAmount
     goalCommitmentUuid
     publishedToClient
+    recipient {
+        ...RebateRecipientFields
+    }
     partnerUuid
     partnerId
     partnerName
@@ -140,6 +143,9 @@ query RebateSettlementCard($uuid: String!) {
         erpId
         erpTransferNote
         correctsSettlementUuid
+        recipient {
+            ...RebateRecipientFields
+        }
     }
 }
 

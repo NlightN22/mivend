@@ -69,7 +69,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
     );
     await dataSource.query(
-        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "validTo" date)`,
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int DEFAULT 1, "validFrom" date DEFAULT '2020-01-01', "validTo" date)`,
     );
     await dataSource.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
@@ -78,7 +78,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalCommitmentUuid" uuid, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
-        "updatedAt" timestamp default now())`);
+        "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     const connection: TransactionalConnection = createTestConnection(dataSource);
     const actor = { erpId: 'staff-1' as string | null };
     const answer = { status: 201, body: {} as unknown };

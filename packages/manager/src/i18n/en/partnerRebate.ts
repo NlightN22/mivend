@@ -135,6 +135,9 @@ export default {
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
         OVERLAP: 'The partner already has an agreement with an overlapping period.',
         NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',
+        RECIPIENT_REQUIRED:
+            'The draft is saved. Name the bonus recipient, then send it for approval.',
+        RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
         NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
     },
     issues: {

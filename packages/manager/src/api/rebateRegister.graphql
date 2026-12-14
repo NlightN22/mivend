@@ -24,6 +24,10 @@ query RebateAgreementsRegister($options: RebateAgreementListOptions) {
             lastSettlementPeriodFrom
             lastSettlementPeriodTo
             lastSettlementAmount
+            recipient {
+                name
+                linked
+            }
         }
         totalItems
         totalItemsCapped
@@ -48,6 +52,10 @@ query RebateSettlementsRegister($options: RebateSettlementListOptions) {
             amount
             status
             erpTransferStatus
+            recipient {
+                name
+                linked
+            }
         }
         totalItems
         totalItemsCapped

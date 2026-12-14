@@ -109,6 +109,10 @@ export default {
         ROLE_NOT_ALLOWED: 'Your role may not use this template.',
         APPROVAL_UNAVAILABLE: 'Approval is not available on this server.',
         PROGRAM_ENDED: 'The program period is over.',
+        NOT_PUBLISHABLE: 'Only an approved program can be shown to the client.',
+        RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
+        RECIPIENT_LOCKED:
+            'A settlement is already calculated for this recipient, so it cannot be changed.',
     },
     issues: {
         EMPTY: 'the scale needs at least one step',

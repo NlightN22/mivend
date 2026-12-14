@@ -1,0 +1,49 @@
+fragment RebateRecipientFields on RebateRecipient {
+    counterpartyId
+    name
+    linked
+}
+
+mutation SetRebateAgreementRecipient($uuid: String!, $counterpartyId: ID!) {
+    setRebateAgreementRecipient(uuid: $uuid, counterpartyId: $counterpartyId) {
+        recipient {
+            ...RebateRecipientFields
+        }
+    }
+}
+
+mutation SetRebateParticipationRecipient(
+    $programUuid: String!
+    $partnerUuid: String!
+    $counterpartyId: ID!
+) {
+    setRebateParticipationRecipient(
+        programUuid: $programUuid
+        partnerUuid: $partnerUuid
+        counterpartyId: $counterpartyId
+    ) {
+        recipient {
+            ...RebateRecipientFields
+        }
+    }
+}
+
+mutation PublishRebateProgram($uuid: String!, $published: Boolean!) {
+    publishRebateProgram(uuid: $uuid, published: $published) {
+        publishedToClient
+    }
+}
+
+mutation PublishRebateParticipation(
+    $programUuid: String!
+    $partnerUuid: String!
+    $published: Boolean!
+) {
+    publishRebateParticipation(
+        programUuid: $programUuid
+        partnerUuid: $partnerUuid
+        published: $published
+    ) {
+        publishedToClient
+    }
+}

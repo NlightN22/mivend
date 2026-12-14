@@ -134,7 +134,9 @@ export function useRebateDraftForm(
             return saved;
         } catch (e) {
             fail(e);
-            return null;
+            // A new draft is opened so that the recipient can be named on its page.
+            const needsRecipient = rebateErrorParts(e)?.code === 'RECIPIENT_REQUIRED';
+            return needsRecipient && !editing ? saved : null;
         }
     }
 

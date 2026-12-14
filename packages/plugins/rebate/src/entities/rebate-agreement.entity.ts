@@ -85,6 +85,10 @@ export class RebateAgreement extends UuidEntity {
     })
     goalAmount!: number | null;
 
+    // Counterparty of the partner the bonus is credited to; fixed with the approved version.
+    @Column({ type: 'int', nullable: true })
+    recipientCounterpartyId!: number | null;
+
     @Column({ type: 'varchar', nullable: true })
     approvalRequestId!: string | null;
 

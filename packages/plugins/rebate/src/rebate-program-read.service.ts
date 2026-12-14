@@ -8,13 +8,13 @@ import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-
 const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
     "periodTo"::text, "settlementInterval", metric, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
-    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy"`;
+    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient"`;
 
 const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
     WHERE "ad"."userId" = rebate_program."createdByUserId" LIMIT 1)`;
 
 const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUuid", x."baseAmount"::float8 AS "baseAmount",
-    x."goalAmount"::float8 AS "goalAmount", x."commitmentUuid", x."joiningMode", x."joinedAt", x.status, x."exitedOn"::text,
+    x."goalAmount"::float8 AS "goalAmount", x."commitmentUuid", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text,
     pt.id::text AS "partnerId", pt.name AS "partnerName"`;
 const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt ON pt.uuid = x."partnerUuid"`;
 

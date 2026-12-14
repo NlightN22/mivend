@@ -113,6 +113,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         </template>
 
         <template #cell-partner="{ data }">{{ (data as Row).partner || '—' }}</template>
+        <template #cell-recipient="{ data }">{{ (data as Row).recipient?.name ?? '—' }}</template>
         <template #cell-periodFrom="{ data }">{{ formatDate((data as Row).periodFrom) }}</template>
         <template #cell-periodTo="{ data }">{{ formatDate((data as Row).periodTo) }}</template>
         <template #cell-sourceNumber="{ data }">

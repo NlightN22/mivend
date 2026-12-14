@@ -12,6 +12,8 @@ export interface RebateSettlementOutbound {
     agreementNumber: string;
     partnerUuid: string;
     counterpartyErpIds: string[];
+    // Null when the document names no counterparty that is still the partner's.
+    recipientErpId: string | null;
     organizationIds: string[];
     periodFrom: string;
     periodTo: string;
@@ -64,6 +66,19 @@ export class RebateSettlementOutboundService {
             [settlementUuid],
         );
         if (!head) return null;
+        const [recipient] = await ctxQuery<Array<{ erpId: string }>>(
+            this.connection,
+            ctx,
+            `SELECT c."erpId" FROM rebate_settlement s
+               LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
+               LEFT JOIN rebate_program_participation x ON s."programUuid" IS NOT NULL AND x.uuid = s."agreementUuid"
+               JOIN counterparty c ON c.id = COALESCE(a."recipientCounterpartyId", x."recipientCounterpartyId")
+               JOIN partner_counterparty pc ON pc."counterpartyId" = c.id AND pc."validFrom" <= current_date
+                AND (pc."validTo" IS NULL OR pc."validTo" > current_date)
+               JOIN partner p ON p.id = pc."partnerId" AND p.uuid = COALESCE(a."partnerUuid", x."partnerUuid")
+              WHERE s.uuid = $1 LIMIT 1`,
+            [settlementUuid],
+        );
         const counterparties = await ctxQuery<Array<{ id: number; erpId: string }>>(
             this.connection,
             ctx,
@@ -92,6 +107,7 @@ export class RebateSettlementOutboundService {
             agreementNumber: head.agreementNumber,
             partnerUuid: head.partnerUuid,
             counterpartyErpIds: counterparties.map(c => c.erpId),
+            recipientErpId: recipient?.erpId ?? null,
             organizationIds: organizations.map(o => o.organizationId),
             periodFrom: head.periodFrom,
             periodTo: head.periodTo,
