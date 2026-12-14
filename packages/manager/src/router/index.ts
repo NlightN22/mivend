@@ -208,6 +208,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
                 },
                 {
+                    path: 'commercial-terms/rebate-settlements/:uuid',
+                    name: 'commercial-terms-rebate-settlement',
+                    component: () => import('../pages/commercial-terms/RebateSettlementPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                },
+                {
                     path: 'territories',
                     name: 'territories',
                     component: () => import('../pages/territories/TerritoriesPage.vue'),
