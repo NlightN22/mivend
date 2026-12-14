@@ -23,6 +23,8 @@ const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: `${A}."number"`, normalize: normalizeDocumentNumber },
     createdAt: { kind: 'date', sql: `${A}."createdAt"` },
     title: { kind: 'string', sql: `${A}."title"` },
+    goal: { kind: 'string', sql: `${A}."goal"` },
+    budget: { kind: 'number', sql: `${A}."budget"` },
     kind: { kind: 'string', sql: `${A}."kind"` },
     status: { kind: 'string', sql: REGISTRY_STATUS_SQL },
     periodFrom: { kind: 'date', sql: `${A}."periodFrom"` },

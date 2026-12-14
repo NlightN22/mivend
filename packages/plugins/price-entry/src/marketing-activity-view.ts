@@ -25,6 +25,8 @@ export function toMarketingActivityView(
         number: activity.number,
         createdAt: activity.createdAt,
         title: activity.title,
+        goal: activity.goal,
+        budget: activity.budget,
         kind: activity.kind,
         status: viewStatus(activity, now),
         periodFrom: activity.periodFrom,

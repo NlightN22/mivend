@@ -16,6 +16,8 @@ export interface MarketingActivityListOptions {
 
 export interface CreateMarketingActivityInput {
     title: string;
+    goal?: string | null;
+    budget?: number | null;
     priceTypeCode: string;
     facetCode: string;
     facetValueCode: string;
@@ -35,6 +37,8 @@ export interface MarketingActivityView {
     number: string;
     createdAt: Date;
     title: string;
+    goal: string | null;
+    budget: number | null;
     kind: string;
     status: string;
     periodFrom: Date;

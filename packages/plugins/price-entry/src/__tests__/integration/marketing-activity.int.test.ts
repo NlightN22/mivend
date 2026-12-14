@@ -144,6 +144,24 @@ describe('MarketingActivityService.create', () => {
         expect(view.number).toMatch(/^\d+$/);
     });
 
+    it('saves the goal and budget and reads them back; both are optional', async () => {
+        const view = await service.create(
+            ctx,
+            input({ goal: ' sales growth ', budget: 500_000_00 }),
+        );
+        expect(view).toMatchObject({ goal: 'sales growth', budget: 500_000_00 });
+        expect(await service.findOne(ctx, view.id, ALL_TYPES)).toMatchObject({
+            goal: 'sales growth',
+            budget: 500_000_00,
+        });
+        const bare = await service.create(ctx, input({ title: 'Bare' }));
+        expect(await service.findOne(ctx, bare.id, ALL_TYPES)).toMatchObject({
+            goal: null,
+            budget: null,
+        });
+        expect((await service.create(ctx, input({ budget: 0 }))).budget).toBe(0);
+    });
+
     it('no customers means all customers; no commitment is asked even when the policy blocks it', async () => {
         policy = { findings: [{}], strongestConsequence: 'block' };
         const view = await service.create(ctx, input());
@@ -185,6 +203,9 @@ describe('MarketingActivityService.create', () => {
 
     it.each([
         ['an empty title', { title: '  ' }],
+        ['a goal over the limit', { goal: 'g'.repeat(301) }],
+        ['a negative budget', { budget: -1 }],
+        ['a fractional budget', { budget: 10.5 }],
         ['a percent above 100', { percent: 101 }],
         ['an ended period', { periodFrom: day(-30), periodTo: day(-10) }],
         ['an unknown customer', { counterpartyIds: ['999'] }],
@@ -277,6 +298,29 @@ describe('MarketingActivityService list and card', () => {
         expect(await titles({ filter: { percent: { gt: 6 } } })).toHaveLength(2);
         expect(await titles({ search: 'alph' })).toEqual(['Alpha']);
         expect(await titles({ search: 'group-b' })).toEqual(['Beta']);
+    });
+
+    it('filters and sorts by budget and goal; hostile text is a value', async () => {
+        await dataSource.query(
+            `UPDATE marketing_activity SET budget = CASE title WHEN 'Alpha' THEN 100 WHEN 'Beta' THEN 900 END, goal = CASE title WHEN 'Alpha' THEN 'sales growth' END`,
+        );
+        expect(await titles({ filter: { budget: { gt: 500 } } })).toEqual(['Beta']);
+        expect(await titles({ filter: { budget: { between: { start: 50, end: 150 } } } })).toEqual([
+            'Alpha',
+        ]);
+        expect(await titles({ filter: { budget: { isNull: true } } })).toEqual(['Gamma']);
+        expect(await titles({ filter: { goal: { contains: 'growth' } } })).toEqual(['Alpha']);
+        expect(await titles({ sort: { budget: 'DESC' }, filter: { budget: { gte: 0 } } })).toEqual([
+            'Beta',
+            'Alpha',
+        ]);
+        expect(
+            await titles({
+                filter: { goal: { contains: "'; DROP TABLE marketing_activity; --" } },
+            }),
+        ).toEqual([]);
+        await expect(titles({ filter: { budget: { gt: 'x' } } as never })).rejects.toThrow();
+        expect(await count('marketing_activity')).toBe(3);
     });
 
     it('refuses a field outside the whitelist and treats hostile text as a value', async () => {
