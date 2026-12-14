@@ -58,6 +58,8 @@ const INVENTORY: Record<string, string> = {
         'storefront: the winner of an own order line, the order own type, owner scope only',
     'price-entry/src/client-terms.schema.ts::priceExplanation':
         'storefront: only a line of an order of the caller own counterparty, winner only',
+    'price-entry/src/client-terms.schema.ts::priceExplanationForVariant':
+        'storefront: the winner of the caller own price for the variant, own counterparty only',
     'price-entry/src/client-terms.schema.ts::referencePrice':
         'storefront: the list price the customer already sees on its own order line',
     'price-entry/src/discount-registry.schema.ts::allowsBelowFloor':
