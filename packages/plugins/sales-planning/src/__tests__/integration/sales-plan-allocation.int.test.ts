@@ -128,6 +128,6 @@ describe('allocation of a line to its children', () => {
         const v = await draft();
         expect(await codeOf(apply(v, 'partner-1'))).toBe('FORBIDDEN');
         await dataSource.query(`UPDATE sales_plan_version SET status = 'submitted'`);
-        expect(await codeOf(apply(v, 'head-1'))).toBe('OTHER');
+        expect(await codeOf(apply(v, 'head-1'))).toBe('USER_INPUT_ERROR');
     });
 });
