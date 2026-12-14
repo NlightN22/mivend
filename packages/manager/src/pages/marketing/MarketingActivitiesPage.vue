@@ -18,7 +18,7 @@ const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 const list = useMarketingList();
-const canCreate = computed(() => authStore.hasPermission('RequestDiscountGrantApproval'));
+const canCreate = computed(() => authStore.hasPermission('ManageMarketingActivity'));
 
 const chips = computed<FilterChip[]>(() =>
     MARKETING_VIEWS.map(v => ({

@@ -75,6 +75,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadTerritories',
             'ReadPartners',
             'BeTerritoryAssignee',
+            'ManageMarketingActivity',
         ],
         accessScopeConfig: {
             counterparty: 'own',
@@ -191,6 +192,9 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageCommercialScope',
             'ReadRebate',
             'ManageRebateAgreement',
+            'ManageRebateProgram',
+            'ManageMarketingActivity',
+            'ManageCommercialSettings',
         ],
         accessScopeConfig: {
             counterparty: 'all',
@@ -244,5 +248,28 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             teamVisibility: 'all',
             proformaInvoice: 'all',
         },
+    },
+    {
+        code: 'marketer',
+        description: 'Marketer — mass rebate programs and marketing activities',
+        permissions: [
+            'ReadCatalog',
+            'ReadCounterparty',
+            'ReadCounterpartyCredit',
+            'ReadPartners',
+            'ReadRebate',
+            'ManageRebateProgram',
+            'ManageMarketingActivity',
+            'RequestDiscountGrantApproval',
+            'ManageCommercialScope',
+        ],
+        accessScopeConfig: { counterparty: 'all', order: 'own', partner: 'all' },
+    },
+    {
+        code: 'commercial-settings-admin',
+        description:
+            'Commercial settings administrator — templates and policies of commercial terms',
+        permissions: ['ReadCatalog', 'ManageCommercialSettings', 'ManageCommercialScope'],
+        accessScopeConfig: { counterparty: 'own', order: 'own' },
     },
 ];

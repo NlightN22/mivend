@@ -12,7 +12,7 @@ import MarketingPublishButton from '../../pages/marketing/MarketingPublishButton
 
 const allow = (): void => {
     (useAuthStore() as unknown as { administrator: unknown }).administrator = {
-        user: { roles: [{ permissions: ['RequestDiscountGrantApproval'] }] },
+        user: { roles: [{ permissions: ['ManageMarketingActivity'] }] },
     };
 };
 const mountButton = (props: { status: string; modelValue: boolean }) =>

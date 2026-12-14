@@ -47,7 +47,7 @@ export class MarketingActivityResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    @Allow(CustomPermission.ManageMarketingActivity.Permission)
     async createMarketingActivity(
         @Ctx() ctx: RequestContext,
         @Args() args: { input: CreateMarketingActivityInput },
@@ -58,7 +58,7 @@ export class MarketingActivityResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    @Allow(CustomPermission.ManageMarketingActivity.Permission)
     async publishMarketingActivity(
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; published: boolean },

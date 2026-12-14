@@ -16,7 +16,7 @@ const list = useRebatePrograms();
         :title="t('commercialTerms.programs.title')"
         :hint="t('commercialTerms.programs.hint')"
     >
-        <p v-if="authStore.hasPermission('ManageRebateAgreement')">
+        <p v-if="authStore.hasPermission('ManageRebateProgram')">
             <RouterLink to="/commercial-terms/rebate-programs/new" data-testid="program-create">
                 <MvButton native-type="button">{{ t('commercialTerms.programs.create') }}</MvButton>
             </RouterLink>

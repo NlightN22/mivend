@@ -62,7 +62,20 @@ monotonic under the settlement lock. An unknown settlement and a stale or repeat
 
 ## Rights
 
-`ReadRebate` and `ManageRebateAgreement`, granted to the general director from release 1.1.177. The approval itself
+Each role of ADR-010 has its own right (actions, not roles; roles are data edited in the admin UI):
+
+| Right | Opens | Default roles |
+| --- | --- | --- |
+| `ReadRebate` | rebate reads and registries | general director, marketer, finance reviewer |
+| `ManageRebateAgreement` | individual agreements | general director |
+| `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
+| `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
+| `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer, commercial settings administrator |
+| `ManageCommercialSettings` | administrative settings pages: templates and policies | general director, commercial settings administrator |
+
+The roles `marketer` and `commercial-settings-admin` are created by bootstrap when missing; the rights
+added to existing roles are delivered by the 1.1.181 release grants. A custom role that created marketing activities
+with `RequestDiscountGrantApproval` alone needs `ManageMarketingActivity` added by an administrator. The approval itself
 belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
 `rebate.agreement` request (outbox `external_rebate_agreement_approval_request`, unique agreement uuid + version). Approved
 makes the agreement active; rejected, returned and cancelled return it to a draft as the next version, with the comment kept
@@ -104,7 +117,7 @@ earlier settlements paid, always above zero; a return after a settlement lowers 
   unknown fact settles nothing and the next run tries again. An ended or suspended agreement is not accrued further.
 - **Same-day repeat.** A second correction on the same day waits for the next run (the slice key is unique per day).
 - **Concession estimate for approval.** Goal only: top rate times the goal; limit only: the limit; both: the smaller; neither: unknown (null).
-- **Rights.** `ReadRebate` and `ManageRebateAgreement` are held by the general director only and are not narrowed to a partner
+- **Rights.** The rebate rights (table "Rights") are not narrowed to a partner
   or a reporting subtree; the narrowing waits for the owner's decision on who may file for which partners.
 - **Failures.** An agreement whose accrual throws is logged with its uuid and counted as `failed` in the run result, never as unknown.
 - **A skipped period shifts the next one.** When the fact is unknown at the end of a period, that period is not settled; the next period's amount (accrual to its end minus what was paid) then includes the skipped period's money, and the skipped period later computes to zero or below and is never created. The total is right, only the periods are shifted.
@@ -134,7 +147,7 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
 - Admin API: `saveRebateProgramDraft`, `submitRebateProgram`, `suspendRebateProgram`, `resumeRebateProgram`, `endRebateProgram`,
   `joinRebateProgram`, `exitRebateProgram`; queries `rebateProgram`, `rebatePrograms(take)`, `rebateProgramParticipants`,
   `rebateProgramProgress` (fact from `RebateFactPort` over the period cut at the exit date; unknown stays null). Reads need
-  `ReadRebate`, writes `ManageRebateAgreement`. The lists expose no filters.
+  `ReadRebate`, writes `ManageRebateProgram`. The program list has the registry switch only.
 - Joining checks the partner against the saved scope through the scope port that `commercial-scope` fills (access enforced): not matched is
   `OUT_OF_SCOPE`, unknown `SCOPE_UNKNOWN` (fail closed). A repeat join returns the same row. Join, exit and status moves hold
   the lock `rebate-program:<uuid>`, so a join racing a suspend is serialized and parallel joins give one row.

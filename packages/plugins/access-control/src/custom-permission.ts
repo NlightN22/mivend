@@ -236,6 +236,20 @@ export const CustomPermission = {
         description:
             'Draft, edit, suspend and end rebate agreements; the approval itself belongs to the external approvals service (#484)',
     }),
+    ManageRebateProgram: new PermissionDefinition({
+        name: 'ManageRebateProgram',
+        description:
+            'Draft, suspend and end mass rebate programs and join partners to them or take them out (#484)',
+    }),
+    ManageMarketingActivity: new PermissionDefinition({
+        name: 'ManageMarketingActivity',
+        description: 'Create marketing activities and show them to customers or hide them (#484)',
+    }),
+    ManageCommercialSettings: new PermissionDefinition({
+        name: 'ManageCommercialSettings',
+        description:
+            'Open the administrative settings of commercial terms: templates and policies (#484)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

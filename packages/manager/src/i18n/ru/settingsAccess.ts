@@ -18,6 +18,7 @@ const settingsAccess: typeof en = {
         customers: 'Контрагенты',
         pricing: 'Цены и скидки',
         analytics: 'Аналитика',
+        commercialTerms: 'Коммерческие условия',
         admin: 'Администрирование и аудит',
     },
     roles: {

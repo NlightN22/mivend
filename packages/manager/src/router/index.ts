@@ -188,7 +188,7 @@ export const router = createRouter({
                     path: 'commercial-terms/rebate-programs/new',
                     name: 'commercial-terms-rebate-program-new',
                     component: () => import('../pages/commercial-terms/RebateProgramNewPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ManageRebateAgreement'] },
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ManageRebateProgram'] },
                 },
                 {
                     path: 'commercial-terms/rebate-programs/:uuid',
@@ -341,7 +341,7 @@ export const router = createRouter({
                     component: () => import('../pages/marketing/MarketingActivityCreatePage.vue'),
                     meta: {
                         requiresAuth: true,
-                        requiresAnyPermission: ['RequestDiscountGrantApproval'],
+                        requiresAnyPermission: ['ManageMarketingActivity'],
                     },
                 },
                 {

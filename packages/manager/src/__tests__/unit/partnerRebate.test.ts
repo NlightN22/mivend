@@ -81,7 +81,7 @@ const card = (patch: Record<string, unknown> = {}) => ({
 
 const mountBlock = (canManage = false) =>
     mount(PartnerRebate, {
-        props: { partnerUuid: 'p1', partnerId: '7', canManage },
+        props: { partnerUuid: 'p1', partnerId: '7', canManage, canManagePrograms: canManage },
         global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
     });
 

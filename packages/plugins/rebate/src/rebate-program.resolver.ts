@@ -8,7 +8,7 @@ import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramService, type SaveProgramInput } from './rebate-program.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
-const MANAGE = CustomPermission.ManageRebateAgreement.Permission;
+const MANAGE = CustomPermission.ManageRebateProgram.Permission;
 
 type Row = Record<string, unknown> | null;
 

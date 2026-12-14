@@ -27,6 +27,14 @@ const roleLabels: typeof en = {
         description:
             'Управляет ролями, учётными записями сотрудников и системными настройками, без продаж',
     },
+    marketer: {
+        name: 'Маркетолог',
+        description: 'Массовые бонусные программы и маркетинговые активности',
+    },
+    'commercial-settings-admin': {
+        name: 'Администратор коммерческих настроек',
+        description: 'Шаблоны и политики коммерческих условий',
+    },
 };
 
 export default roleLabels;

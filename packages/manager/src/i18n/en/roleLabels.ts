@@ -23,4 +23,12 @@ export default {
         name: 'Portal administrator',
         description: 'Manages roles, staff accounts and system settings, no sales actions',
     },
+    marketer: {
+        name: 'Marketer',
+        description: 'Mass retro bonus programs and marketing activities',
+    },
+    'commercial-settings-admin': {
+        name: 'Commercial settings administrator',
+        description: 'Templates and policies of commercial terms',
+    },
 };
