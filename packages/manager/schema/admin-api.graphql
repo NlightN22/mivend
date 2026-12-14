@@ -12863,6 +12863,7 @@ type Query {
 
   """Generate slug for entity"""
   slugForEntity(input: SlugForEntityInput!): String!
+  specialTermsEconomics(input: SpecialTermsEconomicsInput!): SpecialTermsEconomics!
   stockLocation(id: ID!): StockLocation
   stockLocations(options: StockLocationListOptions): StockLocationList!
   suggestAddress(query: String!): [String!]!
@@ -15340,6 +15341,32 @@ input SlugForEntityInput {
 enum SortOrder {
   ASC
   DESC
+}
+
+type SpecialTermsEconomics {
+  """The figures count all products, not only the chosen group."""
+  allProducts: Boolean!
+
+  """False means no trustworthy figure; it is never shown as zero."""
+  available: Boolean!
+  lines: [SpecialTermsEconomicsLine!]!
+  periodFrom: DateTime!
+  periodTo: DateTime!
+}
+
+input SpecialTermsEconomicsInput {
+  counterpartyIds: [ID!]!
+  facetCode: String
+  facetValueCode: String
+  percent: Int!
+  validFrom: DateTime!
+  validTo: DateTime!
+}
+
+type SpecialTermsEconomicsLine {
+  cost: String!
+  currency: String!
+  turnover: String!
 }
 
 union StartTwoFactorEnrolmentResult = TwoFactorEnrolment | TwoFactorError

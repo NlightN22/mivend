@@ -1,0 +1,13 @@
+query SpecialTermsEconomics($input: SpecialTermsEconomicsInput!) {
+    specialTermsEconomics(input: $input) {
+        available
+        periodFrom
+        periodTo
+        allProducts
+        lines {
+            currency
+            turnover
+            cost
+        }
+    }
+}

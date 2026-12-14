@@ -22,6 +22,10 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   The only counterparty and the only or main contract are filled in. A link from a partner names all of its
   counterparties. Company-wide terms are a separate explicit choice without a partner. The server refuses a named
   counterparty the caller cannot see or that the chosen partner does not hold today.
+- The form and the card show, for information only, shipped sales without VAT of the named counterparties for the
+  previous period of the same length (ending no later than today) and that turnover times the percent, per currency.
+  A manufacturer or category group narrows it; any other group counts all products and says so. Needs
+  `ReadAnalytics`. No trustworthy figure reads as unavailable, never zero, and never blocks saving or sending.
 
 ## Grant below the floor
 
