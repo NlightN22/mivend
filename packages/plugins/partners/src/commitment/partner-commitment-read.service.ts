@@ -10,6 +10,10 @@ import { PartnerCommitmentAccessService } from './partner-commitment-access.serv
 import { PartnerCommitmentFactService } from './partner-commitment-fact.service';
 import type { FactNode } from './partner-commitment-fact';
 import { PartnerCommitmentTreeService } from './partner-commitment-tree.service';
+import {
+    PartnerCommitmentWarningService,
+    type WarnedCommitment,
+} from './partner-commitment-warning.service';
 import type { PartnerCommitmentTree } from './partner-commitment-view';
 
 const NAME_CEILING = 500;
@@ -25,14 +29,16 @@ export class PartnerCommitmentReadService {
         private readonly tree: PartnerCommitmentTreeService,
         private readonly contracts: ContractEditService,
         private readonly facts: PartnerCommitmentFactService,
+        private readonly warnings: PartnerCommitmentWarningService,
     ) {}
 
-    async list(ctx: RequestContext, partnerId: number): Promise<PartnerCommitment[]> {
+    async list(ctx: RequestContext, partnerId: number): Promise<WarnedCommitment[]> {
         if (!(await this.access.isVisible(ctx, partnerId))) return [];
-        return findBounded(this.connection.getRepository(ctx, PartnerCommitment), {
+        const rows = await findBounded(this.connection.getRepository(ctx, PartnerCommitment), {
             where: { partnerId },
             order: { id: 'DESC' },
         });
+        return this.warnings.attach(ctx, partnerId, rows);
     }
 
     async effective(ctx: RequestContext, partnerId: number): Promise<PartnerCommitment[]> {
@@ -42,7 +48,7 @@ export class PartnerCommitmentReadService {
     async get(ctx: RequestContext, id: number): Promise<PartnerCommitmentTree | null> {
         const header = await this.access.readable(ctx, id);
         if (!header) return null;
-        const links = await this.access.linksOf(ctx, header.partnerId);
+        const links = await this.access.factLinks(ctx, header);
         const rows = await this.tree.rows(ctx, Number(header.id));
         const ids = [
             ...new Set([...links.map(l => l.counterpartyId), ...rows.map(r => r.counterpartyId)]),
@@ -101,6 +107,9 @@ export class PartnerCommitmentReadService {
             };
         });
         const totals = partial ? null : coverage(header.target, views);
+        const siblings = await this.list(ctx, header.partnerId);
+        const warnings = siblings.find(row => row.id === header.id)?.warnings ?? null;
+        Object.assign(header, { warnings });
         return {
             commitment: header,
             partiallyVisible: partial,

@@ -22,6 +22,17 @@ export const partnerCommitmentApiExtensions: DocumentNode = gql`
         "draft | effective | cancelled"
         status: String!
         version: Int!
+        "Set when the commitment was carried over with a counterparty that changed partner"
+        carriedFromNumber: String
+        "Needs action; given by reads only, null on a mutation result"
+        warnings: PartnerCommitmentWarnings
+    }
+
+    type PartnerCommitmentWarnings {
+        "Other commitments in effect for the same kind, products, currency and an overlapping period"
+        overlapsNumbers: [String!]!
+        "Null when the caller does not see every counterparty"
+        underDistributed: Boolean
     }
 
     type PartnerCommitmentContractPart {

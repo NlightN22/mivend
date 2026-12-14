@@ -67,6 +67,11 @@ function created(id: string): void {
                 <MvStatusBadge :variant="c.status === 'effective' ? 'success' : 'neutral'">{{
                     t(`partnerCommitmentTree.status.${c.status}`)
                 }}</MvStatusBadge>
+                <MvStatusBadge
+                    v-if="c.warnings?.underDistributed || c.warnings?.overlapsNumbers.length"
+                    variant="warning"
+                    >{{ t('partnerCommitmentTree.warning.needsAction') }}</MvStatusBadge
+                >
             </li>
         </ul>
         <CommitmentHeaderModal

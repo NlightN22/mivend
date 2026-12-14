@@ -33,6 +33,7 @@ import {
 import { Partner } from '../../entities/partner.entity';
 import { PartnerCommitment } from '../../entities/partner-commitment.entity';
 import { PartnerCommitmentPart } from '../../entities/partner-commitment-part.entity';
+import { PartnerCommitmentTransferService } from '../../commitment/partner-commitment-transfer.service';
 import { PartnerOwnerAssignment } from '../../entities/partner-owner-assignment.entity';
 import { StaffPosition } from '../../entities/staff-position.entity';
 import { StaffPositionHolder } from '../../entities/staff-position-holder.entity';
@@ -312,6 +313,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             log,
             new PartnerSiteMoveService(connection),
             membership,
+            new PartnerCommitmentTransferService(connection, numbering),
         ),
         membership,
         lifecycleApply: new LifecycleApplyService(connection),

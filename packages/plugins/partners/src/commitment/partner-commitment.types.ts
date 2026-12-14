@@ -53,6 +53,12 @@ export interface DistributionInput {
     reason?: string | null;
 }
 
+// Lock order: the partner's set (blocks creation), then single commitments, then contracts.
+export const commitmentSetLockKey = (partnerId: number): string =>
+    `partner-commitments:${partnerId}`;
+export const commitmentLockKey = (commitmentId: number): string =>
+    `partner-commitment:${commitmentId}`;
+
 export const scopeKey = (ref: ScopeRef): string =>
     `${ref.scope}:${ref.brandManufacturerId ?? ''}:${ref.productCategoryId ?? ''}`;
 

@@ -19,6 +19,7 @@ import { usePartnerCommitmentTree } from '../../composables/usePartnerCommitment
 import { coverageOf, emptyPart } from '../../utils/partnerCommitmentDraft';
 import { formatDecimal, formatTerm } from '../../components/contracts/contractFormat';
 import CommitmentHeaderModal from '../../components/partners/commitment/CommitmentHeaderModal.vue';
+import CommitmentWarnings from '../../components/partners/commitment/CommitmentWarnings.vue';
 import CounterpartyShare from '../../components/partners/commitment/CounterpartyShare.vue';
 import CoverageLine from '../../components/partners/commitment/CoverageLine.vue';
 import FactLine from '../../components/partners/commitment/FactLine.vue';
@@ -84,6 +85,7 @@ function headerSaved(): void {
                     t(`partnerCommitmentTree.status.${header.status}`)
                 }}</MvStatusBadge>
             </header>
+            <CommitmentWarnings :commitment="header" />
             <MvPanel :title="t('partnerCommitmentTree.partnerLevel')">
                 <template v-if="editable" #header-actions>
                     <MvButton size="sm" variant="secondary" @click="editing = true">{{

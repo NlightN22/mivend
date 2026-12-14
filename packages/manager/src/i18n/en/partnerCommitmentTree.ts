@@ -4,6 +4,15 @@ export default {
     number: 'Partner commitment {number}',
     back: 'Back to the partner',
     partnerLevel: 'The commitment of the partner',
+    warning: {
+        underDistributed:
+            'Less is distributed than the commitment requires. Distribute the rest or lower the figure.',
+        overlap:
+            'Also in effect for the same products and period: commitment {numbers}. Check that the volume is not counted twice.',
+        carried:
+            'Carried over from commitment {number} when the counterparty changed partner. Sales here are counted from that day.',
+        needsAction: 'Needs action',
+    },
     cancelHint:
         'Cancelling cannot be undone. The commitments signed on the contracts are deactivated.',
     noParts: 'Nothing is distributed yet.',

@@ -157,7 +157,19 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 - **Access**: read needs `ReadPartners`, `ReadCounterparty` and partner visibility (account owner chain); writes need
   `ManageContracts` and partner write scope. Saving, activating and cancelling need every counterparty of the tree and every linked one
   to be visible; a partially visible tree omits hidden parts, totals and the partner fact.
-- **Writers**: every write holds `partner-commitment:<id>`, then the contract locks in id order, and checks `expectedVersion`.
+- **Merge**: every partner commitment of the merged partner (any status) moves to the survivor. `lineage` keeps the former
+  holders with the date each stopped holding it, so the fact still counts their sales up to that day. Contract commitments are
+  untouched.
+- **Split and counterparty move**: the parts of the moved counterparties in commitments in effect whose period has not ended
+  follow them into a new commitment of the destination partner (`carriedFromNumber`; target = the sum of the moved counterparty
+  parts; same kind, products, period and mode). Signed contract commitments keep their terms and are only re-linked. The source
+  target is not changed: it shows as under-distributed until someone redistributes or lowers it. Drafts and ended commitments stay.
+  The new commitment's partner fact counts from the day of the move (dated links).
+- **Warnings** (`PartnerCommitment.warnings`, never blocking or auto-resolved): another commitment in effect for the same kind,
+  products, currency and an overlapping period; under-distribution (null when a counterparty is hidden from the reader).
+  A merge of two partners that both hold such a commitment keeps both; the screen shows the overlap for a person to settle.
+- **Writers**: every write holds `partner-commitment:<id>`, then the contract locks in id order, and checks `expectedVersion`;
+  create also holds `partner-commitments:<partnerId>`. Merge, split and move take both kinds of lock before reading links.
 - Reads for other plugins: `PartnerCommitmentReadService` (`list`, `effective`, `get`).
 
 A reader with partial counterparty access sees the partner target (a partner-level figure, like the credit limit) but

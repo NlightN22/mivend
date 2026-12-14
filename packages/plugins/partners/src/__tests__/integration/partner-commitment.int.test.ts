@@ -1,20 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-    Contract,
-    ContractAmendmentService,
-    ContractCommitment,
-    ContractCommitmentService,
-    ContractEditService,
-} from '@mivend/plugin-counterparty';
+import { ContractCommitment, type ContractCommitmentService } from '@mivend/plugin-counterparty';
 import { dropTestSchema } from 'shared';
 
-import { PartnerCommitmentAccessService } from '../../commitment/partner-commitment-access.service';
-import { PartnerCommitmentMaterializeService } from '../../commitment/partner-commitment-materialize.service';
-import { PartnerCommitmentScopeService } from '../../commitment/partner-commitment-scope.service';
-import { PartnerCommitmentStoreService } from '../../commitment/partner-commitment-store.service';
-import { PartnerCommitmentTreeService } from '../../commitment/partner-commitment-tree.service';
-import { PartnerCommitmentService } from '../../commitment/partner-commitment.service';
+import type { PartnerCommitmentService } from '../../commitment/partner-commitment.service';
 import type { CounterpartyPartInput } from '../../commitment/partner-commitment.types';
+import { contractOf, createCommitmentKit, share } from './partner-commitment-kit';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: the distribution rules, the signed contract commitments, scope and concurrent writers.
@@ -27,68 +17,8 @@ let second: { counterparty: number; contract: number };
 
 beforeAll(async () => {
     f = await createPartnerFixture('partner_commitment');
-    await f.dataSource.query(
-        `CREATE TABLE manufacturer ("externalId" varchar, "isActive" boolean);
-         CREATE TABLE collection (id serial PRIMARY KEY, "parentId" integer);
-         CREATE TABLE collection_translation (slug varchar, "baseId" integer);
-         INSERT INTO manufacturer VALUES ('brand-1', true), ('brand-2', true)`,
-    );
-    let n = 0;
-    const numbering = { next: async () => String(++n).padStart(7, '0') } as never;
-    const edits = new ContractEditService(
-        f.connection,
-        f.counterpartyService,
-        f.accessScope,
-        numbering,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-    );
-    commitments = new ContractCommitmentService(
-        f.connection,
-        edits,
-        numbering,
-        new ContractAmendmentService(f.connection, numbering),
-    );
-    const access = new PartnerCommitmentAccessService(
-        f.connection,
-        f.read,
-        f.scopes,
-        f.links,
-        f.counterpartyService,
-    );
-    const scopes = new PartnerCommitmentScopeService(f.connection, commitments);
-    service = new PartnerCommitmentService(
-        f.connection,
-        numbering,
-        access,
-        scopes,
-        new PartnerCommitmentTreeService(f.connection, access, scopes, edits),
-        new PartnerCommitmentStoreService(f.connection),
-        new PartnerCommitmentMaterializeService(f.connection, commitments, edits),
-    );
+    ({ service, commitments } = await createCommitmentKit(f));
 });
-
-async function contractOf(counterparty: number): Promise<number> {
-    const saved = await f.dataSource.getRepository(Contract).save(
-        new Contract({
-            number: `C${counterparty}`,
-            counterpartyId: String(counterparty),
-            organizationId: 'org-1',
-            priceTypeId: 'pt-1',
-            contractKind: 'sale',
-            contractType: 'supply',
-            currency: 'RUB',
-            validFrom: '2027-01-01',
-            validTo: '2027-12-31',
-            isActive: true,
-        }),
-    );
-    return Number(saved.id);
-}
 
 beforeEach(async () => {
     await f.reset();
@@ -101,24 +31,13 @@ beforeEach(async () => {
     partnerId = Number(created.id);
     const other = await f.counterparty('second');
     await f.links.link(f.ctx, partnerId, other);
-    first = { counterparty: own, contract: await contractOf(own) };
-    second = { counterparty: other, contract: await contractOf(other) };
+    first = { counterparty: own, contract: await contractOf(f, own) };
+    second = { counterparty: other, contract: await contractOf(f, other) };
 });
 
 afterAll(async () => {
     await f.dataSource.destroy();
     await dropTestSchema(f.schema);
-});
-
-const share = (
-    side: { counterparty: number; contract: number },
-    target: string,
-    contractTarget = target,
-): CounterpartyPartInput => ({
-    counterpartyId: String(side.counterparty),
-    scope: 'contract',
-    target,
-    contracts: [{ contractId: String(side.contract), scope: 'contract', target: contractTarget }],
 });
 
 const draft = () =>
