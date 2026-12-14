@@ -1,4 +1,9 @@
 export default {
+    reserve: {
+        allow: 'Allow a reserve',
+        forbid: 'Forbid a reserve',
+        note: 'Plans of this model may keep a stored reserve: part of a line that is not distributed to its children and is approved as it is.',
+    },
     title: 'Planning models',
     breadcrumb: 'Planning models',
     hint: 'A planning model is the shape of a plan: its kind, the period grain and the ordered key dimensions. The month always comes first. System models are built in and cannot be changed.',

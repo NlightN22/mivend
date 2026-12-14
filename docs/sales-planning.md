@@ -176,6 +176,28 @@ threshold are frozen with the KPI (`count`).
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
 
+### Allocation and stored reserve (#471 P4.3, ADR-004)
+
+A person who answers for a line distributes it to its children (the heads of a department, the managers of a head, the partners
+of a manager) with the allocation dialog of the plan tree; additive measures of a draft version only.
+
+- **Methods.** `weights` (relative integers typed per child), `even`, `history` (each child's fact over a chosen past period, both days
+  included, on the orders or the sales basis), `seasonality` (the history method on the same dates one year earlier than the plan period,
+  29 February falls back to 28) and `manual` (amounts typed; what is left stays undistributed). A child without a weight counts zero; when every
+  figure is zero the request is refused (`NO_BASIS`). A child whose fact is unavailable refuses the whole read (`HISTORY_UNAVAILABLE` with the
+  reason, never a partial split); a filtered KPI whose frozen sets do not cover the history period has no history.
+- **Rounding.** Fixed and deterministic: largest remainder over the amount less the reserve, ties by child line id; computed methods always
+  add up to the line exactly.
+- **Dry run.** `previewSalesPlanAllocation` computes and writes nothing; `allocateSalesPlanLine` recomputes the same request, then under the
+  plan lock checks the line amount and the child set are those it computed on (`ALLOCATION_STALE` otherwise) and writes target and amount of the
+  children together with the method row. The analytics read happens before the lock is taken.
+- **Reserve.** `sales_plan_allocation` (one row per parent line: method, history base and period, `reserveAmount`) keeps the reserve out of the children;
+  the line remainder is amount less children less reserve. A reserve exists only when the plan's planning model has `reserveAllowed` (owner
+  rule; the system model has it, a new model does not; `setPlanningModelReserveAllowed`). A revision copies the rows onto the new lines.
+- **Approval block.** Submitting a part (and so the whole-plan submit) is refused with `PLAN_UNRECONCILED` while a line of the part has children and
+  amount differs from children plus reserve, over or under, or has a reserve the model does not allow. Counts and non-additive measures are exempt.
+  Whoever submits is the line owner; nobody approves their own part here, the approval itself stays with the external approval service.
+
 ## Partner lines (#471 P4.1, ADR-004)
 
 A plan line of the lowest level is a **partner line** (`kind` `partner`, `subjectId` = the partner `uuid`); there is no counterparty line.

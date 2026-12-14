@@ -7,6 +7,7 @@ fragment PlanningModelFields on PlanningModel {
     active
     system
     compositionPolicy
+    reserveAllowed
     createdAt
     dimensions {
         dimension
@@ -68,6 +69,12 @@ mutation SetPlanningModelActive($id: ID!, $active: Boolean!) {
 
 mutation SetPlanningModelCompositionPolicy($id: ID!, $policy: String!) {
     setPlanningModelCompositionPolicy(id: $id, policy: $policy) {
+        ...PlanningModelFields
+    }
+}
+
+mutation SetPlanningModelReserveAllowed($id: ID!, $reserveAllowed: Boolean!) {
+    setPlanningModelReserveAllowed(id: $id, reserveAllowed: $reserveAllowed) {
         ...PlanningModelFields
     }
 }

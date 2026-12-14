@@ -66,11 +66,26 @@ const policyOptions = computed(() => POLICIES.map(value => ({ value, label: poli
                 <MvButton v-if="mayChange" variant="secondary" @click="card.toggleActive">{{
                     t(`planningModels.${card.model.value.active ? 'deactivate' : 'activate'}`)
                 }}</MvButton>
+                <MvButton
+                    v-if="mayChange && !card.model.value.system"
+                    variant="secondary"
+                    @click="card.toggleReserve"
+                    >{{
+                        t(
+                            card.model.value.reserveAllowed
+                                ? 'planningModels.reserve.forbid'
+                                : 'planningModels.reserve.allow',
+                        )
+                    }}</MvButton
+                >
             </div>
             <p class="planning-model-page__meta">
                 {{ kindLabel(card.model.value.kindCode, card.model.value.kindCode) }} ·
                 {{ granularityLabel(card.model.value.granularity) }}
             </p>
+            <MvNotice v-if="card.model.value.reserveAllowed" variant="info">{{
+                t('planningModels.reserve.note')
+            }}</MvNotice>
             <MvNotice v-if="card.model.value.system" variant="info">{{
                 t('planningModels.card.systemNote')
             }}</MvNotice>
