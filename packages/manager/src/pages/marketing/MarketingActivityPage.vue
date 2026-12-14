@@ -2,13 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import {
-    MvErrorState,
-    MvPanel,
-    MvSkeleton,
-    MvStatusBadge,
-    formatDocumentNumber,
-} from '@mivend/ui-kit';
+import { MvErrorState, MvSkeleton, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
 import { fetchCounterpartyNames } from '../../api/customers';
 import {
     DISCOUNT_STATUS_BADGE_VARIANT,
@@ -20,6 +14,8 @@ import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/
 import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
+import { filledSections } from '../../utils/marketingCardSections';
+import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
 
 const { t } = useI18n();
 const { formatMinor } = useCurrency();
@@ -30,6 +26,7 @@ const customerNames = ref<string[]>([]);
 const groupName = ref('');
 const loading = ref(true);
 const failed = ref(false);
+const filled = computed(() => (activity.value ? filledSections(activity.value) : null));
 
 async function load(): Promise<void> {
     loading.value = true;
@@ -91,20 +88,16 @@ onMounted(load);
             </div>
         </div>
 
-        <MarketingPublishButton
-            v-model="activity.publishedToClient"
-            :activity-id="activity.id"
-            :status="activity.status"
-        />
-
-        <MvPanel :title="t('marketing.card.main')">
+        <MarketingCardSection
+            :title="t('marketing.card.main')"
+            :filled="filled!.main"
+            data-section="main"
+        >
             <dl class="marketing-card__facts">
                 <dt>{{ t('marketing.columns.kind') }}</dt>
                 <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
                 <dt>{{ t('marketing.columns.goal') }}</dt>
                 <dd>{{ activity.goal || '—' }}</dd>
-                <dt>{{ t('marketing.columns.budget') }}</dt>
-                <dd>{{ activity.budget === null ? '—' : formatMinor(activity.budget) }}</dd>
                 <dt>{{ t('marketing.columns.period') }}</dt>
                 <dd>
                     {{ formatDate(String(activity.periodFrom)) }} —
@@ -112,14 +105,27 @@ onMounted(load);
                 </dd>
                 <dt>{{ t('marketing.columns.createdAt') }}</dt>
                 <dd>{{ formatDate(String(activity.createdAt)) }}</dd>
-                <dt>{{ t('marketing.card.published') }}</dt>
-                <dd>
-                    {{ t(activity.publishedToClient ? 'marketing.card.yes' : 'marketing.card.no') }}
-                </dd>
             </dl>
-        </MvPanel>
+        </MarketingCardSection>
 
-        <MvPanel :title="t('marketing.card.mechanic')">
+        <MarketingCardSection
+            :title="t('marketing.card.participants')"
+            :filled="filled!.participants"
+            data-section="participants"
+        >
+            <p v-if="activity.scope === 'all'" class="marketing-card__note">
+                {{ t('marketing.scope.all') }}
+            </p>
+            <ul v-else class="marketing-card__customers">
+                <li v-for="name in customerNames" :key="name">{{ name }}</li>
+            </ul>
+        </MarketingCardSection>
+
+        <MarketingCardSection
+            :title="t('marketing.card.mechanic')"
+            :filled="filled!.mechanics"
+            data-section="mechanics"
+        >
             <dl class="marketing-card__facts">
                 <dt>{{ t('marketing.columns.percent') }}</dt>
                 <dd>{{ activity.percent }}%</dd>
@@ -130,18 +136,48 @@ onMounted(load);
                 <dt>{{ t('marketing.card.justification') }}</dt>
                 <dd>{{ activity.justification || '—' }}</dd>
             </dl>
-        </MvPanel>
+        </MarketingCardSection>
 
-        <MvPanel :title="t('marketing.card.participants')">
-            <p v-if="activity.scope === 'all'" class="marketing-card__note">
-                {{ t('marketing.scope.all') }}
-            </p>
-            <ul v-else class="marketing-card__customers">
-                <li v-for="name in customerNames" :key="name">{{ name }}</li>
-            </ul>
-        </MvPanel>
+        <MarketingCardSection
+            :title="t('marketing.card.economics')"
+            :filled="filled!.economics"
+            data-section="economics"
+        >
+            <dl class="marketing-card__facts">
+                <dt>{{ t('marketing.columns.budget') }}</dt>
+                <dd>
+                    {{
+                        activity.budget === null
+                            ? t('marketing.card.noBudget')
+                            : formatMinor(activity.budget)
+                    }}
+                </dd>
+            </dl>
+        </MarketingCardSection>
 
-        <MvPanel :title="t('marketing.card.approval')">
+        <MarketingCardSection
+            :title="t('marketing.card.publication')"
+            :filled="filled!.publication"
+            data-section="publication"
+        >
+            <dl class="marketing-card__facts">
+                <dt>{{ t('marketing.card.published') }}</dt>
+                <dd>
+                    {{ t(activity.publishedToClient ? 'marketing.card.yes' : 'marketing.card.no') }}
+                </dd>
+            </dl>
+            <MarketingPublishButton
+                v-model="activity.publishedToClient"
+                :activity-id="activity.id"
+                :status="activity.status"
+            />
+        </MarketingCardSection>
+
+        <MarketingCardSection
+            :title="t('marketing.card.approval')"
+            :filled="filled!.approval"
+            data-section="approval"
+        >
             <p class="marketing-card__note">
                 {{
                     t('marketing.card.approvalHint', {
@@ -152,7 +188,15 @@ onMounted(load);
             <RouterLink :to="`/commercial-terms/special-terms/${activity.registryEntryId}`">{{
                 t('marketing.card.openRegistryRow')
             }}</RouterLink>
-        </MvPanel>
+        </MarketingCardSection>
+
+        <MarketingCardSection
+            :title="t('marketing.card.results')"
+            :filled="filled!.results"
+            data-section="results"
+        >
+            <p class="marketing-card__note">{{ t('marketing.card.noResults') }}</p>
+        </MarketingCardSection>
     </div>
 </template>
 

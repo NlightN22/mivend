@@ -98,6 +98,27 @@ describe('MarketingActivityPage', () => {
         expect(wrapper.find('a[href="/commercial-terms/special-terms/9"]').exists()).toBe(true);
     });
 
+    it('lays the card out in the seven sections, each with its fill state', async () => {
+        api.fetchMarketingActivity.mockResolvedValue({ ...activity, budget: null });
+        const wrapper = await mountCard();
+        const sections = wrapper.findAll('[data-section]');
+        expect(sections.map(s => s.attributes('data-section'))).toEqual([
+            'main',
+            'participants',
+            'mechanics',
+            'economics',
+            'publication',
+            'approval',
+            'results',
+        ]);
+        const state = Object.fromEntries(
+            sections.map(s => [s.attributes('data-section'), s.attributes('data-filled')]),
+        );
+        expect(state).toMatchObject({ main: 'true', economics: 'false', results: 'false' });
+        expect(wrapper.find('[data-section="economics"]').text()).toContain('No budget set');
+        expect(wrapper.find('[data-section="results"]').text()).toContain('No results yet');
+    });
+
     it('says all customers for a company-wide activity and shows not found for a missing one', async () => {
         api.fetchMarketingActivity.mockResolvedValue({
             ...activity,
