@@ -7,7 +7,8 @@ export default {
         add: '+ Add point',
         empty: 'No delivery addresses yet. Add your first trading point.',
         removedTitle: 'Removed points',
-        notActivatable: 'Fill in the address and the map location before restoring the point.',
+        notActivatable:
+            'This point has no address or map location, so it cannot be restored. Add it again or contact your manager.',
         restoreFailed: 'Could not restore the point.',
         restore: 'Restore',
         current: 'Current delivery',
