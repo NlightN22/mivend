@@ -10,6 +10,7 @@ import { ControlRulesService } from '../../product/control-rules.service';
 import { ControlRefreshService } from '../../product/control-refresh.service';
 import { ProductCoveragePassService } from '../../product/product-coverage-pass.service';
 import { ProductSizeService } from '../../product/product-size.service';
+import { GapReportService } from '../../gaps/gap-report.service';
 import { ControlUncoveredService } from '../../product/control-uncovered.service';
 import { ProductCoverageService } from '../../product/product-coverage.service';
 import { ViolationDetectionService } from '../../product/violation-detection.service';
@@ -230,6 +231,7 @@ export async function createFixture(
         productSize,
         coveragePass,
         controlUncovered,
+        gaps: new GapReportService(connection, scopes, partnerScopes),
         sent,
         ...fixtureSeeders(dataSource),
         coverage: new TerritoryCoverageService(connection, scopes),

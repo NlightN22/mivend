@@ -158,6 +158,8 @@ export class ProductRangeService {
             erpId: string;
             otherTerritoryId: number;
             otherName: string;
+            partnerNumber: string | null;
+            partnerName: string | null;
             products: number;
             from: string;
             to: string | null;
@@ -179,9 +181,14 @@ export class ProductRangeService {
                        CASE WHEN bool_or(upper(ov) IS NULL) THEN NULL ELSE max(upper(ov))::text END AS "to"
                 FROM hits GROUP BY "counterpartyId", "otherTerritoryId" LIMIT ${CONFLICT_SCAN})
              SELECT g."counterpartyId", c."erpId", g."otherTerritoryId", t."name" AS "otherName",
+                    pr.number AS "partnerNumber", pr.name AS "partnerName",
                     g.products, g."from", g."to", (SELECT count(*) FROM grouped)::int AS total
              FROM grouped g
              JOIN counterparty c ON c.id = g."counterpartyId"
+             LEFT JOIN LATERAL (SELECT p.number, p.name FROM partner_counterparty pc
+                JOIN partner p ON p.id = pc."partnerId"
+                WHERE pc."counterpartyId" = g."counterpartyId" AND pc."validTo" IS NULL
+                ORDER BY pc."validFrom" DESC LIMIT 1) pr ON true
              JOIN territory t ON t.id = g."otherTerritoryId"
              ORDER BY g."counterpartyId", g."otherTerritoryId"`,
             params,
@@ -194,6 +201,8 @@ export class ProductRangeService {
                 counterpartyErpId: row.erpId,
                 otherTerritoryId: String(row.otherTerritoryId),
                 otherTerritoryName: row.otherName,
+                partnerNumber: row.partnerNumber,
+                partnerName: row.partnerName,
                 products: row.products,
                 from: row.from,
                 to: row.to,
