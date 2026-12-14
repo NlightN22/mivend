@@ -1,5 +1,6 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { DISCOUNT_STATUS_OPTIONS } from '../../api/discounts';
+import { entityFilter } from '../../api/entityFilters';
 import { tr } from '../../utils/lazyLabels';
 
 const NOT_FILTERED = { type: 'none' } as const;
@@ -45,6 +46,16 @@ export function buildMarketingColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'string',
             filterOperators: [...TEXT_OPERATORS],
+            mobile: { hidden: true },
+        },
+        {
+            field: 'partner',
+            header: col('partner'),
+            width: 190,
+            minWidth: 150,
+            priority: 2,
+            filterConfig: NOT_FILTERED,
+            ...entityFilter('partner'),
             mobile: { hidden: true },
         },
         {
@@ -155,4 +166,4 @@ export function buildMarketingColumns(): AdvancedDataTableColumn[] {
     ];
 }
 
-export const MARKETING_HIDDEN_BY_DEFAULT = ['createdAt', 'periodFrom', 'goal'];
+export const MARKETING_HIDDEN_BY_DEFAULT = ['partner', 'createdAt', 'periodFrom', 'goal'];

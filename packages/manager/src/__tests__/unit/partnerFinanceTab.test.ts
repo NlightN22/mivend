@@ -45,6 +45,7 @@ describe('partner finance tab', () => {
             props: {
                 partnerId: '7',
                 partnerUuid: 'p-uuid',
+                partnerName: 'Partner 7',
                 canReadCommitments: false,
                 canReadRebate: false,
                 canManageRebate: false,

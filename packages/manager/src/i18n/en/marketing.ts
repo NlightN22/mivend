@@ -10,6 +10,7 @@ export default {
     kind: { discount: 'Discount' },
     scope: { all: 'All customers', customers: 'Selected customers' },
     columns: {
+        partner: 'Partner',
         number: 'Activity #',
         title: 'Name',
         goal: 'Goal',

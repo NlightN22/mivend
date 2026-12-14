@@ -221,6 +221,7 @@ function applyView(state: TableViewState): void {
                 (data as Row).goal || '—'
             }}</span>
         </template>
+        <template #cell-partner="{ data }">{{ (data as Row).partnerNames || '—' }}</template>
         <template #cell-budget="{ data }">{{
             (data as Row).budget === null ? '—' : formatMinor((data as Row).budget as number)
         }}</template>

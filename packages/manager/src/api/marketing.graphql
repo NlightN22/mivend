@@ -16,6 +16,7 @@ fragment MarketingActivityFields on MarketingActivity {
     productGroup
     priceTypeCode
     counterpartyIds
+    partnerNames
     justification
     publishedToClient
     createdBy

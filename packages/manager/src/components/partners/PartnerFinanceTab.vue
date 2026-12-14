@@ -12,6 +12,7 @@ import { useAuthStore } from '../../stores/auth';
 defineProps<{
     partnerId: string;
     partnerUuid: string;
+    partnerName: string;
     canReadCommitments: boolean;
     canReadRebate: boolean;
     canManageRebate: boolean;
@@ -34,7 +35,7 @@ const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
             :partner-uuid="partnerUuid"
             :can-manage="canManageRebate"
         />
-        <PartnerTerms v-if="canReadTerms" :partner-id="partnerId" />
+        <PartnerTerms v-if="canReadTerms" :partner-id="partnerId" :partner-name="partnerName" />
     </div>
 </template>
 
