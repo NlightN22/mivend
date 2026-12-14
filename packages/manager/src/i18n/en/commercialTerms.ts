@@ -43,6 +43,7 @@ export default {
         noMatch: 'No rebate agreement matches the filters.',
         loadFailedTitle: 'The list could not load',
         loadFailedMessage: 'Try again in a moment.',
+        unknown: 'Unknown',
         rate: '{rate}%',
         step: 'step {step}',
         columns: {
@@ -54,9 +55,13 @@ export default {
             interval: 'Settlement',
             rate: 'Rate',
             goal: 'Goal',
+            fulfilment: 'Fulfilment',
+            expectedBonus: 'Expected rebate',
+            responsible: 'Responsible',
             lastSettlement: 'Last settlement',
-            agreement: 'Agreement',
-            amount: 'Amount',
+            source: 'Source',
+            base: 'Turnover base',
+            amount: 'Rebate amount',
             transfer: 'In the ERP',
         },
         create: {
@@ -73,5 +78,6 @@ export default {
         searchPlaceholder: 'Number or partner',
         empty: 'No rebate settlements yet.',
         noMatch: 'No rebate settlement matches the filters.',
+        sourceAgreement: 'Agreement {number}',
     },
 };

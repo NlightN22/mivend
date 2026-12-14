@@ -65,9 +65,18 @@ subtree.
 
 The manager portal section "Commercial terms" (`/commercial-terms`, pages listed in `api/commercialTerms.ts`) holds the
 registries over all partners: `rebateAgreements(options)` and `rebateSettlementsRegister(options)`, both on the shared list
-filter engine (`rebate-register-query.ts`; the order comes from `listSortSql`) behind `ReadRebate`. Rate, step and goal
-come from the latest accrual slice and stay empty, never zero, until the first accrual. `take` is clamped, `totalItems`
-stops at the capped-count ceiling (`totalItemsCapped`). An agreement row opens the agreement page
+filter engine (`rebate-register-query.ts`; the order comes from `listSortSql`) behind `ReadRebate`.
+
+Agreement columns: rate and step come from the latest slice (a reversal too) of the current version; "expected rebate" is
+the sum of that version's slices (accrued to date, before settlements); the goal is the typed figure or the linked
+commitment's target; fulfilment is turnover against the typed figure, or the commitment's consumed against its target
+(unknown while its state is unavailable or stale); the responsible is the derived partner owner (`partnerOwnerSql`).
+A figure without a source is unknown, never zero. Known limit: a run that adds no money (limit reached) writes no
+slice, so turnover and fulfilment against a typed figure can lag.
+
+Settlement columns: source (the agreement; programs have no settlements yet), turnover base (agreement start to period
+end), rebate amount and ERP transfer status. There is no review status: the finance check is not built.
+`take` is clamped, `totalItems` stops at the capped-count ceiling (`totalItemsCapped`). An agreement row opens the agreement page
 (`/commercial-terms/rebate-agreements/:uuid`; a new one is `/new`, with `partner` and `partnerId` when the partner card
 starts it), a settlement row the settlement page (`/commercial-terms/rebate-settlements/:uuid`, read by `rebateSettlement`).
 
@@ -99,7 +108,7 @@ Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsF
 - `amountIfEndedNow` = min(`amountFor(fact, rateFor(scale, fact))`, limit) minus the sum of the agreement's settlements, floor 0 (`amountIfEnded` in `rebate-scale.ts`).
 - `amountAtGoal` = min(`amountFor(goal, rateFor(scale, goal))`, limit), the total bonus at the goal figure (settled amounts are not subtracted); null without a goal or when the goal is below the first step (`amountAtGoal`).
 
-- **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible manager is deliberately absent from the registries until the owner of a partner is derived (shared partner owner fragment): no raw SQL reads a stored responsible column.
+- **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible column and filter show the derived partner owner and do not narrow visibility.
 ## Mass programs (#486, ADR-010 stage 3, first slice)
 
 One `rebate_program` serves many partners; there is no copy of an agreement per participant. Migration

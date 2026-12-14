@@ -52,3 +52,21 @@ export function registerLastSettlement(row: LastSettlementFields): RegisterLastS
         amount: row.lastSettlementAmount,
     };
 }
+
+interface GoalFields {
+    goalKind: string | null;
+    goalValue: number | null;
+    goalCurrency: string | null;
+}
+
+export type RegisterGoalView =
+    | { kind: 'money'; minor: number; currency: string }
+    | { kind: 'volume'; quantity: number };
+
+export function registerGoalView(row: GoalFields): RegisterGoalView | null {
+    if (row.goalValue === null) return null;
+    if (row.goalKind === 'volume') return { kind: 'volume', quantity: row.goalValue };
+    return row.goalCurrency === null
+        ? null
+        : { kind: 'money', minor: row.goalValue, currency: row.goalCurrency };
+}

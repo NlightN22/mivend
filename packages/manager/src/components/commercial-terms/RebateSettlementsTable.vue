@@ -30,7 +30,7 @@ const router = useRouter();
 const baseColumns = buildSettlementColumns();
 const columns = computed(() => withEntityOptions(baseColumns));
 const { tableState, update, captureView, applyView } = useRegisterTableState(
-    `rebate-settlements-v1:${props.administratorId}`,
+    `rebate-settlements-v2:${props.administratorId}`,
     list,
     baseColumns,
     props.defaultSort,
@@ -115,6 +115,14 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         <template #cell-partner="{ data }">{{ (data as Row).partner || '—' }}</template>
         <template #cell-periodFrom="{ data }">{{ formatDate((data as Row).periodFrom) }}</template>
         <template #cell-periodTo="{ data }">{{ formatDate((data as Row).periodTo) }}</template>
+        <template #cell-agreementNumber="{ data }">{{
+            t('commercialTerms.settlements.sourceAgreement', {
+                number: (data as Row).agreementNumber,
+            })
+        }}</template>
+        <template #cell-factBase="{ data }">{{
+            formatMoney((data as Row).factBase, (data as Row).currency)
+        }}</template>
         <template #cell-amount="{ data }">{{
             formatMoney((data as Row).amount, (data as Row).currency)
         }}</template>

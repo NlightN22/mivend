@@ -12,12 +12,16 @@ import {
 import { useAuthStore } from '../../stores/auth';
 import { BLANK_REGISTER_FILTERS } from '../../api/rebateRegister';
 import { withEntityOptions } from '../../api/entityFilters';
-import { formatDate, formatMoney } from '../../i18n/format';
+import { activeTag, formatDate, formatMoney } from '../../i18n/format';
 import type { RegisterListState } from '../../composables/useRebateRegisterList';
 import { useRegisterTableState } from '../../composables/useRegisterTableState';
 import type { RebateAgreementRow } from '../../api/rebateRegister';
 import { rebateAgreementLink, newRebateAgreementLink } from '../../utils/relatedDocuments';
-import { registerLastSettlement, registerRateView } from '../../utils/rebateRegisterView';
+import {
+    registerGoalView,
+    registerLastSettlement,
+    registerRateView,
+} from '../../utils/rebateRegisterView';
 import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildAgreementColumns } from './rebateColumns';
@@ -35,7 +39,7 @@ const authStore = useAuthStore();
 const baseColumns = buildAgreementColumns();
 const columns = computed(() => withEntityOptions(baseColumns));
 const { tableState, update, captureView, applyView } = useRegisterTableState(
-    `rebate-agreements-v1:${props.administratorId}`,
+    `rebate-agreements-v2:${props.administratorId}`,
     list,
     baseColumns,
     props.defaultSort,
@@ -57,10 +61,17 @@ const rows = computed(() =>
         ...item,
         partner: item.partnerName ?? '',
         rate: registerRateView(item),
+        goal: registerGoalView(item),
         lastSettlement: registerLastSettlement(item),
     })),
 );
 type Row = (typeof rows.value)[number];
+
+function goalText(goal: NonNullable<Row['goal']>): string {
+    return goal.kind === 'money'
+        ? formatMoney(goal.minor, goal.currency)
+        : new Intl.NumberFormat(activeTag(), { maximumFractionDigits: 3 }).format(goal.quantity);
+}
 
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     const target = event.originalEvent.target;
@@ -144,14 +155,24 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
                     · {{ t('commercialTerms.rebates.step', { step: (data as Row).rate!.step }) }}
                 </template>
             </template>
-            <template v-else>—</template>
+            <template v-else>{{ t('commercialTerms.rebates.unknown') }}</template>
         </template>
-        <template #cell-goal="{ data }">
-            <template v-if="(data as Row).goalPercent !== null"
-                >{{ (data as Row).goalPercent }}%</template
-            >
-            <template v-else>—</template>
-        </template>
+        <template #cell-goal="{ data }">{{
+            (data as Row).goal
+                ? goalText((data as Row).goal!)
+                : t('commercialTerms.rebates.unknown')
+        }}</template>
+        <template #cell-fulfilment="{ data }">{{
+            (data as Row).goalPercent === null
+                ? t('commercialTerms.rebates.unknown')
+                : `${(data as Row).goalPercent}%`
+        }}</template>
+        <template #cell-expectedBonus="{ data }">{{
+            (data as Row).expectedBonus === null
+                ? t('commercialTerms.rebates.unknown')
+                : formatMoney((data as Row).expectedBonus!, (data as Row).currency)
+        }}</template>
+        <template #cell-owner="{ data }">{{ (data as Row).responsibleName || '—' }}</template>
         <template #cell-lastSettlement="{ data }">
             <template v-if="(data as Row).lastSettlement">
                 № {{ (data as Row).lastSettlement!.number }} ·

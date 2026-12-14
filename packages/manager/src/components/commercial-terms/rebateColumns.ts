@@ -54,7 +54,7 @@ const period = (
     filterType: 'date',
 });
 
-// Number first, then the partner; the rate and the last settlement come from the latest accrual.
+// Number first, then the partner; the figures come from the accrual and the linked commitment.
 export function buildAgreementColumns(): AdvancedDataTableColumn[] {
     return [
         numberColumn(),
@@ -72,14 +72,14 @@ export function buildAgreementColumns(): AdvancedDataTableColumn[] {
             filterOperators: ['in', 'notIn'],
             mobile: { badge: true },
         },
-        period('periodFrom', 7),
-        period('periodTo', 6),
+        period('periodFrom', 3),
+        period('periodTo', 8),
         {
             field: 'settlementInterval',
             header: col('interval'),
             width: 150,
             minWidth: 130,
-            priority: 3,
+            priority: 2,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options('partners.rebate.interval', REBATE_INTERVALS),
@@ -96,17 +96,45 @@ export function buildAgreementColumns(): AdvancedDataTableColumn[] {
         {
             field: 'goal',
             header: col('goal'),
-            width: 110,
-            minWidth: 100,
-            priority: 2,
+            width: 150,
+            minWidth: 130,
+            align: 'end',
+            priority: 6,
             filterConfig: NOT_FILTERED,
+        },
+        {
+            field: 'fulfilment',
+            header: col('fulfilment'),
+            width: 120,
+            minWidth: 110,
+            align: 'end',
+            priority: 7,
+            filterConfig: NOT_FILTERED,
+        },
+        {
+            field: 'expectedBonus',
+            header: col('expectedBonus'),
+            width: 160,
+            minWidth: 140,
+            align: 'end',
+            priority: 7,
+            filterConfig: NOT_FILTERED,
+        },
+        {
+            field: 'owner',
+            header: col('responsible'),
+            width: 180,
+            minWidth: 150,
+            priority: 4,
+            filterConfig: NOT_FILTERED,
+            ...entityFilter('administrator', { serverField: 'responsibleId' }),
         },
         {
             field: 'lastSettlement',
             header: col('lastSettlement'),
             width: 240,
             minWidth: 200,
-            priority: 4,
+            priority: 1,
             filterConfig: NOT_FILTERED,
         },
     ];
@@ -117,7 +145,7 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
         numberColumn(),
         {
             field: 'agreementNumber',
-            header: col('agreement'),
+            header: col('source'),
             width: 140,
             minWidth: 120,
             priority: 9,
@@ -128,6 +156,18 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
         partnerColumn(),
         period('periodFrom', 7, false),
         period('periodTo', 8),
+        {
+            field: 'factBase',
+            header: col('base'),
+            sortField: 'factBase',
+            width: 160,
+            minWidth: 140,
+            align: 'end',
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            filterType: 'number',
+            filterScale: 100,
+        },
         {
             field: 'amount',
             header: col('amount'),
