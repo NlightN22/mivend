@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import {
     createTestConnection,
     createTestSchema,
@@ -27,6 +28,8 @@ import { GrantRequestPort } from '../../grant-request.port';
 // Real Postgres: the seed settles through the production apply code and must not send anything to the approvals port.
 const ENTITIES = [
     Counterparty,
+    Partner,
+    PartnerCounterparty,
     DiscountRule,
     DiscountGrant,
     DiscountGrantRequest,
@@ -53,6 +56,12 @@ const count = async (table: string): Promise<number> =>
 beforeAll(async () => {
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
     await createTestSchema(schema);
+    const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
+    await bootstrap.initialize();
+    await bootstrap.query('SELECT pg_advisory_lock(470001)');
+    await bootstrap.query('CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA public');
+    await bootstrap.query('SELECT pg_advisory_unlock(470001)');
+    await bootstrap.destroy();
     dataSource = new DataSource({
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
@@ -79,7 +88,7 @@ beforeAll(async () => {
     });
     const work = new DiscountGrantWorkRequestService(
         connection,
-        { getActorErpId: async () => null } as never,
+        { getActorErpId: async () => null, getActorAdministrator: async () => null } as never,
         numbering,
         registry,
         port,

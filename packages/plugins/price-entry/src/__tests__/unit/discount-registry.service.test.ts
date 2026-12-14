@@ -167,8 +167,8 @@ describe('DiscountRegistryService', () => {
         it('applies the allowed price types first, empty list meaning none', async () => {
             await service.findAllPaginated(mockCtx, { allowedPriceTypeCodes: [] });
             expect(mockQb.andWhere.mock.calls[0]).toEqual([
-                'entry.priceTypeCode IN (:...allowedPriceTypeCodes)',
-                { allowedPriceTypeCodes: [''] },
+                expect.stringContaining('"entry"."priceTypeCode" IN (:...allowedPriceTypeCodes)'),
+                { allowedPriceTypeCodes: [''], viewerAdministratorId: null },
             ]);
         });
 
