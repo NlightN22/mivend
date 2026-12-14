@@ -258,8 +258,10 @@ export class PartnerReadService {
             uuid: row.uuid,
             number: row.number,
             name: row.name,
-            responsibleAdministratorId: ownerOf.get(Number(row.id)) ?? null,
-            responsibleName: nameOf.get(ownerOf.get(Number(row.id)) ?? '') ?? null,
+            responsibleAdministratorId: linked ? null : (ownerOf.get(Number(row.id)) ?? null),
+            responsibleName: linked
+                ? null
+                : (nameOf.get(ownerOf.get(Number(row.id)) ?? '') ?? null),
             status: row.status,
             // Partner-wide facts cover counterparties a linked caller cannot see.
             reviewReason: linked ? '' : row.reviewReason,

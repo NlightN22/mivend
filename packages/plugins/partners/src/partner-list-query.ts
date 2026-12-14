@@ -43,7 +43,7 @@ export const partnerListFields = (
     },
     responsibleId: {
         kind: 'string',
-        sql: partnerOwnerSql(`${P}."id"`),
+        sql: limited ? 'NULL::text' : partnerOwnerSql(`${P}."id"`),
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
     inn: {

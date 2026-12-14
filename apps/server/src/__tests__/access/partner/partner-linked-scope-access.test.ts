@@ -8,7 +8,7 @@ const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { i
 const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
 const RENAME = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id } }`;
 const LIST = `query($f: PartnerFilterParameter) { partners(options: { take: 100, filter: $f }) { items { id } } }`;
-const ONE = `query($id: ID!) { partner(id: $id) { id counterpartyCount limitedView reviewReason creditLimitAmount creditTermDays } }`;
+const ONE = `query($id: ID!) { partner(id: $id) { id counterpartyCount limitedView reviewReason creditLimitAmount creditTermDays responsibleAdministratorId responsibleName } }`;
 const LINKED = `query($id: ID!) { partnerCounterparties(partnerId: $id) { totalItems items { erpId } } }`;
 const SITES = `query($p: ID!) { partnerSites(partnerId: $p) { items { siteId } } }`;
 const REGISTRY = `{ siteList(options: { take: 200 }) { items { siteId partners { id } } } }`;
@@ -77,7 +77,15 @@ describe('linked partner scope of the operator', () => {
             reviewReason: '',
             creditLimitAmount: null,
             creditTermDays: null,
+            responsibleAdministratorId: null,
+            responsibleName: null,
         });
+        const operator = await staffToken('operator-a');
+        const byOwner = await admin<{ partners: { items: unknown[] } }>(operator, LIST, {
+            f: { responsibleId: { eq: String(seed().admins['manager-a']) } },
+        });
+        expect(byOwner.errors).toEqual([]);
+        expect(byOwner.data!.partners.items).toEqual([]);
         const linked = await ask<{ partnerCounterparties: unknown }>(LINKED, { id: mixed });
         expect(linked.partnerCounterparties).toEqual({
             totalItems: 1,

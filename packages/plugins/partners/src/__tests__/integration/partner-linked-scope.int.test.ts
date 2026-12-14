@@ -37,6 +37,8 @@ describe('linked partner scope', () => {
             counterpartyCount: 1,
             creditLimitAmount: null,
             creditTermDays: null,
+            responsibleAdministratorId: null,
+            responsibleName: null,
         });
         expect((await f.scopes.resolve(f.ctx, true)).linked).toBe(false);
         await expect(f.scopes.assertCanWrite(f.ctx, { id })).rejects.toThrow();
