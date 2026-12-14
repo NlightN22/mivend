@@ -59,6 +59,7 @@ describe('customer commercial terms schema guard', () => {
                 'items',
                 'totalItems',
                 'uuid',
+                'kind',
                 'number',
                 'title',
                 'status',

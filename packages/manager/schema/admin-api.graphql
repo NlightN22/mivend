@@ -7177,6 +7177,11 @@ type Mutation {
   Bottom-up: a line owner proposes an amount for an own line of a draft version.
   """
   proposeSalesPlanLines(proposals: [SalesPlanLineProposalInput!]!, versionId: ID!): SalesPlanVersion!
+
+  """
+  Shows a settled activity to the customers it names, or withdraws it. Same right as filing.
+  """
+  publishMarketingActivity(id: ID!, published: Boolean!): MarketingActivity!
   publishRebateAgreement(published: Boolean!, uuid: String!): RebateAgreement!
 
   """

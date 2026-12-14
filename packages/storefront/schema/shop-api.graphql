@@ -382,6 +382,8 @@ type CollectionTranslation {
 }
 
 input CommercialTermsOptions {
+  """special-terms | marketing | all (the default)"""
+  kind: String
   skip: Int
   take: Int
 }
@@ -1149,9 +1151,11 @@ input CustomerSortParameter {
 }
 
 """
-Special terms the signed-in customer's own counterparty is named in and a manager has shown to it.
+Special terms and marketing activities a manager has shown to the signed-in customer's own counterparty.
 """
 type CustomerTerm {
+  """special-terms | marketing"""
+  kind: String!
   number: String!
   percent: Int!
   productGroupName: String

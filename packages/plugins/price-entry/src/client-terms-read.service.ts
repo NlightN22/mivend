@@ -4,8 +4,11 @@ import { clampSkip, ctxQuery } from 'shared';
 
 export const CLIENT_TERMS_MAX_TAKE = 50;
 
+export type CustomerTermKind = 'special-terms' | 'marketing';
+
 export interface CustomerTermRow {
     uuid: string;
+    kind: CustomerTermKind;
     number: string;
     title: string | null;
     status: 'active' | 'upcoming' | 'ended';
@@ -16,7 +19,22 @@ export interface CustomerTermRow {
 }
 
 export const OWN_COUNTERPARTY = `e."counterpartyIds" IS NOT NULL AND CAST(e."counterpartyIds" AS jsonb) @> jsonb_build_array(CAST($1 AS text))`;
+export const COMMERCIAL_TERMS_KINDS = ['special-terms', 'marketing', 'all'] as const;
 export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized'`;
+
+// A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
+const TERMS_CTE = `terms AS (
+    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."facetCode", e."facetValueCode"
+      FROM discount_registry_entry e
+     WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
+       AND NOT EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
+    UNION ALL
+    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."facetCode", e."facetValueCode"
+      FROM marketing_activity m
+      JOIN discount_registry_entry e ON e."id" = m."registryEntryId"
+     WHERE m."publishedToClient" AND e."status" = 'materialized'
+       AND ((m."scope" = 'all' AND e."priceTypeCode" = $3) OR (${OWN_COUNTERPARTY}))
+)`;
 
 // Only the caller's own counterparty: a term named for a neighbour counterparty, a group mate or the whole company is not shown.
 @Injectable()
@@ -37,38 +55,51 @@ export class ClientTermsReadService {
 
     async list(
         ctx: RequestContext,
-        options: { take?: number | null; skip?: number | null } = {},
+        options: { take?: number | null; skip?: number | null; kind?: string | null } = {},
+        priceTypeCode: string | null = null,
     ): Promise<{ items: CustomerTermRow[]; totalItems: number }> {
         const counterparty = await this.counterpartyOf(ctx);
         if (!counterparty) return { items: [], totalItems: 0 };
+        const kind = (COMMERCIAL_TERMS_KINDS as readonly string[]).includes(options.kind ?? '')
+            ? (options.kind as string)
+            : 'all';
         const take = Math.min(
             Math.max(options.take ?? CLIENT_TERMS_MAX_TAKE, 0),
             CLIENT_TERMS_MAX_TAKE,
         );
+        // unbounded-ok: a count(*) returns one row
         const [count] = await ctxQuery<Array<{ total: number }>>(
             this.connection,
             ctx,
-            `SELECT count(*)::int AS total FROM discount_registry_entry e WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}`,
-            [counterparty],
+            `WITH ${TERMS_CTE} SELECT count(*)::int AS total FROM terms WHERE ($2 = 'all' OR "kind" = $2)`,
+            [counterparty, kind, priceTypeCode],
         );
         if (take === 0) return { items: [], totalItems: count?.total ?? 0 };
         const items = await ctxQuery<CustomerTermRow[]>(
             this.connection,
             ctx,
-            `SELECT e."uuid", e."number", e."title", e."percent", e."validFrom", e."validTo",
-                    CASE WHEN e."validFrom" > LOCALTIMESTAMP THEN 'upcoming'
-                         WHEN e."validTo" < LOCALTIMESTAMP THEN 'ended' ELSE 'active' END AS "status",
-                    (SELECT t."name" FROM facet_value fv
+            `WITH ${TERMS_CTE}
+             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."validFrom", t."validTo",
+                    CASE WHEN t."validFrom" > LOCALTIMESTAMP THEN 'upcoming'
+                         WHEN t."validTo" < LOCALTIMESTAMP THEN 'ended' ELSE 'active' END AS "status",
+                    (SELECT tr."name" FROM facet_value fv
                        JOIN facet f ON f."id" = fv."facetId"
-                       JOIN facet_value_translation t ON t."baseId" = fv."id"
-                      WHERE fv."code" = e."facetValueCode" AND f."code" = e."facetCode"
-                      ORDER BY (t."languageCode" = $4) DESC, t."id" LIMIT 1) AS "productGroupName"
-               FROM discount_registry_entry e
-              WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
-              ORDER BY CASE WHEN e."validTo" < LOCALTIMESTAMP THEN 2 WHEN e."validFrom" > LOCALTIMESTAMP THEN 1 ELSE 0 END,
-                       e."validTo", e."id"
-              LIMIT $2 OFFSET $3`,
-            [counterparty, take, clampSkip(options.skip ?? undefined), ctx.languageCode],
+                       JOIN facet_value_translation tr ON tr."baseId" = fv."id"
+                      WHERE fv."code" = t."facetValueCode" AND f."code" = t."facetCode"
+                      ORDER BY (tr."languageCode" = $6) DESC, tr."id" LIMIT 1) AS "productGroupName"
+               FROM terms t
+              WHERE ($2 = 'all' OR t."kind" = $2)
+              ORDER BY CASE WHEN t."validTo" < LOCALTIMESTAMP THEN 2 WHEN t."validFrom" > LOCALTIMESTAMP THEN 1 ELSE 0 END,
+                       t."validTo", t."number"
+              LIMIT $4 OFFSET $5`,
+            [
+                counterparty,
+                kind,
+                priceTypeCode,
+                take,
+                clampSkip(options.skip ?? undefined),
+                ctx.languageCode,
+            ],
         );
         return { items, totalItems: count?.total ?? 0 };
     }

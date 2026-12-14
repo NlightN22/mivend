@@ -97,5 +97,7 @@ export const marketingActivitySchema = gql`
 
     extend type Mutation {
         createMarketingActivity(input: CreateMarketingActivityInput!): MarketingActivity!
+        "Shows a settled activity to the customers it names, or withdraws it. Same right as filing."
+        publishMarketingActivity(id: ID!, published: Boolean!): MarketingActivity!
     }
 `;

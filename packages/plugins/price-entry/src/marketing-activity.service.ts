@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ID } from '@vendure/common/lib/shared-types';
 import {
+    EntityNotFoundError,
     PaginatedList,
     RequestContext,
     TransactionalConnection,
@@ -8,7 +9,7 @@ import {
 } from '@vendure/core';
 import { Brackets, SelectQueryBuilder } from 'typeorm';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { clampSkip, clampTake, likeTerm, normalizeDocumentNumber } from 'shared';
+import { clampSkip, clampTake, likeTerm, normalizeDocumentNumber, withAggregateLock } from 'shared';
 
 import { DiscountRegistryService } from './discount-registry.service';
 import { REGISTRY_STATUS_SQL } from './discount-registry-list-query';
@@ -126,6 +127,39 @@ export class MarketingActivityService {
         const rows = await qb.limit(take).offset(clampSkip(options.skip)).getMany();
         const items = await this.withEntries(ctx, rows);
         return { items: items.map(a => toMarketingActivityView(a, now)), totalItems };
+    }
+
+    // Idempotent; publishing needs a settled approval, withdrawing never does. Saved through the repository so the journal records it.
+    async setPublished(
+        ctx: RequestContext,
+        id: ID,
+        published: boolean,
+        allowedPriceTypeCodes: string[],
+    ): Promise<MarketingActivityView> {
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            `marketing-activity-published:${String(id)}`,
+            async txCtx => {
+                const numericId = Number(id);
+                const qb = this.baseQuery(txCtx, allowedPriceTypeCodes).andWhere(
+                    '"activity"."id" = :id',
+                    { id: Number.isSafeInteger(numericId) ? numericId : 0 },
+                );
+                const [activity] = await this.withEntries(txCtx, await qb.limit(1).getMany());
+                if (!activity) throw new EntityNotFoundError('MarketingActivity', id);
+                if (activity.publishedToClient !== published) {
+                    if (published && activity.registryEntry?.status !== 'materialized') {
+                        throw new UserInputError(
+                            'A marketing activity can be shown to customers only after the approval is settled',
+                        );
+                    }
+                    activity.publishedToClient = published;
+                    await this.connection.getRepository(txCtx, MarketingActivity).save(activity);
+                }
+                return toMarketingActivityView(activity, new Date());
+            },
+        );
     }
 
     private async withEntries(
