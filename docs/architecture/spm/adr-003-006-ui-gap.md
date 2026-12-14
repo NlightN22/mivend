@@ -56,13 +56,13 @@ Storefront: no screen of these epics exists or is implied (a grep of `packages/s
 | P11 | ADR-004 territory plan month key | Month grid editing (month x territory x product group) instead of one period per plan | manager | not-built | period is plan-level (`SalesPlanCreateForm.vue`) | write, migration | P4.2 |
 | P12 | ADR-004 allocation | Allocation dialog: methods (manual, history, weights, seasonality), history base and period, dry-run, rounding, reserve | manager | not-built | only computed remainder per line in `SalesPlanLineTree.vue` / `SalesPlanChildrenEditor.vue` | write, depends on P4.2 | P4.3 |
 | P13 | ADR-004 reserve | Stored reserve line and approval block on unreconciled decomposition | manager | not-built | remainder shown only | write | P4.3 |
-| P14 | ADR-004 composition policy | Policy FIXED/DYNAMIC/HYBRID shown on the model and plan; per-model setting | manager | not-built | none | read/write, depends on P09 | P4.4 |
+| P14 | ADR-004 composition policy | Policy FIXED/DYNAMIC/HYBRID shown on the model and plan; per-model setting | manager | built-in-package | P4.4: policy column on the models list, policy panel with select on the model card, policy in the plan header (`PlanningModelDetailPage.vue`, `PlanningModelsTable.vue`, `SalesPlanHeader.vue`) | read/write | P4.4 |
 | P15 | ADR-004 distribution plan | Distribution plan (month x territory x brand), active-base target | manager | not-built | count KPI on territory plans only | write, partners first, sites after P3.7 | P4.5 |
 | P16 | ADR-004 financial plan | Company-level financial plan (month x company x brand) | manager | not-built | department plan without company key | write | P4.6 |
 | P17 | ADR-004 scenarios | Scenario switcher (base, optimistic, stress) on a plan | manager | not-built | none | write, new entity | none (stage 6) |
 | P18 | ADR-004 forecast | Forecast version and values next to the plan | manager | not-built | none | write, new entity, analytics | none (stage 6) |
 | P19 | ADR-004 quota | Personal quota (month x position x metric) | manager | not-built | none | write, depends on P3.4 | none (stage 6) |
-| P20 | ADR-004 plan composition on partner change | Mid-month partner transfer note on a plan (which policy applied) | manager | not-built | `SalesPlanTransferChanges.vue` shows counterparty transfers | read | P4.4 |
+| P20 | ADR-004 plan composition on partner change | Mid-month partner transfer note on a plan (which policy applied) | manager | built-in-package | P4.4: `SalesPlanTransferChanges.vue` shows a note with the policy the plan froze | read | P4.4 |
 | P21 | UX-001 | Contextual help component (info icon, short definition, link) and glossary terms for partner, territory, metric, target, KPI | manager, ui-kit | not-built | no component found in `packages/ui-kit/src` or manager | read | none |
 
 ## Metrics and KPI (ADR-005)

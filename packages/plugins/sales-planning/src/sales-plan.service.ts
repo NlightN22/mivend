@@ -5,7 +5,7 @@ import { findBounded, withAggregateLock } from 'shared';
 
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
-import { modelForNewPlan } from './planning-model/plan-model-choice';
+import { compositionOf, modelForNewPlan } from './planning-model/plan-model-choice';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
 import { assertCountPlanHasTerritory } from './count-kpi';
@@ -81,11 +81,12 @@ export class SalesPlanService {
                           frozen.kpis,
                           frozen.sets,
                       );
+            const model = await modelForNewPlan(this.connection, txCtx, input.modelId);
             const number = await this.numbering.next(txCtx, 'sales-plan');
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
                     number,
-                    modelId: await modelForNewPlan(this.connection, txCtx, input.modelId),
+                    modelId: model?.id ?? null,
                     periodStart: input.periodStart,
                     periodEnd: input.periodEnd,
                     departmentErpId: composed?.composition.departmentErpId ?? input.departmentErpId,
@@ -108,6 +109,7 @@ export class SalesPlanService {
                     baseline: null,
                     ...frozen,
                     ...composed?.snapshot,
+                    composition: compositionOf(model, frozen.kpis),
                 },
             });
             if (composed) {

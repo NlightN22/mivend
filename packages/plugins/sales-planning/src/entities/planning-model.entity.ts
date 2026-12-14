@@ -34,4 +34,8 @@ export class PlanningModel extends UuidEntity {
     // Seeded by the platform: cannot be deactivated and is the model of every plan made before models existed.
     @Column({ type: 'boolean', default: false })
     system!: boolean;
+
+    // FIXED, DYNAMIC or HYBRID (ADR-004): how the participant set of a plan of this model is composed.
+    @Column({ type: 'varchar', default: 'FIXED' })
+    compositionPolicy!: string;
 }

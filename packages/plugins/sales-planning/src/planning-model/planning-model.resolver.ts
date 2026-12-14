@@ -73,6 +73,16 @@ export class PlanningModelResolver {
     @Mutation()
     @Transaction()
     @Allow(MANAGE)
+    setPlanningModelCompositionPolicy(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; policy: string },
+    ): Promise<PlanningModelDto> {
+        return this.edits.setCompositionPolicy(ctx, args.id, args.policy);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
     setPlanningModelActive(
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; active: boolean },

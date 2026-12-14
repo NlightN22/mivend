@@ -38,6 +38,7 @@ export interface PlanModelSummary {
     name: string;
     kindCode: string;
     granularity: string;
+    compositionPolicy: string;
 }
 
 export function toPlanDto(
@@ -64,6 +65,7 @@ export function toPlanDto(
         modelName: model?.name ?? null,
         modelKindCode: model?.kindCode ?? null,
         modelGranularity: model?.granularity ?? null,
+        compositionPolicy: latest.snapshot?.composition?.policy ?? model?.compositionPolicy ?? null,
         territoryId: plan.territoryId === null ? null : String(plan.territoryId),
         territoryName: latest.snapshot?.territory?.name ?? null,
         territoryChannelName: latest.snapshot?.territory?.channel ?? null,

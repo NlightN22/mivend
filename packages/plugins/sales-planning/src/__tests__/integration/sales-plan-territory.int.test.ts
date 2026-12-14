@@ -157,6 +157,7 @@ describe('territory plan creation', () => {
             assignee: { administratorId: '3', erpId: 'mgr-3' },
             members: ['c1', 'c2'],
             composedOn: '2026-12-01',
+            composition: { policy: 'FIXED' },
         });
     });
 

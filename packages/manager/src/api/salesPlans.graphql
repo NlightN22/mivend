@@ -79,6 +79,7 @@ query SalesPlanCard($id: ID!) {
         modelName
         modelKindCode
         modelGranularity
+        compositionPolicy
     }
     salesPlanVersions(planId: $id) {
         ...SalesPlanVersionFields

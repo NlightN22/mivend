@@ -5,7 +5,11 @@ import { useSalesPlanChangeText } from '../../composables/useSalesPlanChangeText
 import type { SalesPlanTransferChange } from '../../api/salesPlanChanges';
 import SalesPlanRangeDismiss from './SalesPlanRangeDismiss.vue';
 
-defineProps<{ changes: SalesPlanTransferChange[]; planId: string }>();
+defineProps<{
+    changes: SalesPlanTransferChange[];
+    planId: string;
+    policy: string | null;
+}>();
 const emit = defineEmits<{ dismissed: [] }>();
 
 const { t } = useI18n();
@@ -15,6 +19,9 @@ const changeText = useSalesPlanChangeText();
 <template>
     <MvPanel :title="t('salesPlanChanges.transfersTitle')">
         <MvNotice variant="warning">{{ t('salesPlanChanges.transfersIntro') }}</MvNotice>
+        <MvNotice v-if="policy" variant="info">{{
+            t(`salesPlanChanges.policyNote.${policy}`)
+        }}</MvNotice>
         <ul class="plan-changes">
             <li v-for="change in changes" :key="change.id" class="plan-changes__item">
                 <span class="plan-changes__text">{{ changeText(change) }}</span>

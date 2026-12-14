@@ -2381,6 +2381,9 @@ input CreatePaymentMethodInput {
 }
 
 input CreatePlanningModelInput {
+  """Omitted: the default policy of the kind."""
+  compositionPolicy: String
+
   """
   In key order: the period dimension first, every dimension the kind requires marked required.
   """
@@ -7468,6 +7471,11 @@ type Mutation {
   Deactivate or reactivate a model; a system model is refused. Plans already made keep their model.
   """
   setPlanningModelActive(active: Boolean!, id: ID!): PlanningModel!
+
+  """
+  Set the composition policy of a model; a system model is refused. Plans already made keep the policy they froze.
+  """
+  setPlanningModelCompositionPolicy(id: ID!, policy: String!): PlanningModel!
   setPositionRoleRule(input: PositionRoleRuleInput!): Boolean!
   setPreferredTradingPoint(tradingPointId: ID!): Boolean!
 
@@ -10808,6 +10816,11 @@ The shape of a plan: its kind, period grain and key dimensions. A system model i
 type PlanningModel {
   active: Boolean!
   code: String!
+
+  """
+  FIXED, DYNAMIC or HYBRID: how the participants of a plan of the model are composed; a plan keeps the policy it froze.
+  """
+  compositionPolicy: String!
   createdAt: DateTime!
   dimensions: [PlanningModelDimension!]!
   granularity: String!
@@ -10835,6 +10848,7 @@ input PlanningModelDimensionInput {
 """A kind of planning model and the dimensions a model of it may carry."""
 type PlanningModelKind {
   code: String!
+  defaultCompositionPolicy: String!
   dimensions: [PlanningModelKindDimension!]!
   name: String!
 }
@@ -13821,6 +13835,11 @@ type SalesPlan {
   True when the caller may start a new revision: the whole plan is theirs and no revision is open.
   """
   canRevise: Boolean!
+
+  """
+  The composition policy the plan froze at creation (FIXED, DYNAMIC, HYBRID); the model's current one for a plan made before it was stored.
+  """
+  compositionPolicy: String
   createdAt: DateTime!
   departmentErpId: String!
   departmentName: String
