@@ -13,7 +13,7 @@ import { withEntityOptions } from '../../api/entityFilters';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { RegisterListState } from '../../composables/useRebateRegisterList';
 import { useRegisterTableState } from '../../composables/useRegisterTableState';
-import { partnerRebateLink } from '../../utils/rebateRegisterView';
+import { rebateSettlementLink } from '../../utils/relatedDocuments';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildSettlementColumns } from './rebateColumns';
@@ -58,8 +58,7 @@ type Row = (typeof rows.value)[number];
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
-    const href = partnerRebateLink(event.row.partnerId ?? null);
-    if (!href) return;
+    const href = rebateSettlementLink(event.row.uuid);
     const mouse = event.originalEvent as MouseEvent;
     if (mouse.ctrlKey || mouse.metaKey)
         window.open(router.resolve(href).href, '_blank', 'noopener');

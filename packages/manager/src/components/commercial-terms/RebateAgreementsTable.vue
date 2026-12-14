@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
+    MvButton,
     MvErrorState,
     MvStatusBadge,
     type AdvancedDataTableRowClickPayload,
@@ -15,15 +16,11 @@ import { formatDate, formatMoney } from '../../i18n/format';
 import type { RegisterListState } from '../../composables/useRebateRegisterList';
 import { useRegisterTableState } from '../../composables/useRegisterTableState';
 import type { RebateAgreementRow } from '../../api/rebateRegister';
-import {
-    partnerRebateLink,
-    registerLastSettlement,
-    registerRateView,
-} from '../../utils/rebateRegisterView';
+import { rebateAgreementLink, newRebateAgreementLink } from '../../utils/relatedDocuments';
+import { registerLastSettlement, registerRateView } from '../../utils/rebateRegisterView';
 import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildAgreementColumns } from './rebateColumns';
-import RebateCreateAgreement from './RebateCreateAgreement.vue';
 
 const props = defineProps<{
     list: RegisterListState<RebateAgreementRow>;
@@ -68,8 +65,7 @@ type Row = (typeof rows.value)[number];
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
-    const href = partnerRebateLink(event.row.partnerId ?? null);
-    if (!href) return;
+    const href = rebateAgreementLink(event.row.uuid);
     const mouse = event.originalEvent as MouseEvent;
     if (mouse.ctrlKey || mouse.metaKey)
         window.open(router.resolve(href).href, '_blank', 'noopener');
@@ -114,7 +110,13 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         </template>
 
         <template #toolbar-end>
-            <RebateCreateAgreement v-if="canManage" @created="list.reload" />
+            <MvButton
+                v-if="canManage"
+                native-type="button"
+                data-testid="rebate-create"
+                @click="router.push(newRebateAgreementLink())"
+                >{{ t('commercialTerms.rebates.create.button') }}</MvButton
+            >
             <TableViewsMenu
                 views-key="rebate-agreements"
                 :owner-key="administratorId"

@@ -53,6 +53,30 @@ export const rebateRegisterSchema: DocumentNode = gql`
         totalItemsCapped: Boolean!
     }
 
+    "One settlement with what the stored row holds; there is no per-sale breakdown."
+    type RebateSettlementCard {
+        uuid: String!
+        number: String!
+        agreementUuid: String!
+        agreementNumber: String!
+        agreementVersion: Int!
+        partnerUuid: String!
+        partnerId: ID
+        partnerName: String
+        periodFrom: String!
+        periodTo: String!
+        currency: String!
+        factBase: Float!
+        ratePercent: Float!
+        settledBefore: Float!
+        amount: Float!
+        status: String!
+        erpTransferStatus: String!
+        erpId: String
+        erpTransferNote: String
+        correctsSettlementUuid: String
+    }
+
     input RebateAgreementFilterParameter {
         number: StringOperators
         partnerName: StringOperators
@@ -110,5 +134,6 @@ export const rebateRegisterSchema: DocumentNode = gql`
     extend type Query {
         rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
         rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
+        rebateSettlement(uuid: String!): RebateSettlementCard
     }
 `;

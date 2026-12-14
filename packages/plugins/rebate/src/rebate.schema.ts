@@ -25,6 +25,8 @@ export const rebateSchema: DocumentNode = gql`
         goalCommitmentUuid: String
         goalAmount: Float
         publishedToClient: Boolean!
+        partnerId: ID
+        partnerName: String
     }
 
     type RebateSettlement {

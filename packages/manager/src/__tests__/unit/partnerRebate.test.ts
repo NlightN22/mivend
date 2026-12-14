@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { i18n, setLocale } from '../../i18n';
 
 const api = vi.hoisted(() => ({ agreements: vi.fn(), progress: vi.fn(), settlements: vi.fn() }));
@@ -35,8 +35,8 @@ const AGREEMENT = {
 
 const mountBlock = () =>
     mount(PartnerRebate, {
-        props: { partnerUuid: 'p1', canManage: false },
-        global: { plugins: [i18n] },
+        props: { partnerUuid: 'p1', partnerId: '7', canManage: false },
+        global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
     });
 
 describe('partner rebate block', () => {

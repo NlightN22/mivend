@@ -8,9 +8,15 @@ import {
     SubmitRebateAgreementDocument,
     SuspendRebateAgreementDocument,
     type SaveRebateAgreementDraftInput,
+    PublishRebateAgreementDocument,
+    RebateAgreementByUuidDocument,
+    RebateCounterpartyCommitmentsDocument,
+    RebateSettlementCardDocument,
     RebateProgressDocument,
     RebateSettlementsDocument,
     type RebateAgreementsOfPartnerQuery,
+    type RebateCounterpartyCommitmentsQuery,
+    type RebateSettlementCardQuery,
     type RebateProgressQuery,
     type RebateSettlementsQuery,
     type RebateTemplatesQuery,
@@ -19,6 +25,10 @@ import {
 export type RebateAgreement = RebateAgreementsOfPartnerQuery['rebateAgreementsOfPartner'][number];
 export type RebateProgress = NonNullable<RebateProgressQuery['rebateProgress']>;
 export type RebateSettlement = RebateSettlementsQuery['rebateSettlements'][number];
+
+export type RebateSettlementCard = NonNullable<RebateSettlementCardQuery['rebateSettlement']>;
+export type RebateCommitment =
+    RebateCounterpartyCommitmentsQuery['counterpartyCommitments']['items'][number];
 
 export type RebateTemplate = RebateTemplatesQuery['rebateTemplates'][number];
 
@@ -69,4 +79,25 @@ export function rebateErrorParts(error: unknown): { code: string; issues: string
     const message = error instanceof Error ? error.message : '';
     const found = /rebate\.([A-Z_]+)(?::([A-Z_,]+))?/.exec(message);
     return found ? { code: found[1], issues: found[2] ? found[2].split(',') : [] } : null;
+}
+
+export async function fetchRebateAgreement(uuid: string): Promise<RebateAgreement | null> {
+    return (await adminApi(RebateAgreementByUuidDocument, { uuid })).rebateAgreement;
+}
+
+export async function publishRebate(uuid: string, published: boolean): Promise<void> {
+    await adminApi(PublishRebateAgreementDocument, { uuid, published });
+}
+
+export async function fetchRebateSettlementCard(
+    uuid: string,
+): Promise<RebateSettlementCard | null> {
+    return (await adminApi(RebateSettlementCardDocument, { uuid })).rebateSettlement;
+}
+
+export async function fetchCounterpartyCommitments(
+    counterpartyId: string,
+): Promise<RebateCommitment[]> {
+    const data = await adminApi(RebateCounterpartyCommitmentsDocument, { counterpartyId });
+    return data.counterpartyCommitments.items.filter(c => c.isActive);
 }

@@ -52,7 +52,3 @@ export function registerLastSettlement(row: LastSettlementFields): RegisterLastS
         amount: row.lastSettlementAmount,
     };
 }
-
-export function partnerRebateLink(partnerId: string | null): string | null {
-    return partnerId ? `/partners/${partnerId}?tab=finance` : null;
-}

@@ -63,8 +63,6 @@ export default {
     },
     templateNames: { 'rebate-turnover': 'Turnover rebate' },
     form: {
-        newTitle: 'New rebate agreement',
-        editTitle: 'Edit the rebate draft',
         close: 'Cancel',
         save: 'Save draft',
         choose: 'Choose…',

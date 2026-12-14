@@ -33,6 +33,7 @@ const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
         <PartnerRebate
             v-if="canReadRebate"
             :partner-uuid="partnerUuid"
+            :partner-id="partnerId"
             :can-manage="canManageRebate"
         />
         <PartnerTerms v-if="canReadTerms" :partner-id="partnerId" :partner-name="partnerName" />

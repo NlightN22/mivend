@@ -70,6 +70,22 @@ export class RebateRegisterService {
         return { ...total, items };
     }
 
+    async settlement(ctx: RequestContext, uuid: string): Promise<Record<string, unknown> | null> {
+        const [row] = await ctxQuery<Array<Record<string, unknown>>>(
+            this.connection,
+            ctx,
+            `SELECT "st"."uuid", "st"."number", "a"."uuid" AS "agreementUuid", "a"."number" AS "agreementNumber",
+                    "st"."agreementVersion", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+                    "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo", "a"."currency",
+                    "st"."factBase"::float8 AS "factBase", "st"."ratePercent"::float8 AS "ratePercent",
+                    "st"."settledBefore"::float8 AS "settledBefore", "st"."amount"::float8 AS "amount", "st"."status",
+                    "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid"
+               ${SETTLEMENT_FROM} WHERE "st"."uuid" = $1 LIMIT 1`,
+            [uuid],
+        );
+        return row ?? null;
+    }
+
     private async count(
         ctx: RequestContext,
         from: string,

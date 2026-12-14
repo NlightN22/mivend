@@ -4,6 +4,7 @@ import { MvStatusBadge } from '@mivend/ui-kit';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { RebateSettlement } from '../../api/rebate';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
+import { rebateSettlementLink } from '../../utils/relatedDocuments';
 
 defineProps<{ settlements: RebateSettlement[]; currency: string }>();
 const { t } = useI18n();
@@ -27,7 +28,9 @@ const transferLabel = (key: string): string => t(`partners.rebate.transfer.${key
             </thead>
             <tbody>
                 <tr v-for="s in settlements" :key="s.uuid">
-                    <td>{{ s.number }}</td>
+                    <td>
+                        <RouterLink :to="rebateSettlementLink(s.uuid)">{{ s.number }}</RouterLink>
+                    </td>
                     <td>{{ formatDate(s.periodFrom) }} – {{ formatDate(s.periodTo) }}</td>
                     <td>{{ s.ratePercent }}%</td>
                     <td>{{ formatMoney(s.amount, currency) }}</td>
