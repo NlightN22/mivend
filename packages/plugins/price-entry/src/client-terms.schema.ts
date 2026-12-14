@@ -5,11 +5,15 @@ export const clientTermsSchema: DocumentNode = gql`
     input CommercialTermsOptions {
         take: Int
         skip: Int
+        "special-terms | marketing | all (the default)"
+        kind: String
     }
 
-    "Special terms the signed-in customer's own counterparty is named in and a manager has shown to it."
+    "Special terms and marketing activities a manager has shown to the signed-in customer's own counterparty."
     type CustomerTerm {
         uuid: String!
+        "special-terms | marketing"
+        kind: String!
         number: String!
         title: String
         "active | upcoming | ended"

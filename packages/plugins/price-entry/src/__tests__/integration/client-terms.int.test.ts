@@ -106,6 +106,8 @@ beforeAll(async () => {
         CREATE TABLE order_line (id int PRIMARY KEY, "orderId" int);
         CREATE TABLE price_decision_trace (id serial PRIMARY KEY, "orderId" int, "orderLineId" int, "confirmationNo" int, kind varchar,
             "ruleId" varchar, percent double precision, "basePrice" int, "storedUnitPrice" int, candidates jsonb DEFAULT '[]');
+        CREATE TABLE marketing_activity (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid(), number varchar, title varchar, "periodFrom" timestamp,
+            "periodTo" timestamp, scope varchar, "registryEntryId" int, "publishedToClient" boolean DEFAULT false);
         CREATE TABLE facet (id int PRIMARY KEY, code varchar);
         CREATE TABLE facet_value (id int PRIMARY KEY, code varchar, "facetId" int);
         CREATE TABLE facet_value_translation (id serial PRIMARY KEY, "baseId" int, "languageCode" varchar, name varchar);
@@ -151,6 +153,7 @@ describe('myCommercialTerms', () => {
         expect(totalItems).toBe(1);
         expect(items).toHaveLength(1);
         expect(Object.keys(items[0]).sort()).toEqual([
+            'kind',
             'number',
             'percent',
             'productGroupName',
@@ -161,6 +164,7 @@ describe('myCommercialTerms', () => {
             'validTo',
         ]);
         expect(items[0]).toMatchObject({
+            kind: 'special-terms',
             number: own.number,
             title: 'Spring',
             percent: 7,

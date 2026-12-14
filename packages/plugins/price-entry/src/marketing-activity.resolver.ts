@@ -49,4 +49,19 @@ export class MarketingActivityResolver {
         await this.priceTypeAccess.assertCodeAllowed(ctx, args.input.priceTypeCode);
         return this.service.create(ctx, args.input);
     }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async publishMarketingActivity(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; published: boolean },
+    ): Promise<MarketingActivityView> {
+        return this.service.setPublished(
+            ctx,
+            args.id,
+            args.published,
+            await this.priceTypeAccess.allowedCodes(ctx),
+        );
+    }
 }
