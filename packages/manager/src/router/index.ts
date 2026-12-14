@@ -187,6 +187,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'territory-gaps',
+                    name: 'territory-gaps',
+                    component: () => import('../pages/territories/TerritoryGapsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'territories/new',
                     name: 'territory-create',
                     component: () => import('../pages/territories/TerritoryCreatePage.vue'),

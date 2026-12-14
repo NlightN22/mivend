@@ -9621,6 +9621,46 @@ type PartnerPortalUser {
 }
 
 """
+An active partner with a controlled channel that has products no product territory serves for it, or sits in no territory of the channel.
+"""
+type PartnerProductGap {
+  channelId: ID!
+  channelName: String!
+  inTerritory: Boolean!
+  partnerId: ID!
+  partnerName: String!
+  partnerNumber: String!
+  uncoveredProducts: Int!
+}
+
+input PartnerProductGapFilterParameter {
+  _and: [PartnerProductGapFilterParameter!]
+  _or: [PartnerProductGapFilterParameter!]
+  channelId: StringOperators
+  inTerritory: BooleanOperators
+  partnerName: StringOperators
+  partnerNumber: StringOperators
+  uncovered: NumberOperators
+}
+
+type PartnerProductGapList {
+  items: [PartnerProductGap!]!
+  totalItems: Int!
+}
+
+input PartnerProductGapListOptions {
+  filter: PartnerProductGapFilterParameter
+  skip: Int
+  sort: PartnerProductGapSortParameter
+  take: Int
+}
+
+input PartnerProductGapSortParameter {
+  partnerName: SortOrder
+  uncovered: SortOrder
+}
+
+"""
 A site of a partner: the evolution of the trading point, shown by reference with its address quality.
 """
 type PartnerSite {
@@ -12509,6 +12549,11 @@ type Query {
   partnerPortalUsers(partnerId: ID!, skip: Int, take: Int): PartnerPortalCounterpartyList!
 
   """
+  Partners with uncovered controlled products or no territory, inside the caller's team; a bounded page.
+  """
+  partnerProductGaps(options: PartnerProductGapListOptions): PartnerProductGapList!
+
+  """
   Whom the caller may name responsible: themselves and the reporting subtree (EditPartners).
   """
   partnerResponsibleCandidates: [PartnerPerson!]!
@@ -12947,6 +12992,11 @@ type Query {
   """
   territoryProductConflicts(territoryId: ID!): TerritoryProductConflictList!
   territoryProductCoverage: TerritoryProductCoverage!
+
+  """
+  Territory pairs that hold one partner and share products, inside the caller's territory scope; a bounded page.
+  """
+  territoryProductOverlaps(options: TerritoryProductOverlapListOptions): TerritoryProductOverlapList!
 
   """
   Current and future rules of a product territory; includeClosed adds the closed ones.
@@ -16291,6 +16341,10 @@ type TerritoryProductConflict {
   from: String!
   otherTerritoryId: ID!
   otherTerritoryName: String!
+  partnerName: String
+
+  """The partner the counterparty belongs to today, when it has one."""
+  partnerNumber: String
   products: Int!
   to: String
 }
@@ -16333,6 +16387,51 @@ type TerritoryProductListItem {
   code: String
   id: ID!
   name: String!
+}
+
+"""
+Two territories of one channel that hold the same partner and share products today; the partner is named.
+"""
+type TerritoryProductOverlap {
+  channelId: ID!
+  channelName: String!
+  otherTerritoryId: ID!
+  otherTerritoryName: String!
+  partnerId: ID!
+  partnerName: String!
+  partnerNumber: String!
+  partners: Int!
+  products: Int!
+  territoryId: ID!
+  territoryName: String!
+}
+
+input TerritoryProductOverlapFilterParameter {
+  _and: [TerritoryProductOverlapFilterParameter!]
+  _or: [TerritoryProductOverlapFilterParameter!]
+  channelId: StringOperators
+  otherTerritoryName: StringOperators
+  partners: NumberOperators
+  products: NumberOperators
+  territoryName: StringOperators
+}
+
+type TerritoryProductOverlapList {
+  items: [TerritoryProductOverlap!]!
+  totalItems: Int!
+}
+
+input TerritoryProductOverlapListOptions {
+  filter: TerritoryProductOverlapFilterParameter
+  skip: Int
+  sort: TerritoryProductOverlapSortParameter
+  take: Int
+}
+
+input TerritoryProductOverlapSortParameter {
+  partners: SortOrder
+  products: SortOrder
+  territoryName: SortOrder
 }
 
 type TerritoryProductRule {
