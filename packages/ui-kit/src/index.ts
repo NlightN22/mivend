@@ -63,6 +63,7 @@ export { AMOUNT_FORMATTER, type AmountFormatter } from './components/MvAmountDis
 export { default as MvDateTimeCell } from './components/MvDateTimeCell/MvDateTimeCell.vue';
 
 export { default as MvFormField } from './components/MvFormField/MvFormField.vue';
+export { default as MvTextarea } from './components/MvTextarea/MvTextarea.vue';
 
 export { default as MvInput } from './components/MvInput/MvInput.vue';
 
