@@ -1,5 +1,7 @@
 import type { RequestContext } from '@vendure/core';
 
+import type { RebateScopeDescription } from './rebate-scope-description';
+
 export interface RebateScopeOwner {
     kind: 'agreement' | 'program';
     uuid: string;
@@ -27,6 +29,11 @@ export interface RebateTurnoverFilterProvider {
         owner: RebateScopeOwner,
         partnerUuid: string,
     ): Promise<RebateTurnoverFilter | 'outside' | null>;
+    describe(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid?: string,
+    ): Promise<RebateScopeDescription>;
 }
 
 export const scopeOwnerOf = (basis: {

@@ -1,5 +1,7 @@
 import type { RequestContext } from '@vendure/core';
 
+import { NO_SCOPE_DESCRIPTION, type RebateScopeDescription } from './rebate-scope-description';
+
 import type {
     RebateScopeOwner,
     RebateTurnoverFilter,
@@ -37,14 +39,12 @@ export class RebateFactPort {
         this.filters = provider;
     }
 
-    // Undefined: the document has no conditions; null: there is no filter to apply to the sales.
-    async scopeFilter(
+    async describeScopes(
         ctx: RequestContext,
         owner: RebateScopeOwner,
-        partnerUuid: string,
-    ): Promise<RebateTurnoverFilter | null | undefined> {
-        const filter = await this.filters?.filter(ctx, owner, partnerUuid);
-        return filter === 'outside' ? null : filter;
+        partnerUuid?: string,
+    ): Promise<RebateScopeDescription> {
+        return (await this.filters?.describe(ctx, owner, partnerUuid)) ?? NO_SCOPE_DESCRIPTION;
     }
 
     // Tells "not participating" from "unknown" when the turnover is null.
@@ -66,8 +66,9 @@ export class RebateFactPort {
         owner: RebateScopeOwner,
     ): Promise<RebateTurnover | null> {
         if (!this.source) return null;
-        const filter = await this.scopeFilter(ctx, owner, partnerUuid);
-        if (filter === null) return null;
+        // Undefined: the document has no conditions; null or outside: nothing to apply to the sales.
+        const filter = await this.filters?.filter(ctx, owner, partnerUuid);
+        if (filter === null || filter === 'outside') return null;
         return this.source.turnover(ctx, partnerUuid, currency, from, to, filter);
     }
 }

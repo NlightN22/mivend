@@ -35,6 +35,7 @@ export const TEMPLATE = '44444444-4444-4444-8444-444444444444';
 const ENTITIES = [ExternalRebateAgreementApprovalRequest, ExternalApprovalResult];
 
 export interface RebateHarness {
+    connection: TransactionalConnection;
     dataSource: DataSource;
     schema: string;
     approvals: RebateApprovalService;
@@ -63,11 +64,15 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     });
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
+    await dataSource.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
+    await dataSource.query(
+        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
+    );
     await dataSource.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "validTo" date)`,
     );
     await dataSource.query(
-        `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
+        `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
     await dataSource.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
@@ -102,10 +107,12 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         { countPartners: async () => audience.count } as never,
     );
     const documents = new RebateDocuments(approvals, programApprovals);
-    const programRequests = new RebateProgramApprovalRequestService(connection, programPort, {
-        instanceType: 'central',
-        sourceId: 'mivend',
-    });
+    const programRequests = new RebateProgramApprovalRequestService(
+        connection,
+        programPort,
+        new RebateFactPort(),
+        { instanceType: 'central', sourceId: 'mivend' },
+    );
     programRequests.onApplicationBootstrap();
     await dataSource.query(`CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar,
         "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`);
@@ -115,6 +122,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,
         "budgetPolicy" varchar, "updatedAt" timestamp default now())`);
     return {
+        connection,
         dataSource,
         schema,
         approvals,

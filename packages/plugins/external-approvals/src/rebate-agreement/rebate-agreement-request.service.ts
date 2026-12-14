@@ -9,23 +9,50 @@ import { ExternalRebateAgreementApprovalRequest } from '../entities/external-reb
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildRebateAgreementBody } from './rebate-agreement-body';
-import type { RebateAgreementFacts } from './rebate-agreement-body';
+import type { CommitmentTarget, RebateAgreementFacts } from './rebate-agreement-body';
+import { namedGoods } from './rebate-goods-names';
+import { templateName } from './rebate-words';
 
 type FactsRow = Omit<
     RebateAgreementFacts,
-    'initiatorErpId' | 'scopeSize' | 'brandIds' | 'categoryIds'
-> & { scopeSize: string };
+    | 'initiatorErpId'
+    | 'scopeSize'
+    | 'brandIds'
+    | 'categoryIds'
+    | 'goods'
+    | 'counterpartyScope'
+    | 'commitmentTarget'
+    | 'templateName'
+> & {
+    scopeSize: string;
+    ownTemplateName: string | null;
+    commitmentKind: string | null;
+    commitmentTarget: string | null;
+    commitmentCurrency: string | null;
+};
 
 const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.currency, a."partnerUuid",
-        p.name AS "partnerName", t.key AS "templateKey", t."nameKey" AS "templateName",
+        p.name AS "partnerName", t.key AS "templateKey", t.name AS "ownTemplateName",
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
         a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid",
+        cc.kind AS "commitmentKind", cc.target::text AS "commitmentTarget", k.currency AS "commitmentCurrency",
         (SELECT count(*) FROM partner_counterparty pc WHERE pc."partnerId" = p.id AND pc."validTo" IS NULL) AS "scopeSize"
     FROM rebate_agreement a
     JOIN partner p ON p.uuid = a."partnerUuid"
     JOIN rebate_template t ON t.uuid = a."templateUuid"
+    LEFT JOIN contract_commitment cc ON cc.uuid::text = a."goalCommitmentUuid"::text
+    LEFT JOIN contract k ON k.id = cc."contractId"
     WHERE a.uuid = $1`;
+
+// Money in minor units of the contract currency, a volume in units; nothing when neither can be said.
+function targetOf(row: FactsRow): CommitmentTarget | null {
+    if (row.commitmentTarget === null) return null;
+    const value = Number(row.commitmentTarget);
+    if (row.commitmentKind === 'volume') return { value, unit: 'ед.' };
+    const currency = row.commitmentCurrency ?? '';
+    return /^[A-Z]{3}$/.test(currency) ? { value: Math.round(value * 100), currency } : null;
+}
 
 // Writes the outbox row inside the submit transaction; the sender task does the HTTP call later.
 @Injectable()
@@ -50,21 +77,28 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
     ): Promise<void> {
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [agreementUuid]);
         if (!row) throw new Error(`Rebate agreement ${agreementUuid} not found`);
-        const { scopeSize, ...facts } = row;
-        const filter = await this.rebateFacts.scopeFilter(
+        const { goods, counterparties } = await this.rebateFacts.describeScopes(
             ctx,
             { kind: 'agreement', uuid: agreementUuid },
             row.partnerUuid,
         );
         const included = (list: 'manufacturerIds' | 'productCategoryIds'): string[] => [
-            ...new Set((filter?.include ?? []).flatMap(c => c[list] ?? [])),
+            ...new Set((goods?.include ?? []).flatMap(c => c[list] ?? [])),
         ];
+        const count = counterparties?.count ?? null;
         const body = buildRebateAgreementBody(
             {
-                ...facts,
-                scopeSize: filter?.counterpartyIds?.length ?? Number(scopeSize),
+                ...row,
+                templateName: templateName(row.templateKey, row.ownTemplateName),
+                scopeSize: count ?? Number(row.scopeSize),
                 brandIds: included('manufacturerIds'),
                 categoryIds: included('productCategoryIds'),
+                goods: await namedGoods(this.connection, ctx, goods),
+                counterpartyScope:
+                    counterparties && count !== null
+                        ? { id: counterparties.id, version: counterparties.version, count }
+                        : null,
+                commitmentTarget: targetOf(row),
                 initiatorErpId,
             },
             { sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID },

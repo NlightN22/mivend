@@ -4,6 +4,7 @@ import type { RequestContext } from '@vendure/core';
 import {
     RebateFactPort,
     type RebateGoodsCondition,
+    type RebateScopeDescription,
     type RebateScopeOwner,
     type RebateTurnoverFilter,
     type RebateTurnoverFilterProvider,
@@ -11,6 +12,7 @@ import {
 import { categoryErpIdFromSlug, ctxQuery } from 'shared';
 
 import { goodsConditions, type GoodsCondition, type GoodsList } from './goods-conditions';
+import { participantRules } from './rebate-participant-rules';
 import { ScopeSavedEvaluationService } from './scope-saved-evaluation.service';
 import { loadScopeByOwner, type StoredScope } from './scope-store';
 
@@ -72,6 +74,33 @@ export class RebateTurnoverFilterAdapter
         const lines = await this.goods(ctx, goods);
         if (!lines) return null;
         return lines === 'nothing' ? { ...all, counterpartyIds: [] } : { ...all, ...lines };
+    }
+
+    async describe(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid?: string,
+    ): Promise<RebateScopeDescription> {
+        const load = (ownerType: string, purpose: string): Promise<StoredScope | null> =>
+            loadScopeByOwner(this.connection, ctx, { ownerType, ownerUuid: owner.uuid, purpose });
+        if (owner.kind === 'program') {
+            const rules = await load('rebate-program', 'main');
+            const participants = rules && (await participantRules(this.connection, ctx, rules));
+            return { goods: null, counterparties: null, participants };
+        }
+        const goodsScope = await load('rebate-agreement', 'goods');
+        const goods = goodsScope && (await this.goods(ctx, goodsScope));
+        const scope = await load('rebate-agreement', 'counterparties');
+        const ids = scope && partnerUuid ? await this.matching(ctx, scope, partnerUuid) : null;
+        return {
+            goods: goods === 'nothing' ? null : goods,
+            counterparties: scope && {
+                id: scope.uuid,
+                version: scope.version,
+                count: ids?.length ?? null,
+            },
+            participants: null,
+        };
     }
 
     private async participation(

@@ -121,3 +121,28 @@ describe('turnover filter of a rebate program', () => {
         expect(await adapter.filter(ctx, missing, partner)).toBeNull();
     });
 });
+
+describe('description of the scopes for an approver', () => {
+    it('names the participant conditions instead of their ids', async () => {
+        const { owner } = await save('rebate-program', 'main', 'partner', [
+            crit('partner.member', 'in', ['1']),
+        ]);
+        expect((await adapter.describe(ctx, owner)).participants).toEqual({
+            match: 'all',
+            criteria: [
+                { sliceKey: 'partner.member', operator: 'in', values: ['P1'], exclude: false },
+            ],
+            groups: [],
+        });
+    });
+
+    it('counts the matching counterparties of the partner and keeps the goods apart', async () => {
+        const { owner } = await save('rebate-agreement', 'counterparties', 'counterparty', [
+            crit('counterparty.member', 'in', ['2', '3']),
+        ]);
+        expect(await adapter.describe(ctx, owner, partner)).toMatchObject({
+            goods: null,
+            counterparties: { count: 1 },
+        });
+    });
+});

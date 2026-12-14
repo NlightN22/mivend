@@ -1,3 +1,5 @@
+import { rebateProgramRules, rebateRules } from './request-rebate-rules';
+
 type Rec = Record<string, unknown>;
 
 const isRec = (value: unknown): value is Rec =>
@@ -187,45 +189,6 @@ function productTransferRules(body: Rec): string[] {
     const year = new Date(dayOf(transfer.effectiveDate)).getUTCFullYear();
     if (!(year >= 2000 && year <= 2200)) {
         problems.push('territoryProductTransfer.effectiveDate is outside 2000..2200');
-    }
-    return problems;
-}
-
-function rebateRules(body: Rec): string[] {
-    const rebate = isRec(body.rebateAgreement) ? body.rebateAgreement : {};
-    const facts = isRec(rebate.facts) ? rebate.facts : {};
-    const period = isRec(rebate.period) ? rebate.period : {};
-    const scale = list(rebate.scale);
-    const problems: string[] = [];
-    if (dayOf(period.to) < dayOf(period.from))
-        problems.push('rebateAgreement.period ends before it starts');
-    if (rebate.goalAmount != null && rebate.goalCommitmentId != null) {
-        problems.push('rebateAgreement has both goalAmount and goalCommitmentId');
-    }
-    const thresholds = scale.map(step => num(step.threshold));
-    if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
-        problems.push('rebateAgreement.scale thresholds must be strictly ascending');
-    }
-    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
-        problems.push('rebateAgreement.facts.maxRatePercent must equal the highest scale rate');
-    }
-    return problems;
-}
-
-function rebateProgramRules(body: Rec): string[] {
-    const program = isRec(body.rebateProgram) ? body.rebateProgram : {};
-    const facts = isRec(program.facts) ? program.facts : {};
-    const period = isRec(program.period) ? program.period : {};
-    const scale = list(program.scale);
-    const problems: string[] = [];
-    if (dayOf(period.to) < dayOf(period.from))
-        problems.push('rebateProgram.period ends before it starts');
-    const thresholds = scale.map(step => num(step.threshold));
-    if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
-        problems.push('rebateProgram.scale thresholds must be strictly ascending');
-    }
-    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
-        problems.push('rebateProgram.facts.maxRatePercent must equal the highest scale rate');
     }
     return problems;
 }

@@ -18,6 +18,12 @@ export type {
     RebateTurnoverFilter,
     RebateTurnoverFilterProvider,
 } from './src/rebate-turnover-filter';
+export type {
+    RebateParticipantRules,
+    RebateRuleCriterion,
+    RebateRuleGroup,
+    RebateScopeDescription,
+} from './src/rebate-scope-description';
 export { RebateSettlementService } from './src/rebate-settlement.service';
 export { RebateSettlementCreatedEvent } from './src/rebate-settlement-created.event';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';

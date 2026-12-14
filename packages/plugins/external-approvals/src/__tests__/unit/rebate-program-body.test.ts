@@ -27,6 +27,8 @@ const facts: RebateProgramFacts = {
     scopeUuid: '66666666-6666-4666-8666-666666666666',
     scopeVersion: 3,
     participantsCount: 0,
+    ownTemplateName: null,
+    conditions: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://portal.example.com' };
@@ -37,11 +39,11 @@ describe('rebate program approval body', () => {
         expect(body.documentUrl).toBe(
             `https://portal.example.com/commercial-terms/rebate-programs/${facts.programUuid}`,
         );
-        expect(body.rebateProgram.template.name).toBe('Turnover program');
+        expect(body.rebateProgram.template.name).toBe('Программа по обороту');
         expect(body.rebateProgram.participantScope).toEqual({
             id: facts.scopeUuid,
             version: 3,
-            name: 'Program 2000000001',
+            name: 'Участники программы № 2000000001',
             participantsCount: 0,
         });
         expect(body.rebateProgram.goalKind).toBe('threshold');
@@ -58,7 +60,7 @@ describe('rebate program approval body', () => {
             { sourceId: 'mivend' },
         );
         expect(body).not.toHaveProperty('documentUrl');
-        expect(body.rebateProgram.template.name).toBe('other');
+        expect(body.rebateProgram.template.name).toBe('Шаблон ретробонуса');
         expect(body.rebateProgram.facts.concessionEstimate).toBeNull();
     });
 

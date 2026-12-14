@@ -2,9 +2,15 @@ import type { UserRef } from '../types';
 
 export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
 
+import type { NamedGoods } from './rebate-goods-names';
+
 const MS_PER_DAY = 86_400_000;
 const MAX_SCOPE_SIZE = 1_000_000;
 const MAX_GOODS_IDS = 500;
+
+export type CommitmentTarget =
+    | { value: number; currency: string }
+    | { value: number; unit: string };
 
 export interface RebateAgreementFacts {
     agreementUuid: string;
@@ -28,6 +34,9 @@ export interface RebateAgreementFacts {
     // Brands and categories the goods conditions include, ERP ids.
     brandIds: string[];
     categoryIds: string[];
+    goods: NamedGoods | null;
+    counterpartyScope: { id: string; version: number; count: number } | null;
+    commitmentTarget: CommitmentTarget | null;
     initiatorErpId: string;
 }
 
@@ -50,6 +59,9 @@ export interface RebateAgreementBody {
         goalAmount: number | null;
         goalCommitmentId: string | null;
         scopeSize: number;
+        productConditions?: NamedGoods;
+        counterpartyScope?: { id: string; version: number; name: string; count: number };
+        goalCommitmentTarget?: CommitmentTarget;
         facts: {
             concessionEstimate: number | null;
             maxRatePercent: number;
@@ -91,7 +103,7 @@ export function buildRebateAgreementBody(
         rebateAgreement: {
             partner: {
                 id: facts.partnerUuid,
-                name: facts.partnerName.slice(0, 200) || facts.partnerUuid,
+                name: facts.partnerName.slice(0, 200) || 'Партнёр без названия',
             },
             template: {
                 key: facts.templateKey.slice(0, 128),
@@ -109,6 +121,15 @@ export function buildRebateAgreementBody(
             goalAmount: facts.goalAmount,
             goalCommitmentId: facts.goalCommitmentUuid,
             scopeSize: Math.min(MAX_SCOPE_SIZE, Math.max(0, facts.scopeSize)),
+            ...(facts.goods && { productConditions: facts.goods }),
+            ...(facts.counterpartyScope && {
+                counterpartyScope: {
+                    ...facts.counterpartyScope,
+                    name: `Контрагенты соглашения № ${facts.number}`.slice(0, 200),
+                },
+            }),
+            ...(facts.goalCommitmentUuid &&
+                facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
             facts: {
                 concessionEstimate: concessionEstimate(
                     maxRatePercent,

@@ -186,6 +186,9 @@ after an exit.
   chooses the route.
 - **Audience figure.** The body carries `participantScope.participantsCount`: partners the rules select at filing (capped at
   the preview limit). A stale slice makes it unknown and the filing is refused (`SCOPE_UNKNOWN`).
+- **Words for the approver (6.27.0).** Both filings send the scope as names, never keys or ids as text: goods
+  conditions, the counterparty scope with its count, the commitment target and the programme's participant conditions.
+  A participant condition that cannot be named is not sent at all (the count still is).
 - **Resume.** `resumeRebateProgram` moves only a suspended program to active, without a new approval. Turnover is still
   counted over the whole program period, the suspended time included.
 - **Approved terms are fixed.** Program terms are editable only in a draft, and so is the program's `applicability_scope`:

@@ -10,7 +10,7 @@ function port(filter: RebateTurnoverFilter | 'outside' | null) {
     const turnover = vi.fn(async () => ({ amount: 1, dataDate: new Date() }));
     const facts = new RebateFactPort();
     facts.register({ turnover });
-    facts.registerFilter({ filter: async () => filter });
+    facts.registerFilter({ filter: async () => filter, describe: vi.fn() });
     return { facts, turnover };
 }
 
