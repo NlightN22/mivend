@@ -1,4 +1,9 @@
 export default {
+    draft: {
+        restored:
+            'Unsaved changes were restored. They are kept only in this browser tab and are not saved on the server yet.',
+        discard: 'Discard changes',
+    },
     related: {
         title: 'Related documents',
         partner: 'Partner',

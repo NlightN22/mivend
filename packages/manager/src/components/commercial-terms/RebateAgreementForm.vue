@@ -8,6 +8,8 @@ import { useFormIssueView } from '../../composables/useFormIssueView';
 import { useRebateDraftForm } from '../../composables/useRebateDraftForm';
 import { useRebateGoal, type RebateGoalMode } from '../../composables/useRebateGoal';
 import type { CommitmentOption } from '../../utils/rebateCommitmentView';
+import { useAuthStore } from '../../stores/auth';
+import FormDraftNotice from './FormDraftNotice.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
 import RebateGoalSection from './RebateGoalSection.vue';
 import RebateScaleEditor from './RebateScaleEditor.vue';
@@ -23,14 +25,30 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [uuid: string]; sent: [uuid: string] }>();
 const { t, te } = useI18n();
 const { currencyCode } = useCurrency();
-const { form, template, saving, error, addStep, removeStep, submit, saveAndSend } =
-    useRebateDraftForm(
-        toRef(props, 'partnerUuid'),
-        currencyCode,
-        toRef(props, 'templates'),
-        props.editing,
-    );
+const auth = useAuthStore();
+const {
+    form,
+    template,
+    saving,
+    error,
+    restored,
+    discardRestored,
+    addStep,
+    removeStep,
+    submit,
+    saveAndSend,
+} = useRebateDraftForm(
+    toRef(props, 'partnerUuid'),
+    currencyCode,
+    toRef(props, 'templates'),
+    props.editing,
+    () => auth.administrator?.id ?? null,
+);
 const goal = useRebateGoal(form, toRef(props, 'commitments'));
+const discard = (): void => {
+    discardRestored();
+    goal.reset();
+};
 
 const templateName = (key: string, index: number): string =>
     te(`partners.rebate.templateNames.${key}`)
@@ -88,6 +106,7 @@ async function send(): Promise<void> {
 
 <template>
     <form class="rebate-form" novalidate data-testid="rebate-draft-form" @submit.prevent="save">
+        <FormDraftNotice v-if="restored" :disabled="saving" @discard="discard" />
         <RebateFormSummary
             :head="head"
             :fill="fillItems"

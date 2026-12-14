@@ -1,5 +1,5 @@
 import type { SaveRebateAgreementDraftInput } from '../api/generated/graphql';
-import type { RebateAgreement } from '../api/rebate';
+import type { RebateAgreement, RebateTemplate } from '../api/rebate';
 
 export interface RebateStepForm {
     threshold: string;
@@ -33,6 +33,17 @@ export const emptyDraft = (): RebateDraftForm => ({
     goalAmount: '',
     goalCommitmentUuid: '',
 });
+
+// A single published template is the common case: it is chosen for the person, the others stay a choice.
+export function pickOnlyTemplate(form: { templateUuid: string }, list: { uuid: string }[]): void {
+    if (!form.templateUuid && list.length === 1) form.templateUuid = list[0].uuid;
+}
+
+export function applyTemplate(form: RebateDraftForm, tpl: RebateTemplate): void {
+    if (!tpl.metrics.includes(form.metric))
+        form.metric = tpl.metrics.length === 1 ? tpl.metrics[0] : '';
+    if (!tpl.intervals.includes(form.settlementInterval)) form.settlementInterval = '';
+}
 
 export const toDecimal = (text: string, places: number): number | null => {
     const clean = text.replace(/\s/g, '').replace(',', '.');

@@ -5,21 +5,32 @@ import {
     type RebateProgram,
     type RebateProgramTemplate,
 } from '../api/rebateProgram';
+import { pickOnlyTemplate } from '../utils/rebateDraft';
 import {
+    applyProgramTemplate,
     emptyProgramForm,
     programFormFrom,
     programFormToInput,
     type RebateProgramForm,
 } from '../utils/rebateProgramDraft';
 import { isUnreadable, programInputIssues, programServerIssues } from '../utils/rebateFormIssues';
+import { useFormAutosave } from './useFormAutosave';
 import type { FormError } from './useFormIssueView';
 
 export function useRebateProgramForm(
     currency: Ref<string | null>,
     templates: Ref<RebateProgramTemplate[]>,
     editing: RebateProgram | null,
+    userId: () => string | null = () => null,
 ) {
     const form = ref<RebateProgramForm>(editing ? programFormFrom(editing) : emptyProgramForm());
+    const slot = (uuid: string): string => `rebate-program:${uuid}`;
+    const settle = (target: RebateProgramForm): void => {
+        if (!editing) pickOnlyTemplate(target, templates.value);
+        const tpl = templates.value.find(x => x.uuid === target.templateUuid);
+        if (tpl) applyProgramTemplate(target, tpl);
+    };
+    const autosave = useFormAutosave({ form, userId, slot: slot(editing?.uuid ?? 'new'), settle });
     const saving = ref(false);
     const error = ref<FormError | null>(null);
     const template = computed(
@@ -29,23 +40,14 @@ export function useRebateProgramForm(
     watch(
         templates,
         list => {
-            if (editing || form.value.templateUuid || list.length !== 1) return;
-            form.value.templateUuid = list[0].uuid;
+            if (!editing) pickOnlyTemplate(form.value, list);
         },
         { immediate: true },
     );
-    // A template that offers one value chooses it for the person; a value it does not allow is dropped.
     watch(
         template,
         tpl => {
-            if (!tpl) return;
-            const f = form.value;
-            const pick = (value: string, allowed: string[]): string =>
-                allowed.includes(value) ? value : allowed.length === 1 ? allowed[0] : '';
-            f.metric = pick(f.metric, tpl.metrics);
-            f.settlementInterval = pick(f.settlementInterval, tpl.intervals);
-            f.goalKind = pick(f.goalKind, tpl.goalKinds);
-            f.budgetPolicy = pick(f.budgetPolicy, tpl.budgetPolicies);
+            if (tpl) applyProgramTemplate(form.value, tpl);
         },
         { immediate: true },
     );
@@ -79,7 +81,9 @@ export function useRebateProgramForm(
         }
         saving.value = true;
         try {
-            return await saveProgramDraft(result.input);
+            const saved = await saveProgramDraft(result.input);
+            autosave.commit(programFormFrom(saved), slot(saved.uuid));
+            return saved;
         } catch (e) {
             const parts = rebateErrorParts(e);
             error.value = parts
@@ -96,5 +100,20 @@ export function useRebateProgramForm(
         }
     }
 
-    return { form, template, saving, error, addStep, removeStep, submit };
+    function discardRestored(): void {
+        autosave.discard();
+        error.value = null;
+    }
+
+    return {
+        form,
+        template,
+        saving,
+        error,
+        restored: autosave.restored,
+        discardRestored,
+        addStep,
+        removeStep,
+        submit,
+    };
 }
