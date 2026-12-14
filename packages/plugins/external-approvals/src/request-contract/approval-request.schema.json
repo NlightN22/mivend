@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.21.0, commit 5881caa)",
-        "sha256": "0817050c1c6eb2fbdbf323e293a3a9f3b5f359570f81250a0e8835e4075b4d6a"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.22.0, commit 00eeb60)",
+        "sha256": "7723466b8a57dab3f2aed87cc1ab00ab1f0a9f74c975fea62182af135d80ffb9"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
