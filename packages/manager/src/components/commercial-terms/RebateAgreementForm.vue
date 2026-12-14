@@ -59,7 +59,9 @@ const templateName = (tpl: RebateTemplate, index: number): string => {
 const choose = { value: '', label: t('partners.rebate.form.choose') };
 const templateOptions = computed(() => [
     choose,
-    ...props.templates.map((x, i) => ({ value: x.uuid, label: templateName(x, i) })),
+    ...props.templates
+        .filter(x => x.current)
+        .map((x, i) => ({ value: x.uuid, label: templateName(x, i) })),
 ]);
 const metricOptions = computed(() => [
     choose,
@@ -125,7 +127,7 @@ async function send(): Promise<void> {
                 v-model="form.templateUuid"
                 :error="!!errorOf('template')"
                 :options="templateOptions"
-                :disabled="!!editing"
+                :disabled="!!editing && !!template?.current"
             />
         </MvFormField>
         <RebateGoalSection

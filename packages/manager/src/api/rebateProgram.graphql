@@ -57,6 +57,7 @@ query RebateProgramTemplates {
         key
         version
         name
+        current
         nameKey
         kind
         metrics

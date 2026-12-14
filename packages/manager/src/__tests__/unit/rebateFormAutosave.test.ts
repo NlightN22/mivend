@@ -33,6 +33,7 @@ const memory = (): Storage => {
 };
 
 const template = {
+    current: true,
     uuid: 't1',
     key: 'turnover',
     metrics: ['net'],

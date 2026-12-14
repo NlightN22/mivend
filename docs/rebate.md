@@ -220,7 +220,7 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 - One row per version, each with its own uuid; versions of a template share `key` and the human `number`.
 - Status `draft`, `published`, `retired`. Only a draft row is edited. At most one draft and one published version per key (partial unique indexes plus an advisory lock). Publishing retires the version published before it.
 - Retire withdraws the whole template from new documents. Documents keep the version they were made from.
-- A rebate draft on a superseded version has to pick the current one before it can be saved or submitted.
+- A rebate draft on a superseded version has to pick the current one before it can be saved or submitted; `rebateTemplates` lists superseded versions with `current: false`, so existing documents keep their name.
 - Rights: writes and drafts need `ManageCommercialScope`; `ReadRebate` reads published and retired versions.
 - Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
 - The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.

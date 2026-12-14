@@ -132,11 +132,13 @@ describe('mechanism template API permissions', () => {
 
         const offered = async (): Promise<string[]> =>
             (
-                await call<{ rebateTemplates: Array<{ uuid: string }> }>(
+                await call<{ rebateTemplates: Array<{ uuid: string; current: boolean }> }>(
                     reader,
-                    `query { rebateTemplates { uuid name } }`,
+                    `query { rebateTemplates { uuid current } }`,
                 )
-            ).rebateTemplates.map(t => t.uuid);
+            ).rebateTemplates
+                .filter(t => t.current)
+                .map(t => t.uuid);
         await call(
             settings,
             `mutation($u: String!) { publishMechanismTemplate(uuid: $u, expectedRevision: 1) { uuid } }`,

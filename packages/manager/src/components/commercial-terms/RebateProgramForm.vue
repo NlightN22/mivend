@@ -31,7 +31,7 @@ const options = (prefix: string, codes: string[]): { value: string; label: strin
 ];
 const templateOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
-    ...props.templates.map(x => ({
+    ...props.templates.filter(x => x.current).map(x => ({
         value: x.uuid,
         label: x.name ?? codeLabel(t, te, 'commercialTerms.programs.templateNames', x.key),
     })),
@@ -93,7 +93,7 @@ async function save(): Promise<void> {
                 v-model="form.templateUuid"
                 :error="!!errorOf('template')"
                 :options="templateOptions"
-                :disabled="!!editing"
+                :disabled="!!editing && !!template?.current"
             />
         </MvFormField>
         <div class="program-form__row">

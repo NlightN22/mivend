@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampTake, ctxQuery } from 'shared';
+import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
@@ -25,23 +25,24 @@ export class RebateReadService {
         return row ?? null;
     }
 
-    // What a new rebate document may choose from: the published version of each rebate template.
+    // Every once-offered version, so a document keeps its template's name; a new document takes a `current` one.
     async templates(ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
-        const rows = await ctxQuery<
-            Array<{
-                uuid: string;
-                key: string;
-                version: number;
-                nameKey: string | null;
-                name: string | null;
-                definition: RebateTemplateRules;
-            }>
-        >(
+        const rows = await ctxQueryBounded<{
+            uuid: string;
+            key: string;
+            version: number;
+            nameKey: string | null;
+            name: string | null;
+            status: string;
+            definition: RebateTemplateRules;
+        }>(
             this.connection,
             ctx,
-            `SELECT uuid, key, version, "nameKey", name, definition FROM rebate_template
-              WHERE status = 'published' AND coalesce(definition->>'kind', 'agreement') IN ('agreement', 'program')
-              ORDER BY key, version DESC LIMIT 100`,
+            `SELECT uuid, key, version, "nameKey", name, status, definition FROM rebate_template
+              WHERE status <> 'draft' AND coalesce(definition->>'kind', 'agreement') IN ('agreement', 'program')
+              ORDER BY key, version DESC`,
+            [],
+            500,
         );
         return rows.map(r => ({
             uuid: r.uuid,
@@ -49,6 +50,7 @@ export class RebateReadService {
             version: r.version,
             nameKey: r.nameKey,
             name: r.name,
+            current: r.status === 'published',
             metrics: r.definition.metrics,
             intervals: r.definition.intervals,
             kind: r.definition.kind ?? 'agreement',

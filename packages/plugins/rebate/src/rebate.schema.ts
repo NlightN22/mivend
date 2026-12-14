@@ -49,6 +49,7 @@ export const rebateSchema: DocumentNode = gql`
         version: Int!
         nameKey: String
         name: String
+        current: Boolean!
         metrics: [String!]!
         intervals: [String!]!
         kind: String!

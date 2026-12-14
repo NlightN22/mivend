@@ -32,7 +32,11 @@ export function useRebateDraftForm(
     const form = ref<RebateDraftForm>(editing ? draftFromAgreement(editing) : emptyDraft());
     const slot = (uuid: string): string => `rebate-agreement:${uuid}`;
     const settle = (target: RebateDraftForm): void => {
-        if (!editing) pickOnlyTemplate(target, templates.value);
+        if (!editing)
+            pickOnlyTemplate(
+                target,
+                templates.value.filter(t => t.current),
+            );
         const tpl = templates.value.find(t => t.uuid === target.templateUuid);
         if (tpl) applyTemplate(target, tpl);
     };
@@ -51,7 +55,11 @@ export function useRebateDraftForm(
     watch(
         templates,
         list => {
-            if (!editing) pickOnlyTemplate(form.value, list);
+            if (!editing)
+                pickOnlyTemplate(
+                    form.value,
+                    list.filter(t => t.current),
+                );
         },
         { immediate: true },
     );

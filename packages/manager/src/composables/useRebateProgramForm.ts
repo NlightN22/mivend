@@ -26,7 +26,11 @@ export function useRebateProgramForm(
     const form = ref<RebateProgramForm>(editing ? programFormFrom(editing) : emptyProgramForm());
     const slot = (uuid: string): string => `rebate-program:${uuid}`;
     const settle = (target: RebateProgramForm): void => {
-        if (!editing) pickOnlyTemplate(target, templates.value);
+        if (!editing)
+            pickOnlyTemplate(
+                target,
+                templates.value.filter(t => t.current),
+            );
         const tpl = templates.value.find(x => x.uuid === target.templateUuid);
         if (tpl) applyProgramTemplate(target, tpl);
     };
@@ -40,7 +44,11 @@ export function useRebateProgramForm(
     watch(
         templates,
         list => {
-            if (!editing) pickOnlyTemplate(form.value, list);
+            if (!editing)
+                pickOnlyTemplate(
+                    form.value,
+                    list.filter(t => t.current),
+                );
         },
         { immediate: true },
     );

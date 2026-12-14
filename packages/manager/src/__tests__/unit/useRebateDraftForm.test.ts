@@ -9,6 +9,7 @@ const template = (over: Partial<RebateTemplate> = {}): RebateTemplate => ({
     version: 1,
     nameKey: 'k',
     name: null,
+    current: true,
     metrics: ['turnover'],
     intervals: ['month', 'quarter'],
     ...over,
