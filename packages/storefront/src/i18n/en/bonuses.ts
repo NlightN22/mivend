@@ -8,6 +8,15 @@ export default {
             text: 'When a bonus agreement is published for your company, its terms and progress will appear here.',
         },
         agreement: 'Agreement {number}',
+        programs: {
+            title: 'Bonus programs',
+            program: 'Program {number}',
+            loadError: 'Could not load bonus programs',
+            deadline: 'Current settlement period ends on {date}',
+            startsOn: 'Starts on {date}',
+            toNext: 'To the next step ({rate}): {amount}',
+            rateAsOf: 'Current rate {rate}, data as of {date}',
+        },
         status: {
             active: 'Active',
             suspended: 'Suspended',

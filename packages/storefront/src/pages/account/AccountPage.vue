@@ -3,6 +3,8 @@ import { onMounted } from 'vue';
 import AccountSidebar from './AccountSidebar.vue';
 import AccountHero from './AccountHero.vue';
 import AccountStatusCards from './AccountStatusCards.vue';
+import ProgramProgressBlock from '../bonuses/ProgramProgressBlock.vue';
+import { useProgramProgress } from '../bonuses/useProgramProgress';
 import AccountRecentOrders from './AccountRecentOrders.vue';
 import AccountQuickActions from './AccountQuickActions.vue';
 import AccountDocuments from './AccountDocuments.vue';
@@ -23,7 +25,12 @@ const {
     load,
 } = useAccountSummary();
 
-onMounted(load);
+const bonus = useProgramProgress();
+
+onMounted(() => {
+    load();
+    bonus.load();
+});
 </script>
 
 <template>
@@ -37,6 +44,11 @@ onMounted(load);
                     :active-orders="activeOrders"
                     :in-processing-orders="inProcessingOrders"
                     :documents-this-month="documentsThisMonth"
+                />
+                <ProgramProgressBlock
+                    :programs="bonus.programs.value"
+                    :failed="bonus.failed.value"
+                    @retry="bonus.load"
                 />
                 <AccountRecentOrders />
                 <AccountQuickActions :documents-this-month="documentsThisMonth" />

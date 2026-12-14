@@ -43,3 +43,25 @@ query RebateSettlementsForMe($agreementUuid: String!, $take: Int) {
         status
     }
 }
+
+query RebateProgramsForMe {
+    rebateProgramsForMe {
+        uuid
+        number
+        status
+        currency
+        periodFrom
+        periodTo
+        goalAmount
+        started
+        deadline
+        progress {
+            ratePercent
+            factAmount
+            nextRatePercent
+            missingToNext
+            goalPercent
+            dataDate
+        }
+    }
+}

@@ -1,0 +1,172 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testSchemaOptions,
+} from 'shared';
+
+import { RebateClientProgramReadService } from '../../rebate-client-program-read.service';
+import type { RebateFactPort } from '../../rebate-fact-source';
+import { RebateProgramReadService } from '../../rebate-program-read.service';
+
+// Real Postgres: a customer sees only the running programs its own partner has joined.
+const { schema, extra } = testSchemaOptions('rebate_client_program');
+const P1 = '11111111-1111-4111-8111-111111111111';
+const P2 = '22222222-2222-4222-8222-222222222222';
+const OWN = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const OTHER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const DAY_MS = 86_400_000;
+const day = (offset: number): string =>
+    new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
+const SCALE = JSON.stringify([
+    { threshold: 100_000, ratePercent: 2 },
+    { threshold: 500_000, ratePercent: 4 },
+]);
+
+let db: DataSource;
+let service: RebateClientProgramReadService;
+let userId: number | null;
+let known: boolean;
+let asked: string[];
+const ctx = (): never => ({ activeUserId: userId }) as never;
+
+const program = (
+    uuid: string,
+    status: string,
+    from: string,
+    to: string,
+    interval = 'end',
+): Promise<unknown> =>
+    db.query(
+        `INSERT INTO rebate_program (uuid, number, status, currency, "periodFrom", "periodTo", "settlementInterval", scale)
+         VALUES ($1::text::uuid, $1::text, $2, 'RUB', $3, $4, $5, $6)`,
+        [uuid, status, from, to, interval, SCALE],
+    );
+const join = (programUuid: string, partnerUuid: string, status = 'joined'): Promise<unknown> =>
+    db.query(
+        `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", "goalAmount", status) VALUES ($1, $2, 1000000, $3)`,
+        [programUuid, partnerUuid, status],
+    );
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
+    await db.initialize();
+    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
+    await db.query(
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
+    await db.query(
+        `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
+    );
+    await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
+        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb)`);
+    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
+        "goalAmount" bigint, status varchar, "exitedOn" date)`);
+    const facts = {
+        turnover: async (_: unknown, partnerUuid: string) => {
+            asked.push(partnerUuid);
+            return known ? { amount: 120_000, dataDate: new Date('2027-06-01T00:00:00Z') } : null;
+        },
+    } as unknown as RebateFactPort;
+    const connection = createTestConnection(db);
+    service = new RebateClientProgramReadService(
+        connection,
+        new RebateProgramReadService(connection, facts),
+    );
+});
+
+afterAll(async () => {
+    await db?.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    await db.query(
+        `TRUNCATE partner, partner_counterparty, customer, rebate_program, rebate_program_participation RESTART IDENTITY`,
+    );
+    await db.query(`INSERT INTO partner (uuid) VALUES ($1), ($2)`, [P1, P2]);
+    await db.query(
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom", "validTo") VALUES (1, 10, '2020-01-01', NULL), (2, 20, '2020-01-01', NULL), (2, 21, '2020-01-01', '2020-06-01'), (2, 22, current_date + 30, NULL)`,
+    );
+    await db.query(
+        `INSERT INTO customer ("userId", "customFieldsCounterpartyid") VALUES (100, '10'), (200, '20'), (300, '99'), (400, '22'), (500, '21')`,
+    );
+    await program(OWN, 'active', day(-10), day(100));
+    await program(OTHER, 'active', day(-10), day(100));
+    await join(OWN, P1);
+    await join(OTHER, P2);
+    userId = 100;
+    known = true;
+    asked = [];
+});
+
+describe('RebateClientProgramReadService on real Postgres', () => {
+    it('gives the progress of the own participation only, without program terms or budget', async () => {
+        const [row, ...rest] = await service.list(ctx());
+        expect(rest).toEqual([]);
+        expect(row).toEqual({
+            uuid: OWN,
+            number: OWN,
+            status: 'active',
+            currency: 'RUB',
+            periodFrom: day(-10),
+            periodTo: day(100),
+            settlementInterval: 'end',
+            goalAmount: 1_000_000,
+            started: true,
+            deadline: day(100),
+            progress: {
+                ratePercent: 2,
+                factAmount: 120_000,
+                nextRatePercent: 4,
+                missingToNext: 380_000,
+                goalPercent: 12,
+                dataDate: new Date('2027-06-01T00:00:00Z'),
+            },
+        });
+        expect(asked).toEqual([P1]);
+    });
+
+    it('shows nothing and reads no fact without a partner link valid today', async () => {
+        for (const id of [null, 999, 300, 400, 500]) {
+            userId = id;
+            expect(await service.list(ctx())).toEqual([]);
+        }
+        expect(asked).toEqual([]);
+    });
+
+    it('hides exited participations and programs that are not running', async () => {
+        await db.query(`TRUNCATE rebate_program, rebate_program_participation`);
+        const hidden: Array<[string, string, string]> = [
+            ['draft', day(100), 'joined'],
+            ['approval', day(100), 'joined'],
+            ['ended', day(100), 'joined'],
+            ['active', day(-1), 'joined'],
+            ['active', day(100), 'exited'],
+        ];
+        for (const [i, [status, to, participation]] of hidden.entries()) {
+            const uuid = `cccccccc-cccc-4ccc-8ccc-00000000000${i}`;
+            await program(uuid, status, day(-10), to);
+            await join(uuid, P1, participation);
+        }
+        expect(await service.list(ctx())).toEqual([]);
+    });
+
+    it('orders by the nearest deadline and reads no progress before the start', async () => {
+        const soon = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+        await program(soon, 'suspended', day(5), day(50));
+        await join(soon, P1);
+        const rows = await service.list(ctx());
+        expect(rows.map(r => r.uuid)).toEqual([soon, OWN]);
+        expect(rows[0]).toMatchObject({ started: false, progress: null, deadline: day(50) });
+    });
+
+    it('treats an unknown fact as unknown, never zero progress', async () => {
+        known = false;
+        expect((await service.list(ctx()))[0].progress).toBeNull();
+    });
+});

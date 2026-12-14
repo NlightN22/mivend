@@ -18,6 +18,7 @@ import { RebateSettlementOutboundService } from './rebate-settlement-outbound.se
 import { RebateTransferStatusService } from './rebate-transfer-status.service';
 import { RebateApprovalPort } from './rebate-approval.port';
 import { RebateApprovalService } from './rebate-approval.service';
+import { RebateClientProgramReadService } from './rebate-client-program-read.service';
 import { RebateClientReadService } from './rebate-client-read.service';
 import { RebateShopResolver } from './rebate-shop.resolver';
 import { rebateShopSchema } from './rebate-shop.schema';
@@ -68,6 +69,7 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateApprovalPort,
         RebateReadService,
         RebateClientReadService,
+        RebateClientProgramReadService,
         RebateRegisterService,
         MechanismTemplateSeed,
         MechanismTemplateService,

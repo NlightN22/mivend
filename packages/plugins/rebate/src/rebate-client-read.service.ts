@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery } from 'shared';
 
+import { clientPartnerUuid } from './rebate-client-partner';
 import { amountAtGoal, amountIfEnded, progressOf, type RebateScaleStep } from './rebate-scale';
 import { RebateFactPort } from './rebate-fact-source';
 
@@ -30,23 +31,8 @@ export class RebateClientReadService {
         private readonly facts: RebateFactPort,
     ) {}
 
-    private async partnerOf(ctx: RequestContext): Promise<string | null> {
-        if (!ctx.activeUserId) return null;
-        const [row] = await ctxQuery<Array<{ uuid: string }>>(
-            this.connection,
-            ctx,
-            `SELECT p.uuid FROM customer cu
-               JOIN partner_counterparty pc ON pc."counterpartyId"::text = cu."customFieldsCounterpartyid"::text
-                AND pc."validFrom" <= current_date AND (pc."validTo" IS NULL OR pc."validTo" > current_date)
-               JOIN partner p ON p.id = pc."partnerId"
-              WHERE cu."userId" = $1 AND cu."deletedAt" IS NULL LIMIT 1`,
-            [ctx.activeUserId],
-        );
-        return row?.uuid ?? null;
-    }
-
     async agreements(ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
-        const partner = await this.partnerOf(ctx);
+        const partner = await clientPartnerUuid(this.connection, ctx);
         if (!partner) return [];
         return ctxQuery(
             this.connection,
@@ -70,7 +56,7 @@ export class RebateClientReadService {
         goalAmount: string | null;
         limitAmount: string | null;
     } | null> {
-        const partner = await this.partnerOf(ctx);
+        const partner = await clientPartnerUuid(this.connection, ctx);
         if (!partner) return null;
         const [row] = await ctxQuery<
             Array<{

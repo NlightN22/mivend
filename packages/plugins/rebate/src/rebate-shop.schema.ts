@@ -39,6 +39,29 @@ export const rebateShopSchema: DocumentNode = gql`
         status: String!
     }
 
+    type ClientRebateProgram {
+        uuid: String!
+        number: String!
+        status: String!
+        currency: String!
+        periodFrom: String!
+        periodTo: String!
+        settlementInterval: String!
+        goalAmount: Float
+        started: Boolean!
+        deadline: String!
+        progress: ClientRebateProgramProgress
+    }
+
+    type ClientRebateProgramProgress {
+        ratePercent: Float!
+        factAmount: Float!
+        nextRatePercent: Float
+        missingToNext: Float
+        goalPercent: Int
+        dataDate: DateTime!
+    }
+
     type RebateScaleStep {
         threshold: Float!
         ratePercent: Float!
@@ -46,6 +69,7 @@ export const rebateShopSchema: DocumentNode = gql`
 
     extend type Query {
         rebateAgreementsForMe: [ClientRebateAgreement!]!
+        rebateProgramsForMe: [ClientRebateProgram!]!
         rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
         rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!
     }
