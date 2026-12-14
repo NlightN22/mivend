@@ -5,6 +5,7 @@ import { admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import { testDbConnection } from '../harness/test-database';
 import { DEPARTMENTS, counterpartyErpId } from '../seed/fixture-plan';
+import { freeFromSeedPartner, restoreToSeedPartner } from './free-seed-counterparty';
 
 const ROWS = `query($t: ID!, $s: String) { territoryPartnerMembers(territoryId: $t, options: { search: $s }) { totalItems items { partnerId partnerName partnerNumber visibleCounterpartyCount hiddenCounterpartyCount counterparties { id erpId name inn } } } }`;
 const ROLES = `query($id: ID!) { administrator(id: $id) { user { roles { id } } } }`;
@@ -32,6 +33,7 @@ let director: string;
 let territoryId: string;
 let partnerA: { id: string; name: string };
 let partnerB: { id: string; name: string };
+let ownPartnerId: string | undefined;
 let withoutPartnerScope: string;
 let withoutCounterpartyRight: string;
 let branchHead: string;
@@ -136,6 +138,20 @@ beforeAll(async () => {
     await call(root, SET_ROLES, { i: { id: headId, roleIds: [...ids, wide] } });
     branchHead = await staffToken('head-a');
 
+    // The seed keeps both counterparties under one partner; b-own gets its own for the spec.
+    await freeFromSeedPartner(director, ['b-own']);
+    const made = await call<{ createPartner: { id: string } }>(
+        director,
+        `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`,
+        {
+            i: {
+                counterpartyId: seed().counterparties['b-own'],
+                name: `probe rows partner ${suffix}`,
+                responsibleAdministratorId: seed().admins['manager-b'],
+            },
+        },
+    );
+    ownPartnerId = made.createPartner.id;
     partnerA = await partnerOf('a-own');
     partnerB = await partnerOf('b-own');
     const channel = await call<{ createSalesChannel: { id: string } }>(
@@ -176,6 +192,7 @@ afterAll(async () => {
     } finally {
         await client.end();
     }
+    if (ownPartnerId) await restoreToSeedPartner(director, [ownPartnerId]);
     for (const [id, roleIds] of original) await admin(root, SET_ROLES, { i: { id, roleIds } });
     for (const id of created.adminIds)
         await admin(root, `mutation($id: ID!) { deleteAdministrator(id: $id) { result } }`, { id });
