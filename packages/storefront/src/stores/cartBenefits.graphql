@@ -1,0 +1,16 @@
+query CartBenefits {
+    cartBenefits {
+        applied {
+            sourceKind
+            sourceNumber
+            sourceTitle
+            percent
+            lineCount
+        }
+        next {
+            orderLineId
+            addQuantity
+            percent
+        }
+    }
+}

@@ -10,6 +10,7 @@ import { useRepeatOrderAction } from './useRepeatOrderAction';
 import { useOrderStatusesStore } from '../../stores/orderStatuses';
 import { formatAmount } from './orderFormat';
 import OrderAddressCard from './OrderAddressCard.vue';
+import OrderBenefits from './OrderBenefits.vue';
 import OrderDetailHead from './OrderDetailHead.vue';
 import OrderActionsCard from './OrderActionsCard.vue';
 import OrderDocumentCard from './OrderDocumentCard.vue';
@@ -122,6 +123,7 @@ onMounted(() => {
                         @cancel="confirmOpen = true"
                     />
                     <OrderTotalsCard :order="order" />
+                    <OrderBenefits :order-id="order.id" />
                     <OrderProformaInvoices
                         :order-code="order.code"
                         :cancelled="order.state === 'Cancelled'"

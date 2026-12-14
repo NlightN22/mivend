@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { useCartStore } from '../../stores/cart';
+import { useCartBenefitsStore } from '../../stores/cartBenefits';
+import AppliedBenefits from '../../components/AppliedBenefits.vue';
 import CartItemList from './CartItemList.vue';
 import EmptyCartState from '../../components/EmptyCartState.vue';
 import CartSkeleton from './CartSkeleton.vue';
@@ -9,7 +11,14 @@ import CartPromoBanner from './CartPromoBanner.vue';
 
 const cartStore = useCartStore();
 
+const benefitsStore = useCartBenefitsStore();
+
 onMounted(() => cartStore.fetchCart());
+
+const linesSignature = computed(() =>
+    cartStore.lines.map(line => `${line.id}:${line.quantity}`).join('|'),
+);
+watch(linesSignature, () => void benefitsStore.refresh(), { immediate: true });
 </script>
 
 <template>
@@ -41,6 +50,7 @@ onMounted(() => cartStore.fetchCart());
                 <CartItemList />
                 <div class="cart-page__aside">
                     <CartSummary />
+                    <AppliedBenefits :benefits="benefitsStore.applied" />
                     <CartPromoBanner />
                 </div>
             </div>
