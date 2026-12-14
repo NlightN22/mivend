@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvSelect, MvNotice } from '@mivend/ui-kit';
+import { MvSelect, MvNotice, MvTextarea } from '@mivend/ui-kit';
 import { fetchCounterpartyContractTerms } from '../../api/contracts';
 import { fetchContractCommitments, type CommitmentView } from '../../api/contractCommitments';
 import { formatDecimal } from '../contracts/contractFormat';
 
 const MAX_PICKER_COUNTERPARTIES = 20;
 
-const props = defineProps<{ counterpartyIds: string[] }>();
+// initialContractNumber restores the picked contract of a saved commitment.
+const props = defineProps<{ counterpartyIds: string[]; initialContractNumber?: string | null }>();
 const commitmentId = defineModel<string>('commitmentId', { default: '' });
 const reason = defineModel<string>('reason', { default: '' });
 
 const { t } = useI18n();
-const contracts = ref<{ id: string; label: string }[]>([]);
+const contracts = ref<{ id: string; number: string; label: string }[]>([]);
 const contractId = ref('');
 const commitments = ref<CommitmentView[]>([]);
 const loadFailed = ref(false);
@@ -34,9 +35,10 @@ function commitmentLabel(c: CommitmentView): string {
     ].join(' · ');
 }
 
-async function loadContracts(): Promise<void> {
+async function loadContracts(initial = false): Promise<void> {
     contractId.value = '';
-    commitmentId.value = '';
+    const saved = initial ? commitmentId.value : '';
+    commitmentId.value = saved;
     commitments.value = [];
     contracts.value = [];
     loadFailed.value = false;
@@ -46,16 +48,22 @@ async function loadContracts(): Promise<void> {
         contracts.value = lists
             .flat()
             .filter(c => c.isActive)
-            .map(c => ({ id: c.id, label: `${c.number} · ${c.name}` }));
+            .map(c => ({ id: c.id, number: c.number, label: `${c.number} · ${c.name}` }));
+        const found = saved && contracts.value.find(c => c.number === props.initialContractNumber);
+        if (found) await loadCommitments(found.id);
     } catch {
         loadFailed.value = true;
     }
 }
 
-async function pickContract(id: string): Promise<void> {
+async function loadCommitments(id: string): Promise<void> {
     contractId.value = id;
-    commitmentId.value = '';
     commitments.value = id ? (await fetchContractCommitments(id)).filter(c => c.isActive) : [];
+}
+
+async function pickContract(id: string): Promise<void> {
+    commitmentId.value = '';
+    await loadCommitments(id);
 }
 
 function pickCommitment(id: string): void {
@@ -63,7 +71,11 @@ function pickCommitment(id: string): void {
     if (id) reason.value = '';
 }
 
-watch(() => props.counterpartyIds.join(','), loadContracts, { immediate: true });
+watch(
+    () => props.counterpartyIds.join(','),
+    () => loadContracts(),
+);
+void loadContracts(true);
 </script>
 
 <template>
@@ -106,7 +118,7 @@ watch(() => props.counterpartyIds.join(','), loadContracts, { immediate: true })
             <span class="discount-grant-commitment__hint">{{
                 t('discounts.form.commitmentExceptionHint')
             }}</span>
-            <textarea v-model="reason" rows="2" maxlength="500" />
+            <MvTextarea v-model="reason" :rows="2" :maxlength="500" />
         </label>
     </div>
 </template>
@@ -133,17 +145,5 @@ watch(() => props.counterpartyIds.join(','), loadContracts, { immediate: true })
     text-transform: none;
     font-weight: 400;
     color: var(--el-text-color-secondary);
-}
-
-.discount-grant-commitment textarea {
-    border: 1px solid var(--el-border-color);
-    border-radius: var(--app-radius-md, 12px);
-    padding: 10px 12px;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: normal;
-    resize: vertical;
 }
 </style>

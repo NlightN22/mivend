@@ -24,6 +24,7 @@ export default {
         products: 'Products',
     },
     status: {
+        draft: 'Draft',
         active: 'Active',
         expiringSoon: 'Expiring soon',
         expired: 'Expired',
