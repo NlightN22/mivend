@@ -51,7 +51,7 @@ beforeAll(async () => {
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, definition jsonb)`,
     );
     await db.query(
-        `CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar)`,
+        `CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`,
     );
     const connection = createTestConnection(db);
     const facts = {

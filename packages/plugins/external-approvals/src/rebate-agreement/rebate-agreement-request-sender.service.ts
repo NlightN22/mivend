@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateApprovalService } from '@mivend/plugin-rebate';
 import { ctxQuery } from 'shared';
 
 import { ApprovalsClient } from '../approvals.client';
@@ -11,6 +10,7 @@ import { planPlanOutcome } from '../plan/plan-request-sender.service';
 import { mapResponse } from '../response-mapping';
 import type { ApprovalsOutcome } from '../response-mapping';
 import { loggerCtx } from '../types';
+import { RebateDocuments } from './rebate-document';
 
 const BATCH_SIZE = 10;
 const LEASE_MS = 5 * 60_000;
@@ -33,7 +33,7 @@ export class RebateAgreementRequestSenderService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly client: ApprovalsClient,
-        private readonly rebates: RebateApprovalService,
+        private readonly documents: RebateDocuments,
         private readonly requestContextService: RequestContextService,
     ) {}
 
@@ -78,7 +78,7 @@ export class RebateAgreementRequestSenderService {
                     ? `${error.kind}: ${error.message}`
                     : 'unexpected error while sending';
             Logger.warn(
-                `Rebate agreement approval request ${row.idempotencyKey} not delivered: ${text}`,
+                `Rebate approval request ${row.idempotencyKey} not delivered: ${text}`,
                 loggerCtx,
             );
             return { kind: 'retry', httpStatus: null, error: text };
@@ -90,7 +90,8 @@ export class RebateAgreementRequestSenderService {
         row: ClaimedRebateAgreementRequest,
         plan: Plan,
     ): Promise<void> {
-        return this.rebates.withAgreementLock(ctx, row.documentUuid, async txCtx => {
+        const document = this.documents.of(row);
+        return document.withLock(ctx, async txCtx => {
             const updated = await ctxQuery<Array<{ id: number }>>(
                 this.connection,
                 txCtx,
@@ -118,14 +119,18 @@ export class RebateAgreementRequestSenderService {
             if (updated.length === 0 || !plan.decision) return;
             const reason = failureDetail(plan.httpStatus, plan.lastError ?? '');
             if (plan.status === 'failed') {
-                Logger.warn(`Rebate agreement ${row.documentUuid} returned: ${reason}`, loggerCtx);
+                Logger.warn(`Returned ${document.label} ${row.documentUuid}: ${reason}`, loggerCtx);
             }
-            await this.rebates.applyDecision(txCtx, {
-                agreementUuid: row.documentUuid,
-                version: row.documentVersion,
-                outcome: plan.decision,
-                approvalId: plan.approvalId,
-            });
+            const decision = await document.apply(txCtx, plan.decision, plan.approvalId);
+            if (decision.applied && decision.invalidated) {
+                await ctxQuery(
+                    this.connection,
+                    txCtx,
+                    `UPDATE external_rebate_agreement_approval_request
+                        SET outcome = 'invalidated', "lastError" = $2 WHERE id = $1`,
+                    [row.id, decision.invalidated],
+                );
+            }
         });
     }
 }

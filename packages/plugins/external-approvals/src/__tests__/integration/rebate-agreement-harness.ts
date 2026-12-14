@@ -6,6 +6,9 @@ import {
     RebateAgreementService,
     RebateApprovalPort,
     RebateApprovalService,
+    RebateProgramApprovalPort,
+    RebateProgramApprovalService,
+    RebateProgramService,
 } from '@mivend/plugin-rebate';
 import {
     createTestConnection,
@@ -20,6 +23,8 @@ import { ExternalRebateAgreementApprovalRequest } from '../../entities/external-
 import { RebateAgreementApprovalRequestService } from '../../rebate-agreement/rebate-agreement-request.service';
 import { RebateAgreementRequestSenderService } from '../../rebate-agreement/rebate-agreement-request-sender.service';
 import { RebateAgreementResultHandler } from '../../rebate-agreement/rebate-agreement-result.handler';
+import { RebateDocuments } from '../../rebate-agreement/rebate-document';
+import { RebateProgramApprovalRequestService } from '../../rebate-agreement/rebate-program-request.service';
 import { approvalEvent } from '../fixtures/approval-event';
 
 export const ctx = testRequestContext as unknown as RequestContext;
@@ -32,6 +37,9 @@ export interface RebateHarness {
     dataSource: DataSource;
     schema: string;
     approvals: RebateApprovalService;
+    programs: RebateProgramApprovalService;
+    programRequests: RebateProgramApprovalRequestService;
+    documents: RebateDocuments;
     agreements: RebateAgreementService;
     results: RebateAgreementResultHandler;
     sender: RebateAgreementRequestSenderService;
@@ -79,18 +87,39 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         instanceType: 'central',
         sourceId: 'mivend',
     }).onApplicationBootstrap();
+    const programs = new RebateProgramService(connection, {} as never);
+    const programPort = new RebateProgramApprovalPort();
+    const programApprovals = new RebateProgramApprovalService(connection, programs, programPort, {
+        getActorErpId: async () => actor.erpId,
+    } as never);
+    const documents = new RebateDocuments(approvals, programApprovals);
+    const programRequests = new RebateProgramApprovalRequestService(connection, programPort, {
+        instanceType: 'central',
+        sourceId: 'mivend',
+    });
+    programRequests.onApplicationBootstrap();
+    await dataSource.query(`CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar,
+        "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`);
+    await dataSource.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, version int default 1,
+        status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
+        "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
+        "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,
+        "budgetPolicy" varchar, "updatedAt" timestamp default now())`);
     return {
         dataSource,
         schema,
         approvals,
+        programs: programApprovals,
+        programRequests,
+        documents,
         agreements,
         actor,
         answer,
-        results: new RebateAgreementResultHandler(connection, approvals),
+        results: new RebateAgreementResultHandler(connection, documents),
         sender: new RebateAgreementRequestSenderService(
             connection,
             { createApproval: async () => answer } as never,
-            approvals,
+            documents,
             { create: async () => ctx } as never,
         ),
     };

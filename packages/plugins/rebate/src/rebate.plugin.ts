@@ -35,6 +35,9 @@ import { RebateProgramJoinService } from './rebate-program-join.service';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramResolver } from './rebate-program.resolver';
 import { rebateProgramSchema } from './rebate-program.schema';
+import { RebateProgramApprovalPort } from './rebate-program-approval.port';
+import { RebateProgramApprovalResolver } from './rebate-program-approval.resolver';
+import { RebateProgramApprovalService } from './rebate-program-approval.service';
 import { RebateScopePort } from './rebate-scope-port';
 import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
 import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
@@ -65,6 +68,8 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateTemplateCatalog,
         RebateFactPort,
         RebateProgramService,
+        RebateProgramApprovalService,
+        RebateProgramApprovalPort,
         RebateProgramJoinService,
         RebateProgramReadService,
         RebateScopePort,
@@ -78,6 +83,8 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateScopePort,
         RebateApprovalService,
         RebateApprovalPort,
+        RebateProgramApprovalService,
+        RebateProgramApprovalPort,
     ],
     adminApiExtensions: {
         schema: gql`
@@ -90,6 +97,7 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
             RebateResolver,
             RebateRegisterResolver,
             RebateProgramResolver,
+            RebateProgramApprovalResolver,
             RebatePartnerCardResolver,
         ],
     },

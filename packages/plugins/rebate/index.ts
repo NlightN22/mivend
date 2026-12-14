@@ -28,3 +28,9 @@ export { RebateProgramParticipation } from './src/entities/rebate-program-partic
 export { RebateProgramError } from './src/rebate-program-error';
 export { RebateProgramService } from './src/rebate-program.service';
 export { RebateProgramJoinService } from './src/rebate-program-join.service';
+export { RebateProgramApprovalPort } from './src/rebate-program-approval.port';
+export type {
+    RebateProgramApprovalAttempt,
+    RebateProgramApprovalSender,
+} from './src/rebate-program-approval.port';
+export { RebateProgramApprovalService } from './src/rebate-program-approval.service';

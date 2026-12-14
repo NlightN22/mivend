@@ -18,7 +18,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
-| Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); no program can be active yet |
+| Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval wired, the kind `rebate.program` waits for the approvals service, so no program can be active yet |
 | Volume metric, progressive scale, payment condition | later |
 
 ## Model
@@ -131,7 +131,7 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
   `partner`, saved through the existing `saveApplicabilityScope` (fixed or dynamic, exclusions). Activation needs the scope.
 - `rebate_program_participation`: unique by program and partner; program version, fixed base and goal amount, commitment
   link (column only), joining mode `manager`, joined at, status joined or exited, exit date. An exit stores the date only.
-- Admin API: `saveRebateProgramDraft`, `suspendRebateProgram`, `endRebateProgram`,
+- Admin API: `saveRebateProgramDraft`, `submitRebateProgram`, `suspendRebateProgram`, `resumeRebateProgram`, `endRebateProgram`,
   `joinRebateProgram`, `exitRebateProgram`; queries `rebateProgram`, `rebatePrograms(take)`, `rebateProgramParticipants`,
   `rebateProgramProgress` (fact from `RebateFactPort` over the period cut at the exit date; unknown stays null). Reads need
   `ReadRebate`, writes `ManageRebateAgreement`. The lists expose no filters.
@@ -161,10 +161,20 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   flag, and a program has no such flag or client publication rule yet.
 
 Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
-confirmation and automatic joining, the approval kind in Work (activation is closed until it exists, see below), rejoining
-after an exit, UI.
+confirmation and automatic joining, the approval kind in Work (see below), rejoining
+after an exit.
 
-- **Program activation.** A draft program is never activated from the API: activating it is a decision on commercial terms and belongs to the approvals service. Until the Work approval kind for programs exists, no program is active, so nobody can join and no accrual exists; `activateApproved` is the single entry the approval result will call.
+- **Program activation.** A draft never becomes active from the API. `submitRebateProgram` (draft to approval, under the lock
+  `rebate-program:<uuid>`, needs a valid draft, participant rules and the actor's ERP id) queues a `rebate.program` request
+  in the outbox of agreements (`external_rebate_agreement_approval_request`, unique program uuid + version). Approved makes
+  the program active only when the participant rules still have the filed version; otherwise, and on rejected, returned,
+  cancelled or a failed delivery, it returns to a draft as the next version. The last attempt is `RebateProgram.approval`.
+- **The kind is not published yet.** `rebate.program` is absent from the pinned request contract, so the client refuses the
+  body before sending and the program returns to a draft with that reason. When the approvals service publishes the kind,
+  add it to `request-contract/approval-request.schema.json` (and cross rules) and the flow works unchanged.
+- **Resume.** `resumeRebateProgram` moves only a suspended program to active, without a new approval. Turnover is still
+  counted over the whole program period, the suspended time included.
+- **Known gap.** Participant rules of an active or suspended program can still be edited without a new approval.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.

@@ -608,6 +608,13 @@ The partner amount and term (`Partner.creditLimitAmount`, `creditTermDays`) chan
 - Caps (partner >= counterparty): a lowered amount below the sum of the counterparties' pools (`poolOf`), or a lowered term below the largest main-contract term, is refused; a raise never is; a first figure is judged like a lowering. A figure is never cleared back to "no cap". Only format bounds in mivend (amount up to 2 decimals, term 0..36500 days).
 - Apply (`PartnerCreditApplyService`), on `approval.completed` approved: request lock `partner-credit-request:<id>`, then `contract-limit-partner:<partnerId>` (the lock the contract limit apply takes), then the partner row `FOR UPDATE`. Under them a retired partner (`PARTNER_RETIRED`), a stored figure that differs from the request baseline (`BASELINE_CHANGED`, for example a credit-init write) or a level below that now breaks the figure (`CAP_EXCEEDED`) makes the request `stale` and writes nothing; otherwise the figures are saved through the entity (change journal) and one `credit-change` row goes to `partner_structure_log`. Redelivery is idempotent by the event id and the request status.
 
+## Mass rebate program approvals (`rebate.program`, not published yet)
+
+`submitRebateProgram` queues the request in the rebate agreement outbox and shares its sender and result handler; the
+`approvalType` of the body tells the two apart (`rebate-document.ts`). Body: `rebate-program-body.ts`. The kind is not in the
+pinned contract, so it is refused before sending and the program returns to a draft with the reason. Lifecycle and rules:
+`docs/rebate.md` "Mass programs".
+
 ## Reservation term approvals (`reservation.extension`, #357)
 
 Every reservation term a manager types, at order confirmation or as a later end date, is decided by the approvals

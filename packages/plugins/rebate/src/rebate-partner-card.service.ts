@@ -3,7 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
-import { programScopeUuid } from './rebate-program-scope';
+import { programScope } from './rebate-program-scope';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import { RebateReadService } from './rebate-read.service';
 import { RebateScopePort } from './rebate-scope-port';
@@ -96,7 +96,7 @@ export class RebatePartnerCardService {
         );
         if (!row) return 'unknown';
         if (!row.open) return 'not_open';
-        const scopeUuid = await programScopeUuid(this.connection, ctx, programUuid);
+        const scopeUuid = (await programScope(this.connection, ctx, programUuid))?.uuid;
         if (!scopeUuid) return 'scope_missing';
         const verdict = await this.scopes.evaluatePartner(ctx, scopeUuid, row.partnerId);
         if (verdict !== 'matched') return verdict;

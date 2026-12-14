@@ -13,7 +13,8 @@ export type RebateProgramErrorCode =
     | 'ALREADY_EXITED'
     | 'NOT_JOINED'
     | 'JOINING_MODE_NOT_ALLOWED'
-    | 'ACTIVATION_NEEDS_APPROVAL'
+    | 'NO_ERP_ID'
+    | 'APPROVAL_UNAVAILABLE'
     | 'PROGRAM_ENDED';
 
 export class RebateProgramError extends Error {
