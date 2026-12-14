@@ -9,6 +9,7 @@ const summary = {
     withoutAssignee: 3,
     territoriesOutside: 2,
     outsidePartners: 5,
+    hiddenPartners: 0,
     outsidePairs: 0,
     hiddenPartners: 0,
 };
