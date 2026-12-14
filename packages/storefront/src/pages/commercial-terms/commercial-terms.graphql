@@ -2,6 +2,7 @@ query MyCommercialTerms($options: CommercialTermsOptions) {
     myCommercialTerms(options: $options) {
         items {
             uuid
+            kind
             number
             title
             status

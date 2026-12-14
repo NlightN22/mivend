@@ -1,10 +1,11 @@
 export default {
     commercialTerms: {
         title: 'My terms',
-        subtitle: 'Special terms your manager has agreed for your company.',
-        empty: 'No special terms have been agreed for your company yet.',
+        subtitle: 'Special terms and promotions available to your company.',
+        empty: 'No special terms or promotions are available to your company yet.',
         failed: 'Your terms could not load. Please try again later.',
-        untitled: 'Terms {number}',
+        untitled: { 'special-terms': 'Terms {number}', marketing: 'Promotion {number}' },
+        kind: { 'special-terms': 'Special terms', marketing: 'Promotion' },
         percent: '{percent}% discount',
         productGroup: 'Product group',
         allProducts: 'All products',

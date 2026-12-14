@@ -17,11 +17,16 @@ const number = computed(() => formatDocumentNumber(props.term.number));
     <article class="term-card" data-testid="commercial-term">
         <header class="term-card__head">
             <h2 class="term-card__title">
-                {{ term.title || t('commercialTerms.untitled', { number }) }}
+                {{ term.title || t(`commercialTerms.untitled.${term.kind}`, { number }) }}
             </h2>
-            <MvStatusBadge :variant="variant">{{
-                t(`commercialTerms.status.${term.status}`)
-            }}</MvStatusBadge>
+            <div class="term-card__badges">
+                <MvStatusBadge variant="neutral" data-testid="commercial-term-kind">{{
+                    t(`commercialTerms.kind.${term.kind}`)
+                }}</MvStatusBadge>
+                <MvStatusBadge :variant="variant">{{
+                    t(`commercialTerms.status.${term.status}`)
+                }}</MvStatusBadge>
+            </div>
         </header>
         <div class="term-card__percent">
             {{ t('commercialTerms.percent', { percent: term.percent }) }}
@@ -62,6 +67,12 @@ const number = computed(() => formatDocumentNumber(props.term.number));
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px 12px;
+}
+
+.term-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
 .term-card__title {
