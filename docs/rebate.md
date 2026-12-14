@@ -117,6 +117,9 @@ Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsF
 - `amountAtGoal` = min(`amountFor(goal, rateFor(scale, goal))`, limit), the total bonus at the goal figure (settled amounts are not subtracted); null without a goal or when the goal is below the first step (`amountAtGoal`).
 
 - **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible column and filter show the derived partner owner and do not narrow visibility.
+
+`rebateProgramsForMe` adds the mass programs the own partner has joined: only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining is what publishes a program to a participant. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
+
 ## Mass programs (#486, ADR-010 stage 3, first slice)
 
 One `rebate_program` serves many partners; there is no copy of an agreement per participant. Migration
@@ -157,8 +160,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   as `agreementNumber`.
 - The settlement registry, the settlement card and the partner card history show program settlements with the program as
   the source; the partner is the one of the participation.
-- Not built: the client view does not show programs or their settlements. It is gated by the per-agreement publication
-  flag, and a program has no such flag or client publication rule yet.
+- Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
 
 Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
 confirmation and automatic joining, the approval kind in Work (see below), rejoining

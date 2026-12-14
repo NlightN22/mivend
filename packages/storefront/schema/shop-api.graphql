@@ -257,6 +257,29 @@ type ClientRebateAgreement {
   uuid: String!
 }
 
+type ClientRebateProgram {
+  currency: String!
+  deadline: String!
+  goalAmount: Float
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  progress: ClientRebateProgramProgress
+  settlementInterval: String!
+  started: Boolean!
+  status: String!
+  uuid: String!
+}
+
+type ClientRebateProgramProgress {
+  dataDate: DateTime!
+  factAmount: Float!
+  goalPercent: Int
+  missingToNext: Float
+  nextRatePercent: Float
+  ratePercent: Float!
+}
+
 type ClientRebateProgress {
   amountAtGoal: Float
   amountIfEndedNow: Float!
@@ -3698,7 +3721,7 @@ enum Permission {
   ManageCheckPolicies
 
   """
-  Build, preview, check, freeze and edit applicability scopes of commercial rules from the slice catalog (#480)
+  Commercial terms settings: applicability scopes from the slice catalog (#480), compatibility and limit policies, mechanism templates (create, publish, retire)
   """
   ManageCommercialScope
 
@@ -4630,6 +4653,7 @@ type Query {
   products(options: ProductListOptions): ProductList!
   proformaInvoice(id: ID!): ProformaInvoice
   rebateAgreementsForMe: [ClientRebateAgreement!]!
+  rebateProgramsForMe: [ClientRebateProgram!]!
   rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
   rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!
   reverseGeocode(latitude: Float!, longitude: Float!, provider: String): String

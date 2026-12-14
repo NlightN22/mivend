@@ -18,6 +18,31 @@ const addMonths = (day: string, months: number): Date => {
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, d.getUTCDate()));
 };
 
+function endOfPeriod(
+    periodFrom: string,
+    periodTo: string,
+    interval: SettlementInterval,
+    index: number,
+): string {
+    if (interval === 'end') return periodTo;
+    const next = addMonths(periodFrom, MONTHS[interval] * index);
+    const end = iso(new Date(next.getTime() - 86_400_000));
+    return end < periodTo ? end : periodTo;
+}
+
+// The end of the settlement period running on `day`, the first one before the start, the program end after it.
+export function settlementPeriodEnd(
+    periodFrom: string,
+    periodTo: string,
+    interval: SettlementInterval,
+    day: string,
+): string {
+    let index = 1;
+    let end = endOfPeriod(periodFrom, periodTo, interval, index);
+    while (end < day && end < periodTo) end = endOfPeriod(periodFrom, periodTo, interval, ++index);
+    return end;
+}
+
 // Periods of the agreement that ended before `today`, counted from the start of the agreement; the last one is cut at its end.
 export function dueSettlementPeriods(
     periodFrom: string,
@@ -28,9 +53,7 @@ export function dueSettlementPeriods(
     const periods: SettlementPeriod[] = [];
     let from = periodFrom;
     for (let i = 1; from <= periodTo; i++) {
-        const next = interval === 'end' ? null : addMonths(periodFrom, MONTHS[interval] * i);
-        const dayBeforeNext = next ? new Date(next.getTime() - 86_400_000) : null;
-        const to = dayBeforeNext && iso(dayBeforeNext) < periodTo ? iso(dayBeforeNext) : periodTo;
+        const to = endOfPeriod(periodFrom, periodTo, interval, i);
         if (to >= today) break;
         periods.push({ from, to });
         from = iso(new Date(new Date(`${to}T00:00:00Z`).getTime() + 86_400_000));
