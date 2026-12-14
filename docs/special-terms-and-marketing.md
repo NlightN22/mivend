@@ -48,6 +48,16 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   meet the special terms policy above.
 - The activity links to its grant request and registry row; the card shows the approval state and period.
 
+- Results on the card (needs `ReadAnalytics`): shipped sales without VAT of the activity's product group and
+  participants over its completed days against the same number of days before it, and an estimate of the discount cost
+  (`sales x p / (100 - p)`, every sale assumed discounted). All customers count every customer, not only the price
+  type's, and only for a viewer who sees them all. A product group the analytics filters cannot express counts all
+  products (no cost estimate; unavailable for all customers). No trustworthy figure reads as unavailable.
+- Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
+- Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
+  grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)
+  do not carry them.
+
 ## Filter by partner
 
 - The registry's `partner` filter matches the partners snapshotted when the request was filed; the marketing list's

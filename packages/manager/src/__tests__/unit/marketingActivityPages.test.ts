@@ -116,7 +116,9 @@ describe('MarketingActivityPage', () => {
         );
         expect(state).toMatchObject({ main: 'true', economics: 'false', results: 'false' });
         expect(wrapper.find('[data-section="economics"]').text()).toContain('No budget set');
-        expect(wrapper.find('[data-section="results"]').text()).toContain('No results yet');
+        expect(wrapper.find('[data-section="results"]').text()).toContain(
+            'need access to analytics',
+        );
     });
 
     it('says all customers for a company-wide activity and shows not found for a missing one', async () => {

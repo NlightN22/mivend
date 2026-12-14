@@ -97,6 +97,10 @@ integration service: the sum of order amounts, not sales documents; cancelled an
 - **Failure.** The report returns a state (`OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`), never partial rows.
   A bad request is a user input error. The key never appears in logs or messages.
 
+`CounterpartyTurnoverPort` (special terms estimate, marketing activity results) answers named customers from sales slices.
+With `customerErpIds: null` (every customer, only for a viewer without a customer restriction) it reads the same sales
+lines from `GetGrossProfit` revenue without a customer filter, since a slice needs a customer selector.
+
 ## Slices by product range (contract v0.17.0)
 
 `analytics.v1.OrderSliceMetricsService/GetOrderTurnoverBySlices` returns order-line turnover per slice: customers (by id or

@@ -22,11 +22,10 @@ describe('filledSections', () => {
             economics: false,
             publication: false,
             approval: false,
-            results: false,
         });
     });
 
-    it('goal, budget, publication and a settled approval fill their sections; results never', () => {
+    it('goal, budget, publication and a settled approval fill their sections', () => {
         const filled = filledSections({
             ...base,
             goal: 'growth',
@@ -39,7 +38,6 @@ describe('filledSections', () => {
             economics: true,
             publication: true,
             approval: true,
-            results: false,
         });
         expect(filledSections({ ...base, status: 'rejected' }).approval).toBe(true);
         expect(filledSections({ ...base, status: 'returned' }).approval).toBe(false);

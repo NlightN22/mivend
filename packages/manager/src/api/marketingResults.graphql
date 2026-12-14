@@ -1,0 +1,17 @@
+query MarketingActivityResults($id: ID!) {
+    marketingActivityResults(id: $id) {
+        state
+        periodFrom
+        periodTo
+        previousFrom
+        previousTo
+        allProducts
+        allCustomers
+        lines {
+            currency
+            sales
+            previousSales
+            discountCost
+        }
+    }
+}

@@ -29,6 +29,7 @@ export function toMarketingActivityView(
         budget: activity.budget,
         kind: activity.kind,
         status: viewStatus(activity, now),
+        applied: entry?.status === 'materialized',
         periodFrom: activity.periodFrom,
         periodTo: activity.periodTo,
         scope: activity.scope,

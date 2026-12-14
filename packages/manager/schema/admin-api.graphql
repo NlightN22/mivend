@@ -6676,6 +6676,42 @@ input MarketingActivityListOptions {
   take: Int
 }
 
+type MarketingActivityResults {
+  """
+  An activity for all customers: sales are counted for every customer, not only the price type's.
+  """
+  allCustomers: Boolean!
+
+  """The figures count all products, not only the chosen group."""
+  allProducts: Boolean!
+  lines: [MarketingActivityResultsLine!]!
+
+  """Completed days of the activity; null before there are any."""
+  periodFrom: DateTime
+  periodTo: DateTime
+
+  """The same number of days right before the activity."""
+  previousFrom: DateTime
+  previousTo: DateTime
+
+  """
+  ok | not-approved | not-started | unavailable; only ok carries figures, a missing figure is never zero.
+  """
+  state: String!
+}
+
+"""Shipped sales without VAT, net of returns, in one currency."""
+type MarketingActivityResultsLine {
+  currency: String!
+
+  """
+  Estimate of what the percent took off these sales if all of them got it; null when it cannot be told.
+  """
+  discountCost: String
+  previousSales: String!
+  sales: String!
+}
+
 input MarketingActivitySortParameter {
   budget: SortOrder
   createdAt: SortOrder
@@ -12363,6 +12399,7 @@ type Query {
   manufacturers(ids: [ID!], search: String, take: Int): [TerritoryBrand!]!
   marketingActivity(id: ID!): MarketingActivity
   marketingActivityPage(options: MarketingActivityListOptions): MarketingActivityList!
+  marketingActivityResults(id: ID!): MarketingActivityResults!
   me: CurrentUser
   mySessions: [SessionSummary!]!
   mySignInSettings: SignInSettings!

@@ -7,7 +7,6 @@ export const MARKETING_CARD_SECTIONS = [
     'economics',
     'publication',
     'approval',
-    'results',
 ] as const;
 export type MarketingCardSection = (typeof MARKETING_CARD_SECTIONS)[number];
 
@@ -22,6 +21,5 @@ export function filledSections(a: MarketingActivityDetail): Record<MarketingCard
         economics: a.budget !== null,
         publication: a.publishedToClient,
         approval: !UNDECIDED.has(a.status),
-        results: false,
     };
 }
