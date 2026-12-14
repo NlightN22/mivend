@@ -1,8 +1,34 @@
 export default {
     title: 'Commercial terms',
     tabs: {
+        overview: 'Overview',
+        specialTerms: 'Special terms',
+        marketing: 'Marketing activities',
         rebates: 'Rebates',
         rebateSettlements: 'Rebate settlements',
+    },
+    overview: {
+        title: 'Overview',
+        unavailable: 'Unavailable',
+        counters: {
+            specialTerms: 'Active special terms',
+            rebates: 'Active rebate agreements',
+            marketing: 'Active marketing activities',
+        },
+        attention: {
+            title: 'Needs attention',
+            empty: 'Nothing needs attention.',
+            specialExpiring: 'Special terms ending soon',
+            specialPending: 'Special terms waiting for approval',
+            rebatesEnding: 'Rebate agreements ending within 30 days',
+            rebateDrafts: 'Rebate agreement drafts',
+        },
+    },
+    create: {
+        button: 'Create',
+        specialTerms: 'Special terms',
+        rebateAgreement: 'Rebate agreement',
+        marketing: 'Marketing activity',
     },
     rebates: {
         title: 'Rebate agreements',
