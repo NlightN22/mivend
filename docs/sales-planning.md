@@ -193,7 +193,8 @@ of a manager) with the allocation dialog of the plan tree; additive measures of 
   children together with the method row. The analytics read happens before the lock is taken.
 - **Reserve.** `sales_plan_allocation` (one row per parent line: method, history base and period, `reserveAmount`) keeps the reserve out of the children;
   the line remainder is amount less children less reserve. A reserve exists only when the plan's planning model has `reserveAllowed` (owner
-  rule; the system model has it, a new model does not; `setPlanningModelReserveAllowed`). A revision copies the rows onto the new lines.
+  rule; the system model has it, a new model does not; `setPlanningModelReserveAllowed`). A revision copies the rows onto the new lines. A full
+  resave of the lines and a composition refresh keep the row of every line that is still there (same chain of kind, subject and metric).
 - **Approval block.** Submitting a part (and so the whole-plan submit) is refused with `PLAN_UNRECONCILED` while a line of the part has children and
   amount differs from children plus reserve, over or under, or has a reserve the model does not allow. Counts and non-additive measures are exempt.
   Whoever submits is the line owner; nobody approves their own part here, the approval itself stays with the external approval service.

@@ -14,6 +14,7 @@ import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
 import { copyAllocations } from './allocation-copy';
+import { rewriteLines } from './allocation-rewrite';
 import { insertLevels, loadDrafts } from './line-writer';
 import { insertDraftVersion } from './plan-version-insert';
 import { additiveKpis, assertKnownKpis } from './plan-kpi-lines';
@@ -146,15 +147,13 @@ export class SalesPlanService {
             if (version.status !== 'draft') throw new Error('Only a draft version can be edited');
             validateLineTree(lines);
             assertKnownKpis(version.snapshot, lines);
-            const repo = this.connection.getRepository(txCtx, SalesPlanLine);
             assertMembersOnly(
                 version.snapshot,
                 await loadDrafts(this.connection, txCtx, versionId),
                 lines,
             );
             assertPartnersOnce(version.snapshot, [], lines);
-            await repo.delete({ versionId });
-            await insertLevels(repo, versionId, lines);
+            await rewriteLines(this.connection, txCtx, versionId, lines);
         });
     }
 
@@ -287,9 +286,7 @@ export class SalesPlanService {
             await versions.save(version);
             await this.territories.dropRanges(txCtx, versionId);
             await this.territories.freezeRanges(txCtx, plan, versionId, next.snapshot, next.lines);
-            const lines = this.connection.getRepository(txCtx, SalesPlanLine);
-            await lines.delete({ versionId });
-            await insertLevels(lines, versionId, next.lines);
+            await rewriteLines(this.connection, txCtx, versionId, next.lines);
         });
     }
 

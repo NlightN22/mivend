@@ -13768,7 +13768,9 @@ type SalesPlanAllocationPreview {
 type SalesPlanAllocationRow {
   currentAmount: Money!
 
-  """The figure the share comes from (weight, fact); null for even and manual."""
+  """
+  The figure the share comes from (weight, fact); null for even and manual.
+  """
   figure: Money
   lineId: ID!
   proposedAmount: Money!

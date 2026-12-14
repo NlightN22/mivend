@@ -18,6 +18,7 @@ import {
     startHarness,
     state,
     stopHarness,
+    tree,
     stored,
     writer,
 } from './allocation-harness';
@@ -166,5 +167,20 @@ describe('a revision keeps the reserve', () => {
             [next.id],
         );
         expect(rows).toEqual([{ reserveAmount: '40', subjectId: 'head-1', versionId: next.id }]);
+    });
+});
+
+describe('a full resave of the lines keeps the reserve', () => {
+    it('moves it to the rewritten line and drops it only with the line', async () => {
+        const v = await draft();
+        await allocation.apply(ctx, await request(v, 'head-1', { reserveAmount: 40 }), true);
+        const reserves = (): Promise<Array<{ subjectId: string; reserveAmount: string }>> =>
+            dataSource.query(
+                `SELECT l."subjectId", a."reserveAmount" FROM sales_plan_allocation a JOIN sales_plan_line l ON l.id = a."parentLineId"`,
+            );
+        await plans.saveLines(ctx, v, tree);
+        expect(await reserves()).toEqual([{ subjectId: 'head-1', reserveAmount: '40' }]);
+        await plans.saveLines(ctx, v, tree.slice(0, 1));
+        expect(await reserves()).toEqual([]);
     });
 });
