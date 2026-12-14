@@ -46,6 +46,8 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
     let rows: { primary: PlanFactRow[]; product: PlanFactRow[] };
 
     test.beforeAll(async () => {
+        // An ERP user import, two territories and two plan trees take longer than one test's timeout.
+        test.setTimeout(180_000);
         await linkPlanPeople();
         const now = new Date().toISOString();
         const line = (productId: string, amount: string, at = now) => ({
