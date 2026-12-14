@@ -55,6 +55,7 @@ export default {
         columns: {
             number: 'Номер',
             partner: 'Партнёр',
+            recipient: 'Получатель бонуса',
             status: 'Статус',
             periodFrom: 'Начало',
             periodTo: 'Конец',

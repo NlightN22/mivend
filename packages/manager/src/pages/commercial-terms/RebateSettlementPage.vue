@@ -7,6 +7,7 @@ import { useRebateSettlementCard } from '../../composables/useRebateSettlementCa
 import { formatDate, formatMoney } from '../../i18n/format';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import RebateRecipient from '../../components/commercial-terms/RebateRecipient.vue';
 import RelatedDocuments from '../../components/commercial-terms/RelatedDocuments.vue';
 
 const { t, te } = useI18n();
@@ -67,6 +68,7 @@ const statusName = (code: string): string =>
                 ·
                 {{ t('rebatePages.settlement.status') }}: {{ statusName(card.status) }}
             </p>
+            <RebateRecipient :partner-id="card.partnerId" :recipient="card.recipient" />
             <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.totals') }}</h2>
             <dl class="rebate-settlement__totals">
                 <dt>{{ t('rebatePages.settlement.factBase') }}</dt>

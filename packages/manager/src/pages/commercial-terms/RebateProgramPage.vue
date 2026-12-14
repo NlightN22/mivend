@@ -9,6 +9,7 @@ import { canEditProgram, canJoinProgram, programErrorText } from '../../utils/re
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import RebateProgramApprovalNotice from '../../components/commercial-terms/RebateProgramApprovalNotice.vue';
 import RebateProgramActions from '../../components/commercial-terms/RebateProgramActions.vue';
+import RebateProgramPublication from '../../components/commercial-terms/RebateProgramPublication.vue';
 import RebateProgramForm from '../../components/commercial-terms/RebateProgramForm.vue';
 import RebateProgramParticipants from '../../components/commercial-terms/RebateProgramParticipants.vue';
 import RebateProgramSummary from '../../components/commercial-terms/RebateProgramSummary.vue';
@@ -80,6 +81,7 @@ function onSaved(savedUuid: string): void {
                 :templates="page.templates.value"
                 :scope-version="page.scopeVersion.value"
             />
+            <RebateProgramPublication :program="program" :can-manage="canManage" />
             <RebateProgramActions v-if="canManage" :status="program.status" @move="page.transition">
                 <template #terms>
                     <RebateProgramSummary

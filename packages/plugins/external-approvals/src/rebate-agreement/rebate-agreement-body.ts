@@ -35,7 +35,9 @@ export interface RebateAgreementFacts {
     brandIds: string[];
     categoryIds: string[];
     goods: NamedGoods | null;
-    counterpartyScope: { id: string; version: number; count: number } | null;
+    // `all` marks the block that stands for every counterparty of the partner (no counted rules).
+    counterpartyScope: { id: string; version: number; count: number; all?: boolean } | null;
+    recipientName: string;
     commitmentTarget: CommitmentTarget | null;
     initiatorErpId: string;
 }
@@ -86,6 +88,14 @@ export function concessionEstimate(
     return limitAmount === null ? atGoal : Math.min(limitAmount, atGoal);
 }
 
+// The contract has no recipient field yet, so the approver reads it here; it goes first to survive the cut.
+function scopeWords(facts: RebateAgreementFacts): string {
+    const counted = facts.counterpartyScope?.all
+        ? 'Все контрагенты партнёра'
+        : `Контрагенты соглашения № ${facts.number}`;
+    return `Получатель бонуса: ${facts.recipientName}. ${counted}`.slice(0, 200);
+}
+
 // Routing is decided by the approvals service; nothing here predicts approvers.
 export function buildRebateAgreementBody(
     facts: RebateAgreementFacts,
@@ -124,8 +134,10 @@ export function buildRebateAgreementBody(
             ...(facts.goods && { productConditions: facts.goods }),
             ...(facts.counterpartyScope && {
                 counterpartyScope: {
-                    ...facts.counterpartyScope,
-                    name: `Контрагенты соглашения № ${facts.number}`.slice(0, 200),
+                    id: facts.counterpartyScope.id,
+                    version: facts.counterpartyScope.version,
+                    count: facts.counterpartyScope.count,
+                    name: scopeWords(facts),
                 },
             }),
             ...(facts.goalCommitmentUuid &&

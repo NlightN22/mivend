@@ -138,6 +138,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         </template>
 
         <template #cell-partner="{ data }">{{ (data as Row).partner || '—' }}</template>
+        <template #cell-recipient="{ data }">{{ (data as Row).recipient?.name ?? '—' }}</template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="REBATE_STATUS_VARIANT[(data as Row).status] ?? 'neutral'">{{
                 t(`partners.rebate.status.${(data as Row).status}`)

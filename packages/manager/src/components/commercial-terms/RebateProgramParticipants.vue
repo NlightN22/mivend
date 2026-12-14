@@ -5,6 +5,7 @@ import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
 import type { RebateProgramParticipation, RebateProgramProgress } from '../../api/rebateProgram';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { codeLabel } from '../../utils/rebateProgramView';
+import RebateParticipationParties from './RebateParticipationParties.vue';
 import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
 
 defineProps<{
@@ -110,6 +111,7 @@ function confirmExit(partnerUuid: string): void {
                         </template>
                     </template>
                 </div>
+                <RebateParticipationParties :participation="p" :can-manage="canManage" />
                 <p
                     v-if="p.partnerUuid in progress"
                     class="program-participants__progress"

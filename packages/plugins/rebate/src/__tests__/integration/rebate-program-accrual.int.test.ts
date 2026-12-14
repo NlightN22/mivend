@@ -65,12 +65,12 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
-        status varchar, "periodFrom" date)`);
+        status varchar, "periodFrom" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,
         "limitProgram" bigint, "budgetPolicy" varchar)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
-        "programVersion" int, "partnerUuid" uuid, "exitedOn" date)`);
+        "programVersion" int, "partnerUuid" uuid, "exitedOn" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
@@ -83,9 +83,11 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
-    await db.query(`CREATE TABLE counterparty (id serial primary key, "erpId" varchar)`);
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+        `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "mainContractId" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
     const connection = createTestConnection(db);
     const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };

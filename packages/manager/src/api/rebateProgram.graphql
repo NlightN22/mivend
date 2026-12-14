@@ -21,10 +21,12 @@ fragment RebateProgramFields on RebateProgram {
     basePeriodFrom
     basePeriodTo
     zeroBaseAllowed
+    publishedToClient
 }
 
 fragment RebateProgramParticipationFields on RebateProgramParticipation {
     uuid
+    programUuid
     partnerUuid
     partnerId
     partnerName
@@ -32,6 +34,10 @@ fragment RebateProgramParticipationFields on RebateProgramParticipation {
     joinedAt
     status
     exitedOn
+    publishedToClient
+    recipient {
+        ...RebateRecipientFields
+    }
 }
 
 query RebatePrograms($take: Int, $ownership: String) {

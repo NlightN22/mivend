@@ -1,0 +1,60 @@
+import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
+import { Ctx, RequestContext } from '@vendure/core';
+
+import {
+    RebateRecipientReadService,
+    type RebateRecipientView,
+} from './rebate-recipient-read.service';
+
+type Owned = { uuid: string };
+type View = Promise<RebateRecipientView | null>;
+
+@Resolver('RebateAgreement')
+export class RebateAgreementRecipientResolver {
+    constructor(private readonly reads: RebateRecipientReadService) {}
+
+    @ResolveField()
+    recipient(@Ctx() ctx: RequestContext, @Parent() parent: Owned): View {
+        return this.reads.of(ctx, 'agreement', parent.uuid);
+    }
+}
+
+@Resolver('RebateAgreementRow')
+export class RebateAgreementRowRecipientResolver {
+    constructor(private readonly reads: RebateRecipientReadService) {}
+
+    @ResolveField()
+    recipient(@Ctx() ctx: RequestContext, @Parent() parent: Owned): View {
+        return this.reads.of(ctx, 'agreement', parent.uuid);
+    }
+}
+
+@Resolver('RebateSettlementRow')
+export class RebateSettlementRowRecipientResolver {
+    constructor(private readonly reads: RebateRecipientReadService) {}
+
+    @ResolveField()
+    recipient(@Ctx() ctx: RequestContext, @Parent() parent: Owned): View {
+        return this.reads.of(ctx, 'settlement', parent.uuid);
+    }
+}
+
+@Resolver('RebateSettlementCard')
+export class RebateSettlementCardRecipientResolver {
+    constructor(private readonly reads: RebateRecipientReadService) {}
+
+    @ResolveField()
+    recipient(@Ctx() ctx: RequestContext, @Parent() parent: Owned): View {
+        return this.reads.of(ctx, 'settlement', parent.uuid);
+    }
+}
+
+@Resolver('RebateProgramParticipation')
+export class RebateParticipationRecipientResolver {
+    constructor(private readonly reads: RebateRecipientReadService) {}
+
+    @ResolveField()
+    recipient(@Ctx() ctx: RequestContext, @Parent() parent: Owned): View {
+        return this.reads.of(ctx, 'participation', parent.uuid);
+    }
+}

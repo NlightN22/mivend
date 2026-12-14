@@ -95,10 +95,14 @@ beforeAll(async () => {
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,
-        "budgetPolicy" varchar, "createdByUserId" int, "updatedAt" timestamp default now())`);
+        "budgetPolicy" varchar, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
         "programVersion" int, "partnerUuid" uuid, "baseAmount" bigint, "goalAmount" bigint, "commitmentUuid" uuid,
         "joiningMode" varchar, "joinedAt" timestamp, status varchar default 'joined', "exitedOn" date, "joinedByUserId" int,
+        "recipientCounterpartyId" int, "publishedToClient" boolean default false,
         "updatedAt" timestamp default now(), UNIQUE ("programUuid", "partnerUuid"))`);
     const connection = createTestConnection(db);
     const numbering = { next: async () => `200${String(++counter).padStart(7, '0')}` };

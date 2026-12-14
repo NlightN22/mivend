@@ -122,6 +122,33 @@ earlier settlements paid, always above zero; a return after a settlement lowers 
 - **Failures.** An agreement whose accrual throws is logged with its uuid and counted as `failed` in the run result, never as unknown.
 - **A skipped period shifts the next one.** When the fact is unknown at the end of a period, that period is not settled; the next period's amount (accrual to its end minus what was paid) then includes the skipped period's money, and the skipped period later computes to zero or below and is never created. The total is right, only the periods are shifted.
 
+## Bonus recipient
+
+Turnover may be counted on some counterparties of a partner and the bonus credited to another one of the same partner,
+with or without a trading point. `recipientCounterpartyId` of the agreement and of a program participation names it
+(mutations `setRebateAgreementRecipient`, `setRebateParticipationRecipient`); it is shown on the cards and registries.
+
+- A partner with one counterparty today needs no choice: it is stored at filing (agreement) or joining (participation).
+- An agreement cannot be filed without a recipient (`RECIPIENT_REQUIRED`); it changes only in a draft, so it is fixed
+  with the approved version.
+- A participation recipient can be named or changed until a settlement exists for it (then `RECIPIENT_LOCKED`); an empty
+  one can always be named.
+- A named recipient that left the partner is never replaced automatically; what happens then is an open owner question.
+- The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
+  the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
+- The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
+  without one the event is skipped with that reason.
+- The approver reads it in `counterpartyScope.name` of `rebate.agreement` ("Получатель бонуса: ..."), since the pinned
+  contract has no field for it. Without counted-counterparty rules that block describes all counterparties of the partner.
+  Rules whose match is unknown leave no place for the name, so the filing is refused (`SCOPE_UNKNOWN`).
+
+## Internal agreements and programs
+
+Internal is the default: `publishedToClient` of an agreement, a program and a participation is false until a manager
+publishes it (only for an active, suspended or ended document). A client query for programs does not exist; one that is
+added must require both the program and the participation flag, and every new client surface of rebates needs its own
+"unpublished stays hidden" test (`rebate-shop-surfaces.test.ts` lists the covered ones).
+
 ## Client view
 
 Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsForMe` answer the signed-in customer for the partner its counterparty belongs to today (link valid today), only for published agreements (`publishedToClient`, set by a manager through `publishRebateAgreement`, only for an active, suspended or ended agreement). The client gets the agreed terms (scale, limit, goal), the rate and step reached, the next threshold and rate, the data date, its settlements as `calculated` or `posted` (internal transfer states are not shown), and the partner progress: `factAmount` (turnover of the period so far), `goalPercent`, `missingToNext` (distance to the next threshold, null on the top step), `amountIfEndedNow` and `amountAtGoal`. A client never gets cost, margin, internal limits or another partner's terms or figures. Owner decision 2026-12-14, replacing the earlier hiding of the turnover, the goal percent and the distance: "nothing forbids it; on the contrary we allowed showing it" (the concept page of the client portal shows them). Without a fact the progress is null and the portal shows "not known yet", never zero.
@@ -170,8 +197,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   as `agreementNumber`.
 - The settlement registry, the settlement card and the partner card history show program settlements with the program as
   the source; the partner is the one of the participation.
-- Not built: the client view does not show programs or their settlements. It is gated by the per-agreement publication
-  flag, and a program has no such flag or client publication rule yet.
+- Not built: the client view does not show programs or their settlements ("Internal agreements and programs").
 
 Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
 confirmation and automatic joining, the approval kind in Work (see below), rejoining

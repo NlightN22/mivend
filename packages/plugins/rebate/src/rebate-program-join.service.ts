@@ -5,6 +5,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import type { RebateParticipationStatus } from './entities/rebate-program-participation.entity';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
+import { keepRecipient } from './rebate-recipient';
 import { RebateScopePort } from './rebate-scope-port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import { programScope } from './rebate-program-scope';
@@ -76,6 +77,13 @@ export class RebateProgramJoinService {
                         MODE,
                         userId,
                     ],
+                );
+                await keepRecipient(
+                    this.connection,
+                    txCtx,
+                    'rebate_program_participation',
+                    row.uuid,
+                    input.partnerUuid,
                 );
                 return row.uuid;
             },

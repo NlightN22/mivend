@@ -135,6 +135,11 @@ export default {
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
         OVERLAP: 'The partner already has an agreement with an overlapping period.',
         NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',
+        RECIPIENT_REQUIRED:
+            'The draft is saved. Name the bonus recipient, then send it for approval.',
+        SCOPE_UNKNOWN:
+            'It is not known which counterparties are counted, so the agreement cannot be sent. Try again later.',
+        RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
         NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
     },
     issues: {
@@ -151,5 +156,11 @@ export default {
         LIMIT_INVALID: 'the limit must be a whole amount above zero',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
+    },
+    outboxSkip: {
+        recipientUnknown:
+            'The recipient of the bonus is not determined: name a counterparty of the partner.',
+        recipientWithoutContract:
+            'The recipient of the bonus has no contract with the organization of the settlement.',
     },
 };

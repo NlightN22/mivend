@@ -46,6 +46,18 @@ import { RebateScopePort } from './rebate-scope-port';
 import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
 import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
 import { RebatePartnerCardService } from './rebate-partner-card.service';
+import { rebatePartiesSchema } from './rebate-parties.schema';
+import { RebatePartiesResolver } from './rebate-parties.resolver';
+import { RebatePublicationService } from './rebate-publication.service';
+import { RebateRecipientService } from './rebate-recipient.service';
+import { RebateRecipientReadService } from './rebate-recipient-read.service';
+import {
+    RebateAgreementRecipientResolver,
+    RebateAgreementRowRecipientResolver,
+    RebateParticipationRecipientResolver,
+    RebateSettlementCardRecipientResolver,
+    RebateSettlementRowRecipientResolver,
+} from './rebate-recipient-fields.resolver';
 
 @VendurePlugin({
     imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
@@ -80,6 +92,9 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateProgramReadService,
         RebateScopePort,
         RebatePartnerCardService,
+        RebateRecipientService,
+        RebateRecipientReadService,
+        RebatePublicationService,
     ],
     exports: [
         RebateAccrualService,
@@ -99,6 +114,7 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
             ${rebateProgramSchema}
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
+            ${rebatePartiesSchema}
         `,
         resolvers: [
             RebateResolver,
@@ -107,6 +123,12 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
             RebateProgramApprovalResolver,
             RebatePartnerCardResolver,
             MechanismTemplateResolver,
+            RebatePartiesResolver,
+            RebateAgreementRecipientResolver,
+            RebateAgreementRowRecipientResolver,
+            RebateSettlementRowRecipientResolver,
+            RebateSettlementCardRecipientResolver,
+            RebateParticipationRecipientResolver,
         ],
     },
     shopApiExtensions: {
