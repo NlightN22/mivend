@@ -63,6 +63,19 @@ type AlreadyLoggedInError implements ErrorResult {
   message: String!
 }
 
+"""
+A discount now in force on some lines; markups and list prices are never listed.
+"""
+type AppliedBenefit {
+  lineCount: Int!
+  percent: Float!
+
+  """list | personal | marketing | volume | promo"""
+  sourceKind: String!
+  sourceNumber: String
+  sourceTitle: String
+}
+
 union ApplyCouponCodeResult = CouponCodeExpiredError | CouponCodeInvalidError | CouponCodeLimitError | Order
 
 type Asset implements Node {
@@ -152,6 +165,11 @@ type BooleanStructFieldConfig implements StructField {
   ui: JSON
 }
 
+type CartBenefits {
+  applied: [AppliedBenefit!]!
+  next: [NextBenefit!]!
+}
+
 type Channel implements Node {
   availableCurrencyCodes: [CurrencyCode!]!
   availableLanguageCodes: [LanguageCode!]
@@ -237,6 +255,29 @@ type ClientRebateAgreement {
   settlementInterval: String!
   status: String!
   uuid: String!
+}
+
+type ClientRebateProgram {
+  currency: String!
+  deadline: String!
+  goalAmount: Float
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  progress: ClientRebateProgramProgress
+  settlementInterval: String!
+  started: Boolean!
+  status: String!
+  uuid: String!
+}
+
+type ClientRebateProgramProgress {
+  dataDate: DateTime!
+  factAmount: Float!
+  goalPercent: Int
+  missingToNext: Float
+  nextRatePercent: Float
+  ratePercent: Float!
 }
 
 type ClientRebateProgress {
@@ -1160,14 +1201,26 @@ input CustomerSortParameter {
 Special terms and marketing activities a manager has shown to the signed-in customer's own counterparty.
 """
 type CustomerTerm {
+  """additional-discount | final-discount | fixed-price"""
+  benefitType: String!
+  currencyCode: String
+
+  """Minor units per unit, for a fixed price."""
+  fixedPrice: Int
+
   """special-terms | marketing"""
   kind: String!
   number: String!
-  percent: Int!
+
+  """Null for a fixed price."""
+  percent: Int
   productGroupName: String
 
-  """active | upcoming | ended"""
+  """active | upcoming | ended | stopped"""
   status: String!
+
+  """When the term was ended early; it no longer applies from this moment."""
+  stoppedAt: DateTime
   title: String
   uuid: String!
   validFrom: DateTime!
@@ -2637,6 +2690,16 @@ type NegativeQuantityError implements ErrorResult {
 }
 
 """
+The smallest quantity to add to one cart line that the pricing confirms to lower its price.
+"""
+type NextBenefit {
+  """base units"""
+  addQuantity: Int!
+  orderLineId: ID!
+  percent: Float!
+}
+
+"""
 Returned when invoking a mutation which depends on there being an active Order on the
 current session.
 """
@@ -3789,6 +3852,11 @@ enum Permission {
   """
   ReadCounterpartyCredit
 
+  """
+  Open the counterparty list of the manager portal as a service registry; a portal entry only, it grants no data access (ADR-001)
+  """
+  ReadCounterpartyRegistry
+
   """Grants permission to read Country"""
   ReadCountry
 
@@ -3923,11 +3991,6 @@ enum Permission {
   RequestPriceAdjustmentApproval
 
   """
-  Confirm, return, adjust and recalculate rebate settlements (the financial check of a calculation) (#484)
-  """
-  ReviewRebateSettlement
-
-  """
   Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right
   """
   SubmitSalesPlans
@@ -4017,6 +4080,10 @@ enum Permission {
 The winner of the price of one order line or of the price the caller sees for a variant; the number and title only of special terms shown to the customer.
 """
 type PriceExplanation {
+  """
+  The kind of benefit of the shown special terms; null when they are not named.
+  """
+  benefitType: String
   percent: Float
   price: Int!
   referencePrice: Int!
@@ -4506,6 +4573,7 @@ type Query {
 
   """An array of supported Countries"""
   availableCountries: [Country!]!
+  cartBenefits: CartBenefits!
 
   """
   Returns a Collection either by its id or slug. If neither 'id' nor 'slug' is specified, an error will result.
@@ -4575,6 +4643,7 @@ type Query {
   currently-authenticated User may be queried.
   """
   order(id: ID!): Order
+  orderBenefits(orderId: ID!): [AppliedBenefit!]!
 
   """
   Returns an Order based on the order `code`. For guest Orders (i.e. Orders placed by non-authenticated Customers)
@@ -4604,6 +4673,7 @@ type Query {
   products(options: ProductListOptions): ProductList!
   proformaInvoice(id: ID!): ProformaInvoice
   rebateAgreementsForMe: [ClientRebateAgreement!]!
+  rebateProgramsForMe: [ClientRebateProgram!]!
   rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
   rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!
   reverseGeocode(latitude: Float!, longitude: Float!, provider: String): String
