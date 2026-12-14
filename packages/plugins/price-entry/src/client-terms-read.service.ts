@@ -67,11 +67,10 @@ export class ClientTermsReadService {
             Math.max(options.take ?? CLIENT_TERMS_MAX_TAKE, 0),
             CLIENT_TERMS_MAX_TAKE,
         );
-        // unbounded-ok: a count(*) returns one row
         const [count] = await ctxQuery<Array<{ total: number }>>(
             this.connection,
             ctx,
-            `WITH ${TERMS_CTE} SELECT count(*)::int AS total FROM terms WHERE ($2 = 'all' OR "kind" = $2)`,
+            `WITH ${TERMS_CTE} SELECT count(*)::int AS total FROM terms WHERE ($2 = 'all' OR "kind" = $2) LIMIT 1`,
             [counterparty, kind, priceTypeCode],
         );
         if (take === 0) return { items: [], totalItems: count?.total ?? 0 };
