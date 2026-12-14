@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.21.0, commit 5881caa)",
-        "sha256": "0817050c1c6eb2fbdbf323e293a3a9f3b5f359570f81250a0e8835e4075b4d6a"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.25.0, commit 7e64153)",
+        "sha256": "54058d09f24f2d3d3e6c5efc2007526dc9cd416966b8ce7067cc074b463104bd"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -27,7 +27,8 @@
                 "reservation.extension",
                 "sales-plan.cancellation",
                 "slice-set.approval",
-                "rebate.agreement"
+                "rebate.agreement",
+                "rebate.program"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -74,6 +75,7 @@
         "contractCreditChange": { "$ref": "#/$defs/contractCreditChange" },
         "partnerCreditChange": { "$ref": "#/$defs/partnerCreditChange" },
         "rebateAgreement": { "$ref": "#/$defs/rebateAgreement" },
+        "rebateProgram": { "$ref": "#/$defs/rebateProgram" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
         "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
         "sliceSet": { "$ref": "#/$defs/sliceSet" }
@@ -261,6 +263,26 @@
                         "currency",
                         "documentUrl",
                         "rebateAgreement"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "rebate.program" } } },
+            "then": {
+                "required": ["currency", "rebateProgram"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "documentUrl",
+                        "rebateProgram"
                     ]
                 }
             }
@@ -539,7 +561,33 @@
                 "scope": { "enum": ["customers", "all-customers", null] },
                 "number": { "type": "string", "pattern": "^\\d{1,32}$" },
                 "discountRuleId": { "$ref": "#/$defs/t128" },
-                "percent": { "$ref": "#/$defs/percent" },
+                "percent": {
+                    "type": "number",
+                    "minimum": -100,
+                    "maximum": 100,
+                    "not": { "const": 0 }
+                },
+                "benefitKind": {
+                    "enum": ["additional-discount", "final-discount", "fixed-price", "markup", null]
+                },
+                "fixedPrice": {
+                    "type": ["object", "null"],
+                    "required": ["amount", "currency"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "amount": { "type": "integer", "minimum": 1, "maximum": 1000000000000000 },
+                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    }
+                },
+                "unmetConsequence": {
+                    "enum": [
+                        "do-not-renew",
+                        "stop-further-application",
+                        "recalculate",
+                        "no-sanction",
+                        null
+                    ]
+                },
                 "validTo": { "$ref": "#/$defs/date" },
                 "counterparties": {
                     "type": ["array", "null"],
@@ -607,7 +655,8 @@
                     "properties": {
                         "id": { "$ref": "#/$defs/t128" },
                         "name": { "type": ["string", "null"], "maxLength": 200 },
-                        "number": { "type": "string", "minLength": 1, "maxLength": 64 }
+                        "number": { "type": "string", "minLength": 1, "maxLength": 64 },
+                        "url": { "$ref": "#/$defs/link" }
                     }
                 },
                 "creditLimit": {
@@ -639,7 +688,9 @@
                             "id": { "$ref": "#/$defs/t128" },
                             "name": { "$ref": "#/$defs/t200" },
                             "poolAmount": { "$ref": "#/$defs/decimal" },
-                            "mainContractTermDays": { "$ref": "#/$defs/days" }
+                            "mainContractTermDays": { "$ref": "#/$defs/days" },
+                            "url": { "$ref": "#/$defs/link" },
+                            "mainContractUrl": { "$ref": "#/$defs/link" }
                         }
                     }
                 },
@@ -724,12 +775,104 @@
                 }
             }
         },
+        "rebateProgram": {
+            "type": "object",
+            "required": [
+                "template",
+                "period",
+                "settlementInterval",
+                "metric",
+                "scale",
+                "goalKind",
+                "budgetPolicy",
+                "participantScope",
+                "facts"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "template": {
+                    "type": "object",
+                    "required": ["key", "version", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "key": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" },
+                        "version": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+                    }
+                },
+                "period": {
+                    "type": "object",
+                    "required": ["from", "to"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "from": { "$ref": "#/$defs/date" },
+                        "to": { "$ref": "#/$defs/date" }
+                    }
+                },
+                "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
+                "metric": { "const": "turnover" },
+                "scale": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                        "type": "object",
+                        "required": ["threshold", "ratePercent"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "threshold": { "type": "integer", "minimum": 0 },
+                            "ratePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+                        }
+                    }
+                },
+                "limitPerParticipant": { "type": ["integer", "null"], "minimum": 0 },
+                "limitProgram": { "type": ["integer", "null"], "minimum": 0 },
+                "goalKind": { "const": "threshold" },
+                "goalAmount": { "type": ["integer", "null"], "minimum": 0 },
+                "budgetPolicy": { "enum": ["stop", "cut-proportionally", "forecast-only"] },
+                "participantScope": {
+                    "type": "object",
+                    "required": ["id", "version", "name", "participantsCount"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "version": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+                        "name": { "$ref": "#/$defs/t200" },
+                        "participantsCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                        },
+                        "url": { "type": ["string", "null"] }
+                    }
+                },
+                "facts": {
+                    "type": "object",
+                    "required": ["maxRatePercent", "periodDays"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "concessionEstimate": { "type": ["integer", "null"], "minimum": 0 },
+                        "maxRatePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+                        "periodDays": { "type": "integer", "minimum": 1, "maximum": 36600 }
+                    }
+                }
+            }
+        },
         "contractCreditChange": {
             "type": "object",
             "required": ["customer", "limitChanges", "creditQuality", "justification"],
             "additionalProperties": false,
             "properties": {
-                "customer": { "$ref": "#/$defs/idName" },
+                "customer": {
+                    "type": "object",
+                    "required": ["id", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" },
+                        "url": { "$ref": "#/$defs/link" }
+                    }
+                },
                 "limitChanges": {
                     "type": "array",
                     "minItems": 1,
@@ -753,7 +896,8 @@
                             "currentLimit": { "$ref": "#/$defs/amount" },
                             "requestedLimit": { "$ref": "#/$defs/amount" },
                             "currentDebtDays": { "$ref": "#/$defs/days" },
-                            "requestedDebtDays": { "$ref": "#/$defs/days" }
+                            "requestedDebtDays": { "$ref": "#/$defs/days" },
+                            "url": { "$ref": "#/$defs/link" }
                         }
                     }
                 },

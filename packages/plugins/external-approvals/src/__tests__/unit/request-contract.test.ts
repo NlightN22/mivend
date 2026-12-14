@@ -474,3 +474,31 @@ function task0(): unknown {
         items: Array.from({ length: 501 }, () => taskInput.items[0]),
     };
 }
+
+describe('discount.grant benefit fields (contract 6.25.0)', () => {
+    const fixedPrice = { amount: 100, currency: 'RUB' };
+    const withBenefit = (change: object): unknown => {
+        const body = grant({}) as { discountGrant: object };
+        return { ...body, discountGrant: { ...body.discountGrant, ...change } };
+    };
+
+    it.each([
+        ['markup', { benefitKind: 'markup', percent: -5 }],
+        ['fixed price above the list', { benefitKind: 'fixed-price', percent: -5, fixedPrice }],
+        ['fixed price below the list', { benefitKind: 'fixed-price', percent: 5, fixedPrice }],
+        ['consequence', { benefitKind: 'final-discount', unmetConsequence: 'recalculate' }],
+        ['nulls', { benefitKind: null, fixedPrice: null, unmetConsequence: null }],
+    ])('accepts %s', (_name, change) => {
+        expect(approvalBodyViolations(withBenefit(change), NOW)).toEqual([]);
+    });
+
+    it.each([
+        ['a positive markup', { benefitKind: 'markup', percent: 5 }, 'percent'],
+        ['a negative discount', { percent: -5 }, 'percent'],
+        ['a fixed price kind without a price', { benefitKind: 'fixed-price' }, 'fixedPrice'],
+        ['a price for another kind', { fixedPrice }, 'fixedPrice'],
+        ['an unknown consequence', { unmetConsequence: 'penalty' }, 'unmetConsequence'],
+    ])('reports %s', (_name, change, expected) => {
+        expect(approvalBodyViolations(withBenefit(change), NOW).join(';')).toContain(expected);
+    });
+});

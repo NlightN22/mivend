@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestConnection, dropTestSchema } from 'shared';
 
 import { ApprovalsClient } from '../../approvals.client';
@@ -186,22 +186,34 @@ describe('the decision on a mass program', () => {
     });
 });
 
-describe('the kind the approvals service has not published', () => {
-    it('is refused before sending and returns the program with the reason', async () => {
+describe('delivering a mass program to the approvals service', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('posts the queued body, which keeps the published contract, and waits for the result', async () => {
+        const fetchMock = vi.fn(
+            async (_url: unknown, _init?: RequestInit) =>
+                new Response(JSON.stringify({ approvalId: APPROVAL_ID, state: 'in-progress' }), {
+                    status: 201,
+                }),
+        );
+        vi.stubGlobal('fetch', fetchMock);
         await h.programs.submit(ctx, PROGRAM);
-        const [row] = await outbox();
-        expect(approvalBodyViolations(row.requestBody)).not.toEqual([]);
+        const [queued] = await outbox();
+        expect(approvalBodyViolations(queued.requestBody)).toEqual([]);
         const sender = new RebateAgreementRequestSenderService(
             createTestConnection(h.dataSource),
-            new ApprovalsClient({ instanceType: 'central' }),
+            new ApprovalsClient({
+                instanceType: 'central',
+                baseUrl: 'http://127.0.0.1:1',
+                apiKey: 'test-key',
+            }),
             h.documents,
             { create: async () => ctx } as never,
         );
         await sender.processDue();
-        expect(await program()).toEqual({ status: 'draft', version: 2 });
-        expect(await attempt()).toMatchObject({
-            state: 'failed',
-            detail: expect.stringContaining('breaks the contract'),
-        });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(queued.requestBody);
+        expect((await outbox())[0].status).toBe('accepted');
+        expect(await program()).toEqual({ status: 'approval', version: 1 });
     });
 });

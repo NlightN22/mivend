@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildRebateProgramBody } from '../../rebate-agreement/rebate-program-body';
 import type { RebateProgramFacts } from '../../rebate-agreement/rebate-program-body';
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 
 const facts: RebateProgramFacts = {
     programUuid: '55555555-5555-4555-8555-555555555555',
@@ -59,5 +60,43 @@ describe('rebate program approval body', () => {
         expect(body).not.toHaveProperty('documentUrl');
         expect(body.rebateProgram.template.name).toBe('other');
         expect(body.rebateProgram.facts.concessionEstimate).toBeNull();
+    });
+
+    it.each(['stop', 'cut-proportionally', 'forecast-only'])(
+        'keeps the published contract with the %s budget',
+        budgetPolicy => {
+            const body = buildRebateProgramBody(
+                { ...facts, budgetPolicy, limitPerParticipant: 50_000, goalAmount: 200_000 },
+                options,
+            );
+            expect(approvalBodyViolations(body)).toEqual([]);
+        },
+    );
+
+    it.each([
+        ['documentId is not a uuid', { programUuid: 'program-1' }, 'documentId'],
+        ['period reversed', { periodTo: '2026-01-01' }, 'period'],
+        [
+            'thresholds not ascending',
+            {
+                scale: [
+                    { threshold: 5, ratePercent: 2 },
+                    { threshold: 5, ratePercent: 3 },
+                ],
+            },
+            'ascending',
+        ],
+        ['unknown goal kind', { goalKind: 'growth' }, 'goalKind'],
+    ])('reports a broken body: %s', (_name, change, expected) => {
+        const body = buildRebateProgramBody({ ...facts, ...change }, options);
+        expect(approvalBodyViolations(body).join(';')).toContain(expected);
+    });
+
+    it('rejects another maximum rate and a part of another kind', () => {
+        const body = buildRebateProgramBody(facts, options);
+        body.rebateProgram.facts.maxRatePercent = 3;
+        expect(approvalBodyViolations(body).join(';')).toContain('maxRatePercent');
+        const mixed = { ...buildRebateProgramBody(facts, options), rebateAgreement: null };
+        expect(approvalBodyViolations(mixed)).not.toEqual([]);
     });
 });
