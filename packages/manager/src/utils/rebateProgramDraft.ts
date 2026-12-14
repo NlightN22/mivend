@@ -1,0 +1,125 @@
+import type { SaveRebateProgramDraftInput } from '../api/generated/graphql';
+import type { RebateProgram } from '../api/rebateProgram';
+import { fromMinor, toDecimal, toMinor, type RebateStepForm } from './rebateDraft';
+
+export interface RebateProgramForm {
+    uuid: string | null;
+    expectedVersion: number | null;
+    templateUuid: string;
+    periodFrom: string;
+    periodTo: string;
+    settlementInterval: string;
+    metric: string;
+    steps: RebateStepForm[];
+    eachLimit: string;
+    noEachLimit: boolean;
+    totalLimit: string;
+    noTotalLimit: boolean;
+    goalKind: string;
+    goalAmount: string;
+    budgetPolicy: string;
+    // Stored by the server but not enforced and not shown: carried through a save unchanged.
+    basePeriodFrom: string | null;
+    basePeriodTo: string | null;
+    zeroBaseAllowed: boolean;
+}
+
+export const emptyProgramForm = (): RebateProgramForm => ({
+    uuid: null,
+    expectedVersion: null,
+    templateUuid: '',
+    periodFrom: '',
+    periodTo: '',
+    settlementInterval: '',
+    metric: '',
+    steps: [{ threshold: '0', rate: '' }],
+    eachLimit: '',
+    noEachLimit: true,
+    totalLimit: '',
+    noTotalLimit: true,
+    goalKind: '',
+    goalAmount: '',
+    budgetPolicy: '',
+    basePeriodFrom: null,
+    basePeriodTo: null,
+    zeroBaseAllowed: false,
+});
+
+export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
+    uuid: p.uuid,
+    expectedVersion: p.version,
+    templateUuid: p.templateUuid,
+    periodFrom: p.periodFrom,
+    periodTo: p.periodTo,
+    settlementInterval: p.settlementInterval,
+    metric: p.metric,
+    steps: p.scale.map(s => ({ threshold: fromMinor(s.threshold), rate: String(s.ratePercent) })),
+    eachLimit: fromMinor(p.limitPerParticipant),
+    noEachLimit: p.limitPerParticipant === null,
+    totalLimit: fromMinor(p.limitProgram),
+    noTotalLimit: p.limitProgram === null,
+    goalKind: p.goalKind,
+    goalAmount: fromMinor(p.goalAmount),
+    budgetPolicy: p.budgetPolicy,
+    basePeriodFrom: p.basePeriodFrom,
+    basePeriodTo: p.basePeriodTo,
+    zeroBaseAllowed: p.zeroBaseAllowed,
+});
+
+export type ProgramInputResult =
+    | { input: SaveRebateProgramDraftInput }
+    | { error: 'NUMBER_UNREADABLE' | 'LIMIT_EMPTY' };
+
+// A limit is either explicitly none or a whole amount; the server judges the rest (scale, period, template rules).
+function limitOf(none: boolean, text: string): { value: number | null } | null {
+    if (none) return { value: null };
+    const value = toMinor(text);
+    return value === null ? null : { value };
+}
+
+export function programFormToInput(form: RebateProgramForm, currency: string): ProgramInputResult {
+    if (
+        (!form.noEachLimit && !form.eachLimit.trim()) ||
+        (!form.noTotalLimit && !form.totalLimit.trim())
+    )
+        return { error: 'LIMIT_EMPTY' };
+    const scale = form.steps.map(s => ({
+        threshold: toMinor(s.threshold),
+        ratePercent: toDecimal(s.rate, 4),
+    }));
+    const each = limitOf(form.noEachLimit, form.eachLimit);
+    const total = limitOf(form.noTotalLimit, form.totalLimit);
+    const goal =
+        form.goalAmount.trim() === '' ? { value: null } : { value: toMinor(form.goalAmount) };
+    if (
+        scale.some(s => s.threshold === null || s.ratePercent === null) ||
+        !each ||
+        !total ||
+        (form.goalAmount.trim() !== '' && goal.value === null)
+    )
+        return { error: 'NUMBER_UNREADABLE' };
+    return {
+        input: {
+            uuid: form.uuid,
+            expectedVersion: form.expectedVersion,
+            templateUuid: form.templateUuid,
+            currency,
+            periodFrom: form.periodFrom,
+            periodTo: form.periodTo,
+            settlementInterval: form.settlementInterval,
+            metric: form.metric,
+            scale: scale.map(s => ({
+                threshold: s.threshold as number,
+                ratePercent: s.ratePercent as number,
+            })),
+            limitPerParticipant: each.value,
+            limitProgram: total.value,
+            goalKind: form.goalKind,
+            goalAmount: goal.value,
+            basePeriodFrom: form.basePeriodFrom,
+            basePeriodTo: form.basePeriodTo,
+            zeroBaseAllowed: form.zeroBaseAllowed,
+            budgetPolicy: form.budgetPolicy,
+        },
+    };
+}

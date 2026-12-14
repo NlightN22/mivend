@@ -1,9 +1,12 @@
+import programs from './rebateProgram';
+
 export default {
     title: 'Коммерческие условия',
     tabs: {
         overview: 'Обзор',
         specialTerms: 'Особые условия',
         marketing: 'Маркетинговые активности',
+        programs: 'Массовые программы',
         rebates: 'Ребейты',
         rebateSettlements: 'Расчёты по ребейтам',
     },
@@ -28,8 +31,10 @@ export default {
         button: 'Создать',
         specialTerms: 'Особые условия',
         rebateAgreement: 'Соглашение о ребейте',
+        rebateProgram: 'Массовая программа',
         marketing: 'Маркетинговая активность',
     },
+    programs,
     rebates: {
         title: 'Соглашения о ребейте',
         hint: 'Все соглашения партнёров в одном списке. Откройте строку, чтобы увидеть карточку ребейта партнёра.',

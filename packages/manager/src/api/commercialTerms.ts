@@ -19,7 +19,6 @@ export const COMMERCIAL_TERMS_ROOT = '/commercial-terms';
 export const REBATE_AGREEMENT_NEW_PATH = '/commercial-terms/rebate-agreements/new';
 
 // One entry per page of the "Commercial terms" section; the sidebar, the phone menu and the page tabs read this list.
-// The mass programs registry joins the rebates group here once its route exists.
 export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
     {
         key: 'overview',
@@ -40,6 +39,14 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
         path: '/commercial-terms/rebates',
         right: 'ReadRebate',
         labelKey: 'commercialTerms.tabs.rebates',
+        icon: 'rebates',
+        group: 'rebates',
+    },
+    {
+        key: 'programs',
+        path: '/commercial-terms/rebate-programs',
+        right: 'ReadRebate',
+        labelKey: 'commercialTerms.tabs.programs',
         icon: 'rebates',
         group: 'rebates',
     },
@@ -72,6 +79,12 @@ export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
         path: REBATE_AGREEMENT_NEW_PATH,
         right: 'ManageRebateAgreement',
         labelKey: 'commercialTerms.create.rebateAgreement',
+    },
+    {
+        key: 'rebateProgram',
+        path: '/commercial-terms/rebate-programs/new',
+        right: 'ManageRebateAgreement',
+        labelKey: 'commercialTerms.create.rebateProgram',
     },
     {
         key: 'marketing',

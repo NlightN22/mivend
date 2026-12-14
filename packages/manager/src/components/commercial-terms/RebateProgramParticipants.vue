@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
+import type { RebateProgramParticipation, RebateProgramProgress } from '../../api/rebateProgram';
+import { formatDate, formatMoney } from '../../i18n/format';
+import { codeLabel } from '../../utils/rebateProgramView';
+import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
+
+defineProps<{
+    participants: RebateProgramParticipation[];
+    progress: Record<string, RebateProgramProgress | null>;
+    currency: string;
+    canJoin: boolean;
+    canManage: boolean;
+}>();
+const emit = defineEmits<{
+    join: [partnerUuid: string];
+    exit: [partnerUuid: string];
+    progress: [partnerUuid: string];
+}>();
+const { t, te } = useI18n();
+const picked = ref<PickedPartner | null>(null);
+const exiting = ref<string | null>(null);
+
+function join(): void {
+    if (!picked.value) return;
+    emit('join', picked.value.uuid);
+    picked.value = null;
+}
+
+function confirmExit(partnerUuid: string): void {
+    emit('exit', partnerUuid);
+    exiting.value = null;
+}
+</script>
+
+<template>
+    <section class="program-participants" data-testid="program-participants">
+        <h2>{{ t('commercialTerms.programs.participants.title') }}</h2>
+        <div v-if="canManage" class="program-participants__join">
+            <RebatePartnerPicker v-model="picked" />
+            <MvButton
+                native-type="button"
+                :disabled="!picked || !canJoin"
+                data-testid="program-join"
+                @click="join"
+                >{{ t('commercialTerms.programs.participants.join') }}</MvButton
+            >
+            <p v-if="!canJoin" class="program-participants__hint">
+                {{ t('commercialTerms.programs.participants.notRunning') }}
+            </p>
+        </div>
+        <p v-if="participants.length === 0">
+            {{ t('commercialTerms.programs.participants.empty') }}
+        </p>
+        <ul v-else class="program-participants__list">
+            <li v-for="p in participants" :key="p.uuid" class="program-participants__row">
+                <div class="program-participants__main">
+                    <RouterLink v-if="p.partnerId" :to="`/partners/${p.partnerId}`">{{
+                        p.partnerName ?? p.partnerId
+                    }}</RouterLink>
+                    <span v-else>{{ p.partnerName ?? '—' }}</span>
+                    <MvStatusBadge :variant="p.status === 'joined' ? 'success' : 'neutral'">{{
+                        codeLabel(t, te, 'commercialTerms.programs.participants.status', p.status)
+                    }}</MvStatusBadge>
+                    <span class="program-participants__meta">
+                        {{
+                            t('commercialTerms.programs.participants.joinedOn', {
+                                date: formatDate(p.joinedAt),
+                            })
+                        }}
+                        <template v-if="p.exitedOn">
+                            ·
+                            {{
+                                t('commercialTerms.programs.participants.exitedOn', {
+                                    date: formatDate(p.exitedOn),
+                                })
+                            }}
+                        </template>
+                    </span>
+                </div>
+                <div class="program-participants__actions">
+                    <MvButton
+                        variant="secondary"
+                        native-type="button"
+                        @click="emit('progress', p.partnerUuid)"
+                        >{{ t('commercialTerms.programs.participants.showProgress') }}</MvButton
+                    >
+                    <template v-if="canManage && p.status === 'joined'">
+                        <MvButton
+                            v-if="exiting !== p.partnerUuid"
+                            variant="secondary"
+                            native-type="button"
+                            @click="exiting = p.partnerUuid"
+                            >{{ t('commercialTerms.programs.participants.exit') }}</MvButton
+                        >
+                        <template v-else>
+                            <span>{{ t('commercialTerms.programs.confirm.exit') }}</span>
+                            <MvButton native-type="button" @click="confirmExit(p.partnerUuid)">{{
+                                t('commercialTerms.programs.actions.confirm')
+                            }}</MvButton>
+                            <MvButton
+                                variant="secondary"
+                                native-type="button"
+                                @click="exiting = null"
+                                >{{ t('commercialTerms.programs.actions.cancel') }}</MvButton
+                            >
+                        </template>
+                    </template>
+                </div>
+                <p
+                    v-if="p.partnerUuid in progress"
+                    class="program-participants__progress"
+                    data-testid="program-progress"
+                >
+                    <template v-if="progress[p.partnerUuid]">
+                        {{
+                            t('commercialTerms.programs.progress.rate', {
+                                rate: progress[p.partnerUuid]!.ratePercent,
+                            })
+                        }}
+                        ·
+                        {{
+                            t('commercialTerms.programs.progress.base', {
+                                amount: formatMoney(progress[p.partnerUuid]!.factBase, currency),
+                            })
+                        }}
+                        <template v-if="progress[p.partnerUuid]!.goalPercent !== null">
+                            ·
+                            {{
+                                t('commercialTerms.programs.progress.goal', {
+                                    percent: progress[p.partnerUuid]!.goalPercent,
+                                })
+                            }}
+                        </template>
+                        ·
+                        {{
+                            t('commercialTerms.programs.progress.dataDate', {
+                                date: formatDate(progress[p.partnerUuid]!.dataDate),
+                            })
+                        }}
+                    </template>
+                    <template v-else>{{ t('commercialTerms.programs.progress.unknown') }}</template>
+                </p>
+            </li>
+        </ul>
+    </section>
+</template>
+
+<style scoped>
+.program-participants__join {
+    display: grid;
+    gap: 8px;
+    max-width: 520px;
+    margin-bottom: 16px;
+}
+
+.program-participants__hint,
+.program-participants__meta {
+    margin: 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+
+.program-participants__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.program-participants__row {
+    display: grid;
+    gap: 6px;
+    padding: 10px 0;
+}
+
+.program-participants__main,
+.program-participants__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.program-participants__progress {
+    margin: 0;
+    font-size: 13px;
+}
+</style>

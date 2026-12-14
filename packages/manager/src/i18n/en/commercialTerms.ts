@@ -1,9 +1,12 @@
+import programs from './rebateProgram';
+
 export default {
     title: 'Commercial terms',
     tabs: {
         overview: 'Overview',
         specialTerms: 'Special terms',
         marketing: 'Marketing activities',
+        programs: 'Mass programs',
         rebates: 'Rebates',
         rebateSettlements: 'Rebate settlements',
     },
@@ -28,8 +31,10 @@ export default {
         button: 'Create',
         specialTerms: 'Special terms',
         rebateAgreement: 'Rebate agreement',
+        rebateProgram: 'Mass rebate program',
         marketing: 'Marketing activity',
     },
+    programs,
     rebates: {
         title: 'Rebate agreements',
         hint: 'Every partner agreement in one list. Open a row to see the partner rebate card.',

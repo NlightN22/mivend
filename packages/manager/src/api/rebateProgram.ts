@@ -1,0 +1,94 @@
+import { adminApi } from './client';
+import {
+    EndRebateProgramDocument,
+    ExitRebateProgramDocument,
+    JoinRebateProgramDocument,
+    RebateProgramByUuidDocument,
+    RebateProgramParticipantsDocument,
+    RebateProgramProgressDocument,
+    RebateProgramScopeDocument,
+    RebateProgramTemplatesDocument,
+    RebateProgramsDocument,
+    SaveRebateProgramDraftDocument,
+    SuspendRebateProgramDocument,
+    type RebateProgramParticipantsQuery,
+    type RebateProgramProgressQuery,
+    type RebateProgramTemplatesQuery,
+    type RebateProgramsQuery,
+    type SaveRebateProgramDraftInput,
+} from './generated/graphql';
+
+export type RebateProgram = RebateProgramsQuery['rebatePrograms'][number];
+export type RebateProgramParticipation =
+    RebateProgramParticipantsQuery['rebateProgramParticipants'][number];
+export type RebateProgramProgress = NonNullable<
+    RebateProgramProgressQuery['rebateProgramProgress']
+>;
+export type RebateProgramTemplate = RebateProgramTemplatesQuery['rebateTemplates'][number];
+
+export const REBATE_PROGRAM_TAKE = 100;
+export const REBATE_PARTICIPANT_TAKE = 200;
+
+export async function fetchRebatePrograms(): Promise<RebateProgram[]> {
+    return (await adminApi(RebateProgramsDocument, { take: REBATE_PROGRAM_TAKE })).rebatePrograms;
+}
+
+export async function fetchRebateProgram(uuid: string): Promise<RebateProgram | null> {
+    return (await adminApi(RebateProgramByUuidDocument, { uuid })).rebateProgram;
+}
+
+export async function fetchProgramTemplates(): Promise<RebateProgramTemplate[]> {
+    const all = (await adminApi(RebateProgramTemplatesDocument)).rebateTemplates;
+    return all.filter(t => t.kind === 'program');
+}
+
+export async function fetchProgramParticipants(
+    programUuid: string,
+): Promise<RebateProgramParticipation[]> {
+    const data = await adminApi(RebateProgramParticipantsDocument, {
+        programUuid,
+        take: REBATE_PARTICIPANT_TAKE,
+    });
+    return data.rebateProgramParticipants;
+}
+
+export async function fetchProgramProgress(
+    programUuid: string,
+    partnerUuid: string,
+): Promise<RebateProgramProgress | null> {
+    const data = await adminApi(RebateProgramProgressDocument, { programUuid, partnerUuid });
+    return data.rebateProgramProgress;
+}
+
+// The scope summary is optional context: a failed read shows as "not set", never blocks the page.
+export async function fetchProgramScopeVersion(programUuid: string): Promise<number | null> {
+    const data = await adminApi(RebateProgramScopeDocument, { ownerUuid: programUuid });
+    return data.applicabilityScope?.version ?? null;
+}
+
+export async function saveProgramDraft(input: SaveRebateProgramDraftInput): Promise<RebateProgram> {
+    return (await adminApi(SaveRebateProgramDraftDocument, { input })).saveRebateProgramDraft;
+}
+
+export type ProgramTransition = 'suspend' | 'end';
+
+export async function transitionProgram(uuid: string, kind: ProgramTransition): Promise<void> {
+    if (kind === 'suspend') await adminApi(SuspendRebateProgramDocument, { uuid });
+    else await adminApi(EndRebateProgramDocument, { uuid });
+}
+
+export async function joinProgram(
+    programUuid: string,
+    partnerUuid: string,
+): Promise<RebateProgramParticipation> {
+    return (await adminApi(JoinRebateProgramDocument, { programUuid, partnerUuid }))
+        .joinRebateProgram;
+}
+
+export async function exitProgram(
+    programUuid: string,
+    partnerUuid: string,
+): Promise<RebateProgramParticipation> {
+    return (await adminApi(ExitRebateProgramDocument, { programUuid, partnerUuid }))
+        .exitRebateProgram;
+}
