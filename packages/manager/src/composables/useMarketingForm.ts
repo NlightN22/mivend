@@ -16,6 +16,12 @@ import {
     type FacetOption,
 } from '../api/discounts';
 import { createMarketingActivity } from '../api/marketing';
+import {
+    blankDocumentScope,
+    newDocumentTree,
+    scopeReady,
+    type DocumentScopeState,
+} from '../utils/documentScope';
 import { parseBudgetMinor } from '../utils/marketingBudget';
 import {
     MARKETING_FORM_FIELDS,
@@ -32,6 +38,7 @@ import { useDocumentTemplate, type DocumentTemplateState } from './useDocumentTe
 import { serverMessage } from '../utils/documentTemplateMessage';
 
 export interface MarketingFormState {
+    scope: DocumentScopeState;
     templates: DocumentTemplateState;
     form: MarketingFormValues & {
         contractCommitmentId: string;
@@ -66,6 +73,7 @@ export function useMarketingForm(
     const submitting = ref(false);
     const serverError = ref('');
     const errors = ref<MarketingFormErrors>({});
+    const scope = reactive(blankDocumentScope());
     const form = reactive({
         templateUuid: '',
         title: '',
@@ -172,6 +180,10 @@ export function useMarketingForm(
             focusField(first);
             return null;
         }
+        if (!scopeReady(scope)) {
+            serverError.value = t('scopeBuilder.document.incomplete');
+            return null;
+        }
         submitting.value = true;
         try {
             const named = !form.allCustomers;
@@ -193,6 +205,7 @@ export function useMarketingForm(
                 commitmentExceptionReason: named
                     ? form.commitmentExceptionReason.trim() || null
                     : null,
+                applicability: newDocumentTree(scope),
             });
             return id;
         } catch (e) {
@@ -204,6 +217,7 @@ export function useMarketingForm(
     }
 
     return {
+        scope,
         templates,
         form,
         priceTypes,

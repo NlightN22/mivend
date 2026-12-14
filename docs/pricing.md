@@ -442,6 +442,7 @@ catalog, cart and order alike, and need a customer base price: a variant without
 such a rule is kind `grant`, its `percent` being what it takes off the customer's base price. The floor check is the
 ordinary one; a below-floor request scans the chosen products or the group at the resulting price. The price list of a price
 benefit is never the purchase type, and a final discount takes only a `customer`-visible type.
+Under an active commercial policy rate ceiling the customer pays the ceiling price, not the agreed fixed price or final discount.
 
 The approvals contract knows a percent only (`discount.grant`): a final discount sends its percent, a fixed price the
 largest discount from the named price list (rounded up), and the justification starts with the benefit in words. A

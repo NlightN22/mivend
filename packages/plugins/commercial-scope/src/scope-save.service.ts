@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ForbiddenError, Permission, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { callerMayUse } from './scope-access';
@@ -63,6 +63,9 @@ export class ScopeSaveService {
             ownerUuid: input.ownerUuid,
             purpose: input.purpose?.trim() || 'main',
         };
+        if (!this.owners.accepts(owner.ownerType, input.subjectType)) {
+            throw new ScopeError('ownerMismatch');
+        }
         const criteria = validateTree(tree, input.subjectType, callerMayUse(ctx));
         scopeCondition(input.subjectType, compileScope(tree));
         const versions = await this.catalog.versions(ctx, [
@@ -86,6 +89,28 @@ export class ScopeSaveService {
                 if (existing.mode === 'frozen') throw new ScopeError('frozen');
                 return this.update(txCtx, existing, tree, versions);
             }),
+        );
+    }
+
+    // For a document being created in the caller's transaction: nobody else can see it yet.
+    async attach(
+        ctx: RequestContext,
+        owner: { ownerType: string; ownerUuid: string },
+        tree: GroupNode,
+    ): Promise<void> {
+        if (!ctx.userHasPermissions(['ManageCommercialScope' as Permission])) {
+            throw new ForbiddenError();
+        }
+        const input: SaveScopeInput = { ...owner, subjectType: 'counterparty', tree };
+        const canonical = canonicalTree(tree);
+        const criteria = validateTree(canonical, 'counterparty', callerMayUse(ctx));
+        scopeCondition('counterparty', compileScope(canonical));
+        const versions = await this.catalog.versions(ctx, [
+            ...new Set(criteria.map(c => c.sliceKey)),
+        ]);
+        const key = { ...owner, purpose: 'main' };
+        await withAggregateLock(this.connection, ctx, scopeLockKey(key), txCtx =>
+            this.create(txCtx, key, input, canonical, versions),
         );
     }
 

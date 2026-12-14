@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { MvCheckbox, MvFormField, MvInput, MvMultiSelect } from '@mivend/ui-kit';
 import type { MarketingFormState } from '../../composables/useMarketingForm';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
+import DocumentScopeBlock from '../document-scope/DocumentScopeBlock.vue';
 import DiscountGrantCommitmentFields from '../discounts/DiscountGrantCommitmentFields.vue';
 import SpecialTermsPartnerPicker from '../special-terms/SpecialTermsPartnerPicker.vue';
 
@@ -56,6 +57,7 @@ const message = (field: MarketingFormField): string | undefined =>
             :counterparty-ids="form.counterpartyIds"
         />
     </template>
+    <DocumentScopeBlock :state="state.scope" />
 </template>
 
 <style scoped>

@@ -100,6 +100,17 @@ export class DiscountGrantDraftService {
         });
     }
 
+    // The uuid that owns the draft's applicability scope; only its initiator learns it.
+    async requestUuid(ctx: RequestContext, id: ID): Promise<string> {
+        const actor = await this.actor(ctx);
+        const { requestId, uuid } = await this.requestOfEntry(ctx, id);
+        const row = await this.connection
+            .getRepository(ctx, DiscountGrantRequest)
+            .findOneOrFail({ where: { id: requestId } });
+        this.assertOwner(row, actor);
+        return uuid;
+    }
+
     // Idempotent under the request lock: the second submit finds the request already sent and returns it.
     async submit(
         ctx: RequestContext,

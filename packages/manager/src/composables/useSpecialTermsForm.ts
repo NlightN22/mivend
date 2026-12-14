@@ -1,4 +1,4 @@
-import { nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -21,6 +21,7 @@ import {
 } from '../components/special-terms/specialTermsForm';
 import { fromMinorUnits } from '../components/special-terms/benefit';
 import { serverMessage } from '../utils/documentTemplateMessage';
+import { blankDocumentScope, scopeActive, scopeReady } from '../utils/documentScope';
 import { useCurrency } from './useCurrency';
 import { useDocumentTemplate } from './useDocumentTemplate';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
@@ -69,6 +70,14 @@ export function useSpecialTermsForm() {
     const ready = ref(false);
     const renewed = ref<DiscountRegistryItem | null>(null);
     let checked = false;
+    const scope = reactive(blankDocumentScope());
+    const scopeBlock = shallowRef<{ save: (entryId: string) => Promise<void> } | null>(null);
+
+    function refuseUnfinishedScope(): boolean {
+        if (scopeReady(scope)) return false;
+        serverError.value = t('scopeBuilder.document.incomplete');
+        return true;
+    }
 
     async function pick(ids: string[]): Promise<void> {
         const names = await fetchCounterpartyNames(ids);
@@ -173,9 +182,11 @@ export function useSpecialTermsForm() {
             focusField(first);
             return;
         }
+        if (refuseUnfinishedScope()) return;
         await send('submit', async () => {
             let id: string;
-            if (draftId.value) {
+            // A limited document goes through a draft, so its scope exists before approval starts.
+            if (draftId.value || scopeActive(scope)) {
                 // What is on screen is what gets sent, so it is saved first.
                 await saveDraftNow();
                 id = (await submitDiscountGrantDraft(draftId.value)).id;
@@ -193,6 +204,7 @@ export function useSpecialTermsForm() {
             draftUuid,
         );
         draftId.value = id;
+        await scopeBlock.value?.save(id);
     }
 
     async function send(kind: 'draft' | 'submit', work: () => Promise<void>): Promise<void> {
@@ -218,6 +230,7 @@ export function useSpecialTermsForm() {
             focusField(first);
             return;
         }
+        if (refuseUnfinishedScope()) return;
         await send('draft', async () => {
             await saveDraftNow();
             await router.replace({ name: 'special-terms-edit', params: { id: draftId.value } });
@@ -238,6 +251,8 @@ export function useSpecialTermsForm() {
         renewed,
         draftId,
         draftContract,
+        scope,
+        scopeBlock,
         submit,
         saveDraft,
     };

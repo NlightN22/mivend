@@ -101,7 +101,7 @@ describe('commercial scope shows only the records the caller may see', () => {
         const director = await staffToken('director');
         const saved = await admin<{ saveApplicabilityScope: { uuid: string } }>(director, SAVE, {
             i: {
-                ownerType: 'access-test',
+                ownerType: 'rebate-program',
                 ownerUuid: randomUUID(),
                 subjectType: 'counterparty',
                 tree: ALL,

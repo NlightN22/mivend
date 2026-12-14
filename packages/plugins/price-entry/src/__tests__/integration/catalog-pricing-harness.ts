@@ -7,6 +7,7 @@ import {
     ManyToOne,
     PrimaryGeneratedColumn,
 } from 'typeorm';
+import type { DocumentScopePort } from '../../document-scope.port';
 import { DiscountRule } from '../../discount-rule.entity';
 import { DiscountGrant } from '../../discount-grant.entity';
 import { ProductVariant, type RequestContext, type TransactionalConnection } from '@vendure/core';
@@ -18,7 +19,6 @@ import { DiscountSetupRulesService } from '../../discount-setup-rules.service';
 import { PromoDiscountRuleService } from '../../promo-discount-rule.service';
 import { PriceEntryService } from '../../price-entry.service';
 import { PriceResolutionService } from '../../price-resolution.service';
-
 import {
     TestFacet,
     TestFacetValue,
@@ -265,12 +265,13 @@ export interface CatalogServices {
 export function buildCatalogServices(
     ds: DataSource,
     connection: TransactionalConnection = catalogConnection(ds),
+    scopes?: DocumentScopePort,
 ): CatalogServices {
     const priceEntry = new PriceEntryService(connection);
     const setupRules = new DiscountSetupRulesService(connection);
     const resolution = new PriceResolutionService(
         priceEntry,
-        new DiscountRuleService(connection, {} as never),
+        new DiscountRuleService(connection, {} as never, scopes),
         connection,
         {
             findOneByUserId: async (_c: unknown, userId: number) => {

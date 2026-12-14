@@ -12,6 +12,10 @@ const UNREACHABLE_COMMITMENT = `EXISTS (SELECT 1 FROM contract_commitment cc
     JOIN contract_commitment_fact f ON f."commitmentId" = cc.id
     WHERE k."counterpartyId" = c.id::text AND cc."isActive" AND f.unreachable)`;
 
+// The partner the counterparty is linked to now.
+const PARTNER_OF = `ARRAY(SELECT l."partnerId"::text FROM partner_counterparty l
+    WHERE l."counterpartyId" = c.id AND l."validTo" IS NULL)`;
+
 const text = (
     key: string,
     context: 'counterparty' | 'organization',
@@ -43,6 +47,13 @@ export const COUNTERPARTY_SLICES: SliceDefinition[] = [
         context: 'counterparty',
         valueType: 'id',
         field: { kind: 'id', sql: 'c.id' },
+    }),
+    slice({
+        key: 'counterparty.partner',
+        subject: 'counterparty',
+        context: 'partner',
+        valueType: 'id',
+        field: { kind: 'string', sql: PARTNER_OF, array: true },
     }),
     slice({
         key: 'counterparty.active',

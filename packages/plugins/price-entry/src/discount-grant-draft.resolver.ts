@@ -1,4 +1,4 @@
-import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
@@ -13,6 +13,15 @@ export class DiscountGrantDraftResolver {
         private drafts: DiscountGrantDraftService,
         private priceTypeAccess: PriceTypeAccessService,
     ) {}
+
+    @Query()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async discountGrantDraftUuid(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID },
+    ): Promise<string> {
+        return this.drafts.requestUuid(ctx, args.id);
+    }
 
     @Transaction()
     @Mutation()

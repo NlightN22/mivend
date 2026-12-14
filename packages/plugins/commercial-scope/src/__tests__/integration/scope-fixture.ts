@@ -14,7 +14,9 @@ import {
 import { ScopeEvaluationService } from '../../scope-evaluation.service';
 import { RebateProgramApprovalService } from '@mivend/plugin-rebate';
 
-import { ScopeOwnerLock } from '../../scope-owner-lock';
+import { DocumentScopeOwnerService } from '@mivend/plugin-price-entry';
+
+import { ScopeOwnerLock, type ScopeOwnerRef } from '../../scope-owner-lock';
 import { ScopeFreezeService } from '../../scope-freeze.service';
 import { ScopeOptionsService } from '../../scope-options';
 import { ScopeVisibility } from '../../scope-visibility';
@@ -103,6 +105,17 @@ export interface ScopeDb {
     close: () => Promise<void>;
 }
 
+// `test-rule` stands for an owner that never closes, so store tests need no document behind it.
+class TestOwnerLock extends ScopeOwnerLock {
+    override hold<T>(
+        ctx: RequestContext,
+        owner: ScopeOwnerRef,
+        work: (txCtx: RequestContext, editable: boolean) => Promise<T>,
+    ): Promise<T> {
+        return owner.ownerType === 'test-rule' ? work(ctx, true) : super.hold(ctx, owner, work);
+    }
+}
+
 export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<ScopeDb> {
     const { schema, extra } = testSchemaOptions(tag);
     await createTestSchema(schema);
@@ -120,7 +133,7 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
     const evaluation = new ScopeEvaluationService(connection);
     const catalog = new SliceCatalogService(connection);
     await catalog.sync(ctxWith());
-    const owners = new ScopeOwnerLock(
+    const owners = new TestOwnerLock(
         new RebateProgramApprovalService(
             connection,
             {} as never,
@@ -128,6 +141,9 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
             {} as never,
             {} as never,
         ),
+        new DocumentScopeOwnerService(connection, {
+            getActorAdministrator: async () => ({ id: '1', name: 'Manager' }),
+        } as never),
     );
     const seen: Seen = { counterparties: null, partners: null };
     const visibility = new ScopeVisibility(

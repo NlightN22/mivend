@@ -3,6 +3,7 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { PartnersPlugin } from '@mivend/plugin-partners';
+import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { RebatePlugin } from '@mivend/plugin-rebate';
 import gql from 'graphql-tag';
 
@@ -15,6 +16,7 @@ import { ScopeSliceVersion } from './entities/scope-slice-version.entity';
 import { ScopeSlice } from './entities/scope-slice.entity';
 import { commercialScopeSchema } from './commercial-scope.schema';
 import { CommercialScopeResolver } from './commercial-scope.resolver';
+import { DocumentScopeAdapter } from './document-scope.adapter';
 import { RebateScopeAdapter } from './rebate-scope.adapter';
 import { ScopeEvaluationService } from './scope-evaluation.service';
 import { ScopeFreezeService } from './scope-freeze.service';
@@ -34,6 +36,7 @@ import { SliceFreshnessService } from './slice-freshness.service';
         CounterpartyPlugin,
         ErpOrderPlugin,
         PartnersPlugin,
+        PriceEntryPlugin,
         RebatePlugin,
     ],
     entities: [
@@ -46,6 +49,7 @@ import { SliceFreshnessService } from './slice-freshness.service';
         ScopeSliceVersion,
     ],
     providers: [
+        DocumentScopeAdapter,
         RebateScopeAdapter,
         ScopeEvaluationService,
         ScopeFreezeService,
