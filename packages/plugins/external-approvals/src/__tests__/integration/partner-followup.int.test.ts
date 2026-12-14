@@ -55,7 +55,12 @@ beforeAll(async () => {
     });
     await db.initialize();
     for (const table of [
-        `partner (id serial primary key, uuid uuid, number varchar, name varchar, "responsibleAdministratorId" varchar, "retiredIntoPartnerId" int)`,
+        `partner (id serial primary key, uuid uuid, number varchar, name varchar, "retiredIntoPartnerId" int)`,
+        `staff_position (id serial primary key, "administratorId" varchar)`,
+        `partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,
+        `partner_territory_member (id serial primary key, "partnerId" int, "territoryId" int, "channelId" int, kind varchar, "validFrom" date, "validTo" date)`,
+        `territory (id serial primary key, "headAdministratorId" varchar)`,
+        `territory_assignee (id serial primary key, "territoryId" int, "administratorId" varchar, "validFrom" date, "validTo" date)`,
         `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
         `partner_lifecycle_reason (id serial primary key, code varchar, title varchar default '')`,
         `partner_lifecycle_state (id serial primary key, "partnerId" int unique, state varchar)`,
@@ -89,13 +94,17 @@ beforeEach(async () => {
     createActionTask.mockReset();
     createActionTask.mockResolvedValue({ status: 201, body: { state: 'open' } });
     await db.query(
-        `TRUNCATE external_partner_followup_task, partner, administrator, partner_lifecycle_reason, partner_lifecycle_state, partner_lifecycle_transition, partner_lifecycle_record RESTART IDENTITY`,
+        `TRUNCATE external_partner_followup_task, partner, staff_position, partner_owner_assignment, partner_territory_member, territory, territory_assignee, administrator, partner_lifecycle_reason, partner_lifecycle_state, partner_lifecycle_transition, partner_lifecycle_record RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO administrator ("customFieldsErpid") VALUES ('owner-1'), ('author-1')`,
     );
     await db.query(
-        `INSERT INTO partner (uuid, number, name, "responsibleAdministratorId") VALUES (gen_random_uuid(), '10000001', 'Partner 123', '1')`,
+        `INSERT INTO partner (uuid, number, name) VALUES (gen_random_uuid(), '10000001', 'Partner 123')`,
+    );
+    await db.query(`INSERT INTO staff_position ("administratorId") VALUES ('1')`);
+    await db.query(
+        `INSERT INTO partner_owner_assignment ("partnerId", "positionId", "validFrom") VALUES (1, 1, '2000-01-01')`,
     );
     await db.query(`INSERT INTO partner_lifecycle_reason (code, title) VALUES ('price', 'Цена')`);
     await db.query(`INSERT INTO partner_lifecycle_state ("partnerId", state) VALUES (1, 'fading')`);
@@ -147,7 +156,7 @@ describe('partner follow-up task', () => {
     });
 
     it('goes to the author of the record when the partner has no manager, and nowhere without both', async () => {
-        await db.query(`UPDATE partner SET "responsibleAdministratorId" = NULL`);
+        await db.query(`TRUNCATE partner_owner_assignment`);
         await planner.planAll();
         expect((await rows())[0]).toMatchObject({ ownerErpId: 'author-1' });
         await db.query(`TRUNCATE external_partner_followup_task RESTART IDENTITY`);
