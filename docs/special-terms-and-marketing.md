@@ -119,5 +119,20 @@ Special terms and marketing activity forms read the published mechanism template
   a newer version changes nothing in it. A draft on a superseded version has to pick the current one.
 - A filing through `requestDiscountGrant` is checked against special terms templates, also when it names no counterparty.
 - Compatibility and control level of a template are not applied to these documents.
-- The applicability scope (`applicability_scope`) is not attached to these documents: pricing does not read it.
+
+## Applicability scope
+
+Both forms can limit who gets the terms (`applicability_scope`, `docs/commercial-scope.md`): a counterparty scope by
+partner, counterparty, group, territory, channel and the other counterparty slices, with exclusions. It needs
+`ManageCommercialScope`; without it the block is not shown.
+
+- It only narrows: the grant still reaches nobody it did not name. A document without a scope prices as before.
+- Applied to the customer's price, quantity steps, price benefits, below-floor coverage and `myCommercialTerms`.
+  A customer outside it, or one whose answer is unknown, gets nothing; a guest is outside every scoped document.
+- Membership of a dynamic scope is read at pricing time. Stored decisions of placed orders are not recalculated.
+- Special terms: the scope is edited only in the initiator's draft, so a limited request is saved as a draft and then
+  sent. A marketing activity takes it in `createMarketingActivity(input.applicability)`, in the same transaction.
+  After that neither can change it.
+- Manager-side lists of a counterparty's grants and their counts ignore the scope. A renewal starts with a copy of the previous scope
+  (frozen list included), made by the server when its draft or request is created; without the right it stays as is.
 

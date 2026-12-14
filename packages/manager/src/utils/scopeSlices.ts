@@ -28,6 +28,7 @@ const INPUTS: Record<string, SliceInput> = {
     'counterparty.manager': 'manager',
     'counterparty.region': 'region',
     'counterparty.member': 'counterparty',
+    'counterparty.partner': 'partner',
     'counterparty.active': 'boolean',
     'counterparty.creditLimit': 'money',
     'counterparty.territory': 'territory',
@@ -52,6 +53,7 @@ export const SIMPLE_SLICES: Record<ScopeSubject, string[]> = {
     partner: ['partner.member', 'partner.group', 'partner.status'],
     counterparty: [
         'counterparty.member',
+        'counterparty.partner',
         'counterparty.group',
         'counterparty.territory',
         'counterparty.channel',

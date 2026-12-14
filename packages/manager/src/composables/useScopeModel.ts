@@ -18,7 +18,7 @@ export interface ScopeModelState {
     loading: Ref<boolean>;
     loadFailure: Ref<ScopeFailure | null>;
     frozen: Ref<boolean>;
-    save: (owner?: ScopeOwner | null) => Promise<boolean>;
+    save: (owner?: ScopeOwner | null, expected?: number | null) => Promise<boolean>;
 }
 
 // The editor state behind the two v-models and, when the document exists, its stored scope.
@@ -85,10 +85,14 @@ export function useScopeModel(source: ScopeModelSource): ScopeModelState {
     );
 
     // For the host to call after its document is saved; `owner` covers a document created just now.
-    async function save(owner: ScopeOwner | null = source.owner()): Promise<boolean> {
+    // `expected` is for a scope this editor never loaded, such as a renewal's server-made copy.
+    async function save(
+        owner: ScopeOwner | null = source.owner(),
+        expected: number | null = version,
+    ): Promise<boolean> {
         const tree = toTree(draft.value);
         if (!owner || !tree) return false;
-        const saved = await saveScope(owner, source.subjectType(), tree, version);
+        const saved = await saveScope(owner, source.subjectType(), tree, expected);
         version = saved.version;
         frozen.value = saved.mode === 'frozen';
         return true;

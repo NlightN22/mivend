@@ -886,6 +886,9 @@ importers:
       '@mivend/plugin-partners':
         specifier: workspace:*
         version: link:../partners
+      '@mivend/plugin-price-entry':
+        specifier: workspace:*
+        version: link:../price-entry
       '@mivend/plugin-rebate':
         specifier: workspace:*
         version: link:../rebate

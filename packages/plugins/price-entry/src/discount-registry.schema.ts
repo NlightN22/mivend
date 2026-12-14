@@ -134,4 +134,9 @@ export const discountRegistrySchema = gql`
         "Ends approved special terms now; needs a reason. A repeated call changes nothing. Same right and visibility as filing."
         stopSpecialTerms(id: ID!, reason: String!): DiscountRegistryEntry!
     }
+
+    extend type Query {
+        "The id the terms' applicability scope is saved under; a draft answers only to its initiator."
+        discountGrantScopeUuid(id: ID!): String!
+    }
 `;

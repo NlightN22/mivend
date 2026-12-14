@@ -28,6 +28,7 @@
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-erp-order": "workspace:*",
         "@mivend/plugin-partners": "workspace:*",
+        "@mivend/plugin-price-entry": "workspace:*",
         "@mivend/plugin-rebate": "workspace:*",
         "graphql-tag": "^2.12.6",
         "shared": "workspace:*"

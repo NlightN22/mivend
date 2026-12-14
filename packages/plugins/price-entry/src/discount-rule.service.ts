@@ -5,9 +5,11 @@ import { getPageAndCount, readAllByKeysetWarned } from 'shared';
 
 import { DEFAULT_LIST_TAKE, type ReadLimits } from './read-batches';
 import { LookupMemo, memoized } from './lookup-memo';
-import { type BenefitType, isPriceBenefit, PRICE_BENEFITS } from './discount-benefit';
+import { isPriceBenefit, PRICE_BENEFITS } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
+import type { DiscountRuleInput, DiscountTierVM, VariantFacetValue } from './discount-rule.types';
 import { DiscountRegistryService } from './discount-registry.service';
+import { DocumentScopePort } from './document-scope.port';
 import { filterByGrantScope, traceUnmetRungs } from './grant-scope-filter';
 import { thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
@@ -25,42 +27,14 @@ function isPromoRuleOrigin(rule: Pick<DiscountRule, 'triggerProductErpId'>): boo
     return rule.triggerProductErpId != null;
 }
 
-export interface DiscountRuleInput {
-    erpId: string;
-    priceTypeCode: string;
-    facetCode: string | null;
-    facetValueCode: string | null;
-    percent: number;
-    validFrom: Date;
-    validTo: Date;
-    minWeightKg: number | null;
-    minAmount: number | null;
-    benefitType?: BenefitType;
-    fixedPrice?: number | null;
-    currencyCode?: string | null;
-    productIds?: string[] | null;
-}
-
-export interface VariantFacetValue {
-    facetCode: string;
-    valueCode: string;
-}
-
-export interface DiscountTierVM {
-    percent: number;
-    minWeightKg: number | null;
-    minAmount: number | null;
-    // Not in the GraphQL DiscountTier shape; kept so PriceResolutionService can map a tier to its facet
-    // value without a second query.
-    facetCode: string;
-    facetValueCode: string;
-}
+export type { DiscountRuleInput, DiscountTierVM, VariantFacetValue };
 
 @Injectable()
 export class DiscountRuleService {
     constructor(
         private connection: TransactionalConnection,
         private discountRegistryService: DiscountRegistryService,
+        private documentScopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
     async upsert(ctx: RequestContext, input: DiscountRuleInput): Promise<DiscountRule> {
@@ -205,16 +179,25 @@ export class DiscountRuleService {
             return met;
         });
         if (trace) {
-            await traceUnmetRungs(this.connection, ctx, unmet, counterpartyId, trace, {
-                weightByFacet,
-                amountByFacet,
-                memo,
-            });
+            await traceUnmetRungs(
+                this.connection,
+                this.documentScopes,
+                ctx,
+                unmet,
+                counterpartyId,
+                trace,
+                {
+                    weightByFacet,
+                    amountByFacet,
+                    memo,
+                },
+            );
         }
 
         if (matching.length === 0) return null;
         const scoped = await filterByGrantScope(
             this.connection,
+            this.documentScopes,
             ctx,
             matching,
             counterpartyId,
@@ -249,6 +232,7 @@ export class DiscountRuleService {
         // The caller traces these with their price; only the refused ones are traced here.
         return filterByGrantScope(
             this.connection,
+            this.documentScopes,
             ctx,
             covering,
             counterpartyId,
@@ -270,7 +254,7 @@ export class DiscountRuleService {
         // Scoped over the whole price type, not per variant, so a catalog page reads the grants once.
         const own = await filterByGrantScope(
             this.connection,
-
+            this.documentScopes,
             ctx,
             rules.filter(rule => rule.minWeightKg !== null || rule.minAmount !== null),
             counterpartyId,

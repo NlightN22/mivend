@@ -16,7 +16,7 @@ import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-
 import { loadDiscountFacetOptions, type DiscountFacetOption } from './discount-facet-options';
 import { activeGrantCounts } from './discount-grant-counts';
 import { DiscountGrantService } from './discount-grant.service';
-import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
+import type { DiscountGrantRequestResult } from './discount-grant.types';
 import {
     DiscountGrantInput,
     DiscountGrantForCustomer,

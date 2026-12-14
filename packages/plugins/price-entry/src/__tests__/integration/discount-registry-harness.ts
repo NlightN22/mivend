@@ -16,6 +16,7 @@ export class TestRegistryEntry {
     @Column({ type: 'varchar', default: '1000000000' }) number!: string;
     @Column({ type: 'timestamp', default: () => 'now()' }) createdAt!: Date;
     @Column({ type: 'varchar', nullable: true }) discountRuleId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) grantRequestId!: string | null;
     @Column({ type: 'varchar' }) status!: string;
     @Column({ type: 'varchar' }) priceTypeCode!: string;
     @Column({ type: 'varchar', nullable: true }) facetCode!: string | null;

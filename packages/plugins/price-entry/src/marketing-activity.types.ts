@@ -33,6 +33,8 @@ export interface CreateMarketingActivityInput {
     contractCommitmentId?: ID | null;
     commitmentExceptionReason?: string | null;
     templateUuid?: string | null;
+    // The scope tree; declared in the schema by the applicability scope plugin.
+    applicability?: unknown;
 }
 
 export interface MarketingActivityView {

@@ -41,6 +41,7 @@ const settingsCommercial: typeof en = {
     slice: {
         counterparty: {
             group: 'Группа контрагентов',
+            partner: 'Партнёр',
             branch: 'Филиал контрагента',
             priceType: 'Тип цены',
             manager: 'Менеджер контрагента',

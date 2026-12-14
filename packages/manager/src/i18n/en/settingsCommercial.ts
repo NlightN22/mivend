@@ -39,6 +39,7 @@ export default {
     slice: {
         counterparty: {
             group: 'Counterparty group',
+            partner: 'Partner',
             branch: 'Counterparty branch',
             priceType: 'Price type',
             manager: 'Counterparty manager',

@@ -53,7 +53,7 @@ describe('commercial scope slice permissions on saved scopes', () => {
         withoutCredit = await login(base(), 'admin-api', email, password);
         const saved = await admin<{ saveApplicabilityScope: { uuid: string } }>(root, SAVE, {
             i: {
-                ownerType: 'access-test-credit',
+                ownerType: 'rebate-program',
                 ownerUuid: randomUUID(),
                 subjectType: 'counterparty',
                 tree: CREDIT_TREE,
@@ -79,7 +79,7 @@ describe('commercial scope slice permissions on saved scopes', () => {
             await admin(withoutCredit, FREEZE, { u: scopeUuid }),
             await admin(withoutCredit, SAVE, {
                 i: {
-                    ownerType: 'access-test-credit',
+                    ownerType: 'rebate-program',
                     ownerUuid: randomUUID(),
                     subjectType: 'counterparty',
                     tree: CREDIT_TREE,

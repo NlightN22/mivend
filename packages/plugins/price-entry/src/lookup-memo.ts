@@ -11,6 +11,10 @@ export class LookupMemo {
         return hit;
     }
 
+    has(key: string): boolean {
+        return this.values.has(key);
+    }
+
     set<T>(key: string, value: T): void {
         this.values.set(key, Promise.resolve(value));
     }

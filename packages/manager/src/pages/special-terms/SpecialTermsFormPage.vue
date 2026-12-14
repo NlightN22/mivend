@@ -10,6 +10,7 @@ import SpecialTermsFormScope from '../../components/special-terms/SpecialTermsFo
 import SpecialTermsFormTerms from '../../components/special-terms/SpecialTermsFormTerms.vue';
 import { formatDate } from '../../i18n/format';
 import { benefitText } from '../../components/special-terms/benefit';
+import DocumentScopeBlock from '../../components/document-scope/DocumentScopeBlock.vue';
 import DocumentTemplatePicker from '../../components/document-template/DocumentTemplatePicker.vue';
 import SpecialTermsSummary from '../../components/special-terms/SpecialTermsSummary.vue';
 
@@ -27,6 +28,8 @@ const {
     renewed,
     draftId,
     draftContract,
+    scope,
+    scopeBlock,
     submit,
     saveDraft,
 } = useSpecialTermsForm();
@@ -91,6 +94,12 @@ function setCustomers(ids: string[]): void {
                             :partner="party.partner.value"
                             @partner="party.choose"
                             @customers="setCustomers"
+                        />
+                        <DocumentScopeBlock
+                            ref="scopeBlock"
+                            :state="scope"
+                            :entry-id="draftId || undefined"
+                            :source-id="renewed?.id"
                         />
                         <SpecialTermsFormBenefit
                             v-model:form="form"

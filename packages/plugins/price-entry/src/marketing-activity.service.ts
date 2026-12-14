@@ -15,6 +15,7 @@ import { DiscountRegistryService } from './discount-registry.service';
 import { REGISTRY_STATUS_SQL } from './discount-registry-list-query';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
 import { DocumentTemplateService } from './document-template.service';
+import { DocumentScopePort } from './document-scope.port';
 import { MarketingActivity } from './marketing-activity.entity';
 import { applyListFilter, applyListSort } from './marketing-activity-list-query';
 import type {
@@ -35,6 +36,7 @@ export class MarketingActivityService {
         private readonly grantRequests: DiscountGrantWorkRequestService,
         private readonly registry: DiscountRegistryService,
         private readonly templates: DocumentTemplateService,
+        private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
     // The grant request, its registry entry, the outbox row and the activity commit together; a refusal stores nothing.
@@ -86,6 +88,14 @@ export class MarketingActivityService {
                 publishedToClient: false,
             }),
         );
+        // Same transaction: nothing can price the activity before its scope exists.
+        if (input.applicability) {
+            await this.scopes.attach(
+                ctx,
+                { ownerType: 'marketing-activity', ownerUuid: activity.uuid },
+                input.applicability,
+            );
+        }
         activity.registryEntry = entry;
         return toMarketingActivityView(activity, new Date());
     }
