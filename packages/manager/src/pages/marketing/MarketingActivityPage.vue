@@ -18,6 +18,7 @@ import {
 } from '../../api/discounts';
 import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
 import { formatDate } from '../../i18n/format';
+import MarketingPublishButton from './MarketingPublishButton.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -87,6 +88,12 @@ onMounted(load);
                 >
             </div>
         </div>
+
+        <MarketingPublishButton
+            v-model="activity.publishedToClient"
+            :activity-id="activity.id"
+            :status="activity.status"
+        />
 
         <MvPanel :title="t('marketing.card.main')">
             <dl class="marketing-card__facts">

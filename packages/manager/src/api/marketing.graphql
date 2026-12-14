@@ -67,3 +67,10 @@ mutation CreateMarketingActivity($input: CreateMarketingActivityInput!) {
         id
     }
 }
+
+mutation PublishMarketingActivity($id: ID!, $published: Boolean!) {
+    publishMarketingActivity(id: $id, published: $published) {
+        id
+        publishedToClient
+    }
+}
