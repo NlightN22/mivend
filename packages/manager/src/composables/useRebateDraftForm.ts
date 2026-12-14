@@ -12,6 +12,12 @@ import {
     emptyDraft,
     type RebateDraftForm,
 } from '../utils/rebateDraft';
+import {
+    agreementInputIssues,
+    agreementServerIssues,
+    isUnreadable,
+} from '../utils/rebateFormIssues';
+import type { FormError } from './useFormIssueView';
 
 export function useRebateDraftForm(
     partnerUuid: Ref<string>,
@@ -21,7 +27,7 @@ export function useRebateDraftForm(
 ) {
     const form = ref<RebateDraftForm>(emptyDraft());
     const saving = ref(false);
-    const error = ref<{ key: string; issues: string[] } | null>(null);
+    const error = ref<FormError | null>(null);
     const template = computed(
         () => templates.value.find(t => t.uuid === form.value.templateUuid) ?? null,
     );
@@ -52,26 +58,34 @@ export function useRebateDraftForm(
         form.value.steps.push({ threshold: '', rate: '' });
     }
     function removeStep(index: number): void {
-        if (form.value.steps.length > 1) form.value.steps.splice(index, 1);
+        if (form.value.steps.length < 2) return;
+        form.value.steps.splice(index, 1);
+        error.value = null;
     }
 
     function fail(e: unknown): void {
         const parts = rebateErrorParts(e);
         error.value = parts
-            ? { key: parts.code, issues: parts.issues }
-            : { key: 'FAILED', issues: [] };
+            ? {
+                  key: parts.code,
+                  issues: parts.issues,
+                  fields: agreementServerIssues(parts.issues, form.value),
+              }
+            : { key: 'FAILED', issues: [], fields: [] };
         if (!parts) console.warn('[commercial-terms] rebate draft request failed:', e);
     }
 
     async function submit(): Promise<RebateAgreement | null> {
         error.value = null;
         if (!currency.value) {
-            error.value = { key: 'CURRENCY_UNKNOWN', issues: [] };
+            error.value = { key: 'CURRENCY_UNKNOWN', issues: [], fields: [] };
             return null;
         }
+        const fields = agreementInputIssues(form.value);
         const input = draftToInput(form.value, partnerUuid.value, currency.value);
-        if (!input) {
-            error.value = { key: 'NUMBER_UNREADABLE', issues: [] };
+        if (fields.length || !input) {
+            const unreadable = !input || isUnreadable(fields);
+            error.value = { key: unreadable ? 'NUMBER_UNREADABLE' : 'INVALID', issues: [], fields };
             return null;
         }
         saving.value = true;

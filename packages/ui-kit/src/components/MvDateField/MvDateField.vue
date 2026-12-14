@@ -74,6 +74,7 @@ onBeforeUnmount(() => {
             v-if="native"
             class="mv-date-field__input"
             :class="{ 'mv-date-field__input--invalid': error }"
+            :aria-invalid="error || undefined"
             type="date"
             :value="modelValue"
             @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
@@ -82,6 +83,7 @@ onBeforeUnmount(() => {
             <input
                 class="mv-date-field__input"
                 :class="{ 'mv-date-field__input--invalid': invalid || error }"
+                :aria-invalid="invalid || error || undefined"
                 type="text"
                 inputmode="numeric"
                 :placeholder="placeholder"
