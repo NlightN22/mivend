@@ -22,12 +22,6 @@ fragment RebateAgreementFields on RebateAgreement {
     partnerName
 }
 
-query RebateAgreementsOfPartner($partnerUuid: String!, $take: Int) {
-    rebateAgreementsOfPartner(partnerUuid: $partnerUuid, take: $take) {
-        ...RebateAgreementFields
-    }
-}
-
 query RebateProgress($agreementUuid: String!) {
     rebateProgress(agreementUuid: $agreementUuid) {
         ratePercent

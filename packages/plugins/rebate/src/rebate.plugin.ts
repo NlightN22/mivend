@@ -36,6 +36,9 @@ import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramResolver } from './rebate-program.resolver';
 import { rebateProgramSchema } from './rebate-program.schema';
 import { RebateScopePort } from './rebate-scope-port';
+import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
+import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
+import { RebatePartnerCardService } from './rebate-partner-card.service';
 
 @VendurePlugin({
     imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
@@ -65,6 +68,7 @@ import { RebateScopePort } from './rebate-scope-port';
         RebateProgramJoinService,
         RebateProgramReadService,
         RebateScopePort,
+        RebatePartnerCardService,
     ],
     exports: [
         RebateAccrualService,
@@ -80,8 +84,14 @@ import { RebateScopePort } from './rebate-scope-port';
             ${rebateSchema}
             ${rebateRegisterSchema}
             ${rebateProgramSchema}
+            ${rebatePartnerCardSchema}
         `,
-        resolvers: [RebateResolver, RebateRegisterResolver, RebateProgramResolver],
+        resolvers: [
+            RebateResolver,
+            RebateRegisterResolver,
+            RebateProgramResolver,
+            RebatePartnerCardResolver,
+        ],
     },
     shopApiExtensions: {
         schema: gql`

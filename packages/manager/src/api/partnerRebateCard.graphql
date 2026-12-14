@@ -1,0 +1,81 @@
+query RebatePartnerCard($partnerUuid: String!) {
+    rebatePartnerCard(partnerUuid: $partnerUuid) {
+        activeAgreementCount
+        programCount
+        availableProgramCount
+        agreements {
+            agreement {
+                ...RebateAgreementFields
+            }
+            progress {
+                ratePercent
+                currentStep
+                nextStep
+                nextThreshold
+                nextRatePercent
+                missingToNext
+                goalPercent
+                factBase
+                dataDate
+            }
+            confirmedAmount
+        }
+        programs {
+            programUuid
+            number
+            status
+            currency
+            periodFrom
+            periodTo
+            scale {
+                threshold
+                ratePercent
+            }
+            limitPerParticipant
+            joinedAt
+            participationStatus
+            exitedOn
+            progress {
+                ratePercent
+                currentStep
+                nextStep
+                nextThreshold
+                nextRatePercent
+                missingToNext
+                goalPercent
+                factBase
+                dataDate
+            }
+        }
+        availablePrograms {
+            programUuid
+            number
+            currency
+            periodFrom
+            periodTo
+            scale {
+                threshold
+                ratePercent
+            }
+            goalAmount
+        }
+        settlements {
+            settlement {
+                uuid
+                number
+                agreementUuid
+                periodFrom
+                periodTo
+                ratePercent
+                amount
+                erpTransferStatus
+            }
+            agreementNumber
+            currency
+        }
+    }
+}
+
+query RebateProgramPartnerCheck($programUuid: String!, $partnerUuid: String!) {
+    rebateProgramPartnerCheck(programUuid: $programUuid, partnerUuid: $partnerUuid)
+}

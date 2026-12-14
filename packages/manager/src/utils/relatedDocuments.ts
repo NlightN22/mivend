@@ -28,6 +28,8 @@ export const rebateAgreementLink = (uuid: string): string =>
     `/commercial-terms/rebate-agreements/${uuid}`;
 export const rebateSettlementLink = (uuid: string): string =>
     `/commercial-terms/rebate-settlements/${uuid}`;
+export const rebateProgramLink = (uuid: string): string =>
+    `/commercial-terms/rebate-programs/${uuid}`;
 export const newRebateAgreementLink = (partner?: { uuid: string; id: string }): string =>
     partner
         ? `/commercial-terms/rebate-agreements/new?partner=${partner.uuid}&partnerId=${partner.id}`
