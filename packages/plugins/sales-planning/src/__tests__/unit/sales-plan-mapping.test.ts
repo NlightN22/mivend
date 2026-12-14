@@ -40,13 +40,19 @@ describe('toPlanDto', () => {
             departments,
             owners,
             may,
-            { name: 'Territory plan', kindCode: 'territory', granularity: 'month' },
+            {
+                name: 'Territory plan',
+                kindCode: 'territory',
+                granularity: 'month',
+                compositionPolicy: 'DYNAMIC',
+            },
         );
         expect(withModel).toMatchObject({
             modelId: '4',
             modelName: 'Territory plan',
             modelKindCode: 'territory',
             modelGranularity: 'month',
+            compositionPolicy: 'DYNAMIC',
         });
         expect(toPlanDto(plan, version, departments, owners, may)).toMatchObject({
             modelId: null,

@@ -19,7 +19,7 @@ import {
 } from '../../api/salesPlans';
 import { useSalesPlanCancellation } from '../../composables/useSalesPlanCancellation';
 import { formatPeriod } from './salesPlansRows';
-import { granularityLabel } from '../../utils/planningModelLabels';
+import { granularityLabel, policyLabel } from '../../utils/planningModelLabels';
 import SalesPlanCancelAction from './SalesPlanCancelAction.vue';
 import SalesPlanCancellation from './SalesPlanCancellation.vue';
 import SalesPlanOverlapNotice from './SalesPlanOverlapNotice.vue';
@@ -152,6 +152,7 @@ function confirmRevise(): void {
                     t('planningModels.header', {
                         name: plan.modelName,
                         grain: granularityLabel(plan.modelGranularity ?? ''),
+                        policy: policyLabel(plan.compositionPolicy ?? ''),
                     })
                 }}
             </template>

@@ -35,6 +35,7 @@ export interface SalesPlanDto {
     modelName: string | null;
     modelKindCode: string | null;
     modelGranularity: string | null;
+    compositionPolicy: string | null;
     territoryId: string | null;
     territoryName: string | null;
     territoryChannelName: string | null;

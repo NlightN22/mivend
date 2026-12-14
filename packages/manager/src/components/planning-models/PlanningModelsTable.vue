@@ -16,7 +16,12 @@ import {
 import { useAuthStore } from '../../stores/auth';
 import { usePlanningModelList, type ModelView } from '../../composables/usePlanningModelList';
 import type { PlanningModel } from '../../api/planningModels';
-import { dimensionLabel, granularityLabel, kindLabel } from '../../utils/planningModelLabels';
+import {
+    dimensionLabel,
+    granularityLabel,
+    kindLabel,
+    policyLabel,
+} from '../../utils/planningModelLabels';
 import { tr } from '../../utils/lazyLabels';
 import PlanningModelCreateModal from './PlanningModelCreateModal.vue';
 
@@ -63,6 +68,17 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         mobile: { hidden: true },
     },
     {
+        field: 'policy',
+        get header() {
+            return col('policy');
+        },
+        width: 150,
+        priority: 6,
+        minWidth: 110,
+        filterConfig: NOT_FILTERED,
+        mobile: { hidden: true },
+    },
+    {
         field: 'dimensions',
         get header() {
             return col('dimensions');
@@ -99,6 +115,7 @@ type Row = {
     name: string;
     kind: string;
     granularity: string;
+    policy: string;
     dimensions: string;
     system: boolean;
     active: boolean;
@@ -110,6 +127,7 @@ const rows = computed<Row[]>(() =>
         name: model.name,
         kind: kindLabel(model.kindCode, model.kindCode),
         granularity: granularityLabel(model.granularity),
+        policy: policyLabel(model.compositionPolicy),
         dimensions: model.dimensions.map(d => dimensionLabel(d.dimension, d.name)).join(' · '),
         system: model.system,
         active: model.active,

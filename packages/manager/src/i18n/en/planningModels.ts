@@ -17,6 +17,7 @@ export default {
         name: 'Name',
         kind: 'Kind',
         granularity: 'Grain',
+        policy: 'Composition',
         dimensions: 'Key dimensions',
         status: 'Status',
     },
@@ -36,6 +37,13 @@ export default {
         product_group: 'Product group',
         channel: 'Sales channel',
     },
+    policy: { FIXED: 'Fixed', DYNAMIC: 'Dynamic', HYBRID: 'Hybrid' },
+    policyHelp: {
+        FIXED: 'The participant set is fixed at the approval date; new participants change the base only with a new version.',
+        DYNAMIC:
+            'Participants are taken on the business date of the operation; a membership change does not change the approved target.',
+        HYBRID: 'A fixed target base plus separately accounted development; overlapping results are not summed.',
+    },
     granularity: { month: 'Month' },
     dimensionRole: { period: 'Period', required: 'Required', optional: 'Optional' },
     form: {
@@ -53,6 +61,9 @@ export default {
         failed: 'The model was not created. Check the values and try again.',
     },
     card: {
+        policy: 'Composition policy',
+        policyHint:
+            'How the participants of a plan of this model are composed. Plans already made keep the policy they froze.',
         dimensions: 'Key dimensions',
         dimensionsHint: 'In key order. The dimensions of a model do not change once it is created.',
         systemNote: 'A system model is built in: it cannot be renamed or deactivated.',
@@ -66,5 +77,5 @@ export default {
         loadFailed: 'Could not load the planning models. The system model is used.',
         hint: 'Only active models of the territory kind can be chosen.',
     },
-    header: 'Model: {name} · {grain}',
+    header: 'Model: {name} · {grain} · {policy}',
 };

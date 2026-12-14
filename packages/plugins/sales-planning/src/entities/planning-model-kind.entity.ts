@@ -18,4 +18,8 @@ export class PlanningModelKind extends UuidEntity {
 
     @Column({ type: 'int' })
     sortOrder!: number;
+
+    // The policy a new model of this kind starts with.
+    @Column({ type: 'varchar', default: 'FIXED' })
+    defaultCompositionPolicy!: string;
 }

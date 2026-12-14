@@ -62,6 +62,8 @@ export const planSdl = `
         modelName: String
         modelKindCode: String
         modelGranularity: String
+        "The composition policy the plan froze at creation (FIXED, DYNAMIC, HYBRID); the model's current one for a plan made before it was stored."
+        compositionPolicy: String
         "Set for a plan of one territory; the department is then the territory department."
         territoryId: ID
         territoryName: String

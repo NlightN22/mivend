@@ -12,11 +12,13 @@ export interface KindDimensionDto extends KindDimensionRule {
 export interface PlanningModelKindDto {
     code: string;
     name: string;
+    defaultCompositionPolicy: string;
     dimensions: KindDimensionDto[];
 }
 
 export interface KindRules {
     kindId: number;
+    defaultPolicy: string;
     rules: Array<KindDimensionRule & { dimensionKindId: number }>;
 }
 
@@ -36,6 +38,7 @@ export class PlanningModelKindService {
         return kinds.map(kind => ({
             code: kind.code,
             name: kind.name,
+            defaultCompositionPolicy: kind.defaultCompositionPolicy,
             dimensions: links
                 .filter(link => link.kindId === kind.id)
                 .map(link => ({
@@ -55,6 +58,7 @@ export class PlanningModelKindService {
         const links = (await this.links(ctx)).filter(link => link.kindId === kind.id);
         return {
             kindId: kind.id as number,
+            defaultPolicy: kind.defaultCompositionPolicy,
             rules: links.map(link => ({
                 dimension: link.dimensionKind!.code,
                 dimensionKindId: link.dimensionKindId,

@@ -21,7 +21,12 @@ export async function planModelSummaries(
     return new Map(
         rows.map(m => [
             m.id as number,
-            { name: m.name, kindCode: m.kind!.code, granularity: m.granularity },
+            {
+                name: m.name,
+                kindCode: m.kind!.code,
+                granularity: m.granularity,
+                compositionPolicy: m.compositionPolicy,
+            },
         ]),
     );
 }

@@ -100,6 +100,13 @@ export interface PlanAssigneeSnapshot {
     erpId: string | null;
 }
 
+// The model and policy a plan was composed under, and the KPI definition versions it froze.
+export interface PlanCompositionSnapshot {
+    modelUuid: string | null;
+    policy: string;
+    kpiVersions: Record<string, number>;
+}
+
 export interface PlanSnapshot {
     method: 'manual' | 'proportional';
     filters: Record<string, unknown>;
@@ -112,6 +119,7 @@ export interface PlanSnapshot {
     assignee?: PlanAssigneeSnapshot | null;
     members?: string[];
     composedOn?: string;
+    composition?: PlanCompositionSnapshot;
 }
 
 export const OPEN_VERSION_STATUSES: readonly PlanVersionStatus[] = ['draft', 'submitted'];

@@ -18,6 +18,8 @@ export const planningModelSdl = `
         granularity: String!
         active: Boolean!
         system: Boolean!
+        "FIXED, DYNAMIC or HYBRID: how the participants of a plan of the model are composed; a plan keeps the policy it froze."
+        compositionPolicy: String!
         dimensions: [PlanningModelDimension!]!
         createdAt: DateTime!
     }
@@ -38,6 +40,7 @@ export const planningModelSdl = `
     type PlanningModelKind {
         code: String!
         name: String!
+        defaultCompositionPolicy: String!
         dimensions: [PlanningModelKindDimension!]!
     }
 
@@ -56,6 +59,8 @@ export const planningModelSdl = `
     input CreatePlanningModelInput {
         name: String!
         kindCode: String!
+        "Omitted: the default policy of the kind."
+        compositionPolicy: String
         "In key order: the period dimension first, every dimension the kind requires marked required."
         dimensions: [PlanningModelDimensionInput!]!
     }
@@ -72,6 +77,8 @@ export const planningModelSdl = `
         createPlanningModel(input: CreatePlanningModelInput!): PlanningModel!
         "Rename a model; a system model is refused. The dimensions of a model do not change."
         updatePlanningModel(id: ID!, name: String!): PlanningModel!
+        "Set the composition policy of a model; a system model is refused. Plans already made keep the policy they froze."
+        setPlanningModelCompositionPolicy(id: ID!, policy: String!): PlanningModel!
         "Deactivate or reactivate a model; a system model is refused. Plans already made keep their model."
         setPlanningModelActive(id: ID!, active: Boolean!): PlanningModel!
     }

@@ -4,6 +4,7 @@ import {
     fetchPlanningModel,
     renamePlanningModel,
     setPlanningModelActive,
+    setPlanningModelCompositionPolicy,
     type PlanningModel,
 } from '../api/planningModels';
 
@@ -16,6 +17,7 @@ export interface PlanningModelCard {
     reload: () => void;
     rename: (name: string) => Promise<boolean>;
     toggleActive: () => Promise<void>;
+    setPolicy: (policy: string) => Promise<boolean>;
 }
 
 export function usePlanningModelCard(id: () => string): PlanningModelCard {
@@ -64,6 +66,7 @@ export function usePlanningModelCard(id: () => string): PlanningModelCard {
         actionFailed,
         reload,
         rename: name => apply(() => renamePlanningModel(id(), name)),
+        setPolicy: policy => apply(() => setPlanningModelCompositionPolicy(id(), policy)),
         toggleActive: async () => {
             if (model.value) await apply(() => setPlanningModelActive(id(), !model.value!.active));
         },

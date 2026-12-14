@@ -60,6 +60,12 @@ manager line carries the manager's.
   and by the bootstrap of synchronize contours. Every plan has `modelId`; all plans made so far are on the system model
   `system-territory` (month, department required, territory optional). Admin API: `planningModelKinds`, `planningModels`,
   `planningModel` (`ReadSalesPlans`), `createPlanningModel` (`ManageSalesPlanKpis`, a shared right that is temporary until a dedicated planning-model right exists). Production gets the seed from the migration only (a frozen copy of the SQL); the bootstrap seeds synchronize contours and is skipped when `NODE_ENV=production`. Nothing reads the model yet.
+- **Composition policy** (#471 P4.4, ADR-004): `planning_model.compositionPolicy` is FIXED, DYNAMIC or HYBRID; a new model starts with
+  `planning_model_kind.defaultCompositionPolicy` (financial DYNAMIC, territory FIXED, partner DYNAMIC, distribution FIXED);
+  the system model and every model made before P4.4 are FIXED, which is what a territory plan does (participants frozen on the
+  composition day). `setPlanningModelCompositionPolicy` (`ManageSalesPlanKpis`) changes it under the model lock; a system model is refused.
+  A plan freezes `snapshot.composition` (`modelUuid`, `policy`, KPI `definitionVersion`s) at creation and revisions keep it, so
+  a later change of the model never rewrites a plan; `SalesPlan.compositionPolicy` shows the frozen one. The transfers panel of a plan names the policy.
 
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
