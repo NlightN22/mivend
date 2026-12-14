@@ -30,6 +30,8 @@ export const rebateProgramSchema: DocumentNode = gql`
         programUuid: String!
         programVersion: Int!
         partnerUuid: String!
+        partnerId: String
+        partnerName: String
         baseAmount: Float
         goalAmount: Float
         commitmentUuid: String

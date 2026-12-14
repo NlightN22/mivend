@@ -10,8 +10,10 @@ const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
     "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy"`;
 
-const PARTICIPATION = `uuid, "programUuid", "programVersion", "partnerUuid", "baseAmount"::float8 AS "baseAmount",
-    "goalAmount"::float8 AS "goalAmount", "commitmentUuid", "joiningMode", "joinedAt", status, "exitedOn"::text`;
+const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUuid", x."baseAmount"::float8 AS "baseAmount",
+    x."goalAmount"::float8 AS "goalAmount", x."commitmentUuid", x."joiningMode", x."joinedAt", x.status, x."exitedOn"::text,
+    pt.id::text AS "partnerId", pt.name AS "partnerName"`;
+const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt ON pt.uuid = x."partnerUuid"`;
 
 @Injectable()
 export class RebateProgramReadService {
@@ -47,7 +49,7 @@ export class RebateProgramReadService {
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT ${PARTICIPATION} FROM rebate_program_participation WHERE "programUuid" = $1 ORDER BY id DESC LIMIT $2`,
+            `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1 ORDER BY x.id DESC LIMIT $2`,
             [programUuid, clampTake(take)],
         );
     }
@@ -60,7 +62,7 @@ export class RebateProgramReadService {
         return ctxQuery<Array<Record<string, unknown>>>(
             this.connection,
             ctx,
-            `SELECT ${PARTICIPATION} FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
+            `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1 AND x."partnerUuid" = $2 LIMIT 1`,
             [programUuid, partnerUuid],
         ).then(rows => rows[0] ?? null);
     }
