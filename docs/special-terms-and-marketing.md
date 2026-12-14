@@ -93,6 +93,12 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - The grant is not sent to the ERP or other services, so nothing is notified. The approvals service keeps its approved
   request: its contract has no message for a stop.
 
+## Decided, not built yet
+
+- Markup through special terms: the server and the approval contract accept a percent above 0 only (#499).
+- Automatic application of the non-fulfilment consequence (#491).
+- No notification about an early stop; the approvals service keeps the request approved.
+
 ## Phone layout
 
 Forms and cards use `minmax(0, 1fr)` tracks and a single column under 640px; a wide table scrolls inside its card.

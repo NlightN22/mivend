@@ -137,6 +137,9 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   per-counterparty plan target read seam exists yet, so it is left as a follow-up instead of a parallel structure; UI (slice 4);
   exchange of commitments with the ERP (mivend-side data).
 
+**Decided, not built (2026-12-14, #498):** the commitment is taken by the partner and distributed to counterparties and
+their contracts; the parts may exceed the parent, never fall short of it.
+
 ## Manager portal UI (#469 slice 4)
 
 - **Customer card, Contracts tab**: the contract list with number, term and server-computed status next to the scan column;
