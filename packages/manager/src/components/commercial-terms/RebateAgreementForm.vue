@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvDateField, MvFormField, MvInput, MvNotice, MvSelect } from '@mivend/ui-kit';
+import { MvButton, MvDateField, MvFormField, MvInput, MvSelect } from '@mivend/ui-kit';
 import type { RebateAgreement, RebateTemplate } from '../../api/rebate';
 import { useCurrency } from '../../composables/useCurrency';
+import { useFormIssueView } from '../../composables/useFormIssueView';
 import { useRebateDraftForm } from '../../composables/useRebateDraftForm';
 import { useRebateGoal, type RebateGoalMode } from '../../composables/useRebateGoal';
 import type { CommitmentOption } from '../../utils/rebateCommitmentView';
+import RebateFormSummary from './RebateFormSummary.vue';
 import RebateGoalSection from './RebateGoalSection.vue';
 import RebateScaleEditor from './RebateScaleEditor.vue';
 
@@ -53,18 +55,25 @@ const intervalOptions = computed(() => [
         label: t(`partners.rebate.interval.${i}`),
     })),
 ]);
-const issueText = (code: string): string =>
-    te(`partners.rebate.issues.${code}`) ? t(`partners.rebate.issues.${code}`) : code;
-const errorText = computed(() => {
-    if (!error.value) return '';
-    const key = `partners.rebate.errors.${error.value.key}`;
-    const head = te(key) ? t(key) : t('partners.rebate.errors.FAILED');
-    return error.value.issues.length
-        ? `${head} ${error.value.issues.map(issueText).join('; ')}`
-        : head;
+const FIELD_LABELS: Record<string, string> = {
+    template: 'partners.rebate.form.template',
+    periodFrom: 'partners.rebate.form.periodFrom',
+    periodTo: 'partners.rebate.form.periodTo',
+    interval: 'partners.rebate.form.interval',
+    metric: 'partners.rebate.form.metric',
+    limit: 'partners.rebate.form.limit',
+    scale: 'partners.rebate.form.scale',
+    goal: 'rebatePages.goal.title',
+    goalAmount: 'partners.rebate.form.goal',
+};
+const { fieldId, head, fillItems, financialItems, errorOf, warningOf } = useFormIssueView(error, {
+    idPrefix: 'rebate-field',
+    errorsPrefix: 'partners.rebate.errors',
+    issuesPrefix: 'partners.rebate.issues',
+    fieldLabel: field => t(FIELD_LABELS[field]),
 });
 const advancedOpen = computed(
-    () => !!form.value.limit || (error.value?.issues ?? []).some(i => /METRIC|LIMIT/.test(i)),
+    () => !!form.value.limit || !!errorOf('metric') || !!errorOf('limit'),
 );
 
 async function save(): Promise<void> {
@@ -79,12 +88,21 @@ async function send(): Promise<void> {
 
 <template>
     <form class="rebate-form" novalidate data-testid="rebate-draft-form" @submit.prevent="save">
-        <MvNotice v-if="errorText" variant="warning" data-testid="rebate-form-error">{{
-            errorText
-        }}</MvNotice>
-        <MvFormField :label="t('partners.rebate.form.template')" required>
+        <RebateFormSummary
+            :head="head"
+            :fill="fillItems"
+            :financial="financialItems"
+            data-testid="rebate-form-error"
+        />
+        <MvFormField
+            :id="fieldId('template')"
+            :label="t('partners.rebate.form.template')"
+            :error="errorOf('template')"
+            required
+        >
             <MvSelect
                 v-model="form.templateUuid"
+                :error="!!errorOf('template')"
                 :options="templateOptions"
                 :disabled="!!editing"
             />
@@ -98,27 +116,56 @@ async function send(): Promise<void> {
             :currency="currencyCode ?? ''"
             :loading="commitmentsLoading"
             :failed="commitmentsFailed"
+            :field-id="fieldId"
+            :error-of="errorOf"
             @update:mode="goal.setMode($event as RebateGoalMode)"
             @update:commitment-uuid="goal.choose($event)"
             @update:amount="form.goalAmount = $event"
         />
         <div class="rebate-form__row">
-            <MvFormField :label="t('partners.rebate.form.periodFrom')" required>
-                <MvDateField v-model="form.periodFrom" :disabled="goal.periodLocked.value" />
+            <MvFormField
+                :id="fieldId('periodFrom')"
+                :label="t('partners.rebate.form.periodFrom')"
+                :error="errorOf('periodFrom')"
+                required
+            >
+                <MvDateField
+                    v-model="form.periodFrom"
+                    :error="!!errorOf('periodFrom')"
+                    :disabled="goal.periodLocked.value"
+                />
             </MvFormField>
-            <MvFormField :label="t('partners.rebate.form.periodTo')" required>
-                <MvDateField v-model="form.periodTo" :disabled="goal.periodLocked.value" />
+            <MvFormField
+                :id="fieldId('periodTo')"
+                :label="t('partners.rebate.form.periodTo')"
+                :error="errorOf('periodTo')"
+                required
+            >
+                <MvDateField
+                    v-model="form.periodTo"
+                    :error="!!errorOf('periodTo')"
+                    :disabled="goal.periodLocked.value"
+                />
             </MvFormField>
         </div>
         <RebateScaleEditor
             :steps="form.steps"
             :currency="currencyCode ?? ''"
+            :field-id="fieldId"
+            :error-of="errorOf"
+            :warning-of="warningOf"
             @add="addStep"
             @remove="removeStep"
         />
-        <MvFormField :label="t('partners.rebate.form.interval')" required>
+        <MvFormField
+            :id="fieldId('interval')"
+            :label="t('partners.rebate.form.interval')"
+            :error="errorOf('interval')"
+            required
+        >
             <MvSelect
                 v-model="form.settlementInterval"
+                :error="!!errorOf('interval')"
                 :options="intervalOptions"
                 :disabled="!template"
             />
@@ -126,15 +173,25 @@ async function send(): Promise<void> {
         <details class="rebate-form__advanced" :open="advancedOpen">
             <summary>{{ t('rebatePages.agreement.advanced') }}</summary>
             <div class="rebate-form__row">
-                <MvFormField :label="t('partners.rebate.form.metric')" required>
+                <MvFormField
+                    :id="fieldId('metric')"
+                    :label="t('partners.rebate.form.metric')"
+                    :error="errorOf('metric')"
+                    required
+                >
                     <MvSelect
                         v-model="form.metric"
+                        :error="!!errorOf('metric')"
                         :options="metricOptions"
                         :disabled="!template"
                     />
                 </MvFormField>
-                <MvFormField :label="t('partners.rebate.form.limit')">
-                    <MvInput v-model="form.limit" inputmode="decimal" />
+                <MvFormField
+                    :id="fieldId('limit')"
+                    :label="t('partners.rebate.form.limit')"
+                    :error="errorOf('limit')"
+                >
+                    <MvInput v-model="form.limit" :error="!!errorOf('limit')" inputmode="decimal" />
                 </MvFormField>
             </div>
         </details>

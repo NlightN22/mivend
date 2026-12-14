@@ -1,0 +1,125 @@
+import type { RebateProgramForm } from './rebateProgramDraft';
+import { toDecimal, toMinor, type RebateDraftForm, type RebateStepForm } from './rebateDraft';
+
+export interface FormIssue {
+    // Null when the problem belongs to no control on the screen.
+    field: string | null;
+    code: string;
+    kind: 'fill' | 'financial';
+}
+
+const fill = (field: string | null, code: string): FormIssue => ({ field, code, kind: 'fill' });
+
+const required = (field: string, value: string): FormIssue[] =>
+    value ? [] : [fill(field, 'REQUIRED')];
+
+const amount = (field: string, text: string): FormIssue[] =>
+    text.trim() !== '' && toMinor(text) === null ? [fill(field, 'AMOUNT_UNREADABLE')] : [];
+
+const stepInputs = (steps: RebateStepForm[]): FormIssue[] =>
+    steps.flatMap((step, i) => [
+        ...(step.threshold.trim()
+            ? amount(`step-${i}-threshold`, step.threshold)
+            : [fill(`step-${i}-threshold`, 'REQUIRED')]),
+        ...(!step.rate.trim()
+            ? [fill(`step-${i}-rate`, 'REQUIRED')]
+            : toDecimal(step.rate, 4) === null
+              ? [fill(`step-${i}-rate`, 'RATE_UNREADABLE')]
+              : []),
+    ]);
+
+// Only what the server refuses anyway; the fields that depend on a template wait until one is chosen.
+function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
+    return [
+        ...required('template', form.templateUuid),
+        ...required('periodFrom', form.periodFrom),
+        ...required('periodTo', form.periodTo),
+        ...(form.templateUuid
+            ? [...required('metric', form.metric), ...required('interval', form.settlementInterval)]
+            : []),
+        ...stepInputs(form.steps),
+    ];
+}
+
+export const agreementInputIssues = (form: RebateDraftForm): FormIssue[] => [
+    ...termInputs(form),
+    ...amount('limit', form.limit),
+    ...amount('goalAmount', form.goalAmount),
+];
+
+const limitInput = (field: string, none: boolean, text: string): FormIssue[] => {
+    if (none) return [];
+    return text.trim() ? amount(field, text) : [fill(field, 'LIMIT_EMPTY')];
+};
+
+export const programInputIssues = (form: RebateProgramForm): FormIssue[] => [
+    ...termInputs(form),
+    ...(form.templateUuid
+        ? [...required('goalKind', form.goalKind), ...required('budgetPolicy', form.budgetPolicy)]
+        : []),
+    ...limitInput('eachLimit', form.noEachLimit, form.eachLimit),
+    ...limitInput('totalLimit', form.noTotalLimit, form.totalLimit),
+    ...amount('goalAmount', form.goalAmount),
+];
+
+export const isUnreadable = (issues: FormIssue[]): boolean =>
+    issues.some(i => i.code.endsWith('_UNREADABLE'));
+
+// The server names the rule, not the row: the rows that break it are found here to point at them.
+function stepFields(code: string, steps: RebateStepForm[]): string[] {
+    const rates = steps.map(s => toDecimal(s.rate, 4) ?? NaN);
+    const thresholds = steps.map(s => toMinor(s.threshold) ?? NaN);
+    const rows = (suffix: string, broken: (i: number) => boolean): string[] =>
+        steps.flatMap((_, i) => (broken(i) ? [`step-${i}-${suffix}`] : []));
+    if (code === 'RATE_OUT_OF_RANGE') return rows('rate', i => !(rates[i] > 0 && rates[i] <= 100));
+    if (code === 'RATE_NOT_RISING') return rows('rate', i => i > 0 && rates[i] < rates[i - 1]);
+    if (code === 'NOT_ASCENDING')
+        return rows('threshold', i => i > 0 && thresholds[i] <= thresholds[i - 1]);
+    return [];
+}
+
+const SCALE_CODES = [
+    'EMPTY',
+    'NEGATIVE_THRESHOLD',
+    'RATE_OUT_OF_RANGE',
+    'RATE_NOT_RISING',
+    'NOT_ASCENDING',
+];
+
+const FIELD_OF_CODE: Record<string, string> = {
+    PERIOD_INVALID: 'periodTo',
+    METRIC_NOT_ALLOWED: 'metric',
+    INTERVAL_NOT_ALLOWED: 'interval',
+    GOAL_KIND_NOT_ALLOWED: 'goalKind',
+    BUDGET_POLICY_NOT_ALLOWED: 'budgetPolicy',
+    GOAL_AMBIGUOUS: 'goal',
+    GOAL_AMOUNT_INVALID: 'goalAmount',
+};
+
+function serverIssues(
+    codes: string[],
+    steps: RebateStepForm[],
+    limitField: () => string,
+): FormIssue[] {
+    return codes.flatMap((code): FormIssue[] => {
+        if (code === 'RATE_ABOVE_TEMPLATE_MAXIMUM')
+            return [{ field: 'scale', code, kind: 'financial' }];
+        if (code === 'LIMIT_INVALID') return [fill(limitField(), code)];
+        if (SCALE_CODES.includes(code)) {
+            const rows = stepFields(code, steps);
+            return (rows.length ? rows : ['scale']).map(field => fill(field, code));
+        }
+        return [fill(FIELD_OF_CODE[code] ?? null, code)];
+    });
+}
+
+export const agreementServerIssues = (codes: string[], form: RebateDraftForm): FormIssue[] =>
+    serverIssues(codes, form.steps, () => 'limit');
+
+export const programServerIssues = (codes: string[], form: RebateProgramForm): FormIssue[] =>
+    serverIssues(codes, form.steps, () => {
+        const bad = (none: boolean, text: string): boolean => !none && !((toMinor(text) ?? 0) > 0);
+        return !bad(form.noEachLimit, form.eachLimit) && bad(form.noTotalLimit, form.totalLimit)
+            ? 'totalLimit'
+            : 'eachLimit';
+    });

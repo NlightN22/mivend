@@ -11,6 +11,8 @@ import {
     programFormToInput,
     type RebateProgramForm,
 } from '../utils/rebateProgramDraft';
+import { isUnreadable, programInputIssues, programServerIssues } from '../utils/rebateFormIssues';
+import type { FormError } from './useFormIssueView';
 
 export function useRebateProgramForm(
     currency: Ref<string | null>,
@@ -19,7 +21,7 @@ export function useRebateProgramForm(
 ) {
     const form = ref<RebateProgramForm>(editing ? programFormFrom(editing) : emptyProgramForm());
     const saving = ref(false);
-    const error = ref<{ key: string; issues: string[] } | null>(null);
+    const error = ref<FormError | null>(null);
     const template = computed(
         () => templates.value.find(x => x.uuid === form.value.templateUuid) ?? null,
     );
@@ -52,18 +54,27 @@ export function useRebateProgramForm(
         form.value.steps.push({ threshold: '', rate: '' });
     };
     const removeStep = (index: number): void => {
-        if (form.value.steps.length > 1) form.value.steps.splice(index, 1);
+        if (form.value.steps.length < 2) return;
+        form.value.steps.splice(index, 1);
+        error.value = null;
     };
 
     async function submit(): Promise<RebateProgram | null> {
         error.value = null;
         if (!currency.value) {
-            error.value = { key: 'CURRENCY_UNKNOWN', issues: [] };
+            error.value = { key: 'CURRENCY_UNKNOWN', issues: [], fields: [] };
             return null;
         }
+        const fields = programInputIssues(form.value);
         const result = programFormToInput(form.value, currency.value);
-        if ('error' in result) {
-            error.value = { key: result.error, issues: [] };
+        if (fields.length || 'error' in result) {
+            const unreadable = isUnreadable(fields);
+            const key = unreadable
+                ? 'NUMBER_UNREADABLE'
+                : 'error' in result
+                  ? result.error
+                  : 'INVALID';
+            error.value = { key, issues: [], fields };
             return null;
         }
         saving.value = true;
@@ -72,8 +83,12 @@ export function useRebateProgramForm(
         } catch (e) {
             const parts = rebateErrorParts(e);
             error.value = parts
-                ? { key: parts.code, issues: parts.issues }
-                : { key: 'FAILED', issues: [] };
+                ? {
+                      key: parts.code,
+                      issues: parts.issues,
+                      fields: programServerIssues(parts.issues, form.value),
+                  }
+                : { key: 'FAILED', issues: [], fields: [] };
             if (!parts) console.warn('[commercial-terms] could not save the program draft:', e);
             return null;
         } finally {

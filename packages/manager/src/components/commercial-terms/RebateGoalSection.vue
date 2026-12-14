@@ -15,6 +15,8 @@ const props = defineProps<{
     currency: string;
     loading: boolean;
     failed: boolean;
+    fieldId: (field: string) => string;
+    errorOf: (field: string) => string;
 }>();
 const emit = defineEmits<{
     'update:mode': [mode: RebateGoalMode];
@@ -49,9 +51,14 @@ const commitmentOptions = computed(() => [
 
 <template>
     <section class="rebate-goal" data-testid="rebate-goal">
-        <MvFormField :label="t('rebatePages.goal.title')">
+        <MvFormField
+            :id="fieldId('goal')"
+            :label="t('rebatePages.goal.title')"
+            :error="errorOf('goal')"
+        >
             <MvSelect
                 :model-value="mode"
+                :error="!!errorOf('goal')"
                 :options="modeOptions"
                 @update:model-value="emit('update:mode', $event as RebateGoalMode)"
             />
@@ -81,9 +88,12 @@ const commitmentOptions = computed(() => [
         </template>
         <MvFormField
             v-else-if="mode === 'amount'"
+            :id="fieldId('goalAmount')"
             :label="t('rebatePages.goal.amount', { currency })"
+            :error="errorOf('goalAmount')"
         >
             <MvInput
+                :error="!!errorOf('goalAmount')"
                 :model-value="amount"
                 inputmode="decimal"
                 @update:model-value="emit('update:amount', String($event))"

@@ -1,30 +1,54 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvFormField, MvInput } from '@mivend/ui-kit';
+import { MvButton, MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
 import type { RebateStepForm } from '../../utils/rebateDraft';
 
-defineProps<{ steps: RebateStepForm[]; currency: string }>();
+defineProps<{
+    steps: RebateStepForm[];
+    currency: string;
+    fieldId: (field: string) => string;
+    errorOf: (field: string) => string;
+    warningOf: (field: string) => string;
+}>();
 const emit = defineEmits<{ add: []; remove: [index: number] }>();
 const { t } = useI18n();
 </script>
 
 <template>
-    <fieldset class="rebate-scale-editor">
+    <fieldset :id="fieldId('scale')" class="rebate-scale-editor">
         <legend>{{ t('partners.rebate.form.scale') }}</legend>
         <p class="rebate-scale-editor__hint">
             {{ t('partners.rebate.form.scaleHint', { currency }) }}
         </p>
+        <MvNotice v-if="errorOf('scale')" variant="error">{{ errorOf('scale') }}</MvNotice>
+        <MvNotice v-if="warningOf('scale')" variant="warning">{{ warningOf('scale') }}</MvNotice>
         <div
             v-for="(step, i) in steps"
             :key="i"
             class="rebate-scale-editor__step"
             data-testid="rebate-step"
         >
-            <MvFormField :label="t('partners.rebate.form.stepFrom')">
-                <MvInput v-model="step.threshold" inputmode="decimal" />
+            <MvFormField
+                :id="fieldId(`step-${i}-threshold`)"
+                :label="t('partners.rebate.form.stepFrom')"
+                :error="errorOf(`step-${i}-threshold`)"
+            >
+                <MvInput
+                    v-model="step.threshold"
+                    inputmode="decimal"
+                    :error="!!errorOf(`step-${i}-threshold`)"
+                />
             </MvFormField>
-            <MvFormField :label="t('partners.rebate.form.stepRate')">
-                <MvInput v-model="step.rate" inputmode="decimal" />
+            <MvFormField
+                :id="fieldId(`step-${i}-rate`)"
+                :label="t('partners.rebate.form.stepRate')"
+                :error="errorOf(`step-${i}-rate`)"
+            >
+                <MvInput
+                    v-model="step.rate"
+                    inputmode="decimal"
+                    :error="!!errorOf(`step-${i}-rate`)"
+                />
             </MvFormField>
             <MvButton
                 variant="secondary"
