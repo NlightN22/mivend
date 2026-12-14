@@ -106,6 +106,10 @@ query HighUsageCustomers($limit: Int!) {
 query CustomerById($id: ID!) {
     counterparty(id: $id) {
         ...CustomerListItemFields
+        currentPartner {
+            id
+            name
+        }
     }
 }
 

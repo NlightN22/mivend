@@ -23,6 +23,7 @@ const summary = computed(() => portalSummary(state.items.value, state.totalItems
             :users-total="summary.users"
         />
         <PartnerPortalUsers
+            :partner-id="partnerId"
             :rows="rows"
             :counterparties="state.items.value"
             :users-total="summary.users"

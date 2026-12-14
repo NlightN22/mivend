@@ -67,7 +67,7 @@ test.describe('counterparty INN guard (#225) @on:manager-general-director', () =
             const listRow = page.getByRole('row').filter({ hasText: who.shortName }).first();
             await listRow.waitFor({ timeout: 15000 });
             await listRow.getByRole('link', { name: who.shortName }).click();
-            await expect(page).toHaveURL(/\/customers\/.+/);
+            await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
             await expect(page.getByRole('heading', { name: who.shortName })).toBeVisible();
             const notice = page.getByText(/INN (duplicate \(ERP\)|missing) —/);
             if (badge) await expect(notice).toContainText(badge);

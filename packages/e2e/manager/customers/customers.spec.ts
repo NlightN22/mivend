@@ -6,7 +6,7 @@ async function openE2eCustomerDetail(page: import('@playwright/test').Page): Pro
     const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
     await row.waitFor({ timeout: 15000 });
     await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/customers\/.+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
 }
 
 // page.request reuses the browser context's session cookie, not a bearer token.

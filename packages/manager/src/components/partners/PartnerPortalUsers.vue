@@ -8,8 +8,10 @@ import {
     type PartnerPortalCounterparty,
     type PortalUserRow,
 } from '../../api/partnerPortalUsers';
+import { counterpartyCardPath } from '../../utils/counterpartyCard';
 
 defineProps<{
+    partnerId: string;
     rows: readonly PortalUserRow[];
     counterparties: readonly PartnerPortalCounterparty[];
     usersTotal: number;
@@ -77,9 +79,11 @@ const actions = ['invite', 'configure', 'assign', 'disable'] as const;
                 }}</span>
                 <span class="portal-users__email">{{ r.user.emailAddress }}</span>
                 <span class="portal-users__muted">—</span>
-                <RouterLink :to="`/customers/${r.counterpartyId}`" class="portal-users__link">{{
-                    r.counterpartyName
-                }}</RouterLink>
+                <RouterLink
+                    :to="counterpartyCardPath(r.counterpartyId, partnerId)"
+                    class="portal-users__link"
+                    >{{ r.counterpartyName }}</RouterLink
+                >
                 <MvStatusBadge :variant="r.user.active ? 'success' : 'danger'">{{
                     t(
                         r.user.active

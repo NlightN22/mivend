@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPanel, MvStatusBadge, MvSkeleton } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
@@ -29,9 +28,12 @@ import ErpDocumentsLink from '../../components/erp-documents/ErpDocumentsLink.vu
 import CustomerChangeManager from '../../components/customers/CustomerChangeManager.vue';
 import CreatePartnerLink from '../../components/partners/CreatePartnerLink.vue';
 import ActAsCustomerButton from '../../components/acting/ActAsCustomerButton.vue';
+import CounterpartyCrumbs from '../../components/customers/CounterpartyCrumbs.vue';
+import { useCounterpartyCardLocation } from '../../composables/useCounterpartyCardLocation';
 
+const props = defineProps<{ counterpartyId: string; routePartnerId?: string }>();
 const { t } = useI18n();
-const route = useRoute();
+const location = useCounterpartyCardLocation();
 const authStore = useAuthStore();
 const { activeTab, primaryTabs, overflowTabs, selectTab } = useCustomerDetailTabs();
 
@@ -47,18 +49,23 @@ const teamMembers = ref<CounterpartyTeamMember[]>([]);
 const historyRefs = ref<EntityRef[]>([]);
 const loading = ref(true);
 const notFound = ref(false);
+const partner = computed(() => location.partnerOf(customer.value?.currentPartner));
+// A superseded load must neither overwrite the card nor move the address.
+let latest = 0;
 
 async function load(): Promise<void> {
+    const run = ++latest;
     loading.value = true;
     notFound.value = false;
     try {
-        const counterpartyId = route.params.id as string;
+        const { counterpartyId } = props;
         const [detail, creditResult, managerOptions, branchOptions] = await Promise.all([
             fetchCustomerById(counterpartyId),
             fetchCreditForCounterparty(counterpartyId),
             managers.value.length ? Promise.resolve(managers.value) : fetchManagerOptions(),
             branches.value.length ? Promise.resolve(branches.value) : fetchBranchOptions(),
         ]);
+        if (run !== latest) return;
         managers.value = managerOptions;
         branches.value = branchOptions;
         if (!detail) {
@@ -67,6 +74,8 @@ async function load(): Promise<void> {
         }
         customer.value = detail;
         credit.value = creditResult;
+        await location.moveTo(counterpartyId, partner.value);
+        if (run !== latest) return;
 
         vendureCustomerId.value = await fetchCustomerIdForCounterparty(counterpartyId);
         teamMembers.value = await fetchCounterpartyTeam(counterpartyId);
@@ -83,12 +92,21 @@ async function load(): Promise<void> {
             ];
         }
     } finally {
-        loading.value = false;
+        if (run === latest) loading.value = false;
     }
 }
 
 onMounted(load);
-watch(() => route.params.id, load);
+onBeforeUnmount(() => latest++);
+watch(() => props.counterpartyId, load);
+// The same counterparty opened under another address, e.g. a partner that does not own it.
+watch(
+    () => props.routePartnerId,
+    () => {
+        if (customer.value && !loading.value)
+            void location.moveTo(props.counterpartyId, partner.value);
+    },
+);
 </script>
 
 <template>
@@ -112,10 +130,11 @@ watch(() => route.params.id, load);
     </div>
 
     <div v-else-if="customer" class="customer-detail">
-        <div class="customer-detail__breadcrumb">
-            <RouterLink to="/customers">{{ t('customers.detail.breadcrumb') }}</RouterLink> /
-            {{ customer.shortName }}
-        </div>
+        <CounterpartyCrumbs
+            :partner="partner"
+            :counterparty-id="customer.id"
+            :name="customer.shortName"
+        />
         <h1 class="customer-detail__title">
             <span class="customer-detail__name">{{ customer.shortName }}</span>
             <MvStatusBadge :variant="customer.isActive ? 'success' : 'neutral'">
@@ -171,7 +190,7 @@ watch(() => route.params.id, load);
 
         <CustomerMetricsKpis
             v-if="!loading"
-            :counterparty-id="String(route.params.id)"
+            :counterparty-id="customer.id"
             :unpaid-proforma-minor="outstandingBalance?.amount ?? 0"
             :available-credit="credit ? credit.creditLimit - credit.creditBalance : null"
         />
@@ -213,16 +232,6 @@ watch(() => route.params.id, load);
 .customer-detail > * {
     min-width: 0;
     max-width: 100%;
-}
-
-.customer-detail__breadcrumb {
-    color: var(--el-text-color-secondary);
-    font-size: 13px;
-}
-
-.customer-detail__breadcrumb a {
-    color: inherit;
-    text-decoration: none;
 }
 
 .customer-detail__title {

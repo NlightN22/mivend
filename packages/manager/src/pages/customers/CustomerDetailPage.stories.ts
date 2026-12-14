@@ -148,7 +148,7 @@ export const Default: Story = {
     ],
     render: () => ({
         components: { CustomerDetailPage },
-        template: '<CustomerDetailPage />',
+        template: '<CustomerDetailPage counterparty-id="1" />',
     }),
 };
 

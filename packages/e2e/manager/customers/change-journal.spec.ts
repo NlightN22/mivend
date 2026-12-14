@@ -34,7 +34,7 @@ async function openE2eCustomerDetail(page: Page): Promise<void> {
     const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
     await row.waitFor({ timeout: 15000 });
     await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/customers\/.+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
 }
 
 test('a trading point edit shows up in its Change journal and in the journal page @on:manager-general-director', async ({

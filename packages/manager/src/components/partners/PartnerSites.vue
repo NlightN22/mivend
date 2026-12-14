@@ -40,6 +40,7 @@ async function link(siteId: string): Promise<void> {
         </p>
         <ul class="partner-sites__list">
             <PartnerSiteRow
+                :partner-id="partnerId"
                 v-for="s in state.items.value"
                 :key="s.siteId"
                 :site="s"

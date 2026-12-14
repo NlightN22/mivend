@@ -65,7 +65,7 @@ test.describe('tax id defects tab @on:manager-general-director @read-only', () =
         await row(page, TAX_DEFECT_SHORT.shortName)
             .getByRole('link', { name: TAX_DEFECT_SHORT.shortName })
             .click();
-        await expect(page).toHaveURL(/\/customers\/\d+/);
+        await expect(page).toHaveURL(/\/(customers|counterparties)\/\d+/);
         await expect(page.getByRole('heading', { name: TAX_DEFECT_SHORT.shortName })).toBeVisible();
     });
 });

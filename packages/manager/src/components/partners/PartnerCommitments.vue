@@ -5,6 +5,7 @@ import { MvErrorState, MvNotice, MvPanel, MvSkeleton, MvStatusBadge } from '@miv
 import { formatDate } from '../../i18n/format';
 import { usePartnerCommitments } from '../../composables/usePartnerCommitments';
 import { partnerCommitmentView } from '../../utils/partnerCommitmentView';
+import { counterpartyCardPath } from '../../utils/counterpartyCard';
 
 const props = defineProps<{ partnerId: string }>();
 const { t } = useI18n();
@@ -69,7 +70,7 @@ const stateLabel = (key: string): string => t(`contracts.commitments.fulfilment.
             t('partners.commitments.partial')
         }}</MvNotice>
         <RouterLink
-            :to="`/customers/${summary.worstCounterpartyId}`"
+            :to="counterpartyCardPath(summary.worstCounterpartyId, partnerId)"
             data-testid="partner-commitments-link"
             >{{ t('partners.commitments.openCounterparty') }}</RouterLink
         >

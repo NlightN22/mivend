@@ -49,7 +49,7 @@ async function openCustomer(page: Page): Promise<void> {
     const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
     await row.waitFor({ timeout: 15000 });
     await row.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/customers\/.+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
 }
 
 test.describe('Trading point moderation', () => {

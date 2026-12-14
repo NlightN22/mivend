@@ -43,7 +43,7 @@ test.describe('site defects page @on:manager-general-director @read-only', () =>
             .getByRole('link', { name: ALPHA_TWO.shortName });
         await loadUntil(page, '/partners/defects?tab=sites', fast => fast(link).toBeVisible());
         await link.click();
-        await expect(page).toHaveURL(/\/customers\/\d+/);
+        await expect(page).toHaveURL(/\/(customers|counterparties)\/\d+/);
         await expect(page.getByRole('heading', { name: ALPHA_TWO.shortName })).toBeVisible();
     });
 });

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice } from '@mivend/ui-kit';
 import type { ContractView } from '../../api/contracts';
 import { canRenew, daysBetween } from '../../api/contractRules';
+import type { CardPartner } from '../../utils/counterpartyCard';
+import CounterpartyCrumbs from '../customers/CounterpartyCrumbs.vue';
 import ContractStatusBadge from './ContractStatusBadge.vue';
 import { formatTerm } from './contractFormat';
 
 const props = defineProps<{
     contract: ContractView;
     counterpartyName: string;
+    partner: CardPartner | null;
     organizationName: string;
     canManage: boolean;
     canRequestLimit: boolean;
@@ -28,12 +30,12 @@ const remaining = computed(() => {
 
 <template>
     <header class="contract-header">
-        <div class="contract-header__crumbs">
-            <RouterLink to="/customers">{{ t('contracts.breadcrumb') }}</RouterLink> /
-            <RouterLink :to="`/customers/${contract.counterpartyId}?tab=contracts`">{{
-                counterpartyName || contract.counterpartyId
-            }}</RouterLink>
-        </div>
+        <CounterpartyCrumbs
+            :partner="partner"
+            :counterparty-id="contract.counterpartyId"
+            :name="counterpartyName || contract.counterpartyId"
+            tab="contracts"
+        />
         <div class="contract-header__row">
             <div class="contract-header__title">
                 <h1>{{ t('contracts.title', { number: contract.number }) }}</h1>
@@ -79,11 +81,6 @@ const remaining = computed(() => {
     display: flex;
     flex-direction: column;
     gap: 8px;
-}
-
-.contract-header__crumbs {
-    font-size: 13px;
-    color: var(--el-text-color-secondary);
 }
 
 .contract-header__row {

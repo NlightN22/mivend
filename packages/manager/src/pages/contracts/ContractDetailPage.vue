@@ -93,6 +93,7 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
             <ContractHeader
                 :contract="card.contract.value"
                 :counterparty-name="card.counterpartyName.value"
+                :partner="card.partner.value"
                 :organization-name="lookups.organizationName(card.contract.value.organizationId)"
                 :can-manage="canManage"
                 :can-request-limit="canRequestLimit"

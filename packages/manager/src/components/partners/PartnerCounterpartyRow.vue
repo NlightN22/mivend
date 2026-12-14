@@ -2,8 +2,10 @@
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
 import type { PartnerCounterpartyItem } from '../../api/partners';
+import { counterpartyCardPath } from '../../utils/counterpartyCard';
 
 defineProps<{
+    partnerId: string;
     item: PartnerCounterpartyItem;
     users: number | null | undefined;
     canEdit: boolean;
@@ -14,9 +16,11 @@ const { t } = useI18n();
 
 <template>
     <li class="cp-row" data-testid="counterparty-row">
-        <RouterLink :to="`/customers/${item.counterpartyId}`" class="cp-row__name">{{
-            item.name
-        }}</RouterLink>
+        <RouterLink
+            :to="counterpartyCardPath(item.counterpartyId, partnerId)"
+            class="cp-row__name"
+            >{{ item.name }}</RouterLink
+        >
         <span class="cp-row__cell" :data-label="t('partners.view.structure.columns.taxId')"
             >{{ item.inn || '—' }} / {{ item.kpp || '—' }}</span
         >

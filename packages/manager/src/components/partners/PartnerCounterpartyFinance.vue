@@ -3,6 +3,7 @@ import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvInDevelopment, MvNotice, MvPagination, MvPanel } from '@mivend/ui-kit';
 import { usePartnerCounterparties } from '../../composables/usePartnerCounterparties';
+import { counterpartyCardPath } from '../../utils/counterpartyCard';
 
 const props = defineProps<{ partnerId: string }>();
 const { t } = useI18n();
@@ -31,9 +32,11 @@ const state = usePartnerCounterparties(toRef(props, 'partnerId'));
             </div>
             <div v-for="c in state.items.value" :key="c.counterpartyId" class="cp-finance__row">
                 <span>
-                    <RouterLink :to="`/customers/${c.counterpartyId}`" class="cp-finance__name">{{
-                        c.name
-                    }}</RouterLink>
+                    <RouterLink
+                        :to="counterpartyCardPath(c.counterpartyId, partnerId)"
+                        class="cp-finance__name"
+                        >{{ c.name }}</RouterLink
+                    >
                     <span class="cp-finance__muted"> {{ c.inn || '—' }}</span>
                 </span>
                 <span class="cp-finance__muted">—</span>

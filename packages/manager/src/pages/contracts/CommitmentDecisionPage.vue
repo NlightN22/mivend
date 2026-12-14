@@ -7,6 +7,7 @@ import { useAuthStore } from '../../stores/auth';
 import { fetchCounterpartyContractTerms, type ContractView } from '../../api/contracts';
 import { useCommitmentDecision } from '../../composables/useCommitmentDecision';
 import { useContractCard } from '../../composables/useContractCard';
+import { counterpartyCrumbs } from '../../utils/counterpartyCrumbs';
 import CommitmentFulfilment from '../../components/contracts/CommitmentFulfilment.vue';
 import CommitmentDecisionFigures from '../../components/contracts/decision/CommitmentDecisionFigures.vue';
 import CommitmentDecisionForm from '../../components/contracts/decision/CommitmentDecisionForm.vue';
@@ -66,7 +67,15 @@ function limitSent(request: { number: string }): void {
             <MvPageHeader
                 :title="t('commitmentDecision.title', { number: commitment.number })"
                 :breadcrumbs="[
-                    { label: t('contracts.breadcrumb'), to: '/customers' },
+                    ...counterpartyCrumbs(
+                        t,
+                        card.partner.value,
+                        {
+                            id: card.contract.value.counterpartyId,
+                            name: card.counterpartyName.value || card.contract.value.counterpartyId,
+                        },
+                        'contracts',
+                    ),
                     {
                         label: t('contracts.title', { number: card.contract.value.number }),
                         to: `/contracts/${card.contract.value.id}`,

@@ -55,6 +55,7 @@ async function remove(id: string): Promise<void> {
             </div>
             <ul class="partner-cp__list">
                 <PartnerCounterpartyRow
+                    :partner-id="partnerId"
                     v-for="c in state.items.value"
                     :key="c.counterpartyId"
                     :item="c"

@@ -7,7 +7,7 @@ test.describe('customer History tab — Filter builder @on:manager-general-direc
         const row = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
         await row.waitFor({ timeout: 15000 });
         await row.getByRole('link', { name: /E2E Co/ }).click();
-        await expect(page).toHaveURL(/\/customers\/.+/);
+        await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
         await page.getByRole('button', { name: 'History' }).click();
         await expect(page.getByTestId('filter-trigger')).toBeVisible({ timeout: 15000 });
     }

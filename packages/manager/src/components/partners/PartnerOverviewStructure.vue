@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import { MvPanel } from '@mivend/ui-kit';
 import { usePartnerCounterparties } from '../../composables/usePartnerCounterparties';
+import { counterpartyCardPath } from '../../utils/counterpartyCard';
 
 const SHOWN = 5;
 const props = defineProps<{ partnerId: string; structureLink: RouteLocationRaw }>();
@@ -26,7 +27,7 @@ const state = usePartnerCounterparties(toRef(props, 'partnerId'), SHOWN);
                 class="overview-structure__row"
             >
                 <RouterLink
-                    :to="`/customers/${c.counterpartyId}`"
+                    :to="counterpartyCardPath(c.counterpartyId, partnerId)"
                     class="overview-structure__name"
                     >{{ c.name }}</RouterLink
                 >

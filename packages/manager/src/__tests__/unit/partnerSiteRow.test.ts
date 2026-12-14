@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import PartnerSiteRow from '../../components/partners/PartnerSiteRow.vue';
@@ -29,8 +29,8 @@ const site = (over: Partial<PartnerSiteItem>): PartnerSiteItem =>
 
 const row = (over: Partial<PartnerSiteItem>, canEdit = true): VueWrapper =>
     mount(PartnerSiteRow, {
-        props: { site: site(over), canEdit },
-        global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+        props: { partnerId: '3', site: site(over), canEdit },
+        global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
     });
 const unlinkButton = (wrapper: VueWrapper): boolean =>
     wrapper.findAll('button').some(b => b.text() === i18n.global.t('partners.sites.remove'));
@@ -62,6 +62,13 @@ describe('partner site row', () => {
         for (const key of ['counterparty', 'direct'])
             expect(wrapper.text()).toContain(i18n.global.t(`partners.sites.origin.${key}`));
         expect(unlinkButton(wrapper)).toBe(true);
+    });
+
+    it('opens the owning counterparty inside the partner', () => {
+        const wrapper = row({ counterpartyId: '5' });
+        expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe(
+            '/partners/3/counterparties/5',
+        );
     });
 
     it('never offers Unlink without the edit right', () => {

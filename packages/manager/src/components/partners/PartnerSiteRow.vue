@@ -9,8 +9,9 @@ import {
     originKeys,
     type PartnerSiteItem,
 } from '../../api/partnerSites';
+import { counterpartyCardPath } from '../../utils/counterpartyCard';
 
-defineProps<{ site: PartnerSiteItem; canEdit: boolean }>();
+defineProps<{ partnerId: string; site: PartnerSiteItem; canEdit: boolean }>();
 defineEmits<{ unlink: [site: PartnerSiteItem] }>();
 const { t } = useI18n();
 </script>
@@ -47,9 +48,11 @@ const { t } = useI18n();
                 <MvDateTimeCell v-if="site.lastCheckedAt" :value="site.lastCheckedAt as string" />
                 <template v-else>—</template>
             </span>
-            <RouterLink :to="`/customers/${site.counterpartyId}`" class="site-row__owner">{{
-                site.counterpartyName
-            }}</RouterLink>
+            <RouterLink
+                :to="counterpartyCardPath(site.counterpartyId, partnerId)"
+                class="site-row__owner"
+                >{{ site.counterpartyName }}</RouterLink
+            >
             <MvButton
                 v-if="canEdit && site.directlyLinked"
                 variant="secondary"

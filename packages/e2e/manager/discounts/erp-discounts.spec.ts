@@ -161,7 +161,7 @@ test('the customer card tab lists that customer setups and the company-wide ones
     const name = clientName('a-own');
     await page.goto(`/customers?search=${encodeURIComponent(name)}`);
     await page.getByRole('link', { name, exact: true }).click();
-    await expect(page).toHaveURL(/\/customers\/.+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
     await page.getByRole('button', { name: 'Discounts', exact: true }).click();
     await expect(page).toHaveURL(/tab=discounts/);
     await page.getByPlaceholder(SEARCH).fill('91');

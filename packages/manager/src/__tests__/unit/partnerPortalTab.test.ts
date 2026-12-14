@@ -61,6 +61,7 @@ describe('partner portal access tab', () => {
     it('lists users and marks phone, last login and the user actions as in development', () => {
         const wrapper = mount(PartnerPortalUsers, {
             props: {
+                partnerId: '7',
                 rows: portalUserRows(items),
                 counterparties: items,
                 usersTotal: 3,

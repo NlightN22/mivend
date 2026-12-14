@@ -38,7 +38,7 @@ test('proforma invoices page pre-filters to one customer from the counterpartyId
         .first()
         .getByRole('link', { name: /E2E Co/ })
         .click({ timeout: 15000 });
-    await expect(page).toHaveURL(/\/customers\/\d+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/\d+/);
     const counterpartyId = new URL(page.url()).pathname.split('/').pop();
 
     await page.goto(`/proforma-invoices?counterpartyId=${counterpartyId}`);

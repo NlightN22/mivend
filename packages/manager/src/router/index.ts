@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { isMissingPermission } from './permissions';
+import { counterpartyCardRoutes } from './counterpartyCardRoutes';
 import { useAuthStore } from '../stores/auth';
 import {
     ERP_DOCUMENT_KINDS,
@@ -279,12 +280,7 @@ export const router = createRouter({
                     component: () => import('../pages/customers/CustomersPage.vue'),
                     meta: { requiresAuth: true },
                 },
-                {
-                    path: 'customers/:id',
-                    name: 'customer-detail',
-                    component: () => import('../pages/customers/CustomerDetailPage.vue'),
-                    meta: { requiresAuth: true },
-                },
+                ...counterpartyCardRoutes,
                 {
                     path: 'contracts/expiring',
                     name: 'contracts-expiring',

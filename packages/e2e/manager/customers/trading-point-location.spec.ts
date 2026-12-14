@@ -68,7 +68,7 @@ test('a manager picks a trading point location on the map and it is saved @on:ma
     const customerRow = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
     await customerRow.waitFor({ timeout: 15000 });
     await customerRow.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/customers\/.+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
 
     const point = await seededPoint(page);
     try {

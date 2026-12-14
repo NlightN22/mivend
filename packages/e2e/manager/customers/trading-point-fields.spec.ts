@@ -12,7 +12,7 @@ async function openEditForm(page: Page): Promise<ReturnType<Page['locator']>> {
     const customerRow = page.getByRole('row').filter({ hasText: 'E2E Co' }).first();
     await customerRow.waitFor({ timeout: 15000 });
     await customerRow.getByRole('link', { name: /E2E Co/ }).click();
-    await expect(page).toHaveURL(/\/customers\/.+/);
+    await expect(page).toHaveURL(/\/(customers|counterparties)\/.+/);
     await page
         .locator('li', { hasText: 'E2E Trading Point' })
         .getByRole('button', { name: 'Edit' })
