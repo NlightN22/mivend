@@ -49,11 +49,15 @@ const INVENTORY: Record<string, string> = {
         'PriceEntryAdminResolver: every code asserted',
     'price-entry/src/price-entry.schema.ts::compareAtPrice': 'storefront: own price type',
     'price-entry/src/price-entry.schema.ts::customerPrice': 'storefront: own price type',
+    'price-entry/src/price-entry.schema.ts::fixedPrice':
+        'discount rule and grant rows filtered by allowed codes; input field asserts the code',
     'price-entry/src/price-entry.schema.ts::floorPrice': 'ReadConfidentialPriceTypes',
     'price-entry/src/price-entry.schema.ts::floorPricesForVariants': 'ReadConfidentialPriceTypes',
     'price-entry/src/price-entry.schema.ts::price':
         'value of an entry the caller was allowed to request',
     'price-entry/src/price-entry.schema.ts::priceEntriesForVariants': 'assertCodeAllowed',
+    'price-entry/src/client-terms.schema.ts::fixedPrice':
+        'storefront: the unit price agreed with the caller own counterparty, owner scope only',
     'price-entry/src/client-terms.schema.ts::price':
         'storefront: the winner of an own order line, the order own type, owner scope only',
     'price-entry/src/client-terms.schema.ts::priceExplanation':
@@ -66,6 +70,8 @@ const INVENTORY: Record<string, string> = {
         'RequestDiscountGrantApproval request flag shown on the registry row, no price value',
     'price-entry/src/discount-registry.schema.ts::belowFloor':
         'registry filter by the below-floor request flag, no price value',
+    'price-entry/src/discount-registry.schema.ts::fixedPrice':
+        'registry row, rows filtered by allowed codes',
     'price-entry/src/discount-registry.schema.ts::priceType':
         'registry filter/sort by price type code, rows already filtered by allowed codes',
     'price-entry/src/discount-registry.schema.ts::priceTypeCode':
