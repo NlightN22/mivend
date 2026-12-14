@@ -80,7 +80,8 @@ beforeAll(async () => {
         "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, "createdAt" timestamp)`);
+        "settledBefore" bigint, amount bigint, "createdAt" timestamp,
+        "adjustmentAmount" bigint default 0, status varchar default 'confirmed')`);
     const approvals = {
         holdRules: (c: never, _u: string, work: (tx: never, editable: boolean) => unknown) =>
             work(c, draft),
