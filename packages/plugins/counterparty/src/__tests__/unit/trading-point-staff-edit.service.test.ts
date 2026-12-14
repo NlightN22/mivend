@@ -236,6 +236,7 @@ describe('TradingPointService — staff-initiated edits (updateDetails/setActive
                 isActive: false,
                 customerStatus: 'hidden',
                 counterpartyId: 'cp-1',
+                address: 'Test Street 1',
                 latitude: 10,
                 longitude: 20,
             });

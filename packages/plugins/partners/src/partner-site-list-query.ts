@@ -33,6 +33,14 @@ function sitePartnersSql(scope: PartnerScope, select: string): string {
                 AND "ps"."siteId" = ${TP}."id" AND "ps"."validTo" IS NULL))`;
 }
 
+// Inactive sites are listed only when the defect filter names them.
+export function asksForInactive(filter: ListFilter | null | undefined): boolean {
+    if (!filter) return false;
+    const wanted = (filter.defects as { in?: unknown } | null | undefined)?.in;
+    if (Array.isArray(wanted) && wanted.includes('INACTIVE')) return true;
+    return [...(filter._and ?? []), ...(filter._or ?? [])].some(asksForInactive);
+}
+
 const fields = (scope: PartnerScope): Record<string, FieldSpec> => ({
     number: { kind: 'string', sql: `${TP}."number"` },
     name: { kind: 'string', sql: `${TP}."name"` },

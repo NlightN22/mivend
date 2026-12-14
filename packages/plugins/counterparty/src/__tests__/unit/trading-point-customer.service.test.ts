@@ -413,7 +413,14 @@ describe('TradingPointService — customer methods', () => {
 
     describe('customerRestore', () => {
         it('sets customerStatus=active and isActive=true when found', async () => {
-            const tp = { id: 'tp1', counterpartyId: 'cp1', contacts: [] };
+            const tp = {
+                id: 'tp1',
+                counterpartyId: 'cp1',
+                contacts: [],
+                address: 'Test Street 1',
+                latitude: 10,
+                longitude: 20,
+            };
             mockTpRepo.findOne.mockResolvedValueOnce(tp).mockResolvedValueOnce(tp);
             mockTpRepo.update.mockResolvedValue({});
 

@@ -10,6 +10,7 @@ import { TradingPoint } from './entities/trading-point.entity';
 import { TradingPointChange } from './entities/trading-point-change.entity';
 import { savePendingChange, type ProposedPointFields } from './trading-point-change';
 import { resolveTradingPointLocation } from './trading-point-location';
+import { assertActivatable } from './trading-point-usability';
 import { TradingPointVersionService } from './trading-point-version.service';
 import { loggerCtx } from './types';
 
@@ -184,6 +185,7 @@ export class TradingPointCustomerService {
         const record = await repo.findOne({ where: { id: String(id), counterpartyId } });
         if (!record) throw new UserInputError(`TradingPoint not found or access denied`);
         const changed = record.customerStatus !== 'active' || !record.isActive;
+        if (changed) assertActivatable(record);
         await repo.update({ id: String(id) }, { customerStatus: 'active', isActive: true });
         if (changed) await this.versions.bump(ctx, id);
         const updated = await repo.findOne({ where: { id: String(id) }, relations: ['contacts'] });

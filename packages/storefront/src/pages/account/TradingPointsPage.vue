@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IconMapPin } from '@tabler/icons-vue';
+import { MvNotice } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import AccountSidebar from './AccountSidebar.vue';
 import TradingPointCard from './TradingPointCard.vue';
@@ -28,6 +29,7 @@ const {
     handleSave,
     handleRemove,
     handleRestore,
+    restoreError,
     handleSetCurrent,
     openAdd,
     submitAdd,
@@ -103,6 +105,7 @@ onMounted(loadPoints);
                 />
             </div>
 
+            <MvNotice v-if="restoreError" variant="warning">{{ $t(restoreError) }}</MvNotice>
             <TradingPointRemovedList
                 v-if="showHidden && hiddenPoints.length"
                 :points="hiddenPoints"

@@ -13,7 +13,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
 import { COUNTERPARTY_GROUP_NAME_SQL } from './partner-defect-sql';
-import { applySiteFilter } from './partner-site-list-query';
+import { applySiteFilter, asksForInactive } from './partner-site-list-query';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerSiteDto } from './types';
@@ -58,7 +58,7 @@ export class PartnerSiteReadService {
         return this.page(qb, options);
     }
 
-    // Sites without a usable address or coordinates, for the fix queue; defects are shown, never hidden.
+    // Sites without a usable address or coordinates, for the fix queue; active ones unless the filter asks otherwise.
     async defects(
         ctx: RequestContext,
         options: PageOptions & { filter?: ListFilter | null },
@@ -66,6 +66,7 @@ export class PartnerSiteReadService {
         const qb = (await this.siteQuery(ctx)).andWhere(
             `(btrim("tp"."address") = '' OR ${noLocationSql('"tp".')})`,
         );
+        if (!asksForInactive(options?.filter)) qb.andWhere('"tp"."isActive" = true');
         if (options?.filter) applySiteFilter(qb, options.filter, await this.scopes.resolve(ctx));
         return this.page(this.outsidePartner(qb), options);
     }
