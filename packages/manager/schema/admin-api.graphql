@@ -12683,6 +12683,8 @@ type Query {
   rebateProgram(uuid: String!): RebateProgram
   rebateProgramParticipants(programUuid: String!, take: Int): [RebateProgramParticipation!]!
   rebateProgramProgress(partnerUuid: String!, programUuid: String!): RebateProgress
+  rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
+  rebateProgramPartnerCheck(partnerUuid: String!, programUuid: String!): String!
   rebatePrograms(take: Int): [RebateProgram!]!
   rebateProgress(agreementUuid: String!): RebateProgress
   rebateSettlement(uuid: String!): RebateSettlementCard
@@ -13166,6 +13168,53 @@ input RebateAgreementSortParameter {
   periodFrom: SortOrder
   periodTo: SortOrder
   status: SortOrder
+}
+
+type RebatePartnerAgreement {
+  agreement: RebateAgreement!
+  confirmedAmount: Float!
+  progress: RebateProgress
+}
+
+type RebatePartnerAvailableProgram {
+  currency: String!
+  goalAmount: Float
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  programUuid: String!
+  scale: [RebateScaleStep!]!
+}
+
+type RebatePartnerCard {
+  activeAgreementCount: Int!
+  agreements: [RebatePartnerAgreement!]!
+  availableProgramCount: Int!
+  availablePrograms: [RebatePartnerAvailableProgram!]!
+  programCount: Int!
+  programs: [RebatePartnerProgram!]!
+  settlements: [RebatePartnerSettlement!]!
+}
+
+type RebatePartnerProgram {
+  currency: String!
+  exitedOn: String
+  joinedAt: DateTime!
+  limitPerParticipant: Float
+  number: String!
+  participationStatus: String!
+  periodFrom: String!
+  periodTo: String!
+  programUuid: String!
+  progress: RebateProgress
+  scale: [RebateScaleStep!]!
+  status: String!
+}
+
+type RebatePartnerSettlement {
+  agreementNumber: String!
+  currency: String!
+  settlement: RebateSettlement!
 }
 
 type RebateProgram {

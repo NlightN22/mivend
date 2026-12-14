@@ -6,7 +6,10 @@ import { formatDateTime, formatMoney } from '../../i18n/format';
 import type { RebateAgreement, RebateProgress } from '../../api/rebate';
 import { rebateProgressView } from '../../utils/rebateView';
 
-const props = defineProps<{ agreement: RebateAgreement; progress: RebateProgress | null }>();
+const props = defineProps<{
+    agreement: Pick<RebateAgreement, 'scale' | 'currency' | 'status'>;
+    progress: RebateProgress | null;
+}>();
 const { t } = useI18n();
 const view = computed(() =>
     props.progress ? rebateProgressView(props.progress, props.agreement.scale) : null,

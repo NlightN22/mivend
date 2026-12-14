@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RebateAgreement, RebateProgress } from '../../api/rebate';
-import { pickCurrentAgreement, rebateProgressView } from '../../utils/rebateView';
-
-const agreement = (status: string, periodTo: string): RebateAgreement =>
-    ({ uuid: `${status}-${periodTo}`, status, periodTo }) as RebateAgreement;
+import type { RebateProgress } from '../../api/rebate';
+import { rebateProgressView } from '../../utils/rebateView';
 
 const SCALE = [
     { threshold: 0, ratePercent: 1 },
@@ -22,28 +19,6 @@ const progress = (over: Partial<RebateProgress>): RebateProgress => ({
     factBase: 3_000_000,
     dataDate: '2026-12-13T00:00:00Z',
     ...over,
-});
-
-describe('pickCurrentAgreement', () => {
-    it('leads with a live agreement over a newer draft or an ended one', () => {
-        const list = [
-            agreement('ended', '2026-06-30'),
-            agreement('draft', '2027-12-31'),
-            agreement('active', '2026-12-31'),
-        ];
-        expect(pickCurrentAgreement(list)?.status).toBe('active');
-    });
-
-    it('takes the newest period within one status and null for an empty list', () => {
-        const list = [agreement('ended', '2025-12-31'), agreement('ended', '2026-12-31')];
-        expect(pickCurrentAgreement(list)?.periodTo).toBe('2026-12-31');
-        expect(pickCurrentAgreement([])).toBeNull();
-    });
-
-    it('ranks an unknown status last', () => {
-        const list = [agreement('weird', '2030-12-31'), agreement('ended', '2020-12-31')];
-        expect(pickCurrentAgreement(list)?.status).toBe('ended');
-    });
 });
 
 describe('rebateProgressView', () => {

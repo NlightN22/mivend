@@ -158,6 +158,15 @@ after an exit, UI.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
 
+## Partner card
+
+The rebate block of the partner card is one read, `rebatePartnerCard(partnerUuid)` (`ReadRebate`): counters, open
+agreements with the latest accrual fact and the sum of settlements the ERP did not refuse, program participations with
+their fact (one analytics call per distinct period and currency), open programs the partner is not in, and the last 20
+settlements; each list holds at most 20 rows. `rebateProgramPartnerCheck` answers whether a partner fits a program
+scope before joining. The "forecast" is the rate reached now times the turnover to date, capped by the limit; the
+"confirmed" amount is the settlements. Special terms and marketing activities of the card are separate blocks.
+
 ## Document map
 
 How the documents of the commercial terms section lead to one another; the manager portal pages show this chain in a
