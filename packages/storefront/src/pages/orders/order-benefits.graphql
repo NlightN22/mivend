@@ -1,0 +1,9 @@
+query OrderBenefits($orderId: ID!) {
+    orderBenefits(orderId: $orderId) {
+        sourceKind
+        sourceNumber
+        sourceTitle
+        percent
+        lineCount
+    }
+}

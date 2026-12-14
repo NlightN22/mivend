@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
+import { DocumentScopePort } from '@mivend/plugin-price-entry';
 
 import {
     TRUNCATE,
@@ -45,6 +46,32 @@ const entry = async (): Promise<Record<string, unknown>> =>
 const allowAll = async (): Promise<void> => undefined;
 const submit = (id: string) => h.drafts.submit(manager, id, allowAll);
 const save = (input: object, id?: string, uuid?: string) => h.drafts.save(manager, input, id, uuid);
+
+describe('the applicability scope of a renewal', () => {
+    it('is inherited once, when the draft appears or the request is filed directly', async () => {
+        const inherited: Array<[string, string]> = [];
+        const port = new DocumentScopePort();
+        port.register({
+            outside: async () => new Set(),
+            attach: async () => undefined,
+            inherit: async (_c, from, to) => void inherited.push([from, to]),
+        });
+        Object.assign(h.drafts, { scopes: port });
+        Object.assign(h.work, { scopes: port });
+        const uuid = randomUUID();
+        const renewal = { ...grantInput(ids), supersedesDiscountRuleId: 'portal-old' };
+
+        const first = await save(renewal, undefined, uuid);
+        await save(renewal, first.id);
+        expect(inherited).toEqual([['portal-old', uuid]]);
+
+        await h.work.file(manager, renewal as never, ids);
+        expect(inherited).toHaveLength(2);
+        expect(inherited[1][1]).not.toBe(uuid);
+        await save(grantInput(ids), undefined, randomUUID());
+        expect(inherited).toHaveLength(2);
+    });
+});
 
 describe('a special terms draft', () => {
     it('saves incomplete, with nothing sent to the approvals service', async () => {
@@ -157,9 +184,7 @@ describe('a special terms draft', () => {
         const [sentRow] = await h.dataSource.query(
             `SELECT "requestBody" FROM external_grant_approval_request`,
         );
-        expect(sentRow.requestBody.discountGrant.justification).toContain(
-            'recalculate per contract',
-        );
+        expect(sentRow.requestBody.discountGrant.unmetConsequence).toBe('recalculate');
         await expect(save({ commitmentMissAction: 'fine' as never })).rejects.toThrow(/Unknown/);
     });
 

@@ -1,14 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { In } from 'typeorm';
-import { findBounded, getPageAndCount, KEYSET_CEILING, readAllByKeysetWarned } from 'shared';
+import { getPageAndCount, readAllByKeysetWarned } from 'shared';
 
 import { DEFAULT_LIST_TAKE, type ReadLimits } from './read-batches';
 import { LookupMemo, memoized } from './lookup-memo';
+import { isPriceBenefit, PRICE_BENEFITS } from './discount-benefit';
 import { DiscountRule } from './discount-rule.entity';
-import { DiscountGrant } from './discount-grant.entity';
+import type { DiscountRuleInput, DiscountTierVM, VariantFacetValue } from './discount-rule.types';
 import { DiscountRegistryService } from './discount-registry.service';
-import { ladderCandidate, thresholdProgress } from './ladder-trace';
+import { DocumentScopePort } from './document-scope.port';
+import { filterByGrantScope, traceUnmetRungs } from './grant-scope-filter';
+import { thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
 
 const loggerCtx = 'DiscountRulePlugin';
@@ -24,38 +27,14 @@ function isPromoRuleOrigin(rule: Pick<DiscountRule, 'triggerProductErpId'>): boo
     return rule.triggerProductErpId != null;
 }
 
-export interface DiscountRuleInput {
-    erpId: string;
-    priceTypeCode: string;
-    facetCode: string | null;
-    facetValueCode: string | null;
-    percent: number;
-    validFrom: Date;
-    validTo: Date;
-    minWeightKg: number | null;
-    minAmount: number | null;
-}
-
-export interface VariantFacetValue {
-    facetCode: string;
-    valueCode: string;
-}
-
-export interface DiscountTierVM {
-    percent: number;
-    minWeightKg: number | null;
-    minAmount: number | null;
-    // Not in the GraphQL DiscountTier shape; kept so PriceResolutionService can map a tier to its facet
-    // value without a second query.
-    facetCode: string;
-    facetValueCode: string;
-}
+export type { DiscountRuleInput, DiscountTierVM, VariantFacetValue };
 
 @Injectable()
 export class DiscountRuleService {
     constructor(
         private connection: TransactionalConnection,
         private discountRegistryService: DiscountRegistryService,
+        private documentScopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
     async upsert(ctx: RequestContext, input: DiscountRuleInput): Promise<DiscountRule> {
@@ -154,7 +133,11 @@ export class DiscountRuleService {
                     this.connection
                         .getRepository(ctx, DiscountRule)
                         .createQueryBuilder('dr')
-                        .where('dr.priceTypeCode = :priceTypeCode', { priceTypeCode })
+                        // Price benefits name their own price list, so they are read for every price type.
+                        .where(
+                            '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType IN (:...priced))',
+                            { priceTypeCode, priced: PRICE_BENEFITS },
+                        )
                         .andWhere('dr.validFrom <= :now AND dr.validTo >= :now', { now })
                         .andWhere('dr.id > :lastId', { lastId: afterId ?? 0 })
                         .orderBy('dr.id', 'ASC')
@@ -182,81 +165,104 @@ export class DiscountRuleService {
     ): Promise<number | null> {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
 
+        const unmet: DiscountRule[] = [];
         const matching = rules.filter(rule => {
+            if (isPriceBenefit(rule)) return false;
             const facetMatches =
                 (rule.facetCode === null && rule.facetValueCode === null) ||
                 variantFacetValues.some(
                     fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
                 );
             if (!facetMatches) return false;
-            const progress = thresholdProgress(rule, weightByFacet, amountByFacet);
-            if (!progress.met) {
-                trace?.add(
-                    ladderCandidate(rule, 'ladder', false, 'threshold-not-reached', progress),
-                );
-            }
-            return progress.met;
+            const { met } = thresholdProgress(rule, weightByFacet, amountByFacet);
+            if (!met) unmet.push(rule);
+            return met;
         });
+        if (trace) {
+            await traceUnmetRungs(
+                this.connection,
+                this.documentScopes,
+                ctx,
+                unmet,
+                counterpartyId,
+                trace,
+                {
+                    weightByFacet,
+                    amountByFacet,
+                    memo,
+                },
+            );
+        }
 
         if (matching.length === 0) return null;
-        const scoped = await this.filterByGrantScope(ctx, matching, counterpartyId, memo, trace);
+        const scoped = await filterByGrantScope(
+            this.connection,
+            this.documentScopes,
+            ctx,
+            matching,
+            counterpartyId,
+            memo,
+            trace,
+        );
         if (scoped.length === 0) return null;
         return Math.max(...scoped.map(r => r.percent));
     }
 
-    // DiscountRule has no counterparty column, so a grant-materialized rule must filter by the grant's
-    // counterparties; the grant join was display-only and once applied to every customer on the price type.
-    private async filterByGrantScope(
+    async getPriceBenefits(
         ctx: RequestContext,
-        rules: DiscountRule[],
+        priceTypeCode: string,
+        productId: string,
+        variantFacetValues: VariantFacetValue[],
+        now: Date,
         counterpartyId: string | null,
         memo?: LookupMemo,
         trace?: PriceTraceCollector,
     ): Promise<DiscountRule[]> {
-        if (rules.length === 0) return rules;
-        const ruleIds = rules.map(r => String(r.id));
-        const grants = await memoized(memo, `grants:${ruleIds.join(',')}`, () =>
-            findBounded(
-                this.connection.getRepository(ctx, DiscountGrant),
-                { where: { discountRuleId: In(ruleIds) }, relations: ['counterparties'] },
-                KEYSET_CEILING,
-            ),
-        );
-        const grantByRuleId = new Map<string, DiscountGrant>();
-        for (const grant of grants ?? []) {
-            grantByRuleId.set(grant.discountRuleId, grant);
-        }
-        return rules.filter(rule => {
-            const grant = grantByRuleId.get(String(rule.id));
-            const inScope =
-                !grant ||
-                grant.scopeType === 'all' ||
-                (!!counterpartyId &&
-                    grant.counterparties.some(c => String(c.id) === counterpartyId));
-            trace?.add(
-                ladderCandidate(
-                    rule,
-                    grant ? 'grant' : 'ladder',
-                    inScope,
-                    inScope ? '' : 'grant-scope',
-                ),
+        const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
+        const covering = rules.filter(rule => {
+            if (!isPriceBenefit(rule)) return false;
+            if (rule.productIds?.length) return rule.productIds.includes(productId);
+            return (
+                rule.facetCode === null ||
+                variantFacetValues.some(
+                    fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
+                )
             );
-            return inScope;
         });
+        // The caller traces these with their price; only the refused ones are traced here.
+        return filterByGrantScope(
+            this.connection,
+            this.documentScopes,
+            ctx,
+            covering,
+            counterpartyId,
+            memo,
+            trace,
+            true,
+        );
     }
 
-    // Flat rules are excluded: they already show via compareAtPrice/customerPrice, not the tier badge.
     async getTiers(
         ctx: RequestContext,
         priceTypeCode: string,
         variantFacetValues: VariantFacetValue[],
         now: Date,
+        counterpartyId: string | null,
         memo?: LookupMemo,
     ): Promise<DiscountTierVM[]> {
         const rules = await this.activeRules(ctx, priceTypeCode, now, memo);
+        // Scoped over the whole price type, not per variant, so a catalog page reads the grants once.
+        const own = await filterByGrantScope(
+            this.connection,
+            this.documentScopes,
+            ctx,
+            rules.filter(rule => rule.minWeightKg !== null || rule.minAmount !== null),
+            counterpartyId,
+            memo,
+        );
 
-        const matching = rules.filter(rule => {
-            if (rule.minWeightKg === null && rule.minAmount === null) return false;
+        const matching = own.filter(rule => {
+            if (isPriceBenefit(rule)) return false;
             const facetMatches = variantFacetValues.some(
                 fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,
             );

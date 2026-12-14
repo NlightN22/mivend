@@ -8,10 +8,17 @@ import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 
+import { assertBenefit, benefitTypeOf, isMarkup, isPriceBenefit } from './discount-benefit';
+import { GrantBenefitService } from './grant-benefit.service';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
-import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.types';
+import type {
+    DiscountGrantInput,
+    DiscountGrantPayload,
+    DiscountGrantRequestResult,
+} from './discount-grant.types';
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { DocumentScopePort } from './document-scope.port';
 import { GrantBelowFloorService } from './grant-below-floor.service';
 import { assertNamedParties } from './grant-party-check';
 import { GrantRequestPort } from './grant-request.port';
@@ -19,7 +26,6 @@ import type { SpecialTermsFilingParams } from './special-terms-commitment.check'
 import { type SpecialTermsRules, validateSpecialTerms } from './special-terms-validation';
 
 export const MAX_GRANT_COUNTERPARTIES = 500;
-
 const COMMITMENT_REFUSED =
     'The commitment is unknown, inactive or not one of the picked counterparties';
 
@@ -38,12 +44,6 @@ export interface PreparedGrant {
     needsFloorApproval: boolean;
 }
 
-export interface DiscountGrantRequestResult {
-    id: string;
-    number: string;
-    status: string;
-}
-
 // Files a grant in the approvals service (no counterparties means company-wide): the request row, its registry entry and the outbox row commit together.
 @Injectable()
 export class DiscountGrantWorkRequestService {
@@ -55,6 +55,8 @@ export class DiscountGrantWorkRequestService {
         private readonly port: GrantRequestPort,
         private readonly checks: ChecksService,
         private readonly belowFloor: GrantBelowFloorService,
+        private readonly benefits: GrantBenefitService,
+        private readonly scopes: DocumentScopePort = new DocumentScopePort(),
     ) {}
 
     async file(
@@ -63,6 +65,9 @@ export class DiscountGrantWorkRequestService {
         counterpartyIds: string[],
     ): Promise<DiscountGrantRequestResult> {
         const { request, entry } = await this.fileRequest(ctx, input, counterpartyIds, false);
+        if (input.supersedesDiscountRuleId) {
+            await this.scopes.inherit(ctx, input.supersedesDiscountRuleId, request.uuid);
+        }
         return { id: String(entry.id), number: request.number, status: entry.status };
     }
 
@@ -142,13 +147,26 @@ export class DiscountGrantWorkRequestService {
     ): Promise<PreparedGrant> {
         const ids = [...new Set(counterpartyIds)];
         validateSpecialTerms(input, rules);
+        assertBenefit(input, () => ctx.channel.defaultCurrencyCode, true);
+        const thresholds = input.minWeightKg != null || input.minAmount != null;
+        if ((isPriceBenefit(input) || isMarkup(input)) && thresholds) {
+            throw new UserInputError('Only a discount can have a weight or amount threshold');
+        }
+        if (isMarkup(input) && ids.length === 0) {
+            throw new UserInputError('A markup is given to named counterparties only');
+        }
+        await this.benefits.assertProducts(ctx, input.productIds);
+        await this.benefits.assertPriceList(ctx, input);
         const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
         await this.assertCounterparties(ctx, ids);
 
         const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
         const needsFloorApproval = floorLines.length > 0;
+        const approvalPercent = await this.benefits.approvalPercent(ctx, input);
         const payload: DiscountGrantPayload = {
             ...input,
+            benefitType: benefitTypeOf(input),
+            ...(approvalPercent !== null && { approvalPercent }),
             facetCode: input.facetCode ?? null,
             facetValueCode: input.facetValueCode ?? null,
             minWeightKg: input.minWeightKg ?? null,
@@ -205,7 +223,11 @@ export class DiscountGrantWorkRequestService {
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode ?? null,
             facetValueCode: input.facetValueCode ?? null,
-            percent: input.percent,
+            percent: benefitTypeOf(input) === 'fixed-price' ? null : input.percent,
+            benefitType: benefitTypeOf(input),
+            fixedPrice: input.fixedPrice ?? null,
+            currencyCode: input.currencyCode ?? null,
+            productIds: input.productIds?.length ? input.productIds.map(String) : null,
             validFrom: new Date(input.validFrom),
             validTo: new Date(input.validTo),
             justification: input.justification,
@@ -217,6 +239,7 @@ export class DiscountGrantWorkRequestService {
             commitmentExceptionReason: request.commitmentExceptionReason,
             commitmentMissAction: input.commitmentMissAction ?? null,
             allowsBelowFloor: request.allowsBelowFloor,
+            template: input.template ?? null,
         });
         return { request, entry };
     }

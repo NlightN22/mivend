@@ -9,6 +9,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { DocumentScopePort } from '../../document-scope.port';
 import { GrantFloorCoverageService } from '../../grant-floor-coverage.service';
 import { GrantFloorScanService } from '../../grant-floor-scan.service';
 
@@ -57,7 +58,7 @@ beforeAll(async () => {
         `CREATE TABLE discount_rule (id serial PRIMARY KEY, "priceTypeCode" varchar, "facetCode" varchar, "facetValueCode" varchar, percent int, "validFrom" timestamp)`,
     );
     await q(
-        `CREATE TABLE discount_grant (id serial PRIMARY KEY, "discountRuleId" varchar, "validTo" timestamp, "allowsBelowFloor" boolean DEFAULT false)`,
+        `CREATE TABLE discount_grant (id serial PRIMARY KEY, "sourceApprovalRequestId" varchar DEFAULT 'req-1', "discountRuleId" varchar, "validTo" timestamp, "allowsBelowFloor" boolean DEFAULT false)`,
     );
     await q(
         `CREATE TABLE grant_floor_line (id serial PRIMARY KEY, "discountGrantId" int, "variantId" int, "approvedPrice" int)`,
@@ -97,6 +98,24 @@ async function seedCatalog(): Promise<void> {
 }
 
 describe('the positions of a grant under the floor (real SQL)', () => {
+    it('judges a fixed price on the chosen products only', async () => {
+        await seedCatalog();
+        for (const id of ['1', '2', '3', '4', '5']) floorOf.set(id, 9_500);
+        const found = await scan.scan(ctx, {
+            priceTypeCode: 'WHOLESALE',
+            productIds: ['2'],
+            percent: 0,
+            fixedPrice: 9_000,
+        });
+        expect(found.outcome === 'ok' && found.lines.map(l => [l.variantId, l.unitPrice])).toEqual([
+            ['2', 9_000],
+            ['3', 9_000],
+        ]);
+        await expect(
+            scan.listPrices(ctx, { priceTypeCode: 'WHOLESALE', productIds: ['2'], percent: 0 }),
+        ).resolves.toEqual([REFERENCE, REFERENCE]);
+    });
+
     it('reads the positions of the facet value by product or by variant, enabled and not deleted only', async () => {
         await seedCatalog();
         for (const id of ['1', '2', '3', '4', '5']) floorOf.set(id, 9_500);
@@ -157,6 +176,19 @@ async function seedGrant(
 }
 
 describe('the price an approved below-floor grant allows (real SQL)', () => {
+    it('covers nothing outside the applicability scope of its document', async () => {
+        await seedGrant({ lines: [[1, 9_300]] });
+        const port = new DocumentScopePort();
+        port.register({
+            outside: async (_c, uuids) => new Set(uuids),
+            attach: async () => undefined,
+            inherit: async () => undefined,
+        });
+        const scoped = new GrantFloorCoverageService(createTestConnection(dataSource), port);
+        expect((await scoped.approvedPrices(ctx, 10, ['1'])).size).toBe(0);
+        expect((await coverage.approvedPrices(ctx, 10, ['1'])).get('1')).toBe(9_300);
+    });
+
     it('covers only the positions and prices the approvers saw, for the counterparty of the grant', async () => {
         await seedGrant({
             lines: [

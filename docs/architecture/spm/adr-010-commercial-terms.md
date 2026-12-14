@@ -143,6 +143,17 @@ Work executes approvals (decision tables choose approvers; the discount calculat
 
 A manager forms a typical rebate without a manual constructor; the commitment is chosen by link; an existing order discount is not duplicated; both portals calculate the same price; a non-applicability reason is explained; bonuses count in the margin check; a mass program needs no copies of documents; a calculation is reproducible and not duplicated by a repeated event; rights and versions are respected. Regression set: discount plus bonus, two overlapping territories, an order changed after approval, a segment change, reaching a threshold, a return after a calculation, budget exhaustion by concurrent orders, a repeated ERP message.
 
+## Owner decisions (2026-12-14)
+
+They replace open decision 1 below wherever the two differ.
+
+1. **Commitments** are taken by the partner and distributed to counterparties and then contracts. For the same product scope, unit and period the children may add up to more than the parent (warning only), never to less; an under-distributed commitment cannot be put into effect. Parts are signed on the contracts of specific counterparties, the partner's fact covers all of them, and the screen shows the whole distribution (#498).
+2. **Non-fulfilment consequence** of special terms is a stored note; automatic application where a sanction exists is a later, low-priority task (#491).
+3. **Early stop** of granted terms belongs to whoever holds the request right; author and reason are journaled, no notification for now.
+4. **Special terms are partner-centric**: the partner is the main required choice; counterparty and contract are prefilled only when single or main.
+5. **Markup** is a benefit kind too (#499).
+6. The cost of a concession is shown for information from the analytics service.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12): the contractual commitment stays on the contract and is entered once; there is no separate partner goal record. A rebate agreement belongs to the partner and takes its goal from a linked contract commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.

@@ -2,15 +2,29 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
-import { formatDate } from '../../i18n/format';
+import { formatDate, formatMoney } from '../../i18n/format';
 import type { CommercialTerm } from './useCommercialTerms';
 
 const props = defineProps<{ term: CommercialTerm }>();
 const { t } = useI18n();
 
-const VARIANT = { active: 'success', upcoming: 'info', ended: 'neutral' } as const;
+const VARIANT = {
+    active: 'success',
+    upcoming: 'info',
+    ended: 'neutral',
+    stopped: 'warning',
+} as const;
 const variant = computed(() => VARIANT[props.term.status as keyof typeof VARIANT] ?? 'neutral');
 const number = computed(() => formatDocumentNumber(props.term.number));
+const benefit = computed(() => {
+    const { benefitType, fixedPrice, currencyCode, percent } = props.term;
+    if (benefitType === 'fixed-price') {
+        const price = formatMoney((fixedPrice ?? 0) / 100, currencyCode ?? '');
+        return t('commercialTerms.fixedPrice', { price });
+    }
+    const key = benefitType === 'final-discount' ? 'finalPercent' : 'percent';
+    return t(`commercialTerms.${key}`, { percent });
+});
 </script>
 
 <template>
@@ -29,7 +43,7 @@ const number = computed(() => formatDocumentNumber(props.term.number));
             </div>
         </header>
         <div class="term-card__percent">
-            {{ t('commercialTerms.percent', { percent: term.percent }) }}
+            {{ benefit }}
         </div>
         <dl class="term-card__facts">
             <div>
@@ -39,6 +53,10 @@ const number = computed(() => formatDocumentNumber(props.term.number));
             <div>
                 <dt>{{ t('commercialTerms.period') }}</dt>
                 <dd>{{ formatDate(term.validFrom) }} – {{ formatDate(term.validTo) }}</dd>
+            </div>
+            <div v-if="term.stoppedAt">
+                <dt>{{ t('commercialTerms.stoppedAt') }}</dt>
+                <dd data-testid="commercial-term-stopped">{{ formatDate(term.stoppedAt) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commercialTerms.number') }}</dt>

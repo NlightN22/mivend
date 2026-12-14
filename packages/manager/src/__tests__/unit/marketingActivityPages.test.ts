@@ -12,6 +12,15 @@ const api = vi.hoisted(() => ({
     fetchPriceTypeCodes: vi.fn(),
     searchDiscountCounterparties: vi.fn(),
     fetchCounterpartyNames: vi.fn(),
+    fetchPartner: vi.fn(),
+    fetchPartnerCounterparties: vi.fn(),
+}));
+vi.mock('../../api/partners', () => ({
+    fetchPartner: api.fetchPartner,
+    fetchPartnerCounterparties: api.fetchPartnerCounterparties,
+}));
+vi.mock('../../components/discounts/DiscountGrantCommitmentFields.vue', () => ({
+    default: { template: '<div />' },
 }));
 vi.mock('../../api/marketing', () => ({
     fetchMarketingActivity: api.fetchMarketingActivity,
@@ -48,6 +57,9 @@ const activity = {
     counterpartyIds: ['11'],
     justification: 'seasonal',
     publishedToClient: false,
+    stoppedAt: null,
+    stopReason: null,
+    stoppedByName: null,
     createdBy: 'manager-1',
     registryEntryId: '9',
     grantRequestNumber: '1000000006',
@@ -116,7 +128,9 @@ describe('MarketingActivityPage', () => {
         );
         expect(state).toMatchObject({ main: 'true', economics: 'false', results: 'false' });
         expect(wrapper.find('[data-section="economics"]').text()).toContain('No budget set');
-        expect(wrapper.find('[data-section="results"]').text()).toContain('No results yet');
+        expect(wrapper.find('[data-section="results"]').text()).toContain(
+            'need access to analytics',
+        );
     });
 
     it('says all customers for a company-wide activity and shows not found for a missing one', async () => {
@@ -185,6 +199,7 @@ describe('MarketingActivityForm', () => {
             justification: 'why',
             goal: ' Sales growth ',
             budget: '1250,5',
+            allCustomers: true,
         });
         await wrapper.find('form').trigger('submit');
         await flushPromises();
@@ -195,5 +210,37 @@ describe('MarketingActivityForm', () => {
         });
         expect(wrapper.text()).toContain('The period has already ended');
         expect(wrapper.emitted('created')).toBeUndefined();
+    });
+
+    it('a partner link names its only counterparty and sends both', async () => {
+        api.createMarketingActivity.mockResolvedValue({ id: '9' });
+        api.fetchPartner.mockResolvedValue({ id: '3', name: 'partner-a' });
+        api.fetchPartnerCounterparties.mockResolvedValue({
+            items: [{ counterpartyId: '11', name: 'customer-123' }],
+            totalItems: 1,
+        });
+        const wrapper = mount(MarketingActivityForm, {
+            props: { partnerId: '3' },
+            global: { plugins: [i18n] },
+        });
+        await flushPromises();
+        expect(wrapper.text()).toContain('partner-a');
+        const vm = wrapper.vm as unknown as { $: { setupState: Record<string, object> } };
+        Object.assign(vm.$.setupState.form, {
+            title: 'T',
+            priceTypeCode: 'price-type-wholesale',
+            facetCode: 'group',
+            facetValueCode: 'group-a',
+            percent: '7',
+            periodFrom: '2026-12-01',
+            periodTo: '2027-01-01',
+            justification: 'why',
+        });
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(api.createMarketingActivity.mock.calls[0][0]).toMatchObject({
+            partnerId: '3',
+            counterpartyIds: ['11'],
+        });
     });
 });

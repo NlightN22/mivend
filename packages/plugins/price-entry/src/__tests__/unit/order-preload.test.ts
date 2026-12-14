@@ -100,7 +100,11 @@ describe('preloadOrderLookups', () => {
         const load = vi.fn();
         expect(await memo.get('erp:v-a', load)).toBe('erp-a');
         expect(await memo.get('erp:v-b', load)).toBe('');
-        expect(await memo.get('fw:v-a', load)).toEqual({ facetValues: [], weight: 2 });
+        expect(await memo.get('fw:v-a', load)).toEqual({
+            facetValues: [],
+            weight: 2,
+            productId: expect.any(String),
+        });
         expect(await memo.get('promo:erp-a', load)).toHaveLength(1);
         expect(await memo.get('price:v-a:WHOLESALE', load)).toBe(100);
         expect(await memo.get('price:v-b:WHOLESALE', load)).toBeNull();

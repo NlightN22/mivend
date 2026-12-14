@@ -25,6 +25,7 @@ const SAMPLE: Record<string, { operator: string; value: unknown }> = {
     'counterparty.manager': { operator: 'in', value: ['x'] },
     'counterparty.region': { operator: 'in', value: ['x'] },
     'counterparty.member': { operator: 'in', value: [1] },
+    'counterparty.partner': { operator: 'in', value: ['1'] },
     'counterparty.active': { operator: 'eq', value: true },
     'counterparty.creditLimit': { operator: 'gt', value: 0 },
     'counterparty.territory': { operator: 'in', value: ['1'] },
@@ -58,7 +59,7 @@ describe('commercial scope', () => {
                 SAVE,
                 {
                     i: {
-                        ownerType: 'access-test',
+                        ownerType: 'rebate-program',
                         ownerUuid: owner,
                         subjectType: 'counterparty',
                         tree: ALL_TREE,
@@ -91,7 +92,7 @@ describe('commercial scope', () => {
             ],
         };
         const input = {
-            ownerType: 'access-test',
+            ownerType: 'rebate-program',
             ownerUuid: owner,
             subjectType: 'counterparty',
             tree,

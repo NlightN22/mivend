@@ -4,9 +4,22 @@ import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import * as codes from './mechanism-template-codes';
 import { TEMPLATE_COLUMNS, rowContent, type TemplateRow } from './mechanism-template-row';
+import type { FieldRule } from './mechanism-template.types';
 
 export interface TemplateView extends Record<string, unknown> {
     uuid: string;
+}
+
+export interface PublishedTemplate {
+    uuid: string;
+    key: string;
+    number: string | null;
+    version: number;
+    name: string | null;
+    purpose: string | null;
+    mechanics: string[];
+    allowedRoles: string[];
+    fieldRules: FieldRule[];
 }
 
 const view = (row: TemplateRow): TemplateView => ({
@@ -55,6 +68,34 @@ export class MechanismTemplateReadService {
         );
         const published = versions.find(v => v.status === 'published');
         return { ...view(row), versions, publishedVersion: published?.version ?? null };
+    }
+
+    // What documents of one kind may be made from: published versions only.
+    async published(ctx: RequestContext, documentKind: string): Promise<PublishedTemplate[]> {
+        const rows = await ctxQueryBounded<TemplateRow>(
+            this.connection,
+            ctx,
+            `SELECT ${TEMPLATE_COLUMNS} FROM rebate_template
+              WHERE status = 'published' AND "documentKinds" @> to_jsonb($1::text) ORDER BY key`,
+            [documentKind],
+            500,
+        );
+        return rows.map(row => {
+            const content = rowContent(row);
+            const { uuid, key, number, version } = row;
+            const { name, purpose, mechanics, allowedRoles, fieldRules } = content;
+            return {
+                uuid,
+                key,
+                number,
+                version,
+                name,
+                purpose,
+                mechanics,
+                allowedRoles,
+                fieldRules,
+            };
+        });
     }
 
     async options(ctx: RequestContext): Promise<Record<string, unknown>> {

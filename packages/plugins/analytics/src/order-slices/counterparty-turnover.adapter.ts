@@ -1,13 +1,21 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
-import type { RequestContext } from '@vendure/core';
+import { Logger, RequestContext } from '@vendure/core';
 import {
     CounterpartyTurnoverPort,
     type CounterpartyTurnoverFigure,
     type CounterpartyTurnoverRequest,
     type CounterpartyTurnoverSource,
 } from '@mivend/plugin-counterparty';
+import { QueryTooLargeError } from 'shared';
 
+import { loggerCtx } from '../types';
+
+import { GrossProfitClient } from '../gross-profit/gross-profit.client';
+import { emptyGrossProfitFilters } from '../gross-profit/gross-profit.types';
 import { sumDecimals } from '../order-analytics/order-turnover-merge';
+import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
+import { OrderMetricsError } from '../order-analytics/order-metrics.types';
+import { OrganizationSplitService, overGroups } from './organization-split.service';
 import { OrderSliceAnalyticsService } from './order-slice-analytics.service';
 import type { SliceCondition } from './order-slices.types';
 
@@ -36,6 +44,9 @@ export class CounterpartyTurnoverAdapter
     constructor(
         private readonly slices: OrderSliceAnalyticsService,
         private readonly port: CounterpartyTurnoverPort,
+        private readonly grossProfit: GrossProfitClient,
+        private readonly organizations: OrganizationSplitService,
+        private readonly currencies: SalesCurrencyResolverService,
     ) {}
 
     onApplicationBootstrap(): void {
@@ -49,8 +60,12 @@ export class CounterpartyTurnoverAdapter
         const parts = yearParts(request.from, request.to);
         if (!parts) return null;
         const scope = await this.slices.visibleScope(ctx);
+        const customerIds = request.customerErpIds;
+        if (customerIds === null) {
+            return scope.visible ? null : this.allCustomers(ctx, request, parts);
+        }
         // A customer the report scope would cut would leave a partial figure.
-        if (scope.visible && request.customerErpIds.some(id => !scope.visible?.has(id))) {
+        if (scope.visible && customerIds.some(id => !scope.visible?.has(id))) {
             return null;
         }
         const condition: Partial<SliceCondition> = {
@@ -69,7 +84,7 @@ export class CounterpartyTurnoverAdapter
                 slices: [
                     {
                         sliceId: 'previous',
-                        customerIds: request.customerErpIds,
+                        customerIds,
                         condition,
                         validFrom: part.from,
                         validTo: part.to,
@@ -81,11 +96,60 @@ export class CounterpartyTurnoverAdapter
                 totals.set(row.currency, [...(totals.get(row.currency) ?? []), row.productAmount]);
             }
         }
-        return [...totals]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([currency, amounts]) => ({
-                currency,
-                amount: amounts.reduce((a, b) => sumDecimals(a, b, 2)),
-            }));
+        return sumByCurrency(totals);
+    }
+
+    // Slices need a customer selector; the same sales lines without one come from the gross profit read.
+    private async allCustomers(
+        ctx: RequestContext,
+        request: CounterpartyTurnoverRequest,
+        parts: Array<{ from: Date; to: Date }>,
+    ): Promise<CounterpartyTurnoverFigure[] | null> {
+        try {
+            const groups = await this.organizations.groups(ctx, []);
+            const totals = new Map<string, string[]>();
+            for (const part of parts) {
+                const rows = await overGroups(groups, organizationIds =>
+                    this.grossProfit.getGrossProfit({
+                        ...emptyGrossProfitFilters(),
+                        ...(request.manufacturerId
+                            ? { manufacturerIds: [request.manufacturerId] }
+                            : {}),
+                        ...(request.productCategoryId
+                            ? { productCategoryIds: [request.productCategoryId] }
+                            : {}),
+                        organizationIds,
+                        from: part.from,
+                        to: part.to,
+                        granularity: 'NONE',
+                        dimension: 'NONE',
+                        timeZone: '',
+                    }),
+                );
+                const toCode = await this.currencies.resolver(
+                    ctx,
+                    rows.map(r => r.currency),
+                );
+                for (const row of rows) {
+                    const currency = toCode(row.currency);
+                    totals.set(currency, [...(totals.get(currency) ?? []), row.revenueNet]);
+                }
+            }
+            return sumByCurrency(totals);
+        } catch (error) {
+            if (error instanceof OrderMetricsError || error instanceof QueryTooLargeError) {
+                Logger.warn(`Sales of all customers are unavailable: ${error.message}`, loggerCtx);
+                return null;
+            }
+            throw error;
+        }
     }
 }
+
+const sumByCurrency = (totals: Map<string, string[]>): CounterpartyTurnoverFigure[] =>
+    [...totals]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, amounts]) => ({
+            currency,
+            amount: amounts.reduce((a, b) => sumDecimals(a, b, 2)),
+        }));

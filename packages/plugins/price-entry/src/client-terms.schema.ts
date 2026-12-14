@@ -16,9 +16,17 @@ export const clientTermsSchema: DocumentNode = gql`
         kind: String!
         number: String!
         title: String
-        "active | upcoming | ended"
+        "active | upcoming | ended | stopped"
         status: String!
-        percent: Int!
+        "When the term was ended early; it no longer applies from this moment."
+        stoppedAt: DateTime
+        "Null for a fixed price."
+        percent: Int
+        "additional-discount | final-discount | fixed-price"
+        benefitType: String!
+        "Minor units per unit, for a fixed price."
+        fixedPrice: Int
+        currencyCode: String
         productGroupName: String
         validFrom: DateTime!
         validTo: DateTime!
@@ -36,11 +44,38 @@ export const clientTermsSchema: DocumentNode = gql`
         sourceNumber: String
         sourceTitle: String
         percent: Float
+        "The kind of benefit of the shown special terms; null when they are not named."
+        benefitType: String
         referencePrice: Int!
         price: Int!
     }
 
+    "A discount now in force on some lines; markups and list prices are never listed."
+    type AppliedBenefit {
+        "list | personal | marketing | volume | promo"
+        sourceKind: String!
+        sourceNumber: String
+        sourceTitle: String
+        percent: Float!
+        lineCount: Int!
+    }
+
+    "The smallest quantity to add to one cart line that the pricing confirms to lower its price."
+    type NextBenefit {
+        orderLineId: ID!
+        "base units"
+        addQuantity: Int!
+        percent: Float!
+    }
+
+    type CartBenefits {
+        applied: [AppliedBenefit!]!
+        next: [NextBenefit!]!
+    }
+
     extend type Query {
+        cartBenefits: CartBenefits!
+        orderBenefits(orderId: ID!): [AppliedBenefit!]!
         myCommercialTerms(options: CommercialTermsOptions): CustomerTermList!
         priceExplanation(orderLineId: ID!): PriceExplanation
         priceExplanationForVariant(variantId: ID!): PriceExplanation

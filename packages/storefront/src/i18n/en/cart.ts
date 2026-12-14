@@ -58,6 +58,17 @@ export default {
         tierProgress: '{current} of {next} for −{percent}%',
         tierCurrent: '(currently −{percent}%)',
     },
+    benefits: {
+        title: 'Your benefits',
+        lines: '{n} line | {n} lines',
+        named: '{name}: −{percent}%',
+        personal: 'Personal discount −{percent}%',
+        marketing: 'Marketing activity −{percent}%',
+        volume: 'Volume discount −{percent}%',
+        promo: 'Promotion −{percent}%',
+        addPieces: 'Add {qty} pcs. to get −{percent}% on this item',
+        addPacks: 'Add {qty} {unit} to get −{percent}% on this item',
+    },
     cartErrors: {
         stockInsufficient: 'Only {n} pcs. available',
         stockInsufficientPacks: 'Only {n} {unit} available',

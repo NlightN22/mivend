@@ -10,6 +10,7 @@ import {
 } from 'shared';
 
 import { ClientTermsReadService } from '../../client-terms-read.service';
+import { DocumentScopePort } from '../../document-scope.port';
 import { TestRegistryEntry } from './discount-registry-harness';
 
 const { schema, extra } = testSchemaOptions('price_entry_client_marketing');
@@ -76,6 +77,7 @@ beforeAll(async () => {
         CREATE TABLE customer (id int PRIMARY KEY, "userId" int, "deletedAt" timestamp, "customFieldsCounterpartyid" varchar);
         CREATE TABLE marketing_activity (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid(), number varchar, title varchar, "periodFrom" timestamp,
             "periodTo" timestamp, scope varchar, "registryEntryId" int, "publishedToClient" boolean DEFAULT false);
+        CREATE TABLE discount_grant_request (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid());
         CREATE TABLE facet (id int PRIMARY KEY, code varchar);
         CREATE TABLE facet_value (id int PRIMARY KEY, code varchar, "facetId" int);
         CREATE TABLE facet_value_translation (id serial PRIMARY KEY, "baseId" int, "languageCode" varchar, name varchar);
@@ -109,17 +111,23 @@ describe('myCommercialTerms, marketing activities', () => {
             status: 'active',
             productGroupName: 'Acme',
         });
-        expect(Object.keys(mine.items[0]).sort()).toEqual([
-            'kind',
-            'number',
-            'percent',
-            'productGroupName',
-            'status',
-            'title',
-            'uuid',
-            'validFrom',
-            'validTo',
-        ]);
+        expect(Object.keys(mine.items[0]).sort()).toEqual(
+            [
+                'benefitType',
+                'currencyCode',
+                'fixedPrice',
+                'kind',
+                'number',
+                'percent',
+                'productGroupName',
+                'status',
+                'stoppedAt',
+                'title',
+                'uuid',
+                'validFrom',
+                'validTo',
+            ].sort(),
+        );
         expect((await terms.list(NEIGHBOUR, {}, TYPE)).items.map(i => i.title).sort()).toEqual([
             'Everyone',
             'Neighbour only',
@@ -158,5 +166,59 @@ describe('myCommercialTerms, marketing activities', () => {
         expect(all.totalItems).toBe(
             only.totalItems + (await terms.list(ME, { kind: 'special-terms' }, TYPE)).totalItems,
         );
+    });
+
+    it('shows a stopped term as stopped, with the moment it ended', async () => {
+        await dataSource.getRepository(TestRegistryEntry).save({
+            number: '2888888888',
+            priceTypeCode: 'price-type-wholesale',
+            status: 'materialized',
+            publishedToClient: true,
+            percent: 3,
+            validFrom: day(-1),
+            validTo: day(9),
+            stoppedAt: day(0),
+            stopReason: 'internal',
+            counterpartyIds: ['10'],
+            title: 'Stopped terms',
+        });
+        const row = (await terms.list(ME, {}, TYPE)).items.find(i => i.title === 'Stopped terms');
+        expect(row?.status).toBe('stopped');
+        expect(row?.stoppedAt).toBeInstanceOf(Date);
+        expect(JSON.stringify(row)).not.toContain('internal');
+    });
+});
+
+describe('myCommercialTerms under an applicability scope', () => {
+    it('leaves out terms whose scope does not take the caller, in the list and the total', async () => {
+        const [request] = await dataSource.query(
+            `INSERT INTO discount_grant_request DEFAULT VALUES RETURNING id, uuid::text AS uuid`,
+        );
+        await dataSource.query(
+            `UPDATE discount_registry_entry SET "grantRequestId" = $1
+              WHERE id = (SELECT "registryEntryId" FROM marketing_activity WHERE title = 'Own')`,
+            [String(request.id)],
+        );
+        const asked: Array<string | null> = [];
+        const port = new DocumentScopePort();
+        port.register({
+            outside: async (_c, uuids, counterparty) => {
+                asked.push(counterparty);
+                return new Set(uuids.filter(u => u === request.uuid));
+            },
+            attach: async () => undefined,
+            inherit: async () => undefined,
+        });
+        const scoped = new ClientTermsReadService(createTestConnection(dataSource), port);
+        const all = await terms.list(ME, {}, TYPE);
+        const mine = await scoped.list(ME, {}, TYPE);
+        expect(mine.items.map(i => i.title).sort()).toEqual(
+            all.items
+                .map(i => i.title)
+                .filter(t => t !== 'Own')
+                .sort(),
+        );
+        expect(mine.totalItems).toBe(all.totalItems - 1);
+        expect(asked).toEqual(['10']);
     });
 });

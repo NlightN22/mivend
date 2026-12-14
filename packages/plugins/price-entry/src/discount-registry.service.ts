@@ -17,6 +17,7 @@ import {
     normalizeDocumentNumber,
     withAggregateLock,
 } from 'shared';
+import { DEFAULT_BENEFIT } from './discount-benefit';
 import { snapshotCounterparties } from './discount-registry-snapshot';
 import { markGrantRequestEntry } from './discount-registry-grant-request';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
@@ -87,6 +88,11 @@ export class DiscountRegistryService {
             facetCode: input.facetCode,
             facetValueCode: input.facetValueCode,
             percent: input.percent,
+            benefitType: input.benefitType ?? DEFAULT_BENEFIT,
+            fixedPrice: input.fixedPrice ?? null,
+            currencyCode: input.currencyCode ?? null,
+            productIds: input.productIds ?? null,
+            template: input.template ?? null,
             validFrom: input.validFrom,
             validTo: input.validTo,
             justification: input.justification,
@@ -174,6 +180,10 @@ export class DiscountRegistryService {
             ctx,
             `discount-registry-published:${String(id)}`,
             async txCtx => {
+                // Row lock: save() would otherwise write stale columns over a concurrent stop.
+                await this.connection
+                    .getRepository(txCtx, DiscountRegistryEntry)
+                    .findOne({ where: { id: Number(id) }, lock: { mode: 'pessimistic_write' } });
                 const entry = await this.findVisibleById(txCtx, id, allowedPriceTypeCodes);
                 if (!entry) throw new EntityNotFoundError('DiscountRegistryEntry', id);
                 if (entry.publishedToClient === published) return entry;
@@ -181,6 +191,9 @@ export class DiscountRegistryService {
                     throw new UserInputError(
                         'Special terms can be shown to customers only after the approval is settled',
                     );
+                }
+                if (published && entry.benefitType === 'markup') {
+                    throw new UserInputError('A markup is never shown to customers');
                 }
                 entry.publishedToClient = published;
                 return this.connection.getRepository(txCtx, DiscountRegistryEntry).save(entry);

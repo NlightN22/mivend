@@ -77,6 +77,9 @@ export const adminApiSchema: DocumentNode = gql`
         giftProductErpId: String
         giftQuantity: Float
         operationKind: String
+        benefitType: String!
+        fixedPrice: Int
+        currencyCode: String
     }
 
     input DiscountRuleInput {
@@ -114,13 +117,23 @@ export const adminApiSchema: DocumentNode = gql`
         commitmentMissAction: String
         "The chosen partner; named counterparties must be linked to it today."
         partnerId: ID
+        "additional-discount (default) | final-discount | fixed-price"
+        benefitType: String
+        "Minor units per unit, for a fixed price."
+        fixedPrice: Int
+        currencyCode: String
+        "Chosen products of a fixed price, instead of a product group."
+        productIds: [ID!]
+        "A published special terms template; needed to send as soon as one exists."
+        templateUuid: String
     }
 
     input DiscountGrantInput {
         priceTypeCode: String!
         facetCode: String
         facetValueCode: String
-        percent: Int!
+        "Required unless the benefit is a fixed price."
+        percent: Int
         validFrom: DateTime!
         validTo: DateTime!
         minWeightKg: Float
@@ -143,6 +156,15 @@ export const adminApiSchema: DocumentNode = gql`
         commitmentMissAction: String
         "The chosen partner; named counterparties must be linked to it today."
         partnerId: ID
+        "additional-discount (default) | final-discount | fixed-price"
+        benefitType: String
+        "Minor units per unit, for a fixed price."
+        fixedPrice: Int
+        currencyCode: String
+        "Chosen products of a fixed price, instead of a product group."
+        productIds: [ID!]
+        "A published special terms template; needed to send as soon as one exists."
+        templateUuid: String
     }
 
     type DiscountGrantCounterparty {
@@ -181,6 +203,9 @@ export const adminApiSchema: DocumentNode = gql`
         createdAt: DateTime!
         facetValueCode: String
         percent: Int!
+        benefitType: String!
+        fixedPrice: Int
+        currencyCode: String
         validTo: DateTime!
         scopeType: String!
         "active | expiring-soon | expired — computed server-side, see DiscountGrantService.computeGrantStatus."

@@ -66,7 +66,7 @@ export class PriceExplanationService {
         const [source] = await ctxQuery<PublishedSource[]>(
             this.connection,
             ctx,
-            `SELECT e."number", e."title" FROM discount_registry_entry e
+            `SELECT e."number", e."title", e."benefitType" FROM discount_registry_entry e
               WHERE e."ruleErpId" = $2 AND ${SHOWN} AND ${OWN_COUNTERPARTY}
               ORDER BY e."id" DESC LIMIT 1`,
             [counterparty, winner.ruleId],

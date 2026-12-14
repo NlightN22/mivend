@@ -14,6 +14,7 @@ import {
 import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingActivityResultsService } from '../../marketing-activity-results.service';
 import { MarketingActivityService } from '../../marketing-activity.service';
 
 const ENTITIES = [DiscountRegistryEntry, MarketingActivity];
@@ -77,6 +78,12 @@ beforeAll(async () => {
         numbering,
         {} as never,
         new DiscountRegistryService(connection, numbering),
+        {
+            apply: async (_c: unknown, _k: unknown, input: object) => ({
+                ...input,
+                template: null,
+            }),
+        } as never,
     );
 });
 
@@ -131,5 +138,23 @@ describe('MarketingActivityService.setPublished', () => {
             service.setPublished(ctx, row.id, true, ALLOWED),
         ]);
         expect(results.map(r => r.publishedToClient)).toEqual([true, true]);
+    });
+});
+
+describe('MarketingActivityResultsService', () => {
+    it('reads the status and the price type visibility from the stored rows', async () => {
+        const turnover = { turnover: async () => [] } as never;
+        const results = new MarketingActivityResultsService(
+            createTestConnection(dataSource),
+            service,
+            turnover,
+        );
+        const pending = await activity('pending');
+        const hidden = await activity('materialized', false, 'price-type-confidential');
+        const applied = await activity('materialized');
+
+        expect((await results.results(ctx, pending.id, ALLOWED)).state).toBe('not-approved');
+        expect((await results.results(ctx, applied.id, ALLOWED)).state).toBe('unavailable');
+        await expect(results.results(ctx, hidden.id, ALLOWED)).rejects.toThrow();
     });
 });

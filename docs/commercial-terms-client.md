@@ -11,6 +11,13 @@ Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 3
 | Rebate progress | existing (`rebateProgressForMe`): current rate, step, goal percent, data date; never the turnover amount or the distance to the next step | 330's client view |
 | "Why this price?" on a cart, checkout or order line | one plain sentence naming the source of the price: list price, a personal discount (special terms number), a marketing activity (title), a volume ladder; and the discount percent in force | new shop query below |
 
+## Benefits in the cart and the order
+
+- `cartBenefits` (no arguments, the caller's own active order): `applied` groups the winning discounts of the lines; `next` names, per line, the smallest quantity to add that the pricing confirms lowers its price. `orderBenefits(orderId)` groups the stored decisions of a placed order of the caller's own counterparty.
+- Candidate quantities come from the unmet thresholds the price evaluation itself records (volume ladders, promo triggers, discount setups of the caller's counterparty and price type); each is re-priced with that quantity and offered only when the price drops. Nothing is computed by the portal except rounding up to whole packs.
+- List prices and markups are never listed as benefits. Not covered: offers that need another product to be added (gift promos) and combinations across lines.
+- Threshold rules of a grant are visible (hints and catalog tier badges) only to the counterparties of that grant.
+
 ## Never reaches the customer
 
 Purchase price, the floor price and whether a line is under it, the rebate reserve, margins, approval state and approvers, the list of other counterparties of a grant,

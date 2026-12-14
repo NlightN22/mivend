@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { BenefitType } from './discount-benefit';
+
 // One trigger shape per row: facet/priceType threshold or per-product promo, never both.
 // Gift percent is an int column, so it only approximates a free gift (GIFT_TYPE_PERCENT).
 export type DiscountRuleOperationKind =
@@ -30,6 +32,19 @@ export class DiscountRule extends VendureEntity {
 
     @Column({ type: 'int' })
     percent!: number;
+
+    // A final discount or a fixed price sets the price itself (discount-benefit.ts); `percent` is 0 for a fixed price.
+    @Column({ type: 'varchar', default: 'additional-discount' })
+    benefitType!: BenefitType;
+
+    @Column({ type: 'int', nullable: true })
+    fixedPrice!: number | null;
+
+    @Column({ type: 'varchar', length: 3, nullable: true })
+    currencyCode!: string | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    productIds!: string[] | null;
 
     @Column({ type: 'timestamp' })
     validFrom!: Date;

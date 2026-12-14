@@ -1,26 +1,46 @@
-import { computed, nextTick, onMounted, reactive, ref, type ComputedRef, type Ref } from 'vue';
+import {
+    computed,
+    nextTick,
+    onMounted,
+    reactive,
+    ref,
+    watch,
+    type ComputedRef,
+    type Ref,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     fetchFacets,
     fetchPriceTypeCodes,
-    searchDiscountCounterparties,
     type CounterpartyOption,
     type FacetOption,
 } from '../api/discounts';
 import { createMarketingActivity } from '../api/marketing';
+import {
+    blankDocumentScope,
+    newDocumentTree,
+    scopeReady,
+    type DocumentScopeState,
+} from '../utils/documentScope';
 import { parseBudgetMinor } from '../utils/marketingBudget';
 import {
     MARKETING_FORM_FIELDS,
+    MARKETING_TEMPLATE_KEYS,
     validateMarketingForm,
     type MarketingFormErrors,
     type MarketingFormField,
     type MarketingFormValues,
 } from '../utils/marketingFormValidation';
-import { useDebouncedSearch } from './useDebouncedSearch';
+import type { PartyOption } from '../api/specialTermsParties';
+import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
+import { useSpecialTermsParty } from './useSpecialTermsParty';
+import { useDocumentTemplate, type DocumentTemplateState } from './useDocumentTemplate';
+import { serverMessage } from '../utils/documentTemplateMessage';
 
 export interface MarketingFormState {
+    scope: DocumentScopeState;
+    templates: DocumentTemplateState;
     form: MarketingFormValues & {
-        counterpartyIds: string[];
         contractCommitmentId: string;
         commitmentExceptionReason: string;
     };
@@ -33,6 +53,9 @@ export interface MarketingFormState {
     summary: ComputedRef<{ field: MarketingFormField; message: string }[]>;
     serverError: Ref<string>;
     submitting: Ref<boolean>;
+    partner: Ref<PartyOption | null>;
+    choosePartner: (partner: PartyOption | null) => Promise<void>;
+    setAllCustomers: (value: boolean) => void;
     updateCustomers: (ids: string[]) => void;
     pickFacet: (code: string) => void;
     clearError: (field: MarketingFormField) => void;
@@ -42,19 +65,17 @@ export interface MarketingFormState {
 // Returns the new activity id, or null when a check failed (the errors are then set and the caller focuses the first).
 export function useMarketingForm(
     focusField: (field: MarketingFormField) => void,
+    partnerId?: string,
 ): MarketingFormState {
     const { t } = useI18n();
     const priceTypes = ref<string[]>([]);
     const facets = ref<FacetOption[]>([]);
-    const { term: customerSearch, results: customerMatches } = useDebouncedSearch(
-        searchDiscountCounterparties,
-        [],
-    );
-    const pickedCustomers = ref(new Map<string, CounterpartyOption>());
     const submitting = ref(false);
     const serverError = ref('');
     const errors = ref<MarketingFormErrors>({});
+    const scope = reactive(blankDocumentScope());
     const form = reactive({
+        templateUuid: '',
         title: '',
         goal: '',
         budget: '',
@@ -65,6 +86,8 @@ export function useMarketingForm(
         periodFrom: '',
         periodTo: '',
         justification: '',
+        allCustomers: false,
+        partnerId: '',
         counterpartyIds: [] as string[],
         contractCommitmentId: '',
         commitmentExceptionReason: '',
@@ -74,11 +97,24 @@ export function useMarketingForm(
         const facet = facets.value.find(f => f.code === form.facetCode);
         return facet ? facet.values.map(v => ({ value: v.code, label: v.name })) : [];
     });
-    const customerOptions = computed(() => {
-        const picked = form.counterpartyIds.flatMap(id => pickedCustomers.value.get(id) ?? []);
-        const pickedIds = new Set(picked.map(o => o.value));
-        return [...picked, ...customerMatches.value.filter(o => !pickedIds.has(o.value))];
-    });
+    const { customerSearch, customerOptions, remember } = usePartnerCounterpartyOptions(
+        () => form.counterpartyIds,
+        () => form.partnerId,
+    );
+    const party = useSpecialTermsParty(form, remember);
+    const templates = useDocumentTemplate('marketing-activity', form, MARKETING_TEMPLATE_KEYS);
+    watch(
+        () => form.templateUuid,
+        () => clearError('templateUuid'),
+    );
+    // A commitment belongs to the named counterparties, so a new set starts without one.
+    watch(
+        () => form.counterpartyIds.join(','),
+        () => {
+            form.contractCommitmentId = '';
+            clearError('counterpartyIds');
+        },
+    );
     const summary = computed(() =>
         MARKETING_FORM_FIELDS.flatMap(field =>
             errors.value[field]
@@ -88,8 +124,22 @@ export function useMarketingForm(
     );
 
     function updateCustomers(ids: string[]): void {
-        for (const option of customerOptions.value) pickedCustomers.value.set(option.value, option);
+        remember(customerOptions.value);
         form.counterpartyIds = ids;
+    }
+    async function choosePartner(next: PartyOption | null): Promise<void> {
+        clearError('partnerId');
+        try {
+            await party.choose(next);
+        } catch (e) {
+            serverError.value = e instanceof Error ? e.message : t('marketing.form.loadFailed');
+        }
+    }
+    function setAllCustomers(value: boolean): void {
+        form.allCustomers = value;
+        clearError('partnerId');
+        clearError('counterpartyIds');
+        if (value) void choosePartner(null);
     }
     function pickFacet(code: string): void {
         form.facetCode = code;
@@ -110,21 +160,35 @@ export function useMarketingForm(
         } catch (e) {
             serverError.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
         }
+        if (!partnerId) return;
+        try {
+            await party.fromPartner(partnerId);
+        } catch (e) {
+            serverError.value = e instanceof Error ? e.message : t('marketing.form.loadFailed');
+        }
     });
 
     async function submit(): Promise<string | null> {
         serverError.value = '';
-        errors.value = validateMarketingForm(form);
+        errors.value = validateMarketingForm(form, {
+            required: templates.options.value.required,
+            selected: templates.selected.value,
+        });
         const first = MARKETING_FORM_FIELDS.find(f => errors.value[f]);
         if (first) {
             await nextTick();
             focusField(first);
             return null;
         }
+        if (!scopeReady(scope)) {
+            serverError.value = t('scopeBuilder.document.incomplete');
+            return null;
+        }
         submitting.value = true;
         try {
-            const named = form.counterpartyIds.length > 0;
+            const named = !form.allCustomers;
             const { id } = await createMarketingActivity({
+                templateUuid: form.templateUuid || null,
                 title: form.title.trim(),
                 goal: form.goal.trim() || null,
                 budget: parseBudgetMinor(form.budget) as number | null,
@@ -135,15 +199,17 @@ export function useMarketingForm(
                 periodFrom: new Date(form.periodFrom).toISOString(),
                 periodTo: new Date(form.periodTo).toISOString(),
                 justification: form.justification.trim(),
+                partnerId: named ? form.partnerId : null,
                 counterpartyIds: named ? form.counterpartyIds : null,
                 contractCommitmentId: named ? form.contractCommitmentId || null : null,
                 commitmentExceptionReason: named
                     ? form.commitmentExceptionReason.trim() || null
                     : null,
+                applicability: newDocumentTree(scope),
             });
             return id;
         } catch (e) {
-            serverError.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
+            serverError.value = serverMessage(t, e, t('marketing.form.submitFailed'));
             return null;
         } finally {
             submitting.value = false;
@@ -151,12 +217,17 @@ export function useMarketingForm(
     }
 
     return {
+        scope,
+        templates,
         form,
         priceTypes,
         facets,
         facetValueOptions,
         customerSearch,
         customerOptions,
+        partner: party.partner,
+        choosePartner,
+        setAllCustomers,
         errors,
         summary,
         serverError,

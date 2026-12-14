@@ -155,6 +155,7 @@ export default {
                 plain: 'This price comes from your personal discount.',
                 percent: 'Your personal discount of {percent}% applies.',
                 named: 'Your personal discount of {percent}% applies under {name}.',
+                fixed: 'Your fixed price under {name} applies.',
             },
             marketing: {
                 plain: 'This price comes from a marketing activity.',

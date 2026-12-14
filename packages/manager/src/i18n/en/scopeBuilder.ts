@@ -103,9 +103,15 @@ export default {
         SCOPE_REASON_NOT_MATCHED: 'Does not match',
         SCOPE_REASON_EXCLUDED: 'Excluded',
     },
+    document: {
+        enable: 'Limit who gets these terms',
+        hint: 'Only narrows the customers named in the document; it cannot be changed once the document is sent for approval.',
+        incomplete: 'Finish the applicability scope or switch the limit off.',
+    },
     error: {
         generic: 'The request failed. Try again in a moment.',
-        SCOPE_OWNER_LOCKED: 'The terms are on approval or in force, the scope cannot be changed.',
+        SCOPE_OWNER_LOCKED:
+            'The conditions belong to an approved document and can no longer be changed.',
         SCOPE_EMPTY: 'Add at least one condition or choose everything.',
         SCOPE_TOO_DEEP: 'Condition groups are nested too deeply.',
         SCOPE_TOO_MANY_CRITERIA: 'There are too many conditions.',

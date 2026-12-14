@@ -19,6 +19,13 @@ export const discountRegistrySchema = gql`
         facetCode: String
         facetValueCode: String
         percent: Int
+        "additional-discount | final-discount (from the list price) | fixed-price (per unit)"
+        benefitType: String!
+        "Minor units per unit, for a fixed price."
+        fixedPrice: Int
+        currencyCode: String
+        "The chosen products of a fixed price."
+        productIds: [ID!]
         validFrom: DateTime
         validTo: DateTime
         justification: String
@@ -31,6 +38,10 @@ export const discountRegistrySchema = gql`
         commitmentExceptionReason: String
         "do_not_renew | stop | recalculate | target_only"
         commitmentMissAction: String
+        "Set when a manager ended the term early; it no longer applies from this moment."
+        stoppedAt: DateTime
+        stopReason: String
+        stoppedByName: String
         "The request asked to sell under the floor price."
         allowsBelowFloor: Boolean!
         "Shown to the named customers in their portal."
@@ -41,6 +52,7 @@ export const discountRegistrySchema = gql`
         "The partners the named customers belonged to when the request was filed."
         partnerIds: [String!]
         partnerNames: String
+        template: DocumentTemplateRef
     }
 
     # The registry entry a filed grant request starts as; its status follows the approval.
@@ -59,7 +71,7 @@ export const discountRegistrySchema = gql`
         take: Int
         skip: Int
         priceTypeCode: String
-        # active | expiring-soon | expired | pending | rejected
+        # active | expiring-soon | expired | stopped | pending | rejected
         status: String
         "Substring match against the number, price type, product group and customer names."
         search: String
@@ -77,9 +89,11 @@ export const discountRegistrySchema = gql`
         priceType: StringOperators
         productGroup: StringOperators
         percent: NumberOperators
+        "additional-discount | final-discount | fixed-price"
+        benefitType: StringOperators
         validFrom: DateOperators
         validTo: DateOperators
-        "draft | active | expiring-soon | expired | pending | rejected"
+        "draft | active | expiring-soon | expired | stopped | pending | rejected"
         status: StringOperators
         title: StringOperators
         contract: StringOperators
@@ -103,6 +117,7 @@ export const discountRegistrySchema = gql`
         priceType: SortOrder
         productGroup: SortOrder
         percent: SortOrder
+        benefitType: SortOrder
         validFrom: SortOrder
         validTo: SortOrder
         status: SortOrder
@@ -116,5 +131,12 @@ export const discountRegistrySchema = gql`
     extend type Mutation {
         "Shows the special terms to the named customers once the approval is settled; withdrawing is always allowed."
         publishSpecialTerms(id: ID!, published: Boolean!): DiscountRegistryEntry!
+        "Ends approved special terms now; needs a reason. A repeated call changes nothing. Same right and visibility as filing."
+        stopSpecialTerms(id: ID!, reason: String!): DiscountRegistryEntry!
+    }
+
+    extend type Query {
+        "The id the terms' applicability scope is saved under; a draft answers only to its initiator."
+        discountGrantScopeUuid(id: ID!): String!
     }
 `;

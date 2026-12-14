@@ -41,6 +41,7 @@ class TestGrant {
 class TestEntry {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar', nullable: true }) discountRuleId!: string | null;
+    @Column({ type: 'jsonb', nullable: true }) template!: object | null;
 }
 
 const TEST_ENTITIES: Record<string, unknown> = {

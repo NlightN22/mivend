@@ -12,13 +12,17 @@ import {
     type DiscountStatus,
 } from '../../api/discounts';
 import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
+import MarketingStopAction from './MarketingStopAction.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
 import { filledSections } from '../../utils/marketingCardSections';
+import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
+import MarketingResultsSection from '../../components/marketing/MarketingResultsSection.vue';
 
 const { t } = useI18n();
+const labels = useMechanismTemplateLabels();
 const { formatMinor } = useCurrency();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
@@ -92,12 +96,25 @@ onMounted(load);
                 </div>
             </div>
 
+            <MarketingStopAction
+                :activity="activity"
+                @stopped="patch => Object.assign(activity!, patch)"
+            />
+
             <MarketingCardSection
                 :title="t('marketing.card.main')"
                 :filled="filled!.main"
                 data-section="main"
             >
                 <dl class="marketing-card__facts">
+                    <template v-if="activity.template">
+                        <dt>{{ t('documentTemplates.label') }}</dt>
+                        <dd data-testid="document-template-ref">
+                            {{ labels.templateName(activity.template) }} (v{{
+                                activity.template.version
+                            }})
+                        </dd>
+                    </template>
                     <dt>{{ t('marketing.columns.kind') }}</dt>
                     <dd>{{ t(`marketing.kind.${activity.kind}`) }}</dd>
                     <dt>{{ t('marketing.columns.goal') }}</dt>
@@ -137,6 +154,8 @@ onMounted(load);
                     <dd>{{ groupName || '—' }}</dd>
                     <dt>{{ t('marketing.columns.priceType') }}</dt>
                     <dd>{{ activity.priceTypeCode }}</dd>
+                    <dt>{{ t('marketing.card.compatibility') }}</dt>
+                    <dd>{{ t('marketing.card.highestDiscountWins') }}</dd>
                     <dt>{{ t('marketing.card.justification') }}</dt>
                     <dd>{{ activity.justification || '—' }}</dd>
                 </dl>
@@ -200,13 +219,7 @@ onMounted(load);
                 }}</RouterLink>
             </MarketingCardSection>
 
-            <MarketingCardSection
-                :title="t('marketing.card.results')"
-                :filled="filled!.results"
-                data-section="results"
-            >
-                <p class="marketing-card__note">{{ t('marketing.card.noResults') }}</p>
-            </MarketingCardSection>
+            <MarketingResultsSection :activity-id="activity.id" />
         </div>
     </CommercialTermsShell>
 </template>

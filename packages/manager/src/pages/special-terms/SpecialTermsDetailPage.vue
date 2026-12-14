@@ -11,7 +11,12 @@ import {
     MvSkeleton,
     formatDocumentNumber,
 } from '@mivend/ui-kit';
-import { fetchSpecialTerms, type SpecialTermsDetail } from '../../api/specialTerms';
+import {
+    fetchSpecialTerms,
+    stopSpecialTerms,
+    type SpecialTermsDetail,
+} from '../../api/specialTerms';
+import StopGrantAction from '../../components/commercial-terms/StopGrantAction.vue';
 import { useSpecialTermsPublish } from '../../composables/useSpecialTermsPublish';
 import SpecialTermsFacts from '../../components/special-terms/SpecialTermsFacts.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
@@ -27,6 +32,7 @@ const canToggle = computed(
     () =>
         publish.allowed.value &&
         !!detail.value &&
+        detail.value.entry.benefitType !== 'markup' &&
         (detail.value.entry.publishedToClient || detail.value.entry.status === 'materialized'),
 );
 
@@ -34,6 +40,22 @@ async function togglePublished(): Promise<void> {
     if (!detail.value) return;
     const next = await publish.set(!detail.value.entry.publishedToClient);
     if (next !== null) detail.value.entry.publishedToClient = next;
+}
+
+const canStop = computed(() => {
+    const entry = detail.value?.entry;
+    return (
+        publish.allowed.value &&
+        entry?.status === 'materialized' &&
+        !!entry.discountRuleId &&
+        !!entry.validTo &&
+        new Date(entry.validTo).getTime() > Date.now()
+    );
+});
+
+async function stop(reason: string): Promise<void> {
+    const stopped = await stopSpecialTerms(String(route.params.id), reason);
+    Object.assign(detail.value!.entry, stopped);
 }
 
 const economicsSubject = computed(() => {
@@ -111,10 +133,21 @@ onMounted(load);
                             publish.error.value
                         }}</MvNotice>
                     </div>
+                    <StopGrantAction
+                        class="special-terms-detail__actions"
+                        :stopped-at="detail.entry.stoppedAt"
+                        :stopped-by-name="detail.entry.stoppedByName"
+                        :stop-reason="detail.entry.stopReason"
+                        :allowed="canStop"
+                        :stop="stop"
+                    />
                     <SpecialTermsFacts :detail="detail" />
                 </MvPanel>
-                <MvPanel>
+                <MvPanel
+                    v-if="['additional-discount', 'markup'].includes(detail.entry.benefitType)"
+                >
                     <SpecialTermsEconomics
+                        :markup="detail.entry.benefitType === 'markup'"
                         :subject="economicsSubject"
                         :company-wide="!detail.entry.counterpartyIds?.length"
                     />

@@ -11,6 +11,7 @@ import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildGrantFloorBody, floorDocumentKey } from './grant-floor-request-body';
 import type { GrantFloorLineFacts } from './grant-floor-request-body';
+import type { GrantBenefitFacts } from './grant-benefit-note';
 import { buildGrantRequestBody } from './grant-request-body';
 
 interface FactsRow {
@@ -22,6 +23,13 @@ interface FactsRow {
     initiatorErpId: string;
     payload: {
         percent: number;
+        approvalPercent?: number;
+        benefitType?: string;
+        priceTypeCode: string;
+        fixedPrice?: number | null;
+        currencyCode?: string | null;
+        productIds?: string[] | null;
+        facetValueCode?: string | null;
         validTo: string;
         justification: string;
         commitmentMissAction?: string | null;
@@ -83,7 +91,8 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 version: row.version,
                 number: row.number,
                 ruleErpId: row.ruleErpId,
-                percent: row.payload.percent,
+                percent: row.payload.approvalPercent ?? row.payload.percent,
+                benefit: await this.benefitOf(ctx, row.payload),
                 validTo: new Date(row.payload.validTo).toISOString().slice(0, 10),
                 counterparties: counterparties.map(c => ({ erpId: c.erpId, name: c.name })),
                 justification: row.payload.justification,
@@ -181,6 +190,34 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 .orIgnore()
                 .execute();
         }
+    }
+
+    private async benefitOf(
+        ctx: RequestContext,
+        payload: FactsRow['payload'],
+    ): Promise<GrantBenefitFacts | undefined> {
+        const type = payload.benefitType;
+        if (!type || type === 'additional-discount') return undefined;
+        const ids = payload.productIds ?? [];
+        const products = ids.length
+            ? await ctxQuery<Array<{ name: string }>>(
+                  this.connection,
+                  ctx,
+                  `SELECT COALESCE((SELECT pt.name FROM product_translation pt WHERE pt."baseId" = p.id
+                                     ORDER BY (pt."languageCode" = $2) DESC, pt.id LIMIT 1), p.id::text) AS name
+                     FROM product p WHERE p.id = ANY($1::int[]) ORDER BY p.id`,
+                  [ids.map(Number), ctx.languageCode],
+              )
+            : [];
+        return {
+            type,
+            priceTypeCode: payload.priceTypeCode,
+            percent: payload.percent,
+            fixedPrice: payload.fixedPrice,
+            currencyCode: payload.currencyCode,
+            productNames: products.map(p => p.name),
+            productGroup: payload.facetValueCode ?? null,
+        };
     }
 
     private async productsOf(

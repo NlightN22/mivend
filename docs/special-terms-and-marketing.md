@@ -16,6 +16,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - A named-customer grant meets the special terms policy: a commitment link or an exception reason is required
   (`manager.special-terms-commitment-required`, default warn). A company-wide grant skips it.
 
+- The benefit is an additional discount, a final discount from the price list, or a fixed price per unit for chosen
+  products or a product group (`docs/pricing.md` "Special terms that set a price"). Marketing activities are
+  additional discounts only. The registry has a Benefit column and filter.
 - "If the commitment is not met" (do not renew, stop, recalculate, target only) is a stored note shown in the form,
   on the card and at the end of the approver's justification. Nothing executes it (#491).
 - The special terms form starts from the partner: a server search, then that partner's counterparties and contract.
@@ -26,6 +29,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   previous period of the same length (ending no later than today) and that turnover times the percent, per currency.
   A manufacturer or category group narrows it; any other group counts all products and says so. Needs
   `ReadAnalytics`. No trustworthy figure reads as unavailable, never zero, and never blocks saving or sending.
+
+- The commitment can be created from the form (right `ManageContracts`, the contract card's own form and mutation);
+  it is selected on save and the rest of the form stays.
 
 ## Grant below the floor
 
@@ -44,9 +50,21 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 
 - A marketing activity is a named period promotion filed as one discount grant request (kind `discount`, scope
   `all` or `customers`). Its number comes from the `marketing-activity` numbering type.
+- The form starts from the partner as the special terms form does (also `?partner=<id>`); all customers is a separate
+  explicit choice without a partner. The server applies the same visibility and partner check to named counterparties.
 - For all customers the commitment policy is skipped (enforced in the service, never in the form). Named customers
   meet the special terms policy above.
 - The activity links to its grant request and registry row; the card shows the approval state and period.
+
+- Results on the card (needs `ReadAnalytics`): shipped sales without VAT of the activity's product group and
+  participants over its completed days against the same number of days before it, and an estimate of the discount cost
+  (`sales x p / (100 - p)`, every sale assumed discounted). All customers count every customer, not only the price
+  type's, and only for a viewer who sees them all. A product group the analytics filters cannot express counts all
+  products (no cost estimate; unavailable for all customers). No trustworthy figure reads as unavailable.
+- Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
+- Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
+  grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)
+  do not carry them.
 
 ## Filter by partner
 
@@ -62,7 +80,59 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - The shop reads `myCommercialTerms` and `priceExplanation` for the caller's own counterparty only. The schema carries
   no floor, purchase price, cost, reserve, margin, approval, justification, trace or scope words (guarded by a test).
 
+## Early stop
+
+- `stopSpecialTerms(id, reason)` and `stopMarketingActivity(id, reason)` (right `RequestDiscountGrantApproval`, the price
+  type and every named counterparty visible to the caller, as for filing) end an approved grant at once. A reason is
+  required; a repeated call changes nothing; a discount loaded from outside the portal is refused.
+- Under the grant request lock the `DiscountRule` and the `DiscountGrant` take the moment of the stop as their end, so
+  price calculation, tier badges, below-floor coverage and active counts stop honouring the grant. The registry row
+  keeps the approved period and records `stoppedAt`, who and why; its status is `stopped`. All are journaled.
+- Staff see the status, date, author and reason; a customer who was shown the term sees `stopped` and the date only.
+- Placed orders keep their prices; an open cart is repriced at its next recalculation.
+- The grant is not sent to the ERP or other services, so nothing is notified. The approvals service keeps its approved
+  request: its contract has no message for a stop.
+
+## Decided, not built yet
+
+- Markup through special terms: the server and the approval contract accept a percent above 0 only (#499).
+- Automatic application of the non-fulfilment consequence (#491).
+- No notification about an early stop; the approvals service keeps the request approved.
+
 ## Phone layout
 
 Forms and cards use `minmax(0, 1fr)` tracks and a single column under 640px; a wide table scrolls inside its card.
 Each UI change is checked at 390px in ru and en, light and dark.
+
+## Templates
+
+Special terms and marketing activity forms read the published mechanism templates of their kind
+(`documentTemplateOptions`, right `RequestDiscountGrantApproval`).
+
+- A template is mandatory as soon as one is published for the kind. With none published, filing works without one.
+- Only templates the caller's roles allow and the form can express are offered; with none left, filing is refused.
+- The server checks allowed benefit kinds, required, hidden and locked fields, defaults and ranges. A draft is not
+  asked for what is missing. Numbers in a template are in major units.
+- Fields the forms can carry: period, scope, commitment (special terms), discount percent, fixed price, budget
+  (marketing), basis (the justification). A template that requires or fixes another one is not offered.
+- The document stores the version it was made from (`discount_registry_entry.template`) and keeps its own values;
+  a newer version changes nothing in it. A draft on a superseded version has to pick the current one.
+- A filing through `requestDiscountGrant` is checked against special terms templates, also when it names no counterparty.
+- Compatibility and control level of a template are not applied to these documents.
+
+## Applicability scope
+
+Both forms can limit who gets the terms (`applicability_scope`, `docs/commercial-scope.md`): a counterparty scope by
+partner, counterparty, group, territory, channel and the other counterparty slices, with exclusions. It needs
+`ManageCommercialScope`; without it the block is not shown.
+
+- It only narrows: the grant still reaches nobody it did not name. A document without a scope prices as before.
+- Applied to the customer's price, quantity steps, price benefits, below-floor coverage and `myCommercialTerms`.
+  A customer outside it, or one whose answer is unknown, gets nothing; a guest is outside every scoped document.
+- Membership of a dynamic scope is read at pricing time. Stored decisions of placed orders are not recalculated.
+- Special terms: the scope is edited only in the initiator's draft, so a limited request is saved as a draft and then
+  sent. A marketing activity takes it in `createMarketingActivity(input.applicability)`, in the same transaction.
+  After that neither can change it.
+- Manager-side lists of a counterparty's grants and their counts ignore the scope. A renewal starts with a copy of the previous scope
+  (frozen list included), made by the server when its draft or request is created; without the right it stays as is.
+

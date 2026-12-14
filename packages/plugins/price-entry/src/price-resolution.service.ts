@@ -13,7 +13,7 @@ import { LookupMemo, memoized } from './lookup-memo';
 import { VariantFacetsAndWeight, loadFacetsAndWeight, preloadOrderLookups } from './order-preload';
 import type { PriceTraceCollector } from './price-trace';
 import { buildAggregates } from './order-aggregates';
-import { priceAfterBestPercent } from './price-after-percent';
+import { priceWithBenefits } from './price-benefit-resolution';
 import './types';
 
 export interface ResolvedPrice {
@@ -80,8 +80,7 @@ export class PriceResolutionService {
         options?: ResolveOptions,
     ): Promise<ResolvedPrice> {
         const ruleContext = options?.orderRules === false ? undefined : orderContext;
-        // Order's customer, not the caller, sets the price type: admin-created orders have an admin
-        // as activeUserId, who has no customer_price_type row.
+        // The order's customer sets the price type: an admin-created order has an admin as activeUserId.
         const memo = options?.memo;
         const priceTypeCode = orderContext?.order.customerId
             ? await memoized(memo, `ptc:${String(orderContext.order.customerId)}`, () =>
@@ -92,8 +91,7 @@ export class PriceResolutionService {
               )
             : await this.userPriceTypeCode(ctx, memo);
 
-        // Customer-scoped grants must only discount their granted counterparties. order.customerId is
-        // authoritative on real order lines, as for priceTypeCode.
+        // Customer-scoped grants discount only their granted counterparties.
         const counterparty = await this.resolveCounterparty(ctx, orderContext, memo);
         const counterpartyId = counterparty ? String(counterparty.id) : null;
 
@@ -123,7 +121,11 @@ export class PriceResolutionService {
         }
         const priceTypeCodeForDiscount = effectivePriceTypeCode;
 
-        const { facetValues, weight } = await this.getVariantFacetsAndWeight(ctx, variantId, memo);
+        const { facetValues, weight, productId } = await this.getVariantFacetsAndWeight(
+            ctx,
+            variantId,
+            memo,
+        );
         const { weightByFacet, amountByFacet } = ruleContext
             ? await buildAggregates(
                   this,
@@ -155,8 +157,7 @@ export class PriceResolutionService {
         if (options?.trace)
             options.trace.base = { priceTypeCode: priceTypeCodeForDiscount, basePrice };
 
-        // Promo rules need real order context; with no line quantities no promo can qualify.
-        // Counterparty-scoped rules share this requirement and the same product quantity map.
+        // Promo and counterparty rules need the line quantities of a real order.
         const productErpQuantities = ruleContext
             ? await buildProductErpQuantities(
                   this.connection,
@@ -178,8 +179,7 @@ export class PriceResolutionService {
                   options?.trace,
               )
             : null;
-        // totalWithTax excludes this priced line's own contribution — accepted approximation, same as the tier ladder's aggregates.
-        // Without an order only threshold-0 rules of recipients with an empty contract match, so the catalog can differ from cart and order (docs/pricing.md).
+        // Without an order only threshold-0 rules with an empty contract match (docs/pricing.md).
         const counterpartyRulePercent = await this.discountSetupRulesService.getBestPercent(
             ctx,
             orderContext?.order,
@@ -207,11 +207,26 @@ export class PriceResolutionService {
             },
             rules,
         );
-        return priceAfterBestPercent(basePrice, [decision.percent]);
+        // A named term is the counterparty's own, so it also reaches a customer priced by the branch default.
+        return priceWithBenefits(
+            ctx,
+            this.discountRuleService,
+            code => this.forVariant(ctx, variantId, code, memo),
+            {
+                basePrice,
+                decision,
+                rules,
+                priceTypeCode: priceTypeCodeForDiscount,
+                productId,
+                facetValues,
+                counterpartyId,
+            },
+            memo,
+            options?.trace,
+        );
     }
 
-    // order.customerId wins on real order lines; activeUserId is used for catalog display.
-    // Returns the full Counterparty so the fallback path reads branchId without a second lookup.
+    // The order's customer wins over the caller; the whole Counterparty also carries branchId.
     private async resolveCounterparty(
         ctx: RequestContext,
         orderContext?: OrderPricingContext,
@@ -266,7 +281,23 @@ export class PriceResolutionService {
         const basePrice = await this.forVariant(ctx, variantId, priceTypeCode, memo);
         if (basePrice === null) return [];
         const { facetValues } = await this.getVariantFacetsAndWeight(ctx, variantId, memo);
-        return this.discountRuleService.getTiers(ctx, priceTypeCode, facetValues, new Date(), memo);
+        return this.discountRuleService.getTiers(
+            ctx,
+            priceTypeCode,
+            facetValues,
+            new Date(),
+            await this.counterpartyId(ctx, undefined, memo),
+            memo,
+        );
+    }
+
+    async counterpartyId(
+        ctx: RequestContext,
+        orderContext?: OrderPricingContext,
+        memo?: LookupMemo,
+    ): Promise<string | null> {
+        const counterparty = await this.resolveCounterparty(ctx, orderContext, memo);
+        return counterparty ? String(counterparty.id) : null;
     }
 
     // The viewer's price type, branch-default fallback and counterparty: what a catalog preload needs to know up front.

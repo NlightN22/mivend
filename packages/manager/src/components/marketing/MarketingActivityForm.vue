@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
@@ -10,10 +10,14 @@ import {
     MvSelect,
 } from '@mivend/ui-kit';
 import { useMarketingForm } from '../../composables/useMarketingForm';
-import { MAX_GOAL_LENGTH } from '../../utils/marketingBudget';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
 import MarketingActivityAudienceFields from './MarketingActivityAudienceFields.vue';
+import MarketingActivityGoalFields from './MarketingActivityGoalFields.vue';
+import MarketingActivitySummary from './MarketingActivitySummary.vue';
+import DocumentTemplatePicker from '../document-template/DocumentTemplatePicker.vue';
+import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
 
+const props = defineProps<{ partnerId?: string }>();
 const emit = defineEmits<{ created: [id: string]; cancel: [] }>();
 const { t } = useI18n();
 const root = ref<HTMLElement | null>(null);
@@ -26,8 +30,10 @@ function focusField(field: MarketingFormField): void {
         ?.focus();
 }
 
-const m = useMarketingForm(focusField);
+const m = useMarketingForm(focusField, props.partnerId);
 const { form } = m;
+const percentRule = computed(() => m.templates.state('discountPercent'));
+const basisRule = computed(() => m.templates.state('basis'));
 const err = (field: MarketingFormField): string =>
     m.errors.value[field] ? t(`marketing.form.errors.${m.errors.value[field]}`) : '';
 
@@ -48,6 +54,12 @@ async function submit(): Promise<void> {
             </ul>
         </MvNotice>
 
+        <DocumentTemplatePicker
+            v-model="form.templateUuid"
+            :state="m.templates"
+            :error="err('templateUuid')"
+        />
+
         <MvFormField
             data-field="title"
             :label="t('marketing.form.name')"
@@ -67,38 +79,9 @@ async function submit(): Promise<void> {
             />
         </MvFormField>
 
-        <div class="marketing-form__pair">
-            <MvFormField data-field="goal" :label="t('marketing.form.goal')" :error="err('goal')">
-                <MvInput
-                    size="sm"
-                    :model-value="form.goal"
-                    :maxlength="MAX_GOAL_LENGTH"
-                    :error="!!err('goal')"
-                    :placeholder="t('marketing.form.goalHint')"
-                    @update:model-value="
-                        form.goal = $event;
-                        m.clearError('goal');
-                    "
-                />
-            </MvFormField>
-            <MvFormField
-                data-field="budget"
-                :label="t('marketing.form.budget')"
-                :error="err('budget')"
-            >
-                <MvInput
-                    size="sm"
-                    inputmode="decimal"
-                    :model-value="form.budget"
-                    :error="!!err('budget')"
-                    :placeholder="t('marketing.form.budgetHint')"
-                    @update:model-value="
-                        form.budget = $event;
-                        m.clearError('budget');
-                    "
-                />
-            </MvFormField>
-        </div>
+        <MarketingActivityAudienceFields :state="m" />
+
+        <MarketingActivityGoalFields :state="m" />
 
         <div class="marketing-form__grid">
             <MvFormField
@@ -156,6 +139,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
+                v-if="!percentRule.hidden"
                 data-field="percent"
                 :label="t('marketing.form.percent')"
                 :error="err('percent')"
@@ -166,11 +150,13 @@ async function submit(): Promise<void> {
                     type="number"
                     :model-value="form.percent"
                     :error="!!err('percent')"
+                    :disabled="percentRule.locked"
                     @update:model-value="
                         form.percent = $event;
                         m.clearError('percent');
                     "
                 />
+                <TemplateRangeHint :state="percentRule" />
             </MvFormField>
             <MvFormField data-field="period" class="marketing-form__period" :error="err('period')">
                 <MvDateRangeField
@@ -186,9 +172,8 @@ async function submit(): Promise<void> {
             </MvFormField>
         </div>
 
-        <MarketingActivityAudienceFields :state="m" />
-
         <MvFormField
+            v-if="!basisRule.hidden"
             data-field="justification"
             :label="t('marketing.form.justification')"
             :error="err('justification')"
@@ -199,11 +184,14 @@ async function submit(): Promise<void> {
                 class="marketing-form__textarea"
                 :class="{ 'marketing-form__textarea--error': err('justification') }"
                 :aria-invalid="!!err('justification') || undefined"
+                :disabled="basisRule.locked"
                 rows="3"
                 :placeholder="t('marketing.form.justificationHint')"
                 @input="m.clearError('justification')"
             />
         </MvFormField>
+
+        <MarketingActivitySummary :state="m" />
 
         <MvNotice v-if="m.serverError.value" variant="error">{{ m.serverError.value }}</MvNotice>
 
@@ -233,12 +221,6 @@ async function submit(): Promise<void> {
 .marketing-form__summary {
     margin: 0;
     padding-left: 18px;
-}
-
-.marketing-form__pair {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 14px;
 }
 
 .marketing-form__grid {
@@ -282,8 +264,7 @@ async function submit(): Promise<void> {
 }
 
 @media (max-width: 640px) {
-    .marketing-form__grid,
-    .marketing-form__pair {
+    .marketing-form__grid {
         grid-template-columns: minmax(0, 1fr);
     }
 

@@ -109,6 +109,7 @@ export default {
             'total-discount-from-list': 'Total discount from the price list',
             'fixed-amount': 'Fixed amount off',
             'fixed-price': 'Fixed price',
+            markup: 'Markup, percent',
             'volume-threshold': 'Volume or threshold discount',
             'buy-x-get-y': 'Buy X get Y or gift',
             bundle: 'Bundle',

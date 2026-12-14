@@ -10,9 +10,12 @@ const MAX_SCOPE_VARIANTS = 5000;
 
 export interface GrantFloorScope {
     priceTypeCode: string;
-    facetCode: string;
-    facetValueCode: string;
+    facetCode?: string | null;
+    facetValueCode?: string | null;
+    // Chosen products instead of a product group.
+    productIds?: string[] | null;
     percent: number;
+    fixedPrice?: number | null;
 }
 
 export type GrantFloorScan =
@@ -30,17 +33,44 @@ export class GrantFloorScanService {
 
     async scan(ctx: RequestContext, scope: GrantFloorScope): Promise<GrantFloorScan> {
         const variantIds = await this.variantsOf(ctx, scope);
-        if (variantIds.length > MAX_SCOPE_VARIANTS)
-            return { outcome: 'too-many', limit: MAX_FLOOR_LINES };
+        if (variantIds === null) return { outcome: 'too-many', limit: MAX_FLOOR_LINES };
         const references = await this.prices.getForVariants(ctx, variantIds, scope.priceTypeCode);
         const details = await this.floors.detailsForVariants(ctx, variantIds);
-        const lines = classifyFloorLines(variantIds, references, details, scope.percent);
+        const lines = classifyFloorLines(
+            variantIds,
+            references,
+            details,
+            scope.percent,
+            scope.fixedPrice ?? null,
+        );
         if (lines.length > MAX_FLOOR_LINES) return { outcome: 'too-many', limit: MAX_FLOOR_LINES };
         return { outcome: 'ok', lines };
     }
 
-    // One row past the limit tells "too many" without reading the whole facet value.
-    private async variantsOf(ctx: RequestContext, scope: GrantFloorScope): Promise<string[]> {
+    // The list prices of everything the scope covers; null when the scope is too large to measure.
+    async listPrices(ctx: RequestContext, scope: GrantFloorScope): Promise<number[] | null> {
+        const variantIds = await this.variantsOf(ctx, scope);
+        if (variantIds === null) return null;
+        const prices = await this.prices.getForVariants(ctx, variantIds, scope.priceTypeCode);
+        return [...prices.values()];
+    }
+
+    // One row past the limit tells "too many" without reading the whole scope.
+    private async variantsOf(
+        ctx: RequestContext,
+        scope: GrantFloorScope,
+    ): Promise<string[] | null> {
+        if (scope.productIds?.length) {
+            const chosen = await ctxQuery<Array<{ id: string }>>(
+                this.connection,
+                ctx,
+                `SELECT pv.id::text AS id FROM product_variant pv
+                  WHERE pv."deletedAt" IS NULL AND pv.enabled AND pv."productId" = ANY($1::int[])
+                  ORDER BY pv.id LIMIT ${MAX_SCOPE_VARIANTS + 1}`,
+                [scope.productIds.map(Number)],
+            );
+            return chosen.length > MAX_SCOPE_VARIANTS ? null : chosen.map(r => r.id);
+        }
         const rows = await ctxQuery<Array<{ id: string }>>(
             this.connection,
             ctx,
@@ -57,6 +87,6 @@ export class GrantFloorScanService {
               ORDER BY pv.id LIMIT ${MAX_SCOPE_VARIANTS + 1}`,
             [scope.facetCode, scope.facetValueCode],
         );
-        return rows.map(r => r.id);
+        return rows.length > MAX_SCOPE_VARIANTS ? null : rows.map(r => r.id);
     }
 }

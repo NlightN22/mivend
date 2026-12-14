@@ -11,6 +11,7 @@
         { "path": "../counterparty" },
         { "path": "../erp-order" },
         { "path": "../partners" },
+        { "path": "../price-entry" },
         { "path": "../rebate" },
         { "path": "../../shared" }
     ]

@@ -12,38 +12,27 @@ import { CommercialPoliciesPlugin } from '@mivend/plugin-commercial-policies';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { RebatePlugin } from '@mivend/plugin-rebate';
+import { documentTemplateSchema } from './document-template.schema';
+import { DocumentTemplateResolver } from './document-template.resolver';
+import { DocumentTemplateService } from './document-template.service';
 import { LINE_PRICE_CHECK, ReservationPlugin } from '@mivend/plugin-reservation';
 import { VariantPriceCheck } from './variant-price-check';
 
-import { ProductVariantPriceEntry } from './price-entry.entity';
-import { DiscountRule } from './discount-rule.entity';
-import {
-    DiscountConditionKind,
-    DiscountOperationKind,
-    DiscountSetup,
-    DiscountSetupProduct,
-    DiscountSetupFilterTerm,
-    DiscountSetupRecipient,
-} from './discount-setup.entity';
-import { DiscountGrant } from './discount-grant.entity';
-import { GrantFloorLine } from './grant-floor-line.entity';
-import { DiscountRegistryEntry } from './discount-registry-entry.entity';
-import { MarketingActivity } from './marketing-activity.entity';
 import { MarketingActivityResolver } from './marketing-activity.resolver';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { marketingActivitySchema } from './marketing-activity.schema';
 import { MarketingActivityService } from './marketing-activity.service';
-import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
 import { DiscountGrantSeedService } from './discount-grant-seed.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
 import { DiscountGrantDraftResolver } from './discount-grant-draft.resolver';
 import { DiscountGrantDraftService } from './discount-grant-draft.service';
+import { GrantBenefitService } from './grant-benefit.service';
 import { GrantBelowFloorService } from './grant-below-floor.service';
 import { GrantFloorCoverageService } from './grant-floor-coverage.service';
 import { GrantFloorScanService } from './grant-floor-scan.service';
 import { GrantRequestPort } from './grant-request.port';
-import { GrantedDiscount } from './granted-discount.entity';
 import {
     DiscountRuleAdminResolver,
     OrderLineDiscountResolver,
@@ -56,8 +45,12 @@ import { ClientTermsResolver } from './client-terms.resolver';
 import { ClientTermsReadService } from './client-terms-read.service';
 import { PriceExplanationService } from './price-explanation.service';
 import { VariantWinnerService } from './variant-winner.service';
+import { CartBenefitsService } from './cart-benefits.service';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
 import { discountRegistrySchema } from './discount-registry.schema';
+import { MarketingActivityResultsResolver } from './marketing-activity-results.resolver';
+import { marketingActivityResultsSchema } from './marketing-activity-results.schema';
+import { MarketingActivityResultsService } from './marketing-activity-results.service';
 import { SpecialTermsEconomicsResolver } from './special-terms-economics.resolver';
 import { specialTermsEconomicsSchema } from './special-terms-economics.schema';
 import { SpecialTermsEconomicsService } from './special-terms-economics.service';
@@ -66,7 +59,6 @@ import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
 import { orderLineDiscountSchema } from './order-line-discount.schema';
 import { OrderLineDiscountAdminResolver } from './order-line-discount-admin.resolver';
-import { PriceDecisionTrace } from './price-decision-trace.entity';
 import { priceDecisionTraceProcess } from './price-decision-trace.process';
 import { PriceDecisionTraceResolver } from './price-decision-trace.resolver';
 import { priceDecisionTraceSchema } from './price-decision-trace.schema';
@@ -78,6 +70,7 @@ import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
+import { DiscountGrantStopService } from './discount-grant-stop.service';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
 import { PriceEntryService } from './price-entry.service';
 import { FloorPriceService } from './floor-price.service';
@@ -104,6 +97,9 @@ import { PriceAdjustmentService } from './price-adjustment.service';
 import { DiscountGrantService } from './discount-grant.service';
 import { DiscountRegistryService } from './discount-registry.service';
 import { GrantedDiscountService } from './granted-discount.service';
+import { DocumentScopeOwnerService } from './document-scope-owner.service';
+import { DocumentScopePort } from './document-scope.port';
+import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
 
 @VendurePlugin({
     imports: [
@@ -115,25 +111,10 @@ import { GrantedDiscountService } from './granted-discount.service';
         CounterpartyPlugin,
         ErpOrderPlugin,
         NumberingPlugin,
+        RebatePlugin,
         ReservationPlugin,
     ],
-    entities: [
-        ProductVariantPriceEntry,
-        DiscountRule,
-        DiscountSetup,
-        DiscountSetupRecipient,
-        DiscountSetupProduct,
-        DiscountSetupFilterTerm,
-        DiscountConditionKind,
-        DiscountOperationKind,
-        DiscountGrant,
-        GrantFloorLine,
-        DiscountRegistryEntry,
-        MarketingActivity,
-        DiscountGrantRequest,
-        GrantedDiscount,
-        PriceDecisionTrace,
-    ],
+    entities: PRICE_ENTRY_ENTITIES,
     shopApiExtensions: {
         schema: concatAST([shopApiSchema, clientTermsSchema]),
         resolvers: [ProductVariantPriceResolver, OrderLineDiscountResolver, ClientTermsResolver],
@@ -147,6 +128,8 @@ import { GrantedDiscountService } from './granted-discount.service';
             marketingActivitySchema,
             priceDecisionTraceSchema,
             specialTermsEconomicsSchema,
+            marketingActivityResultsSchema,
+            documentTemplateSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -160,11 +143,15 @@ import { GrantedDiscountService } from './granted-discount.service';
             DiscountSetupResolver,
             PriceDecisionTraceResolver,
             SpecialTermsEconomicsResolver,
+            MarketingActivityResultsResolver,
+            DocumentTemplateResolver,
         ],
     },
     providers: [
         DiscountRegistrySearchProvider,
         MarketingActivityService,
+        DocumentTemplateService,
+        DiscountGrantStopService,
         PartnerCounterpartyScopeService,
         VariantPriceCheck,
         { provide: LINE_PRICE_CHECK, useExisting: VariantPriceCheck },
@@ -195,12 +182,16 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrantWorkRequestService,
         DiscountGrantDraftService,
         GrantBelowFloorService,
+        GrantBenefitService,
         GrantFloorCoverageService,
         GrantFloorScanService,
         DiscountGrantSeedService,
         GrantRequestPort,
+        DocumentScopePort,
+        DocumentScopeOwnerService,
         DiscountRegistryService,
         SpecialTermsEconomicsService,
+        MarketingActivityResultsService,
         GrantedDiscountService,
         LineDiscountService,
         OrderLineDiscountService,
@@ -209,6 +200,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         ClientTermsReadService,
         PriceExplanationService,
         VariantWinnerService,
+        CartBenefitsService,
         PriceDecisionTraceCleanupService,
     ],
     exports: [
@@ -224,6 +216,8 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrantApplyService,
         DiscountGrantSeedService,
         GrantRequestPort,
+        DocumentScopePort,
+        DocumentScopeOwnerService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
         config.promotionOptions.promotionConditions = [

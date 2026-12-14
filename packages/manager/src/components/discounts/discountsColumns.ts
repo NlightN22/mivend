@@ -2,6 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../../i18n';
 import { DISCOUNT_STATUS_OPTIONS } from '../../api/discounts';
 import { entityFilter } from '../../api/entityFilters';
+import { BENEFIT_TYPES, benefitTypeLabel } from '../special-terms/benefit';
 
 const col = (field: string): string => i18n.global.t(`discounts.columns.${field}`);
 
@@ -88,6 +89,23 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             filterType: 'select',
             filterOptions: [],
             filterNullable: true,
+        },
+        {
+            field: 'benefit',
+            header: col('benefit'),
+            sortField: 'benefitType',
+            width: 200,
+            priority: 6,
+            minWidth: 160,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterField: 'benefitType',
+            filterOptions: BENEFIT_TYPES.map(value => ({
+                value,
+                get label(): string {
+                    return benefitTypeLabel(value);
+                },
+            })),
         },
         {
             field: 'percent',

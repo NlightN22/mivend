@@ -38,6 +38,11 @@ function setup(
         { enqueue } as never,
         { evaluate } as unknown as ChecksService,
         { plan: async () => null } as never,
+        {
+            assertProducts: async () => {},
+            assertPriceList: async () => {},
+            approvalPercent: async () => null,
+        } as never,
     );
     const create = vi.spyOn(service, 'create').mockResolvedValue({
         request: { id: '1', number: '10' },

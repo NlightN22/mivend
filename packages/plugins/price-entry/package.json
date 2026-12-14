@@ -34,6 +34,7 @@
         "@mivend/plugin-customer-pricing": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-partners": "workspace:*",
+        "@mivend/plugin-rebate": "workspace:*",
         "@mivend/plugin-reservation": "workspace:*",
         "shared": "workspace:*"
     }

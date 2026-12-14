@@ -1,4 +1,4 @@
-import { nextTick, onMounted, reactive, ref, watch } from 'vue';
+import { nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -17,7 +17,13 @@ import {
     validateSpecialTerms,
     type SpecialTermsErrors,
     type SpecialTermsField,
+    TEMPLATE_KEYS,
 } from '../components/special-terms/specialTermsForm';
+import { fromMinorUnits } from '../components/special-terms/benefit';
+import { serverMessage } from '../utils/documentTemplateMessage';
+import { blankDocumentScope, scopeActive, scopeReady } from '../utils/documentScope';
+import { useCurrency } from './useCurrency';
+import { useDocumentTemplate } from './useDocumentTemplate';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
 
@@ -44,6 +50,14 @@ export function useSpecialTermsForm() {
         () => form.partnerId,
     );
     const party = useSpecialTermsParty(form, options.remember);
+    const templates = useDocumentTemplate('special-terms', form, TEMPLATE_KEYS);
+    const check = (mode: 'draft' | 'submit'): SpecialTermsErrors =>
+        validateSpecialTerms(form, mode, Date.now(), {
+            required: templates.options.value.required,
+            selected: templates.selected.value,
+        });
+    const { currencyCode } = useCurrency();
+    watch(currencyCode, code => (form.currencyCode = code ?? ''), { immediate: true });
     const errors = ref<SpecialTermsErrors>({});
     const serverError = ref('');
     const busy = ref<'' | 'draft' | 'submit'>('');
@@ -56,6 +70,14 @@ export function useSpecialTermsForm() {
     const ready = ref(false);
     const renewed = ref<DiscountRegistryItem | null>(null);
     let checked = false;
+    const scope = reactive(blankDocumentScope());
+    const scopeBlock = shallowRef<{ save: (entryId: string) => Promise<void> } | null>(null);
+
+    function refuseUnfinishedScope(): boolean {
+        if (scopeReady(scope)) return false;
+        serverError.value = t('scopeBuilder.document.incomplete');
+        return true;
+    }
 
     async function pick(ids: string[]): Promise<void> {
         const names = await fetchCounterpartyNames(ids);
@@ -66,11 +88,15 @@ export function useSpecialTermsForm() {
     function fill(entry: DiscountRegistryItem & { commitmentExceptionReason?: string | null }) {
         const day = (value: string | null): string => value?.slice(0, 10) ?? '';
         Object.assign(form, {
+            templateUuid: entry.template?.uuid ?? '',
             title: entry.title ?? '',
             priceTypeCode: entry.priceTypeCode ?? '',
             facetCode: entry.facetCode ?? '',
             facetValueCode: entry.facetValueCode ?? '',
-            percent: entry.percent === null ? '' : String(entry.percent),
+            percent: entry.percent === null ? '' : String(Math.abs(entry.percent)),
+            benefitType: entry.benefitType,
+            fixedPrice: entry.fixedPrice == null ? '' : fromMinorUnits(entry.fixedPrice),
+            productIds: entry.productIds ?? [],
             validFrom: day(entry.validFrom),
             validTo: day(entry.validTo),
             justification: entry.justification ?? '',
@@ -137,14 +163,14 @@ export function useSpecialTermsForm() {
     watch(
         form,
         () => {
-            if (checked) errors.value = validateSpecialTerms(form, 'submit');
+            if (checked) errors.value = check('submit');
         },
         { deep: true },
     );
 
     async function submit(): Promise<void> {
         saved.value = false;
-        errors.value = validateSpecialTerms(form, 'submit');
+        errors.value = check('submit');
         const repeated =
             !!renewed.value?.justification &&
             form.justification.trim() === renewed.value.justification.trim();
@@ -156,9 +182,11 @@ export function useSpecialTermsForm() {
             focusField(first);
             return;
         }
+        if (refuseUnfinishedScope()) return;
         await send('submit', async () => {
             let id: string;
-            if (draftId.value) {
+            // A limited document goes through a draft, so its scope exists before approval starts.
+            if (draftId.value || scopeActive(scope)) {
                 // What is on screen is what gets sent, so it is saved first.
                 await saveDraftNow();
                 id = (await submitDiscountGrantDraft(draftId.value)).id;
@@ -176,6 +204,7 @@ export function useSpecialTermsForm() {
             draftUuid,
         );
         draftId.value = id;
+        await scopeBlock.value?.save(id);
     }
 
     async function send(kind: 'draft' | 'submit', work: () => Promise<void>): Promise<void> {
@@ -186,8 +215,7 @@ export function useSpecialTermsForm() {
         try {
             await work();
         } catch (e) {
-            serverError.value =
-                e instanceof Error ? e.message : t('specialTerms.form.submitFailed');
+            serverError.value = serverMessage(t, e, t('specialTerms.form.submitFailed'));
         } finally {
             busy.value = '';
         }
@@ -195,13 +223,14 @@ export function useSpecialTermsForm() {
 
     async function saveDraft(): Promise<void> {
         checked = false;
-        errors.value = validateSpecialTerms(form, 'draft');
+        errors.value = check('draft');
         const first = firstErrorField(errors.value);
         if (first) {
             await nextTick();
             focusField(first);
             return;
         }
+        if (refuseUnfinishedScope()) return;
         await send('draft', async () => {
             await saveDraftNow();
             await router.replace({ name: 'special-terms-edit', params: { id: draftId.value } });
@@ -213,6 +242,7 @@ export function useSpecialTermsForm() {
         form,
         options,
         party,
+        templates,
         errors,
         serverError,
         busy,
@@ -221,6 +251,8 @@ export function useSpecialTermsForm() {
         renewed,
         draftId,
         draftContract,
+        scope,
+        scopeBlock,
         submit,
         saveDraft,
     };

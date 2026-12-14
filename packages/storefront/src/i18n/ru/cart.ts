@@ -60,6 +60,17 @@ const ru: typeof en = {
         tierProgress: '{current} из {next} для −{percent}%',
         tierCurrent: '(сейчас −{percent}%)',
     },
+    benefits: {
+        title: 'Ваши выгоды',
+        lines: '{n} строка | {n} строки | {n} строк',
+        named: '{name}: −{percent}%',
+        personal: 'Персональная скидка −{percent}%',
+        marketing: 'Маркетинговая акция −{percent}%',
+        volume: 'Скидка за объём −{percent}%',
+        promo: 'Акция −{percent}%',
+        addPieces: 'Добавьте ещё {qty} шт., чтобы получить −{percent}% на этот товар',
+        addPacks: 'Добавьте ещё {qty} {unit}, чтобы получить −{percent}% на этот товар',
+    },
     cartErrors: {
         stockInsufficient: 'Доступно только {n} шт.',
         stockInsufficientPacks: 'Доступно только {n} {unit}',

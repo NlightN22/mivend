@@ -7,8 +7,10 @@ import {
     blankSpecialTermsForm,
     firstErrorField,
     toDraftInput,
+    toGrantInput,
     validateSpecialTerms,
 } from '../../components/special-terms/specialTermsForm';
+import { serverMessage } from '../../utils/documentTemplateMessage';
 
 const api = vi.hoisted(() => ({
     request: vi.fn(),
@@ -87,6 +89,56 @@ describe('special terms validation', () => {
 
         expect(validateSpecialTerms(form, 'submit').counterpartyIds).toBe('customersRequired');
         expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit')).toEqual({});
+    });
+
+    it('asks a fixed price for an amount and products or a group, and no percent', () => {
+        const form = { ...filled(), benefitType: 'fixed-price', percent: '' };
+
+        expect(validateSpecialTerms(form, 'submit')).toEqual({
+            fixedPrice: 'required',
+            productIds: 'productsRequired',
+        });
+        expect(validateSpecialTerms({ ...form, fixedPrice: '-5' }, 'draft')).toEqual({
+            fixedPrice: 'priceRange',
+        });
+    });
+
+    it('words the refusal of a fixed price that changes nothing', () => {
+        const error = new Error('specialTerms.FIXED_PRICE_EQUALS_LIST');
+        for (const locale of ['en', 'ru'] as const) {
+            setLocale(locale);
+            const text = serverMessage(i18n.global.t, error, 'fallback');
+            expect(text).not.toContain('specialTerms.');
+            expect(text).not.toBe('fallback');
+        }
+    });
+
+    it('sends a markup as a negative percent, to named counterparties only', () => {
+        const form = { ...filled(), benefitType: 'markup', percent: '10', allowsBelowFloor: true };
+        expect(toGrantInput(form, null)).toMatchObject({ percent: -10, allowsBelowFloor: false });
+        expect(toDraftInput(form, null).percent).toBe(-10);
+        expect(validateSpecialTerms({ ...form, allCustomers: true }, 'submit').percent).toBe(
+            'markupNamedOnly',
+        );
+    });
+
+    it('sends a fixed price in minor units, with the products instead of the group', () => {
+        const form = {
+            ...filled(),
+            benefitType: 'fixed-price',
+            fixedPrice: '10,5',
+            currencyCode: 'RUB',
+            facetCode: 'brand',
+            productIds: ['3'],
+        };
+
+        expect(toGrantInput(form, null)).toMatchObject({
+            percent: null,
+            fixedPrice: 1050,
+            currencyCode: 'RUB',
+            productIds: ['3'],
+            facetCode: null,
+        });
     });
 
     it('sends empty fields of a draft as null', () => {

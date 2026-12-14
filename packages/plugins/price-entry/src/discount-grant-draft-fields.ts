@@ -1,5 +1,6 @@
 import type { RequestContext } from '@vendure/core';
 
+import { benefitTypeOf } from './discount-benefit';
 import type { DiscountGrantRequest } from './discount-grant-request.entity';
 import type {
     DiscountGrantWorkRequestService,
@@ -52,7 +53,11 @@ export function draftEntryFields(
         priceTypeCode: input.priceTypeCode || null,
         facetCode: input.facetCode || null,
         facetValueCode: input.facetValueCode || null,
-        percent: input.percent ?? null,
+        percent: benefitTypeOf(input) === 'fixed-price' ? null : (input.percent ?? null),
+        benefitType: benefitTypeOf(input),
+        fixedPrice: input.fixedPrice ?? null,
+        currencyCode: input.currencyCode || null,
+        productIds: input.productIds?.length ? input.productIds.map(String) : null,
         validFrom: input.validFrom ? new Date(input.validFrom) : null,
         validTo: input.validTo ? new Date(input.validTo) : null,
         justification: input.justification ?? null,
@@ -65,6 +70,7 @@ export function draftEntryFields(
         commitmentExceptionReason: request.commitmentExceptionReason,
         commitmentMissAction: input.commitmentMissAction ?? null,
         allowsBelowFloor: request.allowsBelowFloor,
+        template: input.template ?? null,
         initiator: { administratorId: actor.administratorId, name: actor.name },
     };
 }

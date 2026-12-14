@@ -8,6 +8,7 @@ describe('price explanation projection', () => {
     it('keeps only the winner fields', () => {
         const leaky = { ...row, candidates: [{ ruleId: 'x' }], floor: 1, setterErpId: 'm' };
         expect(Object.keys(explainWinner(leaky, null)).sort()).toEqual([
+            'benefitType',
             'percent',
             'price',
             'referencePrice',
@@ -15,6 +16,19 @@ describe('price explanation projection', () => {
             'sourceNumber',
             'sourceTitle',
         ]);
+    });
+
+    it('explains a markup as the plain list price, with no percent and no source', () => {
+        const markup = { ...row, percent: -10, storedUnitPrice: 1100 };
+        expect(explainWinner(markup, { number: '1', title: 't' })).toEqual({
+            sourceKind: 'list',
+            sourceNumber: null,
+            sourceTitle: null,
+            percent: null,
+            benefitType: null,
+            referencePrice: 1100,
+            price: 1100,
+        });
     });
 
     it('names a special term only when it is shown to the customer', () => {

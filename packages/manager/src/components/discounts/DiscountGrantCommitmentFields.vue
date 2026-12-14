@@ -1,24 +1,36 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvSelect, MvNotice, MvTextarea } from '@mivend/ui-kit';
-import { fetchCounterpartyContractTerms } from '../../api/contracts';
+import { MvButton, MvSelect, MvNotice, MvTextarea } from '@mivend/ui-kit';
+import { fetchCounterpartyContractTerms, type ContractView } from '../../api/contracts';
 import { fetchContractCommitments, type CommitmentView } from '../../api/contractCommitments';
 import { fetchCounterpartyParty } from '../../api/specialTermsParties';
+import { useAuthStore } from '../../stores/auth';
+import CommitmentFormModal from '../contracts/CommitmentFormModal.vue';
 import { formatDecimal } from '../contracts/contractFormat';
 
 const MAX_PICKER_COUNTERPARTIES = 20;
 
 // initialContractNumber restores the picked contract of a saved commitment.
-const props = defineProps<{ counterpartyIds: string[]; initialContractNumber?: string | null }>();
+const props = defineProps<{
+    counterpartyIds: string[];
+    initialContractNumber?: string | null;
+    // A template may leave no place for a link; the exception reason stays.
+    hideLink?: boolean;
+}>();
 const commitmentId = defineModel<string>('commitmentId', { default: '' });
 const reason = defineModel<string>('reason', { default: '' });
 
 const { t } = useI18n();
-const contracts = ref<{ id: string; number: string; label: string }[]>([]);
+const auth = useAuthStore();
+const canCreate = computed(() => auth.hasPermission('ManageContracts'));
+const creating = ref(false);
+const contracts = ref<ContractView[]>([]);
 const contractId = ref('');
 const commitments = ref<CommitmentView[]>([]);
 const loadFailed = ref(false);
+
+const contract = computed(() => contracts.value.find(c => c.id === contractId.value));
 
 const pickerAvailable = computed(
     () =>
@@ -50,6 +62,7 @@ let generation = 0;
 
 async function loadContracts(initial = false): Promise<void> {
     const mine = ++generation;
+    creating.value = false;
     contractId.value = '';
     const saved = initial ? commitmentId.value : '';
     commitmentId.value = saved;
@@ -61,11 +74,7 @@ async function loadContracts(initial = false): Promise<void> {
         const lists = await Promise.all(props.counterpartyIds.map(fetchCounterpartyContractTerms));
         if (mine !== generation) return;
         const active = lists.flat().filter(c => c.isActive);
-        contracts.value = active.map(c => ({
-            id: c.id,
-            number: c.number,
-            label: `${c.number} · ${c.name}`,
-        }));
+        contracts.value = active;
         const found = saved && contracts.value.find(c => c.number === props.initialContractNumber);
         if (found) return await loadCommitments(found.id);
         // A saved draft or a written reason stays as the author left it.
@@ -92,6 +101,12 @@ function pickCommitment(id: string): void {
     if (id) reason.value = '';
 }
 
+function created(commitment: CommitmentView): void {
+    creating.value = false;
+    commitments.value = [...commitments.value, commitment];
+    pickCommitment(commitment.id);
+}
+
 watch(
     () => props.counterpartyIds.join(','),
     () => loadContracts(),
@@ -101,14 +116,14 @@ void loadContracts(true);
 
 <template>
     <div class="discount-grant-commitment">
-        <template v-if="pickerAvailable">
+        <template v-if="pickerAvailable && !hideLink">
             <label>
                 {{ t('discounts.form.contract') }}
                 <MvSelect
                     :model-value="contractId"
                     :options="[
                         { value: '', label: t('discounts.form.noContract') },
-                        ...contracts.map(c => ({ value: c.id, label: c.label })),
+                        ...contracts.map(c => ({ value: c.id, label: `${c.number} · ${c.name}` })),
                     ]"
                     @update:model-value="pickContract"
                 />
@@ -127,11 +142,26 @@ void loadContracts(true);
                     @update:model-value="pickCommitment"
                 />
             </label>
+            <MvButton
+                v-if="contract && canCreate"
+                variant="secondary"
+                native-type="button"
+                data-testid="grant-commitment-create"
+                @click="creating = true"
+                >{{ t('discounts.form.createCommitment') }}</MvButton
+            >
+            <CommitmentFormModal
+                v-if="creating && contract"
+                :contract="contract"
+                :commitment="null"
+                @close="creating = false"
+                @saved="created"
+            />
             <MvNotice v-if="loadFailed" variant="error">{{
                 t('discounts.form.contractsFailed')
             }}</MvNotice>
         </template>
-        <MvNotice v-else variant="info">{{
+        <MvNotice v-else-if="!hideLink" variant="info">{{
             t('discounts.form.commitmentNeedsCustomers')
         }}</MvNotice>
         <label v-if="!commitmentId">
@@ -149,6 +179,9 @@ void loadContracts(true);
     display: flex;
     flex-direction: column;
     gap: var(--mv-space-3, 12px);
+}
+.discount-grant-commitment > button {
+    align-self: flex-start;
 }
 .discount-grant-commitment label {
     display: flex;

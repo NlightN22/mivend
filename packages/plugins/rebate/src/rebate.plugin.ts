@@ -82,6 +82,7 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebatePartnerCardService,
     ],
     exports: [
+        MechanismTemplateReadService,
         RebateAccrualService,
         RebateSettlementService,
         RebateSettlementOutboundService,

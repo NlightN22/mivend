@@ -20,6 +20,10 @@ const LABELS: Record<string, { sql: string; limit: Limit }> = {
         limit: 'counterparty',
         sql: `SELECT c.id::text AS id, c."shortName" AS label FROM counterparty c WHERE c.id::text = ANY($1){seen}`,
     },
+    'counterparty.partner': {
+        limit: 'partner',
+        sql: `SELECT p.id::text AS id, p."name" AS label FROM partner p WHERE p.id::text = ANY($1){seen}`,
+    },
     'partner.member': {
         limit: 'partner',
         sql: `SELECT p.id::text AS id, p."name" AS label FROM partner p WHERE p.id::text = ANY($1){seen}`,

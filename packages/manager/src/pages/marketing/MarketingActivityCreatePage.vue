@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvPanel } from '@mivend/ui-kit';
 import MarketingActivityForm from '../../components/marketing/MarketingActivityForm.vue';
 
 const { t } = useI18n();
 const router = useRouter();
+const { partner } = useRoute().query;
+const partnerId = typeof partner === 'string' ? partner : undefined;
 const LIST = '/commercial-terms/marketing';
 </script>
 
@@ -20,6 +22,7 @@ const LIST = '/commercial-terms/marketing';
             </div>
             <MvPanel>
                 <MarketingActivityForm
+                    :partner-id="partnerId"
                     @created="router.push(`${LIST}/${$event}`)"
                     @cancel="router.push(LIST)"
                 />

@@ -51,3 +51,11 @@ export { DiscountRegistryEntry } from './src/discount-registry-entry.entity';
 export { DiscountRegistryService } from './src/discount-registry.service';
 export { DiscountGrantSeedService } from './src/discount-grant-seed.service';
 export type { SeedGrantDecision, SeedGrantInput } from './src/discount-grant-seed.service';
+export { GrantBenefitService } from './src/grant-benefit.service';
+export { DocumentScopePort, SCOPED_DOCUMENT_TYPES } from './src/document-scope.port';
+export type {
+    DocumentScopeEvaluator,
+    ScopedDocument,
+    ScopedDocumentType,
+} from './src/document-scope.port';
+export { DocumentScopeOwnerService } from './src/document-scope-owner.service';

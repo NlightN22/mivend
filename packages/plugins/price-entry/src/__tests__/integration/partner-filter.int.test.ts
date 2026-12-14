@@ -114,7 +114,13 @@ beforeAll(async () => {
     const connection = createTestConnection(dataSource);
     const numbering = { next: async () => String(++sequence) } as never;
     registry = new DiscountRegistryService(connection, numbering);
-    marketing = new MarketingActivityService(connection, numbering, {} as never, registry);
+    marketing = new MarketingActivityService(
+        connection,
+        numbering,
+        {} as never,
+        registry,
+        {} as never,
+    );
     await dataSource.query(
         `CREATE TABLE counterparty_team_member ("counterpartyId" text, "administratorId" text)`,
     );

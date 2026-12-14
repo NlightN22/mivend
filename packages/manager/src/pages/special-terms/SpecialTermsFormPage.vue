@@ -2,19 +2,24 @@
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
-import { focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
+import { fieldId, focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
 import SpecialTermsErrorSummary from '../../components/special-terms/SpecialTermsErrorSummary.vue';
 import SpecialTermsEconomics from '../../components/special-terms/SpecialTermsEconomics.vue';
 import SpecialTermsFormBenefit from '../../components/special-terms/SpecialTermsFormBenefit.vue';
 import SpecialTermsFormScope from '../../components/special-terms/SpecialTermsFormScope.vue';
 import SpecialTermsFormTerms from '../../components/special-terms/SpecialTermsFormTerms.vue';
 import { formatDate } from '../../i18n/format';
+import { benefitText } from '../../components/special-terms/benefit';
+import DocumentScopeBlock from '../../components/document-scope/DocumentScopeBlock.vue';
+import DocumentTemplatePicker from '../../components/document-template/DocumentTemplatePicker.vue';
+import SpecialTermsSummary from '../../components/special-terms/SpecialTermsSummary.vue';
 
 const { t } = useI18n();
 const {
     form,
     options,
     party,
+    templates,
     errors,
     serverError,
     busy,
@@ -23,6 +28,8 @@ const {
     renewed,
     draftId,
     draftContract,
+    scope,
+    scopeBlock,
     submit,
     saveDraft,
 } = useSpecialTermsForm();
@@ -53,7 +60,7 @@ function setCustomers(ids: string[]): void {
 
             <MvPanel v-if="renewed">
                 <p class="special-terms-form__history">
-                    {{ t('specialTerms.form.renewalOf') }} {{ renewed.percent }}%,
+                    {{ t('specialTerms.form.renewalOf') }} {{ benefitText(renewed) }},
                     {{ t('specialTerms.form.until', { date: formatDate(renewed.validTo) }) }}.
                     {{ renewed.justification }}
                 </p>
@@ -69,6 +76,16 @@ function setCustomers(ids: string[]): void {
             <form v-else novalidate @submit.prevent="submit">
                 <MvPanel>
                     <div class="special-terms-form__sections">
+                        <DocumentTemplatePicker
+                            :id="fieldId('templateUuid')"
+                            v-model="form.templateUuid"
+                            :state="templates"
+                            :error="
+                                errors.templateUuid
+                                    ? t('documentTemplates.errors.CHOICE_REQUIRED')
+                                    : undefined
+                            "
+                        />
                         <SpecialTermsFormScope
                             v-model:form="form"
                             v-model:search="customerSearch"
@@ -78,17 +95,41 @@ function setCustomers(ids: string[]): void {
                             @partner="party.choose"
                             @customers="setCustomers"
                         />
+                        <DocumentScopeBlock
+                            ref="scopeBlock"
+                            :state="scope"
+                            :entry-id="draftId || undefined"
+                            :source-id="renewed?.id"
+                        />
                         <SpecialTermsFormBenefit
                             v-model:form="form"
                             :errors="errors"
                             :price-types="priceTypes"
                             :facets="facets"
+                            :template="templates.selected.value"
                         />
-                        <SpecialTermsEconomics :subject="form" :company-wide="form.allCustomers" />
+                        <SpecialTermsEconomics
+                            v-if="['additional-discount', 'markup'].includes(form.benefitType)"
+                            :markup="form.benefitType === 'markup'"
+                            :subject="form"
+                            :company-wide="form.allCustomers"
+                        />
                         <SpecialTermsFormTerms
                             v-model:form="form"
                             :errors="errors"
                             :contract-number="draftContract"
+                            :template="templates.selected.value"
+                        />
+                        <SpecialTermsSummary
+                            :form="form"
+                            :facets="facets"
+                            :partner-name="party.partner.value?.label ?? ''"
+                            :customer-names="
+                                customerOptions
+                                    .filter(o => form.counterpartyIds.includes(o.value))
+                                    .map(o => o.label)
+                            "
+                            :template="templates.selected.value"
                         />
                         <MvNotice v-if="saved" variant="success">{{
                             t('specialTerms.form.saved')

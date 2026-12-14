@@ -17,7 +17,13 @@ const FORBIDDEN = [
     'scope',
     'counterpart',
 ];
-const QUERIES = ['myCommercialTerms', 'priceExplanation', 'priceExplanationForVariant'];
+const QUERIES = [
+    'myCommercialTerms',
+    'priceExplanation',
+    'priceExplanationForVariant',
+    'cartBenefits',
+    'orderBenefits',
+];
 
 const namedType = (type: TypeNode): string =>
     type.kind === Kind.NAMED_TYPE ? type.name.value : namedType(type.type);
@@ -53,7 +59,7 @@ function responseFieldNames(doc: DocumentNode): string[] {
 }
 
 describe('customer commercial terms schema guard', () => {
-    it('reaches the response fields of both queries', () => {
+    it('reaches the response fields of every query', () => {
         expect(responseFieldNames(clientTermsSchema).sort()).toEqual(
             [
                 'items',
@@ -65,14 +71,29 @@ describe('customer commercial terms schema guard', () => {
                 'status',
                 'percent',
                 'productGroupName',
+                'benefitType',
+                'benefitType',
+                'fixedPrice',
+                'currencyCode',
                 'validFrom',
                 'validTo',
+                'stoppedAt',
                 'sourceKind',
                 'sourceNumber',
                 'sourceTitle',
                 'percent',
                 'referencePrice',
                 'price',
+                'applied',
+                'next',
+                'sourceKind',
+                'sourceNumber',
+                'sourceTitle',
+                'percent',
+                'lineCount',
+                'orderLineId',
+                'addQuantity',
+                'percent',
             ].sort(),
         );
     });

@@ -2,10 +2,9 @@
 
 One managed catalog of slices (attributes) and one scope component that answers "who, where or what does a commercial
 rule apply to". The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Slice catalog and scope builder").
-Stage 1a delivers the catalog, the scope model, evaluation, preview and the per-criterion check. It changes no pricing
-behaviour and migrates none of the four existing rule shapes (discount rule, ERP setup document, retro-bonus rule,
-discount grant); those move onto it step by step in later slices. There is no builder UI yet: it arrives with the first
-rule that uses a scope, so it is tested on a real consumer.
+Stage 1a delivers the catalog, the scope model, evaluation, preview and the per-criterion check. Pricing reads a scope
+only for special terms and marketing activities (see Owners); it migrates none of the four existing rule shapes (discount rule, ERP setup document, retro-bonus rule,
+discount grant); those move onto it step by step in later slices.
 
 Code: `packages/plugins/commercial-scope`. Migration: `1791805400000-commercial-scope`.
 
@@ -16,7 +15,7 @@ Code: `packages/plugins/commercial-scope`. Migration: `1791805400000-commercial-
 | Dynamic and frozen scopes, history of every saved version, freeze and unfreeze | implemented |
 | Preview (bounded counts, sample with reasons, data date) and per-criterion check of one subject | implemented |
 | `evaluate` for rules: a saved scope on a batch of subjects | implemented (`ScopeSavedEvaluationService`) |
-| Builder and preview UI | planned with the first consuming rule |
+| Builder and preview UI | implemented; used by rebate programs, special terms and marketing activities |
 | Migration of the four existing rule shapes | planned, one shape at a time |
 | Aggregate slices backed by the analytics service (sales history, finance) | planned, with the first rule that needs one |
 
@@ -32,8 +31,8 @@ The table `scope_slice` holds the catalog metadata and `scope_slice_version` kee
 definition version (append only). At start the catalog is synced under a lock: a changed definition gets the next
 version, a removed one becomes inactive. A saved criterion stores the version it was written against.
 
-First slices: counterparty (group, branch, price type, manager, region, member, active, credit limit, territory,
-channel, unreachable commitment), partner (member, status, group of its counterparties), product (member, brand,
+First slices: counterparty (group, branch, price type, manager, region, member, partner, active, credit limit,
+territory, channel, unreachable commitment), partner (member, status, group of its counterparties), product (member, brand,
 category, name), order (total). Add a slice only when a rule needs it. The counterparty slices "territory" and "channel"
 read the derived membership (the partner link meets the partner territory member, `derivedMembershipSql` of the shared
 package): a counterparty is in the territories of its partner that have not ended. Known feature: a membership that starts
@@ -103,6 +102,16 @@ one statement and returns, per subject, `matched | not_matched | unknown` with t
 returns the scope version, the mode, the data date and the slice definition versions used, so a decision trace can pin
 what it was computed with. Dynamic scopes are one query per call; callers evaluate an order's partner and lines in one
 call. Ownership is by `ownerType` and `ownerUuid`: the rule creates its scope through `ScopeSaveService`.
+
+## Owners
+
+The owner decides whether its scope may still change (`ScopeOwnerLock`); an owner type nobody answers for is closed.
+
+| Owner type | Editable while | Read by |
+| --- | --- | --- |
+| `rebate-program` | the program is a draft | the rebate program |
+| `special-terms` (request uuid) | the request is the caller's draft; `counterparty` subject only | pricing (`DocumentScopePort`) |
+| `marketing-activity` (activity uuid) | only as the activity is created | pricing (`DocumentScopePort`) |
 
 ## API (admin)
 

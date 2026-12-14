@@ -22,12 +22,18 @@ const rows = (...amounts: Array<[string, string]>) => ({
 function setup(visible: string[] | null, ...answers: object[]) {
     const query = vi.fn(async (_ctx: unknown, _input: unknown) => answers.shift() ?? rows());
     const port = new CounterpartyTurnoverPort();
+    const getGrossProfit = vi.fn(async (_input: unknown) => [
+        { currency: '643', revenueNet: '2.25' },
+    ]);
     const adapter = new CounterpartyTurnoverAdapter(
         { query, visibleScope: async () => ({ visible: visible && new Set(visible) }) } as never,
         port,
+        { getGrossProfit } as never,
+        { groups: async () => [['o1'], ['o2']] } as never,
+        { resolver: async () => (code: string) => (code === '643' ? 'RUB' : code) } as never,
     );
     adapter.onApplicationBootstrap();
-    return { port, query };
+    return { port, query, getGrossProfit };
 }
 
 describe('turnover of named counterparties', () => {
@@ -60,6 +66,23 @@ describe('turnover of named counterparties', () => {
 
         expect(await port.turnover(ctx, request())).toBeNull();
         expect(query).not.toHaveBeenCalled();
+    });
+
+    it('counts every customer only for a viewer who sees them all', async () => {
+        const all = request({ customerErpIds: null, to: day('2028-02-01') });
+        const { port, query, getGrossProfit } = setup(null);
+
+        expect(await port.turnover(ctx, all)).toEqual([{ currency: 'RUB', amount: '4.50' }]);
+        expect(query).not.toHaveBeenCalled();
+        expect(getGrossProfit.mock.calls[0][0]).toMatchObject({
+            counterpartyIds: [],
+            manufacturerIds: ['m1'],
+            dimension: 'NONE',
+        });
+
+        const scoped = setup(['c1']);
+        expect(await scoped.port.turnover(ctx, all)).toBeNull();
+        expect(scoped.getGrossProfit).not.toHaveBeenCalled();
     });
 
     it('is null without a connected source', async () => {

@@ -281,9 +281,10 @@ describe('DiscountRuleService', () => {
 
             await service.getBestPercent(mockCtx, 'WHOLESALE', [], now);
 
-            expect(mockQb.where).toHaveBeenCalledWith('dr.priceTypeCode = :priceTypeCode', {
-                priceTypeCode: 'WHOLESALE',
-            });
+            expect(mockQb.where).toHaveBeenCalledWith(
+                '(dr.priceTypeCode = :priceTypeCode OR dr.benefitType IN (:...priced))',
+                { priceTypeCode: 'WHOLESALE', priced: ['final-discount', 'fixed-price'] },
+            );
             expect(mockQb.andWhere).toHaveBeenCalledWith(
                 'dr.validFrom <= :now AND dr.validTo >= :now',
                 { now },
@@ -558,6 +559,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'castrol' }],
                 now,
+                null,
             );
 
             expect(result).toEqual([]);
@@ -573,6 +575,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil' }],
                 now,
+                null,
             );
 
             expect(result).toEqual([]);
@@ -590,6 +593,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil' }],
                 now,
+                null,
             );
 
             expect(result.map(t => t.percent)).toEqual([15, 18, 20]);
@@ -611,6 +615,7 @@ describe('DiscountRuleService', () => {
                 'WHOLESALE',
                 [{ facetCode: 'brand', valueCode: 'lukoil' }],
                 now,
+                null,
             );
 
             expect(result).toEqual([]);

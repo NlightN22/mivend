@@ -1,0 +1,21 @@
+query DocumentTemplateOptions($documentKind: String!) {
+    documentTemplateOptions(documentKind: $documentKind) {
+        required
+        templates {
+            uuid
+            key
+            number
+            version
+            name
+            purpose
+            benefitTypes
+            fieldRules {
+                field
+                presence
+                default
+                min
+                max
+            }
+        }
+    }
+}

@@ -221,3 +221,15 @@ describe('MechanismTemplateService on real Postgres', () => {
         expect(await reads.list(ctx, true)).toHaveLength(12);
     });
 });
+
+describe('published templates for a document kind', () => {
+    it('lists the published version only, for its own kinds', async () => {
+        const first = await published();
+        const draft = await service.newVersion(ctx, first, 1);
+        const found = await reads.published(ctx, 'rebate-agreement');
+        expect(found.map(t => t.uuid)).toContain(first);
+        expect(found.map(t => t.uuid)).not.toContain(draft);
+        expect(found.every(t => t.fieldRules.length > 0)).toBe(true);
+        expect(await reads.published(ctx, 'marketing-activity')).toEqual([]);
+    });
+});

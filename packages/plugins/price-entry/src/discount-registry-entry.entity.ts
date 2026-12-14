@@ -2,7 +2,9 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
+import type { DocumentTemplateRef } from './document-template-values';
 
 export type DiscountRegistryStatus =
     | 'draft'
@@ -59,6 +61,18 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     percent!: number | null;
 
+    @Column({ type: 'varchar', default: 'additional-discount' })
+    benefitType!: BenefitType;
+
+    @Column({ type: 'int', nullable: true })
+    fixedPrice!: number | null;
+
+    @Column({ type: 'varchar', length: 3, nullable: true })
+    currencyCode!: string | null;
+
+    @Column({ type: 'jsonb', nullable: true })
+    productIds!: string[] | null;
+
     @Column({ type: 'timestamp', nullable: true })
     validFrom!: Date | null;
 
@@ -84,6 +98,10 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'varchar', length: 500, nullable: true })
     commitmentExceptionReason!: string | null;
 
+    // The template version the document was made from; a newer version never changes the document.
+    @Column({ type: 'jsonb', nullable: true })
+    template!: DocumentTemplateRef | null;
+
     // A note for people; no job reads it (#491).
     @Column({ type: 'varchar', length: 20, nullable: true })
     commitmentMissAction!: CommitmentMissAction | null;
@@ -95,6 +113,16 @@ export class DiscountRegistryEntry extends UuidEntity {
     // A manager shows the settled terms to the named customers; never set before the approval is settled.
     @Column({ type: 'boolean', default: false })
     publishedToClient!: boolean;
+
+    // Ended early by a manager: the rule and the grant end at this moment, validTo stays as approved.
+    @Column({ type: 'timestamp', nullable: true })
+    stoppedAt!: Date | null;
+
+    @Column({ type: 'varchar', length: 500, nullable: true })
+    stopReason!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    stoppedByName!: string | null;
 
     // Denormalized copy of counterpartyIds so the list can resolve names without a per-row query.
     // Source of truth stays in DiscountGrant / ApprovalRequest payload; null means company-wide.

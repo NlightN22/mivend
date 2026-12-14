@@ -23,7 +23,7 @@ import BrandPicker from './BrandPicker.vue';
 import CategoryPicker from './CategoryPicker.vue';
 
 const props = defineProps<{ contract: ContractView; commitment: CommitmentView | null }>();
-const emit = defineEmits<{ close: []; saved: [] }>();
+const emit = defineEmits<{ close: []; saved: [commitment: CommitmentView] }>();
 const { t } = useI18n();
 const form = useCommitmentForm(props.contract, props.commitment);
 const { fields, errors, submitted } = form;
@@ -49,7 +49,8 @@ const targetLabel = computed(() =>
 const err = (key: string): string | undefined => (submitted.value ? errors.value[key] : undefined);
 
 async function save(): Promise<void> {
-    if (await form.submit()) emit('saved');
+    const saved = await form.submit();
+    if (saved) emit('saved', saved);
 }
 </script>
 

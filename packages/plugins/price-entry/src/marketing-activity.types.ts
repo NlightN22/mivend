@@ -1,5 +1,6 @@
 import type { ID } from '@vendure/common/lib/shared-types';
 
+import type { DocumentTemplateRef } from './document-template-values';
 import type {
     MarketingActivityFilter,
     MarketingActivitySort,
@@ -25,10 +26,15 @@ export interface CreateMarketingActivityInput {
     periodFrom: string;
     periodTo: string;
     counterpartyIds?: ID[] | null;
+    // The partner chosen in the form; every named counterparty must belong to it.
+    partnerId?: ID | null;
     justification: string;
     // For named customers only: the same commitment link or exception reason as special terms.
     contractCommitmentId?: ID | null;
     commitmentExceptionReason?: string | null;
+    templateUuid?: string | null;
+    // The scope tree; declared in the schema by the applicability scope plugin.
+    applicability?: unknown;
 }
 
 export interface MarketingActivityView {
@@ -41,6 +47,11 @@ export interface MarketingActivityView {
     budget: number | null;
     kind: string;
     status: string;
+    // The discount was actually granted; a registry 'expired' can also mean approved too late.
+    applied: boolean;
+    stoppedAt: Date | null;
+    stopReason: string | null;
+    stoppedByName: string | null;
     periodFrom: Date;
     periodTo: Date;
     scope: string;
@@ -55,4 +66,5 @@ export interface MarketingActivityView {
     createdBy: string;
     registryEntryId: ID;
     grantRequestNumber: string;
+    template: DocumentTemplateRef | null;
 }

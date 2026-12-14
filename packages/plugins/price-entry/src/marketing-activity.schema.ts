@@ -13,8 +13,12 @@ export const marketingActivitySchema = gql`
         "Planned spend in minor units."
         budget: Float
         kind: String!
-        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: String!
+        "Set when a manager ended the activity early; it no longer applies from this moment."
+        stoppedAt: DateTime
+        stopReason: String
+        stoppedByName: String
         periodFrom: DateTime!
         periodTo: DateTime!
         "all | customers"
@@ -32,6 +36,7 @@ export const marketingActivitySchema = gql`
         "The registry entry of the filed discount grant request."
         registryEntryId: ID!
         grantRequestNumber: String!
+        template: DocumentTemplateRef
     }
 
     type MarketingActivityList {
@@ -44,7 +49,7 @@ export const marketingActivitySchema = gql`
         skip: Int
         "Substring match against the number, title and product group."
         search: String
-        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: String
         filter: MarketingActivityFilterParameter
         sort: MarketingActivitySortParameter
@@ -58,7 +63,7 @@ export const marketingActivitySchema = gql`
         goal: StringOperators
         budget: NumberOperators
         kind: StringOperators
-        "active | expiring-soon | expired | pending | rejected | returned | cancelled"
+        "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: StringOperators
         periodFrom: DateOperators
         periodTo: DateOperators
@@ -99,10 +104,14 @@ export const marketingActivitySchema = gql`
         periodTo: DateTime!
         "Empty or omitted means all customers."
         counterpartyIds: [ID!]
+        "The partner chosen in the form; every named counterparty must be its own today."
+        partnerId: ID
         justification: String!
         "For named customers: the commitment the terms are given against, or the reason there is none (as for special terms)."
         contractCommitmentId: ID
         commitmentExceptionReason: String
+        "A published marketing template; needed as soon as one exists."
+        templateUuid: String
     }
 
     extend type Query {
@@ -114,5 +123,7 @@ export const marketingActivitySchema = gql`
         createMarketingActivity(input: CreateMarketingActivityInput!): MarketingActivity!
         "Shows a settled activity to the customers it names, or withdraws it. Same right as filing."
         publishMarketingActivity(id: ID!, published: Boolean!): MarketingActivity!
+        "Ends an approved activity now; needs a reason. A repeated call changes nothing. Same right as filing."
+        stopMarketingActivity(id: ID!, reason: String!): MarketingActivity!
     }
 `;

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, UserInputError } from '@vendure/core';
 
+import { isMarkup } from './discount-benefit';
 import type { DiscountGrantInput } from './discount-grant.types';
 import { MAX_BELOW_FLOOR_COUNTERPARTIES, type GrantFloorLine } from './grant-floor-scan';
 import { GrantFloorScanService } from './grant-floor-scan.service';
@@ -16,7 +17,8 @@ export class GrantBelowFloorService {
         input: DiscountGrantInput,
         counterpartyIds: string[],
     ): Promise<GrantFloorLine[] | null> {
-        if (!input.allowsBelowFloor) return null;
+        // A markup only raises the price, so it never asks to go under the floor.
+        if (!input.allowsBelowFloor || isMarkup(input)) return null;
         if (
             counterpartyIds.length === 0 ||
             counterpartyIds.length > MAX_BELOW_FLOOR_COUNTERPARTIES
@@ -25,14 +27,16 @@ export class GrantBelowFloorService {
                 `A grant below the floor price needs a list of 1 to ${MAX_BELOW_FLOOR_COUNTERPARTIES} counterparties`,
             );
         }
-        if (!input.facetCode || !input.facetValueCode) {
+        if (!input.productIds?.length && !(input.facetCode && input.facetValueCode)) {
             throw new UserInputError('A grant below the floor price needs a product group');
         }
         const found = await this.scan.scan(ctx, {
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode,
             facetValueCode: input.facetValueCode,
+            productIds: input.productIds,
             percent: input.percent,
+            fixedPrice: input.fixedPrice,
         });
         if (found.outcome === 'too-many') {
             throw new UserInputError(

@@ -11,6 +11,7 @@ export default {
         priceType: 'Price type',
         productGroup: 'Product group',
         percent: 'Discount %',
+        benefit: 'Benefit',
         validFrom: 'Valid from',
         validTo: 'Valid to',
         status: 'Status',
@@ -30,6 +31,7 @@ export default {
         rejected: 'Rejected',
         returned: 'Returned for rework',
         cancelled: 'Cancelled',
+        stopped: 'Stopped',
     },
     views: {
         all: 'All',
@@ -96,6 +98,7 @@ export default {
                 'Only for a named list of 1 to {max} customers and one value of a product group.',
         },
         commitment: 'Commitment',
+        createCommitment: 'Create a commitment',
         noCommitment: 'No commitment',
         contractsFailed: 'Could not load the contracts',
         commitmentNeedsCustomers:

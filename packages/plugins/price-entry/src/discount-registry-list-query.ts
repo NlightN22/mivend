@@ -19,8 +19,9 @@ export const EXPIRING_SOON_DAYS = 14;
 
 const E = '"entry"';
 
-// active / expiring-soon / expired are derived from validTo at query time; pending / rejected are stored.
+// stopped comes from stoppedAt; active / expiring-soon / expired are derived from validTo at query time; pending / rejected are stored.
 export const REGISTRY_STATUS_SQL = `(CASE WHEN ${E}."status" <> 'materialized' THEN ${E}."status"
+    WHEN ${E}."stoppedAt" IS NOT NULL THEN 'stopped'
     WHEN ${E}."validTo" < LOCALTIMESTAMP THEN 'expired'
     WHEN ${E}."validTo" < LOCALTIMESTAMP + INTERVAL '${EXPIRING_SOON_DAYS} days' THEN 'expiring-soon'
     ELSE 'active' END)`;
@@ -48,6 +49,7 @@ const FIELDS: Record<string, FieldSpec> = {
     priceType: { kind: 'string', sql: `${E}."priceTypeCode"` },
     productGroup: { kind: 'string', sql: `${E}."facetValueCode"` },
     percent: { kind: 'number', sql: `${E}."percent"` },
+    benefitType: { kind: 'string', sql: `${E}."benefitType"` },
     validFrom: { kind: 'date', sql: `${E}."validFrom"` },
     validTo: { kind: 'date', sql: `${E}."validTo"` },
     status: { kind: 'string', sql: REGISTRY_STATUS_SQL },
@@ -83,6 +85,7 @@ export const CONFIG: ListQueryConfig = {
         'priceType',
         'productGroup',
         'percent',
+        'benefitType',
         'validFrom',
         'validTo',
         'status',

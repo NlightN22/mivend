@@ -153,11 +153,15 @@ describe('myCommercialTerms', () => {
         expect(totalItems).toBe(1);
         expect(items).toHaveLength(1);
         expect(Object.keys(items[0]).sort()).toEqual([
+            'benefitType',
+            'currencyCode',
+            'fixedPrice',
             'kind',
             'number',
             'percent',
             'productGroupName',
             'status',
+            'stoppedAt',
             'title',
             'uuid',
             'validFrom',
@@ -171,6 +175,11 @@ describe('myCommercialTerms', () => {
             status: 'active',
             productGroupName: 'Acme',
         });
+    });
+
+    it('never shows a markup, even a row marked as published', async () => {
+        const markup = await term({ benefitType: 'markup', percent: -10, counterpartyIds: ['10'] });
+        expect((await terms.list(ME)).items.map(i => i.number)).not.toContain(markup.number);
     });
 
     it('does not show a term of the caller to a neighbour counterparty of the same partner or a stranger', async () => {
@@ -230,6 +239,7 @@ describe('priceExplanation', () => {
         await trace(100, 1000, { kind: 'grant', ruleId: 'rule-a' });
         const result = await explain.forOrderLine(ME, 1000);
         expect(Object.keys(result ?? {}).sort()).toEqual([
+            'benefitType',
             'percent',
             'price',
             'referencePrice',
@@ -311,6 +321,7 @@ describe('priceExplanationForVariant', () => {
         const result = await explain.forVariant(ME, 55);
         expect(result).toMatchObject({ sourceKind: 'personal', sourceTitle: 'Autumn', price: 930 });
         expect(Object.keys(result ?? {}).sort()).toEqual([
+            'benefitType',
             'percent',
             'price',
             'referencePrice',
@@ -345,6 +356,15 @@ describe('priceExplanationForVariant', () => {
 
 describe('publishSpecialTerms', () => {
     const allowed = ['price-type-wholesale'];
+
+    it('refuses to publish a markup', async () => {
+        const markup = await term({
+            benefitType: 'markup',
+            percent: -10,
+            publishedToClient: false,
+        });
+        await expect(registry.setPublished(ME, markup.id, true, allowed)).rejects.toThrow(/markup/);
+    });
 
     it('publishes only a settled row, idempotently, and always withdraws', async () => {
         const pending = await term({ status: 'pending', publishedToClient: false });

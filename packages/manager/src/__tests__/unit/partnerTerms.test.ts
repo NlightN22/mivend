@@ -25,6 +25,7 @@ const term = {
     number: '100',
     title: 'Extra discount',
     percent: 2,
+    benefitType: 'additional-discount',
     facetValueCode: 'brand-a',
     validTo: '2027-01-31T00:00:00Z',
     commitmentNumber: 'COM-1',

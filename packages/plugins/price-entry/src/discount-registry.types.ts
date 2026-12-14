@@ -1,7 +1,9 @@
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { ID } from '@vendure/common/lib/shared-types';
+import type { BenefitType } from './discount-benefit';
 import type { CommitmentMissAction } from './discount-grant.types';
+import type { DocumentTemplateRef } from './document-template-values';
 
 import type { DiscountRegistryFilter, DiscountRegistrySort } from './discount-registry-list-query';
 
@@ -9,6 +11,7 @@ export type DiscountRegistryFilterStatus =
     | 'active'
     | 'expiring-soon'
     | 'expired'
+    | 'stopped'
     | 'pending'
     | 'rejected';
 
@@ -37,6 +40,10 @@ export interface DiscountRegistryEntryInput {
     facetCode: string | null;
     facetValueCode: string | null;
     percent: number | null;
+    benefitType?: BenefitType;
+    fixedPrice?: number | null;
+    currencyCode?: string | null;
+    productIds?: string[] | null;
     validFrom: Date | null;
     validTo: Date | null;
     justification: string | null;
@@ -50,6 +57,7 @@ export interface DiscountRegistryEntryInput {
     commitmentExceptionReason?: string | null;
     commitmentMissAction?: CommitmentMissAction | null;
     allowsBelowFloor?: boolean;
+    template?: DocumentTemplateRef | null;
     initiator?: { administratorId: string; name: string } | null;
 }
 

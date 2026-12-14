@@ -1,5 +1,6 @@
 import { UserInputError } from '@vendure/core';
 
+import { assertBenefitPercent, benefitTypeOf } from './discount-benefit';
 import { COMMITMENT_MISS_ACTIONS } from './discount-grant.types';
 import type { DiscountGrantDraftInput, DiscountGrantInput } from './discount-grant.types';
 
@@ -22,7 +23,8 @@ export function validateSpecialTerms(
     if (!input.priceTypeCode?.trim()) {
         throw new UserInputError('A price type is required');
     }
-    assertPercent(input.percent);
+    const type = benefitTypeOf(input);
+    if (type !== 'fixed-price') assertBenefitPercent(type, input.percent);
     const validFrom = new Date(input.validFrom);
     const validTo = new Date(input.validTo);
     if (Number.isNaN(validFrom.getTime()) || Number.isNaN(validTo.getTime())) {
@@ -41,12 +43,6 @@ export function validateSpecialTerms(
     const reason = input.commitmentExceptionReason?.trim();
     if (rules.requireCommitment && !input.contractCommitmentId && !reason) {
         throw new UserInputError('The terms need a commitment link or a reason for the exception');
-    }
-}
-
-function assertPercent(percent: number): void {
-    if (!(percent > 0 && percent <= 100)) {
-        throw new UserInputError('The percent must be above 0 and at most 100');
     }
 }
 
@@ -72,7 +68,10 @@ function assertTexts(input: DiscountGrantDraftInput): void {
 
 // A draft may be incomplete but never holds a value that could not be sent.
 export function validateDraft(input: DiscountGrantDraftInput): void {
-    if (input.percent != null) assertPercent(input.percent);
+    const type = benefitTypeOf(input);
+    if (input.percent != null && type !== 'fixed-price') {
+        assertBenefitPercent(type, input.percent);
+    }
     const validFrom = input.validFrom ? new Date(input.validFrom) : null;
     const validTo = input.validTo ? new Date(input.validTo) : null;
     if ([validFrom, validTo].some(date => date && Number.isNaN(date.getTime()))) {

@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 
 export interface CounterpartyTurnoverRequest {
-    customerErpIds: string[];
+    // Null means every customer, answered only to a viewer who sees them all.
+    customerErpIds: string[] | null;
     from: Date;
     // Exclusive.
     to: Date;

@@ -15,7 +15,8 @@ import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRule } from './discount-rule.entity';
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
-import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
+import { DocumentTemplateService } from './document-template.service';
+import type { DiscountGrantRequestResult } from './discount-grant.types';
 import {
     DiscountGrantForCustomer,
     DiscountGrantInput,
@@ -33,16 +34,18 @@ export class DiscountGrantService {
     constructor(
         private connection: TransactionalConnection,
         private workRequests: DiscountGrantWorkRequestService,
+        private templates: DocumentTemplateService,
     ) {}
 
     // Every grant is approved in the approvals service; no counterparties means a company-wide grant.
     async requestGrant(
         ctx: RequestContext,
-        input: DiscountGrantInput,
+        requested: DiscountGrantInput,
     ): Promise<DiscountGrantRequestResult> {
         if (!ctx.userHasPermissions([CustomPermission.RequestDiscountGrantApproval.Permission])) {
             throw new ForbiddenError();
         }
+        const input = await this.templates.apply(ctx, 'special-terms', requested, 'submit');
         // A renewal must carry its own non-empty justification; pre-filling from the prior one is fine.
         // No algorithmic 'unchanged' check (unreliable for free text); the approver's review is the control.
         if (!input.justification || input.justification.trim().length === 0) {
@@ -53,7 +56,11 @@ export class DiscountGrantService {
         // Stringify explicitly so it matches the string ids returned by counterparties().
         const counterpartyIds = (input.counterpartyIds ?? []).map(String);
         await this.workRequests.assertParties(ctx, counterpartyIds, input.partnerId, true);
-        return this.workRequests.file(ctx, input, counterpartyIds);
+        return this.workRequests.file(
+            ctx,
+            { ...input, percent: input.percent ?? 0 },
+            counterpartyIds,
+        );
     }
 
     // Must filter to grants applying to this customer: scopeType 'all' or matching counterparty id.
@@ -134,6 +141,9 @@ export class DiscountGrantService {
                     createdAt: grant.createdAt,
                     facetValueCode: rule.facetValueCode,
                     percent: rule.percent,
+                    benefitType: rule.benefitType,
+                    fixedPrice: rule.fixedPrice,
+                    currencyCode: rule.currencyCode,
                     validTo: grant.validTo,
                     scopeType: grant.scopeType,
                     status: computeGrantStatus(grant.validTo, now),

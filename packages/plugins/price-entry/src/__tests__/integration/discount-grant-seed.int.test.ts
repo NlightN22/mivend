@@ -18,6 +18,7 @@ import { DiscountGrantApplyService } from '../../discount-grant-apply.service';
 import { DiscountGrantRequest } from '../../discount-grant-request.entity';
 import { DiscountGrantSeedService } from '../../discount-grant-seed.service';
 import type { SeedGrantInput } from '../../discount-grant-seed.service';
+import { GrantBenefitService } from '../../grant-benefit.service';
 import { DiscountGrantWorkRequestService } from '../../discount-grant-work-request.service';
 import { DiscountRegistryEntry } from '../../../index';
 import { DiscountRegistryService } from '../../discount-registry.service';
@@ -94,6 +95,7 @@ beforeAll(async () => {
         port,
         { evaluate: async () => ({ findings: [], strongestConsequence: null }) } as never,
         { plan: async () => null } as never,
+        new GrantBenefitService(connection, {} as never),
     );
     seeds = new DiscountGrantSeedService(connection, work, apply);
 });

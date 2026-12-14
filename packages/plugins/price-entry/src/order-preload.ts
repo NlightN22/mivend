@@ -20,6 +20,7 @@ interface VariantFacetValueWithName extends VariantFacetValue {
 export interface VariantFacetsAndWeight {
     facetValues: VariantFacetValueWithName[];
     weight: number;
+    productId: string;
 }
 
 // Facet values are assigned at the Product level, not the variant, so both levels are loaded.
@@ -63,6 +64,7 @@ export function toFacetsAndWeight(
     return {
         facetValues,
         weight: variant.customFields.weight ?? 0,
+        productId: String(variant.product?.id ?? variant.productId),
     };
 }
 
@@ -75,7 +77,9 @@ export async function loadFacetsAndWeight(
         where: { id: variantId },
         relations: VARIANT_FACET_RELATIONS,
     });
-    return variant ? toFacetsAndWeight(ctx, variant) : { facetValues: [], weight: 0 };
+    return variant
+        ? toFacetsAndWeight(ctx, variant)
+        : { facetValues: [], weight: 0, productId: '' };
 }
 
 // One query seeds the facet/weight and ERP id lookups of every variant in the list; returns the ERP id per found variant.

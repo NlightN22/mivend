@@ -1,6 +1,14 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { ID } from '@vendure/common/lib/shared-types';
-import { Allow, Ctx, PaginatedList, Permission, RequestContext, Transaction } from '@vendure/core';
+import {
+    Allow,
+    Ctx,
+    EntityNotFoundError,
+    PaginatedList,
+    Permission,
+    RequestContext,
+    Transaction,
+} from '@vendure/core';
 import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
 
 import { MarketingActivityService } from './marketing-activity.service';
@@ -10,6 +18,7 @@ import type {
     MarketingActivityView,
 } from './marketing-activity.types';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
+import { DiscountGrantStopService } from './discount-grant-stop.service';
 
 @Resolver()
 export class MarketingActivityResolver {
@@ -17,6 +26,7 @@ export class MarketingActivityResolver {
         private readonly service: MarketingActivityService,
         private readonly priceTypeAccess: PriceTypeAccessService,
         private readonly partnerScope: PartnerCounterpartyScopeService,
+        private readonly grantStop: DiscountGrantStopService,
     ) {}
 
     @Query()
@@ -69,5 +79,19 @@ export class MarketingActivityResolver {
             args.published,
             await this.priceTypeAccess.allowedCodes(ctx),
         );
+    }
+
+    @Transaction()
+    @Mutation()
+    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    async stopMarketingActivity(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; reason: string },
+    ): Promise<MarketingActivityView> {
+        const codes = await this.priceTypeAccess.allowedCodes(ctx);
+        const activity = await this.service.findOne(ctx, args.id, codes);
+        if (!activity) throw new EntityNotFoundError('MarketingActivity', args.id);
+        await this.grantStop.stop(ctx, activity.registryEntryId, args.reason, codes);
+        return (await this.service.findOne(ctx, args.id, codes)) as MarketingActivityView;
     }
 }

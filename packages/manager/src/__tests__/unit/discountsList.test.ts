@@ -118,6 +118,7 @@ describe('discounts columns', () => {
             'partner',
             'priceType',
             'productGroup',
+            'benefitType',
             'percent',
             'validFrom',
             'validTo',
@@ -146,6 +147,10 @@ describe('toDiscountRows', () => {
         facetCode: null,
         facetValueCode: null,
         percent: 10,
+        benefitType: 'additional-discount',
+        fixedPrice: null,
+        currencyCode: null,
+        productIds: null,
         validFrom: day(-5),
         validTo: day(60),
         justification: 'reason',
@@ -157,11 +162,20 @@ describe('toDiscountRows', () => {
         commitmentMissAction: null,
         allowsBelowFloor: false,
         publishedToClient: false,
+        stoppedAt: null,
+        stopReason: null,
+        stoppedByName: null,
         initiatorAdministratorId: null,
         initiatorName: null,
         partnerIds: null,
         partnerNames: null,
+        template: null,
         ...over,
+    });
+
+    it('shows a materialized row that was stopped as stopped', () => {
+        const stopped = item({ status: 'materialized', validTo: day(30), stoppedAt: day(-1) });
+        expect(toDiscountRows([stopped], new Map(), NOW)[0].status).toBe('stopped');
     });
 
     it('carries the special terms card of an entry into the row', () => {

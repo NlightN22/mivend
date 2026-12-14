@@ -99,6 +99,12 @@ describe('DiscountGrantService', () => {
         service = new DiscountGrantService(
             connection as unknown as TransactionalConnection,
             workRequests as never,
+            {
+                apply: async (_c: unknown, _k: unknown, input: object) => ({
+                    ...input,
+                    template: null,
+                }),
+            } as never,
         );
     });
 

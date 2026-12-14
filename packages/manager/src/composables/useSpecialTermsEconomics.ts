@@ -21,7 +21,9 @@ export function useSpecialTermsEconomics(subject: () => EconomicsSubject) {
     const input = computed(() => {
         const s = subject();
         const percent = Number(s.percent);
-        const valid = Number.isInteger(percent) && percent > 0 && percent <= 100;
+        // Negative is a markup.
+        const size = Math.abs(percent);
+        const valid = Number.isInteger(size) && size > 0 && size <= 100;
         const { validFrom, validTo, counterpartyIds } = s;
         if (!valid || !validFrom || !validTo || validTo < validFrom) return null;
         if (!counterpartyIds.length) return null;

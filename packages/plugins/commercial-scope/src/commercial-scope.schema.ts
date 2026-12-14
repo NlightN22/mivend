@@ -130,4 +130,9 @@ export const commercialScopeSchema: DocumentNode = gql`
         freezeApplicabilityScope(uuid: String!): ApplicabilityScope!
         unfreezeApplicabilityScope(uuid: String!): ApplicabilityScope!
     }
+
+    extend input CreateMarketingActivityInput {
+        "Who the activity is narrowed to (subject counterparty); needs ManageCommercialScope."
+        applicability: ScopeGroupInput
+    }
 `;

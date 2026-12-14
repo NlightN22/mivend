@@ -1,4 +1,5 @@
 import type { DiscountRule } from './discount-rule.entity';
+import { isPriceBenefit } from './discount-benefit';
 import { facetKey } from './order-aggregates';
 import { ruleVersion, type TraceCandidate, type TraceKind } from './price-trace';
 
@@ -6,6 +7,7 @@ export interface ThresholdProgress {
     met: boolean;
     have?: number;
     need?: number;
+    metric?: TraceCandidate['metric'];
 }
 
 // A rule never sets both metrics; a rule with a threshold but no facet cannot be measured and never applies.
@@ -17,11 +19,12 @@ export function thresholdProgress(
     if (rule.minWeightKg === null && rule.minAmount === null) return { met: true };
     if (rule.facetCode === null || rule.facetValueCode === null) return { met: false };
     const key = facetKey(rule.facetCode, rule.facetValueCode);
+    const metric = rule.minWeightKg !== null ? 'weight' : 'amount';
     const [have, need] =
-        rule.minWeightKg !== null
-            ? [weightByFacet.get(key) ?? 0, rule.minWeightKg]
+        metric === 'weight'
+            ? [weightByFacet.get(key) ?? 0, rule.minWeightKg!]
             : [amountByFacet.get(key) ?? 0, Number(rule.minAmount ?? 0)];
-    return { met: have >= need, have, need };
+    return { met: have >= need, have, need, metric };
 }
 
 export function ladderCandidate(
@@ -47,11 +50,16 @@ export function ladderCandidate(
             rule.giftProductErpId,
             rule.giftQuantity,
             rule.operationKind,
+            // Appended only for price benefits, so the versions of existing percent rules stay as they were.
+            ...(isPriceBenefit(rule)
+                ? [rule.benefitType, rule.fixedPrice, rule.currencyCode, rule.productIds]
+                : []),
         ]),
         percent: rule.percent,
         applicable,
         reason,
         have: progress?.have,
         need: progress?.need,
+        metric: progress?.metric,
     };
 }

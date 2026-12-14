@@ -57,6 +57,7 @@ export const DISCOUNTS_SORT_FIELDS: DiscountsSortField[] = [
     'priceType',
     'productGroup',
     'percent',
+    'benefitType',
     'validFrom',
     'validTo',
     'status',

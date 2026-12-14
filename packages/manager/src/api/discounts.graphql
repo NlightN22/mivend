@@ -10,8 +10,15 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     facetCode
     facetValueCode
     percent
+    benefitType
+    fixedPrice
+    currencyCode
+    productIds
     validFrom
     validTo
+    stoppedAt
+    stopReason
+    stoppedByName
     justification
     counterpartyIds
     title
@@ -25,6 +32,13 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     initiatorName
     partnerIds
     partnerNames
+    template {
+        uuid
+        key
+        number
+        version
+        name
+    }
 }
 
 # The internal reason of an exception is on the card only, not in the list rows.
@@ -160,5 +174,14 @@ mutation PublishSpecialTerms($id: ID!, $published: Boolean!) {
     publishSpecialTerms(id: $id, published: $published) {
         id
         publishedToClient
+    }
+}
+
+mutation StopSpecialTerms($id: ID!, $reason: String!) {
+    stopSpecialTerms(id: $id, reason: $reason) {
+        id
+        stoppedAt
+        stopReason
+        stoppedByName
     }
 }

@@ -1,3 +1,4 @@
+import type { ThresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
 
 export type DiscountConditionMetric = 'quantity' | 'amount' | 'unconditional';
@@ -55,6 +56,7 @@ export function bestSetupPercent(input: SetupEvaluation): number | null {
             reason: progress.met ? '' : 'condition-not-reached',
             have: progress.have,
             need: progress.need,
+            metric: progress.metric,
         });
         if (!progress.met) continue;
         if (best === null || percent > best) best = percent;
@@ -66,19 +68,24 @@ function conditionProgress(
     rule: LoadedDiscountSetup,
     members: Set<string> | undefined,
     input: SetupEvaluation,
-): { met: boolean; have?: number; need?: number } {
+): ThresholdProgress {
     if (rule.metric === null || rule.metric === 'unconditional') return { met: true };
     const threshold = rule.conditionNumber ?? 0;
     if (rule.metric === 'amount') {
         const need = Math.round(threshold * 100);
-        return { met: input.documentAmount >= need, have: input.documentAmount, need };
+        return {
+            met: input.documentAmount >= need,
+            have: input.documentAmount,
+            need,
+            metric: 'amount',
+        };
     }
     if (rule.metric === 'quantity') {
         let have = 0;
         for (const [productErpId, lineQuantity] of input.quantityByProductErpId) {
             if (rule.allProducts || members?.has(productErpId)) have += lineQuantity;
         }
-        return { met: have >= threshold, have, need: threshold };
+        return { met: have >= threshold, have, need: threshold, metric: 'quantity' };
     }
     return { met: true };
 }
