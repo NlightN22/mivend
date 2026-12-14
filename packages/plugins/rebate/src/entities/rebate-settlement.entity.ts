@@ -10,6 +10,7 @@ const money = { to: (v: number) => v, from: (v: string) => Number(v) };
 @Index('IDX_rebate_settlement_period', ['agreementUuid', 'periodFrom', 'periodTo'], {
     unique: true,
 })
+@Index('IDX_rebate_settlement_program', ['programUuid'])
 export class RebateSettlement extends UuidEntity {
     constructor(input?: DeepPartial<RebateSettlement>) {
         super(input);
@@ -57,4 +58,8 @@ export class RebateSettlement extends UuidEntity {
 
     @Column({ type: 'uuid', nullable: true })
     correctsSettlementUuid!: string | null;
+
+    // Set for a mass program; "agreementUuid" then holds the participation uuid.
+    @Column({ type: 'uuid', nullable: true })
+    programUuid!: string | null;
 }

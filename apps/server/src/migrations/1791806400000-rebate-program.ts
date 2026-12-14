@@ -2,7 +2,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 const STAMPS = `"createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now()`;
 
-// #486: mass rebate program and its participations (ADR-010 stage 3); additive, no data.
+// #486: mass rebate program, participations and the program key of accruals and settlements (ADR-010 stage 3); additive.
 export class RebateProgram1791806400000 implements MigrationInterface {
     name = 'RebateProgram1791806400000';
 
@@ -29,9 +29,21 @@ export class RebateProgram1791806400000 implements MigrationInterface {
         await run(
             `CREATE INDEX "IDX_rebate_program_participation_by_partner" ON "rebate_program_participation" ("partnerUuid")`,
         );
+        await run(`ALTER TABLE "rebate_accrual_slice" ADD "programUuid" uuid`);
+        await run(
+            `CREATE INDEX "IDX_rebate_accrual_slice_program" ON "rebate_accrual_slice" ("programUuid")`,
+        );
+        await run(`ALTER TABLE "rebate_settlement" ADD "programUuid" uuid`);
+        await run(
+            `CREATE INDEX "IDX_rebate_settlement_program" ON "rebate_settlement" ("programUuid")`,
+        );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`DROP INDEX "IDX_rebate_settlement_program"`);
+        await queryRunner.query(`ALTER TABLE "rebate_settlement" DROP COLUMN "programUuid"`);
+        await queryRunner.query(`DROP INDEX "IDX_rebate_accrual_slice_program"`);
+        await queryRunner.query(`ALTER TABLE "rebate_accrual_slice" DROP COLUMN "programUuid"`);
         await queryRunner.query(`DROP TABLE "rebate_program_participation"`);
         await queryRunner.query(`DROP TABLE "rebate_program"`);
         await queryRunner.query(`DROP SEQUENCE IF EXISTS "mivend_number_seq_rebate_program"`);

@@ -9,9 +9,14 @@ import { RebateSettlementService } from './rebate-settlement.service';
 
 const BATCH = 100;
 
+interface Participation {
+    uuid: string;
+    programUuid: string;
+}
+
 export type AccrualRunResult = Record<AccrualOutcome | 'failed', number>;
 
-// Accrues every active agreement whose period has started; one failing agreement never stops the others and is counted as unknown.
+// Accrues every active agreement and program participation whose period has started; one failure never stops the others.
 @Injectable()
 export class RebateAccrualRunService {
     constructor(
@@ -30,43 +35,85 @@ export class RebateAccrualRunService {
             skipped: 0,
             failed: 0,
         };
-        let afterId = 0;
-        for (;;) {
-            const batch = await ctxQuery<Array<{ id: number; uuid: string }>>(
-                this.connection,
-                ctx,
-                `SELECT id, uuid FROM rebate_agreement
-                  WHERE status = 'active' AND "periodFrom" <= $1::date AND id > $2 ORDER BY id LIMIT ${BATCH}`,
-                [today, afterId],
-            );
-            for (const row of batch) {
-                result[await this.accrue(ctx, row.uuid, today)] += 1;
-                afterId = row.id;
-            }
-            if (batch.length < BATCH) return result;
-        }
+        await this.eachRow<{ uuid: string }>(
+            ctx,
+            `SELECT id, uuid FROM rebate_agreement
+              WHERE status = 'active' AND "periodFrom" <= $1::date AND id > $2 ORDER BY id LIMIT ${BATCH}`,
+            [today],
+            async row => {
+                result[
+                    await this.accrue(`agreement ${row.uuid}`, () =>
+                        this.accrual.accrue(ctx, row.uuid, today),
+                    )
+                ] += 1;
+            },
+        );
+        await this.eachRow<Participation>(
+            ctx,
+            `SELECT x.id, x.uuid, x."programUuid" FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
+              WHERE p.status = 'active' AND p."periodFrom" <= $1::date AND x.id > $2 ORDER BY x.id LIMIT ${BATCH}`,
+            [today],
+            async row => {
+                result[
+                    await this.accrue(`participation ${row.uuid}`, () =>
+                        this.accrual.accrueParticipation(ctx, row.programUuid, row.uuid, today),
+                    )
+                ] += 1;
+            },
+        );
+        return result;
     }
 
-    // Settles every period that has ended; a repeat run creates nothing because a period is unique per agreement.
+    // Settles every period that has ended; a repeat run creates nothing because a period is unique per agreement or participation.
     async settleAll(ctx: RequestContext, today: string): Promise<number> {
         let created = 0;
+        await this.eachRow<{ uuid: string }>(
+            ctx,
+            `SELECT id, uuid FROM rebate_agreement
+              WHERE status IN ('active', 'suspended', 'ended') AND id > $1 ORDER BY id LIMIT ${BATCH}`,
+            [],
+            async row => {
+                created += (await this.settlements.settleDue(ctx, row.uuid, today)).length;
+            },
+        );
+        await this.eachRow<Participation>(
+            ctx,
+            `SELECT x.id, x.uuid, x."programUuid" FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
+              WHERE p.status IN ('active', 'suspended', 'ended') AND x.id > $1 ORDER BY x.id LIMIT ${BATCH}`,
+            [],
+            async row => {
+                created += (
+                    await this.settlements.settleParticipationDue(
+                        ctx,
+                        row.programUuid,
+                        row.uuid,
+                        today,
+                    )
+                ).length;
+            },
+        );
+        await this.republishUnsent(ctx);
+        return created;
+    }
+
+    // Keyset walk over the ids; the id is always the last parameter of the query.
+    private async eachRow<T>(
+        ctx: RequestContext,
+        sql: string,
+        params: unknown[],
+        work: (row: T) => Promise<void>,
+    ): Promise<void> {
         let afterId = 0;
         for (;;) {
-            const batch = await ctxQuery<Array<{ id: number; uuid: string }>>(
-                this.connection,
-                ctx,
-                `SELECT id, uuid FROM rebate_agreement
-                  WHERE status IN ('active', 'suspended', 'ended') AND id > $1 ORDER BY id LIMIT ${BATCH}`,
-                [afterId],
-            );
+            const batch = await ctxQuery<Array<T & { id: number }>>(this.connection, ctx, sql, [
+                ...params,
+                afterId,
+            ]);
             for (const row of batch) {
-                created += (await this.settlements.settleDue(ctx, row.uuid, today)).length;
+                await work(row);
                 afterId = row.id;
             }
-            if (batch.length < BATCH) {
-                await this.republishUnsent(ctx);
-                return created;
-            }
+            if (batch.length < BATCH) return;
         }
     }
 
@@ -83,15 +130,14 @@ export class RebateAccrualRunService {
     }
 
     private async accrue(
-        ctx: RequestContext,
-        uuid: string,
-        today: string,
+        subject: string,
+        work: () => Promise<AccrualOutcome>,
     ): Promise<AccrualOutcome | 'failed'> {
         try {
-            return await this.accrual.accrue(ctx, uuid, today);
+            return await work();
         } catch (error) {
             Logger.error(
-                `Rebate accrual of agreement ${uuid} failed: ${error instanceof Error ? error.message : String(error)}`,
+                `Rebate accrual of ${subject} failed: ${error instanceof Error ? error.message : String(error)}`,
                 'Rebate',
             );
             return 'failed';

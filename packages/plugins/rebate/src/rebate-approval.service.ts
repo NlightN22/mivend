@@ -6,7 +6,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
 import { canTransition } from './rebate-agreement-state';
 import { RebateAgreementError, RebateAgreementService } from './rebate-agreement.service';
-import { rebateLockKey } from './rebate-accrual.service';
+import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
 

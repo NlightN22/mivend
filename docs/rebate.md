@@ -18,7 +18,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | contract 0.123.0 published; the mivend consumer is not built (JSON union stream, new inbound kind), `erpTransferStatus` stays `not_sent` until it is |
 | Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
-| Mass rebate program (#486, slice 1): data model, admin API, manager joining, progress | implemented (section "Mass programs"); accrual and settlement of participations are not built |
+| Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); no program can be active yet |
 | Volume metric, progressive scale, payment condition | later |
 
 ## Model
@@ -131,8 +131,25 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
   `OUT_OF_SCOPE`, unknown `SCOPE_UNKNOWN` (fail closed). A repeat join returns the same row. Join, exit and status moves hold
   the lock `rebate-program:<uuid>`, so a join racing a suspend is serialized and parallel joins give one row.
 
-Not built (second slice and later): accrual and settlement for participations, limit and budget enforcement and the
-budget exhaustion behavior, base period and zero-base logic, goal kinds other than the single threshold, client
+### Accrual and settlement of participations
+
+A participation is booked by the same accrual and settlement code as an agreement (`rebate-basis.ts` supplies the terms),
+into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementUuid` holds the participation uuid and
+`programUuid` the program. Columns are added by the program migration `1791806400000-rebate-program`.
+
+- Turnover is counted from the start of the program period, cut at the exit date, whenever the partner joined (as the
+  progress shows it). The goal is progress only; the scale decides the money.
+- `limitPerParticipant` caps the cumulative amount of one participant. `limitProgram` with `budgetPolicy = stop` is a
+  contractual cap taken in booking order: a participant gets at most what the others left, where each of the others
+  counts the larger of accrued and settled. `forecast-only` never caps. `cut-proportionally` with a program limit is not
+  implemented: nothing is accrued or settled and a warning is logged.
+- All accruals and settlements of one program run under the lock `rebate-program:<uuid>` (also join, exit, status), so
+  the budget cannot be overdrawn by parallel writers. The turnover is read under the lock, one participant at a time.
+- The ERP `ready` event of a program settlement carries the participation uuid as `agreementUuid` and the program number
+  as `agreementNumber`.
+- Not built: the settlement registry, settlement card and client view do not show program settlements yet.
+
+Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
 confirmation and automatic joining, the approval kind in Work (activation is closed until it exists, see below), rejoining
 after an exit, UI.
 
