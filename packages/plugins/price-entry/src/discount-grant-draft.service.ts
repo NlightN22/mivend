@@ -93,7 +93,11 @@ export class DiscountGrantDraftService {
     }
 
     // Idempotent under the request lock: the second submit finds the request already sent and returns it.
-    async submit(ctx: RequestContext, id: ID): Promise<DiscountGrantRequestResult> {
+    async submit(
+        ctx: RequestContext,
+        id: ID,
+        assertAllowed: (priceTypeCode: string) => Promise<void>,
+    ): Promise<DiscountGrantRequestResult> {
         const actor = await this.actor(ctx);
         const { requestId, uuid } = await this.requestOfEntry(ctx, id);
         return withAggregateLock(this.connection, ctx, `discount-grant-draft:${uuid}`, async tx => {
@@ -107,6 +111,8 @@ export class DiscountGrantDraftService {
                 return { id: String(sent.id), number: row.number, status: sent.status };
             }
             const input = submittedInput(row.draft ?? {});
+            // Access may have been taken away since the draft was saved.
+            if (input.priceTypeCode) await assertAllowed(input.priceTypeCode);
             const ids = (input.counterpartyIds ?? []).map(String);
             const rules = await this.work.filingRules(tx, input, ids, false);
             const prepared = await this.work.prepare(tx, input, ids, rules);

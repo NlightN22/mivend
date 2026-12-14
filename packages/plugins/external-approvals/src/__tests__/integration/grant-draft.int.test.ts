@@ -42,6 +42,8 @@ const request = async (): Promise<Record<string, unknown>> =>
     )[0];
 const entry = async (): Promise<Record<string, unknown>> =>
     (await h.dataSource.query(`SELECT * FROM discount_registry_entry`))[0];
+const allowAll = async (): Promise<void> => undefined;
+const submit = (id: string) => h.drafts.submit(manager, id, allowAll);
 const save = (input: object, id?: string, uuid?: string) => h.drafts.save(manager, input, id, uuid);
 
 describe('a special terms draft', () => {
@@ -96,7 +98,7 @@ describe('a special terms draft', () => {
         h.actor.administratorId = '42';
 
         await expect(save({ title: 'theirs' }, saved.id)).rejects.toThrow(/not found/);
-        await expect(h.drafts.submit(manager, saved.id)).rejects.toThrow(/not found/);
+        await expect(submit(saved.id)).rejects.toThrow(/not found/);
         expect(await request()).toMatchObject({ status: 'draft' });
         expect(await sent()).toBe(0);
     });
@@ -104,7 +106,7 @@ describe('a special terms draft', () => {
     it('stays a draft when what is missing is asked for at submit', async () => {
         const saved = await save({ title: 'A', counterpartyIds: ids });
 
-        await expect(h.drafts.submit(manager, saved.id)).rejects.toThrow(/price type/i);
+        await expect(submit(saved.id)).rejects.toThrow(/price type/i);
         expect(await request()).toMatchObject({ status: 'draft' });
         expect(await sent()).toBe(0);
     });
@@ -112,8 +114,8 @@ describe('a special terms draft', () => {
     it('is sent by submit as a new filing is, once, however often it is repeated', async () => {
         const saved = await save(grantInput(ids));
 
-        const first = await h.drafts.submit(manager, saved.id);
-        const second = await h.drafts.submit(manager, saved.id);
+        const first = await submit(saved.id);
+        const second = await submit(saved.id);
 
         expect(first.status).toBe('pending');
         expect(second).toEqual(first);
@@ -126,14 +128,22 @@ describe('a special terms draft', () => {
     it('is sent once by two concurrent submits', async () => {
         const saved = await save(grantInput(ids));
 
-        const results = await Promise.all([
-            h.drafts.submit(manager, saved.id),
-            h.drafts.submit(manager, saved.id),
-            h.drafts.submit(manager, saved.id),
-        ]);
+        const results = await Promise.all([submit(saved.id), submit(saved.id), submit(saved.id)]);
 
         expect(new Set(results.map(r => r.status))).toEqual(new Set(['pending']));
         expect(await sent()).toBe(1);
         expect(await count('discount_registry_entry')).toBe(1);
+    });
+
+    it('stays a draft when its price type is no longer allowed to the manager', async () => {
+        const saved = await save(grantInput(ids));
+
+        await expect(
+            h.drafts.submit(manager, saved.id, async () => {
+                throw new Error('price type not allowed');
+            }),
+        ).rejects.toThrow(/not allowed/);
+        expect(await request()).toMatchObject({ status: 'draft' });
+        expect(await sent()).toBe(0);
     });
 });
