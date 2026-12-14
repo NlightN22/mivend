@@ -136,6 +136,8 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
 - A named recipient that left the partner is never replaced automatically; what happens then is an open owner question.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
+- The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
+  without one the event is skipped with that reason.
 - The approver reads it in `counterpartyScope.name` of `rebate.agreement` ("Получатель бонуса: ..."), since the pinned
   contract has no field for it. Without counted-counterparty rules that block describes all counterparties of the partner.
   Rules whose match is unknown leave no place for the name, so the filing is refused (`SCOPE_UNKNOWN`).

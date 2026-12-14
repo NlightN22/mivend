@@ -158,4 +158,8 @@ export default {
         GOAL_AMOUNT_INVALID: 'цель должна быть целой суммой больше нуля',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'ставка выше максимума шаблона',
     },
+    outboxSkip: {
+        recipientUnknown: 'Получатель бонуса не определён: укажите контрагента партнёра.',
+        recipientWithoutContract: 'У получателя бонуса нет договора с организацией расчёта.',
+    },
 };

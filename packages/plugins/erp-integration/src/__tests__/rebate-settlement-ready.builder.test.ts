@@ -14,6 +14,7 @@ const settlement = (patch: Partial<RebateSettlementOutbound> = {}): RebateSettle
     partnerUuid: '33333333-3333-4333-8333-333333333333',
     counterpartyErpIds: ['c1', 'c2'],
     recipientErpId: 'c9',
+    recipientHasContract: true,
     organizationIds: ['org-1'],
     periodFrom: '2027-01-01',
     periodTo: '2027-03-31',
@@ -65,8 +66,12 @@ describe('RebateSettlementReadyBuilder', () => {
             'x',
         );
         const noRecipient = await builder(settlement({ recipientErpId: null })).build(ctx, 'x');
+        const noContract = await builder(settlement({ recipientHasContract: false })).build(
+            ctx,
+            'x',
+        );
         const missing = await builder(null).build(ctx, 'x');
-        for (const result of [noOrg, twoOrgs, noCounterparty, noRecipient, missing])
+        for (const result of [noOrg, twoOrgs, noCounterparty, noRecipient, noContract, missing])
             expect(result.kind).toBe('skip');
     });
 

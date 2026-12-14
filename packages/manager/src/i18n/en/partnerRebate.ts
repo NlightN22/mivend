@@ -157,4 +157,10 @@ export default {
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
     },
+    outboxSkip: {
+        recipientUnknown:
+            'The recipient of the bonus is not determined: name a counterparty of the partner.',
+        recipientWithoutContract:
+            'The recipient of the bonus has no contract with the organization of the settlement.',
+    },
 };

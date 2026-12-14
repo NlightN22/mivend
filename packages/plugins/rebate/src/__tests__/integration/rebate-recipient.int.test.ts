@@ -65,9 +65,11 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
-    await db.query(`CREATE TABLE counterparty (id int primary key, "erpId" varchar, name varchar)`);
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+        `CREATE TABLE counterparty (id int primary key, "erpId" varchar, name varchar, "mainContractId" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
@@ -175,6 +177,26 @@ describe('rebate recipient', () => {
         expect(
             await reads.of({ ...(ctx as object) } as never, 'settlement', SETTLEMENT),
         ).toMatchObject({ linked: false });
+    });
+});
+
+describe('recipient contract with the organization of the settlement', () => {
+    const has = async () => (await outbound.load(ctx, SETTLEMENT))?.recipientHasContract;
+
+    it('accepts an own or a main contract with that organization only', async () => {
+        await pick(11);
+        await settle();
+        await db.query(
+            `INSERT INTO contract ("counterpartyId", "organizationId", "erpId") VALUES ('10', 'org-1', 'k10')`,
+        );
+        expect(await has()).toBe(false);
+        await db.query(`UPDATE counterparty SET "mainContractId" = 'k10' WHERE id = 11`);
+        expect(await has()).toBe(true);
+        await db.query(`UPDATE counterparty SET "mainContractId" = NULL WHERE id = 11`);
+        await db.query(
+            `INSERT INTO contract ("counterpartyId", "organizationId", "erpId") VALUES ('11', 'org-1', 'k11')`,
+        );
+        expect(await has()).toBe(true);
     });
 });
 

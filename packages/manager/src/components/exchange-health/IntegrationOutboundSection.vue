@@ -7,6 +7,7 @@ import { formatAge } from '../../api/exchangeHealthView';
 import { REJECTED_ORDERS_LINK, outboundProblemsLink } from '../../api/exchangeLinks';
 import { ageUnits } from '../../api/exchangeHealthLabels';
 import ExchangeStaticTable from './ExchangeStaticTable.vue';
+import { outboxReason } from './outboxSkipReason';
 
 const { t } = useI18n();
 const report = ref<OutboxHealthReport | null>(null);
@@ -54,7 +55,7 @@ const rows = computed(() =>
         lastPublished: r.lastPublishedAt
             ? `${formatAge(r.lastPublishedAt, now, ageUnits())} ${t('exchangeHealth.common.ago')}`
             : '—',
-        lastProblem: r.lastError ?? r.lastSkipReason ?? '—',
+        lastProblem: outboxReason(r.lastError ?? r.lastSkipReason ?? '—', t),
     })),
 );
 type Row = (typeof rows.value)[number];

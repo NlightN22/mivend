@@ -83,9 +83,11 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
-    await db.query(`CREATE TABLE counterparty (id serial primary key, "erpId" varchar)`);
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+        `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "mainContractId" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
     const connection = createTestConnection(db);
     const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };

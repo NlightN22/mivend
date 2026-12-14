@@ -37,6 +37,11 @@ export class RebateSettlementReadyBuilder {
                 `${s.organizationIds.length} organizations in the contracts of the partner, one expected`,
             );
         }
+        if (!s.recipientHasContract) {
+            return outboundSkip(
+                'the recipient counterparty of the bonus has no contract with the organization of the settlement',
+            );
+        }
         return outboundSend([
             {
                 payload: {
