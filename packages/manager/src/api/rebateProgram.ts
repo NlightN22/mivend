@@ -9,8 +9,11 @@ import {
     RebateProgramScopeDocument,
     RebateProgramTemplatesDocument,
     RebateProgramsDocument,
+    ResumeRebateProgramDocument,
     SaveRebateProgramDraftDocument,
+    SubmitRebateProgramDocument,
     SuspendRebateProgramDocument,
+    type RebateProgramByUuidQuery,
     type RebateProgramParticipantsQuery,
     type RebateProgramProgressQuery,
     type RebateProgramTemplatesQuery,
@@ -19,6 +22,8 @@ import {
 } from './generated/graphql';
 
 export type RebateProgram = RebateProgramsQuery['rebatePrograms'][number];
+export type RebateProgramCard = NonNullable<RebateProgramByUuidQuery['rebateProgram']>;
+export type RebateProgramApproval = NonNullable<RebateProgramCard['approval']>;
 export type RebateProgramParticipation =
     RebateProgramParticipantsQuery['rebateProgramParticipants'][number];
 export type RebateProgramProgress = NonNullable<
@@ -33,7 +38,7 @@ export async function fetchRebatePrograms(): Promise<RebateProgram[]> {
     return (await adminApi(RebateProgramsDocument, { take: REBATE_PROGRAM_TAKE })).rebatePrograms;
 }
 
-export async function fetchRebateProgram(uuid: string): Promise<RebateProgram | null> {
+export async function fetchRebateProgram(uuid: string): Promise<RebateProgramCard | null> {
     return (await adminApi(RebateProgramByUuidDocument, { uuid })).rebateProgram;
 }
 
@@ -70,11 +75,17 @@ export async function saveProgramDraft(input: SaveRebateProgramDraftInput): Prom
     return (await adminApi(SaveRebateProgramDraftDocument, { input })).saveRebateProgramDraft;
 }
 
-export type ProgramTransition = 'suspend' | 'end';
+const TRANSITIONS = {
+    submit: (uuid: string) => adminApi(SubmitRebateProgramDocument, { uuid }),
+    suspend: (uuid: string) => adminApi(SuspendRebateProgramDocument, { uuid }),
+    resume: (uuid: string) => adminApi(ResumeRebateProgramDocument, { uuid }),
+    end: (uuid: string) => adminApi(EndRebateProgramDocument, { uuid }),
+};
+
+export type ProgramTransition = keyof typeof TRANSITIONS;
 
 export async function transitionProgram(uuid: string, kind: ProgramTransition): Promise<void> {
-    if (kind === 'suspend') await adminApi(SuspendRebateProgramDocument, { uuid });
-    else await adminApi(EndRebateProgramDocument, { uuid });
+    await TRANSITIONS[kind](uuid);
 }
 
 export async function joinProgram(

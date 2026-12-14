@@ -10,8 +10,17 @@ export default {
     latest: 'Showing the latest {n} programs.',
     loadFailedTitle: 'The program could not load',
     loadFailedMessage: 'Try again in a moment.',
-    draftNote:
-        'A draft program is not activated from here: activation waits for the approval of the program. Until then nobody can join it.',
+    approval: {
+        draft: 'A draft program runs only after approval. Until then nobody can join it.',
+        waiting: 'The program is waiting for approval.',
+        rejected: 'The approval was rejected. The program is a draft again.',
+        returned: 'The program was returned for rework. It is a draft again.',
+        cancelled: 'The approval was cancelled. The program is a draft again.',
+        invalidated:
+            'The participant rules changed while the program was being approved. Send it again.',
+        failed: 'The approval service did not accept the request. The program is a draft again.',
+        comment: 'Comment: {comment}',
+    },
     columns: {
         number: 'Number',
         status: 'Status',
@@ -42,12 +51,16 @@ export default {
         notSet: 'Not set',
     },
     actions: {
+        submit: 'Send for approval',
+        resume: 'Resume',
         suspend: 'Suspend',
         end: 'End',
         confirm: 'Confirm',
         cancel: 'Cancel',
     },
     confirm: {
+        submit: 'The saved version is sent for approval and cannot be edited while it waits. Send it?',
+        resume: 'Accrual starts again and partners can join. Resume the program?',
         suspend: 'Accrual pauses and nobody can join. Suspend the program?',
         end: 'The program ends and cannot be resumed. End it?',
         exit: 'The partner leaves the program and cannot return. Confirm the exit?',
@@ -89,7 +102,8 @@ export default {
         ALREADY_EXITED: 'The partner already left this program and cannot rejoin.',
         NOT_JOINED: 'The partner has not joined this program.',
         JOINING_MODE_NOT_ALLOWED: 'The program does not allow joining by a manager.',
-        ACTIVATION_NEEDS_APPROVAL: 'A program is activated only through its approval.',
+        NO_ERP_ID: 'Your account has no ERP identifier, so an approval cannot be filed.',
+        APPROVAL_UNAVAILABLE: 'Approval is not available on this server.',
         PROGRAM_ENDED: 'The program period is over.',
     },
     issues: {

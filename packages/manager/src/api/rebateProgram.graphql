@@ -43,6 +43,11 @@ query RebatePrograms($take: Int) {
 query RebateProgramByUuid($uuid: String!) {
     rebateProgram(uuid: $uuid) {
         ...RebateProgramFields
+        approval {
+            state
+            comment
+            detail
+        }
     }
 }
 
@@ -91,6 +96,20 @@ query RebateProgramScope($ownerUuid: String!) {
 mutation SaveRebateProgramDraft($input: SaveRebateProgramDraftInput!) {
     saveRebateProgramDraft(input: $input) {
         ...RebateProgramFields
+    }
+}
+
+mutation SubmitRebateProgram($uuid: String!) {
+    submitRebateProgram(uuid: $uuid) {
+        uuid
+        status
+    }
+}
+
+mutation ResumeRebateProgram($uuid: String!) {
+    resumeRebateProgram(uuid: $uuid) {
+        uuid
+        status
     }
 }
 

@@ -10,7 +10,7 @@ import {
     joinProgram,
     transitionProgram,
     type ProgramTransition,
-    type RebateProgram,
+    type RebateProgramCard,
     type RebateProgramParticipation,
     type RebateProgramProgress,
     type RebateProgramTemplate,
@@ -25,7 +25,7 @@ const failureOf = (e: unknown): ProgramFailure => {
 };
 
 export function useRebateProgramPage(uuid: string | null) {
-    const program = ref<RebateProgram | null>(null);
+    const program = ref<RebateProgramCard | null>(null);
     const templates = ref<RebateProgramTemplate[]>([]);
     const participants = ref<RebateProgramParticipation[]>([]);
     const scopeVersion = ref<number | null>(null);

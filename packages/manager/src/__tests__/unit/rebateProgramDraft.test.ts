@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgramForm, programFormToInput } from '../../utils/rebateProgramDraft';
-import { programActions, canJoinProgram, isListFull } from '../../utils/rebateProgramView';
+import {
+    approvalNotice,
+    programActions,
+    canJoinProgram,
+    isListFull,
+} from '../../utils/rebateProgramView';
 
 const filled = () => ({
     ...emptyProgramForm(),
@@ -50,11 +55,24 @@ describe('program form to input', () => {
 });
 
 describe('program view rules', () => {
-    it('offers moves by status and never activation', () => {
-        expect(programActions('draft')).toEqual([]);
+    it('offers moves by status and never direct activation', () => {
+        expect(programActions('draft')).toEqual(['submit']);
+        expect(programActions('approval')).toEqual([]);
         expect(programActions('active')).toEqual(['suspend', 'end']);
-        expect(programActions('suspended')).toEqual(['end']);
+        expect(programActions('suspended')).toEqual(['resume', 'end']);
         expect(programActions('ended')).toEqual([]);
+    });
+
+    it('says why a draft is not running and keeps the approver comment', () => {
+        const last = { state: 'returned', comment: 'Rate is too high', detail: null };
+        expect(approvalNotice('draft', null)?.key).toBe('draft');
+        expect(approvalNotice('draft', last)).toMatchObject({
+            key: 'returned',
+            variant: 'warning',
+            comment: 'Rate is too high',
+        });
+        expect(approvalNotice('approval', last)).toMatchObject({ key: 'waiting', comment: null });
+        expect(approvalNotice('active', last)).toBeNull();
     });
 
     it('allows joining only a running program', () => {

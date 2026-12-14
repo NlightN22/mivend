@@ -1,12 +1,37 @@
-import type { RebateProgram } from '../api/rebateProgram';
+import type { ProgramTransition, RebateProgram, RebateProgramApproval } from '../api/rebateProgram';
 
-export type ProgramTransitionKind = 'suspend' | 'end';
+export type ProgramTransitionKind = ProgramTransition;
 
-// Mirrors the server move rules; activation is closed on purpose until the approval kind exists.
+// Mirrors the server move rules; a draft becomes active only through its approval.
 export function programActions(status: string): ProgramTransitionKind[] {
+    if (status === 'draft') return ['submit'];
     if (status === 'active') return ['suspend', 'end'];
-    if (status === 'suspended') return ['end'];
+    if (status === 'suspended') return ['resume', 'end'];
     return [];
+}
+
+const REFUSALS = ['rejected', 'returned', 'cancelled', 'invalidated', 'failed'];
+
+export interface ApprovalNotice {
+    key: string;
+    variant: 'info' | 'warning';
+    comment: string | null;
+    detail: string | null;
+}
+
+// Why a program is not running yet: never filed, waiting, or sent back by the last attempt.
+export function approvalNotice(
+    status: string,
+    approval: RebateProgramApproval | null,
+): ApprovalNotice | null {
+    const plain = { comment: null, detail: null };
+    if (status === 'approval') return { key: 'waiting', variant: 'info', ...plain };
+    if (status !== 'draft') return null;
+    if (!approval || !REFUSALS.includes(approval.state)) {
+        return { key: 'draft', variant: 'info', ...plain };
+    }
+    const { state: key, comment, detail } = approval;
+    return { key, variant: 'warning', comment: comment ?? null, detail: detail ?? null };
 }
 
 export const canEditProgram = (status: string): boolean => status === 'draft';

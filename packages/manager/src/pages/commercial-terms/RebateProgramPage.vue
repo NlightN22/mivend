@@ -7,6 +7,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useRebateProgramPage } from '../../composables/useRebateProgramPage';
 import { canEditProgram, canJoinProgram, programErrorText } from '../../utils/rebateProgramView';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import RebateProgramApprovalNotice from '../../components/commercial-terms/RebateProgramApprovalNotice.vue';
 import RebateProgramActions from '../../components/commercial-terms/RebateProgramActions.vue';
 import RebateProgramForm from '../../components/commercial-terms/RebateProgramForm.vue';
 import RebateProgramParticipants from '../../components/commercial-terms/RebateProgramParticipants.vue';
@@ -52,12 +53,7 @@ function onSaved(savedUuid: string): void {
         <p v-else-if="page.loading.value">{{ t('commercialTerms.programs.loading') }}</p>
         <p v-else-if="!program">{{ t('commercialTerms.programs.errors.NOT_FOUND') }}</p>
         <template v-else>
-            <MvNotice
-                v-if="program.status === 'draft'"
-                variant="info"
-                data-testid="program-draft-note"
-                >{{ t('commercialTerms.programs.draftNote') }}</MvNotice
-            >
+            <RebateProgramApprovalNotice :status="program.status" :approval="program.approval" />
             <MvNotice v-if="actionText" variant="warning" data-testid="program-action-error">{{
                 actionText
             }}</MvNotice>
@@ -90,7 +86,7 @@ function onSaved(savedUuid: string): void {
                 @move="page.transition"
             />
             <RebateProgramParticipants
-                v-if="program.status !== 'draft'"
+                v-if="program.status !== 'draft' && program.status !== 'approval'"
                 :participants="page.participants.value"
                 :progress="page.progress.value"
                 :currency="program.currency"
