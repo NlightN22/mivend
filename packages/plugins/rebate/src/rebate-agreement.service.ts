@@ -31,6 +31,9 @@ export class RebateAgreementError extends Error {
             | 'NO_ERP_ID'
             | 'OVERLAP'
             | 'NOT_PUBLISHABLE'
+            | 'RECIPIENT_REQUIRED'
+            | 'SCOPE_UNKNOWN'
+            | 'RECIPIENT_NOT_OF_PARTNER'
             | 'INVALID',
         readonly issues: DraftIssue[] = [],
     ) {

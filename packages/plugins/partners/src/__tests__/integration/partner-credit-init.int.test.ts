@@ -2,6 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ForbiddenError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
+import { ContractTypeSetting } from '@mivend/plugin-counterparty';
+import { PartnerCreditStateService } from '../../credit-change/partner-credit-state.service';
 import { PartnerComponentService } from '../../sync/partner-component.service';
 import { PartnerEnsureService } from '../../sync/partner-ensure.service';
 import { creditKit } from './credit-init-kit';
@@ -37,6 +39,37 @@ afterAll(async () => {
 });
 
 const { sql, managed, contract, figures, initLogs, bare } = creditKit(() => f);
+
+describe('a non-credit contract type', () => {
+    it('counts neither in the initial figures nor in the live credit state', async () => {
+        const repo = f.dataSource.getRepository(ContractTypeSetting);
+        await repo.save(new ContractTypeSetting({ code: 'type-equipment', nonCredit: true }));
+        try {
+            const id = await managed('Equipment holder');
+            await contract(id, { creditLimit: '100', debtDaysLimit: 10 });
+            await contract(
+                id,
+                { creditLimit: '5000', debtDaysLimit: 1825, contractType: 'type-equipment' },
+                true,
+            );
+            const created = await f.write.createManual(f.ctx, {
+                counterpartyId: String(id),
+                responsibleAdministratorId: '1',
+            });
+            expect(await figures(Number(created.id))).toEqual({
+                creditLimitAmount: '100.00',
+                creditTermDays: null,
+            });
+            const { state } = await new PartnerCreditStateService(f.connection).load(
+                f.ctx,
+                Number(created.id),
+            );
+            expect([state.poolsMinor, state.maxCounterpartyDays]).toEqual([10_000, 0]);
+        } finally {
+            await repo.clear();
+        }
+    });
+});
 
 describe('initial figures at creation', () => {
     it('the sync sets the limit sum and the largest main term inside the creation', async () => {

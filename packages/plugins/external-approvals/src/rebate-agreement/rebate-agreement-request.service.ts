@@ -11,6 +11,7 @@ import type { ExternalApprovalsOptions } from '../types';
 import { buildRebateAgreementBody } from './rebate-agreement-body';
 import type { CommitmentTarget, RebateAgreementFacts } from './rebate-agreement-body';
 import { namedGoods } from './rebate-goods-names';
+import { recipientRef } from './rebate-recipient-ref';
 import { templateName } from './rebate-words';
 
 type FactsRow = Omit<
@@ -23,7 +24,10 @@ type FactsRow = Omit<
     | 'counterpartyScope'
     | 'commitmentTarget'
     | 'templateName'
+    | 'recipient'
 > & {
+    recipientId: string | null;
+    recipientName: string | null;
     scopeSize: string;
     ownTemplateName: string | null;
     commitmentKind: string | null;
@@ -36,11 +40,13 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
         a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid",
+        r."erpId" AS "recipientId", r.name AS "recipientName",
         cc.kind AS "commitmentKind", cc.target::text AS "commitmentTarget", k.currency AS "commitmentCurrency",
         (SELECT count(*) FROM partner_counterparty pc WHERE pc."partnerId" = p.id AND pc."validTo" IS NULL) AS "scopeSize"
     FROM rebate_agreement a
     JOIN partner p ON p.uuid = a."partnerUuid"
     JOIN rebate_template t ON t.uuid = a."templateUuid"
+    LEFT JOIN counterparty r ON r.id = a."recipientCounterpartyId"
     LEFT JOIN contract_commitment cc ON cc.uuid::text = a."goalCommitmentUuid"::text
     LEFT JOIN contract k ON k.id = cc."contractId"
     WHERE a.uuid = $1`;
@@ -98,6 +104,7 @@ export class RebateAgreementApprovalRequestService implements OnApplicationBoots
                     counterparties && count !== null
                         ? { id: counterparties.id, version: counterparties.version, count }
                         : null,
+                recipient: recipientRef(row.recipientId, row.recipientName),
                 commitmentTarget: targetOf(row),
                 initiatorErpId,
             },

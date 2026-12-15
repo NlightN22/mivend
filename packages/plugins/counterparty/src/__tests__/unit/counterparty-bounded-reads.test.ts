@@ -23,7 +23,8 @@ describe('findBounded sites (ContractService)', () => {
             { write: async () => undefined } as never,
             { next: async () => '0000001' } as never,
         );
-        find.mockResolvedValueOnce(rows(1000));
+        // The second read is the non-credit contract type settings.
+        find.mockResolvedValueOnce(rows(1000)).mockResolvedValueOnce([]);
         expect(await service.findActiveForCounterparty(ctx, 1)).toHaveLength(1000);
         expect(find).toHaveBeenCalledWith(expect.objectContaining({ take: 1001 }));
         find.mockResolvedValueOnce(rows(1001));

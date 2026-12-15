@@ -73,6 +73,8 @@ export const contractEditSchema = gql`
     extend type Query {
         contracts(counterpartyId: ID!): [Contract!]!
         contract(id: ID!): Contract
+        "Contract type values configured as outside the credit figures"
+        nonCreditContractTypes: [String!]!
     }
 
     extend type Mutation {

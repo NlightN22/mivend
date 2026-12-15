@@ -119,7 +119,11 @@ afterAll(async () => {
     await dropTestSchema(schema);
 });
 
-async function seedContract(version: number, erpId: string | null = null): Promise<void> {
+async function seedContract(
+    version: number,
+    erpId: string | null = null,
+    contractType = 'type-1',
+): Promise<void> {
     const cp = await dataSource.getRepository(TestCounterparty).save({ erpId: 'erp-cp-1' });
     await dataSource.getRepository(TestCurrency).save({ entityId: 'cur-1', code: 'RUB' });
     const row = await dataSource.getRepository(TestContract).save({
@@ -133,7 +137,7 @@ async function seedContract(version: number, erpId: string | null = null): Promi
         name: `Contract v${version}`,
         contractKind: 'kind-1',
         paymentKind: 'bank',
-        contractType: 'type-1',
+        contractType,
         settlementMode: 'by-orders',
         contractDate: '2026-01-10',
     });
@@ -170,6 +174,20 @@ describe('contract outbound (integration, real Postgres)', () => {
         expect(publish).toHaveBeenCalledTimes(1);
         expect(publish.mock.calls[0][0]).toBe('contract.changed');
         expect((await outbox()).filter(r => r.status !== 'published')).toHaveLength(0);
+    });
+
+    it('publishes a contract of an equipment type once, carrying the type as stored', async () => {
+        await seedContract(1, 'erp-contract-1', 'type-equipment');
+        await enqueue(1);
+        await processor.processPendingBatch();
+        await enqueue(1);
+        await processor.processPendingBatch();
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        expect(publish.mock.calls[0][1]).toMatchObject({
+            uuid,
+            contractSnapshot: { contractType: 'type-equipment' },
+        });
     });
 
     it('a late event for an older version sends nothing new, the current record already queued', async () => {

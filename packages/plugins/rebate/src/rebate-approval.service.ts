@@ -9,6 +9,7 @@ import { RebateAgreementError, RebateAgreementService } from './rebate-agreement
 import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
+import { keepRecipient } from './rebate-recipient';
 import { commitmentGoalIssues } from './templates/commitment-goal';
 import { termIssues } from './templates/document-terms';
 
@@ -140,6 +141,14 @@ export class RebateApprovalService {
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             if (await this.overlaps(txCtx, agreementUuid))
                 throw new RebateAgreementError('OVERLAP');
+            const recipient = await keepRecipient(
+                this.connection,
+                txCtx,
+                'rebate_agreement',
+                agreementUuid,
+                row.partnerUuid,
+            );
+            if (recipient === null) throw new RebateAgreementError('RECIPIENT_REQUIRED');
             await this.port.enqueue(txCtx, agreementUuid, initiatorErpId);
             await ctxQuery(
                 this.connection,

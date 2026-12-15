@@ -91,7 +91,7 @@ export class RebateReadService {
             this.connection,
             ctx,
             `SELECT uuid, number, "agreementUuid", "periodFrom"::text, "periodTo"::text, "factBase"::float8 AS "factBase",
-                    "ratePercent"::float8 AS "ratePercent", "settledBefore"::float8 AS "settledBefore", amount::float8 AS amount,
+                    "ratePercent"::float8 AS "ratePercent", "settledBefore"::float8 AS "settledBefore", (amount + "adjustmentAmount")::float8 AS amount,
                     status, "erpTransferStatus"
                FROM rebate_settlement WHERE "agreementUuid" = $1 ORDER BY "periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],

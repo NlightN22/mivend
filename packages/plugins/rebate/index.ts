@@ -28,7 +28,18 @@ export type {
     RebateScopeDescription,
 } from './src/rebate-scope-description';
 export { RebateSettlementService } from './src/rebate-settlement.service';
-export { RebateSettlementCreatedEvent } from './src/rebate-settlement-created.event';
+export { RebateSettlementAdjustment } from './src/entities/rebate-settlement-adjustment.entity';
+export { RebateSettlementConfirmedEvent } from './src/rebate-settlement-confirmed.event';
+export { RebateReviewService } from './src/rebate-review.service';
+export { RebateReviewError } from './src/rebate-review-error';
+export { RebateSettlementApprovalPort } from './src/rebate-settlement-approval.port';
+export type {
+    RebateSettlementApprovalSender,
+    RebateSettlementFiling,
+} from './src/rebate-settlement-approval.port';
+export { RebateSettlementApprovalService } from './src/rebate-settlement-approval.service';
+export { RebateSettlementResendPort } from './src/rebate-settlement-resend.port';
+export { RebateSettlementResendService } from './src/rebate-settlement-resend.service';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';
 export type { RebateSettlementOutbound } from './src/rebate-settlement-outbound.service';
 export { RebateTransferStatusService } from './src/rebate-transfer-status.service';

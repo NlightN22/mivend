@@ -6,6 +6,7 @@ import {
     RequestContext,
     TransactionalConnection,
 } from '@vendure/core';
+import { creditContractSql } from '@mivend/plugin-counterparty';
 import { PLACEMENT_KEY } from 'shared';
 
 import { DEFAULT_DEFERRED_ORDER_MAX_AGE_DAYS } from './constants';
@@ -30,7 +31,7 @@ export class OpenDeferredExposureService {
     }
 
     // Per order, once: order total minus Settled payments, for orders with a live payment whose latest
-    // placement does not opt out (card awaiting payment). Excludes `excludeOrderId`, cancelled and too-old orders.
+    // placement does not opt out (card awaiting payment). Excludes `excludeOrderId`, cancelled, non-credit-contract and too-old orders.
     async sumUnconfirmedRubles(
         ctx: RequestContext,
         counterpartyId: ID,
@@ -61,6 +62,11 @@ export class OpenDeferredExposureService {
                        WHERE p."orderId" = o.id AND p.state IN ('Created', 'Authorized', 'Settled')
                    )
                    AND o.id <> $3
+                   AND NOT EXISTS (
+                       SELECT 1 FROM contract k
+                       WHERE k."erpId" = o."customFieldsSelectedcontractid"
+                         AND NOT (${creditContractSql('k')})
+                   )
                    AND o."customFieldsErpstatus" IN (${UNCONFIRMED_ERP_STATUSES_SQL})
                    AND o.state <> 'Cancelled'
                    AND o."orderPlacedAt" > now() - make_interval(days => $4::int)`,

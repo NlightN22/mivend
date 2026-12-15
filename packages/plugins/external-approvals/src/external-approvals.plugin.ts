@@ -80,6 +80,7 @@ import { RebateAgreementRequestSenderService } from './rebate-agreement/rebate-a
 import { RebateAgreementResultHandler } from './rebate-agreement/rebate-agreement-result.handler';
 import { RebateDocuments } from './rebate-agreement/rebate-document';
 import { RebateProgramApprovalRequestService } from './rebate-agreement/rebate-program-request.service';
+import { RebateSettlementApprovalRequestService } from './rebate-agreement/rebate-settlement-request.service';
 import { ExternalRebateAgreementApprovalRequest } from './entities/external-rebate-agreement-approval-request.entity';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
@@ -252,6 +253,7 @@ import type { ExternalApprovalsOptions } from './types';
         RebateAgreementRequestSenderService,
         RebateAgreementResultHandler,
         RebateProgramApprovalRequestService,
+        RebateSettlementApprovalRequestService,
         RebateDocuments,
         ReservationTermApprovalRequestService,
         ReservationTermSenderService,

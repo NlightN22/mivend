@@ -1,3 +1,5 @@
+import { creditContractSql } from './contract-credit-types';
+
 // A limit string that is not a plain non-negative number is treated as "no limit".
 const LIMIT_NUMERIC = `CASE WHEN c."creditLimit" ~ '^[0-9]+(\\.[0-9]+)?$' THEN c."creditLimit"::numeric END`;
 
@@ -7,7 +9,7 @@ const SUMS_CTE = `sums AS (
            SUM(CASE WHEN c."controlledIndividually" IS NOT TRUE THEN ${LIMIT_NUMERIC} END) AS pool,
            SUM(CASE WHEN c."controlledIndividually" IS TRUE THEN ${LIMIT_NUMERIC} END) AS flagged
     FROM contract c
-    WHERE c."isActive"
+    WHERE c."isActive" AND ${creditContractSql('c')}
     GROUP BY c."counterpartyId"
 )`;
 
@@ -16,7 +18,7 @@ WITH ${SUMS_CTE},
 target AS (
     SELECT c.id,
            CASE
-               WHEN NOT c."isActive" THEN NULL
+               WHEN NOT c."isActive" OR NOT ${creditContractSql('c')} THEN NULL
                WHEN c."controlledIndividually" IS TRUE AND COALESCE(s.flagged, 0) > COALESCE(s.pool, 0)
                    THEN ROUND(${LIMIT_NUMERIC} * COALESCE(s.pool, 0) / s.flagged, 2)
                ELSE ${LIMIT_NUMERIC}
@@ -62,7 +64,7 @@ SELECT COUNT(*)::int AS n FROM upd`;
 export const recomputePaymentDelayDaysSql = `
 WITH target AS (
     SELECT cp.id,
-           COALESCE(CASE WHEN mc."isActive" THEN mc."debtDaysLimit" END, 0) AS days
+           COALESCE(CASE WHEN mc."isActive" AND ${creditContractSql('mc')} THEN mc."debtDaysLimit" END, 0) AS days
     FROM counterparty cp
     LEFT JOIN contract mc ON mc."erpId" = cp."mainContractId"
 ),

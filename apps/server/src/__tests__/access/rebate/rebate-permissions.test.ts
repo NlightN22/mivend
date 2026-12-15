@@ -124,6 +124,16 @@ const PROGRAM_WRITES: Array<[string, string, Record<string, unknown>]> = [
     ],
 ];
 
+const REVIEWS: Array<[string, string]> = [
+    ['submitRebateSettlement', 'submitRebateSettlement(uuid: $u, revision: 0)'],
+    [
+        'adjustRebateSettlement',
+        'adjustRebateSettlement(uuid: $u, revision: 0, amount: 1, reason: "r")',
+    ],
+    ['recalculateRebateSettlement', 'recalculateRebateSettlement(uuid: $u, revision: 0)'],
+    ['resendRebateSettlement', 'resendRebateSettlement(uuid: $u)'],
+].map(([name, call]) => [name, `mutation($u: String!) { ${call} { uuid } }`]);
+
 // ReadRebate opens the reads only; agreement and program writes have their own rights; a role with none sees nothing.
 describe('rebate API permissions', () => {
     const base = (): string => inject('accessBaseUrl');
@@ -133,6 +143,7 @@ describe('rebate API permissions', () => {
     let none: string;
     let readOnly: string;
     let agreementWriter: string;
+    let reviewer: string;
     let settingsOnly: string;
 
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
@@ -166,6 +177,7 @@ describe('rebate API permissions', () => {
         none = await actorWith('rebate-none', ['ReadCatalog']);
         readOnly = await actorWith('rebate-read', ['ReadRebate']);
         agreementWriter = await actorWith('rebate-agreement-writer', ['ManageRebateAgreement']);
+        reviewer = await actorWith('rebate-reviewer', ['ReviewRebateSettlement']);
         settingsOnly = await actorWith('rebate-settings', ['ManageCommercialSettings']);
     });
 
@@ -206,6 +218,18 @@ describe('rebate API permissions', () => {
         expect(templates.errors).toEqual([]);
         const list = await admin(settingsOnly, `query { rebatePrograms(take: 1) { uuid } }`);
         expect(list.errors.join()).toMatch(DENIED);
+    });
+
+    it.each(REVIEWS)('opens %s to the settlement preparation right only', async (name, query) => {
+        for (const token of [readOnly, agreementWriter]) {
+            const refused = await admin(token, query, { u: UUID });
+            expect(refused.errors.join()).toMatch(DENIED);
+        }
+        const allowed = await admin(reviewer, query, { u: UUID });
+        // Submitting asks for the ERP id of the login before it looks for the settlement.
+        expect(allowed.errors.join()).toContain(
+            name === 'submitRebateSettlement' ? 'rebate.NO_ERP_ID' : 'rebate.NOT_FOUND',
+        );
     });
 
     it('answers the registry switch of a reader without widening or failing', async () => {

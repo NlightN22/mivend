@@ -29,7 +29,7 @@ const FIND = `SELECT ${COLUMNS} FROM external_rebate_agreement_approval_request
 
 export type RebateAgreementResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
 
-// The result of a rebate agreement or mass program approval; null for any other approval, so the next handler takes it.
+// The result of a rebate agreement, mass program or settlement approval; null for any other approval, so the next handler takes it.
 @Injectable()
 export class RebateAgreementResultHandler {
     constructor(
@@ -67,6 +67,7 @@ export class RebateAgreementResultHandler {
                 txCtx,
                 event.payload.outcome,
                 event.payload.approvalId,
+                comment,
             );
             if (!decision.applied) {
                 const reason = `Decision ignored: ${decision.reason}`;

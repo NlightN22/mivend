@@ -12,7 +12,11 @@ export interface RebateSettlementOutbound {
     agreementNumber: string;
     partnerUuid: string;
     counterpartyErpIds: string[];
+    // Null when the document names no counterparty that is still the partner's.
+    recipientErpId: string | null;
     organizationIds: string[];
+    // The ERP rejects a recipient with no contract, main or other, with the settlement's organization.
+    recipientHasContract: boolean;
     periodFrom: string;
     periodTo: string;
     currencyCode: string;
@@ -55,15 +59,29 @@ export class RebateSettlementOutboundService {
             `SELECT s.uuid AS "settlementUuid", s.number AS "settlementNumber", COALESCE(a.uuid, x.uuid) AS "agreementUuid",
                     COALESCE(a.number, p.number) AS "agreementNumber", COALESCE(a."partnerUuid", x."partnerUuid") AS "partnerUuid",
                     COALESCE(a.currency, p.currency) AS "currencyCode", s."periodFrom"::text, s."periodTo"::text, s."factBase"::text,
-                    s."ratePercent"::text, s."settledBefore"::text, s.amount::text, s."createdAt"
+                    s."ratePercent"::text, s."settledBefore"::text, (s.amount + s."adjustmentAmount")::text AS amount, s."createdAt"
                FROM rebate_settlement s
                LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
                LEFT JOIN rebate_program_participation x ON s."programUuid" IS NOT NULL AND x.uuid = s."agreementUuid"
                LEFT JOIN rebate_program p ON p.uuid = s."programUuid"
-              WHERE s.uuid = $1 AND COALESCE(a.uuid, x.uuid) IS NOT NULL LIMIT 1`,
+              WHERE s.uuid = $1 AND s.status = 'confirmed' AND s.amount + s."adjustmentAmount" > 0
+                AND COALESCE(a.uuid, x.uuid) IS NOT NULL LIMIT 1`,
             [settlementUuid],
         );
         if (!head) return null;
+        const [recipient] = await ctxQuery<Array<{ erpId: string }>>(
+            this.connection,
+            ctx,
+            `SELECT c."erpId" FROM rebate_settlement s
+               LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
+               LEFT JOIN rebate_program_participation x ON s."programUuid" IS NOT NULL AND x.uuid = s."agreementUuid"
+               JOIN counterparty c ON c.id = COALESCE(a."recipientCounterpartyId", x."recipientCounterpartyId")
+               JOIN partner_counterparty pc ON pc."counterpartyId" = c.id AND pc."validFrom" <= current_date
+                AND (pc."validTo" IS NULL OR pc."validTo" > current_date)
+               JOIN partner p ON p.id = pc."partnerId" AND p.uuid = COALESCE(a."partnerUuid", x."partnerUuid")
+              WHERE s.uuid = $1 LIMIT 1`,
+            [settlementUuid],
+        );
         const counterparties = await ctxQuery<Array<{ id: number; erpId: string }>>(
             this.connection,
             ctx,
@@ -84,6 +102,17 @@ export class RebateSettlementOutboundService {
                       `SELECT DISTINCT "organizationId" FROM contract WHERE "counterpartyId" = ANY($1::text[]) LIMIT 100`,
                       [counterparties.map(c => String(c.id))],
                   );
+        const recipientContracts =
+            !recipient || organizations.length !== 1
+                ? []
+                : await ctxQuery<unknown[]>(
+                      this.connection,
+                      ctx,
+                      `SELECT 1 FROM counterparty c JOIN contract k
+                          ON (k."counterpartyId" = c.id::text OR k."erpId" = c."mainContractId")
+                        WHERE c."erpId" = $1 AND k."organizationId" = $2 LIMIT 1`,
+                      [recipient.erpId, organizations[0].organizationId],
+                  );
         return {
             settlementUuid: head.settlementUuid,
             settlementNumber: head.settlementNumber,
@@ -92,7 +121,9 @@ export class RebateSettlementOutboundService {
             agreementNumber: head.agreementNumber,
             partnerUuid: head.partnerUuid,
             counterpartyErpIds: counterparties.map(c => c.erpId),
+            recipientErpId: recipient?.erpId ?? null,
             organizationIds: organizations.map(o => o.organizationId),
+            recipientHasContract: recipientContracts.length > 0,
             periodFrom: head.periodFrom,
             periodTo: head.periodTo,
             currencyCode: head.currencyCode,

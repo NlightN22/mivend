@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    counterpartyFigures,
     evaluateLimitChange,
     parseLimitMinor,
     type ContractLimitState,
@@ -36,6 +37,27 @@ const partner = (over: Partial<PartnerCaps> = {}): PartnerCaps => ({
 });
 
 describe('evaluateLimitChange', () => {
+    it('keeps a non-credit contract out of the pool, the term and the days cap', () => {
+        const equipment = contract({
+            id: 3,
+            erpId: 'c3',
+            limitMinor: 900_000,
+            debtDays: 1825,
+            isMain: false,
+            nonCredit: true,
+        });
+        const { violations } = evaluateLimitChange(
+            [main, equipment],
+            [{ contractId: 3, debtDays: 1826 }],
+            partner({ amountMinor: 100_000, termDays: 30 }),
+        );
+        expect(violations).toEqual([]);
+        expect(counterpartyFigures([equipment, main])).toEqual({
+            poolMinor: 100_000,
+            debtDays: 30,
+        });
+    });
+
     it('has no violation without partner caps and with days within the main contract', () => {
         const { violations } = evaluateLimitChange(
             [main, second],

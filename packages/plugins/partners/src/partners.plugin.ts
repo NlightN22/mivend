@@ -82,6 +82,7 @@ import { PartnerCreditRequestPort } from './credit-change/partner-credit-request
 import { PartnerCreditStateService } from './credit-change/partner-credit-state.service';
 import { PartnerCreditBackfillService } from './partner-credit-backfill.service';
 import { PartnerCreditInitService } from './partner-credit-init.service';
+import { PartnerCreditRecomputeService } from './partner-credit-recompute.service';
 import { PartnerLinkService } from './partner-link.service';
 import { PartnerMembershipPort } from './partner-membership.port';
 import { PartnerSiteLinkService } from './partner-site-link.service';
@@ -177,6 +178,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerMembershipPort,
         PartnerCreditInitService,
         PartnerCreditBackfillService,
+        PartnerCreditRecomputeService,
         PartnerSiteLinkService,
         PartnerSiteMoveService,
         PartnerSiteReadService,

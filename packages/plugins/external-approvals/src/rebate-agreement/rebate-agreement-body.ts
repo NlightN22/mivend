@@ -3,6 +3,8 @@ import type { UserRef } from '../types';
 export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
 
 import type { NamedGoods } from './rebate-goods-names';
+import { recipientBlock } from './rebate-recipient-ref';
+import type { RebateRecipientRef } from './rebate-recipient-ref';
 
 const MS_PER_DAY = 86_400_000;
 const MAX_SCOPE_SIZE = 1_000_000;
@@ -36,6 +38,7 @@ export interface RebateAgreementFacts {
     categoryIds: string[];
     goods: NamedGoods | null;
     counterpartyScope: { id: string; version: number; count: number } | null;
+    recipient: RebateRecipientRef | null;
     commitmentTarget: CommitmentTarget | null;
     initiatorErpId: string;
 }
@@ -62,6 +65,7 @@ export interface RebateAgreementBody {
         productConditions?: NamedGoods;
         counterpartyScope?: { id: string; version: number; name: string; count: number };
         goalCommitmentTarget?: CommitmentTarget;
+        recipient?: RebateRecipientRef;
         facts: {
             concessionEstimate: number | null;
             maxRatePercent: number;
@@ -130,6 +134,7 @@ export function buildRebateAgreementBody(
             }),
             ...(facts.goalCommitmentUuid &&
                 facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
+            ...recipientBlock(facts.recipient),
             facts: {
                 concessionEstimate: concessionEstimate(
                     maxRatePercent,

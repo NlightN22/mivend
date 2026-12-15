@@ -90,7 +90,7 @@ async function budgetTakenByOthers(
                  SELECT "agreementUuid" AS basis, "amountAccrued" AS accrued, 0 AS settled
                    FROM rebate_accrual_slice WHERE "programUuid" = $1 AND "agreementUuid" <> $2
                  UNION ALL
-                 SELECT "agreementUuid", 0, amount
+                 SELECT "agreementUuid", 0, amount + "adjustmentAmount"
                    FROM rebate_settlement WHERE "programUuid" = $1 AND "agreementUuid" <> $2
              ) booked GROUP BY basis
          ) per_participant LIMIT 1`,

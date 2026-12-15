@@ -48,6 +48,7 @@ import { PowerOfAttorneyListService } from './power-of-attorney-list/power-of-at
 import { TradingPointErp } from './entities/trading-point-erp.entity';
 import { CounterpartyErp } from './entities/counterparty-erp.entity';
 import { ContractErp } from './entities/contract-erp.entity';
+import { ContractTypeSetting } from './entities/contract-type-setting.entity';
 import { ContractAmendmentService } from './contract-amendment.service';
 import { ContractEditResolver } from './contract-edit.resolver';
 import { ContractExpiringListService } from './contract-expiring-list.service';
@@ -255,6 +256,7 @@ const adminResolvers = [
         ContractAmendment,
         ContractCommitment,
         ContractErp,
+        ContractTypeSetting,
         ContractFile,
         ContractPowerOfAttorneyErp,
         CreditTermRequest,

@@ -26,6 +26,7 @@ export const contractRenewalSchema = gql`
         counterpartyId: ID!
         counterpartyName: String
         organizationId: String!
+        contractType: String!
         validFrom: String
         validTo: String!
         status: String!
@@ -50,6 +51,7 @@ export const contractRenewalSchema = gql`
         counterpartyName: StringOperators
         organizationId: StringOperators
         validTo: DateOperators
+        contractType: StringOperators
         _and: [ExpiringContractFilterParameter!]
     }
 

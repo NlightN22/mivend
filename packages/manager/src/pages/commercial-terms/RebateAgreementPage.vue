@@ -12,6 +12,7 @@ import type { RebatePartnerRef } from '../../composables/useRebateAgreementPage'
 import { useRebateCommitments } from '../../composables/useRebateCommitments';
 import { rebateAgreementLink } from '../../utils/relatedDocuments';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import RebateAgreementRecipient from '../../components/commercial-terms/RebateAgreementRecipient.vue';
 import RebateAgreementForm from '../../components/commercial-terms/RebateAgreementForm.vue';
 import RebateAgreementView from '../../components/commercial-terms/RebateAgreementView.vue';
 import RebatePartnerPicker, {
@@ -103,6 +104,12 @@ const open = (id: string): void => {
                     settlements: page.data.value.settlements,
                     erp: null,
                 }"
+            />
+            <RebateAgreementRecipient
+                v-if="agreement"
+                :agreement="agreement"
+                :can-manage="canManage"
+                @changed="page.reload"
             />
             <template v-if="partner && editable && canManage">
                 <RebateAgreementForm

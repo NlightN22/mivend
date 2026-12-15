@@ -93,3 +93,17 @@ export function rebateProgramRules(body: Rec): string[] {
     problems.push(...conditionProblems(program));
     return problems;
 }
+
+export function rebateSettlementRules(body: Rec): string[] {
+    const settlement = rec(body.rebateSettlement);
+    const period = rec(settlement.period);
+    const adjustment = rec(settlement.adjustment);
+    const problems: string[] = [];
+    if (dayOf(period.to) < dayOf(period.from))
+        problems.push('rebateSettlement.period ends before it starts');
+    const adjusted = settlement.adjustment == null ? 0 : num(adjustment.amount);
+    if (num(settlement.totalAmount) !== num(settlement.calculatedAmount) + adjusted) {
+        problems.push('rebateSettlement.totalAmount must equal calculatedAmount plus adjustment');
+    }
+    return problems;
+}

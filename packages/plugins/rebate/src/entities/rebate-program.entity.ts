@@ -78,6 +78,9 @@ export class RebateProgram extends UuidEntity {
     @Column({ type: 'varchar' })
     budgetPolicy!: string;
 
+    @Column({ type: 'boolean', default: false })
+    publishedToClient!: boolean;
+
     @Column({ type: 'int', nullable: true })
     createdByUserId!: number | null;
 }

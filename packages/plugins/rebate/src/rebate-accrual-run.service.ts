@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
-import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
+import { RebateSettlementConfirmedEvent } from './rebate-settlement-confirmed.event';
 
 import { RebateAccrualService, type AccrualOutcome } from './rebate-accrual.service';
 import { RebateSettlementService } from './rebate-settlement.service';
@@ -101,7 +101,7 @@ export class RebateAccrualRunService {
         ctx: RequestContext,
         sql: string,
         params: unknown[],
-        work: (row: T) => Promise<void>,
+        work: (row: T) => Promise<unknown>,
     ): Promise<void> {
         let afterId = 0;
         for (;;) {
@@ -117,16 +117,17 @@ export class RebateAccrualRunService {
         }
     }
 
-    // A settlement whose event was lost between the commit and the outbox write is still not_sent an hour later; the builder is idempotent.
+    // A confirmed settlement whose event was lost is still not_sent; the builder is idempotent. The whole set is walked, because
+    // the ERP answers whenever it does and unanswered ones must not shadow the rest.
     private async republishUnsent(ctx: RequestContext): Promise<void> {
-        const rows = await ctxQuery<Array<{ uuid: string }>>(
-            this.connection,
+        await this.eachRow<{ uuid: string }>(
             ctx,
-            `SELECT uuid FROM rebate_settlement WHERE "erpTransferStatus" = 'not_sent' AND "createdAt" < now() - interval '1 hour'
+            `SELECT id, uuid FROM rebate_settlement WHERE status = 'confirmed' AND "erpTransferStatus" = 'not_sent'
+                AND amount + "adjustmentAmount" > 0 AND "reviewedAt" < now() - interval '1 hour' AND id > $1
               ORDER BY id LIMIT ${BATCH}`,
+            [],
+            row => this.eventBus.publish(new RebateSettlementConfirmedEvent(ctx, row.uuid)),
         );
-        for (const row of rows)
-            await this.eventBus.publish(new RebateSettlementCreatedEvent(ctx, row.uuid));
     }
 
     private async accrue(

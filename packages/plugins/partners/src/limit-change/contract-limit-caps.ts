@@ -10,6 +10,8 @@ export interface ContractLimitState {
     limitMinor: number;
     debtDays: number;
     isMain: boolean;
+    // Its contract type is configured as outside the credit figures.
+    nonCredit?: boolean;
 }
 
 export interface ContractLimitRequest {
@@ -63,12 +65,12 @@ export function minorToNumber(minor: number): number {
 
 export function poolOf(contracts: ContractLimitState[]): number {
     return contracts
-        .filter(c => c.isActive && !c.controlledIndividually)
+        .filter(c => c.isActive && !c.controlledIndividually && !c.nonCredit)
         .reduce((sum, c) => sum + c.limitMinor, 0);
 }
 
 export function counterpartyFigures(contracts: ContractLimitState[]): CounterpartyFigures {
-    const main = contracts.find(c => c.isMain && c.isActive);
+    const main = contracts.find(c => c.isMain && c.isActive && !c.nonCredit);
     return { poolMinor: poolOf(contracts), debtDays: main?.debtDays ?? 0 };
 }
 
@@ -132,11 +134,11 @@ function daysViolations(
     next: ContractLimitState[],
     requests: ContractLimitRequest[],
 ): LimitViolation[] {
-    const mainBefore = current.find(c => c.isMain && c.isActive)?.debtDays ?? 0;
+    const mainBefore = counterpartyFigures(current).debtDays;
     const mainAfter = counterpartyFigures(next).debtDays;
     const touched = new Set(requests.filter(r => r.debtDays !== undefined).map(r => r.contractId));
     return next
-        .filter(c => c.isActive && !c.isMain)
+        .filter(c => c.isActive && !c.isMain && !c.nonCredit)
         .filter(c => mainAfter !== mainBefore || touched.has(c.id))
         .filter(c => c.debtDays > mainAfter)
         .map(c => ({

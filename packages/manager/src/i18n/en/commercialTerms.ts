@@ -69,6 +69,7 @@ export default {
         columns: {
             number: 'Number',
             partner: 'Partner',
+            recipient: 'Bonus recipient',
             status: 'Status',
             periodFrom: 'Start',
             periodTo: 'End',
@@ -82,6 +83,7 @@ export default {
             source: 'Source',
             base: 'Turnover base',
             amount: 'Retro bonus amount',
+            review: 'Check',
             transfer: 'In the ERP',
         },
         create: {

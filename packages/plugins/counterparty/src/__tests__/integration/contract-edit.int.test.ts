@@ -20,7 +20,12 @@ import { ContractService, type ContractStreamFields } from '../../contract.servi
 import { ContractErp } from '../../entities/contract-erp.entity';
 import { ContractAmendment } from '../../entities/contract-amendment.entity';
 import { Contract } from '../../entities/contract.entity';
-import { TestContract, TestContractAmendment } from './contract-table.fixture';
+import { ContractTypeSetting } from '../../entities/contract-type-setting.entity';
+import {
+    TestContract,
+    TestContractAmendment,
+    TestContractTypeSetting,
+} from './contract-table.fixture';
 
 const { schema, extra } = testSchemaOptions('contract_edit');
 const ctx = testRequestContext;
@@ -71,7 +76,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestContract, ContractErp, TestContractAmendment],
+        entities: [TestContract, ContractErp, TestContractAmendment, TestContractTypeSetting],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -81,11 +86,13 @@ beforeAll(async () => {
         getRepository: (c: never, entity: unknown) =>
             base.getRepository(
                 c,
-                (entity === Contract
-                    ? TestContract
-                    : entity === ContractAmendment
-                      ? TestContractAmendment
-                      : entity) as never,
+                (entity === ContractTypeSetting
+                    ? TestContractTypeSetting
+                    : entity === Contract
+                      ? TestContract
+                      : entity === ContractAmendment
+                        ? TestContractAmendment
+                        : entity) as never,
             ),
     } as unknown as TransactionalConnection;
     const numbering = { next: async () => String(++seq).padStart(7, '0') } as never;

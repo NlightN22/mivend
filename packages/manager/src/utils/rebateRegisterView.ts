@@ -2,6 +2,13 @@ import { REBATE_STATUS_VARIANT } from './rebateView';
 
 export const REBATE_STATUSES = Object.keys(REBATE_STATUS_VARIANT);
 export const REBATE_INTERVALS = ['month', 'quarter', 'half-year', 'year', 'end'];
+export const REBATE_REVIEW_STATUSES = ['created', 'approval', 'returned', 'confirmed'];
+export const REBATE_REVIEW_VARIANT = {
+    created: 'warning',
+    approval: 'info',
+    returned: 'danger',
+    confirmed: 'success',
+} as const;
 export const REBATE_TRANSFER_STATUSES = ['not_sent', 'accepted', 'posted', 'rejected'];
 
 interface RateFields {

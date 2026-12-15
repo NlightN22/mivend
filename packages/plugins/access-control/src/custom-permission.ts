@@ -246,6 +246,11 @@ export const CustomPermission = {
         description:
             'Draft, suspend and end mass rebate programs and join partners to them or take them out (#484)',
     }),
+    ReviewRebateSettlement: new PermissionDefinition({
+        name: 'ReviewRebateSettlement',
+        description:
+            'Confirm, return, adjust and recalculate rebate settlements (the financial check of a calculation) (#484)',
+    }),
     ManageMarketingActivity: new PermissionDefinition({
         name: 'ManageMarketingActivity',
         description: 'Create marketing activities and show them to customers or hide them (#484)',

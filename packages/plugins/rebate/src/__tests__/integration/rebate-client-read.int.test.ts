@@ -49,7 +49,7 @@ beforeAll(async () => {
         status varchar, currency varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb,
         "limitAmount" bigint, "goalAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid, "periodFrom" date,
-        "periodTo" date, amount bigint, "erpTransferStatus" varchar)`);
+        "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);
     const facts = { turnover: async () => turnover } as unknown as RebateFactPort;
     service = new RebateClientReadService(createTestConnection(db), facts);
 });

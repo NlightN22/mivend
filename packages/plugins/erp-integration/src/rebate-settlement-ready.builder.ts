@@ -30,9 +30,16 @@ export class RebateSettlementReadyBuilder {
         if (!s) return outboundSkip(`no rebate settlement ${settlementUuid}`);
         if (s.counterpartyErpIds.length === 0)
             return outboundSkip('the partner had no counterparty in the period');
+        if (!s.recipientErpId)
+            return outboundSkip('no unambiguous recipient counterparty of the bonus');
         if (s.organizationIds.length !== 1) {
             return outboundSkip(
                 `${s.organizationIds.length} organizations in the contracts of the partner, one expected`,
+            );
+        }
+        if (!s.recipientHasContract) {
+            return outboundSkip(
+                'the recipient counterparty of the bonus has no contract with the organization of the settlement',
             );
         }
         return outboundSend([
@@ -47,6 +54,7 @@ export class RebateSettlementReadyBuilder {
                     agreementNumber: s.agreementNumber,
                     partnerUuid: s.partnerUuid,
                     counterpartyIds: s.counterpartyErpIds,
+                    recipientCounterpartyId: s.recipientErpId,
                     organizationId: s.organizationIds[0],
                     periodFrom: s.periodFrom,
                     periodTo: s.periodTo,

@@ -3,6 +3,7 @@ import { tr } from '../../utils/lazyLabels';
 import { entityFilter } from '../../api/entityFilters';
 import {
     REBATE_INTERVALS,
+    REBATE_REVIEW_STATUSES,
     REBATE_STATUSES,
     REBATE_TRANSFER_STATUSES,
 } from '../../utils/rebateRegisterView';
@@ -39,6 +40,15 @@ const partnerColumn = (): AdvancedDataTableColumn => ({
     ...entityFilter('partner'),
 });
 
+const recipientColumn = (): AdvancedDataTableColumn => ({
+    field: 'recipient',
+    header: col('recipient'),
+    width: 220,
+    minWidth: 160,
+    priority: 4,
+    filterConfig: NOT_FILTERED,
+});
+
 const period = (
     field: 'periodFrom' | 'periodTo',
     priority: number,
@@ -59,6 +69,7 @@ export function buildAgreementColumns(): AdvancedDataTableColumn[] {
     return [
         numberColumn(),
         partnerColumn(),
+        recipientColumn(),
         {
             field: 'status',
             header: col('status'),
@@ -154,6 +165,7 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
             filterOperators: [...NUMBER_OPERATORS],
         },
         partnerColumn(),
+        recipientColumn(),
         period('periodFrom', 7, false),
         period('periodTo', 8),
         {
@@ -179,6 +191,18 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'number',
             filterScale: 100,
+        },
+        {
+            field: 'status',
+            header: col('review'),
+            sortField: 'status',
+            width: 140,
+            minWidth: 130,
+            priority: 7,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOptions: options('rebatePages.settlement.statusNames', REBATE_REVIEW_STATUSES),
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'erpTransferStatus',

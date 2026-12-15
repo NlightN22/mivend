@@ -10,6 +10,10 @@ import {
     RebateProgramApprovalPort,
     RebateProgramApprovalService,
     RebateProgramService,
+    RebateSettlement,
+    RebateSettlementAdjustment,
+    RebateSettlementApprovalPort,
+    RebateSettlementApprovalService,
 } from '@mivend/plugin-rebate';
 import {
     createTestConnection,
@@ -26,13 +30,19 @@ import { RebateAgreementRequestSenderService } from '../../rebate-agreement/reba
 import { RebateAgreementResultHandler } from '../../rebate-agreement/rebate-agreement-result.handler';
 import { RebateDocuments } from '../../rebate-agreement/rebate-document';
 import { RebateProgramApprovalRequestService } from '../../rebate-agreement/rebate-program-request.service';
+import { RebateSettlementApprovalRequestService } from '../../rebate-agreement/rebate-settlement-request.service';
 import { approvalEvent } from '../fixtures/approval-event';
 
 export const ctx = testRequestContext as unknown as RequestContext;
 export const PARTNER = '33333333-3333-4333-8333-333333333333';
 export const TEMPLATE = '44444444-4444-4444-8444-444444444444';
 
-const ENTITIES = [ExternalRebateAgreementApprovalRequest, ExternalApprovalResult];
+const ENTITIES = [
+    ExternalRebateAgreementApprovalRequest,
+    ExternalApprovalResult,
+    RebateSettlement,
+    RebateSettlementAdjustment,
+];
 
 export interface RebateHarness {
     connection: TransactionalConnection;
@@ -42,6 +52,8 @@ export interface RebateHarness {
     programs: RebateProgramApprovalService;
     programRequests: RebateProgramApprovalRequestService;
     documents: RebateDocuments;
+    settlements: RebateSettlementApprovalService;
+    published: string[];
     agreements: RebateAgreementService;
     results: RebateAgreementResultHandler;
     sender: RebateAgreementRequestSenderService;
@@ -66,10 +78,14 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await dataSource.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
     await dataSource.query(
+        `CREATE TABLE counterparty (id int primary key, "erpId" varchar, name varchar)`,
+    );
+    await dataSource.query(`INSERT INTO counterparty VALUES (1, 'cp-1', 'Office')`);
+    await dataSource.query(
         `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
     );
     await dataSource.query(
-        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "validTo" date)`,
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int DEFAULT 1, "validFrom" date DEFAULT '2020-01-01', "validTo" date)`,
     );
     await dataSource.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
@@ -78,7 +94,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalCommitmentUuid" uuid, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
-        "updatedAt" timestamp default now())`);
+        "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     const connection: TransactionalConnection = createTestConnection(dataSource);
     const actor = { erpId: 'staff-1' as string | null };
     const answer = { status: 201, body: {} as unknown };
@@ -106,7 +122,24 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         } as never,
         { countPartners: async () => audience.count } as never,
     );
-    const documents = new RebateDocuments(approvals, programApprovals);
+    const published: string[] = [];
+    const settlementPort = new RebateSettlementApprovalPort();
+    const settlements = new RebateSettlementApprovalService(
+        connection,
+        {
+            publish: async (e: { settlementUuid: string }) => void published.push(e.settlementUuid),
+        } as never,
+        settlementPort,
+        { getActorErpId: async () => actor.erpId } as never,
+    );
+    new RebateSettlementApprovalRequestService(connection, settlementPort, {
+        instanceType: 'central',
+        sourceId: 'mivend',
+    }).onApplicationBootstrap();
+    await dataSource.query(
+        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
+    );
+    const documents = new RebateDocuments(approvals, programApprovals, settlements);
     const programRequests = new RebateProgramApprovalRequestService(
         connection,
         programPort,
@@ -130,6 +163,8 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         programRequests,
         audience,
         documents,
+        settlements,
+        published,
         agreements,
         actor,
         answer,

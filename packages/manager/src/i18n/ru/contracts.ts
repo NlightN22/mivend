@@ -15,6 +15,7 @@ const contracts: typeof en = {
         validTo: 'Действует до',
         priceType: 'Тип цены',
         credit: 'Кредитный лимит',
+        contractType: 'Тип договора',
         actions: 'Действия',
     },
     status: {
@@ -25,6 +26,7 @@ const contracts: typeof en = {
         terminated: 'Расторгнут',
         'unknown-term': 'Без срока',
     },
+    types: { Оборудование: 'Оборудование' },
     list: {
         open: 'Открыть',
         create: 'Новый договор',

@@ -69,6 +69,7 @@ export default {
         columns: {
             number: 'Номер',
             partner: 'Партнёр',
+            recipient: 'Получатель бонуса',
             status: 'Статус',
             periodFrom: 'Начало',
             periodTo: 'Конец',
@@ -82,6 +83,7 @@ export default {
             source: 'Источник',
             base: 'База оборота',
             amount: 'Сумма ретробонуса',
+            review: 'Проверка',
             transfer: 'В учётной системе',
         },
         create: {

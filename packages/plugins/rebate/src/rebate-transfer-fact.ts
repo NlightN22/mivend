@@ -11,8 +11,8 @@ export type TransferDecision =
 
 const RANK: Record<TransferStatus, number> = { not_sent: 0, accepted: 1, rejected: 2, posted: 3 };
 
-// A fact never lowers the status (a posted settlement stays posted), a fact about a lower version is stale, and a refusal of the
-// current version may be followed by acceptance only through a new version, never by a late duplicate of an older fact.
+// A fact never lowers the status (a posted settlement stays posted), a fact about a lower version is stale, and a late
+// acceptance never replaces a refusal: only a staff resend or a new version reopens it.
 export function decideTransfer(
     current: { status: TransferStatus; version: number },
     fact: TransferFact,

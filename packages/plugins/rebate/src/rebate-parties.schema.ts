@@ -1,0 +1,52 @@
+import type { DocumentNode } from 'graphql';
+import gql from 'graphql-tag';
+
+export const rebatePartiesSchema: DocumentNode = gql`
+    "Counterparty the bonus is credited to; linked is false when it left the partner, so nothing is transferred."
+    type RebateRecipient {
+        counterpartyId: ID!
+        erpId: String!
+        name: String!
+        linked: Boolean!
+    }
+
+    extend type RebateAgreement {
+        recipient: RebateRecipient
+    }
+
+    extend type RebateAgreementRow {
+        recipient: RebateRecipient
+    }
+
+    extend type RebateSettlementRow {
+        recipient: RebateRecipient
+    }
+
+    extend type RebateSettlementCard {
+        recipient: RebateRecipient
+    }
+
+    extend type RebateProgramParticipation {
+        recipient: RebateRecipient
+        publishedToClient: Boolean!
+    }
+
+    extend type RebateProgram {
+        publishedToClient: Boolean!
+    }
+
+    extend type Mutation {
+        setRebateAgreementRecipient(uuid: String!, counterpartyId: ID!): RebateAgreement!
+        setRebateParticipationRecipient(
+            programUuid: String!
+            partnerUuid: String!
+            counterpartyId: ID!
+        ): RebateProgramParticipation!
+        publishRebateProgram(uuid: String!, published: Boolean!): RebateProgram!
+        publishRebateParticipation(
+            programUuid: String!
+            partnerUuid: String!
+            published: Boolean!
+        ): RebateProgramParticipation!
+    }
+`;

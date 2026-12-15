@@ -35,6 +35,7 @@ const facts: RebateAgreementFacts = {
     categoryIds: [],
     goods: null,
     counterpartyScope: null,
+    recipient: { id: 'cp-1', name: 'Office' },
     commitmentTarget: null,
     initiatorErpId: 'staff-1',
 };
@@ -91,6 +92,14 @@ describe('buildRebateAgreementBody', () => {
         body.rebateAgreement.goalCommitmentTarget = { value: 1.5, currency: 'RUB' };
         body.rebateAgreement.productConditions = { include: [{}], exclude: [] };
         expect(approvalBodyViolations(body)).toHaveLength(2);
+    });
+
+    it('sends the recipient in its own field and omits it when unnamed', () => {
+        const sent = buildRebateAgreementBody(facts, options);
+        expect(sent.rebateAgreement.recipient).toEqual({ id: 'cp-1', name: 'Office' });
+        expect(approvalBodyViolations(sent)).toEqual([]);
+        const unnamed = buildRebateAgreementBody({ ...facts, recipient: null }, options);
+        expect(unnamed.rebateAgreement).not.toHaveProperty('recipient');
     });
 
     it('sends the highest rate of the scale, not the last one', () => {

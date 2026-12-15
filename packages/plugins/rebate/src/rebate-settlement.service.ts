@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
+import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { earnedByPeriodEnd, type EarnedRebate } from './rebate-earned';
-import { RebateSettlementCreatedEvent } from './rebate-settlement-created.event';
 import {
     loadRebateBasis,
     rebateRefLockKey,
@@ -23,7 +22,6 @@ export class RebateSettlementService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
-        private readonly eventBus: EventBus,
         private readonly facts: RebateFactPort,
     ) {}
 
@@ -115,13 +113,16 @@ export class RebateSettlementService {
         if (factTo < basis.periodFrom) return null;
         const due = await this.dueCumulative(ctx, basis, to, factTo);
         if (!due) return null;
-        const [{ before }] = await ctxQuery<Array<{ before: string }>>(
+        const [{ before, counted }] = await ctxQuery<Array<{ before: string; counted: string }>>(
             this.connection,
             ctx,
-            `SELECT COALESCE(SUM(amount), 0)::text AS before FROM rebate_settlement WHERE "agreementUuid" = $1`,
+            `SELECT COALESCE(SUM(amount), 0)::text AS before, COALESCE(SUM(amount + "adjustmentAmount"), 0)::text AS counted
+               FROM rebate_settlement WHERE "agreementUuid" = $1`,
             [basis.uuid],
         );
-        const amount = due.amount - Number(before);
+        // Adjustments stay out of the baseline (they are not undone next period) but count against the limit.
+        const room = basis.limit === null ? Infinity : basis.limit - Number(counted);
+        const amount = Math.min(due.amount - Number(before), room);
         if (amount <= 0) return null;
         const number = await this.numbering.next(ctx, 'rebate-settlement');
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
@@ -151,7 +152,6 @@ export class RebateSettlementService {
               WHERE "agreementUuid" = $2 AND "settlementUuid" IS NULL AND "sliceTo" <= $3::date`,
             [row.uuid, basis.uuid, to],
         );
-        await this.eventBus.publish(new RebateSettlementCreatedEvent(ctx, row.uuid));
         return row.uuid;
     }
 }

@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { entityFilter } from '../../api/entityFilters';
 import { tr } from '../../utils/lazyLabels';
+import { contractTypeLabel, nonCreditTypes } from './contractTypes';
 
 const col = (field: string): string => tr(`contracts.columns.${field}`);
 const NOT_FILTERED = { type: 'none' } as const;
@@ -72,6 +73,21 @@ export const EXPIRING_COLUMNS: AdvancedDataTableColumn[] = [
         minWidth: 140,
         filterConfig: NOT_FILTERED,
         ...entityFilter('organizationByErpId', { serverField: 'organizationId' }),
+    },
+    {
+        field: 'contractType',
+        get header() {
+            return col('contractType');
+        },
+        width: 160,
+        priority: 4,
+        minWidth: 120,
+        filterConfig: NOT_FILTERED,
+        filterType: 'select',
+        filterOperators: ['eq', 'notEq'],
+        get filterOptions() {
+            return nonCreditTypes.value.map(value => ({ value, label: contractTypeLabel(value) }));
+        },
     },
     {
         field: 'status',

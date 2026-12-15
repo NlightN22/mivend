@@ -28,6 +28,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     PartnerTerritoryBackfillLog:
         'append-only record of the partner membership backfill command, itself the audit record',
     ContractAmendment: HISTORY,
+    ContractTypeSetting: 'seeded reference row, no write path',
     ContractFile:
         'uploaded file record; it carries its own uploader and time, a replacement is a new row',
     RoleDefaultGrant: 'config table written only by migrate and the CLI, never by a user action',
@@ -351,6 +352,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'CommercialPolicy',
     'CommercialPolicyVersion',
     'RebateSettlement',
+    'RebateSettlementAdjustment',
     'PartnerOwnerAssignment',
     'StaffPosition',
     'StaffPositionHolder',

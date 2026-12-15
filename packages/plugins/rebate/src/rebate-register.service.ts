@@ -26,6 +26,8 @@ const SETTLEMENT_FROM = `FROM rebate_settlement "st" ${SETTLEMENT_SOURCE_JOIN}
 const SETTLEMENT_SOURCE = `${SOURCE_KIND} AS "sourceKind", ${SOURCE_UUID} AS "sourceUuid", ${SOURCE_NUMBER} AS "sourceNumber",
     ${SOURCE_PARTNER_UUID} AS "partnerUuid", ${SOURCE_CURRENCY} AS "currency"`;
 
+const ADJUSTMENTS_SHOWN = 100;
+
 export interface RegisterPage<T> {
     items: T[];
     totalItems: number;
@@ -64,7 +66,7 @@ export class RebateRegisterService {
                     ORDER BY "s"."sliceTo" DESC, "s"."id" DESC LIMIT 1) "sl" ON true
                LEFT JOIN LATERAL (SELECT SUM("amountAccrued") AS "accrued" FROM rebate_accrual_slice "s"
                     WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."agreementVersion" = "a"."version") "ac" ON true
-               LEFT JOIN LATERAL (SELECT "number", "periodFrom", "periodTo", "amount" FROM rebate_settlement "t"
+               LEFT JOIN LATERAL (SELECT "number", "periodFrom", "periodTo", "amount" + "adjustmentAmount" AS "amount" FROM rebate_settlement "t"
                     WHERE "t"."agreementUuid" = "a"."uuid" ORDER BY "t"."periodTo" DESC, "t"."id" DESC LIMIT 1) "ls" ON true`,
             list,
             input,
@@ -88,8 +90,8 @@ export class RebateRegisterService {
             ctx,
             `SELECT "st"."uuid", "st"."number", ${SETTLEMENT_SOURCE}, "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
-                    "st"."factBase"::float8 AS "factBase", "st"."amount"::float8 AS "amount", "st"."status",
-                    "st"."erpTransferStatus"
+                    "st"."factBase"::float8 AS "factBase", ("st"."amount" + "st"."adjustmentAmount")::float8 AS "amount",
+                    "st"."status", "st"."erpTransferStatus"
                ${SETTLEMENT_FROM}`,
             list,
             input,
@@ -105,12 +107,24 @@ export class RebateRegisterService {
                     "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
                     "st"."factBase"::float8 AS "factBase", "st"."ratePercent"::float8 AS "ratePercent",
-                    "st"."settledBefore"::float8 AS "settledBefore", "st"."amount"::float8 AS "amount", "st"."status",
+                    "st"."settledBefore"::float8 AS "settledBefore", ("st"."amount" + "st"."adjustmentAmount")::float8 AS "amount",
+                    "st"."amount"::float8 AS "calculatedAmount", "st"."adjustmentAmount"::float8 AS "adjustmentAmount",
+                    "st"."revision", "st"."reviewNote", "st"."reviewedAt", "st"."status",
+                    NOT EXISTS (SELECT 1 FROM rebate_settlement "l" WHERE "l"."agreementUuid" = "st"."agreementUuid"
+                        AND "l"."periodTo" > "st"."periodTo") AS "canRecalculate",
                     "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid"
                ${SETTLEMENT_FROM} WHERE "st"."uuid" = $1 LIMIT 1`,
             [uuid],
         );
-        return row ?? null;
+        if (!row) return null;
+        const adjustments = await ctxQuery<Array<Record<string, unknown>>>(
+            this.connection,
+            ctx,
+            `SELECT uuid, amount::float8 AS amount, reason, "createdAt" FROM rebate_settlement_adjustment
+              WHERE "settlementUuid" = $1 ORDER BY id DESC LIMIT $2`,
+            [uuid, ADJUSTMENTS_SHOWN],
+        );
+        return { ...row, adjustments };
     }
 
     private async count(

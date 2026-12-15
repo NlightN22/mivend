@@ -69,7 +69,14 @@ beforeAll(async () => {
         id serial PRIMARY KEY, "erpId" varchar, "debtDaysLimit" integer,
         "counterpartyId" varchar NOT NULL, "creditLimit" varchar,
         "controlledIndividually" boolean, "isActive" boolean NOT NULL DEFAULT true,
-        "effectiveCreditLimit" numeric(18,2), "updatedAt" timestamp DEFAULT now())`);
+        "effectiveCreditLimit" numeric(18,2), "updatedAt" timestamp DEFAULT now(),
+        "contractType" varchar NOT NULL DEFAULT 'supply')`);
+    await run(
+        `CREATE TABLE contract_type_setting (code varchar PRIMARY KEY, "nonCredit" boolean NOT NULL)`,
+    );
+    await run(
+        `INSERT INTO contract_type_setting VALUES ('type-equipment', true), ('supply', false)`,
+    );
     service = new CreditLimitRecomputeService(createTestConnection(dataSource));
 });
 
@@ -159,6 +166,24 @@ describe('credit limit recompute (real SQL)', () => {
             paymentDelaysUpdated: 0,
         });
         expect(await poolOf(id)).toBe(250);
+    });
+
+    it('leaves a non-credit contract type out of the pool, the limits and the term', async () => {
+        const id = await addCounterparty([{ limit: '100' }]);
+        await run(
+            `INSERT INTO contract ("erpId", "counterpartyId", "creditLimit", "controlledIndividually",
+                "debtDaysLimit", "contractType")
+             VALUES ('eq-1', $1, '5000', true, 1825, 'type-equipment')`,
+            [String(id)],
+        );
+        await run(`UPDATE counterparty SET "mainContractId" = 'eq-1' WHERE id = $1`, [id]);
+        await service.recomputeAll(testRequestContext);
+        expect(await poolOf(id)).toBe(100);
+        expect(await effective(id)).toEqual(['100.00', null]);
+        const [row] = await run(`SELECT "paymentDelayDays" AS d FROM counterparty WHERE id = $1`, [
+            id,
+        ]);
+        expect(Number(row.d)).toBe(0);
     });
 
     it('drains more changed rows than one batch', async () => {

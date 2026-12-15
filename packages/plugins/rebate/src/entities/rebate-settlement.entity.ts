@@ -4,7 +4,7 @@ import { Column, Entity, Index } from 'typeorm';
 
 const money = { to: (v: number) => v, from: (v: string) => Number(v) };
 
-// Created once per agreement and period by the scheduled task; an approved settlement is immutable, a correction is a linked operation.
+// Created once per agreement and period by the scheduled task; a confirmed settlement is immutable.
 @Entity('rebate_settlement')
 @Index('IDX_rebate_settlement_number', ['number'], { unique: true })
 @Index('IDX_rebate_settlement_period', ['agreementUuid', 'periodFrom', 'periodTo'], {
@@ -43,8 +43,24 @@ export class RebateSettlement extends UuidEntity {
     @Column({ type: 'bigint', transformer: money })
     amount!: number;
 
+    // 'created' (to be prepared), 'approval', 'returned' (for rework) or 'confirmed' (final).
     @Column({ type: 'varchar', default: 'created' })
     status!: string;
+
+    @Column({ type: 'bigint', default: 0, transformer: money })
+    adjustmentAmount!: number;
+
+    @Column({ type: 'int', default: 0 })
+    revision!: number;
+
+    @Column({ type: 'varchar', nullable: true })
+    reviewNote!: string | null;
+
+    @Column({ type: 'int', nullable: true })
+    reviewedByUserId!: number | null;
+
+    @Column({ type: 'timestamp', nullable: true })
+    reviewedAt!: Date | null;
 
     @Column({ type: 'varchar', default: 'not_sent' })
     erpTransferStatus!: string;

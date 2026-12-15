@@ -48,5 +48,11 @@ export class RebateProgramParticipation extends UuidEntity {
     exitedOn!: string | null;
 
     @Column({ type: 'int', nullable: true })
+    recipientCounterpartyId!: number | null;
+
+    @Column({ type: 'boolean', default: false })
+    publishedToClient!: boolean;
+
+    @Column({ type: 'int', nullable: true })
     joinedByUserId!: number | null;
 }

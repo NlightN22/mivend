@@ -14,6 +14,7 @@ export default {
         validTo: 'Valid until',
         priceType: 'Price type',
         credit: 'Credit limit',
+        contractType: 'Contract type',
         actions: 'Actions',
     },
     status: {
@@ -24,6 +25,7 @@ export default {
         terminated: 'Terminated',
         'unknown-term': 'No term',
     },
+    types: { Оборудование: 'Equipment' },
     list: {
         open: 'Open',
         create: 'New contract',

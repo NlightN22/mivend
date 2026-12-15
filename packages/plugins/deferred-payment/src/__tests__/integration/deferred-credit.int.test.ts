@@ -46,6 +46,27 @@ describe('credit control over open orders (real SQL + decide)', () => {
         expect(await exceeded(buyer, 10_000)).toBe(false); // exactly 100k
     });
 
+    it('leaves out an open order on a non-credit contract, not one on an ordinary contract', async () => {
+        await h.run(
+            `INSERT INTO contract_type_setting (code, "nonCredit") VALUES ('type-equipment', true)`,
+        );
+        await h.run(
+            `INSERT INTO contract ("erpId", "contractType") VALUES ('eq-1', 'type-equipment'), ('goods-1', 'supply')`,
+        );
+        const buyer = await h.addBuyer(100_000);
+        const equipment = await h.addOrder(buyer, 90_000);
+        await h.run(`UPDATE "order" SET "customFieldsSelectedcontractid" = 'eq-1' WHERE id = $1`, [
+            equipment,
+        ]);
+        const goods = await h.addOrder(buyer, 50_000);
+        await h.run(
+            `UPDATE "order" SET "customFieldsSelectedcontractid" = 'goods-1' WHERE id = $1`,
+            [goods],
+        );
+        expect(await exceeded(buyer, 50_000)).toBe(false);
+        expect(await exceeded(buyer, 50_000.01)).toBe(true);
+    });
+
     it('adds the open orders on top of the ERP credit balance', async () => {
         const buyer = await h.addBuyer(100_000, 50_000);
         await h.addOrder(buyer, 30_000);

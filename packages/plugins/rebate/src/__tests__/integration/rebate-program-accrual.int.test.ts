@@ -65,38 +65,36 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
-        status varchar, "periodFrom" date)`);
+        status varchar, "periodFrom" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,
         "limitProgram" bigint, "budgetPolicy" varchar)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
-        "programVersion" int, "partnerUuid" uuid, "exitedOn" date)`);
+        "programVersion" int, "partnerUuid" uuid, "exitedOn" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
         unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`);
     await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, "programUuid" uuid, "erpTransferStatus" varchar default 'not_sent',
+        "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid,
+        status varchar default 'created', revision int default 0, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent',
         "createdAt" timestamp default now(), unique ("agreementUuid", "periodFrom", "periodTo"))`);
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
-    await db.query(`CREATE TABLE counterparty (id serial primary key, "erpId" varchar)`);
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+        `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "mainContractId" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
     const connection = createTestConnection(db);
     const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };
     const eventBus = { publish: async () => undefined };
     accrual = new RebateAccrualService(connection, facts);
-    settlements = new RebateSettlementService(
-        connection,
-        numbering as never,
-        eventBus as never,
-        facts,
-    );
+    settlements = new RebateSettlementService(connection, numbering as never, facts);
     outbound = new RebateSettlementOutboundService(connection);
     runner = new RebateAccrualRunService(connection, accrual, settlements, eventBus as never);
 });
@@ -210,6 +208,8 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
 
     it('sends a program settlement with the participation uuid and the program number', async () => {
         const [uuid] = await settle(2);
+        expect(await outbound.load(ctx, uuid)).toBeNull();
+        await db.query(`UPDATE rebate_settlement SET status = 'confirmed'`);
         expect(await outbound.load(ctx, uuid)).toMatchObject({
             agreementUuid: participation(2),
             agreementNumber: '2000000001',

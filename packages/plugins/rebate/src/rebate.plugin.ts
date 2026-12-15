@@ -4,6 +4,14 @@ import type { RuntimeVendureConfig } from '@vendure/core';
 import { RebateAccrualSlice } from './entities/rebate-accrual-slice.entity';
 import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
+import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
+import { RebateReviewResolver } from './rebate-review.resolver';
+import { rebateReviewSchema } from './rebate-review.schema';
+import { RebateReviewService } from './rebate-review.service';
+import { RebateSettlementApprovalPort } from './rebate-settlement-approval.port';
+import { RebateSettlementApprovalService } from './rebate-settlement-approval.service';
+import { RebateSettlementResendPort } from './rebate-settlement-resend.port';
+import { RebateSettlementResendService } from './rebate-settlement-resend.service';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { RebateSettlementService } from './rebate-settlement.service';
 import gql from 'graphql-tag';
@@ -47,6 +55,18 @@ import { RebateScopePort } from './rebate-scope-port';
 import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
 import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
 import { RebatePartnerCardService } from './rebate-partner-card.service';
+import { rebatePartiesSchema } from './rebate-parties.schema';
+import { RebatePartiesResolver } from './rebate-parties.resolver';
+import { RebatePublicationService } from './rebate-publication.service';
+import { RebateRecipientService } from './rebate-recipient.service';
+import { RebateRecipientReadService } from './rebate-recipient-read.service';
+import {
+    RebateAgreementRecipientResolver,
+    RebateAgreementRowRecipientResolver,
+    RebateParticipationRecipientResolver,
+    RebateSettlementCardRecipientResolver,
+    RebateSettlementRowRecipientResolver,
+} from './rebate-recipient-fields.resolver';
 
 @VendurePlugin({
     imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
@@ -55,6 +75,7 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateAgreement,
         RebateAccrualSlice,
         RebateSettlement,
+        RebateSettlementAdjustment,
         RebateProgram,
         RebateProgramParticipation,
     ],
@@ -62,6 +83,11 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateAccrualService,
         RebateAccrualRunService,
         RebateSettlementService,
+        RebateReviewService,
+        RebateSettlementApprovalService,
+        RebateSettlementApprovalPort,
+        RebateSettlementResendService,
+        RebateSettlementResendPort,
         RebateTransferStatusService,
         RebateSettlementOutboundService,
         RebateAgreementService,
@@ -82,6 +108,9 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateProgramReadService,
         RebateScopePort,
         RebatePartnerCardService,
+        RebateRecipientService,
+        RebateRecipientReadService,
+        RebatePublicationService,
     ],
     exports: [
         MechanismTemplateReadService,
@@ -94,22 +123,34 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
         RebateApprovalPort,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
+        RebateSettlementApprovalService,
+        RebateSettlementApprovalPort,
+        RebateSettlementResendPort,
     ],
     adminApiExtensions: {
         schema: gql`
             ${rebateSchema}
             ${rebateRegisterSchema}
+            ${rebateReviewSchema}
             ${rebateProgramSchema}
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
+            ${rebatePartiesSchema}
         `,
         resolvers: [
             RebateResolver,
             RebateRegisterResolver,
+            RebateReviewResolver,
             RebateProgramResolver,
             RebateProgramApprovalResolver,
             RebatePartnerCardResolver,
             MechanismTemplateResolver,
+            RebatePartiesResolver,
+            RebateAgreementRecipientResolver,
+            RebateAgreementRowRecipientResolver,
+            RebateSettlementRowRecipientResolver,
+            RebateSettlementCardRecipientResolver,
+            RebateParticipationRecipientResolver,
         ],
     },
     shopApiExtensions: {
