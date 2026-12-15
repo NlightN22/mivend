@@ -12,6 +12,7 @@ import type { ExternalApprovalsOptions } from '../types';
 import { buildGrantFloorBody, floorDocumentKey } from './grant-floor-request-body';
 import type { GrantFloorLineFacts } from './grant-floor-request-body';
 import type { GrantBenefitFacts } from './grant-benefit-note';
+import { GrantFactsService } from './grant-facts.service';
 import { buildGrantRequestBody } from './grant-request-body';
 
 interface FactsRow {
@@ -24,6 +25,8 @@ interface FactsRow {
     payload: {
         percent: number;
         approvalPercent?: number;
+        validFrom: string;
+        facetCode?: string | null;
         benefitType?: string;
         priceTypeCode: string;
         fixedPrice?: number | null;
@@ -55,6 +58,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly port: GrantRequestPort,
+        private readonly grantFacts: GrantFactsService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -100,6 +104,14 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 commitmentMissAction: row.payload.commitmentMissAction,
                 supersedesDiscountRuleId: row.payload.supersedesDiscountRuleId,
                 initiatorErpId: row.initiatorErpId,
+                approverFacts: await this.grantFacts.load(ctx, {
+                    counterpartyIds: ids,
+                    percent: row.payload.approvalPercent ?? row.payload.percent,
+                    validFrom: new Date(row.payload.validFrom),
+                    validTo: new Date(row.payload.validTo),
+                    facetCode: row.payload.facetCode ?? null,
+                    facetValueCode: row.payload.facetValueCode ?? null,
+                }),
             },
             {
                 sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,

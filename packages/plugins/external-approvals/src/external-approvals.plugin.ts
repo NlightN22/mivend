@@ -74,6 +74,7 @@ import { TerritoryTaskTypeRegistrar } from './territory-task/territory-task-type
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { ExternalGrantApprovalRequest } from './entities/external-grant-approval-request.entity';
 import { GrantApprovalRequestService } from './grant/grant-approval-request.service';
+import { GrantFactsService } from './grant/grant-facts.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { GrantResultHandler } from './grant/grant-result.handler';
 import { ExternalCreditTermApprovalRequest } from './entities/external-credit-term-approval-request.entity';
@@ -250,6 +251,7 @@ import type { ExternalApprovalsOptions } from './types';
         TransferCancelSenderService,
         TransferResultHandler,
         GrantApprovalRequestService,
+        GrantFactsService,
         GrantRequestSenderService,
         GrantResultHandler,
         CreditTermApprovalRequestService,

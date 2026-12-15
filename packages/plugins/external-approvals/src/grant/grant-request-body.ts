@@ -1,5 +1,6 @@
 import { documentNumberOf, httpsLink } from '../request-links';
 import { grantBenefitNote, type GrantBenefitFacts } from './grant-benefit-note';
+import { grantFactsBlock, type GrantApproverFacts } from './grant-facts';
 import type { UserRef } from '../types';
 
 export const GRANT_APPROVAL_TYPE = 'discount.grant';
@@ -18,6 +19,7 @@ export interface GrantFacts {
     initiatorErpId: string;
     // Set for terms that are not an additional discount.
     benefit?: GrantBenefitFacts;
+    approverFacts?: GrantApproverFacts;
 }
 
 export const ALL_CUSTOMERS_SCOPE = 'all-customers';
@@ -58,6 +60,7 @@ export interface GrantRequestBody {
         counterparties?: Array<{ id: string; name: string }>;
         justification: string;
         supersedesDiscountRuleId?: string;
+        facts?: GrantApproverFacts;
     };
 }
 
@@ -99,6 +102,7 @@ export function buildGrantRequestBody(
             ...(facts.supersedesDiscountRuleId && {
                 supersedesDiscountRuleId: facts.supersedesDiscountRuleId,
             }),
+            ...(facts.approverFacts && { facts: grantFactsBlock(facts.approverFacts) }),
         },
     };
 }

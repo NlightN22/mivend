@@ -29,6 +29,7 @@ import {
 import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
 import { ExternalGrantApprovalRequest } from '../../entities/external-grant-approval-request.entity';
 import { GrantApprovalRequestService } from '../../grant/grant-approval-request.service';
+import { GrantFactsService } from '../../grant/grant-facts.service';
 import { GrantRequestSenderService } from '../../grant/grant-request-sender.service';
 import { GrantResultHandler } from '../../grant/grant-result.handler';
 import { approvalEvent } from '../fixtures/approval-event';
@@ -50,6 +51,8 @@ export interface GrantHarness {
     // What the below-floor scan returns for a grant that asks for it; null means the scan finds nothing to plan.
     floor: { lines: unknown[] | null };
     sender: GrantRequestSenderService;
+    // What the special-terms economics answers: unreadable by default.
+    economics: { answer: { available: boolean; lines: Array<{ currency: string; cost: string }> } };
 }
 
 const ENTITIES = [
@@ -103,7 +106,13 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         registry,
     );
     const port = new GrantRequestPort();
-    const requests = new GrantApprovalRequestService(connection, port, {
+    const economics = {
+        answer: { available: false, lines: [] as Array<{ currency: string; cost: string }> },
+    };
+    const facts = new GrantFactsService(connection, {
+        estimate: async () => economics.answer,
+    } as never);
+    const requests = new GrantApprovalRequestService(connection, port, facts, {
         instanceType: 'central',
         sourceId: 'mivend',
     });
@@ -119,6 +128,7 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
         answer,
         hooks,
         floor,
+        economics,
         actor: { administratorId: '41' },
         drafts: null as unknown as DiscountGrantDraftService,
         work: new DiscountGrantWorkRequestService(
