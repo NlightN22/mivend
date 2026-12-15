@@ -70,6 +70,8 @@ const INVENTORY: Record<string, string> = {
         'RequestDiscountGrantApproval request flag shown on the registry row, no price value',
     'price-entry/src/discount-registry.schema.ts::belowFloor':
         'registry filter by the below-floor request flag, no price value',
+    'rebate/src/rebate.schema.ts::belowFloorAllowed':
+        'rebate agreement flag shown to the approver, no price value',
     'price-entry/src/discount-registry.schema.ts::fixedPrice':
         'registry row, rows filtered by allowed codes',
     'price-entry/src/discount-registry.schema.ts::priceType':
