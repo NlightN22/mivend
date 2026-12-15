@@ -113,6 +113,13 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'ReadCounterpartyRegistry',
     })),
+    ...['manager', 'department-head'].flatMap(roleCode =>
+        ['ReadRebate', 'ReviewRebateSettlement'].map(permission => ({
+            release: '1.1.182',
+            roleCode,
+            permission,
+        })),
+    ),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

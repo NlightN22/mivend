@@ -10,6 +10,7 @@ import { rebateReviewSchema } from './rebate-review.schema';
 import { RebateReviewService } from './rebate-review.service';
 import { RebateSettlementApprovalPort } from './rebate-settlement-approval.port';
 import { RebateSettlementApprovalService } from './rebate-settlement-approval.service';
+import { RebateVisibilityService } from './rebate-visibility.service';
 import { RebateSettlementResendPort } from './rebate-settlement-resend.port';
 import { RebateSettlementResendService } from './rebate-settlement-resend.service';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -85,6 +86,7 @@ import {
         RebateSettlementService,
         RebateReviewService,
         RebateSettlementApprovalService,
+        RebateVisibilityService,
         RebateSettlementApprovalPort,
         RebateSettlementResendService,
         RebateSettlementResendPort,

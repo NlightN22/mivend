@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampTake, ctxQuery, ownershipClause } from 'shared';
+import { clampTake, ctxQuery, ownershipClause, partnerOwnerSql } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
@@ -66,12 +66,14 @@ export class RebateProgramReadService {
         ctx: RequestContext,
         programUuid: string,
         take?: number,
+        ownerIds: string[] | null = null,
     ): Promise<Array<Record<string, unknown>>> {
         return ctxQuery(
             this.connection,
             ctx,
-            `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1 ORDER BY x.id DESC LIMIT $2`,
-            [programUuid, clampTake(take)],
+            `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1
+                AND ($3::text[] IS NULL OR ${partnerOwnerSql('pt.id')}::text = ANY($3::text[])) ORDER BY x.id DESC LIMIT $2`,
+            [programUuid, clampTake(take), ownerIds],
         );
     }
 

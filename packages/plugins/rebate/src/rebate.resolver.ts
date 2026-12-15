@@ -11,6 +11,7 @@ import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
 import { RebateApprovalService } from './rebate-approval.service';
 import { RebateReadService } from './rebate-read.service';
 import { assertSeesPartners } from './rebate-identity';
+import { RebateVisibilityService } from './rebate-visibility.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
 const MANAGE = CustomPermission.ManageRebateAgreement.Permission;
@@ -35,25 +36,28 @@ export class RebateResolver {
         private readonly agreements: RebateAgreementService,
         private readonly approvals: RebateApprovalService,
         private readonly reads: RebateReadService,
+        private readonly visibility: RebateVisibilityService,
     ) {}
 
     @Query()
     @Allow(READ)
-    rebateAgreement(
+    async rebateAgreement(
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown> | null> {
         assertSeesPartners(ctx);
+        await this.visibility.assertAgreement(ctx, args.uuid);
         return this.reads.agreement(ctx, args.uuid);
     }
 
     @Query()
     @Allow(READ)
-    rebateAgreementsOfPartner(
+    async rebateAgreementsOfPartner(
         @Ctx() ctx: RequestContext,
         @Args() args: { partnerUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
         assertSeesPartners(ctx);
+        await this.visibility.assertPartner(ctx, args.partnerUuid);
         return this.reads.agreementsOfPartner(ctx, args.partnerUuid, args.take);
     }
 
@@ -65,21 +69,23 @@ export class RebateResolver {
 
     @Query()
     @Allow(READ)
-    rebateProgress(
+    async rebateProgress(
         @Ctx() ctx: RequestContext,
         @Args() args: { agreementUuid: string },
     ): Promise<unknown> {
         assertSeesPartners(ctx);
+        await this.visibility.assertAgreement(ctx, args.agreementUuid);
         return this.reads.progress(ctx, args.agreementUuid);
     }
 
     @Query()
     @Allow(READ)
-    rebateSettlements(
+    async rebateSettlements(
         @Ctx() ctx: RequestContext,
         @Args() args: { agreementUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
         assertSeesPartners(ctx);
+        await this.visibility.assertAgreement(ctx, args.agreementUuid);
         return this.reads.settlements(ctx, args.agreementUuid, args.take);
     }
 

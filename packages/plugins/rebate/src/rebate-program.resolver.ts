@@ -11,6 +11,7 @@ import { RebateProgramJoinService } from './rebate-program-join.service';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramService, type SaveProgramInput } from './rebate-program.service';
 import { assertSeesPartners } from './rebate-identity';
+import { RebateVisibilityService } from './rebate-visibility.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
 const MANAGE = CustomPermission.ManageRebateProgram.Permission;
@@ -24,6 +25,7 @@ export class RebateProgramResolver {
         private readonly joins: RebateProgramJoinService,
         private readonly reads: RebateProgramReadService,
         private readonly accessScope: AccessScopeService,
+        private readonly visibility: RebateVisibilityService,
     ) {}
 
     @Query()
@@ -44,31 +46,34 @@ export class RebateProgramResolver {
 
     @Query()
     @Allow(READ)
-    rebateProgramParticipants(
+    async rebateProgramParticipants(
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
         assertSeesPartners(ctx);
-        return this.reads.participants(ctx, args.programUuid, args.take);
+        const owners = await this.visibility.ownerIds(ctx);
+        return this.reads.participants(ctx, args.programUuid, args.take, owners);
     }
 
     @Query()
     @Allow(READ)
-    rebateProgramProgress(
+    async rebateProgramProgress(
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; partnerUuid: string },
     ): Promise<unknown> {
         assertSeesPartners(ctx);
+        await this.visibility.assertPartner(ctx, args.partnerUuid);
         return this.reads.progress(ctx, args.programUuid, args.partnerUuid);
     }
 
     @Query()
     @Allow(READ)
-    rebateProgramOutsideScope(
+    async rebateProgramOutsideScope(
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; partnerUuid: string },
     ): Promise<boolean> {
         assertSeesPartners(ctx);
+        await this.visibility.assertPartner(ctx, args.partnerUuid);
         return this.reads.outsideScope(ctx, args.programUuid, args.partnerUuid);
     }
 

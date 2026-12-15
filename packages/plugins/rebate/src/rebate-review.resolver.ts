@@ -6,6 +6,7 @@ import { RebateRegisterService } from './rebate-register.service';
 import { RebateReviewError } from './rebate-review-error';
 import { RebateReviewService } from './rebate-review.service';
 import { RebateSettlementApprovalService } from './rebate-settlement-approval.service';
+import { RebateVisibilityService } from './rebate-visibility.service';
 import { RebateSettlementResendService } from './rebate-settlement-resend.service';
 
 const REVIEW = CustomPermission.ReviewRebateSettlement.Permission;
@@ -23,6 +24,7 @@ export class RebateReviewResolver {
         private readonly approval: RebateSettlementApprovalService,
         private readonly register: RebateRegisterService,
         private readonly resend: RebateSettlementResendService,
+        private readonly visibility: RebateVisibilityService,
     ) {}
 
     @Transaction()
@@ -64,6 +66,7 @@ export class RebateReviewResolver {
     }
 
     private async run(ctx: RequestContext, uuid: string, work: () => Promise<void>): Promise<Card> {
+        await this.visibility.assertSettlement(ctx, uuid);
         try {
             await work();
         } catch (error) {

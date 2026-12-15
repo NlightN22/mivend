@@ -9,6 +9,7 @@ import {
 import type { RegisterListInput } from './rebate-register-query';
 import { RebateRegisterService, type RegisterPage } from './rebate-register.service';
 import { assertSeesPartners } from './rebate-identity';
+import { RebateVisibilityService } from './rebate-visibility.service';
 
 const READ = CustomPermission.ReadRebate.Permission;
 
@@ -17,6 +18,7 @@ export class RebateRegisterResolver {
     constructor(
         private readonly register: RebateRegisterService,
         private readonly accessScope: AccessScopeService,
+        private readonly visibility: RebateVisibilityService,
     ) {}
 
     @Query()
@@ -26,7 +28,10 @@ export class RebateRegisterResolver {
         @Args() args: { options?: RegisterListInput },
     ): Promise<RegisterPage<Record<string, unknown>>> {
         assertSeesPartners(ctx);
-        const owners = await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership);
+        const owners = await this.visibility.narrow(
+            ctx,
+            await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership),
+        );
         return this.register.agreements(ctx, args.options, owners);
     }
 
@@ -37,17 +42,21 @@ export class RebateRegisterResolver {
         @Args() args: { options?: RegisterListInput },
     ): Promise<RegisterPage<Record<string, unknown>>> {
         assertSeesPartners(ctx);
-        const owners = await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership);
+        const owners = await this.visibility.narrow(
+            ctx,
+            await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership),
+        );
         return this.register.settlements(ctx, args.options, owners);
     }
 
     @Query()
     @Allow(READ)
-    rebateSettlement(
+    async rebateSettlement(
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown> | null> {
         assertSeesPartners(ctx);
+        await this.visibility.assertSettlement(ctx, args.uuid);
         return this.register.settlement(ctx, args.uuid);
     }
 }
