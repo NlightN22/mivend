@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -9,6 +9,14 @@ const { t } = useI18n();
 const route = useRoute();
 const authStore = useAuthStore();
 const tabs = computed(() => visibleCommercialTermsTabs(p => authStore.hasPermission(p)));
+
+onMounted(() =>
+    nextTick(() =>
+        document
+            .querySelector('.commercial-tabs__tab--active')
+            ?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+    ),
+);
 </script>
 
 <template>
@@ -62,5 +70,19 @@ const tabs = computed(() => visibleCommercialTermsTabs(p => authStore.hasPermiss
 .commercial-tabs__tab--active {
     border-bottom-color: var(--el-color-primary);
     color: var(--el-text-color-primary);
+}
+
+@media (max-width: 768px) {
+    .commercial-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    .commercial-tabs__tab,
+    .commercial-tabs__heading {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
 }
 </style>
