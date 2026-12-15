@@ -91,7 +91,7 @@ export class RebateRegisterService {
             `SELECT "st"."uuid", "st"."number", ${SETTLEMENT_SOURCE}, "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "st"."periodFrom"::text AS "periodFrom", "st"."periodTo"::text AS "periodTo",
                     "st"."factBase"::float8 AS "factBase", ("st"."amount" + "st"."adjustmentAmount")::float8 AS "amount",
-                    "st"."status", "st"."erpTransferStatus"
+                    "st"."kind", "st"."status", "st"."erpTransferStatus"
                ${SETTLEMENT_FROM}`,
             list,
             input,
@@ -110,10 +110,13 @@ export class RebateRegisterService {
                     "st"."settledBefore"::float8 AS "settledBefore", ("st"."amount" + "st"."adjustmentAmount")::float8 AS "amount",
                     "st"."amount"::float8 AS "calculatedAmount", "st"."adjustmentAmount"::float8 AS "adjustmentAmount",
                     "st"."revision", "st"."reviewNote", "st"."reviewedAt", "st"."status",
-                    NOT EXISTS (SELECT 1 FROM rebate_settlement "l" WHERE "l"."agreementUuid" = "st"."agreementUuid"
-                        AND "l"."periodTo" > "st"."periodTo") AS "canRecalculate",
-                    "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid"
-               ${SETTLEMENT_FROM} WHERE "st"."uuid" = $1 LIMIT 1`,
+                    ("st"."kind" = 'regular' AND NOT EXISTS (SELECT 1 FROM rebate_settlement "l" WHERE "l"."agreementUuid" = "st"."agreementUuid"
+                        AND "l"."periodTo" > "st"."periodTo")) AS "canRecalculate",
+                    "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid",
+                    "st"."kind", "st"."correctsSettlementUuid" AS "linkedSettlementUuid", "o"."number" AS "linkedSettlementNumber",
+                    "st"."recalculationVersion",
+                    (SELECT count(*) FROM rebate_settlement_line "ln" WHERE "ln"."settlementUuid" = "st"."uuid")::int AS "lineCount"
+               ${SETTLEMENT_FROM} LEFT JOIN rebate_settlement "o" ON "o"."uuid" = "st"."correctsSettlementUuid" WHERE "st"."uuid" = $1 LIMIT 1`,
             [uuid],
         );
         if (!row) return null;

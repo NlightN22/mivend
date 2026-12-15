@@ -9,6 +9,8 @@ export const REBATE_REVIEW_VARIANT = {
     returned: 'danger',
     confirmed: 'success',
 } as const;
+export const REBATE_SETTLEMENT_KINDS = ['regular', 'recovery'];
+export const REBATE_KIND_VARIANT = { regular: 'neutral', recovery: 'warning' } as const;
 export const REBATE_TRANSFER_STATUSES = ['not_sent', 'accepted', 'posted', 'rejected'];
 
 interface RateFields {

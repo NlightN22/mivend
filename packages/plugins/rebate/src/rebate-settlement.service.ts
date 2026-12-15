@@ -48,7 +48,9 @@ export class RebateSettlementService {
         );
     }
 
-    private settleRef(ctx: RequestContext, ref: RebateRef, today: string): Promise<string[]> {
+    private async settleRef(ctx: RequestContext, ref: RebateRef, today: string): Promise<string[]> {
+        const early = await loadRebateBasis(this.connection, ctx, ref);
+        const returns = early ? await this.recovery.prefetch(ctx, early, today) : null;
         return withAggregateLock(this.connection, ctx, rebateRefLockKey(ref), async txCtx => {
             const basis = await loadRebateBasis(this.connection, txCtx, ref);
             if (!basis || !['active', 'suspended', 'ended'].includes(basis.status)) return [];
@@ -69,7 +71,7 @@ export class RebateSettlementService {
                 const uuid = await this.settle(txCtx, basis, period.from, period.to);
                 if (uuid) created.push(uuid);
             }
-            const recovered = await this.recovery.recover(txCtx, basis, today);
+            const recovered = await this.recovery.recover(txCtx, basis, returns);
             if (recovered) created.push(recovered);
             return created;
         });

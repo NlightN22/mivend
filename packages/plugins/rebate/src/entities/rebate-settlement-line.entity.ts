@@ -27,6 +27,9 @@ export class RebateSettlementLine extends VendureEntity {
     @Column({ type: 'date' })
     documentDate!: string;
 
+    @Column({ type: 'varchar', nullable: true })
+    documentNumber!: string | null;
+
     // The realization a return names.
     @Column({ type: 'varchar', nullable: true })
     baseDocumentId!: string | null;

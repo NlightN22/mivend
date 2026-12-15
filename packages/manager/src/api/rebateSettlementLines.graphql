@@ -1,0 +1,18 @@
+query RebateSettlementLines($uuid: String!, $take: Int, $skip: Int) {
+    rebateSettlementLines(uuid: $uuid, take: $take, skip: $skip) {
+        totalItems
+        items {
+            documentId
+            documentNumber
+            documentType
+            documentDate
+            baseDocumentId
+            productErpId
+            productName
+            productSku
+            quantity
+            baseAmount
+            rebateAmount
+        }
+    }
+}

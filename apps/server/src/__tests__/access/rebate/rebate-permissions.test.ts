@@ -46,6 +46,10 @@ const READS: Array<[string, string]> = [
         `query { rebateSettlementsRegister(options: { take: 1 }) { totalItems items { uuid } } }`,
     ],
     ['rebateSettlement', `query($u: String!) { rebateSettlement(uuid: $u) { uuid } }`],
+    [
+        'rebateSettlementLines',
+        `query($u: String!) { rebateSettlementLines(uuid: $u, take: 1) { totalItems items { documentId } } }`,
+    ],
     ['rebateProgram', `query($u: String!) { rebateProgram(uuid: $u) { uuid } }`],
     ['rebatePrograms', `query { rebatePrograms(take: 1) { uuid } }`],
     [

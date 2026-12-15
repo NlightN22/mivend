@@ -11,11 +11,13 @@ import {
     RebateAgreementByUuidDocument,
     RebateCounterpartyCommitmentsDocument,
     RebateSettlementCardDocument,
+    RebateSettlementLinesDocument,
     RebateProgressDocument,
     RebateSettlementsDocument,
     type RebateAgreementByUuidQuery,
     type RebateCounterpartyCommitmentsQuery,
     type RebateSettlementCardQuery,
+    type RebateSettlementLinesQuery,
     type RebateProgressQuery,
     type RebateSettlementsQuery,
     type RebateTemplatesQuery,
@@ -77,6 +79,18 @@ export async function fetchRebateAgreement(uuid: string): Promise<RebateAgreemen
 
 export async function publishRebate(uuid: string, published: boolean): Promise<void> {
     await adminApi(PublishRebateAgreementDocument, { uuid, published });
+}
+
+export type RebateSettlementLinePage = RebateSettlementLinesQuery['rebateSettlementLines'];
+export type RebateSettlementLine = RebateSettlementLinePage['items'][number];
+
+export async function fetchRebateSettlementLines(
+    uuid: string,
+    take: number,
+    skip: number,
+): Promise<RebateSettlementLinePage> {
+    return (await adminApi(RebateSettlementLinesDocument, { uuid, take, skip }))
+        .rebateSettlementLines;
 }
 
 export async function fetchRebateSettlementCard(

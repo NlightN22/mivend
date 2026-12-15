@@ -48,7 +48,11 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "programUuid" uuid, "agreementVersion" int, "periodFrom" date, "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "revision" int default 0, "reviewNote" varchar, "reviewedAt" timestamp,
         "erpTransferStatus" varchar default 'not_sent', "factBase" bigint default 0, "ratePercent" numeric default 0,
-        "settledBefore" bigint default 0, "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid)`);
+        "settledBefore" bigint default 0, "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid,
+        kind varchar not null default 'regular', "recalculationVersion" int not null default 0)`);
+    await db.query(
+        `CREATE TABLE rebate_settlement_line (id serial primary key, "settlementUuid" uuid, "documentId" varchar)`,
+    );
     await db.query(
         `INSERT INTO partner (uuid, name) VALUES ($1, 'Alpha Trade'), ($2, 'Beta Supply')`,
         [P1, P2],

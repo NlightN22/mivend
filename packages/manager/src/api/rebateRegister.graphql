@@ -50,6 +50,7 @@ query RebateSettlementsRegister($options: RebateSettlementListOptions) {
             currency
             factBase
             amount
+            kind
             status
             erpTransferStatus
             recipient {

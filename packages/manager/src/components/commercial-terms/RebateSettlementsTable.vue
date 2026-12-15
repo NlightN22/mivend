@@ -15,7 +15,7 @@ import type { RegisterListState } from '../../composables/useRebateRegisterList'
 import { useRegisterTableState } from '../../composables/useRegisterTableState';
 import { rebateSettlementLink, rebateSourceLink } from '../../utils/relatedDocuments';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
-import { REBATE_REVIEW_VARIANT } from '../../utils/rebateRegisterView';
+import { REBATE_KIND_VARIANT, REBATE_REVIEW_VARIANT } from '../../utils/rebateRegisterView';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildSettlementColumns } from './rebateColumns';
 
@@ -136,6 +136,15 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
         <template #cell-amount="{ data }">{{
             formatMoney((data as Row).amount, (data as Row).currency)
         }}</template>
+        <template #cell-kind="{ data }">
+            <MvStatusBadge
+                :variant="
+                    REBATE_KIND_VARIANT[(data as Row).kind as keyof typeof REBATE_KIND_VARIANT] ??
+                    'neutral'
+                "
+                >{{ t(`rebatePages.settlement.kinds.${(data as Row).kind}`) }}</MvStatusBadge
+            >
+        </template>
         <template #cell-status="{ data }">
             <MvStatusBadge
                 :variant="

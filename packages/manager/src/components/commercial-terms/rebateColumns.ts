@@ -4,6 +4,7 @@ import { entityFilter } from '../../api/entityFilters';
 import {
     REBATE_INTERVALS,
     REBATE_REVIEW_STATUSES,
+    REBATE_SETTLEMENT_KINDS,
     REBATE_STATUSES,
     REBATE_TRANSFER_STATUSES,
 } from '../../utils/rebateRegisterView';
@@ -191,6 +192,18 @@ export function buildSettlementColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'number',
             filterScale: 100,
+        },
+        {
+            field: 'kind',
+            header: col('kind'),
+            sortField: undefined,
+            width: 140,
+            minWidth: 120,
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOptions: options('rebatePages.settlement.kinds', REBATE_SETTLEMENT_KINDS),
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'status',

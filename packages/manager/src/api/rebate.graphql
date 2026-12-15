@@ -173,7 +173,10 @@ query RebateSettlementCard($uuid: String!) {
             reason
             createdAt
         }
-        correctsSettlementUuid
+        kind
+        linkedSettlementUuid
+        linkedSettlementNumber
+        lineCount
         sendBlockedReason
         recipient {
             ...RebateRecipientFields

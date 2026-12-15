@@ -8,6 +8,7 @@ export interface SalesLine {
     documentId: string;
     documentType: 'sale' | 'return';
     documentDate: string;
+    documentNumber: string | null;
     baseDocumentId: string | null;
     productErpId: string;
     quantity: number | null;

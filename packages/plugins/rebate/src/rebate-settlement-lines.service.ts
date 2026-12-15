@@ -112,14 +112,15 @@ export class RebateSettlementLinesService {
             await ctxQuery(
                 this.connection,
                 ctx,
-                `INSERT INTO rebate_settlement_line ("settlementUuid", "documentId", "documentType", "documentDate", "baseDocumentId", "productErpId", quantity, "baseAmount", "rebateAmount")
-                 SELECT $1::uuid, * FROM unnest($2::text[], $3::text[], $4::date[], $5::text[], $6::text[], $7::numeric[], $8::bigint[], $9::bigint[])
+                `INSERT INTO rebate_settlement_line ("settlementUuid", "documentId", "documentType", "documentDate", "documentNumber", "baseDocumentId", "productErpId", quantity, "baseAmount", "rebateAmount")
+                 SELECT $1::uuid, * FROM unnest($2::text[], $3::text[], $4::date[], $5::text[], $6::text[], $7::text[], $8::numeric[], $9::bigint[], $10::bigint[])
                  ON CONFLICT ("settlementUuid", "documentId", "productErpId") DO NOTHING`,
                 [
                     settlementUuid,
                     part.map(l => l.documentId),
                     part.map(l => l.documentType),
                     part.map(l => l.documentDate),
+                    part.map(l => l.documentNumber),
                     part.map(l => l.baseDocumentId),
                     part.map(l => l.productErpId),
                     part.map(l => formatQuantity(l.quantity)),

@@ -27,6 +27,7 @@ export function mergeSalesLines(rows: SalesLine[]): SalesLine[] {
         found.quantity =
             found.quantity === null || row.quantity === null ? null : found.quantity + row.quantity;
         found.baseAmount += row.baseAmount;
+        found.documentNumber ??= row.documentNumber;
         if (Math.abs(row.baseAmount) > found.weight) {
             found.weight = Math.abs(row.baseAmount);
             found.baseDocumentId = row.baseDocumentId;
@@ -37,6 +38,7 @@ export function mergeSalesLines(rows: SalesLine[]): SalesLine[] {
             documentId: entry.documentId,
             documentType: entry.documentType,
             documentDate: entry.documentDate,
+            documentNumber: entry.documentNumber,
             baseDocumentId: entry.baseDocumentId,
             productErpId: entry.productErpId,
             quantity: entry.quantity,

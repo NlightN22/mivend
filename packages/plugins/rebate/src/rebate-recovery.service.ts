@@ -4,8 +4,16 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery } from 'shared';
 
 import type { RebateBasis } from './rebate-basis';
+import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { accrualDelta } from './rebate-scale';
+
+export interface PrefetchedReturns {
+    originalUuid: string;
+    returns: SalesLine[] | null;
+}
+
+const WARNED = new Set<string>();
 
 interface Original {
     uuid: string;
@@ -25,7 +33,22 @@ export class RebateRecoveryService {
         private readonly lines: RebateSettlementLinesService,
     ) {}
 
-    async recover(ctx: RequestContext, basis: RebateBasis, today: string): Promise<string | null> {
+    // The slow ListSalesLines reads run before the lock; recover() uses them only while the same original is still the latest.
+    async prefetch(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        today: string,
+    ): Promise<PrefetchedReturns | null> {
+        const original = await this.latestOriginal(ctx, basis);
+        if (!original) return null;
+        const returns = await this.lines.returnLines(ctx, basis, original.periodTo, today);
+        return { originalUuid: original.uuid, returns };
+    }
+
+    private async latestOriginal(
+        ctx: RequestContext,
+        basis: RebateBasis,
+    ): Promise<Original | null> {
         const [original] = await ctxQuery<Original[]>(
             this.connection,
             ctx,
@@ -35,8 +58,17 @@ export class RebateRecoveryService {
               LIMIT 1`,
             [basis.uuid],
         );
-        if (!original) return null;
-        const returns = await this.lines.returnLines(ctx, basis, original.periodTo, today);
+        return original ?? null;
+    }
+
+    async recover(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        prefetched: PrefetchedReturns | null,
+    ): Promise<string | null> {
+        const original = await this.latestOriginal(ctx, basis);
+        if (!original || !prefetched || prefetched.originalUuid !== original.uuid) return null;
+        const returns = prefetched.returns;
         if (!returns || returns.length === 0) return null;
         const returned = returns.reduce((sum, l) => sum - l.baseAmount, 0);
         const due = accrualDelta(
@@ -58,10 +90,14 @@ export class RebateRecoveryService {
         const recovered = await this.lines.recoveredKeys(ctx, original.uuid);
         const fresh = returns.filter(l => !recovered.has(`${l.documentId}|${l.productErpId}`));
         if (fresh.length === 0) {
-            Logger.warn(
-                `Rebate recovery of settlement ${original.uuid} skipped: ${amount} is owed but no new return lines explain it`,
-                'Rebate',
-            );
+            const key = `${original.uuid}:${paid.version}`;
+            if (!WARNED.has(key)) {
+                WARNED.add(key);
+                Logger.warn(
+                    `Rebate recovery of settlement ${original.uuid} skipped: ${amount} is owed but no new return lines explain it`,
+                    'Rebate',
+                );
+            }
             return null;
         }
         const number = await this.numbering.next(ctx, 'rebate-settlement');

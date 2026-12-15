@@ -6,9 +6,11 @@ import { MvErrorState, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-ki
 import { useRebateSettlementCard } from '../../composables/useRebateSettlementCard';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
+import { REBATE_KIND_VARIANT } from '../../utils/rebateRegisterView';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import RebateRecipient from '../../components/commercial-terms/RebateRecipient.vue';
 import RelatedDocuments from '../../components/commercial-terms/RelatedDocuments.vue';
+import RebateSettlementLines from '../../components/commercial-terms/RebateSettlementLines.vue';
 import RebateSettlementReview from '../../components/commercial-terms/RebateSettlementReview.vue';
 import { useAuthStore } from '../../stores/auth';
 
@@ -71,6 +73,23 @@ const statusName = (code: string): string =>
                 }}
                 ·
                 {{ t('rebatePages.settlement.status') }}: {{ statusName(card.status) }}
+                ·
+                <MvStatusBadge
+                    :variant="
+                        REBATE_KIND_VARIANT[card.kind as keyof typeof REBATE_KIND_VARIANT] ??
+                        'neutral'
+                    "
+                    data-testid="rebate-settlement-kind"
+                    >{{ t(`rebatePages.settlement.kinds.${card.kind}`) }}</MvStatusBadge
+                >
+            </p>
+            <p v-if="card.linkedSettlementUuid" class="rebate-settlement__meta">
+                {{ t('rebatePages.settlement.linked') }}:
+                <RouterLink
+                    :to="`/commercial-terms/rebate-settlements/${card.linkedSettlementUuid}`"
+                    data-testid="rebate-linked-settlement"
+                    >{{ card.linkedSettlementNumber ?? card.linkedSettlementUuid }}</RouterLink
+                >
             </p>
             <RebateRecipient :partner-id="card.partnerId" :recipient="card.recipient" />
             <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.totals') }}</h2>
@@ -92,7 +111,11 @@ const statusName = (code: string): string =>
                     <b>{{ formatMoney(card.amount, card.currency) }}</b>
                 </dd>
             </dl>
-            <p class="rebate-settlement__meta">{{ t('rebatePages.settlement.noBreakdown') }}</p>
+            <RebateSettlementLines
+                v-if="card.lineCount > 0"
+                :uuid="card.uuid"
+                :currency="card.currency"
+            />
             <RebateSettlementReview :card="card" :can-review="canReview" @changed="reload" />
             <h2 class="rebate-settlement__sub">{{ t('rebatePages.settlement.erpTitle') }}</h2>
             <MvStatusBadge
@@ -104,13 +127,6 @@ const statusName = (code: string): string =>
             </p>
             <p v-if="card.erpTransferNote" class="rebate-settlement__meta">
                 {{ t('rebatePages.settlement.erpNote') }}: {{ card.erpTransferNote }}
-            </p>
-            <p v-if="card.correctsSettlementUuid" class="rebate-settlement__meta">
-                {{ t('rebatePages.settlement.corrects') }}:
-                <RouterLink
-                    :to="`/commercial-terms/rebate-settlements/${card.correctsSettlementUuid}`"
-                    >{{ card.correctsSettlementUuid }}</RouterLink
-                >
             </p>
         </div>
     </CommercialTermsShell>

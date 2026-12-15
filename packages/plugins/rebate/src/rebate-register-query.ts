@@ -61,6 +61,7 @@ const SETTLEMENT_FIELDS: Record<string, FieldSpec> = {
     partnerName: PARTNER_NAME,
     partnerId: PARTNER_ID,
     status: select(`${S}."status"`),
+    kind: select(`${S}."kind"`),
     erpTransferStatus: select(`${S}."erpTransferStatus"`),
     periodFrom: { kind: 'date', sql: `${S}."periodFrom"` },
     periodTo: { kind: 'date', sql: `${S}."periodTo"` },

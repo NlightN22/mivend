@@ -8,7 +8,8 @@ import type { ActorKey } from '../seed/fixture-plan';
 import { freeFromSeedPartner, restoreToSeedPartner } from '../partner/free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id uuid } }`;
-const CARD = `query($u: String!) { rebateSettlement(uuid: $u) { uuid } }`;
+const CARD = `query($u: String!) { rebateSettlement(uuid: $u) { uuid kind lineCount } }`;
+const LINES = `query($u: String!) { rebateSettlementLines(uuid: $u, take: 5) { totalItems } }`;
 const BY_PARTNER = `query($u: String!) { rebateAgreementsOfPartner(partnerUuid: $u) { uuid } }`;
 const REGISTER = `query { rebateSettlementsRegister(options: { take: 50 }) { items { uuid } } }`;
 const SUBMIT = `mutation($u: String!) { submitRebateSettlement(uuid: $u, revision: 0) { uuid } }`;
@@ -104,15 +105,20 @@ describe('settlement visibility follows the reporting hierarchy', () => {
                     },
                 );
                 const byPartner = await admin(token, BY_PARTNER, { u: partners[key].uuid });
+                const lines = await admin(token, LINES, { u: settlements[key] });
                 if (seen[key]) {
                     expect(card.errors, `${actor} ${key}`).toEqual([]);
                     expect(card.data!.rebateSettlement?.uuid).toBe(settlements[key]);
                     expect(byPartner.errors).toEqual([]);
+                    expect(lines.errors, `${actor} ${key} lines`).toEqual([]);
                 } else {
                     expect(card.errors.join(), `${actor} ${key}`).toMatch(
                         /not currently authorized|forbidden/i,
                     );
                     expect(byPartner.errors.join()).toMatch(/not currently authorized|forbidden/i);
+                    expect(lines.errors.join(), `${actor} ${key} lines`).toMatch(
+                        /not currently authorized|forbidden/i,
+                    );
                 }
             }
         },

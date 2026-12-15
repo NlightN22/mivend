@@ -41,5 +41,9 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
     await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "periodFrom" date, "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "revision" int default 0, "reviewNote" varchar, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent',
         "agreementVersion" int default 1, "programUuid" uuid, "factBase" bigint default 0, "ratePercent" numeric default 0, "settledBefore" bigint default 0,
-        "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid)`);
+        "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid,
+        kind varchar not null default 'regular', "recalculationVersion" int not null default 0)`);
+    await db.query(
+        `CREATE TABLE rebate_settlement_line (id serial primary key, "settlementUuid" uuid, "documentId" varchar)`,
+    );
 }

@@ -87,7 +87,7 @@ Common fields: id, number, version (automatic); a name (generated, editable); re
 
 ### Settlement lines and returns after a payout
 
-Owner decision (2026-12-15), issue #501. Not implemented yet: a settlement holds only period totals.
+Owner decision (2026-12-15), issue #501. Implemented; the final rules follow, the operational detail is in `docs/rebate.md` "Settlement lines and recovery".
 
 - **Lines at settlement time.** The breakdown by sale and product is built when the settlement for a period is calculated, not on every sale; accrual slices stay aggregates and remain the forecast. The lines add up to the settlement amount (sale, return, product, quantity, money base, VAT, sign, rebate share) and are part of the document that is approved, sent and posted.
 - **One breakdown.** mivend allocates the rebate to lines by the agreement rules; the ERP and analytics take these lines and do not spread a total proportionally.
@@ -97,8 +97,10 @@ Owner decision (2026-12-15), issue #501. Not implemented yet: a settlement holds
 
 - **Grain of a line (owner, 2026-12-15).** A line is one ERP document (sale or return: `documentId`, `documentType`) plus one product, not a product per period: the ERP's duplicate control compares exactly that pair and the analytics service subtracts the bonus from gross profit per sale and return document. One settlement may reference many documents. The calculation still runs over the settlement period; only storage and transfer are per document and product.
 - **Withholding form.** A negative settlement of kind `recovery`, linked to the original settlement and carrying its own lines, created once per original settlement and recalculation version; an open recovery with no later settlement still goes to the ERP.
-
-To decide before implementation: the source of document lines (analytics rows with documents and net amounts, or an additive endpoint).
+- **Source of the lines.** The analytics service, `SalesLinesService.ListSalesLines` (contract v0.30.0 or higher): rows with documents, products and net amounts. A regular settlement waits (it is not created and the log says "waits") until the service answers, so the deployment depends on it.
+- **Allocation.** The signed amount is spread by each line's share of the absolute net base, the remainder going to the largest line; the lines add up to the payable amount and follow an adjustment or a recalculation. A recovery is fixed: it is neither adjusted nor recalculated (`RECOVERY_FIXED`).
+- **Recovery rule.** Only the latest confirmed regular settlement is recovered, from returns dated after its period end that name a realization between the agreement start and that period end. The period is recalculated from the stored net base minus those returns, with the scale and the limit; the whole difference from the signed sum of every settlement of the agreement is withheld. `settledBefore` of later settlements is that signed sum, recoveries included.
+- **Contract.** The ERP event carries the lines in chunks of at most 2000 before the header (`ready` or `recovery`); event-contracts 0.125.0 is pinned. The sender rechecks `recipientLeftPartner` right before sending.
 
 **Lifecycle.** Draft, check, approval (or approved within authority), active, suspended, ended; with return and rejection. Approval, validity, client acceptance and settlements are stored separately. Approval is not publication or legal acceptance. A significant change is a new edition and a new authority check; history is never rewritten; suspension or cancellation does not destroy rights already earned.
 

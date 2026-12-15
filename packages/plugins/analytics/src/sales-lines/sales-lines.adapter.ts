@@ -16,7 +16,7 @@ import type { SalesLineRow } from './sales-lines.client';
 
 const MAX_LINKS = 1000;
 const MAX_WINDOWS = 50;
-const MAX_PAGES = 30;
+const MAX_PAGES = 60;
 const MAX_IDS_PER_LIST = 1000;
 const MAX_IDS_PER_SET = 10_000;
 const loggerCtx = 'SalesLinesAdapter';
@@ -159,6 +159,7 @@ export class SalesLinesAdapter implements RebateSalesLinesSource, OnApplicationB
             documentId: row.documentId,
             documentType: row.documentType === 'RETURN' ? 'return' : 'sale',
             documentDate: isoDay(row.documentDate),
+            documentNumber: row.documentNumber || null,
             baseDocumentId: row.baseDocumentId || null,
             productErpId: row.productId,
             quantity: row.quantityUnknown ? null : decimalToUnits(row.quantity, 3),

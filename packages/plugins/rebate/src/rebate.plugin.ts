@@ -6,6 +6,9 @@ import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
 import { RebateSettlementLine } from './entities/rebate-settlement-line.entity';
+import { RebateSettlementLinesReadService } from './rebate-settlement-lines-read.service';
+import { RebateSettlementLinesResolver } from './rebate-settlement-lines.resolver';
+import { rebateSettlementLinesSchema } from './rebate-settlement-lines.schema';
 import { RebateRecoveryService } from './rebate-recovery.service';
 import { RebateSalesLinesPort } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
@@ -91,6 +94,7 @@ import {
         RebateSettlementService,
         RebateSettlementLinesService,
         RebateRecoveryService,
+        RebateSettlementLinesReadService,
         {
             provide: RebateSalesLinesPort,
             useFactory: (facts: RebateFactPort) => new RebateSalesLinesPort(facts),
@@ -147,6 +151,7 @@ import {
             ${rebateSchema}
             ${rebateRegisterSchema}
             ${rebateReviewSchema}
+            ${rebateSettlementLinesSchema}
             ${rebateProgramSchema}
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
@@ -156,6 +161,7 @@ import {
             RebateResolver,
             RebateRegisterResolver,
             RebateReviewResolver,
+            RebateSettlementLinesResolver,
             RebateProgramResolver,
             RebateProgramApprovalResolver,
             RebatePartnerCardResolver,

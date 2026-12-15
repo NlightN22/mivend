@@ -20,6 +20,7 @@ const actions = computed<RebateReviewAction[]>(() => {
         return props.card.erpTransferStatus === 'rejected' ? ['resend'] : [];
     }
     if (props.card.status !== 'created' && props.card.status !== 'returned') return [];
+    if (props.card.kind === 'recovery') return ['submit'];
     return props.card.canRecalculate ? ['submit', 'adjust', 'recalculate'] : ['submit', 'adjust'];
 });
 
@@ -39,6 +40,12 @@ const blocks = (action: RebateReviewAction): boolean =>
             variant="warning"
             data-testid="rebate-send-blocked"
             >{{ t(`rebatePages.review.blocked.${card.sendBlockedReason}`) }}</MvNotice
+        >
+        <MvNotice
+            v-if="card.kind === 'recovery' && actions.includes('submit')"
+            variant="info"
+            data-testid="rebate-recovery-fixed"
+            >{{ t('rebatePages.review.recoveryFixed') }}</MvNotice
         >
         <MvNotice v-if="card.status === 'approval'" variant="info">{{
             t('rebatePages.review.onApproval')

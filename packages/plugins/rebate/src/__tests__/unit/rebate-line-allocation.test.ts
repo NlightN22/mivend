@@ -7,6 +7,7 @@ const line = (patch: Partial<SalesLine>): SalesLine => ({
     documentId: 'd1',
     documentType: 'sale',
     documentDate: '2027-01-10',
+    documentNumber: null,
     baseDocumentId: null,
     productErpId: 'p1',
     quantity: 1000,

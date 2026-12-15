@@ -83,6 +83,7 @@ export default {
             source: 'Источник',
             base: 'База оборота',
             amount: 'Сумма ретробонуса',
+            kind: 'Вид',
             review: 'Проверка',
             transfer: 'В учётной системе',
         },

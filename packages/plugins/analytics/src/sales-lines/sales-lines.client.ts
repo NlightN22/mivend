@@ -17,7 +17,7 @@ import type { AnalyticsPluginOptions } from '../types';
 import { SALES_LINES_PROTO } from './sales-lines.proto';
 
 const CALL_TIMEOUT_MS = 30_000;
-export const SALES_LINES_PAGE_SIZE = 10_000;
+export const SALES_LINES_PAGE_SIZE = 5_000;
 
 export interface SalesLinesRequest {
     from?: Date;
@@ -35,6 +35,7 @@ export interface SalesLineRow {
     setId: string;
     documentId: string;
     documentType: 'SALE' | 'RETURN';
+    documentNumber: string;
     documentDate: Date | null;
     baseDocumentId: string;
     productId: string;
@@ -54,6 +55,7 @@ interface WireLine {
     setId: string;
     documentId: string;
     documentType: string;
+    documentNumber: string;
     documentDate?: WireTimestamp | null;
     baseDocumentId: string;
     productId: string;
@@ -136,6 +138,7 @@ export class SalesLinesClient {
                 documentId: line.documentId,
                 documentType:
                     line.documentType === 'SALES_LINE_DOCUMENT_TYPE_RETURN' ? 'RETURN' : 'SALE',
+                documentNumber: line.documentNumber,
                 documentDate: fromTimestamp(line.documentDate),
                 baseDocumentId: line.baseDocumentId,
                 productId: line.productId,

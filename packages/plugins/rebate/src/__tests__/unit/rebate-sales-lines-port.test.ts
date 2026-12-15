@@ -12,6 +12,7 @@ const row = (documentId: string, productErpId: string): SalesLine => ({
     documentId,
     documentType: 'sale',
     documentDate: '2027-01-02',
+    documentNumber: null,
     baseDocumentId: null,
     productErpId,
     quantity: 1000,

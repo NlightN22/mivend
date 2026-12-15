@@ -16,7 +16,7 @@ export async function createSettlementTables(db: DataSource): Promise<void> {
         `CREATE UNIQUE INDEX settlement_recovery ON rebate_settlement ("correctsSettlementUuid", "recalculationVersion") WHERE kind = 'recovery'`,
     );
     await db.query(`CREATE TABLE rebate_settlement_line (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
-        "settlementUuid" uuid, "documentId" varchar, "documentType" varchar, "documentDate" date, "baseDocumentId" varchar,
+        "settlementUuid" uuid, "documentId" varchar, "documentType" varchar, "documentDate" date, "documentNumber" varchar, "baseDocumentId" varchar,
         "productErpId" varchar, quantity numeric(18,3), "baseAmount" bigint, "rebateAmount" bigint,
         unique ("settlementUuid", "documentId", "productErpId"))`);
 }
@@ -30,6 +30,7 @@ export const sale = (
     documentId,
     documentType: 'sale',
     documentDate,
+    documentNumber: `N-${documentId}`,
     baseDocumentId: null,
     productErpId,
     quantity: 1000,
@@ -46,6 +47,7 @@ export const saleReturn = (
     documentId,
     documentType: 'return',
     documentDate,
+    documentNumber: `N-${documentId}`,
     baseDocumentId,
     productErpId,
     quantity: -1000,

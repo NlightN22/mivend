@@ -57,6 +57,8 @@ export const rebateRegisterSchema: DocumentNode = gql`
         "Turnover from the start of the agreement or program period to the period end."
         factBase: Float!
         amount: Float!
+        "'regular' pays, 'recovery' withholds a paid rebate on returns and is negative."
+        kind: String!
         status: String!
         erpTransferStatus: String!
     }
@@ -67,7 +69,7 @@ export const rebateRegisterSchema: DocumentNode = gql`
         totalItemsCapped: Boolean!
     }
 
-    "One settlement with what the stored row holds; there is no per-sale breakdown."
+    "One settlement with what the stored row holds; the breakdown is read by rebateSettlementLines."
     type RebateSettlementCard {
         uuid: String!
         number: String!
@@ -90,6 +92,13 @@ export const rebateRegisterSchema: DocumentNode = gql`
         erpId: String
         erpTransferNote: String
         correctsSettlementUuid: String
+        kind: String!
+        "The settlement a recovery withholds from; null for a regular one."
+        linkedSettlementUuid: String
+        linkedSettlementNumber: String
+        recalculationVersion: Int!
+        "Number of lines of the breakdown; read them with rebateSettlementLines."
+        lineCount: Int!
     }
 
     input RebateAgreementFilterParameter {
@@ -128,6 +137,7 @@ export const rebateRegisterSchema: DocumentNode = gql`
         partnerName: StringOperators
         partnerId: StringOperators
         status: StringOperators
+        kind: StringOperators
         erpTransferStatus: StringOperators
         periodFrom: DateOperators
         periodTo: DateOperators
