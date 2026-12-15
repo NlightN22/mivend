@@ -13695,6 +13695,11 @@ type Query {
   rebatePrograms(ownership: String, take: Int): [RebateProgram!]!
   rebateProgress(agreementUuid: String!): RebateProgress
   rebateSettlement(uuid: String!): RebateSettlementCard
+
+  """
+  One page of the lines of a settlement in the order they were stored; take is at most 200.
+  """
+  rebateSettlementLines(skip: Int, take: Int, uuid: String!): RebateSettlementLineList!
   rebateSettlements(agreementUuid: String!, take: Int): [RebateSettlement!]!
   rebateSettlementsRegister(options: RebateSettlementListOptions): RebateSettlementRowList!
   rebateTemplates: [RebateTemplate!]!
@@ -14411,7 +14416,7 @@ type RebateSettlementAdjustment {
 }
 
 """
-One settlement with what the stored row holds; there is no per-sale breakdown.
+One settlement with what the stored row holds; the breakdown is read by rebateSettlementLines.
 """
 type RebateSettlementCard {
   adjustmentAmount: Float!
@@ -14429,6 +14434,16 @@ type RebateSettlementCard {
   erpTransferNote: String
   erpTransferStatus: String!
   factBase: Float!
+  kind: String!
+
+  """
+  Number of lines of the breakdown; read them with rebateSettlementLines.
+  """
+  lineCount: Int!
+  linkedSettlementNumber: String
+
+  """The settlement a recovery withholds from; null for a regular one."""
+  linkedSettlementUuid: String
   number: String!
   partnerId: ID
   partnerName: String
@@ -14436,6 +14451,7 @@ type RebateSettlementCard {
   periodFrom: String!
   periodTo: String!
   ratePercent: Float!
+  recalculationVersion: Int!
   recipient: RebateRecipient
   reviewNote: String
   reviewedAt: DateTime
@@ -14463,6 +14479,7 @@ input RebateSettlementFilterParameter {
   amount: NumberOperators
   erpTransferStatus: StringOperators
   factBase: NumberOperators
+  kind: StringOperators
   number: StringOperators
   partnerId: StringOperators
   partnerName: StringOperators
@@ -14470,6 +14487,33 @@ input RebateSettlementFilterParameter {
   periodTo: DateOperators
   sourceNumber: StringOperators
   status: StringOperators
+}
+
+type RebateSettlementLine {
+  baseAmount: Float!
+
+  """For a return, the realization it names."""
+  baseDocumentId: String
+  documentDate: String!
+  documentId: String!
+
+  """May be empty while the ERP has no header of the document."""
+  documentNumber: String
+
+  """'sale', or 'return' in a recovery."""
+  documentType: String!
+  productErpId: String!
+  productName: String
+  productSku: String
+
+  """Decimal with up to three digits, null when the source has none."""
+  quantity: String
+  rebateAmount: Float!
+}
+
+type RebateSettlementLineList {
+  items: [RebateSettlementLine!]!
+  totalItems: Int!
 }
 
 input RebateSettlementListOptions {
@@ -14493,6 +14537,11 @@ type RebateSettlementRow {
   Turnover from the start of the agreement or program period to the period end.
   """
   factBase: Float!
+
+  """
+  'regular' pays, 'recovery' withholds a paid rebate on returns and is negative.
+  """
+  kind: String!
   number: String!
   partnerId: ID
   partnerName: String
