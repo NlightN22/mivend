@@ -232,6 +232,20 @@ describe('rebate API permissions', () => {
         },
     );
 
+    it.each([
+        [
+            'setRebateParticipationRecipient',
+            `mutation($u: String!) { setRebateParticipationRecipient(programUuid: $u, partnerUuid: $u, counterpartyId: 1) { uuid } }`,
+        ],
+        [
+            'publishRebateParticipation',
+            `mutation($u: String!) { publishRebateParticipation(programUuid: $u, partnerUuid: $u, published: true) { uuid } }`,
+        ],
+    ])('refuses %s without ReadPartners', async (_name, query) => {
+        const result = await admin(nameless, query, { u: UUID });
+        expect(result.errors.join()).toMatch(DENIED);
+    });
+
     it('lets the commercial settings right read the templates but not the agreements', async () => {
         const templates = await admin(settingsOnly, `query { rebateTemplates { uuid } }`);
         expect(templates.errors).toEqual([]);

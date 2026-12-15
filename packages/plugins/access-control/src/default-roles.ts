@@ -259,6 +259,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
         description: 'Marketer — mass rebate programs and marketing activities',
         permissions: [
             'ReadCatalog',
+            'ReadAllCustomerPriceTypes',
             'ReadRebate',
             'ManageRebateProgram',
             'ManageMarketingActivity',

@@ -115,7 +115,8 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 | `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
 
 The marketer works without clients (owner, 2026-12-14): no `ReadCounterparty`, `ReadCounterpartyCredit` or
-`ReadPartners`, data scope `own`. Without `ReadPartners` the agreement and settlement registries and cards, the partner
+`ReadPartners`, data scope `own`. It works company-wide without a branch, so it holds `ReadAllCustomerPriceTypes`
+(customer price types only, never confidential ones). Without `ReadPartners` the agreement and settlement registries and cards, the partner
 card rebate block, participant lists, per-partner progress and joining or leaving a program are refused; a program shows
 `participantCount` only. Programs, their drafts, approval, suspension and end stay with `ManageRebateProgram`.
 

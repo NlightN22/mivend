@@ -4,6 +4,7 @@ import type { ID } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { RebateAgreementError } from './rebate-agreement.service';
+import { assertSeesPartners } from './rebate-identity';
 import { guarded } from './rebate-program-guarded';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebatePublicationService } from './rebate-publication.service';
@@ -64,6 +65,7 @@ export class RebatePartiesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: Participant & { counterpartyId: ID },
     ): Promise<Row> {
+        assertSeesPartners(ctx);
         return guarded(async () => {
             await this.recipients.setForParticipation(
                 ctx,
@@ -95,6 +97,7 @@ export class RebatePartiesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: Participant & { published: boolean },
     ): Promise<Row> {
+        assertSeesPartners(ctx);
         return guarded(async () => {
             await this.publications.setParticipation(
                 ctx,
