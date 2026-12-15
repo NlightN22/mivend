@@ -1,5 +1,5 @@
 import { spawnSync, type ChildProcess } from 'child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 
 import { startEchoOrderMetricsServer, type EchoOrderMetricsServer } from '@mivend/plugin-analytics';
@@ -25,6 +25,7 @@ import {
     E2E_AUTH_DIR,
     E2E_LOCK_FILE,
     E2E_PORTS,
+    E2E_PORT_OFFSET,
     E2E_PREFIX,
     STACK_DIR,
     localContourEnv,
@@ -35,7 +36,8 @@ import {
 // Usage: run.ts <command...>. Boots a throwaway e2e stack, seeds it, runs the command, tears down.
 const command = process.argv.slice(2);
 const base = localContourEnv();
-const name = `${E2E_PREFIX}${Date.now()}`;
+const name = `${E2E_PREFIX}${Date.now()}${E2E_PORT_OFFSET ? `_p${E2E_PORT_OFFSET}` : ''}`;
+const followerShard = E2E_PORT_OFFSET > 0;
 const children: ChildProcess[] = [];
 // E2E_TEMPLATE=0 seeds every stack from scratch instead of copying the seeded template database.
 const useTemplate = process.env.E2E_TEMPLATE !== '0';
@@ -57,6 +59,7 @@ function record(): void {
 let tornDown: Promise<void> | undefined;
 const teardown = (): Promise<void> => (tornDown ??= stopAndDrop());
 
+const TEMPLATE_WAIT_MS = 30 * 60_000;
 const RUN_TIMEOUT_MS = Number(process.env.E2E_RUN_TIMEOUT_MIN ?? 30) * 60_000;
 
 async function stopAndDrop(): Promise<void> {
@@ -79,8 +82,13 @@ async function stopAndDrop(): Promise<void> {
 async function createSeededDatabase(): Promise<void> {
     if (!useTemplate) return createDatabase(name);
     const template = templateName();
-    await sweepTemplates(base, template);
+    if (!followerShard) await sweepTemplates(base, template);
     let meta = await findTemplate(template);
+    // Follower shards never build or sweep: the first shard owns the template and the shared cleanup.
+    for (let waited = 0; followerShard && !meta && waited < TEMPLATE_WAIT_MS; waited += 5_000) {
+        await new Promise(done => setTimeout(done, 5_000));
+        meta = await findTemplate(template);
+    }
     if (!meta) {
         await buildTemplate(base, template, track);
         children.length = 0;
@@ -143,7 +151,17 @@ async function main(): Promise<number> {
     if (spawnSync('flock', ['-n', E2E_LOCK_FILE, 'true']).status === 0)
         throw new Error(`run.ts must run under flock ${E2E_LOCK_FILE}; use the make e2e-* targets`);
     mkdirSync(STACK_DIR, { recursive: true });
-    await sweepLeftovers(base);
+    const sweepMarker = process.env.E2E_SWEEP_MARKER;
+    if (followerShard) {
+        for (let waited = 0; sweepMarker && !existsSync(sweepMarker); waited += 2_000) {
+            if (waited > TEMPLATE_WAIT_MS)
+                throw new Error('the first shard never finished its sweep');
+            await new Promise(done => setTimeout(done, 2_000));
+        }
+    } else if (!sweepMarker || !existsSync(sweepMarker)) {
+        await sweepLeftovers(base);
+        if (sweepMarker) writeFileSync(sweepMarker, String(Date.now()));
+    }
     try {
         await bootAndSeed();
         let failure: string | undefined;

@@ -1,8 +1,9 @@
 import * as path from 'path';
 import { test, expect } from '@playwright/test';
 import { clearCart, gql } from './helpers';
+import { AUTH_DIR_NAME } from '../../helpers/auth-dir';
 
-const AUTH_STATE_PATH = path.join(__dirname, '../../.auth/storefront-user.json');
+const AUTH_STATE_PATH = path.join(__dirname, '../..', AUTH_DIR_NAME, 'storefront-user.json');
 
 interface SearchItem {
     sku: string;

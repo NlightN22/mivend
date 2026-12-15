@@ -8,8 +8,9 @@ import { MANAGER_ACCOUNTS } from './fixtures/accounts';
 import { E2E_CUSTOMER } from './fixtures/seed';
 import { seedStackData } from './stack-data';
 import { E2E_BROWSER_USER_AGENT } from './helpers/user-agent';
+import { AUTH_DIR_NAME } from './helpers/auth-dir';
 
-const AUTH_DIR = path.join(__dirname, '.auth');
+const AUTH_DIR = path.join(__dirname, AUTH_DIR_NAME);
 const STOREFRONT_URL = process.env.STOREFRONT_URL ?? 'http://localhost:5173';
 const MANAGER_URL = process.env.MANAGER_URL ?? 'http://localhost:5174';
 

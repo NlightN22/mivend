@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { gql } from '../orders/helpers';
 import { buildOrderAcrossOrganizations } from './helpers';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
+import { AUTH_DIR_NAME } from '../../helpers/auth-dir';
 
 finishOrdersPlacedInEachTest();
 
@@ -80,7 +81,7 @@ test.describe('Proforma invoice detail page', () => {
 
     test.beforeAll(async ({ browser }) => {
         const ctx = await browser.newContext({
-            storageState: '.auth/storefront-user.json',
+            storageState: `${AUTH_DIR_NAME}/storefront-user.json`,
         });
         const page = await ctx.newPage();
         await goToProformaInvoices(page);

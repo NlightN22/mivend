@@ -3,10 +3,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { clearCart, gql } from './helpers';
 import { addSku } from '../cart-totals/cart-helpers';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
+import { AUTH_DIR_NAME } from '../../helpers/auth-dir';
 
 finishOrdersPlacedInEachTest();
 
-const AUTH_STATE_PATH = path.join(__dirname, '../../.auth/storefront-user.json');
+const AUTH_STATE_PATH = path.join(__dirname, '../..', AUTH_DIR_NAME, 'storefront-user.json');
 
 interface OrderState {
     myOrders: { items: { code: string; state: string }[] };

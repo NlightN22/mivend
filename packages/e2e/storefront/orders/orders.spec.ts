@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { placeTestOrder } from './helpers';
 import { finishOrdersPlacedInEachTest, finishOrdersTouchedSince } from '../order-cleanup';
+import { AUTH_DIR_NAME } from '../../helpers/auth-dir';
 
 finishOrdersPlacedInEachTest();
 
@@ -47,7 +48,9 @@ test.describe('Order detail page', () => {
     const placedSince = new Date();
 
     test.afterAll(async ({ browser }) => {
-        const ctx = await browser.newContext({ storageState: '.auth/storefront-user.json' });
+        const ctx = await browser.newContext({
+            storageState: `${AUTH_DIR_NAME}/storefront-user.json`,
+        });
         try {
             await finishOrdersTouchedSince(await ctx.newPage(), placedSince);
         } finally {
@@ -58,7 +61,7 @@ test.describe('Order detail page', () => {
     test.beforeAll(async ({ browser }) => {
         // auth path is relative to e2e package root (where playwright.config.ts lives)
         const ctx = await browser.newContext({
-            storageState: '.auth/storefront-user.json',
+            storageState: `${AUTH_DIR_NAME}/storefront-user.json`,
         });
         const page = await ctx.newPage();
         orderId = (await placeTestOrder(page)).id;

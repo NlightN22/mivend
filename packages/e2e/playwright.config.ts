@@ -1,6 +1,7 @@
 import { defineConfig, devices, type PlaywrightTestOptions, type Project } from '@playwright/test';
 import { E2E_USER_AGENT_MARK } from './helpers/user-agent';
 import { roleProjectGrep } from './helpers/role-projects';
+import { AUTH_DIR_NAME } from './helpers/auth-dir';
 
 function markSessions(
     projects: Project<PlaywrightTestOptions>[],
@@ -55,7 +56,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.STOREFRONT_URL ?? 'http://localhost:5173',
-                storageState: '.auth/storefront-user.json',
+                storageState: `${AUTH_DIR_NAME}/storefront-user.json`,
             },
         },
         {
@@ -64,7 +65,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.STOREFRONT_URL ?? 'http://localhost:5173',
-                storageState: '.auth/storefront-user.json',
+                storageState: `${AUTH_DIR_NAME}/storefront-user.json`,
             },
         },
         {
@@ -100,7 +101,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.MANAGER_URL ?? 'http://localhost:5174',
-                storageState: '.auth/manager-operator.json',
+                storageState: `${AUTH_DIR_NAME}/manager-operator.json`,
             },
         },
         {
@@ -112,7 +113,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.MANAGER_URL ?? 'http://localhost:5174',
-                storageState: '.auth/manager-manager.json',
+                storageState: `${AUTH_DIR_NAME}/manager-manager.json`,
             },
         },
         {
@@ -124,7 +125,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.MANAGER_URL ?? 'http://localhost:5174',
-                storageState: '.auth/manager-departmentHead.json',
+                storageState: `${AUTH_DIR_NAME}/manager-departmentHead.json`,
             },
         },
         {
@@ -136,7 +137,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.MANAGER_URL ?? 'http://localhost:5174',
-                storageState: '.auth/manager-portalAdmin.json',
+                storageState: `${AUTH_DIR_NAME}/manager-portalAdmin.json`,
             },
         },
         {
@@ -148,7 +149,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.MANAGER_URL ?? 'http://localhost:5174',
-                storageState: '.auth/manager-generalDirector.json',
+                storageState: `${AUTH_DIR_NAME}/manager-generalDirector.json`,
             },
         },
         {
@@ -160,7 +161,7 @@ export default defineConfig({
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: process.env.MANAGER_URL ?? 'http://localhost:5174',
-                storageState: '.auth/manager-superadmin.json',
+                storageState: `${AUTH_DIR_NAME}/manager-superadmin.json`,
             },
         },
     ]),

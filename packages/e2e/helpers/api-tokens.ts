@@ -2,8 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { adminGql } from './api';
+import { AUTH_DIR_NAME } from './auth-dir';
 
-const TOKENS_FILE = path.join(__dirname, '../.auth/admin-tokens.json');
+const TOKENS_FILE = path.join(__dirname, '..', AUTH_DIR_NAME, 'admin-tokens.json');
 
 function readTokens(): Record<string, string> {
     try {

@@ -3,9 +3,10 @@ import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { E2E_CUSTOMER } from '../../fixtures/seed';
+import { AUTH_DIR_NAME } from '../../helpers/auth-dir';
 
 const SERVER_URL = process.env.SERVER_URL ?? 'http://localhost:3000';
-const CUSTOMER_AUTH_FILE = path.join(__dirname, '..', '..', '.auth', 'storefront-user.json');
+const CUSTOMER_AUTH_FILE = path.join(__dirname, '..', '..', AUTH_DIR_NAME, 'storefront-user.json');
 
 // Bypasses App.vue's DEV-only auto-relogin, which would mask an invalidated session
 // by silently logging in again on the next navigation, so cookies are managed by hand.

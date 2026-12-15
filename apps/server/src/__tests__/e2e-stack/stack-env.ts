@@ -5,10 +5,19 @@ export const REPO_ROOT = resolve(__dirname, '../../../../..');
 export const STACK_DIR = resolve(REPO_ROOT, 'apps/server/.e2e-stack');
 export const E2E_PREFIX = 'mivend_e2e_';
 export const E2E_LOCK_FILE = '/tmp/mivend-e2e.lock';
+// A parallel night shard runs on its own ports, auth directory and state files, shifted by E2E_PORT_OFFSET.
+export const E2E_PORT_OFFSET = Number(process.env.E2E_PORT_OFFSET ?? 0);
+export const E2E_SLOT = E2E_PORT_OFFSET === 0 ? '' : `-p${E2E_PORT_OFFSET}`;
 // Playwright's storage states: tokens for this run's database, useless once it is dropped.
-export const E2E_AUTH_DIR = resolve(REPO_ROOT, 'packages/e2e/.auth');
+export const E2E_AUTH_DIR_NAME = `.auth${E2E_SLOT}`;
+export const E2E_AUTH_DIR = resolve(REPO_ROOT, 'packages/e2e', E2E_AUTH_DIR_NAME);
 // Clear of make dev (3000, 5173/5174) and staging-integration (3010, 5183-5185).
-export const E2E_PORTS = { server: 3020, storefront: 5193, manager: 5194, oidc: 3995 };
+export const E2E_PORTS = {
+    server: 3020 + E2E_PORT_OFFSET,
+    storefront: 5193 + E2E_PORT_OFFSET,
+    manager: 5194 + E2E_PORT_OFFSET,
+    oidc: 3995 + E2E_PORT_OFFSET,
+};
 
 function parseEnvFile(path: string): Record<string, string> {
     const env: Record<string, string> = {};
@@ -68,5 +77,6 @@ export function testRunEnv(base: Record<string, string>, name: string): Record<s
         SUPERADMIN_PASSWORD: base.SUPERADMIN_PASSWORD,
         E2E_DB_NAME: name,
         MOCK_OIDC_URL: `http://localhost:${E2E_PORTS.oidc}`,
+        E2E_AUTH_DIR_NAME,
     };
 }

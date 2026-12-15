@@ -2,10 +2,11 @@ import { E2E_API_USER_AGENT, E2E_BROWSER_USER_AGENT } from '../../helpers/user-a
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { AUTH_DIR_NAME } from '../../helpers/auth-dir';
 
 const SERVER_URL = process.env.SERVER_URL ?? 'http://localhost:3000';
 const OPERATOR = { username: 'ivan.operator@mivend.dev', password: 'Password123!' };
-const OPERATOR_AUTH_FILE = path.join(__dirname, '..', '..', '.auth', 'manager-operator.json');
+const OPERATOR_AUTH_FILE = path.join(__dirname, '..', '..', AUTH_DIR_NAME, 'manager-operator.json');
 
 // Hits /admin-api directly with hand-managed session cookies so the shared per-role
 // storageState files (.auth/manager-*.json) used by other manager specs are not touched.
