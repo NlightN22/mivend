@@ -11,16 +11,12 @@ import type { DiscountRuleInput, DiscountTierVM, VariantFacetValue } from './dis
 import { DiscountRegistryService } from './discount-registry.service';
 import { DocumentScopePort } from './document-scope.port';
 import { filterByGrantScope, traceUnmetRungs } from './grant-scope-filter';
+import { isPortalOrigin } from './ladder-rules';
 import { thresholdProgress } from './ladder-trace';
 import type { PriceTraceCollector } from './price-trace';
+import { publishedRungs } from './rule-publication';
 
 const loggerCtx = 'DiscountRulePlugin';
-
-// Portal-created rules get their registry entry from DiscountGrantService (approval flow).
-// upsert/bulkUpsert must skip upsertFromRule, or it creates a duplicate entry.
-function isPortalOrigin(erpId: string): boolean {
-    return erpId.startsWith('portal-') || erpId.startsWith('seed-grant-');
-}
 
 // Promo rules have no priceTypeCode and the registry column is required, so they are skipped.
 function isPromoRuleOrigin(rule: Pick<DiscountRule, 'triggerProductErpId'>): boolean {
@@ -261,7 +257,8 @@ export class DiscountRuleService {
             memo,
         );
 
-        const matching = own.filter(rule => {
+        const visible = await publishedRungs(this.connection, ctx, own, counterpartyId, memo);
+        const matching = visible.filter(rule => {
             if (isPriceBenefit(rule)) return false;
             const facetMatches = variantFacetValues.some(
                 fv => fv.facetCode === rule.facetCode && fv.valueCode === rule.facetValueCode,

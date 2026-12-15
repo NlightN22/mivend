@@ -11,6 +11,13 @@ query MyCommercialTerms($options: CommercialTermsOptions) {
             fixedPrice
             currencyCode
             productGroupName
+            ladder {
+                metric
+                steps {
+                    threshold
+                    percent
+                }
+            }
             validFrom
             validTo
             stoppedAt

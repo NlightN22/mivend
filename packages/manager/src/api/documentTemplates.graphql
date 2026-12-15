@@ -9,6 +9,14 @@ query DocumentTemplateOptions($documentKind: String!) {
             name
             purpose
             benefitTypes
+            ladder {
+                metric
+                locked
+                steps {
+                    threshold
+                    percent
+                }
+            }
             fieldRules {
                 field
                 presence

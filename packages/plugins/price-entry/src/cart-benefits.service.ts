@@ -18,12 +18,14 @@ import {
     type WinnerGroup,
 } from './applied-benefits';
 import { ClientTermsReadService, OWN_COUNTERPARTY, SHOWN } from './client-terms-read.service';
+import { documentRuleErpId } from './ladder-rules';
 import { LookupMemo } from './lookup-memo';
 import { quantitySteps } from './next-benefit';
 import { OrderDiscountService } from './order-discount.service';
 import type { PublishedSource } from './price-explanation';
 import { PriceResolutionService } from './price-resolution.service';
 import { PriceTraceCollector, toLineTrace, type LineTrace } from './price-trace';
+import { shownRuleIds } from './rule-publication';
 
 const MAX_INT4 = 2_147_483_647;
 // Hints only, so a very large cart simply stops getting more of them.
@@ -96,9 +98,10 @@ export class CartBenefitsService {
         groups: WinnerGroup[],
         counterparty: string | null,
     ): Promise<Map<string, PublishedSource>> {
-        const ruleIds = [
+        const winners = [
             ...new Set(groups.flatMap(g => (g.kind === 'grant' && g.ruleId ? [g.ruleId] : []))),
         ];
+        const ruleIds = [...new Set(winners.map(documentRuleErpId))];
         if (!counterparty || ruleIds.length === 0) return new Map();
         const rows = await ctxQuery<Array<PublishedSource & { ruleErpId: string }>>(
             this.connection,
@@ -109,29 +112,15 @@ export class CartBenefitsService {
               ORDER BY e."ruleErpId", e."id" DESC LIMIT ${MAX_BENEFITS}`,
             [counterparty, ruleIds.slice(0, MAX_BENEFITS)],
         );
-        return new Map(rows.map(r => [r.ruleErpId, { number: r.number, title: r.title }]));
-    }
-
-    // A term of special terms or of a marketing activity is internal until it is published.
-    private async isShownRule(
-        ctx: RequestContext,
-        ruleId: string,
-        counterparty: string | null,
-    ): Promise<boolean> {
-        if (!counterparty) return false;
-        const rows = await ctxQuery<unknown[]>(
-            this.connection,
-            ctx,
-            `SELECT 1 FROM discount_registry_entry e
-              WHERE e."ruleErpId" = $2 AND e."status" = 'materialized' AND e."benefitType" <> 'markup'
-                AND CASE WHEN EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
-                    THEN EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id"
-                                    AND m."publishedToClient" AND (m."scope" = 'all' OR (${OWN_COUNTERPARTY})))
-                    ELSE e."publishedToClient" AND ${OWN_COUNTERPARTY} END
-              LIMIT 1`,
-            [counterparty, ruleId],
+        const byDocument = new Map(
+            rows.map(r => [r.ruleErpId, { number: r.number, title: r.title }]),
         );
-        return rows.length > 0;
+        return new Map(
+            winners.flatMap(id => {
+                const source = byDocument.get(documentRuleErpId(id));
+                return source ? [[id, source] as const] : [];
+            }),
+        );
     }
 
     private async nextSteps(
@@ -153,7 +142,8 @@ export class CartBenefitsService {
                     budget -= 1;
                     return budget >= 0;
                 },
-                offerable: ruleId => this.isShownRule(ctx, ruleId, counterparty),
+                offerable: async ruleId =>
+                    (await shownRuleIds(this.connection, ctx, [ruleId], counterparty)).size > 0,
             });
             if (step) next.push(step);
         }

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
 import { formatDate, formatMoney } from '../../i18n/format';
+import { formatTierValue } from '../../utils/discount';
 import type { CommercialTerm } from './useCommercialTerms';
 
 const props = defineProps<{ term: CommercialTerm }>();
@@ -16,8 +17,18 @@ const VARIANT = {
 } as const;
 const variant = computed(() => VARIANT[props.term.status as keyof typeof VARIANT] ?? 'neutral');
 const number = computed(() => formatDocumentNumber(props.term.number));
+const steps = computed(() => {
+    const { ladder } = props.term;
+    if (!ladder) return [];
+    const metric = ladder.metric === 'weight' ? 'WEIGHT' : 'AMOUNT';
+    return ladder.steps.map(s => ({
+        from: formatTierValue(s.threshold, metric),
+        percent: s.percent,
+    }));
+});
 const benefit = computed(() => {
-    const { benefitType, fixedPrice, currencyCode, percent } = props.term;
+    const { benefitType, fixedPrice, currencyCode, percent, ladder } = props.term;
+    if (ladder) return t('commercialTerms.upToPercent', { percent });
     if (benefitType === 'fixed-price') {
         const price = formatMoney((fixedPrice ?? 0) / 100, currencyCode ?? '');
         return t('commercialTerms.fixedPrice', { price });
@@ -44,6 +55,14 @@ const benefit = computed(() => {
         </header>
         <div class="term-card__percent">
             {{ benefit }}
+        </div>
+        <div v-if="steps.length" class="term-card__ladder" data-testid="commercial-term-ladder">
+            <p>{{ t('commercialTerms.ladderHint') }}</p>
+            <ul>
+                <li v-for="step in steps" :key="step.percent">
+                    {{ t('commercialTerms.ladderStep', step) }}
+                </li>
+            </ul>
         </div>
         <dl class="term-card__facts">
             <div>
@@ -106,6 +125,20 @@ const benefit = computed(() => {
     font-size: 30px;
     font-weight: 950;
     letter-spacing: -0.045em;
+}
+
+.term-card__ladder {
+    font-size: 14px;
+}
+
+.term-card__ladder p {
+    margin: 0 0 4px;
+    color: var(--app-nav-label);
+}
+
+.term-card__ladder ul {
+    margin: 0;
+    padding-left: 18px;
 }
 
 .term-card__facts {

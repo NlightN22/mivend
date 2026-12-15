@@ -21,7 +21,7 @@ column in the change that moves it.
 | Markup (negative percent) | in progress |
 | Fixed price, fixed amount | in progress |
 | Total discount from the price list | planned |
-| **Volume or threshold discount (ladder)** | calculation built; no portal form or template, in progress |
+| Volume or threshold discount (ladder) | built: marketing activity and mechanism template |
 | Rebate with a threshold scale | built (single threshold goal) |
 | Rebate on growth, assortment, frequency, structure, payment discipline | planned; growth base fixed after the period, no overlap with a turnover rebate on the same goods without a separate approval (owner, 2026-12-15) |
 | Progressive rebate scale | planned |
@@ -38,3 +38,8 @@ percent; the highest reached step wins and then competes with the other benefits
 ([docs/pricing.md](../../pricing.md), "Volume/weight-tiered discounts"). The same calculation serves every
 document that offers the ladder; a second one is not allowed. It differs from the rebate scale, which counts a
 period and pays afterwards.
+
+A marketing activity stores the ladder as its mechanic; the settled approval writes one `DiscountRule` per step
+(`minWeightKg` or `minAmount`), the top step keeping the request's rule id and the only `DiscountGrant`, the lower
+steps pointing at it (`parentRuleId`, ids `<rule id>:step-N`). Stop ends all of them; publication only controls what
+the customer is shown.

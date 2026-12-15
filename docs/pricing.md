@@ -306,7 +306,7 @@ Approval thresholds are not here: they stay in the approval service.
 
 ---
 
-## Known gap: volume/weight-tiered discounts (not built)
+## Volume/weight-tiered discounts
 
 The business also has discounts scaled by the **purchase weight** of a facet-scoped
 product group in a single order — e.g. 15% at 500kg, 18% at 800kg, 20% at 1000kg of a
@@ -316,6 +316,9 @@ browsing the catalog — it can only be computed at order time, across all match
 lines.
 
 **Built** (weight-based ladder):
+
+- A marketing activity writes a ladder (weight or amount) as one rule per step, see
+  [adr-010-mechanics.md](architecture/spm/adr-010-mechanics.md) "The ladder"; it uses this same calculation.
 
 - `DiscountRule` has a nullable `minWeightKg` column
   (`packages/plugins/price-entry/src/discount-rule.entity.ts`). Flat facet+period rules

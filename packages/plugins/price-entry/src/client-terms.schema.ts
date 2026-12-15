@@ -9,6 +9,18 @@ export const clientTermsSchema: DocumentNode = gql`
         kind: String
     }
 
+    type CustomerLadderStep {
+        "Kilograms for weight, minor currency units for amount."
+        threshold: Float!
+        percent: Int!
+    }
+
+    type CustomerLadder {
+        "weight | amount"
+        metric: String!
+        steps: [CustomerLadderStep!]!
+    }
+
     "Special terms and marketing activities a manager has shown to the signed-in customer's own counterparty."
     type CustomerTerm {
         uuid: String!
@@ -28,6 +40,8 @@ export const clientTermsSchema: DocumentNode = gql`
         fixedPrice: Int
         currencyCode: String
         productGroupName: String
+        "The threshold steps within one order; percent is then the top step."
+        ladder: CustomerLadder
         validFrom: DateTime!
         validTo: DateTime!
     }

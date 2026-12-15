@@ -7,7 +7,7 @@ export default {
         pending: 'На согласовании',
         rejected: 'Отклонены',
     },
-    kind: { discount: 'Скидка' },
+    kind: { discount: 'Скидка', ladder: 'Пороговая скидка' },
     scope: { all: 'Все клиенты', customers: 'Выбранные клиенты' },
     columns: {
         partner: 'Партнёр',
@@ -34,7 +34,33 @@ export default {
         loadFailedTitle: 'Не удалось загрузить активности',
         loadFailedMessage: 'Повторите через минуту.',
     },
+    ladder: {
+        scale: 'Пороги скидки',
+        metric: 'Порог считается по',
+        metrics: { weight: 'весу', amount: 'сумме' },
+        hint: {
+            weight: 'Вес группы товаров в одном заказе, кг. Действует высшая достигнутая ступень.',
+            amount: 'Сумма по группе товаров в одном заказе, {currency}. Действует высшая достигнутая ступень.',
+        },
+        from: { weight: 'Вес от, кг', amount: 'Сумма от' },
+        percent: 'Скидка, %',
+        step: 'от {from}: {percent}%',
+        kg: '{value} кг',
+        errors: {
+            required: 'Заполните поле',
+            threshold: 'Введите число больше 0',
+            percent: 'Целое число от 1 до 100',
+            ascending: 'Порог должен быть больше предыдущего',
+            rising: 'Процент должен быть больше предыдущего',
+            range: 'Вне диапазона шаблона',
+        },
+    },
     form: {
+        mechanic: 'Механика',
+        mechanics: {
+            'additional-discount': 'Скидка в процентах',
+            ladder: 'Пороги по весу или сумме',
+        },
         title: 'Новая маркетинговая активность',
         name: 'Название',
         nameHint: 'Например, весенняя акция',
@@ -58,6 +84,7 @@ export default {
         justificationHint: 'Обязательно',
         errorSummary: 'Проверьте отмеченные поля',
         errors: {
+            ladderInvalid: 'Проверьте ступени скидки',
             templateRequired: 'Шаблон требует заполнить',
             templateRange: 'Вне диапазона шаблона',
             templateChoice: 'Выберите шаблон',

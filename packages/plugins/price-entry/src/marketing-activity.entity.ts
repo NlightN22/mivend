@@ -1,10 +1,13 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
+import type { LadderScale } from '@mivend/plugin-rebate';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 
-export type MarketingActivityKind = 'discount';
+export type MarketingActivityKind = 'discount' | 'ladder';
+// Parameters of the mechanics the registry row cannot hold; a list so that an activity may carry several later.
+export type ActivityMechanic = { type: 'volume-threshold' } & LadderScale;
 export type MarketingActivityScope = 'all' | 'customers';
 
 // A named, time-bounded promotion; its mechanic is the discount grant request it filed, whose registry entry carries the status.
@@ -37,6 +40,9 @@ export class MarketingActivity extends UuidEntity {
 
     @Column({ type: 'varchar', default: 'discount' })
     kind!: MarketingActivityKind;
+
+    @Column({ type: 'jsonb', default: () => "'[]'" })
+    mechanics!: ActivityMechanic[];
 
     @Column({ type: 'timestamp' })
     periodFrom!: Date;

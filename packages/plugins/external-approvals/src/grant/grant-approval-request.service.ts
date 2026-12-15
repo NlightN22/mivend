@@ -33,6 +33,7 @@ interface FactsRow {
         validTo: string;
         justification: string;
         commitmentMissAction?: string | null;
+        ladder?: GrantBenefitFacts['ladder'];
         counterpartyIds: string[] | null;
         supersedesDiscountRuleId: string | null;
         floorLines?: FloorLine[];
@@ -197,7 +198,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         payload: FactsRow['payload'],
     ): Promise<GrantBenefitFacts | undefined> {
         const type = payload.benefitType;
-        if (!type || type === 'additional-discount') return undefined;
+        if (!payload.ladder && (!type || type === 'additional-discount')) return undefined;
         const ids = payload.productIds ?? [];
         const products = ids.length
             ? await ctxQuery<Array<{ name: string }>>(
@@ -210,11 +211,12 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
               )
             : [];
         return {
-            type,
+            type: type ?? 'additional-discount',
+            ladder: payload.ladder,
+            currencyCode: payload.currencyCode ?? ctx.channel.defaultCurrencyCode,
             priceTypeCode: payload.priceTypeCode,
             percent: payload.percent,
             fixedPrice: payload.fixedPrice,
-            currencyCode: payload.currencyCode,
             productNames: products.map(p => p.name),
             productGroup: payload.facetValueCode ?? null,
         };

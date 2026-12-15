@@ -1,4 +1,5 @@
 import { ID } from '@vendure/common/lib/shared-types';
+import type { LadderScale } from '@mivend/plugin-rebate';
 
 import type { BenefitType } from './discount-benefit';
 
@@ -77,6 +78,8 @@ export interface DiscountGrantInput {
     validTo: string;
     minWeightKg?: number | null;
     minAmount?: number | null;
+    // Threshold steps of a marketing activity; `percent` is then the top step's.
+    ladder?: LadderScale | null;
     justification: string;
     // Links a renewal to the DiscountRule it extends — the approver sees the full renewal
     // chain via this field, per docs/ai/manager-portal-concept.md §4.1.1.

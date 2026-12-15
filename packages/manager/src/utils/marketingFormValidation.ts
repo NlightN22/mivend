@@ -2,6 +2,7 @@ import { datePeriodError } from '@mivend/ui-kit';
 import { MAX_GOAL_LENGTH, parseBudgetMinor } from './marketingBudget';
 import type { DocumentTemplate } from '../api/documentTemplates';
 import { templateErrors, type TemplateKeys } from './documentTemplate';
+import { ladderErrors, type LadderForm } from './ladderForm';
 
 export const MARKETING_TEMPLATE_KEYS: TemplateKeys = {
     discountPercent: 'percent',
@@ -25,6 +26,7 @@ export const MARKETING_FORM_FIELDS = [
     'facetCode',
     'facetValueCode',
     'percent',
+    'ladder',
     'period',
     'justification',
 ] as const;
@@ -45,6 +47,9 @@ export interface MarketingFormValues {
     allCustomers: boolean;
     partnerId: string;
     counterpartyIds: string[];
+    // 'ladder' replaces the percent with threshold steps.
+    benefitType?: string;
+    ladder?: LadderForm;
 }
 
 // Values are `marketing.form.errors.*` keys, in field order of the page.
@@ -66,8 +71,15 @@ export function validateMarketingForm(
     if (!v.priceTypeCode) errors.priceTypeCode = 'priceType';
     if (!v.facetCode) errors.facetCode = 'productGroup';
     if (!v.facetValueCode) errors.facetValueCode = 'value';
+    const isLadder = v.benefitType === 'ladder';
     const percent = Number(v.percent);
-    if (!v.percent.trim()) errors.percent = 'percentRequired';
+    if (isLadder) {
+        const rule = template.selected?.fieldRules.find(r => r.field === 'discountPercent');
+        const range = { min: rule?.min ?? null, max: rule?.max ?? null };
+        if (!v.ladder || Object.keys(ladderErrors(v.ladder, range)).length > 0) {
+            errors.ladder = 'ladderInvalid';
+        }
+    } else if (!v.percent.trim()) errors.percent = 'percentRequired';
     else if (!(percent > 0 && percent <= 100)) errors.percent = 'percentInvalid';
     if (!v.periodFrom || !v.periodTo) errors.period = 'periodRequired';
     else if (datePeriodError(v.periodFrom, v.periodTo)) errors.period = 'periodInvalid';
@@ -76,7 +88,7 @@ export function validateMarketingForm(
         template.selected,
         MARKETING_TEMPLATE_KEYS,
         { ...v },
-        'additional-discount',
+        v.benefitType ?? 'additional-discount',
         'submit',
     );
     return { ...broken, ...errors };

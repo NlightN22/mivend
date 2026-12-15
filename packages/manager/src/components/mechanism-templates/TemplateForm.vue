@@ -5,6 +5,8 @@ import { MvFormField, MvInput, MvPanel, MvSelect, MvTextarea } from '@mivend/ui-
 import type { MechanismTemplateOptions } from '../../api/mechanismTemplate';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import { fieldsFor, mechanicsFor, type TemplateForm } from '../../utils/mechanismTemplate';
+import { ladderErrors } from '../../utils/ladderForm';
+import LadderFields from '../marketing/LadderFields.vue';
 import TemplateCheckGroup from './TemplateCheckGroup.vue';
 import TemplateFieldRules from './TemplateFieldRules.vue';
 
@@ -21,6 +23,13 @@ const { code, roleName } = useMechanismTemplateLabels();
 const choices = (group: string, codes: readonly string[]) =>
     codes.map(value => ({ value, label: code(group, value) }));
 const rebate = computed(() => form.value.mechanics.includes('rebate'));
+const threshold = computed(() => form.value.mechanics.includes('volume-threshold'));
+// A draft being typed is not told that empty fields are required.
+const ladderHints = computed(() =>
+    Object.fromEntries(
+        Object.entries(ladderErrors(form.value.ladder)).filter(([, code]) => code !== 'required'),
+    ),
+);
 const program = computed(() => form.value.documentKinds.includes('rebate-program'));
 const fields = computed(() => fieldsFor(props.options.fields, form.value.documentKinds));
 // A chosen mechanic that the chosen documents cannot carry stays visible so it can be unticked.
@@ -108,6 +117,28 @@ const roles = computed(() =>
                             :disabled="disabled"
                         />
                     </MvFormField>
+                </template>
+            </div>
+        </MvPanel>
+        <MvPanel v-if="threshold" :title="t('marketing.ladder.scale')">
+            <div class="template-form__section">
+                <MvCheckbox
+                    v-model="form.withLadder"
+                    :label="t('mechanismTemplate.form.withLadder')"
+                    :disabled="disabled"
+                />
+                <template v-if="form.withLadder">
+                    <MvCheckbox
+                        v-model="form.ladderLocked"
+                        :label="t('mechanismTemplate.form.ladderLocked')"
+                        :disabled="disabled"
+                    />
+                    <LadderFields
+                        id-prefix="template-ladder"
+                        :ladder="form.ladder"
+                        :errors="ladderHints"
+                        :disabled="disabled"
+                    />
                 </template>
             </div>
         </MvPanel>

@@ -97,7 +97,6 @@ export class DiscountGrantWorkRequestService {
         return created;
     }
 
-    // What a new filing must satisfy: an open period and, unless the terms are a company-wide promotion, the commitment policy.
     async filingRules(
         ctx: RequestContext,
         input: DiscountGrantInput,
@@ -138,7 +137,6 @@ export class DiscountGrantWorkRequestService {
         return findings.length > 0;
     }
 
-    // The checks every filing passes before anything is written: the set, the commitment and the below-floor plan.
     async prepare(
         ctx: RequestContext,
         input: DiscountGrantInput,
@@ -148,7 +146,7 @@ export class DiscountGrantWorkRequestService {
         const ids = [...new Set(counterpartyIds)];
         validateSpecialTerms(input, rules);
         assertBenefit(input, () => ctx.channel.defaultCurrencyCode, true);
-        const thresholds = input.minWeightKg != null || input.minAmount != null;
+        const thresholds = input.minWeightKg != null || input.minAmount != null || !!input.ladder;
         if ((isPriceBenefit(input) || isMarkup(input)) && thresholds) {
             throw new UserInputError('Only a discount can have a weight or amount threshold');
         }
@@ -180,7 +178,6 @@ export class DiscountGrantWorkRequestService {
         return { ids, commitment, payload, needsFloorApproval };
     }
 
-    // Writes the request row and its registry entry without sending anything; the dev seed uses it directly.
     async create(
         ctx: RequestContext,
         input: DiscountGrantInput,
@@ -244,7 +241,6 @@ export class DiscountGrantWorkRequestService {
         return { request, entry };
     }
 
-    // The caller's own filing: the counterparties must be visible and, with a partner chosen, its own.
     async assertParties(
         ctx: RequestContext,
         ids: string[],

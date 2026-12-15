@@ -1,3 +1,5 @@
+import type { TemplateLadder } from './ladder-scale';
+
 export type TemplateStatus = 'draft' | 'published' | 'retired';
 
 export interface FieldRule {
@@ -22,6 +24,8 @@ export interface TemplateContent {
     goalKinds: string[];
     budgetPolicies: string[];
     joiningModes: string[];
+    // The default steps of the threshold mechanic.
+    ladder?: TemplateLadder | null;
 }
 
 export interface TemplateDefinition {
@@ -32,4 +36,5 @@ export interface TemplateDefinition {
     budgetPolicies?: string[];
     joiningModes?: string[];
     maxRatePercent?: number;
+    ladder?: TemplateLadder;
 }

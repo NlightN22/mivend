@@ -8,6 +8,8 @@ export {
 export { MechanismTemplateReadService } from './src/templates/mechanism-template-read.service';
 export type { PublishedTemplate } from './src/templates/mechanism-template-read.service';
 export type { FieldRule } from './src/templates/mechanism-template.types';
+export { ladderIssues, MAX_LADDER_STEPS } from './src/templates/ladder-scale';
+export type { LadderScale, LadderStep, TemplateLadder } from './src/templates/ladder-scale';
 export { RebateAccrualSlice } from './src/entities/rebate-accrual-slice.entity';
 export { RebateSettlement } from './src/entities/rebate-settlement.entity';
 export { RebateAccrualService } from './src/rebate-accrual.service';

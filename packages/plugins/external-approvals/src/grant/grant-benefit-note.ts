@@ -9,12 +9,31 @@ export interface GrantBenefitFacts {
     // Names of the chosen products; empty when the terms cover a product group.
     productNames: string[];
     productGroup: string | null;
+    ladder?: { metric: string; steps: Array<{ threshold: number; percent: number }> } | null;
 }
 
 const MAX_NAMES = 20;
 
 // What the request fields cannot say (price list, products) is said first, in words.
+const ladderNote = (benefit: GrantBenefitFacts): string => {
+    const { metric, steps } = benefit.ladder as NonNullable<GrantBenefitFacts['ladder']>;
+    const amount = metric === 'amount';
+    const list = steps
+        .map(s => {
+            const from = amount
+                ? `${kopecksToDecimal(s.threshold)} ${benefit.currencyCode}`
+                : `${s.threshold} kg`;
+            return `${from} - ${s.percent}%`;
+        })
+        .join('; ');
+    return (
+        `СКИДКА ПО ПОРОГАМ в одном заказе, группа ${benefit.productGroup}: ${list}. В заявке процент верхней ступени / ` +
+        `THRESHOLD DISCOUNT within one order, group ${benefit.productGroup}; the percent of the request is the top step`
+    );
+};
+
 export function grantBenefitNote(benefit: GrantBenefitFacts, requestPercent: number): string {
+    if (benefit.ladder) return ladderNote(benefit);
     if (benefit.type === 'final-discount') {
         return (
             `ИТОГОВАЯ скидка ${benefit.percent}% от прайс-листа ${benefit.priceTypeCode} (не дополнительная скидка) / ` +

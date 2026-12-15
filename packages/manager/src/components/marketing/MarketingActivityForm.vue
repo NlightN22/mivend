@@ -13,6 +13,7 @@ import { useMarketingForm } from '../../composables/useMarketingForm';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
 import MarketingActivityAudienceFields from './MarketingActivityAudienceFields.vue';
 import MarketingActivityGoalFields from './MarketingActivityGoalFields.vue';
+import MarketingActivityMechanicFields from './MarketingActivityMechanicFields.vue';
 import MarketingActivitySummary from './MarketingActivitySummary.vue';
 import DocumentTemplatePicker from '../document-template/DocumentTemplatePicker.vue';
 import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
@@ -139,7 +140,7 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
-                v-if="!percentRule.hidden"
+                v-if="form.benefitType !== 'ladder' && !percentRule.hidden"
                 data-field="percent"
                 :label="t('marketing.form.percent')"
                 :error="err('percent')"
@@ -171,6 +172,8 @@ async function submit(): Promise<void> {
                 />
             </MvFormField>
         </div>
+
+        <MarketingActivityMechanicFields :state="m" />
 
         <MvFormField
             v-if="!basisRule.hidden"

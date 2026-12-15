@@ -3,6 +3,7 @@ import type {
     MechanismTemplateInput,
     MechanismTemplateOptions,
 } from '../api/mechanismTemplate';
+import { emptyLadder, ladderFromValue, ladderToValue, type LadderForm } from './ladderForm';
 import { fromMinor, toDecimal, toMinor } from './rebateDraft';
 
 export type FieldDef = MechanismTemplateOptions['fields'][number];
@@ -31,6 +32,10 @@ export type TemplateForm = Record<TemplateListKey, string[]> & {
     controlLevel: string;
     compatibility: string;
     rules: Record<string, FieldRuleForm>;
+    // Default steps of the threshold mechanic; without them the document's author types them.
+    withLadder: boolean;
+    ladderLocked: boolean;
+    ladder: LadderForm;
 };
 
 export const emptyRule = (): FieldRuleForm => ({ presence: '', value: '', min: '', max: '' });
@@ -49,6 +54,9 @@ export const emptyTemplateForm = (): TemplateForm => ({
     controlLevel: 'standard',
     compatibility: 'largest-benefit',
     rules: {},
+    withLadder: false,
+    ladderLocked: false,
+    ladder: emptyLadder(),
 });
 
 const isNumeric = (type: string): boolean => ['percent', 'money', 'number'].includes(type);
@@ -101,6 +109,9 @@ export function formFromTemplate(tpl: MechanismTemplate, fields: FieldDef[]): Te
         controlLevel: tpl.controlLevel,
         compatibility: tpl.compatibility,
         rules,
+        withLadder: !!tpl.ladder,
+        ladderLocked: !!tpl.ladder?.locked,
+        ladder: tpl.ladder ? ladderFromValue(tpl.ladder) : emptyLadder(),
     };
 }
 
@@ -130,6 +141,9 @@ export function formToInput(
             max,
         });
     }
+    const withLadder = form.withLadder && form.mechanics.includes('volume-threshold');
+    const ladder = withLadder ? ladderToValue(form.ladder) : null;
+    if (withLadder && !ladder) return { unreadable: 'ladder' };
     const rebate = form.mechanics.includes('rebate');
     const program = form.documentKinds.includes('rebate-program');
     return {
@@ -147,6 +161,7 @@ export function formToInput(
             goalKinds: program ? form.goalKinds : [],
             budgetPolicies: program ? form.budgetPolicies : [],
             joiningModes: program ? form.joiningModes : [],
+            ladder: ladder ? { ...ladder, locked: form.ladderLocked } : null,
         },
     };
 }

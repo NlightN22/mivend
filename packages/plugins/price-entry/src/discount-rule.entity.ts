@@ -13,6 +13,7 @@ export type DiscountRuleOperationKind =
 
 @Entity()
 @Index(['erpId'], { unique: true })
+@Index('IDX_discount_rule_parent', ['parentRuleId'])
 export class DiscountRule extends VendureEntity {
     constructor(input?: DeepPartial<DiscountRule>) {
         super(input);
@@ -59,6 +60,10 @@ export class DiscountRule extends VendureEntity {
     // Kopecks, not rubles. Mutually exclusive with minWeightKg: a rule uses one metric, never both.
     @Column({ type: 'bigint', nullable: true })
     minAmount!: number | null;
+
+    // Set on the lower steps of a ladder: the rule that carries the ladder's grant.
+    @Column({ type: 'int', nullable: true })
+    parentRuleId!: number | null;
 
     // Raw ERP id (Product.customFields.externalid), not a local id; null for facet/priceType rules.
     @Column({ type: 'varchar', nullable: true })

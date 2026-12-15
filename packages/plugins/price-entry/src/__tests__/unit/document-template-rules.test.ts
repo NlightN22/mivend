@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyRules, isUsable } from '../../document-template-rules';
+import { applyLadder, applyRules, benefitTypesOf, isUsable } from '../../document-template-rules';
 import type { FieldRule } from '../../document-template-values';
 
 const rule = (field: string, presence: string, over: Partial<FieldRule> = {}): FieldRule => ({
@@ -78,5 +78,38 @@ describe('template rules on a document', () => {
         ).toBe(false);
         expect(isUsable('marketing-activity', ['buy-x-get-y'], [])).toBe(false);
         expect(isUsable('special-terms', PERCENT, [rule('discountPercent', 'hidden')])).toBe(false);
+    });
+});
+
+describe('the threshold mechanic of a marketing template', () => {
+    const steps = [{ threshold: 100, percent: 5 }];
+    const rule = {
+        field: 'discountPercent',
+        presence: 'optional',
+        default: null,
+        min: null,
+        max: 4,
+    };
+
+    it('offers a ladder only for the volume-threshold mechanic', () => {
+        expect(benefitTypesOf('marketing-activity', ['volume-threshold'], [])).toEqual(['ladder']);
+        expect(benefitTypesOf('marketing-activity', ['extra-discount-percent'], [])).toEqual([
+            'additional-discount',
+        ]);
+        expect(benefitTypesOf('special-terms', ['volume-threshold'], [])).toEqual([]);
+    });
+
+    it('takes the template steps when none are given and refuses changes to locked ones', () => {
+        const template = { metric: 'weight', locked: true, steps };
+        expect(applyLadder(template, [], {}).input.ladder).toEqual({ metric: 'weight', steps });
+        const changed = { ladder: { metric: 'weight', steps: [{ threshold: 1, percent: 50 }] } };
+        const result = applyLadder(template, [], changed);
+        expect(result.issues).toEqual([{ code: 'LOCKED', field: 'ladder' }]);
+        expect(applyLadder({ ...template, locked: false }, [], changed).issues).toEqual([]);
+    });
+
+    it('bounds every step by the percent range of the template', () => {
+        const result = applyLadder(null, [rule], { ladder: { metric: 'weight', steps } });
+        expect(result.issues).toEqual([{ code: 'RANGE', field: 'ladder' }]);
     });
 });

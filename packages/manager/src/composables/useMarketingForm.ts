@@ -32,6 +32,14 @@ import {
     type MarketingFormValues,
 } from '../utils/marketingFormValidation';
 import { useAuthStore } from '../stores/auth';
+import {
+    emptyLadder,
+    ladderErrors,
+    ladderFromValue,
+    ladderToValue,
+    type LadderError,
+    type LadderForm,
+} from '../utils/ladderForm';
 import type { PartyOption } from '../api/specialTermsParties';
 import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
@@ -44,6 +52,8 @@ export interface MarketingFormState {
     scope: DocumentScopeState;
     templates: DocumentTemplateState;
     form: MarketingFormValues & {
+        benefitType: string;
+        ladder: LadderForm;
         contractCommitmentId: string;
         commitmentExceptionReason: string;
     };
@@ -61,6 +71,10 @@ export interface MarketingFormState {
     setAllCustomers: (value: boolean) => void;
     updateCustomers: (ids: string[]) => void;
     pickFacet: (code: string) => void;
+    mechanics: ComputedRef<string[]>;
+    pickMechanic: (value: string) => void;
+    ladderLocked: ComputedRef<boolean>;
+    stepErrors: ComputedRef<Record<string, LadderError>>;
     clearError: (field: MarketingFormField) => void;
     submit: () => Promise<string | null>;
 }
@@ -87,6 +101,8 @@ export function useMarketingForm(
         facetCode: '',
         facetValueCode: '',
         percent: '',
+        benefitType: 'additional-discount',
+        ladder: emptyLadder(),
         periodFrom: '',
         periodTo: '',
         justification: '',
@@ -111,6 +127,27 @@ export function useMarketingForm(
         () => form.templateUuid,
         () => clearError('templateUuid'),
     );
+    // Without a template both mechanics are open; a template offers only its own.
+    const mechanics = computed(
+        () => templates.selected.value?.benefitTypes ?? ['additional-discount', 'ladder'],
+    );
+    watch(
+        () => templates.selected.value,
+        template => {
+            if (template?.ladder) form.ladder = ladderFromValue(template.ladder);
+        },
+    );
+    const ladderLocked = computed(() => !!templates.selected.value?.ladder?.locked);
+    const stepErrors = computed(() => {
+        if (!errors.value.ladder) return {};
+        const { min, max } = templates.state('discountPercent');
+        return ladderErrors(form.ladder, { min, max });
+    });
+    function pickMechanic(value: string): void {
+        form.benefitType = value;
+        clearError('percent');
+        clearError('ladder');
+    }
     // A commitment belongs to the named counterparties, so a new set starts without one.
     watch(
         () => form.counterpartyIds.join(','),
@@ -199,7 +236,9 @@ export function useMarketingForm(
                 priceTypeCode: form.priceTypeCode,
                 facetCode: form.facetCode,
                 facetValueCode: form.facetValueCode,
-                percent: Number(form.percent),
+                ...(form.benefitType === 'ladder'
+                    ? { ladder: ladderToValue(form.ladder) }
+                    : { percent: Number(form.percent) }),
                 periodFrom: new Date(form.periodFrom).toISOString(),
                 periodTo: new Date(form.periodTo).toISOString(),
                 justification: form.justification.trim(),
@@ -239,6 +278,10 @@ export function useMarketingForm(
         submitting,
         updateCustomers,
         pickFacet,
+        mechanics,
+        pickMechanic,
+        ladderLocked,
+        stepErrors,
         clearError,
         submit,
     };

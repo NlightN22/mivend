@@ -76,7 +76,7 @@ beforeAll(async () => {
     await dataSource.query(`
         CREATE TABLE customer (id int PRIMARY KEY, "userId" int, "deletedAt" timestamp, "customFieldsCounterpartyid" varchar);
         CREATE TABLE marketing_activity (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid(), number varchar, title varchar, "periodFrom" timestamp,
-            "periodTo" timestamp, scope varchar, "registryEntryId" int, "publishedToClient" boolean DEFAULT false);
+            "periodTo" timestamp, scope varchar, "registryEntryId" int, "publishedToClient" boolean DEFAULT false, mechanics jsonb NOT NULL DEFAULT '[]');
         CREATE TABLE discount_grant_request (id serial PRIMARY KEY, uuid uuid DEFAULT gen_random_uuid());
         CREATE TABLE facet (id int PRIMARY KEY, code varchar);
         CREATE TABLE facet_value (id int PRIMARY KEY, code varchar, "facetId" int);
@@ -117,6 +117,7 @@ describe('myCommercialTerms, marketing activities', () => {
                 'currencyCode',
                 'fixedPrice',
                 'kind',
+                'ladder',
                 'number',
                 'percent',
                 'productGroupName',
@@ -132,6 +133,19 @@ describe('myCommercialTerms, marketing activities', () => {
             'Everyone',
             'Neighbour only',
         ]);
+    });
+
+    it('gives the steps of a published ladder with the term', async () => {
+        const ladder = { metric: 'weight', steps: [{ threshold: 100, percent: 3 }] };
+        await marketing('Ladder');
+        await dataSource.query(`UPDATE marketing_activity SET mechanics = $1 WHERE title = $2`, [
+            JSON.stringify([{ type: 'volume-threshold', ...ladder }]),
+            'Ladder',
+        ]);
+        const row = (await terms.list(ME, {}, TYPE)).items.find(i => i.title === 'Ladder');
+        expect(row?.ladder).toMatchObject(ladder);
+        await dataSource.query(`DELETE FROM marketing_activity WHERE title = $1`, ['Ladder']);
+        await dataSource.query(`DELETE FROM discount_registry_entry WHERE title = $1`, ['Ladder']);
     });
 
     it('hides an all-customers activity of another price type, keeps a named one', async () => {

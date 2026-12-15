@@ -4,6 +4,7 @@ import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import * as codes from './mechanism-template-codes';
 import { TEMPLATE_COLUMNS, rowContent, type TemplateRow } from './mechanism-template-row';
+import type { TemplateLadder } from './ladder-scale';
 import type { FieldRule } from './mechanism-template.types';
 
 export interface TemplateView extends Record<string, unknown> {
@@ -20,6 +21,7 @@ export interface PublishedTemplate {
     mechanics: string[];
     allowedRoles: string[];
     fieldRules: FieldRule[];
+    ladder: TemplateLadder | null;
 }
 
 const view = (row: TemplateRow): TemplateView => ({
@@ -83,7 +85,7 @@ export class MechanismTemplateReadService {
         return rows.map(row => {
             const content = rowContent(row);
             const { uuid, key, number, version } = row;
-            const { name, purpose, mechanics, allowedRoles, fieldRules } = content;
+            const { name, purpose, mechanics, allowedRoles, fieldRules, ladder } = content;
             return {
                 uuid,
                 key,
@@ -94,6 +96,7 @@ export class MechanismTemplateReadService {
                 mechanics,
                 allowedRoles,
                 fieldRules,
+                ladder: ladder ?? null,
             };
         });
     }

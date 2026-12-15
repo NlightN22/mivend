@@ -15,6 +15,13 @@ fragment MarketingActivityFields on MarketingActivity {
     periodTo
     scope
     percent
+    ladder {
+        metric
+        steps {
+            threshold
+            percent
+        }
+    }
     facetCode
     productGroup
     priceTypeCode

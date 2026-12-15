@@ -4,6 +4,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { MechanismTemplateReadService, type PublishedTemplate } from '@mivend/plugin-rebate';
 
 import {
+    applyLadder,
     applyRules,
     benefitTypesOf,
     isUsable,
@@ -66,9 +67,14 @@ export class DocumentTemplateService {
         }
         const chosen = templates.find(t => t.uuid === input.templateUuid);
         if (!chosen) throw new UserInputError('documentTemplate.UNAVAILABLE');
-        const result = applyRules(kind, chosen.mechanics, chosen.fieldRules, input, mode);
-        if (result.issues.length > 0) {
-            const list = result.issues.map(i => `${i.code}:${i.field}`).join(',');
+        const checked = applyRules(kind, chosen.mechanics, chosen.fieldRules, input, mode);
+        const result =
+            input.benefitType === 'ladder'
+                ? applyLadder(chosen.ladder, chosen.fieldRules, checked.input)
+                : { input: checked.input, issues: [] };
+        const issues = [...checked.issues, ...result.issues];
+        if (issues.length > 0) {
+            const list = issues.map(i => `${i.code}:${i.field}`).join(',');
             throw new UserInputError(`documentTemplate.INVALID ${list}`);
         }
         const { uuid, key, number, version, name } = chosen;

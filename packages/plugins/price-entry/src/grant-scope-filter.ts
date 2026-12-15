@@ -24,7 +24,8 @@ export async function filterByGrantScope(
     onlyRefused = false,
 ): Promise<DiscountRule[]> {
     if (rules.length === 0) return rules;
-    const ruleIds = rules.map(r => String(r.id));
+    const grantRuleId = (rule: DiscountRule): string => String(rule.parentRuleId ?? rule.id);
+    const ruleIds = [...new Set(rules.map(grantRuleId))];
     const grants = await memoized(memo, `grants:${ruleIds.join(',')}`, () =>
         findBounded(
             connection.getRepository(ctx, DiscountGrant),
@@ -48,7 +49,7 @@ export async function filterByGrantScope(
         memo,
     );
     return rules.filter(rule => {
-        const grant = grantByRuleId.get(String(rule.id));
+        const grant = grantByRuleId.get(grantRuleId(rule));
         const listed =
             !!counterpartyId && !!grant?.counterparties.some(c => String(c.id) === counterpartyId);
         const covered = !!grant && named(grant) && !outside.has(grant.sourceApprovalRequestId);

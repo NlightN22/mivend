@@ -46,5 +46,6 @@ export function rowContent(row: TemplateRow): TemplateContent {
         goalKinds: d.goalKinds ?? [],
         budgetPolicies: d.budgetPolicies ?? [],
         joiningModes: d.joiningModes ?? [],
+        ladder: d.ladder ?? null,
     };
 }

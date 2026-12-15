@@ -45,8 +45,12 @@ export default {
         rolesHint: 'No role ticked: every role that may create the document.',
         controlLevel: 'Financial control level',
         compatibility: 'Compatibility with other benefits',
+        withLadder: 'Set the steps in the template',
+        ladderLocked: 'The document cannot change the steps',
     },
     summary: {
+        ladder: 'Discount steps',
+        ladderLocked: '(the document cannot change them)',
         title: 'Resulting terms',
         documents: 'Documents',
         mechanics: 'Benefit',
@@ -72,6 +76,8 @@ export default {
         DRAFT_EXISTS: 'This template already has a draft version.',
         ALREADY_RETIRED: 'The template is already retired.',
         ROLE_UNKNOWN: 'A selected role no longer exists.',
+        LADDER_INVALID:
+            'Check the steps: thresholds rise and every next step has a larger percent.',
         NAME_INVALID: 'Enter a name of up to 200 characters.',
         PURPOSE_TOO_LONG: 'The purpose is too long.',
         CODE_UNKNOWN: 'A selected value is not supported. Reload the page.',
@@ -123,6 +129,7 @@ export default {
             locked: 'Locked',
         },
         field: {
+            ladder: 'Steps',
             period: 'Period',
             scope: 'Applicability',
             commitment: 'Commitment',

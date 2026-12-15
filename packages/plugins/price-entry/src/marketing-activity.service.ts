@@ -23,7 +23,12 @@ import type {
     MarketingActivityListOptions,
     MarketingActivityView,
 } from './marketing-activity.types';
-import { validateBudget, validateGoal, validateTitle } from './marketing-activity-validate';
+import {
+    validateBudget,
+    validateGoal,
+    validateMechanic,
+    validateTitle,
+} from './marketing-activity-validate';
 import { toMarketingActivityView } from './marketing-activity-view';
 
 const ENTRY_JOIN = '"entry"."id" = "activity"."registryEntryId"';
@@ -44,7 +49,13 @@ export class MarketingActivityService {
         ctx: RequestContext,
         requested: CreateMarketingActivityInput,
     ): Promise<MarketingActivityView> {
-        const input = await this.templates.apply(ctx, 'marketing-activity', requested, 'submit');
+        const input = await this.templates.apply(
+            ctx,
+            'marketing-activity',
+            { ...requested, benefitType: requested.ladder ? 'ladder' : null },
+            'submit',
+        );
+        const { percent, ladder } = validateMechanic(input.percent, input.ladder);
         const title = validateTitle(input.title);
         const goal = validateGoal(input.goal);
         const budget = validateBudget(input.budget);
@@ -57,7 +68,8 @@ export class MarketingActivityService {
                 priceTypeCode: input.priceTypeCode,
                 facetCode: input.facetCode,
                 facetValueCode: input.facetValueCode,
-                percent: input.percent,
+                percent,
+                ladder,
                 validFrom: input.periodFrom,
                 validTo: input.periodTo,
                 justification: input.justification,
@@ -78,7 +90,8 @@ export class MarketingActivityService {
                 title,
                 goal,
                 budget,
-                kind: 'discount',
+                kind: ladder ? 'ladder' : 'discount',
+                mechanics: ladder ? [{ type: 'volume-threshold', ...ladder }] : [],
                 periodFrom: new Date(input.periodFrom),
                 periodTo: new Date(input.periodTo),
                 scope: counterpartyIds.length ? 'customers' : 'all',

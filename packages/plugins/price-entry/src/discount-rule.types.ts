@@ -14,6 +14,7 @@ export interface DiscountRuleInput {
     fixedPrice?: number | null;
     currencyCode?: string | null;
     productIds?: string[] | null;
+    parentRuleId?: number | null;
 }
 
 export interface VariantFacetValue {

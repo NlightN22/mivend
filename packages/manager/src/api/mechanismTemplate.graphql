@@ -26,6 +26,14 @@ fragment MechanismTemplateFields on MechanismTemplate {
     goalKinds
     budgetPolicies
     joiningModes
+    ladder {
+        metric
+        locked
+        steps {
+            threshold
+            percent
+        }
+    }
     publishedAt
     updatedAt
 }

@@ -13,6 +13,10 @@ defineProps<{
     warningOf: (field: string) => string;
     rate?: FieldView;
     rateHint?: string;
+    // Another document using the same editor names its own scale.
+    labels?: { legend: string; hint: string; threshold: string; rate: string };
+    disabled?: boolean;
+    maxSteps?: number;
 }>();
 const emit = defineEmits<{ add: []; remove: [index: number] }>();
 const { t } = useI18n();
@@ -20,9 +24,9 @@ const { t } = useI18n();
 
 <template>
     <fieldset :id="fieldId('scale')" class="rebate-scale-editor">
-        <legend>{{ t('partners.rebate.form.scale') }}</legend>
+        <legend>{{ labels?.legend ?? t('partners.rebate.form.scale') }}</legend>
         <p class="rebate-scale-editor__hint">
-            {{ t('partners.rebate.form.scaleHint', { currency }) }}
+            {{ labels?.hint ?? t('partners.rebate.form.scaleHint', { currency }) }}
         </p>
         <TemplateHint :text="rateHint ? t('rebateTerms.range.rate', { range: rateHint }) : ''" />
         <MvNotice v-if="errorOf('scale')" variant="error">{{ errorOf('scale') }}</MvNotice>
@@ -35,39 +39,44 @@ const { t } = useI18n();
         >
             <MvFormField
                 :id="fieldId(`step-${i}-threshold`)"
-                :label="t('partners.rebate.form.stepFrom')"
+                :label="labels?.threshold ?? t('partners.rebate.form.stepFrom')"
                 :error="errorOf(`step-${i}-threshold`)"
             >
                 <MvInput
                     v-model="step.threshold"
                     inputmode="decimal"
                     :error="!!errorOf(`step-${i}-threshold`)"
+                    :disabled="disabled"
                 />
             </MvFormField>
             <MvFormField
                 v-if="!rate?.hidden"
                 :id="fieldId(`step-${i}-rate`)"
-                :label="t('partners.rebate.form.stepRate')"
+                :label="labels?.rate ?? t('partners.rebate.form.stepRate')"
                 :error="errorOf(`step-${i}-rate`)"
             >
                 <MvInput
                     v-model="step.rate"
                     inputmode="decimal"
                     :error="!!errorOf(`step-${i}-rate`)"
-                    :disabled="rate?.locked"
+                    :disabled="disabled || rate?.locked"
                 />
             </MvFormField>
             <MvButton
                 variant="secondary"
                 native-type="button"
-                :disabled="steps.length < 2"
+                :disabled="disabled || steps.length < 2"
                 @click="emit('remove', i)"
                 >{{ t('partners.rebate.form.removeStep') }}</MvButton
             >
         </div>
-        <MvButton variant="secondary" native-type="button" @click="emit('add')">{{
-            t('partners.rebate.form.addStep')
-        }}</MvButton>
+        <MvButton
+            variant="secondary"
+            native-type="button"
+            :disabled="disabled || (!!maxSteps && steps.length >= maxSteps)"
+            @click="emit('add')"
+            >{{ t('partners.rebate.form.addStep') }}</MvButton
+        >
     </fieldset>
 </template>
 

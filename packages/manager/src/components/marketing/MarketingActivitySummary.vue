@@ -5,6 +5,8 @@ import type { MarketingFormState } from '../../composables/useMarketingForm';
 import { useCurrency } from '../../composables/useCurrency';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import { formatDate } from '../../i18n/format';
+import { useLadderText } from '../../composables/useLadderText';
+import { ladderToValue } from '../../utils/ladderForm';
 import { parseBudgetMinor } from '../../utils/marketingBudget';
 import TermsSummary from '../document-template/TermsSummary.vue';
 
@@ -12,6 +14,8 @@ const props = defineProps<{ state: MarketingFormState }>();
 const { t } = useI18n();
 const { formatMinor } = useCurrency();
 const labels = useMechanismTemplateLabels();
+
+const ladderText = useLadderText();
 
 const lines = computed(() => {
     const m = props.state;
@@ -33,7 +37,12 @@ const lines = computed(() => {
                   },
               ]
             : []),
-        { label: t('marketing.columns.percent'), value: f.percent ? `${f.percent}%` : '' },
+        f.benefitType === 'ladder'
+            ? {
+                  label: t('marketing.ladder.scale'),
+                  value: ladderText(ladderToValue(f.ladder)),
+              }
+            : { label: t('marketing.columns.percent'), value: f.percent ? `${f.percent}%` : '' },
         {
             label: t('marketing.columns.productGroup'),
             value: facet ? [facet.name, value?.label].filter(Boolean).join(': ') : '',

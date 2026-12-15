@@ -1,6 +1,7 @@
 import type { DocumentNode } from 'graphql';
 import gql from 'graphql-tag';
 
+// The LadderScale types come from price-entry's schema, which is composed earlier.
 export const mechanismTemplateSchema: DocumentNode = gql`
     type MechanismTemplateFieldRule {
         field: String!
@@ -40,6 +41,8 @@ export const mechanismTemplateSchema: DocumentNode = gql`
         goalKinds: [String!]!
         budgetPolicies: [String!]!
         joiningModes: [String!]!
+        "The default steps of the threshold mechanic."
+        ladder: LadderScale
         publishedAt: DateTime
         retiredAt: DateTime
         updatedAt: DateTime!
@@ -102,6 +105,7 @@ export const mechanismTemplateSchema: DocumentNode = gql`
         goalKinds: [String!]!
         budgetPolicies: [String!]!
         joiningModes: [String!]!
+        ladder: LadderScaleInput
     }
 
     extend type Query {

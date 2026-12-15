@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { LadderScale } from '@mivend/plugin-rebate';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampSkip, ctxQuery, ctxQueryBounded, KEYSET_CEILING } from 'shared';
 
@@ -21,6 +22,8 @@ export interface CustomerTermRow {
     fixedPrice: number | null;
     currencyCode: string | null;
     productGroupName: string | null;
+    // The threshold steps of a ladder activity; null for every other term.
+    ladder: LadderScale | null;
     validFrom: Date;
     validTo: Date;
 }
@@ -31,12 +34,12 @@ export const SHOWN = `e."publishedToClient" AND e."status" = 'materialized' AND 
 
 // A marketing activity keeps its own published flag; its registry row is never listed as special terms, and an all-customers activity shows only to its own price type (none known: hidden).
 const TERMS_CTE = `terms AS (
-    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId"
+    SELECT e."uuid", 'special-terms' AS "kind", e."number", e."title", e."percent", e."validFrom", e."validTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId", '[]'::jsonb AS "mechanics"
       FROM discount_registry_entry e
      WHERE ${SHOWN} AND ${OWN_COUNTERPARTY}
        AND NOT EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
     UNION ALL
-    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId"
+    SELECT m."uuid", 'marketing', m."number", m."title", e."percent", m."periodFrom", m."periodTo", e."stoppedAt", e."facetCode", e."facetValueCode", e."benefitType", e."fixedPrice", e."currencyCode", e."grantRequestId", m."mechanics"
       FROM marketing_activity m
       JOIN discount_registry_entry e ON e."id" = m."registryEntryId"
      WHERE m."publishedToClient" AND e."status" = 'materialized'
@@ -117,7 +120,7 @@ export class ClientTermsReadService {
             this.connection,
             ctx,
             `WITH ${TERMS_CTE}
-             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."benefitType", t."fixedPrice", t."currencyCode", t."validFrom", t."validTo", t."stoppedAt",
+             SELECT t."uuid", t."kind", t."number", t."title", t."percent", t."benefitType", t."fixedPrice", t."currencyCode", t."validFrom", t."validTo", t."stoppedAt", t."mechanics"->0 AS "ladder",
                     CASE WHEN t."stoppedAt" IS NOT NULL THEN 'stopped'
                          WHEN t."validFrom" > LOCALTIMESTAMP THEN 'upcoming'
                          WHEN t."validTo" < LOCALTIMESTAMP THEN 'ended' ELSE 'active' END AS "status",

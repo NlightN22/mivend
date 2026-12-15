@@ -7,7 +7,7 @@ export default {
         pending: 'Pending approval',
         rejected: 'Rejected',
     },
-    kind: { discount: 'Discount' },
+    kind: { discount: 'Discount', ladder: 'Threshold discount' },
     scope: { all: 'All customers', customers: 'Selected customers' },
     columns: {
         partner: 'Partner',
@@ -34,7 +34,33 @@ export default {
         loadFailedTitle: 'Could not load the activities',
         loadFailedMessage: 'Try again in a moment.',
     },
+    ladder: {
+        scale: 'Discount steps',
+        metric: 'Threshold is measured by',
+        metrics: { weight: 'weight', amount: 'amount' },
+        hint: {
+            weight: 'Weight of the product group in one order, kg. The highest reached step applies.',
+            amount: 'Amount of the product group in one order, {currency}. The highest reached step applies.',
+        },
+        from: { weight: 'Weight from, kg', amount: 'Amount from' },
+        percent: 'Discount, %',
+        step: 'from {from}: {percent}%',
+        kg: '{value} kg',
+        errors: {
+            required: 'Fill in this field',
+            threshold: 'Enter a number above 0',
+            percent: 'A whole number from 1 to 100',
+            ascending: 'The threshold must be above the previous one',
+            rising: 'The percent must be above the previous one',
+            range: 'Outside the template range',
+        },
+    },
     form: {
+        mechanic: 'Mechanic',
+        mechanics: {
+            'additional-discount': 'Percent discount',
+            ladder: 'Steps by weight or amount',
+        },
         title: 'New marketing activity',
         name: 'Name',
         nameHint: 'For example, spring promotion',
@@ -58,6 +84,7 @@ export default {
         justificationHint: 'Required',
         errorSummary: 'Check the highlighted fields',
         errors: {
+            ladderInvalid: 'Check the discount steps',
             templateRequired: 'The template requires this',
             templateRange: 'Outside the range of the template',
             templateChoice: 'Choose a template',

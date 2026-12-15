@@ -94,6 +94,12 @@ describe('customer commercial terms schema guard', () => {
                 'orderLineId',
                 'addQuantity',
                 'percent',
+                // The published steps of a ladder activity.
+                'ladder',
+                'metric',
+                'steps',
+                'threshold',
+                'percent',
             ].sort(),
         );
     });

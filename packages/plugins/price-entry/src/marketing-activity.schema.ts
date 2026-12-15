@@ -23,7 +23,10 @@ export const marketingActivitySchema = gql`
         periodTo: DateTime!
         "all | customers"
         scope: String!
+        "For a ladder, the percent of the top step."
         percent: Int!
+        "The threshold steps within one order; null for a plain percent."
+        ladder: LadderScale
         facetCode: String
         productGroup: String
         priceTypeCode: String!
@@ -101,7 +104,9 @@ export const marketingActivitySchema = gql`
         priceTypeCode: String!
         facetCode: String!
         facetValueCode: String!
-        percent: Int!
+        "Exactly one of percent and ladder is given."
+        percent: Int
+        ladder: LadderScaleInput
         periodFrom: DateTime!
         periodTo: DateTime!
         "Empty or omitted means all customers."

@@ -38,6 +38,7 @@ export function toMarketingActivityView(
         periodTo: activity.periodTo,
         scope: activity.scope,
         percent: entry?.percent ?? 0,
+        ladder: activity.mechanics?.find(m => m.type === 'volume-threshold') ?? null,
         facetCode: entry?.facetCode ?? null,
         productGroup: entry?.facetValueCode ?? null,
         priceTypeCode: entry?.priceTypeCode ?? '',

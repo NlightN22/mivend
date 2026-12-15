@@ -25,6 +25,8 @@ const PRICE_FIELDS = ['discountPercent', 'fixedPrice'];
 // The percent and the fixed price describe different kinds of benefit; only the chosen one counts.
 export function fieldApplies(field: string, benefitType: string): boolean {
     if (!PRICE_FIELDS.includes(field)) return true;
+    // A ladder carries its own percents in its steps.
+    if (benefitType === 'ladder') return false;
     return (field === 'fixedPrice') === (benefitType === 'fixed-price');
 }
 

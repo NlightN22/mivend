@@ -4,6 +4,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import { ClientTermsReadService, OWN_COUNTERPARTY, SHOWN } from './client-terms-read.service';
+import { documentRuleErpId } from './ladder-rules';
 import {
     explainWinner,
     type PriceExplanation,
@@ -69,7 +70,7 @@ export class PriceExplanationService {
             `SELECT e."number", e."title", e."benefitType" FROM discount_registry_entry e
               WHERE e."ruleErpId" = $2 AND ${SHOWN} AND ${OWN_COUNTERPARTY}
               ORDER BY e."id" DESC LIMIT 1`,
-            [counterparty, winner.ruleId],
+            [counterparty, documentRuleErpId(winner.ruleId)],
         );
         return source ?? null;
     }

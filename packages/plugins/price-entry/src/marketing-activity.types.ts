@@ -1,4 +1,5 @@
 import type { ID } from '@vendure/common/lib/shared-types';
+import type { LadderScale } from '@mivend/plugin-rebate';
 
 import type { DocumentTemplateRef } from './document-template-values';
 import type {
@@ -23,7 +24,9 @@ export interface CreateMarketingActivityInput {
     priceTypeCode: string;
     facetCode: string;
     facetValueCode: string;
-    percent: number;
+    // Exactly one of percent and ladder.
+    percent?: number | null;
+    ladder?: LadderScale | null;
     periodFrom: string;
     periodTo: string;
     counterpartyIds?: ID[] | null;
@@ -57,6 +60,7 @@ export interface MarketingActivityView {
     periodTo: Date;
     scope: string;
     percent: number;
+    ladder: LadderScale | null;
     facetCode: string | null;
     productGroup: string | null;
     priceTypeCode: string;

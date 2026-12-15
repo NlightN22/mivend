@@ -7,6 +7,7 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { AccessScopeService } from '@mivend/plugin-access-control';
+import { MAX_LADDER_STEPS } from '@mivend/plugin-rebate';
 
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
@@ -83,8 +84,15 @@ export class DiscountGrantStopService {
             where: { id: Number(ruleId) },
             lock: { mode: 'pessimistic_write' },
         });
-        rule.validTo = now;
-        await rules.save(rule);
+        const lowerSteps = await rules.find({
+            where: { parentRuleId: Number(ruleId) },
+            lock: { mode: 'pessimistic_write' },
+            take: MAX_LADDER_STEPS,
+        });
+        for (const each of [rule, ...lowerSteps]) {
+            each.validTo = now;
+            await rules.save(each);
+        }
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
         const grant = await grants.findOne({
             where: { discountRuleId: ruleId },

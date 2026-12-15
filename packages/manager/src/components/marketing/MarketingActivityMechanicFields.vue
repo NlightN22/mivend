@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MvFormField, MvNotice, MvSelect } from '@mivend/ui-kit';
+import type { MarketingFormState } from '../../composables/useMarketingForm';
+import TemplateRangeHint from '../document-template/TemplateRangeHint.vue';
+import LadderFields from './LadderFields.vue';
+
+const props = defineProps<{ state: MarketingFormState }>();
+const { t } = useI18n();
+const m = props.state;
+const { form } = m;
+const percentRule = computed(() => m.templates.state('discountPercent'));
+const error = computed(() =>
+    m.errors.value.ladder ? t(`marketing.form.errors.${m.errors.value.ladder}`) : '',
+);
+</script>
+
+<template>
+    <MvFormField v-if="m.mechanics.value.length > 1" :label="t('marketing.form.mechanic')">
+        <MvSelect
+            data-testid="marketing-mechanic"
+            :model-value="form.benefitType"
+            :options="
+                m.mechanics.value.map(value => ({
+                    value,
+                    label: t(`marketing.form.mechanics.${value}`),
+                }))
+            "
+            @update:model-value="m.pickMechanic"
+        />
+    </MvFormField>
+
+    <div v-if="form.benefitType === 'ladder'" data-field="ladder">
+        <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
+        <LadderFields
+            id-prefix="marketing-ladder"
+            :ladder="form.ladder"
+            :errors="m.stepErrors.value"
+            :disabled="m.ladderLocked.value"
+        />
+        <TemplateRangeHint :state="percentRule" />
+    </div>
+</template>

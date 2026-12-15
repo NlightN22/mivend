@@ -20,6 +20,7 @@ const content = (input: TemplateInput): TemplateContent => ({
     ...input,
     name: input.name ?? null,
     purpose: input.purpose ?? null,
+    ladder: input.ladder ? { ...input.ladder, locked: input.ladder.locked ?? false } : null,
     fieldRules: input.fieldRules.map(r => ({
         field: r.field,
         presence: r.presence,

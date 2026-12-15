@@ -1,23 +1,17 @@
 <script setup lang="ts">
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { MvErrorState, MvSkeleton, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
-import { fetchCounterpartyParties, type PartnerRef } from '../../api/counterpartyParties';
-import {
-    DISCOUNT_STATUS_BADGE_VARIANT,
-    camelKey,
-    fetchFacets,
-    type DiscountStatus,
-} from '../../api/discounts';
-import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
+import { DISCOUNT_STATUS_BADGE_VARIANT, camelKey, type DiscountStatus } from '../../api/discounts';
+import { useMarketingActivityCard } from '../../composables/useMarketingActivityCard';
 import MarketingStopAction from './MarketingStopAction.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useCurrency } from '../../composables/useCurrency';
+import { useLadderText } from '../../composables/useLadderText';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
-import { filledSections } from '../../utils/marketingCardSections';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
 import MarketingParticipantsSection from '../../components/marketing/MarketingParticipantsSection.vue';
@@ -26,46 +20,15 @@ import MarketingResultsSection from '../../components/marketing/MarketingResults
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
 const { formatMinor } = useCurrency();
+const ladderText = useLadderText();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
-const activity = ref<MarketingActivityDetail | null>(null);
 const auth = useAuthStore();
 const namesClients = computed(() => auth.hasPermission('ReadCounterparty'));
-const audience = ref<Array<{ id: string; name: string; partner: PartnerRef | null }>>([]);
-const groupName = ref('');
-const loading = ref(true);
-const failed = ref(false);
-const filled = computed(() => (activity.value ? filledSections(activity.value) : null));
-
-async function load(): Promise<void> {
-    loading.value = true;
-    failed.value = false;
-    try {
-        activity.value = await fetchMarketingActivity(id.value);
-        const found = activity.value;
-        if (!found) return;
-        const ids = found.counterpartyIds ?? [];
-        const [parties, facets] = await Promise.allSettled([
-            namesClients.value ? fetchCounterpartyParties(ids) : Promise.resolve(new Map()),
-            fetchFacets(),
-        ]);
-        audience.value = (namesClients.value ? ids : []).map(i => {
-            const party = parties.status === 'fulfilled' ? parties.value.get(i) : undefined;
-            return { id: i, name: party?.name ?? i, partner: party?.partner ?? null };
-        });
-        const values = facets.status === 'fulfilled' ? facets.value.flatMap(f => f.values) : [];
-        groupName.value =
-            values.find(v => v.code === found.productGroup)?.name ?? found.productGroup ?? '';
-    } catch (e) {
-        console.warn('[marketing] could not load the activity:', e);
-        failed.value = true;
-    } finally {
-        loading.value = false;
-    }
-}
-
-watch(id, load);
-onMounted(load);
+const { activity, audience, groupName, loading, failed, filled, load } = useMarketingActivityCard(
+    id,
+    namesClients,
+);
 </script>
 
 <template>
@@ -147,8 +110,14 @@ onMounted(load);
                 data-section="mechanics"
             >
                 <dl class="marketing-card__facts">
-                    <dt>{{ t('marketing.columns.percent') }}</dt>
-                    <dd>{{ activity.percent }}%</dd>
+                    <template v-if="activity.ladder">
+                        <dt>{{ t('marketing.ladder.scale') }}</dt>
+                        <dd data-testid="marketing-ladder">{{ ladderText(activity.ladder) }}</dd>
+                    </template>
+                    <template v-else>
+                        <dt>{{ t('marketing.columns.percent') }}</dt>
+                        <dd>{{ activity.percent }}%</dd>
+                    </template>
                     <dt>{{ t('marketing.columns.productGroup') }}</dt>
                     <dd>{{ groupName || '—' }}</dd>
                     <dt>{{ t('marketing.columns.priceType') }}</dt>

@@ -92,7 +92,8 @@ export class MarketingActivityResultsService {
             const current = await read(window.from, window.to);
             const previous = current && (await read(window.previousFrom, window.previousTo));
             if (!current || !previous) return { ...dated, state: 'unavailable' };
-            const percent = dated.allProducts ? null : activity.percent;
+            // A ladder's percent depends on the order, so the period's sales say nothing about its cost.
+            const percent = dated.allProducts || activity.ladder ? null : activity.percent;
             return { ...dated, state: 'ok', lines: resultLines(current, previous, percent) };
         } catch (error) {
             Logger.warn(`Activity sales are unavailable: ${String(error)}`, loggerCtx);

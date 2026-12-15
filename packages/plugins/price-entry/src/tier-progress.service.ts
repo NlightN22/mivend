@@ -83,10 +83,17 @@ export class TierProgressService {
         const current =
             metric === 'WEIGHT' ? (weightByFacet.get(key) ?? 0) : (amountByFacet.get(key) ?? 0);
 
-        const reached = tiers.filter(
+        // Another ladder on the same value may use the other metric; its rungs are not comparable.
+        const rungs = tiers.filter(
+            t =>
+                t.facetCode === facetCode &&
+                t.facetValueCode === facetValueCode &&
+                (metric === 'WEIGHT' ? t.minWeightKg : t.minAmount) !== null,
+        );
+        const reached = rungs.filter(
             t => (metric === 'WEIGHT' ? t.minWeightKg : t.minAmount)! <= current,
         );
-        const unreached = tiers.filter(
+        const unreached = rungs.filter(
             t => (metric === 'WEIGHT' ? t.minWeightKg : t.minAmount)! > current,
         );
         const currentPercent = reached.length > 0 ? Math.max(...reached.map(t => t.percent)) : null;

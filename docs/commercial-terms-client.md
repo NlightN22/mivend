@@ -16,7 +16,8 @@ Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 3
 - `cartBenefits` (no arguments, the caller's own active order): `applied` groups the winning discounts of the lines; `next` names, per line, the smallest quantity to add that the pricing confirms lowers its price (a granted discount is hinted at only once its special terms or marketing activity is published to the customer). `orderBenefits(orderId)` groups the stored decisions of a placed order of the caller's own counterparty.
 - Candidate quantities come from the unmet thresholds the price evaluation itself records (volume ladders, promo triggers, discount setups of the caller's counterparty and price type); each is re-priced with that quantity and offered only when the price drops. Nothing is computed by the portal except rounding up to whole packs.
 - List prices and markups are never listed as benefits. Not covered: offers that need another product to be added (gift promos) and combinations across lines.
-- Threshold rules of a grant are visible (hints and catalog tier badges) only to the counterparties of that grant.
+- Threshold rules of a grant are visible (hints and catalog tier badges) only to the counterparties of that grant, and only once its special terms or marketing activity is published.
+- A published ladder activity is listed in `myCommercialTerms` with its steps (`ladder`); `percent` is the top step.
 
 ## Never reaches the customer
 

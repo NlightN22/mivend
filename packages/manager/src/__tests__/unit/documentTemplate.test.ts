@@ -23,6 +23,7 @@ const template = (...fieldRules: Rule[]): DocumentTemplate => ({
     name: 'Promo',
     purpose: null,
     benefitTypes: ['additional-discount'],
+    ladder: null,
     fieldRules,
 });
 const KEYS = { discountPercent: 'percent', basis: 'justification' };

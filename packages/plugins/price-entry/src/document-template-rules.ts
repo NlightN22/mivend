@@ -1,3 +1,5 @@
+import type { LadderScale, TemplateLadder } from '@mivend/plugin-rebate';
+
 import { toMinor, type FieldRule } from './document-template-values';
 
 export type TemplatedKind = 'special-terms' | 'marketing-activity';
@@ -11,7 +13,10 @@ const BENEFITS: Record<TemplatedKind, Array<[benefitType: string, mechanic: stri
         ['fixed-price', 'fixed-price'],
         ['markup', 'markup'],
     ],
-    'marketing-activity': [['additional-discount', 'extra-discount-percent']],
+    'marketing-activity': [
+        ['additional-discount', 'extra-discount-percent'],
+        ['ladder', 'volume-threshold'],
+    ],
 };
 
 // The template fields a document can carry; period and scope are always chosen, so they can only be asked for.
@@ -37,7 +42,11 @@ export function benefitTypesOf(
     return BENEFITS[kind]
         .filter(([, mechanic]) => mechanics.includes(mechanic))
         .map(([type]) => type)
-        .filter(type => !hidden(type === 'fixed-price' ? 'fixedPrice' : 'discountPercent'));
+        .filter(
+            type =>
+                type === 'ladder' ||
+                !hidden(type === 'fixed-price' ? 'fixedPrice' : 'discountPercent'),
+        );
 }
 
 // False when a rule asks for something the form cannot enter: such a template must not be used at all.
@@ -63,6 +72,7 @@ export interface TemplatedInput {
     contractCommitmentId?: unknown;
     justification?: string | null;
     budget?: number | null;
+    ladder?: LadderScale | null;
 }
 
 interface FieldAccess {
@@ -81,7 +91,7 @@ const ACCESS: Record<string, FieldAccess> = {
         key: 'percent',
         scale: asIs,
         numeric: true,
-        applies: type => type !== 'fixed-price',
+        applies: type => type !== 'fixed-price' && type !== 'ladder',
     },
     fixedPrice: {
         key: 'fixedPrice',
@@ -104,6 +114,36 @@ const present = (value: unknown, numeric: boolean): boolean =>
     value !== undefined &&
     String(value).trim() !== '' &&
     !(numeric && value === 0);
+
+const sameLadder = (a: LadderScale, b: LadderScale): boolean =>
+    a.metric === b.metric &&
+    a.steps.length === b.steps.length &&
+    a.steps.every(
+        (s, i) => s.threshold === b.steps[i].threshold && s.percent === b.steps[i].percent,
+    );
+
+// The template's steps are the default, or the only ones allowed when locked; its percent range bounds every step.
+export function applyLadder<T extends TemplatedInput>(
+    template: TemplateLadder | null | undefined,
+    fieldRules: readonly FieldRule[],
+    input: T,
+): { input: T & { ladder: LadderScale | null }; issues: TemplateIssue[] } {
+    const issues: TemplateIssue[] = [];
+    const given = input.ladder ?? null;
+    const own = template ? { metric: template.metric, steps: template.steps } : null;
+    if (template?.locked && own && given && !sameLadder(own, given)) {
+        issues.push({ code: 'LOCKED', field: 'ladder' });
+    }
+    const ladder = template?.locked ? own : (given ?? own);
+    const rule = fieldRules.find(r => r.field === 'discountPercent');
+    const outside = ladder?.steps.some(
+        s =>
+            (rule?.min != null && s.percent < rule.min) ||
+            (rule?.max != null && s.percent > rule.max),
+    );
+    if (outside) issues.push({ code: 'RANGE', field: 'ladder' });
+    return { input: { ...input, ladder }, issues };
+}
 
 // Fills the defaults and reports every rule the input breaks; a draft is not asked for what is still missing.
 export function applyRules<T extends TemplatedInput>(

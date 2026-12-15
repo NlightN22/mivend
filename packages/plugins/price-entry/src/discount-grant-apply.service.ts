@@ -10,7 +10,10 @@ import { GrantFloorLine } from './grant-floor-line.entity';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantRequestStatus } from './discount-grant-request.entity';
 import { DiscountRegistryService } from './discount-registry.service';
+import { DiscountRule } from './discount-rule.entity';
 import { DiscountRuleService } from './discount-rule.service';
+import type { DiscountGrantPayload } from './discount-grant.types';
+import { ladderRules } from './ladder-rules';
 import { loggerCtx } from './types';
 
 export type GrantOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
@@ -111,21 +114,7 @@ export class DiscountGrantApplyService {
     private async materialize(txCtx: RequestContext, row: DiscountGrantRequest): Promise<number> {
         const { payload } = row;
         if (!payload) throw new Error(`Grant request ${String(row.id)} has no payload`);
-        const rule = await this.rules.upsert(txCtx, {
-            erpId: row.ruleErpId,
-            priceTypeCode: payload.priceTypeCode,
-            facetCode: payload.facetCode ?? null,
-            facetValueCode: payload.facetValueCode ?? null,
-            percent: payload.percent,
-            benefitType: benefitTypeOf(payload),
-            fixedPrice: payload.fixedPrice ?? null,
-            currencyCode: payload.currencyCode ?? null,
-            productIds: payload.productIds?.length ? payload.productIds : null,
-            validFrom: new Date(payload.validFrom),
-            validTo: new Date(payload.validTo),
-            minWeightKg: payload.minWeightKg ?? null,
-            minAmount: payload.minAmount ?? null,
-        });
+        const rule = await this.writeRules(txCtx, row.ruleErpId, payload);
         const counterpartyIds = payload.counterpartyIds ?? [];
         const counterparties = counterpartyIds.length
             ? await this.connection
@@ -164,5 +153,39 @@ export class DiscountGrantApplyService {
             );
         }
         return Number(rule.id);
+    }
+
+    // A ladder is one rule per step; the returned one stands for the document.
+    private async writeRules(
+        txCtx: RequestContext,
+        ruleErpId: string,
+        payload: DiscountGrantPayload,
+    ): Promise<DiscountRule> {
+        const base = {
+            priceTypeCode: payload.priceTypeCode,
+            facetCode: payload.facetCode ?? null,
+            facetValueCode: payload.facetValueCode ?? null,
+            benefitType: benefitTypeOf(payload),
+            fixedPrice: payload.fixedPrice ?? null,
+            currencyCode: payload.currencyCode ?? null,
+            productIds: payload.productIds?.length ? payload.productIds : null,
+            validFrom: new Date(payload.validFrom),
+            validTo: new Date(payload.validTo),
+        };
+        if (!payload.ladder) {
+            return this.rules.upsert(txCtx, {
+                ...base,
+                erpId: ruleErpId,
+                percent: payload.percent,
+                minWeightKg: payload.minWeightKg ?? null,
+                minAmount: payload.minAmount ?? null,
+            });
+        }
+        const [top, ...lower] = ladderRules(ruleErpId, payload.ladder);
+        const root = await this.rules.upsert(txCtx, { ...base, ...top });
+        for (const step of lower) {
+            await this.rules.upsert(txCtx, { ...base, ...step, parentRuleId: Number(root.id) });
+        }
+        return root;
     }
 }

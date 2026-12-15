@@ -14,6 +14,7 @@ import {
     REBATE_DOCUMENT_KINDS,
     TEMPLATE_FIELDS,
 } from './mechanism-template-codes';
+import { ladderIssues } from './ladder-scale';
 import type { FieldRule, TemplateContent, TemplateDefinition } from './mechanism-template.types';
 
 export type TemplateIssue =
@@ -33,7 +34,8 @@ export type TemplateIssue =
     | 'METRIC_MISSING'
     | 'METRIC_NOT_CALCULATED'
     | 'INTERVAL_MISSING'
-    | 'PROGRAM_SETTINGS_MISSING';
+    | 'PROGRAM_SETTINGS_MISSING'
+    | 'LADDER_INVALID';
 
 const known = (values: string[], allowed: string[]): boolean =>
     values.every(value => allowed.includes(value)) && new Set(values).size === values.length;
@@ -78,6 +80,7 @@ export function draftIssues(content: TemplateContent, builtIn: boolean): Templat
     const fields = content.fieldRules.map(r => r.field);
     if (new Set(fields).size !== fields.length) issues.add('FIELD_RULE_INVALID');
     content.fieldRules.flatMap(ruleIssues).forEach(issue => issues.add(issue));
+    if (content.ladder && ladderIssues(content.ladder).length > 0) issues.add('LADDER_INVALID');
     return [...issues];
 }
 
@@ -154,5 +157,8 @@ export function templateDefinition(content: TemplateContent): TemplateDefinition
         budgetPolicies: content.budgetPolicies,
         joiningModes: content.joiningModes,
         ...(ceiling === null ? {} : { maxRatePercent: ceiling }),
+        ...(content.ladder && content.mechanics.includes('volume-threshold')
+            ? { ladder: content.ladder }
+            : {}),
     };
 }

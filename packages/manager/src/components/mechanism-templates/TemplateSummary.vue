@@ -2,12 +2,16 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPanel } from '@mivend/ui-kit';
+import { useLadderText } from '../../composables/useLadderText';
+import { ladderToValue } from '../../utils/ladderForm';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import type { FieldDef, TemplateForm } from '../../utils/mechanismTemplate';
 
 const props = defineProps<{ form: TemplateForm; fields: FieldDef[] }>();
 const { t } = useI18n();
 const { code, list, roleName } = useMechanismTemplateLabels();
+
+const ladderText = useLadderText();
 
 const line = (key: string, value: string): { term: string; value: string } => ({
     term: t(`mechanismTemplate.summary.${key}`),
@@ -37,6 +41,11 @@ const lines = computed(() => {
         result.push(line('goalKinds', list('goalKind', form.goalKinds)));
         result.push(line('budgetPolicies', list('budgetPolicy', form.budgetPolicies)));
         result.push(line('joiningModes', list('joiningMode', form.joiningModes)));
+    }
+    const ladder = form.withLadder ? ladderToValue(form.ladder) : null;
+    if (ladder && form.mechanics.includes('volume-threshold')) {
+        const locked = form.ladderLocked ? ` ${t('mechanismTemplate.summary.ladderLocked')}` : '';
+        result.push(line('ladder', `${ladderText(ladder)}${locked}`));
     }
     for (const def of props.fields) {
         if (!form.rules[def.code]?.presence) continue;
