@@ -2,7 +2,8 @@ import type { RebateGoodsCondition, RebateTurnoverFilter } from './rebate-turnov
 
 export type RebateScopeFilter = RebateTurnoverFilter | 'outside' | null;
 
-const DIMENSIONS = ['productIds', 'manufacturerIds', 'productCategoryIds'] as const;
+// Categories never prove two scopes apart: sales expand a category with its subtree and a product sits in several.
+const DIMENSIONS = ['productIds', 'manufacturerIds'] as const;
 
 const common = (a: string[] | undefined, b: string[] | undefined): boolean =>
     !a?.length || !b?.length || a.some(value => b.includes(value));

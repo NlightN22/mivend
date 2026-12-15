@@ -18,6 +18,16 @@ describe('scopesApart', () => {
             scope([{ productIds: ['a'] }]),
             scope([{ manufacturerIds: ['m'] }]),
         ],
+        [
+            'a parent and a child category',
+            scope([{ productCategoryIds: ['fasteners'] }]),
+            scope([{ productCategoryIds: ['bolts'] }]),
+        ],
+        [
+            'different categories with the same brand',
+            scope([{ productCategoryIds: ['a'], manufacturerIds: ['m'] }]),
+            scope([{ productCategoryIds: ['b'], manufacturerIds: ['m'] }]),
+        ],
         ['all counterparties on both sides', scope([]), scope([])],
         ['a shared counterparty', scope([], [1, 2]), scope([], [2])],
     ])('is not apart for %s', (_name, a, b) => {
