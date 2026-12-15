@@ -76,7 +76,7 @@ export default {
             title: 'Needs attention',
             empty: 'Nothing needs attention.',
             specialExpiring: 'Special terms ending soon',
-            specialBelowFloor: 'Special terms in force that go below the floor price',
+            specialBelowFloor: 'Special terms in force that allow a price below the floor',
             specialPending: 'Special terms waiting for approval',
             rebatesEnding: 'Retro bonus agreements ending within 30 days',
             rebateDrafts: 'Retro bonus agreement drafts',

@@ -1,17 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
+import { COMMERCIAL_APPROVAL_KINDS, approvalKindKey } from '../../utils/commercialApprovalKinds';
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 
 const { t } = useI18n();
-// Keys are the approval type codes of the contract, dots turned into dashes for the message path.
-const KINDS = [
-    'discount-grant',
-    'price-below-floor',
-    'rebate-agreement',
-    'rebate-program',
-    'rebate-settlement',
-];
 </script>
 
 <template>
@@ -24,11 +17,11 @@ const KINDS = [
         <h2 class="authority__subtitle">{{ t('commercialTerms.authority.kindsTitle') }}</h2>
         <p class="authority__hint">{{ t('commercialTerms.authority.kindsHint') }}</p>
         <ul class="authority__list" data-testid="authority-kinds">
-            <li v-for="kind in KINDS" :key="kind" class="authority__row">
-                <strong>{{ t(`commercialTerms.authority.kinds.${kind}`) }}</strong>
+            <li v-for="kind in COMMERCIAL_APPROVAL_KINDS" :key="kind" class="authority__row">
+                <strong>{{ t(`commercialTerms.authority.kinds.${approvalKindKey(kind)}`) }}</strong>
                 <span class="authority__facts">
                     {{ t('commercialTerms.authority.facts') }}:
-                    {{ t(`commercialTerms.authority.factsByKind.${kind}`) }}
+                    {{ t(`commercialTerms.authority.factsByKind.${approvalKindKey(kind)}`) }}
                 </span>
             </li>
         </ul>
