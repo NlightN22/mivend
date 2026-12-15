@@ -13,16 +13,21 @@ const tabs = computed(() => visibleCommercialTermsTabs(p => authStore.hasPermiss
 
 <template>
     <nav class="commercial-tabs" :aria-label="t('commercialTerms.title')">
-        <RouterLink
-            v-for="tab in tabs"
-            :key="tab.key"
-            :to="tab.path"
-            class="commercial-tabs__tab"
-            :class="{ 'commercial-tabs__tab--active': tab.path === route.path }"
-            :aria-current="tab.path === route.path ? 'page' : undefined"
-            :data-testid="`commercial-tab-${tab.key}`"
-            >{{ t(tab.labelKey) }}</RouterLink
-        >
+        <template v-for="(tab, index) in tabs" :key="tab.key">
+            <span
+                v-if="tab.group === 'configuration' && tabs[index - 1]?.group !== 'configuration'"
+                class="commercial-tabs__heading"
+                >{{ t('commercialTerms.groups.configuration') }}</span
+            >
+            <RouterLink
+                :to="tab.path"
+                class="commercial-tabs__tab"
+                :class="{ 'commercial-tabs__tab--active': tab.path === route.path }"
+                :aria-current="tab.path === route.path ? 'page' : undefined"
+                :data-testid="`commercial-tab-${tab.key}`"
+                >{{ t(tab.labelKey) }}</RouterLink
+            >
+        </template>
     </nav>
 </template>
 
@@ -33,6 +38,16 @@ const tabs = computed(() => visibleCommercialTermsTabs(p => authStore.hasPermiss
     gap: 4px;
     margin-bottom: 12px;
     border-bottom: 1px solid var(--el-border-color);
+}
+
+.commercial-tabs__heading {
+    align-self: center;
+    margin-left: 16px;
+    padding: 8px 4px 8px 16px;
+    border-left: 1px solid var(--el-border-color);
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+    text-transform: uppercase;
 }
 
 .commercial-tabs__tab {

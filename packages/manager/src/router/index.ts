@@ -234,6 +234,108 @@ export const router = createRouter({
                     },
                 },
                 {
+                    path: 'commercial-terms/templates',
+                    name: 'commercial-terms-templates',
+                    component: () => import('../pages/commercial-terms/MechanismTemplatesPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/templates/:uuid',
+                    name: 'commercial-terms-template',
+                    component: () => import('../pages/commercial-terms/MechanismTemplatePage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/compatibility',
+                    name: 'commercial-terms-compatibility-list',
+                    component: () => import('../pages/commercial-terms/CommercialPoliciesPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
+                        policyKind: 'compatibility',
+                        policyPath: 'compatibility',
+                    },
+                },
+                {
+                    path: 'commercial-terms/compatibility/new',
+                    name: 'commercial-terms-compatibility-new',
+                    component: () => import('../pages/commercial-terms/CommercialPolicyPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
+                        policyKind: 'compatibility',
+                        policyPath: 'compatibility',
+                    },
+                },
+                {
+                    path: 'commercial-terms/compatibility/:uuid',
+                    name: 'commercial-terms-compatibility-card',
+                    component: () => import('../pages/commercial-terms/CommercialPolicyPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
+                        policyKind: 'compatibility',
+                        policyPath: 'compatibility',
+                    },
+                },
+                {
+                    path: 'commercial-terms/limits',
+                    name: 'commercial-terms-limits-list',
+                    component: () => import('../pages/commercial-terms/CommercialPoliciesPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
+                        policyKind: 'limit',
+                        policyPath: 'limits',
+                    },
+                },
+                {
+                    path: 'commercial-terms/limits/new',
+                    name: 'commercial-terms-limits-new',
+                    component: () => import('../pages/commercial-terms/CommercialPolicyPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
+                        policyKind: 'limit',
+                        policyPath: 'limits',
+                    },
+                },
+                {
+                    path: 'commercial-terms/limits/:uuid',
+                    name: 'commercial-terms-limits-card',
+                    component: () => import('../pages/commercial-terms/CommercialPolicyPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
+                        policyKind: 'limit',
+                        policyPath: 'limits',
+                    },
+                },
+                {
+                    path: 'commercial-terms/slices',
+                    name: 'commercial-terms-slices',
+                    component: () => import('../pages/commercial-terms/ScopeSlicesPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialScope'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/scope',
+                    name: 'commercial-terms-scope',
+                    component: () => import('../pages/commercial-terms/ScopeBuilderPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialScope'],
+                    },
+                },
+                {
                     path: 'territories',
                     name: 'territories',
                     component: () => import('../pages/territories/TerritoriesPage.vue'),
@@ -517,112 +619,6 @@ export const router = createRouter({
                             name: 'settings-category-visibility',
                             component: () => import('../pages/settings/CategoryVisibilityPage.vue'),
                             meta: { requiresAuth: true },
-                        },
-                        {
-                            path: 'commercial-terms/templates',
-                            name: 'settings-mechanism-templates',
-                            component: () => import('../pages/settings/MechanismTemplatesPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/templates/:uuid',
-                            name: 'settings-mechanism-template',
-                            component: () => import('../pages/settings/MechanismTemplatePage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/rebate-templates',
-                            redirect: '/settings/commercial-terms/templates',
-                        },
-                        {
-                            path: 'commercial-terms/compatibility',
-                            name: 'settings-commercial-compatibility-list',
-                            component: () => import('../pages/settings/CommercialPoliciesPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialSettings'],
-                                policyKind: 'compatibility',
-                                policyPath: 'compatibility',
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/compatibility/new',
-                            name: 'settings-commercial-compatibility-new',
-                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialSettings'],
-                                policyKind: 'compatibility',
-                                policyPath: 'compatibility',
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/compatibility/:uuid',
-                            name: 'settings-commercial-compatibility-card',
-                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialSettings'],
-                                policyKind: 'compatibility',
-                                policyPath: 'compatibility',
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/limits',
-                            name: 'settings-commercial-limits-list',
-                            component: () => import('../pages/settings/CommercialPoliciesPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialSettings'],
-                                policyKind: 'limit',
-                                policyPath: 'limits',
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/limits/new',
-                            name: 'settings-commercial-limits-new',
-                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialSettings'],
-                                policyKind: 'limit',
-                                policyPath: 'limits',
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/limits/:uuid',
-                            name: 'settings-commercial-limits-card',
-                            component: () => import('../pages/settings/CommercialPolicyPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialSettings'],
-                                policyKind: 'limit',
-                                policyPath: 'limits',
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/slices',
-                            name: 'settings-scope-slices',
-                            component: () => import('../pages/settings/ScopeSlicesPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
-                            },
-                        },
-                        {
-                            path: 'commercial-terms/scope',
-                            name: 'settings-scope-builder',
-                            component: () => import('../pages/settings/ScopeBuilderPage.vue'),
-                            meta: {
-                                requiresAuth: true,
-                                requiresAnyPermission: ['ManageCommercialScope'],
-                            },
                         },
                         {
                             path: 'system-health',

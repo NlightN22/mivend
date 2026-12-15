@@ -6,15 +6,10 @@ function labels(has: (permission: string) => boolean): string[] {
 }
 
 describe('buildSettingsNav', () => {
-    it('shows every section to a holder of all permissions, in four groups', () => {
+    it('shows every section to a holder of all permissions, in three groups', () => {
         const groups = buildSettingsNav(() => true);
-        expect(groups.map(g => g.label)).toEqual([
-            'Access',
-            'Organization',
-            'Commercial terms',
-            'System',
-        ]);
-        expect(groups.flatMap(g => g.items)).toHaveLength(24);
+        expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'System']);
+        expect(groups.flatMap(g => g.items)).toHaveLength(19);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
@@ -64,20 +59,6 @@ describe('buildSettingsNav', () => {
         );
         expect(labels(p => p === 'ManageAdministratorLifecycle')).toEqual(['Users']);
         expect(labels(p => p === 'ManageAccessControl')).not.toContain('Inbox issues');
-    });
-
-    it('gates each commercial terms catalogue by the right its query requires', () => {
-        expect(labels(p => p === 'ReadRebate')).toEqual(['Templates']);
-        expect(labels(p => p === 'ManageCommercialSettings')).toEqual([
-            'Templates',
-            'Compatibility rules',
-            'Limits',
-        ]);
-        expect(labels(p => p === 'ManageCommercialScope')).toEqual([
-            'Slice catalogue',
-            'Applicability scope',
-        ]);
-        expect(labels(p => p === 'ManageRebateAgreement')).toEqual([]);
     });
 
     it('gives each section a unique route', () => {

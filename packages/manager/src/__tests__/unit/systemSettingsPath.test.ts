@@ -38,16 +38,10 @@ describe('systemSettingsPath', () => {
         );
     });
 
-    it('opens a commercial terms catalogue with only its read right', () => {
-        expect(systemSettingsPath(granted('ReadRebate'))).toBe(
-            '/settings/commercial-terms/templates',
-        );
-        expect(systemSettingsPath(granted('ManageCommercialSettings'))).toBe(
-            '/settings/commercial-terms/compatibility',
-        );
-        expect(systemSettingsPath(granted('ManageCommercialScope'))).toBe(
-            '/settings/commercial-terms/slices',
-        );
+    it('has no system page for commercial rights only', () => {
+        expect(systemSettingsPath(granted('ReadRebate'))).toBeNull();
+        expect(systemSettingsPath(granted('ManageCommercialSettings'))).toBeNull();
+        expect(systemSettingsPath(granted('ManageCommercialScope'))).toBeNull();
     });
 
     it('returns null with neither permission', () => {

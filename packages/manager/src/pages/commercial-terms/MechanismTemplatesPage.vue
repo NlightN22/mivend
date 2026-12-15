@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -35,11 +36,12 @@ const chips = computed<FilterChip[]>(() =>
         countLoading: loading.value,
     })),
 );
-const open = (id: string): void => void router.push(`/settings/commercial-terms/templates/${id}`);
+const open = (id: string): void => void router.push(`/commercial-terms/templates/${id}`);
 </script>
 
 <template>
     <div>
+        <CommercialTermsTabs />
         <div class="catalog-head">
             <h1 class="catalog-title">{{ t('settingsCommercial.templates.title') }}</h1>
             <MvButton v-if="auth.hasPermission('ManageCommercialSettings')" @click="open('new')">{{

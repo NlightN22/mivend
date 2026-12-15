@@ -1,13 +1,15 @@
 export interface CommercialTermsTab {
     key: string;
     path: string;
-    // Null means the page opens for anyone who may open another page of the section.
+    // Null means no single right is required; `anyRight` then decides.
     right: string | null;
     // Needed besides `right`: the page shows partners or clients.
     alsoRight?: string;
+    // Open with any one of these rights, besides `right`.
+    anyRight?: readonly string[];
     labelKey: string;
     icon: string;
-    group?: 'rebates';
+    group?: 'rebates' | 'configuration';
 }
 
 export interface CommercialTermsCreateEntry {
@@ -27,6 +29,7 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
         key: 'overview',
         path: COMMERCIAL_TERMS_ROOT,
         right: null,
+        anyRight: ['ReadRebate', 'ReadCatalog'],
         labelKey: 'commercialTerms.tabs.overview',
         icon: 'dashboard',
     },
@@ -70,6 +73,47 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
         labelKey: 'commercialTerms.tabs.marketing',
         icon: 'discounts',
     },
+    {
+        key: 'templates',
+        path: '/commercial-terms/templates',
+        right: null,
+        anyRight: ['ReadRebate', 'ManageCommercialSettings'],
+        labelKey: 'commercialTerms.tabs.templates',
+        icon: 'settings',
+        group: 'configuration',
+    },
+    {
+        key: 'compatibility',
+        path: '/commercial-terms/compatibility',
+        right: 'ManageCommercialSettings',
+        labelKey: 'commercialTerms.tabs.compatibility',
+        icon: 'settings',
+        group: 'configuration',
+    },
+    {
+        key: 'limits',
+        path: '/commercial-terms/limits',
+        right: 'ManageCommercialSettings',
+        labelKey: 'commercialTerms.tabs.limits',
+        icon: 'settings',
+        group: 'configuration',
+    },
+    {
+        key: 'scopeSlices',
+        path: '/commercial-terms/slices',
+        right: 'ManageCommercialScope',
+        labelKey: 'commercialTerms.tabs.scopeSlices',
+        icon: 'settings',
+        group: 'configuration',
+    },
+    {
+        key: 'scopeBuilder',
+        path: '/commercial-terms/scope',
+        right: 'ManageCommercialScope',
+        labelKey: 'commercialTerms.tabs.scopeBuilder',
+        icon: 'settings',
+        group: 'configuration',
+    },
 ];
 
 export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
@@ -104,8 +148,10 @@ export function visibleCommercialTermsTabs(
     has: (permission: string) => boolean,
 ): CommercialTermsTab[] {
     const open = (tab: CommercialTermsTab): boolean =>
-        (tab.right === null || has(tab.right)) && (!tab.alsoRight || has(tab.alsoRight));
-    if (!COMMERCIAL_TERMS_TABS.some(tab => tab.right !== null && open(tab))) return [];
+        (tab.right === null || has(tab.right)) &&
+        (!tab.alsoRight || has(tab.alsoRight)) &&
+        (!tab.anyRight || tab.anyRight.some(has));
+    if (!COMMERCIAL_TERMS_TABS.some(tab => tab.key !== 'overview' && open(tab))) return [];
     return COMMERCIAL_TERMS_TABS.filter(open);
 }
 

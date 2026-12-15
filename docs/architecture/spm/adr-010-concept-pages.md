@@ -224,7 +224,7 @@ To grant                         167 300
 
 ## 8. Settings screens
 
-Under Settings > Commercial terms: mechanic templates, slices and metrics, compatibility, financial policy and limits, authority (existing settings), calculation and publication parameters. The scope builder (who, where, what) with a preview:
+Under Commercial terms > Setup (not System settings): mechanic templates, slices and metrics, compatibility, financial policy and limits, authority (existing settings), calculation and publication parameters. The scope builder (who, where, what) with a preview:
 
 ```text
 Applicability scope

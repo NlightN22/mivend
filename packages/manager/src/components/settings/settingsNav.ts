@@ -96,36 +96,6 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
         ],
     },
     {
-        label: 'commercialTerms',
-        entries: [
-            {
-                label: 'mechanismTemplates',
-                to: '/settings/commercial-terms/templates',
-                visible: has => has('ReadRebate') || has('ManageCommercialSettings'),
-            },
-            {
-                label: 'compatibility',
-                to: '/settings/commercial-terms/compatibility',
-                visible: has => has('ManageCommercialSettings'),
-            },
-            {
-                label: 'limits',
-                to: '/settings/commercial-terms/limits',
-                visible: has => has('ManageCommercialSettings'),
-            },
-            {
-                label: 'scopeSlices',
-                to: '/settings/commercial-terms/slices',
-                visible: has => has('ManageCommercialScope'),
-            },
-            {
-                label: 'scopeBuilder',
-                to: '/settings/commercial-terms/scope',
-                visible: has => has('ManageCommercialScope'),
-            },
-        ],
-    },
-    {
         label: 'system',
         entries: [
             {

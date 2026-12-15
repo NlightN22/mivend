@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -18,7 +19,7 @@ const router = useRouter();
 const { t } = useI18n();
 
 const kind = computed(() => route.meta.policyKind as PolicyKind);
-const listPath = computed(() => `/settings/commercial-terms/${route.meta.policyPath as string}`);
+const listPath = computed(() => `/commercial-terms/${route.meta.policyPath as string}`);
 const uuid = computed(() => (route.params.uuid as string | undefined) ?? null);
 const card = ref<PolicyCard | null>(null);
 const loading = ref(uuid.value !== null);
@@ -85,6 +86,7 @@ onMounted(load);
 
 <template>
     <div class="policy-page">
+        <CommercialTermsTabs />
         <p>
             <RouterLink :to="listPath">{{ t('commercialPolicies.back') }}</RouterLink>
         </p>

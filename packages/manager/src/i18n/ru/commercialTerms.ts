@@ -15,6 +15,14 @@ export default {
         programs: 'Массовые программы',
         rebates: 'Ретробонусы',
         rebateSettlements: 'Расчёты по ретробонусам',
+        templates: 'Шаблоны',
+        compatibility: 'Правила совместимости',
+        limits: 'Лимиты',
+        scopeSlices: 'Каталог срезов',
+        scopeBuilder: 'Область применения',
+    },
+    groups: {
+        configuration: 'Настройка коммерческих условий',
     },
     stop: {
         button: 'Остановить досрочно',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -20,7 +21,7 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 const kind = route.meta.policyKind as PolicyKind;
-const path = `/settings/commercial-terms/${route.meta.policyPath as string}`;
+const path = `/commercial-terms/${route.meta.policyPath as string}`;
 const { items, totalItems, loading, failed, filters, page, reload } = useCommercialPolicies(kind);
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
@@ -68,6 +69,7 @@ const rows = computed(() => items.value.map(v => ({ ...v })));
 
 <template>
     <div class="policies-page">
+        <CommercialTermsTabs />
         <h1 class="policies-page__title">{{ t(`commercialPolicies.title.${kind}`) }}</h1>
         <p class="policies-page__hint">{{ t(`commercialPolicies.hint.${kind}`) }}</p>
         <p>

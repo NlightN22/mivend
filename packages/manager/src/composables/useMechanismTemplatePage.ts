@@ -94,7 +94,7 @@ export function useMechanismTemplatePage(uuid: Ref<string>) {
             show(next);
             saved.value = action;
             if (next.uuid !== uuid.value) {
-                await router.replace(`/settings/commercial-terms/templates/${next.uuid}`);
+                await router.replace(`/commercial-terms/templates/${next.uuid}`);
             }
         } catch (e) {
             console.warn(`[mechanism-template] ${action} failed:`, e);
@@ -150,7 +150,7 @@ export function useMechanismTemplatePage(uuid: Ref<string>) {
                 // Shown first, so a refused publication leaves the saved draft and its new revision on screen.
                 template.value = draft;
                 if (draft.uuid !== uuid.value) {
-                    await router.replace(`/settings/commercial-terms/templates/${draft.uuid}`);
+                    await router.replace(`/commercial-terms/templates/${draft.uuid}`);
                 }
                 return publishMechanismTemplate(draft.uuid, draft.revision);
             });

@@ -327,7 +327,7 @@ applicability scope -> belongs to a program or a special term (no page yet; edit
 
 ## Mechanism templates (ADR-010)
 
-Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep their references). Portal: Settings, Commercial terms, Templates.
+Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep their references). Portal: Commercial terms, Setup, Templates (`/commercial-terms/templates`); compatibility rules, limits, slice catalogue and applicability scope sit beside it.
 
 - One row per version, each with its own uuid; versions of a template share `key` and the human `number`.
 - Status `draft`, `published`, `retired`. Only a draft row is edited. At most one draft and one published version per key (partial unique indexes plus an advisory lock). Publishing retires the version published before it.

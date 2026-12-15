@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { ref, shallowRef } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { i18n } from '../../i18n';
-import MechanismTemplatePage from '../../pages/settings/MechanismTemplatePage.vue';
+import MechanismTemplatePage from '../../pages/commercial-terms/MechanismTemplatePage.vue';
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { uuid: 'tpl-1' } }) }));
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => true }) }));

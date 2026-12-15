@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -39,8 +40,9 @@ const retire = async (): Promise<void> => {
 
 <template>
     <div class="template-page">
+        <CommercialTermsTabs />
         <div>
-            <RouterLink to="/settings/commercial-terms/templates">{{
+            <RouterLink to="/commercial-terms/templates">{{
                 t('mechanismTemplate.page.back')
             }}</RouterLink>
         </div>
@@ -115,7 +117,7 @@ const retire = async (): Promise<void> => {
                 <h2 class="template-page__subtitle">{{ t('mechanismTemplate.page.versions') }}</h2>
                 <ul class="template-page__versions">
                     <li v-for="item in template.versions" :key="item.uuid">
-                        <RouterLink :to="`/settings/commercial-terms/templates/${item.uuid}`">{{
+                        <RouterLink :to="`/commercial-terms/templates/${item.uuid}`">{{
                             t('mechanismTemplate.page.version', { version: item.version })
                         }}</RouterLink>
                         · {{ code('status', item.status) }}

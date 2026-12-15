@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFilterChips, useUrlState, type FilterChip } from '@mivend/ui-kit';
@@ -48,6 +49,7 @@ const chips = computed<FilterChip[]>(() =>
 
 <template>
     <div>
+        <CommercialTermsTabs />
         <h1 class="scope-title">{{ t('scopeBuilder.title') }}</h1>
         <p class="scope-hint">{{ t('scopeBuilder.hint') }}</p>
         <div class="scope-toolbar">

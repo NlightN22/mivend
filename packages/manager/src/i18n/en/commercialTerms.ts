@@ -15,6 +15,14 @@ export default {
         programs: 'Mass programs',
         rebates: 'Retro bonuses',
         rebateSettlements: 'Retro bonus settlements',
+        templates: 'Templates',
+        compatibility: 'Compatibility rules',
+        limits: 'Limits',
+        scopeSlices: 'Slice catalogue',
+        scopeBuilder: 'Applicability scope',
+    },
+    groups: {
+        configuration: 'Commercial terms setup',
     },
     stop: {
         button: 'Stop early',
