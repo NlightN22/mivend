@@ -85,6 +85,17 @@ Common fields: id, number, version (automatic); a name (generated, editable); re
 
 **Rebate settlement.** Created automatically at the end of the settlement period and checked by finance by policy: agreement, rule version, participant, commitment, period, actual metric, base, rate, corrections, amount settled earlier, recipient, method, status, ERP id. All source records are open for checking; a repeat run never double-accrues; an approved settlement is not edited, a correction is a linked operation. Potential, expected, reserved, confirmed, due, granted and corrected are distinguishable states, not one linear status. The transfer status to the ERP and the confirmation of settlement are mandatory; a sent request is not a payout.
 
+### Settlement lines and returns after a payout
+
+Owner decision (2026-12-15), issue #501. Not implemented yet: a settlement holds only period totals.
+
+- **Lines at settlement time.** The breakdown by sale and product is built when the settlement for a period is calculated, not on every sale; accrual slices stay aggregates and remain the forecast. The lines add up to the settlement amount (sale, return, product, quantity, money base, VAT, sign, rebate share) and are part of the document that is approved, sent and posted.
+- **One breakdown.** mivend allocates the rebate to lines by the agreement rules; the ERP and analytics take these lines and do not spread a total proportionally.
+- **A return never keeps a paid rebate.** When settled goods are returned, their paid share is withheld, exactly once, also when the agreement has ended and no later settlement exists. Lowering the next settlement alone does not satisfy this.
+- **Documents.** The withholding is a linked operation that names the original settlement and lines; a confirmed settlement is never edited. Its forming, approval and posting follow the same path as the settlement unless an ADR change says otherwise.
+
+To decide before implementation: the source of sale lines; whether a return below a reached step reclaims the whole difference of the recalculated period (recommended) or only the share of the returned goods; whether the ERP return document withholds the share (recommended) or a separate claim does.
+
 **Lifecycle.** Draft, check, approval (or approved within authority), active, suspended, ended; with return and rejection. Approval, validity, client acceptance and settlements are stored separately. Approval is not publication or legal acceptance. A significant change is a new edition and a new authority check; history is never rewritten; suspension or cancellation does not destroy rights already earned.
 
 ## Price waterfall, resolution and the trace
