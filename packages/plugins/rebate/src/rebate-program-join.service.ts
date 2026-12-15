@@ -5,6 +5,8 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import type { RebateParticipationStatus } from './entities/rebate-program-participation.entity';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
+import { RebateFactPort } from './rebate-fact-source';
+import { overlappingRebate } from './rebate-live-overlap';
 import { keepRecipient } from './rebate-recipient';
 import { RebateScopePort } from './rebate-scope-port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
@@ -21,6 +23,7 @@ export interface JoinInput {
 interface ProgramRow {
     version: number;
     status: RebateProgramStatus;
+    periodFrom: string;
     periodTo: string;
     goalAmount: string | null;
     joiningModes: string[] | null;
@@ -34,12 +37,27 @@ export class RebateProgramJoinService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: RebateScopePort,
+        private readonly facts: RebateFactPort,
     ) {}
 
     async join(ctx: RequestContext, input: JoinInput, userId: number | null): Promise<string> {
         const issues = validateJoin(input.goalAmount, input.baseAmount);
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         const partnerId = await this.partnerId(ctx, input.partnerUuid);
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            `rebate-partner:${input.partnerUuid}`,
+            partnerCtx => this.joinLocked(partnerCtx, input, partnerId, userId),
+        );
+    }
+
+    private joinLocked(
+        ctx: RequestContext,
+        input: JoinInput,
+        partnerId: number,
+        userId: number | null,
+    ): Promise<string> {
         return withAggregateLock(
             this.connection,
             ctx,
@@ -57,6 +75,13 @@ export class RebateProgramJoinService {
                 if (!(program.joiningModes ?? []).includes(MODE)) {
                     throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
                 }
+                const clash = await overlappingRebate(this.connection, txCtx, this.facts, {
+                    owner: { kind: 'program', uuid: input.programUuid },
+                    partnerUuid: input.partnerUuid,
+                    periodFrom: program.periodFrom,
+                    periodTo: program.periodTo,
+                });
+                if (clash) throw new RebateProgramError('OVERLAP', [clash]);
                 const goal =
                     input.goalAmount ??
                     (program.goalAmount === null ? null : Number(program.goalAmount));
@@ -143,7 +168,7 @@ export class RebateProgramJoinService {
         const [row] = await ctxQuery<ProgramRow[]>(
             this.connection,
             ctx,
-            `SELECT p.version, p.status, p."periodTo"::text AS "periodTo", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
+            `SELECT p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
                FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
             [uuid],
         );

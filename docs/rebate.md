@@ -288,6 +288,10 @@ after an exit.
 - Settlements and accrual slices keep `assortment {met, total, target}` (`met` = items bought).
 - Approval requests (contract 6.31.0) send `assortmentItems` (`id` = ERP id) and `assortmentTarget`; a settlement request sends `assortment` counts.
 
+## Interim guard against paying twice (#503)
+
+- Filing or activating an agreement, and joining a program, is refused while another live rebate of the partner (in approval, active or suspended, any metric, agreement or joined program) overlaps in period, goods and counterparties; an unknown scope counts as overlapping. The guard stays until #503 applies the compatibility policy.
+
 ## Partner card
 
 The rebate block of the partner card is one read, `rebatePartnerCard(partnerUuid)` (`ReadRebate`): counters, open

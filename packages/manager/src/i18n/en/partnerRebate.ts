@@ -133,7 +133,8 @@ export default {
         TEMPLATE_UNAVAILABLE: 'The template is not available.',
         ROLE_NOT_ALLOWED: 'Your role may not use this template.',
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
-        OVERLAP: 'The partner already has an agreement with an overlapping period.',
+        OVERLAP:
+            'The partner already has rebate {number} that overlaps in period, goods and counterparties; both would pay on the same turnover.',
         NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',
         RECIPIENT_REQUIRED:
             'The draft is saved. Name the bonus recipient, then send it for approval.',

@@ -29,7 +29,9 @@ export function useRebateTransition(agreementUuid: Ref<string | null>, onChanged
         } catch (e) {
             const parts = rebateErrorParts(e);
             const key = parts ? `partners.rebate.errors.${parts.code}` : '';
-            failure.value = te(key) ? t(key) : t('partners.rebate.errors.FAILED');
+            failure.value = te(key)
+                ? t(key, { number: parts?.issues[0] ?? '' })
+                : t('partners.rebate.errors.FAILED');
             if (!parts) console.warn('[commercial-terms] rebate move failed:', e);
         } finally {
             busy.value = false;

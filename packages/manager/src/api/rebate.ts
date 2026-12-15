@@ -67,7 +67,7 @@ export async function transitionRebate(uuid: string, kind: RebateTransition): Pr
 // The server answers `rebate.<CODE>[:<ISSUE>,<ISSUE>]`; the screen translates the code and the issues.
 export function rebateErrorParts(error: unknown): { code: string; issues: string[] } | null {
     const message = error instanceof Error ? error.message : '';
-    const found = /rebate\.([A-Z_]+)(?::([A-Z_,]+))?/.exec(message);
+    const found = /rebate\.([A-Z_]+)(?::([A-Z0-9_,]+))?/.exec(message);
     return found ? { code: found[1], issues: found[2] ? found[2].split(',') : [] } : null;
 }
 

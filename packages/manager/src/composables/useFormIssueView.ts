@@ -52,7 +52,9 @@ export function useFormIssueView(error: Ref<FormError | null>, options: Options)
     const head = computed(() => {
         if (!error.value || (financialItems.value.length && !fillItems.value.length)) return '';
         const key = `${options.errorsPrefix}.${error.value.key}`;
-        return te(key) ? t(key) : t(`${options.errorsPrefix}.FAILED`);
+        return te(key)
+            ? t(key, { number: error.value.issues[0] ?? '' })
+            : t(`${options.errorsPrefix}.FAILED`);
     });
 
     const textOf = (kind: FormIssue['kind'], field: string): string =>

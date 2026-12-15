@@ -10,6 +10,8 @@ import { termsFor } from './rebate-assortment';
 import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
+import { RebateFactPort } from './rebate-fact-source';
+import { overlappingRebate } from './rebate-live-overlap';
 import { keepRecipient } from './rebate-recipient';
 import { commitmentGoalIssues } from './templates/commitment-goal';
 import { termIssues } from './templates/document-terms';
@@ -43,6 +45,7 @@ export class RebateApprovalService {
         private readonly agreements: RebateAgreementService,
         private readonly port: RebateApprovalPort,
         private readonly accessScope: AccessScopeService,
+        private readonly facts: RebateFactPort,
     ) {}
 
     // Every caller takes the partner lock first, then the agreement lock; both are re-entrant inside one transaction.
@@ -101,18 +104,32 @@ export class RebateApprovalService {
         return withAggregateLock(this.connection, ctx, `rebate-partner:${row.partnerUuid}`, work);
     }
 
-    // Two agreements of one partner and metric that overlap in time would each accrue on the whole turnover.
-    private async overlaps(ctx: RequestContext, agreementUuid: string): Promise<boolean> {
-        const rows = await ctxQuery<unknown[]>(
+    // Number of a live rebate of the partner that would pay on the same turnover, or null. Same metric and period is always a clash;
+    // any metric clashes when period, goods and counterparties overlap (#503, until the compatibility policy applies).
+    private async overlapWith(ctx: RequestContext, agreementUuid: string): Promise<string | null> {
+        const [same] = await ctxQuery<Array<{ number: string }>>(
             this.connection,
             ctx,
-            `SELECT 1 FROM rebate_agreement a JOIN rebate_agreement o ON o."partnerUuid" = a."partnerUuid" AND o.metric = a.metric
+            `SELECT o.number FROM rebate_agreement a JOIN rebate_agreement o ON o."partnerUuid" = a."partnerUuid" AND o.metric = a.metric
                  AND o.uuid <> a.uuid AND o.status IN ('approval', 'active', 'suspended')
                  AND daterange(o."periodFrom", o."periodTo", '[]') && daterange(a."periodFrom", a."periodTo", '[]')
-              WHERE a.uuid = $1 LIMIT 1`,
+              WHERE a.uuid = $1 ORDER BY o.number LIMIT 1`,
             [agreementUuid],
         );
-        return rows.length > 0;
+        if (same) return same.number;
+        const [own] = await ctxQuery<Array<{ partnerUuid: string; from: string; to: string }>>(
+            this.connection,
+            ctx,
+            `SELECT "partnerUuid", "periodFrom"::text AS "from", "periodTo"::text AS "to" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            [agreementUuid],
+        );
+        if (!own) return null;
+        return overlappingRebate(this.connection, ctx, this.facts, {
+            owner: { kind: 'agreement', uuid: agreementUuid },
+            partnerUuid: own.partnerUuid,
+            periodFrom: own.from,
+            periodTo: own.to,
+        });
     }
 
     async submit(ctx: RequestContext, agreementUuid: string): Promise<void> {
@@ -142,8 +159,8 @@ export class RebateApprovalService {
                 ...(await commitmentGoalIssues(this.connection, txCtx, row, terms)),
             ];
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
-            if (await this.overlaps(txCtx, agreementUuid))
-                throw new RebateAgreementError('OVERLAP');
+            const clash = await this.overlapWith(txCtx, agreementUuid);
+            if (clash) throw new RebateAgreementError('OVERLAP', [clash]);
             const recipient = await keepRecipient(
                 this.connection,
                 txCtx,
@@ -191,7 +208,8 @@ export class RebateApprovalService {
                 return { applied: false, reason: `The agreement is already ${row.status}` };
             }
             const approved =
-                input.outcome === 'approved' && !(await this.overlaps(txCtx, input.agreementUuid));
+                input.outcome === 'approved' &&
+                (await this.overlapWith(txCtx, input.agreementUuid)) === null;
             await ctxQuery(
                 this.connection,
                 txCtx,

@@ -17,6 +17,7 @@ import {
 import { RebateApprovalService } from '../../rebate-approval.service';
 import { RebateClientReadService } from '../../rebate-client-read.service';
 import { RebateFactPort } from '../../rebate-fact-source';
+import type { RebateTurnoverFilter } from '../../rebate-turnover-filter';
 import { RebateSettlementService } from '../../rebate-settlement.service';
 
 // Real Postgres: catalog names of the items, the filing, and money booked by the item count of each interval.
@@ -24,6 +25,7 @@ const { schema, extra } = testSchemaOptions('rebate_assortment');
 const ctx = {} as never;
 const PARTNER = '33333333-3333-4333-8333-333333333333';
 const TEMPLATE = '44444444-4444-4444-8444-444444444444';
+const TURNOVER_TEMPLATE = '44444444-4444-4444-8444-444444444445';
 
 let db: DataSource;
 let agreements: RebateAgreementService;
@@ -35,7 +37,15 @@ let enqueued = 0;
 // Per interval start: how many of the two items were shipped; absent means unknown.
 let boughtIn: Record<string, number>;
 
+let scopes: Record<string, RebateTurnoverFilter | 'outside' | null>;
 const facts = new RebateFactPort();
+facts.registerFilter({
+    filter: async (_c, owner) =>
+        owner.uuid in scopes
+            ? scopes[owner.uuid]
+            : { counterpartyIds: null, include: [], exclude: [] },
+    describe: async () => ({ goods: null, counterparties: null, participants: null }),
+});
 facts.register({
     turnover: async () => ({ amount: 100_000, dataDate: new Date('2027-04-01T00:00:00Z') }),
     boughtItems: async (_c, _p, from, _to, items) =>
@@ -94,6 +104,8 @@ beforeAll(async () => {
             "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
             "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid,
             unique ("agreementUuid", "periodFrom", "periodTo"))`,
+        `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
+        `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
         `CREATE TABLE customer ("userId" int, "customFieldsCounterpartyid" int, "deletedAt" timestamp)`,
         `CREATE TABLE partner_counterparty ("partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
         `INSERT INTO customer VALUES (11, 1, null), (12, 2, null)`,
@@ -116,6 +128,7 @@ beforeAll(async () => {
         agreements,
         { enqueue: async () => void (enqueued += 1) } as never,
         { getActorErpId: async () => 'erp-1' } as never,
+        facts,
     );
     accrual = new RebateAccrualService(connection, facts);
     settlements = new RebateSettlementService(connection, numbering as never, facts);
@@ -128,10 +141,16 @@ afterAll(async () => {
 
 beforeEach(async () => {
     boughtIn = {};
+    scopes = {};
+    enqueued = 0;
     await db.query(
         `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
+    await db.query(
+        `INSERT INTO rebate_template (uuid, version, definition, status) VALUES ($1, 1, $2, 'published')`,
+        [TURNOVER_TEMPLATE, JSON.stringify({ metrics: ['turnover'], intervals: ['quarter'] })],
+    );
     await db.query(
         `INSERT INTO rebate_template (uuid, version, definition, status, "fieldRules") VALUES ($1, 1, $2, 'published', $3)`,
         [
@@ -242,5 +261,63 @@ describe('assortment rebate on real Postgres', () => {
         expect(own?.assortment).toMatchObject({ bought: 1, target: 2, total: 2, met: false });
         expect(own?.assortment?.missing.map(i => i.name)).toEqual(['Группа']);
         expect(await client.progress({ activeUserId: 12 } as never, uuid)).toBeNull();
+    });
+
+    describe('the guard against paying twice (#503)', () => {
+        const turnoverDraft = (patch: Record<string, unknown> = {}): SaveDraftInput =>
+            draft({
+                templateUuid: TURNOVER_TEMPLATE,
+                metric: 'turnover',
+                scale: [{ threshold: 0, ratePercent: 1 }],
+                assortment: null,
+                ...patch,
+            });
+        const goods = (...productIds: string[]): RebateTurnoverFilter => ({
+            counterpartyIds: null,
+            include: [{ productIds }],
+            exclude: [],
+        });
+        const numberOf = async (uuid: string): Promise<string> =>
+            (await db.query(`SELECT number FROM rebate_agreement WHERE uuid = $1`, [uuid]))[0]
+                .number;
+
+        it('refuses a second agreement of another metric whose period and unknown scope overlap', async () => {
+            const turnover = await agreements.saveDraft(ctx, turnoverDraft(), null);
+            const assortment = await agreements.saveDraft(ctx, draft(), null);
+            expect(await failure(approvals.submit(ctx, turnover))).toBe('ok');
+            expect(await failure(approvals.submit(ctx, assortment))).toBe(
+                `OVERLAP:${await numberOf(turnover)}`,
+            );
+            const [row] = await db.query(`SELECT status FROM rebate_agreement WHERE uuid = $1`, [
+                assortment,
+            ]);
+            expect(row.status).toBe('draft');
+        });
+
+        it('files when the period is apart or the goods are provably apart', async () => {
+            const turnover = await agreements.saveDraft(ctx, turnoverDraft(), null);
+            expect(await failure(approvals.submit(ctx, turnover))).toBe('ok');
+            const later = await agreements.saveDraft(
+                ctx,
+                draft({ periodFrom: '2028-01-01', periodTo: '2028-12-31' }),
+                null,
+            );
+            expect(await failure(approvals.submit(ctx, later))).toBe('ok');
+            const apart = await agreements.saveDraft(ctx, draft(), null);
+            scopes[turnover] = goods('p-a');
+            scopes[apart] = goods('p-b');
+            expect(await failure(approvals.submit(ctx, apart))).toBe('ok');
+        });
+
+        it('refuses when the goods overlap, and when an agreement is in the same scope', async () => {
+            const turnover = await agreements.saveDraft(ctx, turnoverDraft(), null);
+            expect(await failure(approvals.submit(ctx, turnover))).toBe('ok');
+            const assortment = await agreements.saveDraft(ctx, draft(), null);
+            scopes[turnover] = goods('p-a', 'p-b');
+            scopes[assortment] = goods('p-b');
+            expect(await failure(approvals.submit(ctx, assortment))).toBe(
+                `OVERLAP:${await numberOf(turnover)}`,
+            );
+        });
     });
 });

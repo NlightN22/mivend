@@ -110,6 +110,8 @@ export default {
         ROLE_NOT_ALLOWED: 'Your role may not use this template.',
         APPROVAL_UNAVAILABLE: 'Approval is not available on this server.',
         PROGRAM_ENDED: 'The program period is over.',
+        OVERLAP:
+            'The partner already has rebate that overlaps in period, goods and counterparties, so it cannot join; its number:',
         NOT_PUBLISHABLE: 'Only an approved program can be shown to the client.',
         RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
         RECIPIENT_LOCKED:

@@ -57,6 +57,14 @@ export class RebateFactPort {
         return (await this.filters?.describe(ctx, owner, partnerUuid)) ?? NO_SCOPE_DESCRIPTION;
     }
 
+    async scopeFilter(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid: string,
+    ): Promise<RebateTurnoverFilter | 'outside' | null> {
+        return (await this.filters?.filter(ctx, owner, partnerUuid)) ?? null;
+    }
+
     // Tells "not participating" from "unknown" when the turnover is null.
     async isOutsideScope(
         ctx: RequestContext,

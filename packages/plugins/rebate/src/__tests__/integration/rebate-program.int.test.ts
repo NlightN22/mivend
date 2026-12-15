@@ -8,6 +8,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { RebateFactPort } from '../../rebate-fact-source';
 import { RebateProgramError } from '../../rebate-program-error';
 import { RebateProgramJoinService } from '../../rebate-program-join.service';
 import { RebateProgramReadService } from '../../rebate-program-read.service';
@@ -91,6 +92,8 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
+    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
+        status varchar, "periodFrom" date, "periodTo" date)`);
     await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
@@ -121,7 +124,7 @@ beforeAll(async () => {
     const scopes = { evaluatePartner: async () => verdict };
     const facts = { turnover: async () => turnover };
     programs = new RebateProgramService(connection, numbering as never);
-    joins = new RebateProgramJoinService(connection, scopes as never);
+    joins = new RebateProgramJoinService(connection, scopes as never, new RebateFactPort());
     reads = new RebateProgramReadService(connection, facts as never);
 });
 
@@ -134,7 +137,7 @@ beforeEach(async () => {
     verdict = 'matched';
     turnover = null;
     await db.query(
-        `TRUNCATE partner, applicability_scope, rebate_template, rebate_program, rebate_program_participation RESTART IDENTITY`,
+        `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO partner (uuid, name) VALUES ($1, 'Partner A'), ($2, 'Partner B')`, [
         PARTNER_A,
@@ -239,6 +242,22 @@ describe('RebateProgramJoinService on real Postgres', () => {
             'PARTNER_NOT_FOUND',
         );
         expect(await code(join(uuid, PARTNER_A, 0))).toBe('INVALID');
+    });
+
+    it('refuses to join while a live rebate of the partner overlaps, and joins when the period is apart (#503)', async () => {
+        const uuid = await activeProgram();
+        await db.query(
+            `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", status, "periodFrom", "periodTo")
+             VALUES (gen_random_uuid(), '1000000077', $1, 'active', '2027-03-01', '2027-04-01')`,
+            [PARTNER_A],
+        );
+        expect(await code(join(uuid))).toBe('OVERLAP');
+        expect(await rows()).toBe(0);
+        await db.query(
+            `UPDATE rebate_agreement SET "periodFrom" = '2030-01-01', "periodTo" = '2030-06-30'`,
+        );
+        await join(uuid);
+        expect(await rows()).toBe(1);
     });
 
     it('is idempotent: a repeat join and parallel joins of one partner give one row', async () => {

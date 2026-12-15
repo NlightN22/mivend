@@ -147,7 +147,7 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
         new DocumentScopeOwnerService(connection, {
             getActorAdministrator: async () => ({ id: '1', name: 'Manager' }),
         } as never),
-        new RebateApprovalService(connection, {} as never, {} as never, {} as never),
+        new RebateApprovalService(connection, {} as never, {} as never, {} as never, {} as never),
     );
     const seen: Seen = { counterparties: null, partners: null };
     const visibility = new ScopeVisibility(

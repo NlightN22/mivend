@@ -103,9 +103,13 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         next: async () => `100${String(++counter).padStart(7, '0')}`,
     } as never);
     const port = new RebateApprovalPort();
-    const approvals = new RebateApprovalService(connection, agreements, port, {
-        getActorErpId: async () => actor.erpId,
-    } as never);
+    const approvals = new RebateApprovalService(
+        connection,
+        agreements,
+        port,
+        { getActorErpId: async () => actor.erpId } as never,
+        new RebateFactPort(),
+    );
     new RebateAgreementApprovalRequestService(connection, port, new RebateFactPort(), {
         instanceType: 'central',
         sourceId: 'mivend',
@@ -137,7 +141,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         sourceId: 'mivend',
     }).onApplicationBootstrap();
     await dataSource.query(
-        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
+        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid, status varchar default 'joined', "recipientCounterpartyId" int)`,
     );
     const documents = new RebateDocuments(approvals, programApprovals, settlements);
     const programRequests = new RebateProgramApprovalRequestService(
