@@ -115,7 +115,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     })),
     ...['manager', 'department-head'].flatMap(roleCode =>
         ['ReadRebate', 'ReviewRebateSettlement'].map(permission => ({
-            release: '1.1.182',
+            release: '1.1.183',
             roleCode,
             permission,
         })),
