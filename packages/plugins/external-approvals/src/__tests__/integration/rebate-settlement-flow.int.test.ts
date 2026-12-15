@@ -22,13 +22,16 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await h.dataSource
-        .query(`TRUNCATE partner, rebate_template, rebate_agreement, rebate_settlement,
+        .query(`TRUNCATE partner, partner_counterparty, rebate_template, rebate_agreement, rebate_settlement,
         rebate_settlement_adjustment, external_rebate_agreement_approval_request, external_approval_result`);
     h.published.length = 0;
     h.answer.status = 201;
     await h.dataSource.query(`INSERT INTO partner (uuid, name) VALUES ($1, 'Partner A')`, [
         PARTNER,
     ]);
+    await h.dataSource.query(
+        `INSERT INTO partner_counterparty ("partnerId") SELECT id FROM partner`,
+    );
     await h.dataSource.query(
         `INSERT INTO rebate_template (uuid, key, version) VALUES ($1, 'rebate-turnover', 1)`,
         [TEMPLATE],
