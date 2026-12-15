@@ -5,3 +5,14 @@ mutation StartActingSession($counterpartyId: ID!, $tradingPointId: ID) {
         expiresAt
     }
 }
+
+query OrderReadiness($counterpartyId: ID!, $tradingPointId: ID) {
+    orderReadiness(counterpartyId: $counterpartyId, tradingPointId: $tradingPointId) {
+        ready
+        items {
+            code
+            severity
+            subject
+        }
+    }
+}

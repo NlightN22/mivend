@@ -4,6 +4,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { i18n, setLocale } from '../../i18n';
 import en from '../../i18n/en/partnerOrder';
 import ru from '../../i18n/ru/partnerOrder';
+import readiness from '../../i18n/en/orderReadiness';
 
 const api = vi.hoisted(() => ({
     counterparties: vi.fn(),
@@ -108,6 +109,24 @@ describe('order from a partner', () => {
         await wrapper.get('form').trigger('submit');
         await flushPromises();
         expect(wrapper.text()).toContain('The counterparty is inactive in the ERP');
+    });
+
+    it('lists why the order is blocked and disables the start until it is fixed', async () => {
+        api.counterparties.mockResolvedValue({ items: [row('11')], totalItems: 1 });
+        api.admin.mockImplementation(async (doc: unknown) =>
+            JSON.stringify(doc).includes('orderReadiness')
+                ? {
+                      orderReadiness: {
+                          ready: false,
+                          items: [{ code: 'no-usable-contract', severity: 'error', subject: null }],
+                      },
+                  }
+                : { counterparty: { tradingPoints: [point('1')] } },
+        );
+        await openDialog();
+        expect(wrapper.text()).toContain(readiness.codes['no-usable-contract']);
+        expect(wrapper.text()).not.toContain('no-usable-contract');
+        expect(wrapper.get('button[type=submit]').attributes('disabled')).toBeDefined();
     });
 
     it('has the same keys in en and ru', () => {

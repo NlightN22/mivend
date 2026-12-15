@@ -3,8 +3,10 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { useActAsCustomer } from '../../composables/useActAsCustomer';
+import { useOrderReadiness } from '../../composables/useOrderReadiness';
 import { usePartnerOrderDialog } from '../../composables/usePartnerOrderDialog';
 import type { PartnerRef } from '../../composables/usePartnerStructureDialog';
+import OrderReadinessList from '../acting/OrderReadinessList.vue';
 import PartnerPicker from './PartnerPicker.vue';
 
 const props = defineProps<{ partner: PartnerRef | null }>();
@@ -13,6 +15,10 @@ const { t } = useI18n();
 const form = usePartnerOrderDialog(props.partner);
 const { starting, error, start } = useActAsCustomer(
     () => form.counterparty.value?.counterpartyId ?? '',
+    () => form.tradingPointId.value || null,
+);
+const readiness = useOrderReadiness(
+    () => form.counterparty.value?.counterpartyId ?? null,
     () => form.tradingPointId.value || null,
 );
 watch(form.counterparty, () => (error.value = ''));
@@ -102,6 +108,8 @@ async function submit(): Promise<void> {
                 <MvSelect v-model="form.tradingPointId.value" :options="pointOptions" />
             </MvFormField>
 
+            <OrderReadinessList v-if="form.counterparty.value" :readiness="readiness" />
+
             <MvNotice v-if="form.failed.value" variant="error">{{
                 t('partnerOrder.loadFailed')
             }}</MvNotice>
@@ -111,9 +119,13 @@ async function submit(): Promise<void> {
                 <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
                     t('common.cancel')
                 }}</MvButton>
-                <MvButton native-type="submit" :disabled="!form.counterparty.value || starting">{{
-                    t(starting ? 'orderDetail.actAsOpening' : 'partnerOrder.submit')
-                }}</MvButton>
+                <MvButton
+                    native-type="submit"
+                    :disabled="!form.counterparty.value || starting || readiness.blocked.value"
+                    >{{
+                        t(starting ? 'orderDetail.actAsOpening' : 'partnerOrder.submit')
+                    }}</MvButton
+                >
             </div>
         </form>
     </MvModal>

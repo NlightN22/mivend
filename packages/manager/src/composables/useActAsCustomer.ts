@@ -1,7 +1,20 @@
-import { tr } from '../utils/lazyLabels';
+import { te, tr } from '../utils/lazyLabels';
 import { computed, ComputedRef, Ref, ref } from 'vue';
 import { startActingSession } from '../api/actingSession';
 import { useAuthStore } from '../stores/auth';
+
+const NOT_READY = /^ORDER_NOT_READY:\s*(.+)$/;
+
+export function actingErrorText(e: unknown): string {
+    if (!(e instanceof Error)) return tr('orderDetail.actAsFailed');
+    const codes = NOT_READY.exec(e.message)?.[1]
+        .split(',')
+        .map(c => c.trim());
+    if (!codes) return e.message;
+    return codes
+        .map(c => (te(`orderReadiness.codes.${c}`) ? tr(`orderReadiness.codes.${c}`) : c))
+        .join(' ');
+}
 
 export interface UseActAsCustomer {
     allowed: ComputedRef<boolean>;
@@ -31,7 +44,7 @@ export function useActAsCustomer(
             else window.open(url, '_blank');
         } catch (e) {
             tab?.close();
-            error.value = e instanceof Error ? e.message : tr('orderDetail.actAsFailed');
+            error.value = actingErrorText(e);
         } finally {
             starting.value = false;
         }
