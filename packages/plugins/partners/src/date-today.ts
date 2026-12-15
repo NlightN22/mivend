@@ -1,3 +1,4 @@
+// The database CURRENT_DATE runs in UTC; a local-time date here would run ahead of it for hours.
 export function todayIso(now: Date = new Date()): string {
-    return new Intl.DateTimeFormat('en-CA').format(now);
+    return now.toISOString().slice(0, 10);
 }
