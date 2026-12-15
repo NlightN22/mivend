@@ -31,10 +31,16 @@ describe('analyticsReports access', () => {
             'fading-customers',
             'orders',
             'sales',
+            'discounts-bonuses',
         ]);
         expect(
             list
-                .filter(r => !['fading-customers', 'orders', 'sales'].includes(r.key))
+                .filter(
+                    r =>
+                        !['fading-customers', 'orders', 'sales', 'discounts-bonuses'].includes(
+                            r.key,
+                        ),
+                )
                 .every(r => r.status === 'planned'),
         ).toBe(true);
     });

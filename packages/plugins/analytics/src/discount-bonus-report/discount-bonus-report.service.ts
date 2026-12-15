@@ -247,7 +247,10 @@ export class DiscountBonusReportService {
         }
     }
 
-    private async byPartner(ctx: RequestContext, byCounterparty: Parameters<typeof regroup>[0]) {
+    private async byPartner(
+        ctx: RequestContext,
+        byCounterparty: Parameters<typeof regroup>[0],
+    ): Promise<{ figures: ReturnType<typeof regroup>; names: Map<string, string> }> {
         const source = this.partnerPort.current();
         const found = (await source?.partnersOf(ctx, [...byCounterparty.keys()])) ?? new Map();
         const names = new Map<string, string>();
