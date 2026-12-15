@@ -14,8 +14,9 @@
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noEmit": true,
-        "types": ["vite/client"]
+        "types": ["vite/client", "element-plus/global"]
     },
+    "vueCompilerOptions": { "checkUnknownComponents": true },
     "include": ["src/**/*", "src/**/*.vue"],
     "exclude": ["node_modules", "dist"]
 }
