@@ -15,6 +15,7 @@ import { CounterpartyService } from './counterparty.service';
 import { ContractMovementsPort } from './contract-movements.port';
 import {
     assertValidForCreate,
+    assertValidRenewal,
     assertValidValues,
     type ContractCreateInput,
     type ContractUpdateInput,
@@ -50,6 +51,8 @@ const PLAIN_FIELDS = [
     'paymentDelayDays',
     'brandManufacturerId',
     'isActive',
+    'autoRenewal',
+    'renewalNoticeDays',
 ] as const;
 
 // The only place a contract's version moves; credit fields are never touched here (ERP-owned).
@@ -114,6 +117,8 @@ export class ContractEditService {
                     paymentDelayDays: input.paymentDelayDays ?? null,
                     brandManufacturerId: input.brandManufacturerId ?? null,
                     isActive: input.isActive ?? true,
+                    autoRenewal: false,
+                    renewalNoticeDays: null,
                     creditLimit: null,
                     effectiveCreditLimit: null,
                     controlledIndividually: null,
@@ -155,6 +160,9 @@ export class ContractEditService {
             }
             if (input.paymentDelayDays === null) contract.paymentDelayDays = null;
             if (input.brandManufacturerId === null) contract.brandManufacturerId = null;
+            if (input.autoRenewal === false) contract.renewalNoticeDays = null;
+            if (input.renewalNoticeDays === null) contract.renewalNoticeDays = null;
+            assertValidRenewal(contract.autoRenewal, contract.renewalNoticeDays);
             if (input.validFrom != null || input.validTo != null) {
                 assertValidTerm(
                     contract.validFrom,

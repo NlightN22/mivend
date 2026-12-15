@@ -96,6 +96,13 @@ export class Contract extends UuidEntity {
     @Column({ type: 'boolean', nullable: true })
     isCustomerContract!: boolean | null;
 
+    // Renewal terms kept in mivend only; the notice days are set exactly when autoRenewal is on.
+    @Column({ type: 'boolean', default: false })
+    autoRenewal!: boolean;
+
+    @Column({ type: 'int', nullable: true })
+    renewalNoticeDays!: number | null;
+
     @Column({ type: 'varchar', nullable: true })
     brandManufacturerId!: string | null;
 }

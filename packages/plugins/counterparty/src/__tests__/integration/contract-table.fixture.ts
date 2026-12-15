@@ -35,6 +35,8 @@ class TestContract {
     @Column({ type: 'int', nullable: true }) paymentDelayDays!: number | null;
     @Column({ type: 'varchar' }) contractType!: string;
     @Column({ type: 'boolean', nullable: true }) isCustomerContract!: boolean | null;
+    @Column({ type: 'boolean', default: false }) autoRenewal!: boolean;
+    @Column({ type: 'int', nullable: true }) renewalNoticeDays!: number | null;
     @Column({ type: 'varchar', nullable: true }) brandManufacturerId!: string | null;
 }
 

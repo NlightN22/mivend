@@ -20,6 +20,8 @@ export const CONTRACT_FIELD_OWNERS = {
     validFrom: 'portal',
     validTo: 'portal',
     settlementMode: 'portal',
+    autoRenewal: 'portal',
+    renewalNoticeDays: 'portal',
     creditLimit: 'erp',
     debtDaysLimit: 'erp',
     controlledIndividually: 'erp',

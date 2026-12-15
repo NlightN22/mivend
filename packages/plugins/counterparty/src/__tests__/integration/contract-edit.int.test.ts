@@ -188,6 +188,42 @@ describe('update', () => {
     });
 });
 
+describe('renewal terms', () => {
+    it('defaults to no renewal, sets and clears it with an amendment and a version bump', async () => {
+        const created = await edits.create(ctx, input);
+        expect(created).toMatchObject({ autoRenewal: false, renewalNoticeDays: null });
+        const on = await update({
+            id: String(created.id),
+            autoRenewal: true,
+            renewalNoticeDays: 30,
+        });
+        expect(on).toMatchObject({ autoRenewal: true, renewalNoticeDays: 30, version: 2 });
+        const off = await update({ id: String(created.id), autoRenewal: false });
+        expect(off).toMatchObject({ autoRenewal: false, renewalNoticeDays: null, version: 3 });
+        const amendments = await dataSource.getRepository(TestContractAmendment).find();
+        expect(amendments).toHaveLength(2);
+        expect(amendments[0].afterValues).toEqual({ autoRenewal: true, renewalNoticeDays: 30 });
+    });
+
+    it('refuses automatic renewal without a notice period and a notice without renewal', async () => {
+        const created = await edits.create(ctx, input);
+        const id = String(created.id);
+        await expect(update({ id, autoRenewal: true })).rejects.toThrow(/notice period/);
+        await expect(update({ id, autoRenewal: true, renewalNoticeDays: 0 })).rejects.toThrow(
+            /notice period/,
+        );
+        await expect(update({ id, renewalNoticeDays: 5 })).rejects.toThrow(/notice period/);
+        expect((await row(Number(created.id))).version).toBe(1);
+    });
+
+    it('keeps the terms when the ERP stream overwrites an edited contract', async () => {
+        const created = await edits.create(ctx, input);
+        await update({ id: String(created.id), autoRenewal: true, renewalNoticeDays: 14 });
+        await stream.upsertActiveState(ctx, 'K1', streamFields());
+        expect(await row(Number(created.id))).toMatchObject({ autoRenewal: true });
+    });
+});
+
 describe('version events', () => {
     it('publishes the new version after a create and after every update, concurrent ones in order', async () => {
         const created = await edits.create(ctx, input);

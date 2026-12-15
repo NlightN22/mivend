@@ -29,6 +29,8 @@ export const contractEditSchema = gql`
         debtDaysLimit: Int
         controlledIndividually: Boolean
         isCustomerContract: Boolean
+        autoRenewal: Boolean!
+        renewalNoticeDays: Int
     }
 
     input CreateContractInput {
@@ -66,6 +68,9 @@ export const contractEditSchema = gql`
         paymentDelayDays: Int
         brandManufacturerId: String
         isActive: Boolean
+        autoRenewal: Boolean
+        "Notice period in days to refuse the automatic renewal; required with it, cleared without"
+        renewalNoticeDays: Int
         "Required when any term changes; stored on the amendment"
         reason: String
     }

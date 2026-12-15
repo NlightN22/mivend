@@ -44,6 +44,8 @@ export interface ContractUpdateInput {
     paymentDelayDays?: number | null;
     brandManufacturerId?: string | null;
     isActive?: boolean | null;
+    autoRenewal?: boolean | null;
+    renewalNoticeDays?: number | null;
     reason?: string | null;
 }
 
@@ -79,6 +81,8 @@ export function assertValidValues(values: {
     validTo?: string | null;
     settlementMode?: string | null;
     paymentDelayDays?: number | null;
+    autoRenewal?: boolean | null;
+    renewalNoticeDays?: number | null;
 }): void {
     for (const date of [values.contractDate, values.validFrom, values.validTo]) {
         if (date != null) assertValidDate(date);
@@ -88,6 +92,9 @@ export function assertValidValues(values: {
         !(SETTLEMENT_MODES as readonly string[]).includes(values.settlementMode)
     ) {
         throw new UserInputError(`Unknown settlement mode: ${values.settlementMode}`);
+    }
+    if (values.autoRenewal === false && values.renewalNoticeDays != null) {
+        throw new UserInputError('The notice period applies only to an automatic renewal');
     }
     const days = values.paymentDelayDays;
     if (days != null && (!Number.isInteger(days) || days < 0)) {
@@ -107,4 +114,19 @@ export function assertValidForCreate(input: ContractCreateInput): void {
         throw new UserInputError(`Required contract fields are missing: ${missing.join(', ')}`);
     }
     assertValidValues(input);
+}
+
+// The notice period exists exactly when the contract renews automatically; a whole number of days, one or more.
+export function assertValidRenewal(autoRenewal: boolean, noticeDays: number | null): void {
+    if (!autoRenewal) {
+        if (noticeDays !== null) {
+            throw new UserInputError('The notice period applies only to an automatic renewal');
+        }
+        return;
+    }
+    if (noticeDays === null || !Number.isInteger(noticeDays) || noticeDays < 1) {
+        throw new UserInputError(
+            'An automatic renewal needs a notice period of one or more whole days',
+        );
+    }
 }

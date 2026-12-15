@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { CONTRACT_FIELD_OWNERS, CONTRACT_PORTAL_COLUMNS } from '../../contract-ownership';
-import { assertValidForCreate, type ContractCreateInput } from '../../contract-edit-validation';
+import {
+    assertValidForCreate,
+    assertValidRenewal,
+    assertValidValues,
+    type ContractCreateInput,
+} from '../../contract-edit-validation';
 import { assertValidTerm, contractStatus, localIsoDay } from '../../contract-term';
 
 const base: ContractCreateInput = {
@@ -36,6 +41,8 @@ describe('CONTRACT_FIELD_OWNERS', () => {
                 'validFrom',
                 'validTo',
                 'settlementMode',
+                'autoRenewal',
+                'renewalNoticeDays',
             ].sort(),
         );
     });
@@ -106,5 +113,20 @@ describe('localIsoDay', () => {
     it('is the local calendar day around midnight, whatever the UTC date is', () => {
         expect(localIsoDay(new Date(2026, 11, 31, 23, 30))).toBe('2026-12-31');
         expect(localIsoDay(new Date(2027, 0, 1, 0, 5))).toBe('2027-01-01');
+    });
+});
+
+describe('assertValidRenewal', () => {
+    it('needs whole notice days of one or more with automatic renewal', () => {
+        expect(() => assertValidRenewal(true, 30)).not.toThrow();
+        for (const days of [null, 0, -1, 1.5]) {
+            expect(() => assertValidRenewal(true, days)).toThrow(/notice period/);
+        }
+    });
+
+    it('allows no notice period without renewal', () => {
+        expect(() => assertValidRenewal(false, null)).not.toThrow();
+        expect(() => assertValidRenewal(false, 5)).toThrow(/only to an automatic/);
+        expect(() => assertValidValues({ autoRenewal: false, renewalNoticeDays: 5 })).toThrow();
     });
 });
