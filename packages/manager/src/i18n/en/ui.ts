@@ -102,6 +102,7 @@ export default {
     notSpecified: 'Not specified',
     pickerCapped: 'Showing the first 10, keep typing to narrow',
     pickerEmpty: 'Nothing found',
+    noResults: 'Nothing found',
     nullablePlacedByCustomer: 'Counterparty',
     nullableAllCustomers: 'All counterparties',
     entityFilter_customer: 'Counterparty',

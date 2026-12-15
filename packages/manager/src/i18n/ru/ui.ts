@@ -104,6 +104,7 @@ const ui: typeof en = {
     notSpecified: 'Не указано',
     pickerCapped: 'Показаны первые 10, продолжайте ввод, чтобы сузить',
     pickerEmpty: 'Ничего не найдено',
+    noResults: 'Ничего не найдено',
     nullablePlacedByCustomer: 'Контрагент',
     nullableAllCustomers: 'Все контрагенты',
     entityFilter_customer: 'Контрагент',
