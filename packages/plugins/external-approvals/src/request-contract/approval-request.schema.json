@@ -498,6 +498,42 @@
                 "amount": { "$ref": "#/$defs/positiveAmount" }
             }
         },
+        "floorBreakdown": {
+            "description": "Contract 6.34.0; money in whole minor units, unlike floorPrice and purchasePrice.",
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "properties": {
+                "purchasePart": { "type": ["integer", "null"], "minimum": 0 },
+                "maxRebateReserve": { "type": ["integer", "null"], "minimum": 0 },
+                "rebateRefs": {
+                    "type": ["array", "null"],
+                    "maxItems": 50,
+                    "items": {
+                        "type": "object",
+                        "required": ["number", "ratePercent"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "number": { "type": "string", "minLength": 1, "maxLength": 64 },
+                            "ratePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+                        }
+                    }
+                }
+            }
+        },
+        "appliedDiscounts": {
+            "type": ["array", "null"],
+            "maxItems": 50,
+            "items": {
+                "type": "object",
+                "required": ["kind", "percent"],
+                "additionalProperties": false,
+                "properties": {
+                    "kind": { "type": "string", "minLength": 1, "maxLength": 64 },
+                    "percent": { "type": "number", "minimum": -100, "maximum": 100 },
+                    "number": { "type": ["string", "null"], "maxLength": 64 }
+                }
+            }
+        },
         "floorLine": {
             "type": "object",
             "required": ["productId", "productName", "quantity", "price", "discountPercent"],
@@ -512,6 +548,8 @@
                 "reason": { "enum": ["below-floor", "no-floor"] },
                 "discountPercent": { "type": "number" },
                 "discountLimitPercent": { "type": "number" },
+                "floorBreakdown": { "$ref": "#/$defs/floorBreakdown" },
+                "appliedDiscounts": { "$ref": "#/$defs/appliedDiscounts" },
                 "purchases": {
                     "type": "array",
                     "maxItems": 2,
@@ -592,6 +630,8 @@
                 "benefitKind": {
                     "enum": ["additional-discount", "final-discount", "fixed-price", "markup", null]
                 },
+                "floorBreakdown": { "$ref": "#/$defs/floorBreakdown" },
+                "appliedDiscounts": { "$ref": "#/$defs/appliedDiscounts" },
                 "facts": {
                     "type": "object",
                     "additionalProperties": false,
@@ -991,6 +1031,16 @@
             ],
             "additionalProperties": false,
             "properties": {
+                "approverFacts": {
+                    "type": ["object", "null"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "agreementNumber": { "type": ["string", "null"], "maxLength": 64 },
+                        "belowFloorAllowed": { "type": ["boolean", "null"] },
+                        "plannedEffect": { "type": ["integer", "null"], "minimum": 0 },
+                        "hasCommitments": { "type": ["boolean", "null"] }
+                    }
+                },
                 "recipient": { "anyOf": [{ "$ref": "#/$defs/idName" }, { "type": "null" }] },
                 "partner": { "$ref": "#/$defs/idName" },
                 "template": {
