@@ -56,8 +56,8 @@ are summed; an amount of zero or below creates nothing; the unique period key ma
 
 ## Settlement approval
 
-A new settlement is `created`. `ReviewRebateSettlement` (no separate financier role: the general director holds it in
-mivend) prepares it: `adjust` (signed manual correction with a reason, rows are only added), `recalculate` from current
+A new settlement is `created`. `ReviewRebateSettlement` (no separate financier role: the partner's manager first, every
+superior in the reporting hierarchy, the general director and the superadmin hold it) prepares it: `adjust` (signed manual correction with a reason, rows are only added), `recalculate` from current
 facts, then `submit` (status `approval`). The decision is taken only in the approvals service (`rebate.settlement`,
 Work 6.28.0; the approver roles are a routing rule of Work): approved makes it `confirmed` (final), rejected makes it
 `returned` with the approver's comment; after rework it is submitted again with a higher version. mivend has no confirm
@@ -106,10 +106,10 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 
 | Right | Opens | Default roles |
 | --- | --- | --- |
-| `ReadRebate` | rebate reads and registries; whatever names a partner also needs `ReadPartners` | general director, marketer |
+| `ReadRebate` | rebate reads and registries; whatever names a partner also needs `ReadPartners` | general director, marketer, department head, manager |
 | `ManageRebateAgreement` | individual agreements | general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
-| `ReviewRebateSettlement` | prepare and submit a settlement for approval, send a refused one to the ERP again | general director |
+| `ReviewRebateSettlement` | prepare and submit a settlement for approval, send a refused one to the ERP again | general director, department head, manager |
 | `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
 | `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
 | `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
@@ -181,7 +181,10 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   with the approved version.
 - A participation recipient can be named or changed until a settlement exists for it (then `RECIPIENT_LOCKED`); an empty
   one can always be named.
-- A named recipient that left the partner is never replaced automatically (owner, 2026-12-15): the settlement is not sent, shows the reason, and the replacement is a new approval. Not built yet.
+- A named recipient that left the partner is never replaced automatically (owner, 2026-12-15): the settlement is not sent, shows the reason, and the replacement is a new approval (not built yet).
+  Such a settlement is not submitted for approval (`RECIPIENT_LEFT_PARTNER`), not resent, and not handed to the ERP (the
+  event is skipped as above); the card shows `sendBlockedReason` (`RECIPIENT_LEFT_PARTNER`, translated) until the recipient
+  is a counterparty of the partner again.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
 - The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
@@ -203,7 +206,7 @@ Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsF
 - `amountIfEndedNow` = min(`amountFor(fact, rateFor(scale, fact))`, limit) minus the sum of the agreement's settlements, floor 0 (`amountIfEnded` in `rebate-scale.ts`).
 - `amountAtGoal` = min(`amountFor(goal, rateFor(scale, goal))`, limit), the total bonus at the goal figure (settled amounts are not subtracted); null without a goal or when the goal is below the first step (`amountAtGoal`).
 
-- **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible column and filter show the derived partner owner and do not narrow visibility.
+- **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show the partners a holder of `ReadRebate` may see; they are narrowed by the reporting hierarchy for everyone but a whole-company partner scope (general director, superadmin): a manager and a head see and prepare the settlements, agreements, program participants and partner cards of the partners whose account owner is the caller or a subordinate at any depth, never by department or branch (`RebateVisibilityService`; others are refused, the registries list only the visible rows). Who approves next is configured in the approvals service; a step is skipped when the initiator is the approver. The responsible column and filter show the derived partner owner.
 
 `rebateProgramsForMe` adds the mass programs the own partner has joined: only those where both the program and the participation are published, and only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining alone publishes nothing. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
 

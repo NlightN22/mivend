@@ -39,6 +39,8 @@ export class RebateSettlementRowRecipientResolver {
     }
 }
 
+const DELIVERED = ['accepted', 'posted'];
+
 @Resolver('RebateSettlementCard')
 export class RebateSettlementCardRecipientResolver {
     constructor(private readonly reads: RebateRecipientReadService) {}
@@ -46,6 +48,16 @@ export class RebateSettlementCardRecipientResolver {
     @ResolveField()
     recipient(@Ctx() ctx: RequestContext, @Parent() parent: Owned): View {
         return this.reads.of(ctx, 'settlement', parent.uuid);
+    }
+
+    @ResolveField()
+    async sendBlockedReason(
+        @Ctx() ctx: RequestContext,
+        @Parent() parent: Owned & { erpTransferStatus?: string },
+    ): Promise<string | null> {
+        if (DELIVERED.includes(parent.erpTransferStatus ?? '')) return null;
+        const view = await this.reads.of(ctx, 'settlement', parent.uuid);
+        return view && !view.linked ? 'RECIPIENT_LEFT_PARTNER' : null;
     }
 }
 

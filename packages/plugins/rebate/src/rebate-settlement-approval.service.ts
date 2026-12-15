@@ -6,6 +6,7 @@ import type { RebateSettlement } from './entities/rebate-settlement.entity';
 import type { RebateApprovalOutcome } from './rebate-approval.service';
 import { assertOpen, saveReviewed, withSettlementLock } from './rebate-review-context';
 import { RebateReviewError } from './rebate-review-error';
+import { assertRecipientInPartner } from './rebate-settlement-recipient';
 import { RebateSettlementApprovalPort } from './rebate-settlement-approval.port';
 import { RebateSettlementConfirmedEvent } from './rebate-settlement-confirmed.event';
 
@@ -46,6 +47,7 @@ export class RebateSettlementApprovalService {
             if (settlement.amount + settlement.adjustmentAmount <= 0) {
                 throw new RebateReviewError('NOTHING_PAYABLE');
             }
+            await assertRecipientInPartner(this.connection, txCtx, uuid);
             settlement.status = 'approval';
             settlement.reviewNote = null;
             await saveReviewed(this.connection, txCtx, settlement, ctx);

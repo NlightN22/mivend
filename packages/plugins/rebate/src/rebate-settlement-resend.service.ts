@@ -4,6 +4,7 @@ import { withAggregateLock } from 'shared';
 
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateReviewError } from './rebate-review-error';
+import { assertRecipientInPartner } from './rebate-settlement-recipient';
 import { RebateSettlementResendPort } from './rebate-settlement-resend.port';
 
 // Sends a settlement the ERP refused once more, unchanged. Back to 'not_sent', so the answer about this delivery applies.
@@ -23,6 +24,7 @@ export class RebateSettlementResendService {
             if (settlement.status !== 'confirmed' || settlement.erpTransferStatus !== 'rejected') {
                 throw new RebateReviewError('NOT_REJECTED');
             }
+            await assertRecipientInPartner(this.connection, txCtx, uuid);
             if (!(await this.port.requeue(txCtx, uuid))) {
                 throw new RebateReviewError('NOTHING_SENT');
             }

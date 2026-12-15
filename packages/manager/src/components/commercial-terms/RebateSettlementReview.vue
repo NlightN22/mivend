@@ -22,6 +22,10 @@ const actions = computed<RebateReviewAction[]>(() => {
     if (props.card.status !== 'created' && props.card.status !== 'returned') return [];
     return props.card.canRecalculate ? ['submit', 'adjust', 'recalculate'] : ['submit', 'adjust'];
 });
+
+const GATED: RebateReviewAction[] = ['submit', 'resend'];
+const blocks = (action: RebateReviewAction): boolean =>
+    Boolean(props.card.sendBlockedReason) && GATED.includes(action);
 </script>
 
 <template>
@@ -30,6 +34,12 @@ const actions = computed<RebateReviewAction[]>(() => {
         <MvNotice v-if="card.reviewNote" variant="warning">{{
             t('rebatePages.review.returnedWith', { comment: card.reviewNote })
         }}</MvNotice>
+        <MvNotice
+            v-if="card.sendBlockedReason"
+            variant="warning"
+            data-testid="rebate-send-blocked"
+            >{{ t(`rebatePages.review.blocked.${card.sendBlockedReason}`) }}</MvNotice
+        >
         <MvNotice v-if="card.status === 'approval'" variant="info">{{
             t('rebatePages.review.onApproval')
         }}</MvNotice>
@@ -51,6 +61,7 @@ const actions = computed<RebateReviewAction[]>(() => {
                 :key="action"
                 :variant="action === 'submit' || action === 'resend' ? 'primary' : 'secondary'"
                 native-type="button"
+                :disabled="blocks(action)"
                 :data-testid="`rebate-review-${action}`"
                 @click="open(action)"
                 >{{ t(`rebatePages.review.actions.${action}`) }}</MvButton

@@ -1,0 +1,39 @@
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQuery } from 'shared';
+
+import { RebateReviewError } from './rebate-review-error';
+
+const OPEN_LINK = `EXISTS (SELECT 1 FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
+    WHERE p.uuid = o."partnerUuid" AND pc."counterpartyId" = o."recipientCounterpartyId" AND pc."validFrom" <= current_date
+      AND (pc."validTo" IS NULL OR pc."validTo" > current_date))`;
+
+// A named recipient that is no longer a counterparty of the partner is never replaced here; the settlement waits for a new approval.
+export async function recipientLeftPartner(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    settlementUuid: string,
+): Promise<boolean> {
+    const rows = await ctxQuery<unknown[]>(
+        connection,
+        ctx,
+        `SELECT 1 FROM (SELECT COALESCE(a."partnerUuid", x."partnerUuid") AS "partnerUuid",
+                              COALESCE(a."recipientCounterpartyId", x."recipientCounterpartyId") AS "recipientCounterpartyId"
+                         FROM rebate_settlement s
+                         LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
+                         LEFT JOIN rebate_program_participation x ON s."programUuid" IS NOT NULL AND x.uuid = s."agreementUuid"
+                        WHERE s.uuid = $1) o
+          WHERE o."recipientCounterpartyId" IS NOT NULL AND NOT ${OPEN_LINK} LIMIT 1`,
+        [settlementUuid],
+    );
+    return rows.length > 0;
+}
+
+export async function assertRecipientInPartner(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    settlementUuid: string,
+): Promise<void> {
+    if (await recipientLeftPartner(connection, ctx, settlementUuid)) {
+        throw new RebateReviewError('RECIPIENT_LEFT_PARTNER');
+    }
+}

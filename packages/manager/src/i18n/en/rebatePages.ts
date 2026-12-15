@@ -98,7 +98,13 @@ export default {
         text: {
             adjust: 'Reason',
         },
+        blocked: {
+            RECIPIENT_LEFT_PARTNER:
+                'The bonus recipient is no longer a counterparty of the partner. The settlement is not sent to approval or to the ERP; the recipient changes only through a new approval.',
+        },
         errors: {
+            RECIPIENT_LEFT_PARTNER:
+                'The recipient of the bonus is no longer a counterparty of the partner.',
             NOTHING_PAYABLE: 'Nothing is payable: the total is zero.',
             ON_APPROVAL: 'The calculation is on approval.',
             APPROVAL_UNAVAILABLE: 'The approvals service is not connected.',

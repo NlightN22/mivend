@@ -155,6 +155,7 @@ query RebateSettlementCard($uuid: String!) {
             createdAt
         }
         correctsSettlementUuid
+        sendBlockedReason
         recipient {
             ...RebateRecipientFields
         }

@@ -272,3 +272,53 @@ describe('approval of a settlement', () => {
         expect(published).toEqual([uuid]);
     });
 });
+
+describe('recipient that left the partner', () => {
+    async function named(): Promise<string> {
+        await db.query(`TRUNCATE partner, counterparty, partner_counterparty RESTART IDENTITY`);
+        await db.query(`INSERT INTO partner (uuid) SELECT "partnerUuid" FROM rebate_agreement`);
+        await db.query(`INSERT INTO counterparty ("erpId") VALUES ('cp-1')`);
+        await db.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom", "validTo")
+             VALUES (1, 1, '2020-01-01', NULL)`,
+        );
+        await db.query(`UPDATE rebate_agreement SET "recipientCounterpartyId" = 1`);
+        return firstQuarter();
+    }
+    const leave = (): Promise<unknown> =>
+        db.query(`UPDATE partner_counterparty SET "validTo" = current_date`);
+
+    it('goes to approval while the recipient belongs to the partner', async () => {
+        const uuid = await named();
+        expect(await code(approval.submit(ctx, uuid, 0))).toBe('ok');
+        expect(filed).toEqual([uuid]);
+    });
+
+    it('is held back from approval with a reason, and the recipient is not replaced', async () => {
+        const uuid = await named();
+        await leave();
+        expect(await code(approval.submit(ctx, uuid, 0))).toBe('RECIPIENT_LEFT_PARTNER');
+        expect(filed).toEqual([]);
+        expect(await stored(uuid)).toMatchObject({ status: 'created', revision: 0 });
+        const [{ id }] = await db.query(
+            `SELECT "recipientCounterpartyId" AS id FROM rebate_agreement`,
+        );
+        expect(id).toBe(1);
+    });
+
+    it('is not handed to the ERP when the recipient leaves after the approval', async () => {
+        const uuid = await named();
+        await approve(uuid);
+        expect((await outbound.load(ctx, uuid))?.recipientErpId).toBe('cp-1');
+        await leave();
+        expect((await outbound.load(ctx, uuid))?.recipientErpId).toBeNull();
+    });
+
+    it('goes again once the recipient is a counterparty of the partner again', async () => {
+        const uuid = await named();
+        await leave();
+        expect(await code(approval.submit(ctx, uuid, 0))).toBe('RECIPIENT_LEFT_PARTNER');
+        await db.query(`UPDATE partner_counterparty SET "validTo" = NULL`);
+        expect(await code(approval.submit(ctx, uuid, 0))).toBe('ok');
+    });
+});

@@ -24,6 +24,8 @@ export const rebatePartiesSchema: DocumentNode = gql`
 
     extend type RebateSettlementCard {
         recipient: RebateRecipient
+        "Why the settlement is held back from approval and the ERP; RECIPIENT_LEFT_PARTNER, else null."
+        sendBlockedReason: String
     }
 
     extend type RebateProgramParticipation {
