@@ -34,7 +34,10 @@ import { GrantRequestSenderService } from '../../grant/grant-request-sender.serv
 import { GrantResultHandler } from '../../grant/grant-result.handler';
 import { approvalEvent } from '../fixtures/approval-event';
 
-export const ctx = testRequestContext;
+export const ctx = {
+    ...testRequestContext,
+    channel: { defaultCurrencyCode: 'RUB' },
+} as unknown as typeof testRequestContext;
 
 export interface GrantHarness {
     dataSource: DataSource;

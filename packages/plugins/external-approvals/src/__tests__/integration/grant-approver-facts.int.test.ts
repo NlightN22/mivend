@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { RequestContext } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 import {
     TRUNCATE,
-    ctx,
+    ctx as baseCtx,
     fileGrant,
     seedCounterparties,
     startHarness,
@@ -12,6 +13,10 @@ import {
 import type { GrantHarness } from './grant-approval-harness';
 
 // Real Postgres: the facts come from the filed scope, and a repeated enqueue keeps the one outbox row.
+const ctx = {
+    ...baseCtx,
+    channel: { defaultCurrencyCode: 'RUB' },
+} as unknown as RequestContext;
 let h: GrantHarness;
 let ids: string[];
 
@@ -39,10 +44,15 @@ describe('the approver facts of a grant request', () => {
             available: true,
             lines: [{ currency: ctx.channel.defaultCurrencyCode, cost: '12.34' }],
         };
-        const filed = await fileGrant(h, ids, {
-            facetCode: 'manufacturer',
-            facetValueCode: 'brand-1',
-        });
+        const filed = await fileGrant(
+            h,
+            ids,
+            {
+                facetCode: 'manufacturer',
+                facetValueCode: 'brand-1',
+            },
+            ctx,
+        );
         await h.requests.enqueue(ctx, filed.requestId);
         await h.requests.enqueue(ctx, filed.requestId);
         const rows = await bodies();
@@ -61,7 +71,7 @@ describe('the approver facts of a grant request', () => {
     });
 
     it('sends null, never zero, when the economics are unreadable', async () => {
-        const filed = await fileGrant(h, ids);
+        const filed = await fileGrant(h, ids, {}, ctx);
         await h.requests.enqueue(ctx, filed.requestId);
         const [row] = await bodies();
         expect(row.requestBody).toMatchObject({
