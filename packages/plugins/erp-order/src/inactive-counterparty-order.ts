@@ -15,7 +15,7 @@ export const COUNTERPARTY_INACTIVE_CODE = 'error.counterparty-inactive';
 
 const INACTIVE_SQL = `SELECT 1 AS found FROM "order" o
     JOIN customer cu ON cu.id = o."customerId"
-    JOIN counterparty c ON c.id::text = cu."customFieldsCounterpartyid"::text
+    JOIN counterparty c ON c.id = CASE WHEN cu."customFieldsCounterpartyid" ~ '^[1-9][0-9]{0,8}$' THEN cu."customFieldsCounterpartyid"::int END
     WHERE o.id = $1 AND NOT c."isActive" AND COALESCE(o."customFieldsIsexternal", false) = false
     LIMIT 1`;
 
