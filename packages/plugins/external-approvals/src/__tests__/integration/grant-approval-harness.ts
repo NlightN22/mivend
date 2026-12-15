@@ -85,6 +85,15 @@ export async function startHarness(schemaName: string): Promise<GrantHarness> {
     });
     await dataSource.initialize();
     const connection = createTestConnection(dataSource);
+    // A transaction context keeps the caller's rights, as Vendure's does.
+    const open = connection.withTransaction.bind(connection) as (
+        c: unknown,
+        work: (tx: object) => Promise<unknown>,
+    ) => Promise<unknown>;
+    Object.assign(connection, {
+        withTransaction: (c: object, work: (tx: unknown) => Promise<unknown>) =>
+            open(c, tx => work(Object.assign(Object.create(c), tx))),
+    });
     let sequence = 1000;
     const numbering = { next: async () => String(++sequence) } as never;
     const registry = new DiscountRegistryService(connection, numbering);

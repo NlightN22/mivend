@@ -230,6 +230,39 @@ describe('MarketingActivityForm', () => {
         expect(wrapper.emitted('created')).toBeUndefined();
     });
 
+    it('offers a viewer without the client right no participant picker and sends no customer', async () => {
+        rights.hasPermission.mockReturnValue(false);
+        api.createMarketingActivity.mockResolvedValue({ id: '9' });
+        const wrapper = mount(MarketingActivityForm, {
+            props: { partnerId: '3' },
+            global: { plugins: [i18n] },
+        });
+        await flushPromises();
+        expect(wrapper.find('[data-field="partnerId"]').exists()).toBe(false);
+        expect(wrapper.find('[data-field="counterpartyIds"]').exists()).toBe(false);
+        expect(wrapper.text()).not.toContain('All customers (no partner)');
+        const vm = wrapper.vm as unknown as { $: { setupState: Record<string, object> } };
+        Object.assign(vm.$.setupState.form, {
+            title: 'T',
+            priceTypeCode: 'price-type-wholesale',
+            facetCode: 'group',
+            facetValueCode: 'group-a',
+            percent: '7',
+            periodFrom: '2026-12-01',
+            periodTo: '2027-01-01',
+            justification: 'why',
+        });
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(api.createMarketingActivity.mock.calls[0][0]).toMatchObject({
+            partnerId: null,
+            counterpartyIds: null,
+        });
+        expect(api.fetchPartner).not.toHaveBeenCalled();
+        expect(api.fetchPartnerCounterparties).not.toHaveBeenCalled();
+        expect(api.searchDiscountCounterparties).not.toHaveBeenCalled();
+    });
+
     it('a partner link names its only counterparty and sends both', async () => {
         api.createMarketingActivity.mockResolvedValue({ id: '9' });
         api.fetchPartner.mockResolvedValue({ id: '3', name: 'partner-a' });
