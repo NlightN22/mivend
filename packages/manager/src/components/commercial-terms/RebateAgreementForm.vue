@@ -279,6 +279,7 @@ async function send(): Promise<void> {
 
 .rebate-form__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 

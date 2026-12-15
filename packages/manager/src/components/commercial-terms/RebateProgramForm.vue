@@ -280,6 +280,7 @@ async function save(): Promise<void> {
 
 .program-form__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
