@@ -22,6 +22,7 @@ interface SetupResult {
     eligibility: { resolveForManager: Mock; resolveByIds: Mock };
     carts: { deleteForSession: Mock };
     limits: { enforceManagerCap: Mock; enforceCustomerCap: Mock };
+    readiness: { assertCanStart: Mock };
 }
 
 function setup(
@@ -31,6 +32,7 @@ function setup(
         ended?: number;
         url?: string;
         nameLookupFails?: boolean;
+        notReady?: Error;
     } = {},
 ): SetupResult {
     const save = vi.fn(async (entity: unknown) => entity);
@@ -63,6 +65,11 @@ function setup(
         enforceManagerCap: vi.fn().mockResolvedValue(1),
         enforceCustomerCap: vi.fn().mockResolvedValue(1),
     };
+    const readiness = {
+        assertCanStart: vi.fn(async () => {
+            if (over.notReady) throw over.notReady;
+        }),
+    };
     const service = new ActingSessionService(
         connection as never,
         { authOptions: { sessionCacheStrategy: { delete: cacheDelete } } } as never,
@@ -74,9 +81,10 @@ function setup(
         liveness as never,
         carts as never,
         limits as never,
+        readiness as never,
         { storefrontPublicUrl: over.url ?? 'https://shop.example', sessionTtlMs: 5000 },
     );
-    return { service, save, tickets, eligibility, carts, limits };
+    return { service, save, tickets, eligibility, carts, limits, readiness };
 }
 
 const managerCtx = { activeUserId: 'mu-1', session: { id: 10 } } as never;
@@ -89,6 +97,18 @@ describe('ActingSessionService', () => {
 
         expect(result).toMatchObject({ ticket: 'tk', storefrontUrl: 'https://shop.example' });
         expect(tickets.issue).toHaveBeenCalledWith(managerCtx, binding);
+    });
+
+    it('refuses to start, creating no profile and no ticket, when the readiness check has errors', async () => {
+        const { service, tickets, eligibility, readiness } = setup({
+            notReady: new Error('ORDER_NOT_READY: no-usable-contract'),
+        });
+        await expect(service.start(managerCtx, 'cp-1', 'tp-1')).rejects.toThrow(
+            /ORDER_NOT_READY: no-usable-contract/,
+        );
+        expect(readiness.assertCanStart).toHaveBeenCalledWith(managerCtx, 'cp-1', 'tp-1');
+        expect(eligibility.resolveForManager).not.toHaveBeenCalled();
+        expect(tickets.issue).not.toHaveBeenCalled();
     });
 
     it('fails before issuing a ticket when the storefront URL is not configured', async () => {

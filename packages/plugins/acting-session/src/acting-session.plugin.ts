@@ -8,10 +8,12 @@ import { SessionManagementPlugin } from '@mivend/plugin-session-management';
 import { ActingActiveOrderStrategy } from './acting-active-order.strategy';
 import { ActingCartService } from './acting-cart.service';
 import { ActingEligibilityService } from './acting-eligibility.service';
+import { ActingProfileService } from './acting-profile.service';
 import { ActingLimitService } from './acting-limit.service';
 import { ActingMutationLogInterceptor } from './acting-mutation-log.interceptor';
 import { createActingSessionCleanupTask } from './acting-session-cleanup.scheduled-task';
 import { ActingSessionLivenessService } from './acting-session-liveness.service';
+import { OrderReadinessService } from './order-readiness.service';
 import { ActingSessionMiddleware } from './acting-session.middleware';
 import { ActingSessionService } from './acting-session.service';
 import { ActingTicketService } from './acting-ticket.service';
@@ -39,6 +41,8 @@ const orderField = (config: { name: string }): CustomFieldConfig => ({
     providers: [
         ActingSessionService,
         ActingEligibilityService,
+        ActingProfileService,
+        OrderReadinessService,
         ActingTicketService,
         ActingLimitService,
         ActingSessionLivenessService,

@@ -8,6 +8,26 @@ export const actingSessionAdminSchema: DocumentNode = gql`
         expiresAt: DateTime!
     }
 
+    enum OrderReadinessSeverity {
+        error
+        warning
+    }
+
+    type OrderReadinessItem {
+        code: String!
+        severity: OrderReadinessSeverity!
+        subject: String
+    }
+
+    type OrderReadiness {
+        ready: Boolean!
+        items: [OrderReadinessItem!]!
+    }
+
+    extend type Query {
+        orderReadiness(counterpartyId: ID!, tradingPointId: ID): OrderReadiness!
+    }
+
     extend type Mutation {
         startActingSession(counterpartyId: ID!, tradingPointId: ID): ActingTicketStart!
     }

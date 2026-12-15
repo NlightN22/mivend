@@ -1004,6 +1004,30 @@ permission liveness, cookie isolation (middleware unit tests), 2FA and new-devic
 `logout` refused, customer-side session list hides acting sessions, cart isolation. The change journal (#323) remains
 the long-term mutation trail; until then the `Acting mutation:` log line is the only one.
 
+### Acting for a counterparty without a portal login (#506)
+
+Portal access is the customer's own access to its counterparty; the staff right to order under an ERP-active
+counterparty is separate and needs no login. When the counterparty has no portal customer with a live user,
+`startActingSession` uses a **technical acting profile**: one customer per counterparty carrying
+`counterpartyId` and `portalRole = 'acting_profile'`, with a user that has **no authentication method** (it cannot
+sign in or reset a password) and an unreachable address (`acting-<counterpartyId>@acting.invalid`), created under the
+lock `acting-profile:<counterpartyId>` by `ActingProfileService`, without `AccountRegistrationEvent` and so without mail.
+The session, ticket, caps (per manager and per user, the profile's user is one per counterparty), the acting marker on
+the session, orders and the change journal are unchanged; every pricing, scope and ERP rule keeps resolving the counterparty
+through the customer's `counterpartyId`. The profile is excluded from every "portal login" read (portal state, activation
+readiness, linked-customer lookup, portal users lists, INN duplicate guard, commitment recipients) by
+`notActingProfileSql`, so it never counts as portal access. A counterparty with a login keeps using that login and never
+gets a profile. If portal access is activated later, the real customer takes over from the next start; earlier staff
+orders stay on the profile.
+
+`orderReadiness(counterpartyId, tradingPointId)` (Admin API, `CreateOrder` + counterparty write scope, the same as the start)
+returns `{ ready, items { code severity subject } }`; `startActingSession` runs the same service first and refuses with
+`ORDER_NOT_READY: <error codes>`. Errors: `counterparty-inactive`, `counterparty-without-erp-id`, `no-usable-contract`
+(an active credit-eligible contract, the order contract rule), `contract-without-organization`, `trading-point-invalid`.
+Warnings: `missing-inn`, `missing-legal-name`, `missing-legal-address`, `contract-without-price-type`,
+`price-type-inactive` (subject: the price type id), `no-partner`, `no-trading-point`. The order-specific credit limit is
+not checked here: it depends on the amount and stays a check of the order.
+
 ## Testing requirements
 
 Access-control code has its own mandatory test categories, in addition to whatever

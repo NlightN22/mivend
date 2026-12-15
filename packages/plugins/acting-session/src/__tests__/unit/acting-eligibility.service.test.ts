@@ -4,9 +4,11 @@ import { ActingEligibilityService } from '../../acting-eligibility.service';
 
 const activeCounterparty = { id: 'cp-1', isActive: true };
 const point = { id: 'tp-1', counterpartyId: 'cp-1', isActive: true, customerStatus: 'active' };
+const technical = { id: 'cu-tech', user: { id: 'u-tech' } };
 interface SetupResult {
     service: ActingEligibilityService;
     accessScope: { assertCounterpartyWritable: Mock<() => Promise<void>> };
+    profiles: { findOrCreate: Mock };
 }
 
 function setup(overrides: {
@@ -15,6 +17,7 @@ function setup(overrides: {
     customer?: unknown;
     point?: unknown;
     scopeError?: Error;
+    profile?: unknown;
 }): SetupResult {
     const counterparty = 'counterparty' in overrides ? overrides.counterparty : activeCounterparty;
     const connection = { getRepository: () => ({ findOne: async () => counterparty }) };
@@ -36,14 +39,20 @@ function setup(overrides: {
             if (overrides.scopeError) throw overrides.scopeError;
         }),
     };
+    const profiles = {
+        findOrCreate: vi
+            .fn()
+            .mockResolvedValue('profile' in overrides ? overrides.profile : technical),
+    };
     const service = new ActingEligibilityService(
         connection as never,
         customers as never,
         counterparties as never,
         tradingPoints as never,
         accessScope as never,
+        profiles as never,
     );
-    return { service, accessScope };
+    return { service, accessScope, profiles };
 }
 
 const ctx = {} as never;
@@ -71,13 +80,32 @@ describe('ActingEligibilityService', () => {
         await expect(service.resolveForManager(ctx, 'cp-1', null)).rejects.toThrow(/inactive/);
     });
 
-    it('refuses a counterparty without an activated portal or with a deactivated customer', async () => {
-        await expect(
-            setup({ linkedId: null }).service.resolveForManager(ctx, 'cp-1', null),
-        ).rejects.toThrow(/portal access/);
-        await expect(
-            setup({ customer: undefined }).service.resolveForManager(ctx, 'cp-1', null),
-        ).rejects.toThrow(/portal access/);
+    it('uses the technical profile when the counterparty has no portal customer or its customer has no user', async () => {
+        for (const o of [{ linkedId: null }, { customer: { id: 'cu-1', user: null } }]) {
+            const { service, profiles } = setup(o);
+            expect(await service.resolveForManager(ctx, 'cp-1', null)).toEqual({
+                counterpartyId: 'cp-1',
+                customerId: 'cu-tech',
+                userId: 'u-tech',
+                tradingPointId: null,
+            });
+            expect(profiles.findOrCreate).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it('never creates a technical profile for a counterparty with a login', async () => {
+        const { service, profiles } = setup({});
+        await service.resolveForManager(ctx, 'cp-1', null);
+        expect(profiles.findOrCreate).not.toHaveBeenCalled();
+    });
+
+    it('does not create a profile for an inactive counterparty or outside the scope', async () => {
+        const inactive = setup({ counterparty: { id: 'cp-1', isActive: false }, linkedId: null });
+        await expect(inactive.service.resolveForManager(ctx, 'cp-1', null)).rejects.toThrow();
+        const scoped = setup({ scopeError: new Error('scope'), linkedId: null });
+        await expect(scoped.service.resolveForManager(ctx, 'cp-1', null)).rejects.toThrow();
+        expect(inactive.profiles.findOrCreate).not.toHaveBeenCalled();
+        expect(scoped.profiles.findOrCreate).not.toHaveBeenCalled();
     });
 
     it('refuses an unknown counterparty', async () => {

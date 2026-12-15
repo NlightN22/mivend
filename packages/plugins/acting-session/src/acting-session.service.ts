@@ -18,6 +18,7 @@ import { ActingLimitService } from './acting-limit.service';
 import { ActingCartService } from './acting-cart.service';
 import { ActingEligibilityService } from './acting-eligibility.service';
 import { ActingSessionLivenessService } from './acting-session-liveness.service';
+import { OrderReadinessService } from './order-readiness.service';
 import { ActingTicketService } from './acting-ticket.service';
 import {
     ACTING_AUTH_STRATEGY,
@@ -42,6 +43,7 @@ export class ActingSessionService {
         private liveness: ActingSessionLivenessService,
         private carts: ActingCartService,
         private limits: ActingLimitService,
+        private readiness: OrderReadinessService,
         @Inject(ACTING_SESSION_PLUGIN_OPTIONS) private options: ActingSessionPluginOptions,
     ) {}
 
@@ -59,6 +61,7 @@ export class ActingSessionService {
             ? await this.administratorService.findOneByUserId(ctx, ctx.activeUserId)
             : undefined;
         if (!admin || !ctx.session) throw new ForbiddenError();
+        await this.readiness.assertCanStart(ctx, counterpartyId, tradingPointId);
         const target = await this.eligibility.resolveForManager(
             ctx,
             counterpartyId,

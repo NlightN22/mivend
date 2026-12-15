@@ -13,6 +13,8 @@ import {
     TradingPointService,
 } from '@mivend/plugin-counterparty';
 
+import { ActingProfileService } from './acting-profile.service';
+
 export interface ActingTarget {
     counterpartyId: string;
     customerId: string;
@@ -20,7 +22,7 @@ export interface ActingTarget {
     tradingPointId: string | null;
 }
 
-// Same gate as manager order creation: an ERP-active counterparty with an activated, non-deleted portal customer.
+// An ERP-active counterparty; its portal customer when it has a login, else a technical login-less profile (#506).
 @Injectable()
 export class ActingEligibilityService {
     constructor(
@@ -29,6 +31,7 @@ export class ActingEligibilityService {
         private counterpartyService: CounterpartyService,
         private tradingPoints: TradingPointService,
         private accessScope: AccessScopeService,
+        private profiles: ActingProfileService,
     ) {}
 
     async resolveForManager(
@@ -62,12 +65,13 @@ export class ActingEligibilityService {
             throw new UserInputError('The counterparty is inactive in the ERP');
         }
         const linkedId = await this.counterpartyService.getLinkedCustomerId(ctx, counterparty.id);
-        const customer = linkedId
+        const linked = linkedId
             ? await this.customerService.findOne(ctx, linkedId, ['user'])
             : undefined;
-        if (!customer?.user) {
-            throw new UserInputError('The counterparty has no activated portal access');
-        }
+        const customer = linked?.user
+            ? linked
+            : await this.profiles.findOrCreate(ctx, counterparty);
+        if (!customer.user) throw new UserInputError('The counterparty customer has no user');
         if (tradingPointId)
             await this.assertPointBelongs(ctx, String(counterparty.id), tradingPointId);
         return {

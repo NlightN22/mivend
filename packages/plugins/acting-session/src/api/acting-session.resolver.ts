@@ -1,12 +1,26 @@
-import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, Permission, RequestContext, Transaction } from '@vendure/core';
 
+import { OrderReadinessService } from '../order-readiness.service';
+import type { OrderReadiness } from '../order-readiness.service';
 import { ActingSessionService } from '../acting-session.service';
 import type { ActingSessionToken, ActingTicketStart } from '../acting-session.types';
 
 @Resolver()
 export class ActingSessionAdminResolver {
-    constructor(private actingSessions: ActingSessionService) {}
+    constructor(
+        private actingSessions: ActingSessionService,
+        private readiness: OrderReadinessService,
+    ) {}
+
+    @Query()
+    @Allow(Permission.CreateOrder)
+    orderReadiness(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyId: string; tradingPointId?: string | null },
+    ): Promise<OrderReadiness> {
+        return this.readiness.read(ctx, String(args.counterpartyId), args.tradingPointId ?? null);
+    }
 
     @Transaction()
     @Mutation()
