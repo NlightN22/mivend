@@ -1,5 +1,6 @@
 fragment PartnerCommitmentHeader on PartnerCommitment {
     id
+    uuid
     number
     partnerId
     kind

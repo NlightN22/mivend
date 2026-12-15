@@ -41,7 +41,7 @@ export default {
         period: 'Период',
         goal: 'Цель',
         noGoal: 'без цели',
-        commitment: 'обязательство № {number}',
+        commitment: 'обязательство партнёра № {number}',
         metric: 'Показатель',
         interval: 'Расчёт',
         scale: 'Шкала',

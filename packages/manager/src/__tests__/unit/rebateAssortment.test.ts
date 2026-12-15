@@ -19,7 +19,7 @@ describe('assortment form', () => {
         const input = draftToInput(filled(), 'p', 'RUB');
         expect(input?.scale).toEqual([{ threshold: 0, ratePercent: 2.5 }]);
         expect(input?.goalAmount).toBeNull();
-        expect(input?.goalCommitmentUuid).toBeNull();
+        expect(input?.goalPartnerCommitmentUuid).toBeNull();
         expect(input?.assortment).toEqual({ target: 1, items: [{ kind: 'brand', entityId: '7' }] });
     });
 

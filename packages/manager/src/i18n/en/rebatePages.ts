@@ -26,24 +26,22 @@ export default {
             unpublish: 'The client will no longer see this agreement. Hide it?',
         },
         goalAmount: 'Goal: {amount}',
-        goalCommitment: 'Goal: the contract commitment',
+        goalCommitment: 'Goal: {amount}, copied from the partner commitment № {number}',
     },
     goal: {
         title: 'Goal type',
         mode: {
             none: 'No goal',
-            commitment: 'Contract commitment',
+            commitment: 'Partner commitment',
             amount: 'Turnover amount',
         },
         commitment: 'Commitment',
-        fromCommitment: 'From the commitment',
-        noPeriod: 'no own period',
-        volumeUnit: 'units',
+        fromCommitment: 'Target copied when the agreement is filed',
         amount: 'Goal turnover, {currency}',
         scope: { contract: 'Whole contract', brand: 'Brand', category: 'Category' },
         loadFailed: 'The commitments could not load. Try again in a moment.',
         noCommitments:
-            'The partner has no live commitments. Set one in the contract, or type a figure.',
+            'The partner has no commitment in effect in money. Set one on the partner card, or type a figure.',
     },
     settlement: {
         title: 'Settlement № {number}',

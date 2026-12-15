@@ -16,7 +16,11 @@ const rule = (field: string, patch: Partial<TemplateRule> = {}): TemplateRule =>
 
 describe('template rules in the rebate forms', () => {
     it('puts locked values in, money in whole units, and drops a commitment next to a fixed goal', () => {
-        const form = { ...emptyDraft(), goalCommitmentUuid: 'c', settlementInterval: 'month' };
+        const form = {
+            ...emptyDraft(),
+            goalPartnerCommitmentUuid: 'c',
+            settlementInterval: 'month',
+        };
         applyAgreementRules(form, [
             rule('settlementInterval', { presence: 'locked', default: 'year' }),
             rule('ratePercent', { presence: 'locked', default: '3' }),
@@ -25,7 +29,7 @@ describe('template rules in the rebate forms', () => {
         expect(form.settlementInterval).toBe('year');
         expect(form.steps[0].rate).toBe('3');
         expect(form.goalAmount).toBe('1500');
-        expect(form.goalCommitmentUuid).toBe('');
+        expect(form.goalPartnerCommitmentUuid).toBe('');
     });
 
     it('prefills a new draft only', () => {

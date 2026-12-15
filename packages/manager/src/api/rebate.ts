@@ -9,13 +9,11 @@ import {
     type SaveRebateAgreementDraftInput,
     PublishRebateAgreementDocument,
     RebateAgreementByUuidDocument,
-    RebateCounterpartyCommitmentsDocument,
     RebateSettlementCardDocument,
     RebateSettlementLinesDocument,
     RebateProgressDocument,
     RebateSettlementsDocument,
     type RebateAgreementByUuidQuery,
-    type RebateCounterpartyCommitmentsQuery,
     type RebateSettlementCardQuery,
     type RebateSettlementLinesQuery,
     type RebateProgressQuery,
@@ -28,9 +26,6 @@ export type RebateProgress = NonNullable<RebateProgressQuery['rebateProgress']>;
 export type RebateSettlement = RebateSettlementsQuery['rebateSettlements'][number];
 
 export type RebateSettlementCard = NonNullable<RebateSettlementCardQuery['rebateSettlement']>;
-export type RebateCommitment =
-    RebateCounterpartyCommitmentsQuery['counterpartyCommitments']['items'][number];
-
 export type RebateTemplate = RebateTemplatesQuery['rebateTemplates'][number];
 
 export const REBATE_SETTLEMENT_TAKE = 12;
@@ -97,11 +92,4 @@ export async function fetchRebateSettlementCard(
     uuid: string,
 ): Promise<RebateSettlementCard | null> {
     return (await adminApi(RebateSettlementCardDocument, { uuid })).rebateSettlement;
-}
-
-export async function fetchCounterpartyCommitments(
-    counterpartyId: string,
-): Promise<RebateCommitment[]> {
-    const data = await adminApi(RebateCounterpartyCommitmentsDocument, { counterpartyId });
-    return data.counterpartyCommitments.items.filter(c => c.isActive);
 }

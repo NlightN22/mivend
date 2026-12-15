@@ -210,7 +210,13 @@ export default {
         CURRENCY_INVALID: 'the currency is not valid',
         METRIC_NOT_ALLOWED: 'the metric is not allowed by the template',
         INTERVAL_NOT_ALLOWED: 'the settlement interval is not allowed by the template',
-        GOAL_AMBIGUOUS: 'a goal is either a commitment or an amount',
+        GOAL_AMBIGUOUS: 'a goal follows either a partner commitment or a typed amount, not both',
+        GOAL_COMMITMENT_NOT_FOUND: 'the partner commitment is not found for this partner',
+        GOAL_COMMITMENT_NOT_EFFECTIVE: 'the partner commitment is not in effect',
+        GOAL_COMMITMENT_UNCOMPARABLE:
+            'the partner commitment must be an amount in the currency of the document',
+        GOAL_COMMITMENT_PERIOD:
+            'the period of the partner commitment must equal the period of the document',
         LIMIT_INVALID: 'the limit must be a whole amount above zero',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',

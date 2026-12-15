@@ -27,7 +27,9 @@ fragment RebateAgreementFields on RebateAgreement {
     }
     limitAmount
     goalAmount
-    goalCommitmentUuid
+    goalPartnerCommitmentUuid
+    goalPartnerCommitmentNumber
+    goalSnapshotAmount
     publishedToClient
     recipient {
         ...RebateRecipientFields
@@ -209,25 +211,5 @@ query RebateSettlementCard($uuid: String!) {
         recipient {
             ...RebateRecipientFields
         }
-    }
-}
-
-query RebateCounterpartyCommitments($counterpartyId: ID!) {
-    counterpartyCommitments(counterpartyId: $counterpartyId) {
-        items {
-            uuid
-            number
-            contractId
-            kind
-            scope
-            brandManufacturerId
-            productCategoryId
-            target
-            effectiveFrom
-            effectiveTo
-            currency
-            isActive
-        }
-        incomplete
     }
 }

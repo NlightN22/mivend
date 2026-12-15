@@ -10,8 +10,6 @@ const ALLOWED: Record<string, string> = {
     'globalSearch.graphql:globalSearch': 'limitPerKind bounds every group',
     'dashboard.graphql:myWorkTasks': 'one page of at most 100 tasks, capped by the server (size)',
     'settings.graphql:roles': 'looked up by code, a few rows',
-    'rebate.graphql:counterpartyCommitments':
-        'no take argument; one counterparty, the server reads its commitments with findBounded',
     'actingSession.graphql:orderReadiness':
         'one counterparty and one trading point; the findings are a fixed code list of a few items',
     'partnerSites.graphql:linkPartnerSite':

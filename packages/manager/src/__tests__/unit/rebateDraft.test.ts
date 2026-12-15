@@ -43,7 +43,7 @@ describe('draftToInput', () => {
             currency: 'USD',
             limitAmount: 25_000_000,
             goalAmount: null,
-            goalCommitmentUuid: null,
+            goalPartnerCommitmentUuid: null,
             scale: [
                 { threshold: 0, ratePercent: 1 },
                 { threshold: 100_000_000, ratePercent: 2.5 },

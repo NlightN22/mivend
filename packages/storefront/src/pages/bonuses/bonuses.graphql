@@ -87,6 +87,7 @@ query RebateProgramsForMe {
         periodFrom
         periodTo
         goalAmount
+        limitAmount
         started
         deadline
         assortment {

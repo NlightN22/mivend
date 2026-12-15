@@ -139,7 +139,7 @@ async function send(): Promise<void> {
             :mode="goal.mode.value"
             :commitments="commitments"
             :chosen="goal.chosen.value"
-            :commitment-uuid="form.goalCommitmentUuid"
+            :commitment-uuid="form.goalPartnerCommitmentUuid"
             :amount="form.goalAmount"
             :currency="currencyCode ?? ''"
             :loading="commitmentsLoading"

@@ -33,7 +33,7 @@ export interface RebateDraftForm {
     steps: RebateStepForm[];
     limit: string;
     goalAmount: string;
-    goalCommitmentUuid: string;
+    goalPartnerCommitmentUuid: string;
     assortment: AssortmentForm;
     growth: GrowthForm;
 }
@@ -49,7 +49,7 @@ export const emptyDraft = (): RebateDraftForm => ({
     steps: [{ threshold: '0', rate: '' }],
     limit: '',
     goalAmount: '',
-    goalCommitmentUuid: '',
+    goalPartnerCommitmentUuid: '',
     assortment: emptyAssortment(),
     growth: emptyGrowth(),
 });
@@ -96,7 +96,7 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         })),
         limit: fromMinor(a.limitAmount),
         goalAmount: fromMinor(a.goalAmount),
-        goalCommitmentUuid: a.goalCommitmentUuid ?? '',
+        goalPartnerCommitmentUuid: a.goalPartnerCommitmentUuid ?? '',
         assortment: assortmentFormFrom(a.assortment),
         growth: growthFormFrom(a.growth),
     };
@@ -141,7 +141,8 @@ export function draftToInput(
             ratePercent: s.ratePercent as number,
         })),
         limitAmount: limit,
-        goalCommitmentUuid: byItems || growing ? null : form.goalCommitmentUuid || null,
+        goalPartnerCommitmentUuid:
+            byItems || growing ? null : form.goalPartnerCommitmentUuid || null,
         goalAmount: goal,
         assortment: byItems ? assortmentToInput(form.assortment) : null,
         growth,

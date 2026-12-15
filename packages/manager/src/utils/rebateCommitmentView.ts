@@ -1,17 +1,16 @@
-import type { RebateCommitment } from '../api/rebate';
+import type { PartnerCommitmentHeader } from '../api/partnerCommitmentTree';
 
 export interface CommitmentOption {
+    id: string;
+    partnerId: string;
     uuid: string;
     number: string;
-    contractId: string;
-    counterparty: string;
     scope: string;
     scopeName: string;
-    kind: string;
     target: string;
-    currency: string | null;
-    from: string | null;
-    to: string | null;
+    currency: string;
+    from: string;
+    to: string;
 }
 
 export interface CommitmentNames {
@@ -19,10 +18,13 @@ export interface CommitmentNames {
     categories: ReadonlyMap<string, string>;
 }
 
+// Only a commitment in effect in money can be a goal; the server also checks the unit and the period.
+export const isGoalCommitment = (c: PartnerCommitmentHeader): boolean =>
+    c.status === 'effective' && c.kind === 'amount' && !!c.currency;
+
 // The name of the brand or category the commitment is about; empty when it is the whole contract or not resolved.
 export function toCommitmentOption(
-    c: RebateCommitment,
-    counterparty: string,
+    c: PartnerCommitmentHeader,
     names: CommitmentNames,
 ): CommitmentOption {
     const scopeName =
@@ -32,18 +34,15 @@ export function toCommitmentOption(
               ? names.categories.get(c.productCategoryId)
               : '') ?? '';
     return {
+        id: c.id,
+        partnerId: c.partnerId,
         uuid: c.uuid,
         number: c.number,
-        contractId: c.contractId,
-        counterparty,
         scope: c.scope,
         scopeName,
-        kind: c.kind,
         target: c.target,
-        currency: c.currency,
-        from: c.effectiveFrom,
-        to: c.effectiveTo,
+        currency: c.currency ?? '',
+        from: c.validFrom,
+        to: c.validTo,
     };
 }
-
-export const hasCommitmentPeriod = (o: CommitmentOption): boolean => !!o.from && !!o.to;

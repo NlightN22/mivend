@@ -18,7 +18,7 @@ export interface RelatedDocumentsInput {
     partner?: { id: string | null; name: string | null } | null;
     agreement?: { uuid: string; number: string } | null;
     settlements?: Array<{ uuid: string; number: string }>;
-    commitment?: { number: string; contractId: string } | null;
+    commitment?: { number: string; partnerId: string; id: string } | null;
     program?: { uuid: string; number: string } | null;
     scope?: { summary: string } | null;
     erp?: { status: string; id: string | null } | null;
@@ -52,7 +52,7 @@ export function buildRelatedDocuments(input: RelatedDocumentsInput): RelatedDocu
         out.push({
             kind: 'commitment',
             text: `№ ${commitment.number}`,
-            to: `/contracts/${commitment.contractId}`,
+            to: `/partners/${commitment.partnerId}/commitments/${commitment.id}`,
             code: null,
         });
     if (program)

@@ -13,14 +13,14 @@ describe('buildRelatedDocuments', () => {
     it('follows the chain partner, commitment, agreement, settlements, ERP and links each', () => {
         const docs = buildRelatedDocuments({
             partner: { id: '7', name: 'partner-a' },
-            commitment: { number: '512', contractId: '33' },
+            commitment: { number: '512', partnerId: '7', id: '33' },
             agreement: { uuid: 'a1', number: '1001' },
             settlements: [{ uuid: 's1', number: '2001' }],
             erp: { status: 'posted', id: 'DOC-1' },
         });
         expect(docs.map(d => [d.kind, d.to])).toEqual([
             ['partner', '/partners/7?tab=finance'],
-            ['commitment', '/contracts/33'],
+            ['commitment', '/partners/7/commitments/33'],
             ['agreement', '/commercial-terms/rebate-agreements/a1'],
             ['settlement', '/commercial-terms/rebate-settlements/s1'],
             ['erp', null],

@@ -41,7 +41,7 @@ export default {
         period: 'Period',
         goal: 'Goal',
         noGoal: 'no goal',
-        commitment: 'commitment № {number}',
+        commitment: 'partner commitment № {number}',
         metric: 'Measured by',
         interval: 'Settled',
         scale: 'Scale',

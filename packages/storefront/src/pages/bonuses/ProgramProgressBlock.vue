@@ -37,6 +37,9 @@ const statusLabel = (code: string): string =>
                             : t('bonuses.programs.startsOn', { date: formatDay(p.periodFrom) })
                     }}
                 </p>
+                <p v-if="p.limitAmount != null" class="prog__muted">
+                    {{ t('bonuses.terms.limit') }}: {{ formatMinor(p.limitAmount, p.currency) }}
+                </p>
                 <template v-if="p.assortment">
                     <BonusAssortment
                         :assortment="p.assortment"

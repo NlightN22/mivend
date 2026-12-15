@@ -136,6 +136,13 @@ export default {
         METRIC_NOT_ALLOWED: 'the metric is not allowed by the template',
         INTERVAL_NOT_ALLOWED: 'the settlement interval is not allowed by the template',
         GOAL_KIND_NOT_ALLOWED: 'the goal kind is not allowed by the template',
+        GOAL_AMBIGUOUS: 'a goal follows either a partner commitment or a typed amount, not both',
+        GOAL_COMMITMENT_NOT_FOUND: 'the partner commitment is not found for this partner',
+        GOAL_COMMITMENT_NOT_EFFECTIVE: 'the partner commitment is not in effect',
+        GOAL_COMMITMENT_UNCOMPARABLE:
+            'the partner commitment must be an amount in the currency of the document',
+        GOAL_COMMITMENT_PERIOD:
+            'the period of the partner commitment must equal the period of the document',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         LIMIT_INVALID:
             'a limit must be a whole amount above zero, per participant not above the program limit',

@@ -63,9 +63,9 @@ export function applyAgreementRules(form: RebateDraftForm, rules: TemplateRule[]
     const limit = fieldView(rules, 'limitAmount');
     form.limit = settled(limit, form.limit, fresh);
     const goal = fieldView(rules, 'goalAmount');
-    if (fixed(goal) && goal.value) form.goalCommitmentUuid = '';
-    form.goalAmount = settled(goal, form.goalAmount, fresh && !form.goalCommitmentUuid);
-    if (fixed(fieldView(rules, 'commitment'))) form.goalCommitmentUuid = '';
+    if (fixed(goal) && goal.value) form.goalPartnerCommitmentUuid = '';
+    form.goalAmount = settled(goal, form.goalAmount, fresh && !form.goalPartnerCommitmentUuid);
+    if (fixed(fieldView(rules, 'commitment'))) form.goalPartnerCommitmentUuid = '';
 }
 
 // A ceiling or a required limit rules out "no limit"; a fixed one without a value means none.

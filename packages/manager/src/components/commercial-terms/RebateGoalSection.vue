@@ -34,10 +34,8 @@ const scopeText = (o: CommitmentOption): string =>
     o.scope === 'contract'
         ? t('rebatePages.goal.scope.contract')
         : `${t(`rebatePages.goal.scope.${o.scope}`)}${o.scopeName ? `: ${o.scopeName}` : ''}`;
-const periodText = (o: CommitmentOption): string =>
-    o.from && o.to ? `${formatDate(o.from)} – ${formatDate(o.to)}` : t('rebatePages.goal.noPeriod');
-const unit = (o: CommitmentOption): string =>
-    o.kind === 'amount' ? (o.currency ?? '') : t('rebatePages.goal.volumeUnit');
+const periodText = (o: CommitmentOption): string => `${formatDate(o.from)} – ${formatDate(o.to)}`;
+const targetText = (o: CommitmentOption): string => `${o.target} ${o.currency}`;
 
 const fixedGoal = computed(
     () => (props.goalRule.locked || props.goalRule.hidden) && !!props.goalRule.value,
@@ -57,7 +55,7 @@ const commitmentOptions = computed(() => [
     { value: '', label: t('partners.rebate.form.choose') },
     ...props.commitments.map(o => ({
         value: o.uuid,
-        label: `№ ${o.number} · ${o.counterparty} · ${scopeText(o)} · ${o.target} ${unit(o)}`,
+        label: `№ ${o.number} · ${scopeText(o)} · ${periodText(o)} · ${targetText(o)}`,
     })),
 ]);
 </script>
@@ -99,8 +97,8 @@ const commitmentOptions = computed(() => [
             <dl v-if="chosen" class="rebate-goal__facts" data-testid="rebate-goal-commitment">
                 <dt>{{ t('rebatePages.goal.fromCommitment') }}</dt>
                 <dd>
-                    {{ chosen.counterparty }} · {{ periodText(chosen) }} · {{ scopeText(chosen) }} ·
-                    {{ chosen.target }} {{ unit(chosen) }}
+                    № {{ chosen.number }} · {{ periodText(chosen) }} · {{ scopeText(chosen) }} ·
+                    {{ targetText(chosen) }}
                 </dd>
             </dl>
         </template>

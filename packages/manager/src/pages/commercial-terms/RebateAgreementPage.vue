@@ -56,7 +56,9 @@ const pick = (p: PickedPartner | null): void => {
 const commitments = useRebateCommitments(computed(() => partner.value?.id ?? null));
 const commitment = computed(
     () =>
-        commitments.options.value.find(o => o.uuid === agreement.value?.goalCommitmentUuid) ?? null,
+        commitments.options.value.find(
+            o => o.uuid === agreement.value?.goalPartnerCommitmentUuid,
+        ) ?? null,
 );
 const editable = computed(() => !uuid.value || agreement.value?.status === 'draft');
 const canManage = computed(() => auth.hasPermission('ManageRebateAgreement'));
@@ -99,7 +101,11 @@ const open = (id: string): void => {
                 :documents="{
                     partner: partner ? { id: partner.id, name: partner.name } : null,
                     commitment: commitment
-                        ? { number: commitment.number, contractId: commitment.contractId }
+                        ? {
+                              number: commitment.number,
+                              partnerId: commitment.partnerId,
+                              id: commitment.id,
+                          }
                         : null,
                     settlements: page.data.value.settlements,
                     erp: null,
@@ -138,7 +144,6 @@ const open = (id: string): void => {
                     :agreement="agreement"
                     :progress="page.data.value.progress"
                     :settlements="page.data.value.settlements"
-                    :commitment="commitment"
                 />
             </template>
         </template>
