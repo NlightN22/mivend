@@ -15,6 +15,8 @@ import type { ContractSettings, ContractView } from '../../api/contracts';
 import { SETTLEMENT_MODES } from '../../api/contractRules';
 import { formOptions, useContractForm } from '../../composables/useContractForm';
 import type { ContractLookups } from '../../composables/useContractLookups';
+import { useContractRelatedTerms } from '../../composables/useContractRelatedTerms';
+import { contractTermsLink } from '../../utils/partnerTermsLinks';
 import BrandPicker from './BrandPicker.vue';
 import { contractTypeLabel, loadNonCreditTypes, nonCreditTypes } from './contractTypes';
 
@@ -39,6 +41,7 @@ const typeSuggestions = computed(() => [
     ...new Set([...options.contractTypes, ...nonCreditTypes.value]),
 ]);
 onMounted(loadNonCreditTypes);
+const related = useContractRelatedTerms(props.contract?.number ?? null);
 
 // The dictionary first, then what the customer's other contracts and this form already carry, so a picker is never blank.
 function choices(
@@ -92,6 +95,21 @@ async function save(): Promise<void> {
         @close="emit('close')"
     >
         <form class="contract-form" @submit.prevent="save">
+            <MvNotice
+                v-if="editing && related.terms.value.total"
+                variant="warning"
+                data-testid="contract-related-terms"
+            >
+                {{
+                    t('contracts.form.relatedTerms', {
+                        count: related.terms.value.total,
+                        numbers: related.terms.value.numbers.join(', '),
+                    })
+                }}
+                <RouterLink :to="contractTermsLink(props.contract?.number ?? '')">{{
+                    t('contracts.form.relatedTermsOpen')
+                }}</RouterLink>
+            </MvNotice>
             <MvFormField
                 :label="t('contracts.terms.name')"
                 :error="err('name')"

@@ -82,6 +82,9 @@ export default {
     },
     form: {
         createTitle: 'New contract',
+        relatedTerms:
+            'Special terms in force under this contract: {count}. Changes to the contract can affect them. Check them first: {numbers}.',
+        relatedTermsOpen: 'Open the list',
         editTitle: 'Edit contract',
         save: 'Save',
         create: 'Create contract',

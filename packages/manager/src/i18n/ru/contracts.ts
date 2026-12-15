@@ -84,6 +84,9 @@ const contracts: typeof en = {
     },
     form: {
         createTitle: 'Новый договор',
+        relatedTerms:
+            'По этому договору действуют особые условия: {count}. Изменения договора могут на них повлиять. Сначала проверьте их: {numbers}.',
+        relatedTermsOpen: 'Открыть список',
         editTitle: 'Изменение договора',
         save: 'Сохранить',
         create: 'Создать договор',

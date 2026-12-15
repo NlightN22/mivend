@@ -24,3 +24,11 @@ export function partnerMarketingLink(id: string, name: string): string {
     const mfilters = conditionsToQuery(conditions(id, name, LIVE_MARKETING_STATUSES));
     return `${MARKETING_ROUTE}?${new URLSearchParams({ mfilters }).toString()}`;
 }
+
+export function contractTermsLink(contractNumber: string): string {
+    const filters = conditionsToQuery([
+        { columnKey: 'contract', operator: 'eq', value: contractNumber },
+        { columnKey: 'status', operator: 'in', value: LIVE_TERM_STATUSES },
+    ]);
+    return `${SPECIAL_TERMS_ROUTE}?${new URLSearchParams({ filters }).toString()}`;
+}
