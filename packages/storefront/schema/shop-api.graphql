@@ -244,6 +244,7 @@ input ClientNotificationInput {
 }
 
 type ClientRebateAgreement {
+  assortment: ClientRebateAssortment
   currency: String!
   goalAmount: Float
   limitAmount: Float
@@ -257,7 +258,26 @@ type ClientRebateAgreement {
   uuid: String!
 }
 
+type ClientRebateAssortment {
+  items: [ClientRebateAssortmentItem!]!
+  target: Int!
+}
+
+type ClientRebateAssortmentItem {
+  kind: String!
+  name: String!
+}
+
+type ClientRebateAssortmentProgress {
+  bought: Int!
+  met: Boolean!
+  missing: [ClientRebateAssortmentItem!]!
+  target: Int!
+  total: Int!
+}
+
 type ClientRebateProgram {
+  assortment: ClientRebateAssortment
   currency: String!
   deadline: String!
   goalAmount: Float
@@ -272,6 +292,7 @@ type ClientRebateProgram {
 }
 
 type ClientRebateProgramProgress {
+  assortment: ClientRebateAssortmentProgress
   dataDate: DateTime!
   factAmount: Float!
   goalPercent: Int
@@ -283,6 +304,7 @@ type ClientRebateProgramProgress {
 type ClientRebateProgress {
   amountAtGoal: Float
   amountIfEndedNow: Float!
+  assortment: ClientRebateAssortmentProgress
   currentStep: Int
   dataDate: DateTime!
   factAmount: Float!
@@ -1159,6 +1181,19 @@ type CustomerGroup implements Node {
   updatedAt: DateTime!
 }
 
+type CustomerLadder {
+  """weight | amount"""
+  metric: String!
+  steps: [CustomerLadderStep!]!
+}
+
+type CustomerLadderStep {
+  percent: Int!
+
+  """Kilograms for weight, minor currency units for amount."""
+  threshold: Float!
+}
+
 type CustomerList implements PaginatedList {
   items: [Customer!]!
   totalItems: Int!
@@ -1210,6 +1245,9 @@ type CustomerTerm {
 
   """special-terms | marketing"""
   kind: String!
+
+  """The threshold steps within one order; percent is then the top step."""
+  ladder: CustomerLadder
   number: String!
 
   """Null for a fixed price."""

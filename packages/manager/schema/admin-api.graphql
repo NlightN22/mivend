@@ -1438,6 +1438,7 @@ input ContactPersonInput {
 }
 
 type Contract {
+  autoRenewal: Boolean!
   awaitingErp: Boolean!
   brandManufacturerId: String
   contractDate: String
@@ -1459,6 +1460,7 @@ type Contract {
   paymentDelayDays: Int
   paymentKind: String
   priceTypeId: String!
+  renewalNoticeDays: Int
   settlementMode: String
   status: String!
   uuid: String!
@@ -2553,12 +2555,15 @@ input CreateMarketingActivityInput {
   facetValueCode: String!
   goal: String
   justification: String!
+  ladder: LadderScaleInput
 
   """
   The partner chosen in the form; every named counterparty must be its own today.
   """
   partnerId: ID
-  percent: Int!
+
+  """Exactly one of percent and ladder is given."""
+  percent: Int
   periodFrom: DateTime!
   periodTo: DateTime!
   priceTypeCode: String!
@@ -4370,6 +4375,9 @@ type DocumentTemplate {
   benefitTypes: [String!]!
   fieldRules: [DocumentTemplateFieldRule!]!
   key: String!
+
+  """The default steps of the threshold mechanic."""
+  ladder: LadderScale
   name: String
   number: String
   purpose: String
@@ -6182,6 +6190,36 @@ type KafkaTopicLagPartition {
   partition: Int!
 }
 
+type LadderScale {
+  """True: a document made from the template cannot change the steps."""
+  locked: Boolean
+
+  """weight | amount"""
+  metric: String!
+  steps: [LadderStep!]!
+}
+
+input LadderScaleInput {
+  locked: Boolean
+
+  """weight | amount"""
+  metric: String!
+  steps: [LadderStepInput!]!
+}
+
+"""
+One step of a threshold ladder; the threshold is in kilograms or in minor currency units.
+"""
+type LadderStep {
+  percent: Int!
+  threshold: Float!
+}
+
+input LadderStepInput {
+  percent: Int!
+  threshold: Float!
+}
+
 """
 @description
 Languages in the form of a ISO 639-1 language code with optional
@@ -6911,12 +6949,17 @@ type MarketingActivity {
   id: ID!
   justification: String
   kind: String!
+
+  """The threshold steps within one order; null for a plain percent."""
+  ladder: LadderScale
   number: String!
 
   """
   Current partners of the named customers the caller sees; filled on list rows only.
   """
   partnerNames: String
+
+  """For a ladder, the percent of the top step."""
   percent: Int!
   periodFrom: DateTime!
   periodTo: DateTime!
@@ -7060,6 +7103,9 @@ type MechanismTemplate {
   intervals: [String!]!
   joiningModes: [String!]!
   key: String!
+
+  """The default steps of the threshold mechanic."""
+  ladder: LadderScale
   mechanics: [String!]!
   metrics: [String!]!
   name: String
@@ -7115,6 +7161,7 @@ input MechanismTemplateInput {
   goalKinds: [String!]!
   intervals: [String!]!
   joiningModes: [String!]!
+  ladder: LadderScaleInput
   mechanics: [String!]!
   metrics: [String!]!
   name: String
@@ -9257,6 +9304,11 @@ type OrderLineDecisionTrace {
 
   """True while the line still carries the price it had at confirmation."""
   matchesCurrentPrice: Boolean!
+
+  """
+  The line's share of the order-level discount, for the whole line; 0 on a manual price or an older trace.
+  """
+  orderDiscountShare: Int!
   orderLineId: ID!
   percent: Float
   priceTypeCode: String
@@ -14047,6 +14099,7 @@ type Query {
 }
 
 type RebateAgreement {
+  assortment: RebateAssortment
   currency: String!
   goalAmount: Float
   goalCommitmentUuid: String
@@ -14153,6 +14206,41 @@ input RebateAgreementSortParameter {
   status: SortOrder
 }
 
+type RebateAssortment {
+  items: [RebateAssortmentItem!]!
+  target: Int!
+}
+
+input RebateAssortmentInput {
+  items: [RebateAssortmentItemInput!]!
+  target: Int!
+}
+
+type RebateAssortmentItem {
+  erpId: String!
+
+  """'product', 'brand' or 'category'."""
+  kind: String!
+  name: String!
+}
+
+"""
+A new item is named by its entity id; one already on the document by its ERP id.
+"""
+input RebateAssortmentItemInput {
+  entityId: ID
+  erpId: String
+  kind: String!
+}
+
+type RebateAssortmentProgress {
+  bought: Int!
+  met: Boolean!
+  missing: [RebateAssortmentItem!]!
+  target: Int!
+  total: Int!
+}
+
 type RebatePartnerAgreement {
   agreement: RebateAgreement!
   confirmedAmount: Float!
@@ -14213,6 +14301,7 @@ type RebatePartnerSettlement {
 
 type RebateProgram {
   approval: RebateProgramApproval
+  assortment: RebateAssortment
   basePeriodFrom: String
   basePeriodTo: String
   budgetPolicy: String!
@@ -14267,6 +14356,7 @@ type RebateProgramParticipation {
 }
 
 type RebateProgress {
+  assortment: RebateAssortmentProgress
   currentStep: Int
   dataDate: DateTime!
   factBase: Float!
@@ -14354,6 +14444,11 @@ type RebateSettlementCard {
   Echoed back by every review action; a changed calculation is refused as stale.
   """
   revision: Int!
+
+  """
+  Why the settlement is held back from approval and the ERP; RECIPIENT_LEFT_PARTNER, else null.
+  """
+  sendBlockedReason: String
   settledBefore: Float!
   sourceKind: String!
   sourceNumber: String!
@@ -15917,6 +16012,7 @@ input SaveCommercialPolicyDraftInput {
 }
 
 input SaveRebateAgreementDraftInput {
+  assortment: RebateAssortmentInput
   currency: String!
   expectedVersion: Int
   goalAmount: Float
@@ -15933,6 +16029,7 @@ input SaveRebateAgreementDraftInput {
 }
 
 input SaveRebateProgramDraftInput {
+  assortment: RebateAssortmentInput
   basePeriodFrom: String
   basePeriodTo: String
   budgetPolicy: String!
@@ -18552,6 +18649,7 @@ input UpdateContractCommitmentInput {
 }
 
 input UpdateContractInput {
+  autoRenewal: Boolean
   brandManufacturerId: String
   contractDate: String
   contractKind: String
@@ -18568,6 +18666,11 @@ input UpdateContractInput {
 
   """Required when any term changes; stored on the amendment"""
   reason: String
+
+  """
+  Notice period in days to refuse the automatic renewal; required with it, cleared without
+  """
+  renewalNoticeDays: Int
   settlementMode: String
   validFrom: String
   validTo: String
