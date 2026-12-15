@@ -31,7 +31,7 @@ export interface ClientRebateProgram {
     progress: ClientRebateProgramProgress | null;
 }
 
-// Running programs the own partner has joined; program terms, budget and other participants never leave the server.
+// Running, published programs the own partner has joined with a published participation; program terms, budget and other participants never leave the server.
 @Injectable()
 export class RebateClientProgramReadService {
     constructor(
@@ -51,7 +51,7 @@ export class RebateClientProgramReadService {
                     p."settlementInterval", x."goalAmount"::float8 AS "goalAmount"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 AND x.status = 'joined' AND p.status IN ('active', 'suspended')
-                AND p."periodTo" >= current_date
+                AND p."publishedToClient" AND x."publishedToClient" AND p."periodTo" >= current_date
               ORDER BY p."periodTo", p.id LIMIT $2`,
             [partner, MAX_PROGRAMS],
         );

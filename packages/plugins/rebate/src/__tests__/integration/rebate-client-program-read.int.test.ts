@@ -41,13 +41,13 @@ const program = (
     interval = 'end',
 ): Promise<unknown> =>
     db.query(
-        `INSERT INTO rebate_program (uuid, number, status, currency, "periodFrom", "periodTo", "settlementInterval", scale)
-         VALUES ($1::text::uuid, $1::text, $2, 'RUB', $3, $4, $5, $6)`,
+        `INSERT INTO rebate_program (uuid, number, status, currency, "periodFrom", "periodTo", "settlementInterval", scale, "publishedToClient")
+         VALUES ($1::text::uuid, $1::text, $2, 'RUB', $3, $4, $5, $6, true)`,
         [uuid, status, from, to, interval, SCALE],
     );
 const join = (programUuid: string, partnerUuid: string, status = 'joined'): Promise<unknown> =>
     db.query(
-        `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", "goalAmount", status) VALUES ($1, $2, 1000000, $3)`,
+        `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", "goalAmount", status, "publishedToClient") VALUES ($1, $2, 1000000, $3, true)`,
         [programUuid, partnerUuid, status],
     );
 
@@ -63,9 +63,9 @@ beforeAll(async () => {
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
-        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb)`);
+        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
-        "goalAmount" bigint, status varchar, "exitedOn" date)`);
+        "goalAmount" bigint, status varchar, "exitedOn" date, "publishedToClient" boolean default false)`);
     const facts = {
         turnover: async (_: unknown, partnerUuid: string) => {
             asked.push(partnerUuid);
@@ -129,6 +129,21 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             },
         });
         expect(asked).toEqual([P1]);
+    });
+
+    it('shows nothing of an internal program or participation, and reads no fact for it', async () => {
+        for (const [program_, participation] of [
+            [false, true],
+            [true, false],
+            [false, false],
+        ]) {
+            await db.query(`UPDATE rebate_program SET "publishedToClient" = $1`, [program_]);
+            await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = $1`, [
+                participation,
+            ]);
+            expect(await service.list(ctx())).toEqual([]);
+        }
+        expect(asked).toEqual([]);
     });
 
     it('shows nothing and reads no fact without a partner link valid today', async () => {

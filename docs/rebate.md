@@ -185,8 +185,8 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
 ## Internal agreements and programs
 
 Internal is the default: `publishedToClient` of an agreement, a program and a participation is false until a manager
-publishes it (only for an active, suspended or ended document). A client query for programs does not exist; one that is
-added must require both the program and the participation flag, and every new client surface of rebates needs its own
+publishes it (only for an active, suspended or ended document). The client query for programs
+(`rebateProgramsForMe`) requires both the program and the participation flag, and every new client surface of rebates needs its own
 "unpublished stays hidden" test (`rebate-shop-surfaces.test.ts` lists the covered ones).
 
 ## Client view
@@ -198,7 +198,7 @@ Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsF
 
 - **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show every partner to a holder of `ReadRebate`; they are not narrowed to a partner or a reporting subtree, like the rest of the rights (general director only until the owner decides). The responsible column and filter show the derived partner owner and do not narrow visibility.
 
-`rebateProgramsForMe` adds the mass programs the own partner has joined: only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining is what publishes a program to a participant. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
+`rebateProgramsForMe` adds the mass programs the own partner has joined: only those where both the program and the participation are published, and only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining alone publishes nothing. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
 
 ## Mass programs (#486, ADR-010 stage 3, first slice)
 

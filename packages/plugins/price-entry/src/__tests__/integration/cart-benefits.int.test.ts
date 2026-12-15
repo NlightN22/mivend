@@ -106,7 +106,9 @@ beforeAll(async () => {
         CREATE TABLE "order" (id int PRIMARY KEY, "customerId" int, "customFieldsCounterpartyid" varchar);
         CREATE TABLE order_line (id int PRIMARY KEY, "orderId" int);
         CREATE TABLE price_decision_trace (id serial PRIMARY KEY, "orderId" int, "orderLineId" int,
-            "confirmationNo" int, kind varchar, "ruleId" varchar, percent double precision)`);
+            "confirmationNo" int, kind varchar, "ruleId" varchar, percent double precision);
+        CREATE TABLE marketing_activity (id serial PRIMARY KEY, "registryEntryId" int, scope varchar,
+            "publishedToClient" boolean)`);
     const base = catalogConnection(ds);
     const connection = {
         ...base,
@@ -128,7 +130,7 @@ beforeAll(async () => {
 beforeEach(async () => {
     await seedCatalog(ds, 4);
     await ds.query(
-        'TRUNCATE discount_rule, discount_setup_recipient, discount_setup_product, discount_setup, discount_registry_entry, "order", order_line, price_decision_trace RESTART IDENTITY CASCADE',
+        'TRUNCATE discount_rule, discount_setup_recipient, discount_setup_product, discount_setup, discount_registry_entry, marketing_activity, "order", order_line, price_decision_trace RESTART IDENTITY CASCADE',
     );
     grants.length = 0;
     cart = cartOf([1, 2]);
@@ -197,7 +199,54 @@ describe('cart benefits: what is missing (real Postgres)', () => {
         expect(
             (await services.resolution.resolveTiers(PLAIN_CTX(ME), '1')).map(t => t.percent),
         ).toEqual([20, 8]);
+        expect(await next()).toEqual([]);
+        await ds.getRepository(TestRegistryEntry).save({
+            number: '3000002',
+            title: 'Own rung',
+            priceTypeCode: WHOLESALE,
+            status: 'materialized',
+            publishedToClient: true,
+            percent: 20,
+            validFrom: new Date(Date.now() - day),
+            validTo: new Date(Date.now() + day),
+            counterpartyIds: ['1'],
+            ruleErpId: String(foreign.erpId),
+        });
         expect(await next()).toEqual([['100', 1, 20]]);
+    });
+
+    it('hints at a grant rung only once its terms are published to the customer', async () => {
+        const own = await rule({ minWeightKg: 10, percent: 8 });
+        grants.push({
+            discountRuleId: String(own.id),
+            scopeType: 'customer',
+            counterparties: [{ id: '1' }],
+        });
+        expect(await next()).toEqual([]);
+        const entry = await ds.getRepository(TestRegistryEntry).save({
+            number: '3000001',
+            title: 'Own term',
+            priceTypeCode: WHOLESALE,
+            status: 'materialized',
+            publishedToClient: false,
+            percent: 8,
+            validFrom: new Date(Date.now() - day),
+            validTo: new Date(Date.now() + day),
+            counterpartyIds: ['1'],
+            ruleErpId: String(own.erpId),
+        });
+        expect(await next()).toEqual([]);
+        await ds.getRepository(TestRegistryEntry).update(entry.id, { publishedToClient: true });
+        expect(await next()).toEqual([['100', 3, 8]]);
+
+        // A marketing activity is shown by its own flag, not by the flag of its registry row.
+        await ds.query(
+            `INSERT INTO marketing_activity ("registryEntryId", scope, "publishedToClient") VALUES ($1, 'all', false)`,
+            [entry.id],
+        );
+        expect(await next()).toEqual([]);
+        await ds.query(`UPDATE marketing_activity SET "publishedToClient" = true`);
+        expect(await next()).toEqual([['100', 3, 8]]);
     });
 
     it('answers nothing without a login or a cart', async () => {

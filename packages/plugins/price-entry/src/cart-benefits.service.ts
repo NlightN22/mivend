@@ -59,7 +59,7 @@ export class CartBenefitsService {
         const counterparty = await this.terms.counterpartyOf(ctx);
         return {
             applied: appliedBenefits(groups, await this.sources(ctx, groups, counterparty)),
-            next: await this.nextSteps(ctx, order, traces),
+            next: await this.nextSteps(ctx, order, traces, counterparty),
         };
     }
 
@@ -112,10 +112,33 @@ export class CartBenefitsService {
         return new Map(rows.map(r => [r.ruleErpId, { number: r.number, title: r.title }]));
     }
 
+    // A term of special terms or of a marketing activity is internal until it is published.
+    private async isShownRule(
+        ctx: RequestContext,
+        ruleId: string,
+        counterparty: string | null,
+    ): Promise<boolean> {
+        if (!counterparty) return false;
+        const rows = await ctxQuery<unknown[]>(
+            this.connection,
+            ctx,
+            `SELECT 1 FROM discount_registry_entry e
+              WHERE e."ruleErpId" = $2 AND e."status" = 'materialized' AND e."benefitType" <> 'markup'
+                AND CASE WHEN EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id")
+                    THEN EXISTS (SELECT 1 FROM marketing_activity m WHERE m."registryEntryId" = e."id"
+                                    AND m."publishedToClient" AND (m."scope" = 'all' OR (${OWN_COUNTERPARTY})))
+                    ELSE e."publishedToClient" AND ${OWN_COUNTERPARTY} END
+              LIMIT 1`,
+            [counterparty, ruleId],
+        );
+        return rows.length > 0;
+    }
+
     private async nextSteps(
         ctx: RequestContext,
         order: Order,
         traces: Map<string, LineTrace>,
+        counterparty: string | null,
     ): Promise<NextBenefit[]> {
         const memo = new LookupMemo();
         await this.prices.preload(ctx, order, memo);
@@ -125,9 +148,12 @@ export class CartBenefitsService {
         for (const line of order.lines) {
             const trace = traces.get(String(line.id));
             if (!trace || budget <= 0) continue;
-            const step = await this.confirmedStep(ctx, order, line, trace, total, memo, () => {
-                budget -= 1;
-                return budget >= 0;
+            const step = await this.confirmedStep(ctx, order, line, trace, total, memo, {
+                spend: () => {
+                    budget -= 1;
+                    return budget >= 0;
+                },
+                offerable: ruleId => this.isShownRule(ctx, ruleId, counterparty),
             });
             if (step) next.push(step);
         }
@@ -141,13 +167,13 @@ export class CartBenefitsService {
         trace: LineTrace,
         total: number,
         memo: LookupMemo,
-        spend: () => boolean,
+        hint: { spend: () => boolean; offerable: (ruleId: string) => Promise<boolean> },
     ): Promise<NextBenefit | null> {
         const variantId = String(line.productVariantId);
         const { weight } = await this.prices.getVariantFacetsAndWeight(ctx, variantId, memo);
         const unitPrice = line.quantity > 0 ? line.linePriceWithTax / line.quantity : 0;
         for (const add of quantitySteps(trace, { weightKg: weight, unitPrice })) {
-            if (!spend()) return null;
+            if (!hint.spend()) return null;
             const collector = new PriceTraceCollector();
             const { customerPrice } = await this.prices.resolve(
                 ctx,
@@ -162,6 +188,8 @@ export class CartBenefitsService {
             const after = toLineTrace(collector, customerPrice);
             const percent = after?.percent ?? 0;
             if (after && after.customerPrice < trace.customerPrice && percent > 0) {
+                const { winner } = after;
+                if (winner?.kind === 'grant' && !(await hint.offerable(winner.ruleId))) continue;
                 return { orderLineId: String(line.id), addQuantity: add, percent };
             }
         }
