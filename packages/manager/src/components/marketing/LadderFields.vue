@@ -55,6 +55,7 @@ function remove(index: number): void {
             :warning-of="() => ''"
             :disabled="disabled"
             :max-steps="MAX_LADDER_STEPS"
+            compact
             :labels="{
                 legend: t('marketing.ladder.scale'),
                 hint: t(`marketing.ladder.hint.${ladder.metric}`, { currency: currencyCode ?? '' }),

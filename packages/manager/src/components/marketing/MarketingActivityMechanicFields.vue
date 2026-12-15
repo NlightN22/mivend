@@ -31,7 +31,7 @@ const error = computed(() =>
         />
     </MvFormField>
 
-    <div v-if="form.benefitType === 'ladder'" data-field="ladder">
+    <div v-if="form.benefitType === 'ladder'" class="mechanic-fields" data-field="ladder">
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
         <LadderFields
             id-prefix="marketing-ladder"
@@ -42,3 +42,10 @@ const error = computed(() =>
         <TemplateRangeHint :state="percentRule" />
     </div>
 </template>
+
+<style scoped>
+.mechanic-fields {
+    display: grid;
+    gap: 10px;
+}
+</style>

@@ -17,6 +17,7 @@ defineProps<{
     labels?: { legend: string; hint: string; threshold: string; rate: string };
     disabled?: boolean;
     maxSteps?: number;
+    compact?: boolean;
 }>();
 const emit = defineEmits<{ add: []; remove: [index: number] }>();
 const { t } = useI18n();
@@ -44,6 +45,7 @@ const { t } = useI18n();
             >
                 <MvInput
                     v-model="step.threshold"
+                    :size="compact ? 'sm' : 'md'"
                     inputmode="decimal"
                     :error="!!errorOf(`step-${i}-threshold`)"
                     :disabled="disabled"
@@ -57,21 +59,26 @@ const { t } = useI18n();
             >
                 <MvInput
                     v-model="step.rate"
+                    :size="compact ? 'sm' : 'md'"
                     inputmode="decimal"
                     :error="!!errorOf(`step-${i}-rate`)"
                     :disabled="disabled || rate?.locked"
                 />
             </MvFormField>
-            <MvButton
-                variant="secondary"
-                native-type="button"
-                :disabled="disabled || steps.length < 2"
-                @click="emit('remove', i)"
-                >{{ t('partners.rebate.form.removeStep') }}</MvButton
-            >
+            <div class="rebate-scale-editor__action">
+                <MvButton
+                    variant="secondary"
+                    :size="compact ? 'sm' : 'md'"
+                    native-type="button"
+                    :disabled="disabled || steps.length < 2"
+                    @click="emit('remove', i)"
+                    >{{ t('partners.rebate.form.removeStep') }}</MvButton
+                >
+            </div>
         </div>
         <MvButton
             variant="secondary"
+            :size="compact ? 'sm' : 'md'"
             native-type="button"
             :disabled="disabled || (!!maxSteps && steps.length >= maxSteps)"
             @click="emit('add')"
@@ -103,13 +110,21 @@ const { t } = useI18n();
 .rebate-scale-editor__step {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: start;
     gap: 8px;
+}
+
+.rebate-scale-editor__action {
+    padding-top: calc(13px * 1.3 + 7px);
 }
 
 @media (max-width: 640px) {
     .rebate-scale-editor__step {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rebate-scale-editor__action {
+        padding-top: 0;
     }
 }
 </style>
