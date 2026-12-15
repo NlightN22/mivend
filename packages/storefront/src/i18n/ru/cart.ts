@@ -61,6 +61,8 @@ const ru: typeof en = {
         tierCurrent: '(сейчас −{percent}%)',
     },
     benefits: {
+        nextTitle: 'Следующий шаг',
+        cartTitle: 'Акции для вашего заказа',
         title: 'Ваши выгоды',
         lines: '{n} строка | {n} строки | {n} строк',
         named: '{name}: −{percent}%',

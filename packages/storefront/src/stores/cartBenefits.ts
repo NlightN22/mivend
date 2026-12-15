@@ -10,6 +10,7 @@ export type NextBenefit = Benefits['next'][number];
 export const useCartBenefitsStore = defineStore('cartBenefits', () => {
     const benefits = ref<Benefits>({ applied: [], next: [] });
     const applied = computed(() => benefits.value.applied);
+    const next = computed(() => benefits.value.next);
     const nextByLine = computed(
         () => new Map(benefits.value.next.map(step => [step.orderLineId, step])),
     );
@@ -29,5 +30,5 @@ export const useCartBenefitsStore = defineStore('cartBenefits', () => {
         },
     );
 
-    return { applied, nextByLine, refresh };
+    return { applied, next, nextByLine, refresh };
 });

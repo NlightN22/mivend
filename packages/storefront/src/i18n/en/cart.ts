@@ -59,6 +59,8 @@ export default {
         tierCurrent: '(currently −{percent}%)',
     },
     benefits: {
+        nextTitle: 'Next step',
+        cartTitle: 'Promotions for your order',
         title: 'Your benefits',
         lines: '{n} line | {n} lines',
         named: '{name}: −{percent}%',
