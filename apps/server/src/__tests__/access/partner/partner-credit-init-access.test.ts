@@ -39,3 +39,22 @@ describe('recompute of the initial credit figures', () => {
         expect(result.data!.recomputePartnerCredit.dryRun).toBe(true);
     });
 });
+
+const CLOSE_INACTIVE = `mutation($d: Boolean!) { closeInactiveCounterpartyLinks(dryRun: $d) { dryRun scanned closed hasMore nextAfterCounterpartyId sample { counterpartyId } } }`;
+
+describe('closing the links of inactive counterparties', () => {
+    it.each(['head-a', 'manager-a', 'operator-a'] as const)('%s is refused', async key => {
+        const result = await admin(await staffToken(key), CLOSE_INACTIVE, { d: true });
+        expect(result.errors.join()).toMatch(DENIED);
+    });
+
+    it('the general director gets the dry-run counts', async () => {
+        const result = await admin<{ closeInactiveCounterpartyLinks: { dryRun: boolean } }>(
+            await staffToken('director'),
+            CLOSE_INACTIVE,
+            { d: true },
+        );
+        expect(result.errors).toEqual([]);
+        expect(result.data!.closeInactiveCounterpartyLinks.dryRun).toBe(true);
+    });
+});
