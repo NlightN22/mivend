@@ -1,0 +1,137 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+    PARTNER_A,
+    PARTNER_B,
+    activeProgram,
+    code,
+    ctx,
+    db,
+    input,
+    join,
+    joins,
+    programs,
+    reads,
+    resetProgramHarness,
+    rows,
+    setVerdict,
+    startProgramHarness,
+    stopProgramHarness,
+} from './rebate-program-harness';
+
+// Real Postgres: joining a program inside the scope, goal of a participation, idempotency, races and exit.
+
+beforeAll(() => startProgramHarness('rebate_program_join'));
+afterAll(stopProgramHarness);
+beforeEach(resetProgramHarness);
+
+describe('RebateProgramJoinService on real Postgres', () => {
+    it('joins a partner inside the scope with the program goal and the version', async () => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        const [row] = await reads.participants(ctx, uuid);
+        expect(row).toMatchObject({
+            partnerUuid: PARTNER_A,
+            status: 'joined',
+            goalAmount: 1000,
+            joiningMode: 'manager',
+            programVersion: 1,
+        });
+        await join(uuid, PARTNER_B, 300);
+        expect((await reads.participation(ctx, uuid, PARTNER_B))?.goalAmount).toBe(300);
+    });
+
+    it('copies the target of a partner commitment and refuses both goals', async () => {
+        const uuid = await activeProgram();
+        const [{ uuid: link }] = await db.query(
+            `INSERT INTO partner_commitment (uuid, "partnerId", kind, currency, target, status, "validFrom", "validTo")
+             VALUES (gen_random_uuid(), 1, 'amount', 'RUB', 70.25, 'effective', '2027-01-01', '2027-12-31') RETURNING uuid`,
+        );
+        const both = join(uuid, PARTNER_A, 300, link);
+        await expect(both).rejects.toMatchObject({ code: 'INVALID', issues: ['GOAL_AMBIGUOUS'] });
+        expect(await rows()).toBe(0);
+        await join(uuid, PARTNER_A, null, link);
+        await db.query(`UPDATE partner_commitment SET target = 999`);
+        expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
+            goalAmount: 7025,
+            goalPartnerCommitmentUuid: link,
+        });
+        await expect(join(uuid, PARTNER_B, null, link)).rejects.toMatchObject({
+            issues: ['GOAL_COMMITMENT_NOT_FOUND'],
+        });
+    });
+
+    it('refuses a partner outside or unknown to the scope, fail closed', async () => {
+        const uuid = await activeProgram();
+        setVerdict('not_matched');
+        expect(await code(join(uuid))).toBe('OUT_OF_SCOPE');
+        setVerdict('unknown');
+        expect(await code(join(uuid))).toBe('SCOPE_UNKNOWN');
+        expect(await rows()).toBe(0);
+    });
+
+    it('refuses joining a draft, a suspended program, an unknown partner and invalid figures', async () => {
+        const draftUuid = await programs.saveDraft(ctx, input(), 1);
+        expect(await code(join(draftUuid))).toBe('PROGRAM_NOT_ACTIVE');
+        const uuid = await activeProgram();
+        await programs.transition(ctx, uuid, 'suspended');
+        expect(await code(join(uuid))).toBe('PROGRAM_NOT_ACTIVE');
+        await programs.resume(ctx, uuid);
+        expect(await code(join(uuid, '55555555-5555-4555-8555-555555555555'))).toBe(
+            'PARTNER_NOT_FOUND',
+        );
+        expect(await code(join(uuid, PARTNER_A, 0))).toBe('INVALID');
+    });
+
+    it('refuses to join while a live rebate of the partner overlaps, and joins when the period is apart (#503)', async () => {
+        const uuid = await activeProgram();
+        await db.query(
+            `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", status, "periodFrom", "periodTo")
+             VALUES (gen_random_uuid(), '1000000077', $1, 'active', '2027-03-01', '2027-04-01')`,
+            [PARTNER_A],
+        );
+        expect(await code(join(uuid))).toBe('OVERLAP');
+        expect(await rows()).toBe(0);
+        await db.query(
+            `UPDATE rebate_agreement SET "periodFrom" = '2030-01-01', "periodTo" = '2030-06-30'`,
+        );
+        await join(uuid);
+        expect(await rows()).toBe(1);
+    });
+
+    it('is idempotent: a repeat join and parallel joins of one partner give one row', async () => {
+        const uuid = await activeProgram();
+        const first = await join(uuid);
+        expect(await join(uuid)).toBe(first);
+        const results = await Promise.all(Array.from({ length: 6 }, () => join(uuid, PARTNER_B)));
+        expect(new Set(results).size).toBe(1);
+        expect(await rows()).toBe(2);
+    });
+
+    it('serializes a join racing a suspend: no participation appears after the suspend won', async () => {
+        const uuid = await activeProgram();
+        const [joined, suspended] = await Promise.all([
+            code(join(uuid)),
+            code(programs.transition(ctx, uuid, 'suspended')),
+        ]);
+        expect(suspended).toBe('ok');
+        expect(await rows()).toBe(joined === 'ok' ? 1 : 0);
+        if (joined !== 'ok') expect(joined).toBe('PROGRAM_NOT_ACTIVE');
+        expect(await code(join(uuid, PARTNER_B))).toBe('PROGRAM_NOT_ACTIVE');
+    });
+
+    it('exits by date only, keeps the row, is idempotent and does not allow a rejoin', async () => {
+        const uuid = await activeProgram();
+        expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
+        await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, '2027-03-15');
+        await joins.exit(ctx, uuid, PARTNER_A, '2027-09-01');
+        expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
+            status: 'exited',
+            exitedOn: '2027-03-15',
+        });
+        expect(await code(join(uuid))).toBe('ALREADY_EXITED');
+        expect(await rows()).toBe(1);
+        expect(await code(joins.exit(ctx, uuid, PARTNER_A, 'soon'))).toBe('INVALID');
+    });
+});
