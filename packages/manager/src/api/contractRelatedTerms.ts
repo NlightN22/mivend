@@ -8,9 +8,15 @@ export interface ContractRelatedTerms {
 
 export async function fetchLiveTermsOfContract(
     contractNumber: string,
+    counterpartyId: string,
 ): Promise<ContractRelatedTerms> {
     const { discountRegistryPage } = await adminApi(DiscountRegistryPageDocument, {
-        options: { take: 3, status: 'active', filter: { contract: { eq: contractNumber } } },
+        options: {
+            take: 3,
+            status: 'active',
+            counterpartyId,
+            filter: { contract: { eq: contractNumber } },
+        },
     });
     return {
         total: discountRegistryPage.totalItems,

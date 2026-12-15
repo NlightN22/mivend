@@ -73,7 +73,7 @@ describe('editing a contract with live special terms', () => {
         api.fetchLiveTermsOfContract.mockResolvedValue({ total: 4, numbers: ['11', '12', '13'] });
         const wrapper = await open(true);
         const notice = wrapper.get('[data-testid="contract-related-terms"]');
-        expect(api.fetchLiveTermsOfContract).toHaveBeenCalledWith('1000000042');
+        expect(api.fetchLiveTermsOfContract).toHaveBeenCalledWith('1000000042', '5');
         expect(notice.text()).toContain('4');
         expect(notice.text()).toContain('11, 12, 13');
         expect(notice.get('a').attributes('href')).toBe(contractTermsLink('1000000042'));

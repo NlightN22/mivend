@@ -41,7 +41,7 @@ const typeSuggestions = computed(() => [
     ...new Set([...options.contractTypes, ...nonCreditTypes.value]),
 ]);
 onMounted(loadNonCreditTypes);
-const related = useContractRelatedTerms(props.contract?.number ?? null);
+const related = useContractRelatedTerms(props.contract?.number ?? null, props.counterpartyId);
 
 // The dictionary first, then what the customer's other contracts and this form already carry, so a picker is never blank.
 function choices(
