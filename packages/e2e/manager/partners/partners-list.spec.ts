@@ -55,6 +55,16 @@ test.describe('partner list @on:manager-general-director @read-only', () => {
         await expect(row(page, PARTNER_ALPHA.name)).toHaveCount(0);
     });
 
+    test('search by the partner number finds that partner', async ({ page }) => {
+        await openList(page);
+        const number = (
+            await row(page, PARTNER_ALPHA.name).getByRole('cell').first().innerText()
+        ).trim();
+        await searchBox(page).fill(number);
+        await expect(row(page, PARTNER_ALPHA.name)).toBeVisible();
+        await expect(row(page, PARTNER_OVERLAP_A.name)).toHaveCount(0);
+    });
+
     test('a name condition from the Filter builder shows a chip and survives a reload', async ({
         page,
     }) => {

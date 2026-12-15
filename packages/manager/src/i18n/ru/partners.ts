@@ -13,7 +13,7 @@ export default {
     page: { breadcrumb: 'Партнёры', title: 'Партнёры' },
     create: { title: 'Новый партнёр' },
     list: {
-        searchPlaceholder: 'Поиск по названию',
+        searchPlaceholder: 'Поиск по названию или номеру',
         empty: 'Партнёров пока нет. Создайте первого.',
         noMatch: 'Нет партнёров под выбранные фильтры',
         loadFailedTitle: 'Не удалось загрузить партнёров',

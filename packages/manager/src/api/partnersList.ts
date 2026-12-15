@@ -24,7 +24,7 @@ export const BLANK_PARTNERS_FILTERS: PartnersFilters = { search: '', conditions:
 
 export const PARTNER_SORT_FIELDS = ['number', 'name', 'status', 'createdAt'];
 
-// The search box is the partner name; a name condition is added on top of the builder ones.
+// The search box matches the partner name or number, on top of the builder conditions.
 export function toPartnerOptions(
     filters: PartnersFilters,
     columns: FilterColumn[],
@@ -33,7 +33,10 @@ export function toPartnerOptions(
     const filter = toVendureFilter(filters.conditions, columns);
     const search = filters.search.trim();
     if (search)
-        filter._and = [...((filter._and as unknown[]) ?? []), { name: { contains: search } }];
+        filter._and = [
+            ...((filter._and as unknown[]) ?? []),
+            { _or: [{ name: { contains: search } }, { number: { contains: search } }] },
+        ];
     if (responsibleId)
         filter._and = [
             ...((filter._and as unknown[]) ?? []),

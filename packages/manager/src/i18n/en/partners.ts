@@ -13,7 +13,7 @@ export default {
     page: { breadcrumb: 'Partners', title: 'Partners' },
     create: { title: 'New partner' },
     list: {
-        searchPlaceholder: 'Search by name',
+        searchPlaceholder: 'Search by name or number',
         empty: 'No partners yet. Create the first one.',
         noMatch: 'No partners match the filters',
         loadFailedTitle: 'The partners could not load',
