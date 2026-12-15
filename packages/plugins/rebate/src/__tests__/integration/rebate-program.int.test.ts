@@ -104,6 +104,18 @@ beforeAll(async () => {
         "joiningMode" varchar, "joinedAt" timestamp, status varchar default 'joined', "exitedOn" date, "joinedByUserId" int,
         "recipientCounterpartyId" int, "publishedToClient" boolean default false,
         "updatedAt" timestamp default now(), UNIQUE ("programUuid", "partnerUuid"))`);
+    await db.query(
+        `CREATE TABLE staff_position (id serial primary key, "administratorId" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,
+    );
+    await db.query(`CREATE TABLE territory (id serial primary key, "headAdministratorId" varchar)`);
+    await db.query(
+        `CREATE TABLE territory_assignee (id serial primary key, "territoryId" int, "administratorId" varchar, "validFrom" date, "validTo" date)`,
+    );
+    await db.query(`CREATE TABLE partner_territory_member (id serial primary key, "territoryId" int, "partnerId" int, "channelId" int,
+        kind varchar, "validFrom" date, "validTo" date)`);
     const connection = createTestConnection(db);
     const numbering = { next: async () => `200${String(++counter).padStart(7, '0')}` };
     const scopes = { evaluatePartner: async () => verdict };

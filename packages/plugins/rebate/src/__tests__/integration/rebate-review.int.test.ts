@@ -95,6 +95,9 @@ beforeAll(async () => {
         "partnerUuid" uuid, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(`CREATE TABLE counterparty (id serial primary key, "erpId" varchar)`);
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+    );
     await db.query(`CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int,
         "validFrom" date, "validTo" date)`);
     const connection = createTestConnection(db);
