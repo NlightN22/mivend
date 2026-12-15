@@ -64,11 +64,15 @@ describe('grant below the floor price: filing rules', () => {
         const lines = [{ variantId: '9', reason: 'below-floor' }];
         const { service, scanFn } = setup({ outcome: 'ok', lines });
         expect(await service.plan(ctx, input(), ids(2))).toEqual(lines);
-        expect(scanFn).toHaveBeenCalledWith(ctx, {
-            priceTypeCode: 'WHOLESALE',
-            facetCode: 'brand',
-            facetValueCode: 'acme',
-            percent: 7,
-        });
+        expect(scanFn).toHaveBeenCalledWith(
+            ctx,
+            expect.objectContaining({
+                priceTypeCode: 'WHOLESALE',
+                facetCode: 'brand',
+                facetValueCode: 'acme',
+                percent: 7,
+                counterpartyIds: [1, 2],
+            }),
+        );
     });
 });
