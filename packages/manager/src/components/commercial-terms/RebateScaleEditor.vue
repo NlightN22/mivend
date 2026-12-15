@@ -25,7 +25,9 @@ const { t } = useI18n();
 
 <template>
     <fieldset :id="fieldId('scale')" class="rebate-scale-editor">
-        <legend>{{ labels?.legend ?? t('partners.rebate.form.scale') }}</legend>
+        <legend v-if="(labels?.legend ?? 'x') !== ''">
+            {{ labels?.legend ?? t('partners.rebate.form.scale') }}
+        </legend>
         <p class="rebate-scale-editor__hint">
             {{ labels?.hint ?? t('partners.rebate.form.scaleHint', { currency }) }}
         </p>

@@ -15,6 +15,7 @@ const props = defineProps<{
     errors?: Record<string, LadderError>;
     disabled?: boolean;
     idPrefix: string;
+    hideLegend?: boolean;
 }>();
 const { t } = useI18n();
 const { currencyCode } = useCurrency();
@@ -57,7 +58,7 @@ function remove(index: number): void {
             :max-steps="MAX_LADDER_STEPS"
             compact
             :labels="{
-                legend: t('marketing.ladder.scale'),
+                legend: hideLegend ? '' : t('marketing.ladder.scale'),
                 hint: t(`marketing.ladder.hint.${ladder.metric}`, { currency: currencyCode ?? '' }),
                 threshold: t(`marketing.ladder.from.${ladder.metric}`),
                 rate: t('marketing.ladder.percent'),

@@ -135,6 +135,7 @@ const roles = computed(() =>
                     />
                     <LadderFields
                         id-prefix="template-ladder"
+                        hide-legend
                         :ladder="form.ladder"
                         :errors="ladderHints"
                         :disabled="disabled"
