@@ -60,6 +60,7 @@ interface Seed {
     reserved?: number;
     channel?: number;
     sold?: Array<[number, string]>;
+    soldDaysAgo?: number;
     noOrganization?: boolean;
     collection?: 'private' | 'public' | 'both';
     categoryOn?: 'product' | 'variant';
@@ -115,7 +116,10 @@ async function seed(s: Seed): Promise<void> {
         }
     }
     for (const [quantity, state] of s.sold ?? []) {
-        const order = await dataSource.getRepository(TOrder).save({ state });
+        const order = await dataSource.getRepository(TOrder).save({
+            state,
+            orderPlacedAt: ago(s.soldDaysAgo ?? 0),
+        });
         await dataSource
             .getRepository(TOrderLine)
             .save({ order, productVariant: variant, quantity });
@@ -412,5 +416,17 @@ describe('popular (real Postgres)', () => {
         expect(named(await popular.getPopularProductIds(viewer('wh-b'), 1))).toEqual([
             'secondOther',
         ]);
+    });
+});
+
+describe('popular ranking window (real Postgres)', () => {
+    it('counts only orders placed within the last 12 months', async () => {
+        await seed({ name: 'oldSeller', sold: [[5000, 'Delivered']], soldDaysAgo: 400 });
+        await seed({ name: 'recentSeller', sold: [[3, 'Delivered']], soldDaysAgo: 360 });
+        const fresh = new PopularProductsService(popular['connection'], popular['scopedIds']);
+        const result = named(await fresh.getPopularProductIds(viewer('wh-a'), 50));
+
+        expect(result).toContain('recentSeller');
+        expect(result).not.toContain('oldSeller');
     });
 });

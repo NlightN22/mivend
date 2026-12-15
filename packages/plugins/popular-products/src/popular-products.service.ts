@@ -11,7 +11,9 @@ const DEFAULT_TAKE = 12;
 // Popular is ranked among the top 500 sellers of the channel before the stock filter: a branch with
 // few of them in stock sees a shorter list.
 const CANDIDATES = 500;
-const RANKING_TTL_MS = 60_000;
+const RANKING_TTL_MS = 10 * 60_000;
+// Only orders of the last 12 months count: the all-time aggregate over every order line took seconds.
+const RANKING_WINDOW_MONTHS = 12;
 
 @Injectable()
 export class PopularProductsService {
@@ -36,7 +38,7 @@ export class PopularProductsService {
         return this.scopedIds.run(ctx, this.scopedIds.clampTake(take, DEFAULT_TAKE), query);
     }
 
-    // The all-order-lines aggregate is stock-independent, so it is shared per channel for a short TTL.
+    // The ranking aggregate is stock-independent, so it is shared per channel for a short TTL.
     private rankedCandidates(ctx: RequestContext): Promise<number[]> {
         const key = String(ctx.channelId);
         const hit = this.cache.get(key);
@@ -57,6 +59,9 @@ export class PopularProductsService {
             .innerJoin('line.productVariant', 'variant')
             .innerJoin('variant.product', 'product')
             .where('order.state NOT IN (:...excluded)', { excluded: EXCLUDED_STATES })
+            .andWhere(
+                `order.orderPlacedAt >= now() - make_interval(months => ${RANKING_WINDOW_MONTHS})`,
+            )
             .andWhere('product.deletedAt IS NULL')
             .andWhere('product.enabled = true')
             .andWhere(IN_CHANNEL_SQL, { channelId: ctx.channelId })

@@ -37,6 +37,7 @@ export class TVariant {
 export class TOrder {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) state!: string;
+    @Column({ type: 'timestamp', nullable: true }) orderPlacedAt!: Date | null;
 }
 
 @Entity('order_line')
