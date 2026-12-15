@@ -38,6 +38,7 @@ describe('commercial terms overview counters', () => {
             active: n(5),
             expiring: n(2),
             pending: n(0),
+            belowFloor: n(0),
         });
         vi.mocked(api.countMarketing).mockResolvedValue({ active: n(3) });
         vi.mocked(api.countRebates).mockResolvedValue({
@@ -61,6 +62,32 @@ describe('commercial terms overview counters', () => {
         expect(state.attention.value.map(a => a.labelKey)).toEqual([
             'commercialTerms.overview.attention.rebatesEnding',
         ]);
+    });
+
+    it('lists the terms in force below the floor price, with a link that filters them, and hides it at zero', async () => {
+        vi.mocked(api.countSpecialTerms).mockResolvedValue({
+            active: n(5),
+            expiring: n(0),
+            pending: n(0),
+            belowFloor: n(3),
+        });
+        const state = run(only('ReadCatalog'));
+        await flush();
+        const row = state.attention.value.find(
+            a => a.labelKey === 'commercialTerms.overview.attention.specialBelowFloor',
+        );
+        expect(row?.result?.total).toBe(3);
+        expect(row?.path).toContain('/commercial-terms/special-terms?filters=');
+        expect(decodeURIComponent(row?.path ?? '')).toContain('belowFloor');
+        vi.mocked(api.countSpecialTerms).mockResolvedValue({
+            active: n(5),
+            expiring: n(0),
+            pending: n(0),
+            belowFloor: n(0),
+        });
+        const quiet = run(only('ReadCatalog'));
+        await flush();
+        expect(quiet.attention.value).toEqual([]);
     });
 
     it('marks a failed counter unavailable without losing the others', async () => {

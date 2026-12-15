@@ -46,6 +46,7 @@ describe('the Commercial terms section', () => {
         expect(commercialTermsSheetItems(has, t).map(i => i.path)).toEqual([
             ...(group.children?.map(c => c.path) ?? []),
             '/commercial-terms/templates',
+            '/commercial-terms/authority',
         ]);
         expect(commercialTermsHome(has)).toBe('/commercial-terms');
     });
@@ -63,8 +64,13 @@ describe('the Commercial terms section', () => {
             visibleCommercialTermsTabs(only(...r))
                 .filter(tab => tab.group === 'configuration')
                 .map(tab => tab.key);
-        expect(keys('ReadRebate')).toEqual(['templates']);
-        expect(keys('ManageCommercialSettings')).toEqual(['templates', 'compatibility', 'limits']);
+        expect(keys('ReadRebate')).toEqual(['templates', 'authority']);
+        expect(keys('ManageCommercialSettings')).toEqual([
+            'templates',
+            'compatibility',
+            'limits',
+            'authority',
+        ]);
         expect(keys('ManageCommercialScope')).toEqual(['scopeSlices', 'scopeBuilder']);
         expect(keys('ManageRebateAgreement')).toEqual([]);
     });

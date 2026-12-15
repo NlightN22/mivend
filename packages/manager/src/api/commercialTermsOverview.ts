@@ -1,7 +1,11 @@
 import { fetchDiscountViewCounts } from './discountsList';
 import { fetchMarketingCounts, BLANK_MARKETING_FILTERS } from './marketingList';
 import { fetchRebateAgreementRegister } from './rebateRegister';
-import type { RebateAgreementFilterParameter } from './generated/graphql';
+import { adminApi } from './client';
+import {
+    DiscountRegistryPageDocument,
+    type RebateAgreementFilterParameter,
+} from './generated/graphql';
 
 export interface CountResult {
     total: number;
@@ -14,12 +18,19 @@ export async function countSpecialTerms(): Promise<{
     active: CountResult;
     expiring: CountResult;
     pending: CountResult;
+    belowFloor: CountResult;
 }> {
-    const counts = await fetchDiscountViewCounts('');
+    const [counts, below] = await Promise.all([
+        fetchDiscountViewCounts(''),
+        adminApi(DiscountRegistryPageDocument, {
+            options: { take: 0, status: 'active', filter: { belowFloor: { eq: true } } },
+        }),
+    ]);
     return {
         active: exact(counts.active),
         expiring: exact(counts['expiring-soon']),
         pending: exact(counts.pending),
+        belowFloor: exact(below.discountRegistryPage.totalItems),
     };
 }
 

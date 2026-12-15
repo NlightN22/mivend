@@ -18,8 +18,34 @@ export default {
         templates: 'Templates',
         compatibility: 'Compatibility rules',
         limits: 'Limits',
+        authority: 'Authority',
         scopeSlices: 'Slice catalogue',
         scopeBuilder: 'Applicability scope',
+    },
+    authority: {
+        title: 'Authority and approvers',
+        intro: 'Who may approve a commercial concession, and up to which size, is not kept in this portal. Thresholds and approvers live only in the decision tables of the approvals service; ask its administrators to change them.',
+        kindsTitle: 'What this portal sends for approval',
+        kindsHint: 'Each request carries the facts the approvers decide on.',
+        kind: 'Request',
+        facts: 'Facts it carries',
+        kinds: {
+            'discount-grant': 'Special terms',
+            'price-below-floor': 'Price below the floor',
+            'rebate-agreement': 'Retro bonus agreement',
+            'rebate-program': 'Mass program',
+            'rebate-settlement': 'Retro bonus settlement',
+        },
+        factsByKind: {
+            'discount-grant':
+                'cost of the concession, size of the scope, floor breakdown, approver facts',
+            'price-below-floor':
+                'price against the floor with the rebate reserve, floor breakdown, order or terms it belongs to',
+            'rebate-agreement':
+                'partner, scale and period, goal and linked commitment, reserve against the floor',
+            'rebate-program': 'scale and period, participants and scope, reserve against the floor',
+            'rebate-settlement': 'basis, amounts per recipient, period and accrual facts',
+        },
     },
     groups: {
         configuration: 'Commercial terms setup',
@@ -50,6 +76,7 @@ export default {
             title: 'Needs attention',
             empty: 'Nothing needs attention.',
             specialExpiring: 'Special terms ending soon',
+            specialBelowFloor: 'Special terms in force that go below the floor price',
             specialPending: 'Special terms waiting for approval',
             rebatesEnding: 'Retro bonus agreements ending within 30 days',
             rebateDrafts: 'Retro bonus agreement drafts',

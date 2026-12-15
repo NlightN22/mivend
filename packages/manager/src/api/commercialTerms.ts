@@ -99,6 +99,15 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
         group: 'configuration',
     },
     {
+        key: 'authority',
+        path: '/commercial-terms/authority',
+        right: null,
+        anyRight: ['ReadRebate', 'ManageCommercialSettings'],
+        labelKey: 'commercialTerms.tabs.authority',
+        icon: 'settings',
+        group: 'configuration',
+    },
+    {
         key: 'scopeSlices',
         path: '/commercial-terms/slices',
         right: 'ManageCommercialScope',

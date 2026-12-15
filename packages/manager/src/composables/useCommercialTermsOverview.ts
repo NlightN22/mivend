@@ -1,4 +1,6 @@
 import { onMounted, ref, type Ref } from 'vue';
+import { conditionsToQuery } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { LIVE_TERM_STATUSES } from '../utils/partnerTermsLinks';
 import {
     countMarketing,
     countRebates,
@@ -77,6 +79,16 @@ export function useCommercialTermsOverview(has: Has): CommercialTermsOverview {
                 'commercialTerms.overview.attention.specialExpiring',
                 '/commercial-terms/special-terms',
                 special?.expiring,
+            );
+            att(
+                'commercialTerms.overview.attention.specialBelowFloor',
+                `/commercial-terms/special-terms?${new URLSearchParams({
+                    filters: conditionsToQuery([
+                        { columnKey: 'belowFloor', operator: 'isTrue', value: '' },
+                        { columnKey: 'status', operator: 'in', value: LIVE_TERM_STATUSES },
+                    ]),
+                }).toString()}`,
+                special?.belowFloor,
             );
             att(
                 'commercialTerms.overview.attention.specialPending',

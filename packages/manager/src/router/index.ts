@@ -318,6 +318,16 @@ export const router = createRouter({
                     },
                 },
                 {
+                    path: 'commercial-terms/authority',
+                    name: 'commercial-terms-authority',
+                    component: () =>
+                        import('../pages/commercial-terms/CommercialAuthorityPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
+                    },
+                },
+                {
                     path: 'commercial-terms/slices',
                     name: 'commercial-terms-slices',
                     component: () => import('../pages/commercial-terms/ScopeSlicesPage.vue'),
