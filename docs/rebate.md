@@ -185,6 +185,8 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   Such a settlement is not submitted for approval (`RECIPIENT_LEFT_PARTNER`), not resent, and not handed to the ERP (the
   event is skipped as above); the card shows `sendBlockedReason` (`RECIPIENT_LEFT_PARTNER`, translated) until the recipient
   is a counterparty of the partner again.
+  The recipient may leave between the approval in Work and the send, so the sender checks `recipientLeftPartner` itself right
+  before it sends.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
 - The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
