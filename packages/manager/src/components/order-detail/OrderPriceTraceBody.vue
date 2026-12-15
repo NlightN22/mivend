@@ -70,6 +70,10 @@ function reasonText(c: TraceCandidate): string {
                 <dd>{{ trace.quantity }}</dd>
                 <dt>{{ t('orderLines.explain.lineAmount') }}</dt>
                 <dd>{{ money(trace.lineAmount) }}</dd>
+                <template v-if="trace.orderDiscountShare">
+                    <dt>{{ t('orderLines.explain.orderDiscountShare') }}</dt>
+                    <dd>{{ money(trace.orderDiscountShare) }}</dd>
+                </template>
                 <dt>{{ t('orderLines.explain.confirmation') }}</dt>
                 <dd>
                     {{

@@ -531,6 +531,7 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
   percent, so no price changes; all considered candidates stay in the trace.
 - The floor includes the rebate reserve: `RebateReserveProvider.unitReserves` returns minor units per unit of the variant,
   added to the floor in the same units. It is zero until stage 2 supplies it; a provider error fails the floor check closed.
+- `orderDiscountShare` is the line's share of the order-level discount (the single `mivend-order-discount` promotion's per-unit adjustment times quantity; 0 for a manual price and for rows stored before it existed); it is not part of `orderHash`.
 - Not captured yet: margin context (cost source is not decided) and a scope on trace candidates (added with the first rule that has a scope).
 
 ## Markup rules (negative percent, #283)

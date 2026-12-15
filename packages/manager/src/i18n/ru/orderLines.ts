@@ -112,6 +112,7 @@ const orderLines: typeof en = {
         unitAmount: 'Скидка за единицу',
         quantity: 'Количество',
         lineAmount: 'Скидка по позиции',
+        orderDiscountShare: 'Доля скидки на заказ',
         confirmation: 'Подтверждение',
         confirmationValue: '№{no}, {at}',
         waterfall: 'Рассмотренные правила по шагам каскада',

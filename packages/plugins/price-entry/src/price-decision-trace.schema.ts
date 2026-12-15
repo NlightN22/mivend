@@ -44,6 +44,8 @@ export const priceDecisionTraceSchema = gql`
         quantity: Int!
         unitAmount: Int!
         lineAmount: Float!
+        "The line's share of the order-level discount, for the whole line; 0 on a manual price or an older trace."
+        orderDiscountShare: Int!
         candidates: [PriceDecisionCandidate!]!
         candidatesTruncated: Boolean!
         confirmedAt: DateTime!

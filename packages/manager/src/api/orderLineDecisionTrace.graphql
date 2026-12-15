@@ -19,6 +19,7 @@ query OrderLineDecisionTrace($orderId: ID!, $allSets: Boolean) {
         quantity
         unitAmount
         lineAmount
+        orderDiscountShare
         candidatesTruncated
         candidates {
             kind

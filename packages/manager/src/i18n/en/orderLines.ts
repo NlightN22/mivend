@@ -109,6 +109,7 @@ export default {
         unitAmount: 'Discount per unit',
         quantity: 'Quantity',
         lineAmount: 'Line discount',
+        orderDiscountShare: 'Order-level discount share',
         confirmation: 'Confirmation',
         confirmationValue: '#{no}, {at}',
         waterfall: 'Rules considered, by waterfall step',

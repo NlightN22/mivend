@@ -37,6 +37,7 @@ export function trace(over: Partial<LineDecisionTrace> = {}): LineDecisionTrace 
         quantity: 2,
         unitAmount: 500,
         lineAmount: 1000,
+        orderDiscountShare: 0,
         candidatesTruncated: false,
         candidates: [],
         ...over,

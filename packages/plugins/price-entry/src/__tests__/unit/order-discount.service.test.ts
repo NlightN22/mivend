@@ -110,6 +110,7 @@ describe('OrderDiscountService', () => {
             basePrice: 1000,
             customerPrice: 900,
             percent: 10,
+            orderDiscountShare: 100,
             winner: { ruleId: 'r1', reason: 'won' },
         });
         expect(resolve).toHaveBeenCalledTimes(2);

@@ -3,7 +3,7 @@ import { Order, OrderLine } from '@vendure/core';
 
 import { effectiveUnitPrice, type LineDiscount } from './line-discount.service';
 import type { PriceDecisionTrace } from './price-decision-trace.entity';
-import type { LineTrace } from './price-trace';
+import type { OrderLineTrace } from './order-discount.service';
 import './types';
 
 export const MANUAL_PRICE_CODE = 'manual-price';
@@ -30,7 +30,7 @@ function base(
     };
 }
 
-export function pricedRow(order: Order, line: OrderLine, trace: LineTrace): TraceRow {
+export function pricedRow(order: Order, line: OrderLine, trace: OrderLineTrace): TraceRow {
     const { winner } = trace;
     return {
         ...base(order, line),
@@ -43,6 +43,7 @@ export function pricedRow(order: Order, line: OrderLine, trace: LineTrace): Trac
         percent: trace.percent,
         unitPrice: trace.customerPrice,
         unitAmount: trace.basePrice - trace.customerPrice,
+        orderDiscountShare: trace.orderDiscountShare,
         candidates: trace.candidates,
         candidatesTruncated: trace.truncated,
     };
@@ -60,6 +61,7 @@ export function manualRow(order: Order, line: OrderLine, edited: LineDiscount): 
         percent: edited.percent,
         unitPrice: edited.effective,
         unitAmount: edited.reference - edited.effective,
+        orderDiscountShare: 0,
         candidates: [],
         candidatesTruncated: false,
     };

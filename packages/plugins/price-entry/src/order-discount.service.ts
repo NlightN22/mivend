@@ -8,6 +8,11 @@ import { PriceTraceCollector, toLineTrace, type LineTrace } from './price-trace'
 // Signed per unit, in the same tax terms as OrderLine.listPrice: negative is a markup; absent lines get no adjustment.
 export type OrderDiscountState = Map<string, number>;
 
+// Order-level share of the line: the promotion's per-unit adjustment times quantity, positive is a discount.
+export interface OrderLineTrace extends LineTrace {
+    orderDiscountShare: number;
+}
+
 interface CacheEntry {
     signature: string;
     state: Promise<OrderDiscountState>;
@@ -38,8 +43,8 @@ export class OrderDiscountService {
     }
 
     // The same pass the promotion runs, uncached, with the rules considered kept per line (decision trace).
-    async traceFor(ctx: RequestContext, order: Order): Promise<Map<string, LineTrace>> {
-        const traces = new Map<string, LineTrace>();
+    async traceFor(ctx: RequestContext, order: Order): Promise<Map<string, OrderLineTrace>> {
+        const traces = new Map<string, OrderLineTrace>();
         await this.compute(ctx, order, traces);
         return traces;
     }
@@ -47,7 +52,7 @@ export class OrderDiscountService {
     private async compute(
         ctx: RequestContext,
         order: Order,
-        traces?: Map<string, LineTrace>,
+        traces?: Map<string, OrderLineTrace>,
     ): Promise<OrderDiscountState> {
         const state: OrderDiscountState = new Map();
         // Before any promotion of this pass: the persisted total still carries the previous discounts.
@@ -64,9 +69,16 @@ export class OrderDiscountService {
                 { memo, trace: collector },
             );
             const lineTrace = collector && toLineTrace(collector, customerPrice);
-            if (lineTrace) traces?.set(String(line.id), lineTrace);
-            if (customerPrice !== null && customerPrice !== line.listPrice) {
-                state.set(String(line.id), line.listPrice - customerPrice);
+            const perUnit =
+                customerPrice !== null && customerPrice !== line.listPrice
+                    ? line.listPrice - customerPrice
+                    : 0;
+            if (perUnit) state.set(String(line.id), perUnit);
+            if (lineTrace) {
+                traces?.set(String(line.id), {
+                    ...lineTrace,
+                    orderDiscountShare: perUnit * line.quantity,
+                });
             }
         }
         return state;

@@ -69,6 +69,10 @@ export class PriceDecisionTrace extends UuidEntity {
     @Column({ type: 'int' })
     unitAmount!: number;
 
+    // The line's share of the order-level discount promotion, whole line, signed like unitAmount; 0 for manual prices.
+    @Column({ type: 'int', default: 0 })
+    orderDiscountShare!: number;
+
     @Column({ type: 'jsonb' })
     candidates!: TraceCandidate[];
 

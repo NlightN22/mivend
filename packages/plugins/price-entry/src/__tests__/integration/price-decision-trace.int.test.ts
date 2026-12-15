@@ -21,7 +21,8 @@ import {
 import { PriceDecisionTrace } from '../../price-decision-trace.entity';
 import { PriceDecisionTraceReadService } from '../../price-decision-trace-read.service';
 import { PriceDecisionTraceService } from '../../price-decision-trace.service';
-import type { LineTrace, TraceCandidate } from '../../price-trace';
+import type { OrderLineTrace } from '../../order-discount.service';
+import type { TraceCandidate } from '../../price-trace';
 
 // VendureEntity's primary column needs a bootstrapped EntityIdStrategy; a bare DataSource has none.
 @Entity('price_decision_trace')
@@ -46,6 +47,7 @@ class TestTrace {
     @Column({ type: 'int' }) storedUnitPrice!: number;
     @Column({ type: 'int' }) quantity!: number;
     @Column({ type: 'int' }) unitAmount!: number;
+    @Column({ type: 'int', default: 0 }) orderDiscountShare!: number;
     @Column({ type: 'jsonb' }) candidates!: TraceCandidate[];
     @Column({ type: 'boolean', default: false }) candidatesTruncated!: boolean;
 }
@@ -69,7 +71,7 @@ type FakeLine = Record<string, unknown>;
 let dataSource: DataSource;
 let service: PriceDecisionTraceService;
 let reader: PriceDecisionTraceReadService;
-let traces: Map<string, LineTrace>;
+let traces: Map<string, OrderLineTrace>;
 let order: {
     id: number;
     customerId: number;
@@ -87,13 +89,14 @@ const candidate = (overrides: Partial<TraceCandidate> = {}): TraceCandidate => (
     ...overrides,
 });
 
-function lineTrace(winner: TraceCandidate, losers: TraceCandidate[] = []): LineTrace {
+function lineTrace(winner: TraceCandidate, losers: TraceCandidate[] = []): OrderLineTrace {
     const customerPrice = Math.round(1000 * (1 - winner.percent / 100));
     return {
         priceTypeCode: 'price-type-wholesale',
         basePrice: 1000,
         percent: winner.percent,
         customerPrice,
+        orderDiscountShare: (1000 - customerPrice) * 2,
         winner,
         candidates: [winner, ...losers],
         truncated: false,
@@ -181,6 +184,7 @@ describe('PriceDecisionTraceService (integration, real Postgres)', () => {
             unitPrice: 900,
             storedUnitPrice: 900,
             unitAmount: 100,
+            orderDiscountShare: 200,
             quantity: 2,
         });
         expect(stored[0].candidates.map(c => [c.ruleId, c.reason])).toEqual([
