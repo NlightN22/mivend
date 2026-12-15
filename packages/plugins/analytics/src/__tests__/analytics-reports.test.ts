@@ -9,13 +9,15 @@ describe('analytics report registry', () => {
         expect(new Set(keys).size).toBe(keys.length);
     });
 
-    it('describes every report completely and keeps only the orders, sales and fading customers reports available', () => {
+    it('describes every report completely and keeps only the orders, sales, fading customers and discounts reports available', () => {
         for (const r of ANALYTICS_REPORTS) {
             for (const field of [r.key, r.title, r.description, r.area, r.permission, r.note]) {
                 expect(field.trim(), r.key).not.toBe('');
             }
             expect(r.status, r.key).toBe(
-                ['orders', 'sales', 'fading-customers'].includes(r.key) ? 'available' : 'planned',
+                ['orders', 'sales', 'fading-customers', 'discounts-bonuses'].includes(r.key)
+                    ? 'available'
+                    : 'planned',
             );
         }
     });

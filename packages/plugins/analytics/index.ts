@@ -63,3 +63,11 @@ export { emptyGrossProfitFilters } from './src/gross-profit/gross-profit.types';
 export type { GrossProfitFilters, GrossProfitRow } from './src/gross-profit/gross-profit.types';
 export { ClientTurnoverSeriesService } from './src/client-turnover/client-turnover-series.service';
 export type { TurnoverMonth } from './src/client-turnover/client-turnover-series';
+export { DiscountFigurePort, ReportPartnerPort } from './src/discount-bonus-report/report-ports';
+export type {
+    DiscountFigure,
+    DiscountFigureRequest,
+    DiscountFigureSource,
+    ReportPartner,
+    ReportPartnerSource,
+} from './src/discount-bonus-report/discount-bonus-report.types';

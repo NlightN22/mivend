@@ -24,6 +24,16 @@ export const SALES_REPORTS: AnalyticsReport[] = [
         note: 'Read from the analytics service, which holds posted realization documents, customer returns and sales corrections. The amounts are preliminary until the ERP side confirms the signs; different currencies are never added, each is its own row.',
     },
     {
+        key: 'discounts-bonuses',
+        title: 'Discounts and retro bonuses',
+        description:
+            'Net revenue, discounts and retro bonuses with their share of revenue, by brand, counterparty or partner.',
+        area: 'sales',
+        permission,
+        status: 'available',
+        note: 'Read from the analytics service (gross profit: net revenue and retro bonus only, never its cost or profit). The discount column appears when the discounts method is wired. Rows stay inside the viewer scope; the partner view needs the partners right.',
+    },
+    {
         key: 'sales-dynamics',
         title: 'Sales dynamics',
         description:

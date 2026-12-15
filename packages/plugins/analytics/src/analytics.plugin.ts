@@ -1,3 +1,5 @@
+import { concatAST } from 'graphql';
+import { discountBonusReportSchema } from './discount-bonus-report/discount-bonus-report.schema';
 import { OrganizationSplitService } from './order-slices/organization-split.service';
 import { PluginCommonModule, Type, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
@@ -5,6 +7,9 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 
 import { AnalyticsResolver } from './analytics.resolver';
 import { adminApiSchema } from './analytics.schema';
+import { DiscountBonusReportResolver } from './discount-bonus-report/discount-bonus-report.resolver';
+import { DiscountBonusReportService } from './discount-bonus-report/discount-bonus-report.service';
+import { DiscountFigurePort, ReportPartnerPort } from './discount-bonus-report/report-ports';
 import { OrderAnalyticsGroupsResolver } from './order-analytics/order-analytics-groups.resolver';
 import { OrderAnalyticsGroupsService } from './order-analytics/order-analytics-groups.service';
 import { OrderAnalyticsEntityNamesService } from './order-analytics/order-analytics-entity-names.service';
@@ -63,6 +68,9 @@ import type { AnalyticsPluginOptions } from './types';
         OrderAnalyticsFilterValuesService,
         GrossProfitClient,
         GrossProfitAnalyticsService,
+        DiscountBonusReportService,
+        DiscountFigurePort,
+        ReportPartnerPort,
         SalesMetricsClient,
         SalesAnalyticsService,
         SalesClientTotalsService,
@@ -70,6 +78,8 @@ import type { AnalyticsPluginOptions } from './types';
     ],
     exports: [
         GrossProfitAnalyticsService,
+        DiscountFigurePort,
+        ReportPartnerPort,
         OrderAnalyticsService,
         OrderSliceAnalyticsService,
         CustomerBaseAnalyticsService,
@@ -78,12 +88,13 @@ import type { AnalyticsPluginOptions } from './types';
         ClientTurnoverSeriesService,
     ],
     adminApiExtensions: {
-        schema: adminApiSchema,
+        schema: concatAST([adminApiSchema, discountBonusReportSchema]),
         resolvers: [
             AnalyticsResolver,
             OrderAnalyticsResolver,
             OrderAnalyticsGroupsResolver,
             SalesAnalyticsResolver,
+            DiscountBonusReportResolver,
         ],
     },
     compatibility: '>0.0.0',

@@ -87,6 +87,7 @@ import { PartnerCreditStateService } from './credit-change/partner-credit-state.
 import { PartnerCreditBackfillService } from './partner-credit-backfill.service';
 import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerCreditRecomputeService } from './partner-credit-recompute.service';
+import { ReportPartnerAdapter } from './report-partner.adapter';
 import { PartnerLinkService } from './partner-link.service';
 import { PartnerDeactivationService } from './empty/partner-deactivation.service';
 import { PartnerEmptyPort } from './empty/partner-empty.port';
@@ -176,6 +177,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         StaffPositionService,
         PartnerReadService,
         CounterpartyPartnerLookupService,
+        ReportPartnerAdapter,
         PartnerSearchProvider,
         PartnerCommitmentSummaryService,
         PartnerFinanceService,
