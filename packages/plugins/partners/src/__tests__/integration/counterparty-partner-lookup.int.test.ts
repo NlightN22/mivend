@@ -62,7 +62,7 @@ describe('partner of a counterparty row', () => {
     it('ignores a closed link', async () => {
         const made = await held('Closed', '2');
         await f.dataSource.query(
-            `UPDATE partner_counterparty SET "validTo" = CURRENT_DATE WHERE "partnerId" = $1`,
+            `UPDATE partner_counterparty SET "validTo" = "validFrom" WHERE "partnerId" = $1`,
             [made.partner],
         );
         expect(await namesOf([made.cp])).toEqual({});
