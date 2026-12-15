@@ -13,7 +13,7 @@ const draft = (patch: Partial<RebateAgreementDraft> = {}): RebateAgreementDraft 
     metric: 'turnover',
     scale: [{ threshold: 100, ratePercent: 2 }],
     limitAmount: null,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
     goalAmount: null,
     ...patch,
 });
@@ -30,7 +30,7 @@ describe('validateDraft', () => {
         [{ currency: 'rub' }, 'CURRENCY_INVALID'],
         [{ metric: 'margin' }, 'METRIC_NOT_ALLOWED'],
         [{ settlementInterval: 'week' }, 'INTERVAL_NOT_ALLOWED'],
-        [{ goalCommitmentUuid: 'c', goalAmount: 5 }, 'GOAL_AMBIGUOUS'],
+        [{ goalPartnerCommitmentUuid: 'c', goalAmount: 5 }, 'GOAL_AMBIGUOUS'],
         [{ goalAmount: 1.5 }, 'GOAL_AMOUNT_INVALID'],
         [{ limitAmount: 0 }, 'LIMIT_INVALID'],
         [{ scale: [{ threshold: 1, ratePercent: 11 }] }, 'RATE_ABOVE_TEMPLATE_MAXIMUM'],

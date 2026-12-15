@@ -1,3 +1,4 @@
+import { goalIsAmbiguous, type GoalIssue } from './rebate-goal';
 import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
 import { baseOverlapsInterval } from './rebate-base-period';
 import { GROWTH_METRIC, growthIssues, type GrowthIssue, type GrowthTerms } from './rebate-growth';
@@ -16,8 +17,9 @@ export interface RebateAgreementDraft {
     metric: string;
     scale: RebateScaleStep[];
     limitAmount: number | null;
-    goalCommitmentUuid: string | null;
+    goalPartnerCommitmentUuid: string | null;
     goalAmount: number | null;
+    goalSnapshotAmount?: number | null;
     assortment?: AssortmentTerms | null;
     belowFloorAllowed?: boolean | null;
     growth?: GrowthTerms | null;
@@ -43,7 +45,7 @@ export type DraftIssue =
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
     | 'INTERVAL_NOT_ALLOWED'
-    | 'GOAL_AMBIGUOUS'
+    | GoalIssue
     | 'LIMIT_INVALID'
     | 'GOAL_AMOUNT_INVALID'
     | 'RATE_ABOVE_TEMPLATE_MAXIMUM';
@@ -69,8 +71,9 @@ export function validateDraft(
     if (!/^[A-Z]{3}$/.test(draft.currency)) issues.add('CURRENCY_INVALID');
     if (!rules.metrics.includes(draft.metric)) issues.add('METRIC_NOT_ALLOWED');
     if (!rules.intervals.includes(draft.settlementInterval)) issues.add('INTERVAL_NOT_ALLOWED');
-    if (draft.goalCommitmentUuid !== null && draft.goalAmount !== null)
+    if (goalIsAmbiguous(draft.goalPartnerCommitmentUuid, draft.goalAmount)) {
         issues.add('GOAL_AMBIGUOUS');
+    }
     if (draft.goalAmount !== null && !wholePositive(draft.goalAmount))
         issues.add('GOAL_AMOUNT_INVALID');
     if (draft.limitAmount !== null && !wholePositive(draft.limitAmount))

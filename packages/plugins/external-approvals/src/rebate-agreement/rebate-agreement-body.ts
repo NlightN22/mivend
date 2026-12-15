@@ -35,7 +35,8 @@ export interface RebateAgreementFacts {
     scale: Array<{ threshold: number; ratePercent: number }>;
     limitAmount: number | null;
     goalAmount: number | null;
-    goalCommitmentUuid: string | null;
+    goalPartnerCommitmentUuid: string | null;
+    goalSnapshotAmount: number | null;
     assortment: AssortmentTerms | null;
     growth: GrowthTerms | null;
     scopeSize: number;
@@ -148,7 +149,11 @@ export function buildRebateAgreementBody(
     const growth = facts.metric === 'growth' ? facts.growth : null;
     const estimate = growth
         ? null
-        : concessionEstimate(maxRatePercent, facts.goalAmount, facts.limitAmount);
+        : concessionEstimate(
+              maxRatePercent,
+              facts.goalAmount ?? facts.goalSnapshotAmount,
+              facts.limitAmount,
+          );
     return {
         source: options.sourceId,
         approvalType: REBATE_AGREEMENT_APPROVAL_TYPE,
@@ -177,7 +182,7 @@ export function buildRebateAgreementBody(
             })),
             limitAmount: facts.limitAmount,
             goalAmount: facts.goalAmount,
-            goalCommitmentId: facts.goalCommitmentUuid,
+            goalCommitmentId: facts.goalPartnerCommitmentUuid,
             scopeSize: Math.min(MAX_SCOPE_SIZE, Math.max(0, facts.scopeSize)),
             ...(facts.goods && { productConditions: facts.goods }),
             ...(facts.counterpartyScope && {
@@ -186,7 +191,7 @@ export function buildRebateAgreementBody(
                     name: `Контрагенты соглашения № ${facts.number}`.slice(0, 200),
                 },
             }),
-            ...(facts.goalCommitmentUuid &&
+            ...(facts.goalPartnerCommitmentUuid &&
                 facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
             ...(growth && { growth: growthBlock(growth, facts.scale) }),
             ...recipientBlock(facts.recipient),

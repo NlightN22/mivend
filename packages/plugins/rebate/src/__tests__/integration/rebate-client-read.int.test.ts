@@ -47,7 +47,7 @@ beforeAll(async () => {
     );
     await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1, "partnerUuid" uuid,
         status varchar, currency varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb,
-        "limitAmount" bigint, "goalAmount" bigint, "publishedToClient" boolean default false)`);
+        "limitAmount" bigint, "goalAmount" bigint, "goalSnapshotAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid, "periodFrom" date,
         "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar, kind varchar not null default 'regular')`);
     const facts = { turnover: async () => turnover } as unknown as RebateFactPort;
@@ -160,6 +160,23 @@ describe('RebateClientReadService on real Postgres', () => {
             amountIfEndedNow: 1_000,
             amountAtGoal: 21_000,
         });
+    });
+
+    it('shows the cap only when set, and the copied target of a linked commitment as the goal', async () => {
+        const goalAndCap = async (): Promise<unknown> => {
+            const rows = await service.agreements(ctx());
+            const own = rows.find(r => r.uuid === A_OWN) as Record<string, unknown>;
+            return { goalAmount: own.goalAmount, limitAmount: own.limitAmount };
+        };
+        await db.query(
+            `UPDATE rebate_agreement SET "limitAmount" = NULL, "goalAmount" = NULL, "goalSnapshotAmount" = 700000 WHERE uuid = $1`,
+            [A_OWN],
+        );
+        expect(await goalAndCap()).toEqual({ goalAmount: 700_000, limitAmount: null });
+        await db.query(`UPDATE rebate_agreement SET "limitAmount" = 50000 WHERE uuid = $1`, [
+            A_OWN,
+        ]);
+        expect(await goalAndCap()).toEqual({ goalAmount: 700_000, limitAmount: 50_000 });
     });
 
     it('refuses the progress and the settlements of an unpublished or foreign agreement', async () => {

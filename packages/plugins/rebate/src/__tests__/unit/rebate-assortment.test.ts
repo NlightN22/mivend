@@ -23,7 +23,7 @@ const draft = (patch: Partial<AssortmentDraft> = {}): AssortmentDraft => ({
     scale: [{ threshold: 0, ratePercent: 3 }],
     assortment: terms(2),
     goalAmount: null,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
     ...patch,
 });
 

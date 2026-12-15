@@ -29,7 +29,8 @@ const facts: RebateAgreementFacts = {
     ],
     limitAmount: null,
     goalAmount: 1_000_000,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
+    goalSnapshotAmount: null,
     assortment: null,
     growth: null,
     scopeSize: 12,
@@ -79,8 +80,9 @@ describe('buildRebateAgreementBody', () => {
             {
                 ...facts,
                 goalAmount: null,
-                goalCommitmentUuid: '77777777-7777-4777-8777-777777777777',
-                commitmentTarget: { value: 12.5, unit: 'ед.' },
+                goalPartnerCommitmentUuid: '77777777-7777-4777-8777-777777777777',
+                goalSnapshotAmount: 1_250,
+                commitmentTarget: { value: 1_250, currency: 'RUB' },
                 counterpartyScope: { id: 'scope-1', version: 2, count: 3 },
                 goods: {
                     include: [{ brands: [{ id: 'm1', name: 'Марка' }] }],
@@ -125,9 +127,15 @@ describe('buildRebateAgreementBody', () => {
     it('keeps the goal a figure or a commitment, never both', () => {
         const goal = '44444444-4444-4444-8444-444444444444';
         const body = buildRebateAgreementBody(
-            { ...facts, goalAmount: null, goalCommitmentUuid: goal },
+            {
+                ...facts,
+                goalAmount: null,
+                goalPartnerCommitmentUuid: goal,
+                goalSnapshotAmount: 2_000_000,
+            },
             options,
         );
+        expect(body.rebateAgreement.facts.concessionEstimate).toBe(90_000);
         expect(body.rebateAgreement).toMatchObject({ goalAmount: null, goalCommitmentId: goal });
         expect(approvalBodyViolations(body)).toEqual([]);
         const both = {

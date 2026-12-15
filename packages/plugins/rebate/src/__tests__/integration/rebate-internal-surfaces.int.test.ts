@@ -35,7 +35,7 @@ beforeAll(async () => {
     );
     await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar,
         currency varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb,
-        "limitAmount" bigint, "goalAmount" bigint, "publishedToClient" boolean default false)`);
+        "limitAmount" bigint, "goalAmount" bigint, "goalSnapshotAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(
         `CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, status varchar, "publishedToClient" boolean)`,
     );

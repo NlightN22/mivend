@@ -7,7 +7,8 @@ export interface TermsDraft {
     settlementInterval: string;
     scale: Array<{ threshold: number; ratePercent: number }>;
     goalAmount: number | null;
-    goalCommitmentUuid?: string | null;
+    goalSnapshotAmount?: number | null;
+    goalPartnerCommitmentUuid?: string | null;
     limitAmount?: number | null;
     limitPerParticipant?: number | null;
     limitProgram?: number | null;
@@ -33,7 +34,7 @@ export function applyTerms<T extends TermsDraft>(draft: T, rules: FieldRule[]): 
         }
         const number = NUMBERS.find(n => n.field === rule.field);
         if (!number || !(number.field in next) || next[number.field] !== null) continue;
-        if (number.field === 'goalAmount' && next.goalCommitmentUuid) continue;
+        if (number.field === 'goalAmount' && next.goalPartnerCommitmentUuid) continue;
         next[number.field] = Number(rule.default);
     }
     return next as T;
@@ -62,19 +63,22 @@ function rateKinds(draft: TermsDraft, rule: FieldRule): Array<TermKind | null> {
 }
 
 function commitmentKind(draft: TermsDraft, rule: FieldRule): TermKind | null {
-    if (fixed(rule)) return draft.goalCommitmentUuid ? 'FIXED' : null;
-    return rule.presence === 'required' && !draft.goalCommitmentUuid ? 'REQUIRED' : null;
+    if (fixed(rule)) return draft.goalPartnerCommitmentUuid ? 'FIXED' : null;
+    return rule.presence === 'required' && !draft.goalPartnerCommitmentUuid ? 'REQUIRED' : null;
 }
 
 function numberKind(draft: TermsDraft, rule: FieldRule, ceiling: boolean): TermKind | null {
-    const value = draft[rule.field as (typeof NUMBERS)[number]['field']] ?? null;
+    const field = rule.field as (typeof NUMBERS)[number]['field'];
+    const value =
+        (field === 'goalAmount' ? (draft.goalAmount ?? draft.goalSnapshotAmount) : draft[field]) ??
+        null;
     if (fixed(rule)) {
         const expected = rule.default === null ? null : Number(rule.default);
         return value === expected ? null : 'FIXED';
     }
     if (value === null) {
         // "No limit" is above any ceiling; a linked commitment is a goal too.
-        const linked = rule.field === 'goalAmount' && !!draft.goalCommitmentUuid;
+        const linked = rule.field === 'goalAmount' && !!draft.goalPartnerCommitmentUuid;
         const needed = rule.presence === 'required' || (ceiling && rule.max !== null);
         return needed && !linked ? 'REQUIRED' : null;
     }
@@ -89,7 +93,7 @@ export function termIssues(draft: TermsDraft, rules: FieldRule[]): TermIssue[] {
     for (const rule of rules) {
         if (rule.field === 'settlementInterval') add('INTERVAL', intervalKind(draft, rule));
         if (rule.field === 'ratePercent') rateKinds(draft, rule).forEach(k => add('RATE', k));
-        if (rule.field === 'commitment' && 'goalCommitmentUuid' in draft) {
+        if (rule.field === 'commitment' && 'goalPartnerCommitmentUuid' in draft) {
             add('COMMITMENT', commitmentKind(draft, rule));
         }
         const number = NUMBERS.find(n => n.field === rule.field);

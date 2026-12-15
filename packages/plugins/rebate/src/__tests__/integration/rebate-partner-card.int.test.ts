@@ -35,9 +35,12 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
+    await db.query(
+        `CREATE TABLE partner_commitment (id serial primary key, uuid uuid, number varchar)`,
+    );
+        await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
-        "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalCommitmentUuid" uuid,
+        "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
         "factBase" bigint, "factDataDate" timestamp)`);

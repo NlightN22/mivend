@@ -28,6 +28,7 @@ export interface ClientRebateProgram {
     periodTo: string;
     settlementInterval: SettlementInterval;
     goalAmount: number | null;
+    limitAmount: number | null;
     started: boolean;
     deadline: string;
     assortment: AssortmentTerms | null;
@@ -51,7 +52,8 @@ export class RebateClientProgramReadService {
             this.connection,
             ctx,
             `SELECT p.uuid, p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo",
-                    p."settlementInterval", p.assortment, x."goalAmount"::float8 AS "goalAmount"
+                    p."settlementInterval", p.assortment, x."goalAmount"::float8 AS "goalAmount",
+                    p."limitPerParticipant"::float8 AS "limitAmount"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 AND x.status = 'joined' AND p.status IN ('active', 'suspended')
                 AND p."publishedToClient" AND x."publishedToClient" AND p."periodTo" >= current_date

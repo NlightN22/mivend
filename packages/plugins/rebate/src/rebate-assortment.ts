@@ -45,14 +45,15 @@ export interface AssortmentDraft {
     scale: RebateScaleStep[];
     assortment?: AssortmentTerms | null;
     goalAmount: number | null;
-    goalCommitmentUuid?: string | null;
+    goalPartnerCommitmentUuid?: string | null;
 }
 
 export function assortmentIssues(draft: AssortmentDraft): AssortmentIssue[] {
     const terms = draft.assortment ?? null;
     if (draft.metric !== ASSORTMENT_METRIC) return terms ? ['ASSORTMENT_NOT_APPLICABLE'] : [];
     const issues: AssortmentIssue[] = [];
-    if (draft.goalAmount !== null || draft.goalCommitmentUuid) issues.push('GOAL_NOT_APPLICABLE');
+    if (draft.goalAmount !== null || draft.goalPartnerCommitmentUuid)
+        issues.push('GOAL_NOT_APPLICABLE');
     // One rate on the whole turnover: the condition is the item count, not a turnover threshold.
     if (draft.scale.length !== 1 || draft.scale[0].threshold !== 0) {
         issues.push('ASSORTMENT_SCALE_INVALID');

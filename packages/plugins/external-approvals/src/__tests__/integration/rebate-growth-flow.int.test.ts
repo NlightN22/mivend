@@ -49,7 +49,7 @@ beforeEach(async () => {
                 { threshold: 15, ratePercent: 2.5 },
             ],
             limitAmount: 5_000_000,
-            goalCommitmentUuid: null,
+            goalPartnerCommitmentUuid: null,
             goalAmount: null,
             growth: { basePeriod: 'previous', minimumBase: 200_000 },
         },

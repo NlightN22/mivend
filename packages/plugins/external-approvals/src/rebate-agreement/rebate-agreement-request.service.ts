@@ -32,36 +32,28 @@ type FactsRow = Omit<
     recipientName: string | null;
     scopeSize: string;
     ownTemplateName: string | null;
-    commitmentKind: string | null;
-    commitmentTarget: string | null;
-    commitmentCurrency: string | null;
 };
 
 const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.currency, a."partnerUuid",
         p.name AS "partnerName", t.key AS "templateKey", t.name AS "ownTemplateName",
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
-        a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid", a.assortment, a.growth, a."belowFloorAllowed",
-        (a."goalCommitmentUuid" IS NOT NULL OR EXISTS (SELECT 1 FROM partner_commitment pcm
+        a."goalAmount"::float8 AS "goalAmount", a."goalPartnerCommitmentUuid",
+        a."goalSnapshotAmount"::float8 AS "goalSnapshotAmount", a.assortment, a.growth, a."belowFloorAllowed",
+        (a."goalPartnerCommitmentUuid" IS NOT NULL OR EXISTS (SELECT 1 FROM partner_commitment pcm
            WHERE pcm."partnerId" = p.id AND pcm.status = 'effective' AND pcm."validTo" >= CURRENT_DATE)) AS "hasCommitments",
         r."erpId" AS "recipientId", r.name AS "recipientName",
-        cc.kind AS "commitmentKind", cc.target::text AS "commitmentTarget", k.currency AS "commitmentCurrency",
         (SELECT count(*) FROM partner_counterparty pc WHERE pc."partnerId" = p.id AND pc."validTo" IS NULL) AS "scopeSize"
     FROM rebate_agreement a
     JOIN partner p ON p.uuid = a."partnerUuid"
     JOIN rebate_template t ON t.uuid = a."templateUuid"
     LEFT JOIN counterparty r ON r.id = a."recipientCounterpartyId"
-    LEFT JOIN contract_commitment cc ON cc.uuid::text = a."goalCommitmentUuid"::text
-    LEFT JOIN contract k ON k.id = cc."contractId"
     WHERE a.uuid = $1`;
 
-// Money in minor units of the contract currency, a volume in units; nothing when neither can be said.
+// The snapshot copied into the filed version, in minor units of the agreement currency.
 function targetOf(row: FactsRow): CommitmentTarget | null {
-    if (row.commitmentTarget === null) return null;
-    const value = Number(row.commitmentTarget);
-    if (row.commitmentKind === 'volume') return { value, unit: 'ед.' };
-    const currency = row.commitmentCurrency ?? '';
-    return /^[A-Z]{3}$/.test(currency) ? { value: Math.round(value * 100), currency } : null;
+    if (row.goalPartnerCommitmentUuid === null || row.goalSnapshotAmount === null) return null;
+    return { value: row.goalSnapshotAmount, currency: row.currency };
 }
 
 // Writes the outbox row inside the submit transaction; the sender task does the HTTP call later.

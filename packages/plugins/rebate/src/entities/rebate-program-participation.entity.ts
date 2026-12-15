@@ -32,8 +32,9 @@ export class RebateProgramParticipation extends UuidEntity {
     @Column({ type: 'bigint', nullable: true, transformer: nullableMoney })
     goalAmount!: number | null;
 
+    // Set when the goal follows a partner commitment; `goalAmount` then holds the target copied at joining.
     @Column({ type: 'uuid', nullable: true })
-    commitmentUuid!: string | null;
+    goalPartnerCommitmentUuid!: string | null;
 
     @Column({ type: 'varchar' })
     joiningMode!: string;

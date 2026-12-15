@@ -16,11 +16,6 @@ const row = (over: Partial<AgreementRow> = {}): AgreementRow => ({
     settlementInterval: 'quarter',
     scale: [{ threshold: 100, ratePercent: 1 }],
     goalAmount: null,
-    commitmentKind: null,
-    commitmentTarget: null,
-    commitmentCurrency: null,
-    commitmentConsumed: null,
-    commitmentState: null,
     factBase: null,
     expectedBonus: null,
     lastSettlementNumber: null,
@@ -29,14 +24,6 @@ const row = (over: Partial<AgreementRow> = {}): AgreementRow => ({
     lastSettlementAmount: null,
     ...over,
 });
-
-const volume = (consumed: number | null, state: string | null): AgreementRow =>
-    row({
-        commitmentKind: 'volume',
-        commitmentTarget: 8,
-        commitmentConsumed: consumed,
-        commitmentState: state,
-    });
 
 describe('toAgreementItem', () => {
     it('leaves every figure without a source unknown', () => {
@@ -49,25 +36,16 @@ describe('toAgreementItem', () => {
         });
     });
 
-    it('keeps a volume goal as a quantity and caps the fulfilment', () => {
-        expect(toAgreementItem(volume(20, 'ON_TRACK'))).toMatchObject({
-            goalKind: 'volume',
-            goalValue: 8,
-            goalCurrency: null,
-            goalPercent: 100,
+    it('shows the effective goal as money in the currency of the agreement', () => {
+        expect(toAgreementItem(row({ goalAmount: 500000, factBase: 250000 }))).toMatchObject({
+            goalKind: 'amount',
+            goalValue: 500000,
+            goalCurrency: 'RUB',
+            goalPercent: 50,
         });
     });
 
-    it.each(['STALE', 'UNAVAILABLE', null])('has no fulfilment for the state %s', state => {
-        expect(toAgreementItem(volume(2, state)).goalPercent).toBeNull();
-    });
-
-    it('has no fulfilment before the first judgement', () => {
-        expect(toAgreementItem(volume(null, 'GRACE')).goalPercent).toBeNull();
-    });
-
-    it('has no money goal when the contract currency is unknown', () => {
-        const item = toAgreementItem(row({ commitmentKind: 'amount', commitmentTarget: 10 }));
-        expect(item).toMatchObject({ goalKind: null, goalValue: null });
+    it('has no goal percent without a fact', () => {
+        expect(toAgreementItem(row({ goalAmount: 500000 })).goalPercent).toBeNull();
     });
 });

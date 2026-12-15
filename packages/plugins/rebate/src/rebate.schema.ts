@@ -87,7 +87,10 @@ export const rebateSchema: DocumentNode = gql`
         growth: RebateGrowth
         scale: [RebateScaleStep!]!
         limitAmount: Float
-        goalCommitmentUuid: String
+        "The partner commitment the goal follows; its target is copied into goalSnapshotAmount. Never together with goalAmount."
+        goalPartnerCommitmentUuid: String
+        goalPartnerCommitmentNumber: String
+        goalSnapshotAmount: Float
         goalAmount: Float
         belowFloorAllowed: Boolean!
         publishedToClient: Boolean!
@@ -160,7 +163,7 @@ export const rebateSchema: DocumentNode = gql`
         growth: RebateGrowthInput
         scale: [RebateScaleStepInput!]!
         limitAmount: Float
-        goalCommitmentUuid: String
+        goalPartnerCommitmentUuid: String
         goalAmount: Float
         belowFloorAllowed: Boolean
     }

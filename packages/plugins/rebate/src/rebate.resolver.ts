@@ -104,7 +104,7 @@ export class RebateResolver {
                     ...input,
                     limitAmount: input.limitAmount ?? null,
                     goalAmount: input.goalAmount ?? null,
-                    goalCommitmentUuid: input.goalCommitmentUuid ?? null,
+                    goalPartnerCommitmentUuid: input.goalPartnerCommitmentUuid ?? null,
                 },
                 ctx.activeUserId ? Number(ctx.activeUserId) : null,
             );

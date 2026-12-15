@@ -78,8 +78,19 @@ const join = (
     programUuid: string,
     partnerUuid = PARTNER_A,
     goal: number | null = null,
+    link: string | null = null,
 ): Promise<string> =>
-    joins.join(ctx, { programUuid, partnerUuid, goalAmount: goal, baseAmount: null }, 1);
+    joins.join(
+        ctx,
+        {
+            programUuid,
+            partnerUuid,
+            goalAmount: goal,
+            goalPartnerCommitmentUuid: link,
+            baseAmount: null,
+        },
+        1,
+    );
 
 beforeAll(async () => {
     await createTestSchema(schema);
@@ -102,11 +113,13 @@ beforeAll(async () => {
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,
         "budgetPolicy" varchar, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE partner_commitment (id serial primary key, uuid uuid, number varchar, "partnerId" int, kind varchar, currency varchar,
+        target numeric(18,3), status varchar, "validFrom" date, "validTo" date)`);
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
-        "programVersion" int, "partnerUuid" uuid, "baseAmount" bigint, "goalAmount" bigint, "commitmentUuid" uuid,
+        "programVersion" int, "partnerUuid" uuid, "baseAmount" bigint, "goalAmount" bigint, "goalPartnerCommitmentUuid" uuid,
         "joiningMode" varchar, "joinedAt" timestamp, status varchar default 'joined', "exitedOn" date, "joinedByUserId" int,
         "recipientCounterpartyId" int, "publishedToClient" boolean default false,
         "updatedAt" timestamp default now(), UNIQUE ("programUuid", "partnerUuid"))`);
@@ -140,7 +153,7 @@ beforeEach(async () => {
     verdict = 'matched';
     turnover = null;
     await db.query(
-        `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation RESTART IDENTITY`,
+        `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation, partner_commitment RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO partner (uuid, name) VALUES ($1, 'Partner A'), ($2, 'Partner B')`, [
         PARTNER_A,
@@ -223,6 +236,26 @@ describe('RebateProgramJoinService on real Postgres', () => {
         });
         await join(uuid, PARTNER_B, 300);
         expect((await reads.participation(ctx, uuid, PARTNER_B))?.goalAmount).toBe(300);
+    });
+
+    it('copies the target of a partner commitment and refuses both goals', async () => {
+        const uuid = await activeProgram();
+        const [{ uuid: link }] = await db.query(
+            `INSERT INTO partner_commitment (uuid, "partnerId", kind, currency, target, status, "validFrom", "validTo")
+             VALUES (gen_random_uuid(), 1, 'amount', 'RUB', 70.25, 'effective', '2027-01-01', '2027-12-31') RETURNING uuid`,
+        );
+        const both = join(uuid, PARTNER_A, 300, link);
+        await expect(both).rejects.toMatchObject({ code: 'INVALID', issues: ['GOAL_AMBIGUOUS'] });
+        expect(await rows()).toBe(0);
+        await join(uuid, PARTNER_A, null, link);
+        await db.query(`UPDATE partner_commitment SET target = 999`);
+        expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
+            goalAmount: 7025,
+            goalPartnerCommitmentUuid: link,
+        });
+        await expect(join(uuid, PARTNER_B, null, link)).rejects.toMatchObject({
+            issues: ['GOAL_COMMITMENT_NOT_FOUND'],
+        });
     });
 
     it('refuses a partner outside or unknown to the scope, fail closed', async () => {

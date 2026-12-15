@@ -137,6 +137,7 @@ export class RebateProgramResolver {
             programUuid: string;
             partnerUuid: string;
             goalAmount?: number | null;
+            goalPartnerCommitmentUuid?: string | null;
             baseAmount?: number | null;
         },
     ): Promise<Row> {
@@ -148,6 +149,7 @@ export class RebateProgramResolver {
                     programUuid: args.programUuid,
                     partnerUuid: args.partnerUuid,
                     goalAmount: args.goalAmount ?? null,
+                    goalPartnerCommitmentUuid: args.goalPartnerCommitmentUuid ?? null,
                     baseAmount: args.baseAmount ?? null,
                 },
                 ctx.activeUserId ? Number(ctx.activeUserId) : null,

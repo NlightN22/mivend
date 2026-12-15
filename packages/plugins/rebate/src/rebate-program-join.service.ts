@@ -5,6 +5,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import type { RebateParticipationStatus } from './entities/rebate-program-participation.entity';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
+import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
 import { RebateFactPort } from './rebate-fact-source';
 import { overlappingRebate } from './rebate-live-overlap';
 import { keepRecipient } from './rebate-recipient';
@@ -17,10 +18,12 @@ export interface JoinInput {
     programUuid: string;
     partnerUuid: string;
     goalAmount: number | null;
+    goalPartnerCommitmentUuid?: string | null;
     baseAmount: number | null;
 }
 
 interface ProgramRow {
+    currency: string;
     version: number;
     status: RebateProgramStatus;
     periodFrom: string;
@@ -42,6 +45,9 @@ export class RebateProgramJoinService {
 
     async join(ctx: RequestContext, input: JoinInput, userId: number | null): Promise<string> {
         const issues = validateJoin(input.goalAmount, input.baseAmount);
+        if (goalIsAmbiguous(input.goalPartnerCommitmentUuid, input.goalAmount)) {
+            issues.push('GOAL_AMBIGUOUS');
+        }
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         const partnerId = await this.partnerId(ctx, input.partnerUuid);
         return withAggregateLock(
@@ -82,15 +88,24 @@ export class RebateProgramJoinService {
                     periodTo: program.periodTo,
                 });
                 if (clash) throw new RebateProgramError('OVERLAP', [clash]);
+                const linked = await snapshotGoalCommitment(
+                    this.connection,
+                    txCtx,
+                    input.goalPartnerCommitmentUuid,
+                    { ...program, partnerUuid: input.partnerUuid },
+                );
+                if (linked.issues.length > 0)
+                    throw new RebateProgramError('INVALID', linked.issues);
                 const goal =
+                    linked.snapshot ??
                     input.goalAmount ??
                     (program.goalAmount === null ? null : Number(program.goalAmount));
                 const [row] = await ctxQuery<Array<{ uuid: string }>>(
                     this.connection,
                     txCtx,
                     `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid", "baseAmount",
-                            "goalAmount", "joiningMode", "joinedAt", "joinedByUserId")
-                     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, now(), $7)
+                            "goalAmount", "joiningMode", "joinedAt", "joinedByUserId", "goalPartnerCommitmentUuid")
+                     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, now(), $7, $8)
                      ON CONFLICT ("programUuid", "partnerUuid") DO UPDATE SET "partnerUuid" = EXCLUDED."partnerUuid"
                      RETURNING uuid`,
                     [
@@ -101,6 +116,7 @@ export class RebateProgramJoinService {
                         goal,
                         MODE,
                         userId,
+                        input.goalPartnerCommitmentUuid ?? null,
                     ],
                 );
                 await keepRecipient(
@@ -168,7 +184,7 @@ export class RebateProgramJoinService {
         const [row] = await ctxQuery<ProgramRow[]>(
             this.connection,
             ctx,
-            `SELECT p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
+            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
                FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
             [uuid],
         );

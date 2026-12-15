@@ -93,6 +93,8 @@ export const rebateShopSchema: DocumentNode = gql`
         periodTo: String!
         settlementInterval: String!
         goalAmount: Float
+        "Cap of the bonus of the partner in this program; null when none."
+        limitAmount: Float
         started: Boolean!
         deadline: String!
         assortment: ClientRebateAssortment

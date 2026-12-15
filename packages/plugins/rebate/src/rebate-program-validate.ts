@@ -85,7 +85,7 @@ function baseValid(draft: RebateProgramDraft): boolean {
     return validDay(from) && validDay(to) && from <= to && to < draft.periodFrom;
 }
 
-export type JoinIssue = 'GOAL_AMOUNT_INVALID' | 'BASE_AMOUNT_INVALID';
+export type JoinIssue = 'GOAL_AMOUNT_INVALID' | 'BASE_AMOUNT_INVALID' | 'GOAL_AMBIGUOUS';
 
 export function validateJoin(goalAmount: number | null, baseAmount: number | null): JoinIssue[] {
     const issues: JoinIssue[] = [];

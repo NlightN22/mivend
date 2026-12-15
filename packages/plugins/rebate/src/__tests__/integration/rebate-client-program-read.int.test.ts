@@ -63,7 +63,8 @@ beforeAll(async () => {
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
-        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, assortment jsonb, scale jsonb, "publishedToClient" boolean default false)`);
+        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, assortment jsonb, scale jsonb, "publishedToClient" boolean default false,
+        "limitPerParticipant" bigint, "limitProgram" bigint)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, status varchar, "exitedOn" date, "publishedToClient" boolean default false)`);
     const facts = {
@@ -121,6 +122,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             periodTo: day(100),
             settlementInterval: 'end',
             goalAmount: 1_000_000,
+            limitAmount: null,
             started: true,
             deadline: day(100),
             assortment: null,
@@ -135,6 +137,16 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             },
         });
         expect(asked).toEqual([P1]);
+    });
+
+    it('shows the cap of the participant when set, never the budget of the program', async () => {
+        await db.query(
+            `UPDATE rebate_program SET "limitPerParticipant" = 250000, "limitProgram" = 9000000 WHERE uuid = $1::text::uuid`,
+            [OWN],
+        );
+        const [row] = await service.list(ctx());
+        expect(row).toMatchObject({ limitAmount: 250_000 });
+        expect(JSON.stringify(row)).not.toContain('9000000');
     });
 
     it('shows nothing of an internal program or participation, and reads no fact for it', async () => {

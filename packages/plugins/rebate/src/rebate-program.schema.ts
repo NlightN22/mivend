@@ -45,7 +45,9 @@ export const rebateProgramSchema: DocumentNode = gql`
         partnerName: String
         baseAmount: Float
         goalAmount: Float
-        commitmentUuid: String
+        "The partner commitment the goal follows; goalAmount is then the target copied at joining."
+        goalPartnerCommitmentUuid: String
+        goalPartnerCommitmentNumber: String
         joiningMode: String!
         joinedAt: DateTime!
         status: String!
@@ -92,6 +94,7 @@ export const rebateProgramSchema: DocumentNode = gql`
             programUuid: String!
             partnerUuid: String!
             goalAmount: Float
+            goalPartnerCommitmentUuid: String
             baseAmount: Float
         ): RebateProgramParticipation!
         exitRebateProgram(

@@ -11,10 +11,10 @@ import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
 import { RebateFactPort } from './rebate-fact-source';
+import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
 import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
 import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
-import { commitmentGoalIssues } from './templates/commitment-goal';
 import { termIssues } from './templates/document-terms';
 
 export type RebateApprovalOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
@@ -35,7 +35,7 @@ interface AgreementRow extends RebateAgreementDraft {
 
 const DRAFT_SQL = `SELECT version, status, "partnerUuid", "templateUuid", currency, "periodFrom"::text AS "periodFrom",
         "periodTo"::text AS "periodTo", "settlementInterval", metric, scale,
-        "limitAmount"::float8 AS "limitAmount", "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", assortment, growth
+        "limitAmount"::float8 AS "limitAmount", "goalPartnerCommitmentUuid", "goalAmount"::float8 AS "goalAmount", assortment, growth
     FROM rebate_agreement WHERE uuid = $1 LIMIT 1`;
 
 // The only way an agreement leaves the draft: the request is queued and the status moves in one transaction.
@@ -153,10 +153,19 @@ export class RebateApprovalService {
             const template = await this.agreements.templateRules(txCtx, row.templateUuid);
             const { rules } = template;
             const terms = termsFor(row.metric, template.terms);
+            const goal = goalIsAmbiguous(row.goalPartnerCommitmentUuid, row.goalAmount)
+                ? { snapshot: null, issues: [] }
+                : await snapshotGoalCommitment(
+                      this.connection,
+                      txCtx,
+                      row.goalPartnerCommitmentUuid,
+                      row,
+                  );
+            const filed = { ...row, goalSnapshotAmount: goal.snapshot };
             const issues = [
-                ...validateDraft(row, rules),
-                ...termIssues(row, terms),
-                ...(await commitmentGoalIssues(this.connection, txCtx, row, terms)),
+                ...validateDraft(filed, rules),
+                ...termIssues(filed, terms),
+                ...goal.issues,
             ];
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             const clash = await this.overlapWith(txCtx, agreementUuid);
@@ -169,6 +178,12 @@ export class RebateApprovalService {
                 row.partnerUuid,
             );
             if (recipient === null) throw new RebateAgreementError('RECIPIENT_REQUIRED');
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                `UPDATE rebate_agreement SET "goalSnapshotAmount" = $2 WHERE uuid = $1`,
+                [agreementUuid, goal.snapshot],
+            );
             await this.port.enqueue(txCtx, agreementUuid, initiatorErpId);
             await ctxQuery(
                 this.connection,

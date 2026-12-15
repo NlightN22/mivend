@@ -34,7 +34,7 @@ const input = (patch: Partial<SaveDraftInput> = {}): SaveDraftInput => ({
     metric: 'turnover',
     scale: [{ threshold: 100_000, ratePercent: 2 }],
     limitAmount: null,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
     goalAmount: null,
     ...patch,
 });
@@ -57,12 +57,9 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-        "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
-    await db.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
-    await db.query(
-        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
-    );
-    await db.query(`INSERT INTO contract (currency) VALUES ('RUB')`);
+        "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE partner_commitment (id serial primary key, uuid uuid, number varchar, "partnerId" int, kind varchar, currency varchar,
+        target numeric(18,3), status varchar, "validFrom" date, "validTo" date)`);
     await db.query(`CREATE TABLE role (id serial primary key, code varchar)`);
     await db.query(`CREATE TABLE user_roles_role ("userId" int, "roleId" int)`);
     await db.query(`INSERT INTO role (code) VALUES ('head')`);
@@ -77,7 +74,9 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await db.query(`TRUNCATE partner, rebate_template, rebate_agreement RESTART IDENTITY`);
+    await db.query(
+        `TRUNCATE partner, rebate_template, rebate_agreement, partner_commitment RESTART IDENTITY`,
+    );
     await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
     await db.query(
         `INSERT INTO rebate_template (uuid, key, version, "nameKey", definition, status)
@@ -192,7 +191,7 @@ describe('the template of an agreement', () => {
         );
     });
 
-    it('holds the target of a linked commitment to the goal range', async () => {
+    it('holds the copied target of a linked partner commitment to the goal range', async () => {
         await restrict(
             [],
             [
@@ -207,19 +206,24 @@ describe('the template of an agreement', () => {
         );
         const linked = async (kind: string, target: string): Promise<string> => {
             const [{ uuid }] = await db.query(
-                `INSERT INTO contract_commitment (uuid, "contractId", kind, target)
-                 VALUES (gen_random_uuid(), 1, $1, $2) RETURNING uuid`,
+                `INSERT INTO partner_commitment (uuid, "partnerId", kind, currency, target, status, "validFrom", "validTo")
+                 VALUES (gen_random_uuid(), 1, $1, 'RUB', $2, 'effective', '2027-01-01', '2027-12-31') RETURNING uuid`,
                 [kind, target],
             );
-            return service.saveDraft(ctx, input({ goalCommitmentUuid: uuid }), 7);
+            return service.saveDraft(ctx, input({ goalPartnerCommitmentUuid: uuid }), 7);
         };
         await expect(linked('amount', '5000')).rejects.toMatchObject({
-            issues: ['TERM_COMMITMENT_BELOW_MIN'],
+            issues: ['TERM_GOAL_BELOW_MIN'],
         });
         await expect(linked('volume', '50000')).rejects.toMatchObject({
-            issues: ['TERM_COMMITMENT_UNCOMPARABLE'],
+            issues: ['GOAL_COMMITMENT_UNCOMPARABLE'],
         });
-        expect(await code(linked('amount', '20000'))).toBe('ok');
+        const uuid = await linked('amount', '20000');
+        const [row] = await db.query(
+            `SELECT "goalAmount", "goalSnapshotAmount" FROM rebate_agreement WHERE uuid = $1`,
+            [uuid],
+        );
+        expect(row).toEqual({ goalAmount: null, goalSnapshotAmount: '2000000' });
     });
 
     it('is usable only by the roles it names', async () => {

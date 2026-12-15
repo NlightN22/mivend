@@ -16,11 +16,6 @@ export interface AgreementRow {
     settlementInterval: string;
     scale: RebateScaleStep[];
     goalAmount: number | null;
-    commitmentKind: string | null;
-    commitmentTarget: number | null;
-    commitmentCurrency: string | null;
-    commitmentConsumed: number | null;
-    commitmentState: string | null;
     factBase: number | null;
     expectedBonus: number | null;
     lastSettlementNumber: string | null;
@@ -35,46 +30,20 @@ export interface RegisterOwner {
 }
 
 interface RegisterGoal {
-    goalKind: 'amount' | 'volume' | null;
+    goalKind: 'amount' | null;
     goalValue: number | null;
     goalCurrency: string | null;
 }
 
 const NO_GOAL: RegisterGoal = { goalKind: null, goalValue: null, goalCurrency: null };
-const UNREAD_STATES = ['UNAVAILABLE', 'STALE'];
-
-// A typed goal is money in minor units; a commitment keeps major units (money) or a quantity.
+// The goal is money in minor units: the typed figure, or the target copied from the partner commitment.
 function goalOf(row: AgreementRow): RegisterGoal {
-    if (row.goalAmount !== null)
-        return { goalKind: 'amount', goalValue: row.goalAmount, goalCurrency: row.currency };
-    if (row.commitmentTarget === null) return NO_GOAL;
-    if (row.commitmentKind === 'volume')
-        return { goalKind: 'volume', goalValue: row.commitmentTarget, goalCurrency: null };
-    if (!row.commitmentCurrency) return NO_GOAL;
-    return {
-        goalKind: 'amount',
-        goalValue: Math.round(row.commitmentTarget * 100),
-        goalCurrency: row.commitmentCurrency,
-    };
+    return row.goalAmount === null
+        ? NO_GOAL
+        : { goalKind: 'amount', goalValue: row.goalAmount, goalCurrency: row.currency };
 }
 
-// Figures of an unread or stale source are old, so the fulfilment is unknown.
-function commitmentPercent(row: AgreementRow): number | null {
-    const { commitmentTarget: target, commitmentConsumed: consumed, commitmentState: state } = row;
-    if (!target || consumed === null || state === null || UNREAD_STATES.includes(state))
-        return null;
-    return Math.min(100, Math.floor((consumed * 100) / target));
-}
-
-const COMPUTATION_ONLY = [
-    'scale',
-    'goalAmount',
-    'commitmentKind',
-    'commitmentTarget',
-    'commitmentCurrency',
-    'commitmentConsumed',
-    'commitmentState',
-];
+const COMPUTATION_ONLY = ['scale', 'goalAmount'];
 
 // No accrual slice yet means the rate, step and bonus are unknown, never zero.
 export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Record<string, unknown> {
@@ -90,7 +59,7 @@ export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Recor
         ...goalOf(row),
         currentRatePercent: progress?.ratePercent ?? null,
         currentStep: progress?.currentStep ?? null,
-        goalPercent: goalAmount !== null ? (progress?.goalPercent ?? null) : commitmentPercent(row),
+        goalPercent: progress?.goalPercent ?? null,
         responsibleId: owner?.responsibleId ?? null,
         responsibleName: owner?.responsibleName ?? null,
     };

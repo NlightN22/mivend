@@ -156,7 +156,7 @@ export class RebatePartnerCardService {
         );
         return rows.map(agreement => {
             const fact = slice.get(String(agreement.uuid));
-            const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
+            const goal = Number(agreement.goalAmount ?? agreement.goalSnapshotAmount ?? 0) || null;
             const booked: CardProgress = fact
                 ? {
                       ...progressOf(agreement.scale as RebateScaleStep[], fact.factBase, goal),

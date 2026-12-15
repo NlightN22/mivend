@@ -16,7 +16,7 @@ const draft = (patch: Partial<TermsDraft> = {}): TermsDraft => ({
     settlementInterval: 'quarter',
     scale: [{ threshold: 0, ratePercent: 2 }],
     goalAmount: null,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
     limitAmount: null,
     ...patch,
 });
@@ -38,7 +38,7 @@ describe('applyTerms', () => {
 
     it('adds no goal figure next to a commitment', () => {
         const rules = [rule('goalAmount', { presence: 'locked', default: '900' })];
-        const linked = applyTerms(draft({ goalCommitmentUuid: 'c' }), rules);
+        const linked = applyTerms(draft({ goalPartnerCommitmentUuid: 'c' }), rules);
         expect(linked.goalAmount).toBeNull();
         expect(termIssues(linked, rules)).toEqual(['TERM_GOAL_FIXED']);
     });
@@ -82,7 +82,7 @@ describe('termIssues', () => {
         [
             'a hidden commitment set',
             rule('commitment', { presence: 'hidden' }),
-            { goalCommitmentUuid: 'c' },
+            { goalPartnerCommitmentUuid: 'c' },
             'TERM_COMMITMENT_FIXED',
         ],
         [
@@ -95,13 +95,21 @@ describe('termIssues', () => {
         expect(termIssues(draft(patch), [one])).toEqual([expected]);
     });
 
-    it('accepts a linked commitment as the required goal and ignores fields the document lacks', () => {
+    it('takes the copied target of a linked commitment as the goal and ignores fields the document lacks', () => {
         const rules = [
             rule('goalAmount', { presence: 'required' }),
             rule('limitProgram', { presence: 'required' }),
             rule('basis', { presence: 'required' }),
         ];
-        expect(termIssues(draft({ goalCommitmentUuid: 'c' }), rules)).toEqual([]);
+        expect(
+            termIssues(draft({ goalPartnerCommitmentUuid: 'c', goalSnapshotAmount: 500 }), rules),
+        ).toEqual([]);
+    });
+
+    it('checks the goal range against the copied target of a linked commitment', () => {
+        const rules = [rule('goalAmount', { min: 100 })];
+        const linked = draft({ goalPartnerCommitmentUuid: 'c', goalSnapshotAmount: 99 });
+        expect(termIssues(linked, rules)).toEqual(['TERM_GOAL_BELOW_MIN']);
     });
 
     it('leaves a rate above the maximum to the template ceiling check', () => {

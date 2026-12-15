@@ -29,7 +29,7 @@ const draft = (patch: Record<string, unknown> = {}): Parameters<typeof growthIss
     scale: SCALE,
     growth: terms(),
     goalAmount: null,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
     ...patch,
 });
 const figure = (effective: number): GrowthBaseFigure => ({

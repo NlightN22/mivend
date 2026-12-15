@@ -9,6 +9,7 @@ import {
     type BuiltList,
     type RegisterListInput,
 } from './rebate-register-query';
+import { agreementGoalSql } from './rebate-goal';
 import { toAgreementItem, type AgreementRow } from './rebate-register-item';
 import { registerOwners } from './rebate-register-owners';
 import {
@@ -49,18 +50,12 @@ export class RebateRegisterService {
             ctx,
             `SELECT "a"."uuid", "a"."number", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
-                    "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a".metric, "a"."scale", "a"."goalAmount"::float8 AS "goalAmount",
-                    "cm"."kind" AS "commitmentKind", "cm"."target"::float8 AS "commitmentTarget",
-                    "ct"."currency" AS "commitmentCurrency", "cf"."consumed"::float8 AS "commitmentConsumed",
-                    "cf"."state" AS "commitmentState",
+                    "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a".metric, "a"."scale", ${agreementGoalSql('"a"')}::float8 AS "goalAmount",
                     "sl"."factBase"::float8 AS "factBase", "ac"."accrued"::float8 AS "expectedBonus",
                     "ls"."number" AS "lastSettlementNumber",
                     "ls"."periodFrom"::text AS "lastSettlementPeriodFrom", "ls"."periodTo"::text AS "lastSettlementPeriodTo",
                     "ls"."amount"::float8 AS "lastSettlementAmount"
                ${AGREEMENT_FROM}
-               LEFT JOIN contract_commitment "cm" ON "cm"."uuid" = "a"."goalCommitmentUuid"
-               LEFT JOIN contract "ct" ON "ct"."id" = "cm"."contractId"
-               LEFT JOIN contract_commitment_fact "cf" ON "cf"."commitmentId" = "cm"."id"
                LEFT JOIN LATERAL (SELECT "factBase" FROM rebate_accrual_slice "s"
                     WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."agreementVersion" = "a"."version"
                     ORDER BY "s"."sliceTo" DESC, "s"."id" DESC LIMIT 1) "sl" ON true

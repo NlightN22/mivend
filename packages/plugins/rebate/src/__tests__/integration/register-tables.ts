@@ -4,7 +4,7 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint,
-        version int default 1, "goalCommitmentUuid" uuid)`);
+        version int default 1, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint)`);
     await db.query(
         `CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar)`,
     );
@@ -13,13 +13,6 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
     );
     await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, kind varchar default 'accrual',
         "sliceTo" date, "factBase" bigint, "agreementVersion" int default 1, "amountAccrued" bigint default 0)`);
-    await db.query(`CREATE TABLE contract (id serial primary key, currency varchar)`);
-    await db.query(
-        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
-    );
-    await db.query(
-        `CREATE TABLE contract_commitment_fact (id serial primary key, "commitmentId" int, state varchar, consumed numeric(18,3))`,
-    );
     await db.query(
         `CREATE TABLE administrator (id serial primary key, "firstName" varchar, "lastName" varchar)`,
     );

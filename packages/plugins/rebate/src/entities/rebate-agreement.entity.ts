@@ -82,9 +82,20 @@ export class RebateAgreement extends UuidEntity {
     })
     limitAmount!: number | null;
 
-    // Goal is a linked contract commitment or a figure typed here, never both.
+    // Goal is a partner commitment (link plus a copied target) or a figure typed here, never both.
     @Column({ type: 'uuid', nullable: true })
-    goalCommitmentUuid!: string | null;
+    goalPartnerCommitmentUuid!: string | null;
+
+    // Target of the linked partner commitment in minor units, copied when the agreement is saved or filed.
+    @Column({
+        type: 'bigint',
+        nullable: true,
+        transformer: {
+            to: (v: number | null) => v,
+            from: (v: string | null) => (v === null ? null : Number(v)),
+        },
+    })
+    goalSnapshotAmount!: number | null;
 
     @Column({
         type: 'bigint',

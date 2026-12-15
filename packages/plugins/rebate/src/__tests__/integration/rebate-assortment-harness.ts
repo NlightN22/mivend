@@ -87,7 +87,7 @@ export const draft = (patch: Record<string, unknown> = {}): SaveDraftInput => ({
     metric: 'assortment',
     scale: [{ threshold: 0, ratePercent: 2 }],
     limitAmount: null,
-    goalCommitmentUuid: null,
+    goalPartnerCommitmentUuid: null,
     goalAmount: null,
     assortment: {
         target: 2,
@@ -126,7 +126,7 @@ export function installAssortmentHarness(): void {
             `CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar unique, version int default 1,
             "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
             "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-            "goalCommitmentUuid" uuid, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, assortment jsonb, growth jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+            "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, assortment jsonb, growth jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
             `CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
             "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
             "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid, "overlapTrace" jsonb,

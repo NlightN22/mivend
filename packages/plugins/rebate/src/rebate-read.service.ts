@@ -5,6 +5,7 @@ import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import { agreementGoalSql } from './rebate-goal';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
@@ -14,7 +15,9 @@ import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
     "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".growth, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
-    "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."belowFloorAllowed", "a"."publishedToClient",
+    "a"."goalPartnerCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."goalSnapshotAmount"::float8 AS "goalSnapshotAmount",
+    (SELECT "c".number FROM partner_commitment "c" WHERE "c".uuid = "a"."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber",
+    "a"."belowFloorAllowed", "a"."publishedToClient",
     "p".id::text AS "partnerId", "p".name AS "partnerName"`;
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;
 
@@ -133,7 +136,7 @@ export class RebateReadService {
         const [agreement] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT version, scale, "goalAmount"::text AS "goalAmount", assortment, growth, "partnerUuid", currency,
+            `SELECT version, scale, ${agreementGoalSql('rebate_agreement')}::text AS "goalAmount", assortment, growth, "partnerUuid", currency,
                     "periodFrom"::text AS "periodFrom", "periodTo"::text AS "periodTo", "settlementInterval"
                FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],

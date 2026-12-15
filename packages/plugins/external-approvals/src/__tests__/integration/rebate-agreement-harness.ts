@@ -88,7 +88,8 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     );
     await dataSource.query(`INSERT INTO counterparty VALUES (1, 'cp-1', 'Office')`);
     await dataSource.query(
-        `CREATE TABLE contract_commitment (id serial primary key, uuid uuid, "contractId" int, kind varchar, target numeric(18,3))`,
+        `CREATE TABLE partner_commitment (id serial primary key, uuid uuid, number varchar, "partnerId" int, kind varchar, currency varchar,
+            target numeric(18,3), status varchar, "validFrom" date, "validTo" date)`,
     );
     await dataSource.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int DEFAULT 1, "validFrom" date DEFAULT '2020-01-01', "validTo" date)`,
@@ -105,7 +106,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-        "goalCommitmentUuid" uuid, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
+        "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
         "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     const connection: TransactionalConnection = createTestConnection(dataSource);
     const actor = { erpId: 'staff-1' as string | null };

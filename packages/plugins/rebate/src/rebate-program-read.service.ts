@@ -16,7 +16,8 @@ const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
     WHERE "ad"."userId" = rebate_program."createdByUserId" LIMIT 1)`;
 
 const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUuid", x."baseAmount"::float8 AS "baseAmount",
-    x."goalAmount"::float8 AS "goalAmount", x."commitmentUuid", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text,
+    x."goalAmount"::float8 AS "goalAmount", x."goalPartnerCommitmentUuid",
+    (SELECT c.number FROM partner_commitment c WHERE c.uuid = x."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text,
     pt.id::text AS "partnerId", pt.name AS "partnerName"`;
 const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt ON pt.uuid = x."partnerUuid"`;
 

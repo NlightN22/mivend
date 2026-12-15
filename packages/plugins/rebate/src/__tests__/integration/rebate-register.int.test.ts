@@ -45,8 +45,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE partner, rebate_agreement, rebate_accrual_slice, rebate_settlement, contract, contract_commitment,
-         contract_commitment_fact, administrator, staff_position, partner_owner_assignment, territory, territory_assignee,
+        `TRUNCATE partner, rebate_agreement, rebate_accrual_slice, rebate_settlement, administrator, staff_position, partner_owner_assignment, territory, territory_assignee,
          partner_territory_member RESTART IDENTITY`,
     );
     await db.query(
@@ -77,20 +76,11 @@ beforeEach(async () => {
     );
 });
 
-const linkCommitment = async (state: string, consumed: number | null): Promise<void> => {
-    await db.query(`INSERT INTO contract (currency) VALUES ('RUB')`);
+const linkCommitment = async (snapshot: number): Promise<void> => {
     await db.query(
-        `INSERT INTO contract_commitment (uuid, "contractId", kind, target) VALUES ($1, 1, 'amount', 50)`,
-        [A3],
+        `UPDATE rebate_agreement SET "goalPartnerCommitmentUuid" = $1, "goalSnapshotAmount" = $3 WHERE uuid = $2`,
+        [A3, A2, snapshot],
     );
-    await db.query(
-        `INSERT INTO contract_commitment_fact ("commitmentId", state, consumed) VALUES (1, $1, $2)`,
-        [state, consumed],
-    );
-    await db.query(`UPDATE rebate_agreement SET "goalCommitmentUuid" = $1 WHERE uuid = $2`, [
-        A3,
-        A2,
-    ]);
 };
 
 const byNumber = async (number: string): Promise<Record<string, unknown>> =>
@@ -144,19 +134,13 @@ describe('RebateRegisterService agreements on real Postgres', () => {
         expect(await byNumber('1001')).toMatchObject({ factBase: null, expectedBonus: null });
     });
 
-    it('reads the goal and fulfilment of a linked commitment', async () => {
-        await linkCommitment('ON_TRACK', 20);
+    it('reads the target copied from a partner commitment as the goal', async () => {
+        await linkCommitment(5000);
         expect(await byNumber('1002')).toMatchObject({
             goalKind: 'amount',
             goalValue: 5000,
             goalCurrency: 'RUB',
-            goalPercent: 40,
         });
-    });
-
-    it('keeps the fulfilment unknown when the commitment source is stale', async () => {
-        await linkCommitment('STALE', 20);
-        expect(await byNumber('1002')).toMatchObject({ goalValue: 5000, goalPercent: null });
     });
 
     it('filters by the derived responsible, including not specified', async () => {
