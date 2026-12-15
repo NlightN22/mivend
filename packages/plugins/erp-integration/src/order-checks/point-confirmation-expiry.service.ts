@@ -127,7 +127,7 @@ export class PointConfirmationExpiryService {
     private async isStillDue(ctx: RequestContext, order: Order): Promise<boolean> {
         const rows: unknown[] = await this.connection
             .getRepository(ctx, Order)
-            .query(`SELECT 1 ${dueFrom(false)} AND o.id::text = $3 LIMIT 1`, [
+            .query(`SELECT 1 ${dueFrom(false)} AND o.id = $3::int LIMIT 1`, [
                 ...this.dueParams(),
                 String(order.id),
             ]);

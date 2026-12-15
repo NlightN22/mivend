@@ -37,7 +37,7 @@ export class IntegrationOutboxHealthService {
                     AS "lastSkipReason"
             FROM integration_outbox e
             WHERE NOT (e.status = 'skipped' AND e.event_type = 'order.confirmed' AND EXISTS (
-                SELECT 1 FROM "order" o WHERE o.id::text = e.payload ->> 'orderId' AND o.state = 'Cancelled'))
+                SELECT 1 FROM "order" o WHERE o.id = CASE WHEN e.payload ->> 'orderId' ~ '^[1-9][0-9]{0,8}$' THEN (e.payload ->> 'orderId')::int END AND o.state = 'Cancelled'))
             GROUP BY e.event_type
             ORDER BY e.event_type
         `,

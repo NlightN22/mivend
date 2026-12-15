@@ -105,7 +105,7 @@ export class HeldOrderExpiryService {
         const rows = await ctxQuery<unknown[]>(
             this.connection,
             ctx,
-            `SELECT 1 ${DUE_FROM} AND o.id::text = $3 LIMIT 1`,
+            `SELECT 1 ${DUE_FROM} AND o.id = $3::int LIMIT 1`,
             [...this.dueParams(), String(order.id)],
         );
         return rows.length > 0;

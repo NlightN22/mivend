@@ -96,7 +96,7 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
               WHERE event_type = 'order.confirmed' AND status = 'skipped'
                 AND (last_error IN ($1, $4, $6, $7)
                      OR (last_error = $5 AND NOT EXISTS (SELECT 1 FROM "order" o
-                          WHERE o.id::text = payload ->> 'orderId'
+                          WHERE o.id = CASE WHEN payload ->> 'orderId' ~ '^[1-9][0-9]{0,8}$' THEN (payload ->> 'orderId')::int END
                             AND o."customFieldsApprovalstate" IN ('AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION')))
                      OR (last_error LIKE 'rebuild failed:%' AND ($3 OR (
                        created_at > now() - interval '7 days'

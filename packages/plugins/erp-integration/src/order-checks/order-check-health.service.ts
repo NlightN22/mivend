@@ -28,7 +28,7 @@ export class OrderCheckHealthService {
                    COUNT(DISTINCT cr."subjectId")::int AS "orderCount",
                    COUNT(DISTINCT cr."subjectId") FILTER (WHERE cr.stale)::int AS "staleOrderCount"
               FROM check_result cr
-              JOIN "order" o ON o.id::text = cr."subjectId"
+              JOIN "order" o ON o.id = CASE WHEN cr."subjectId" ~ '^[1-9][0-9]{0,8}$' THEN cr."subjectId"::int END
              WHERE cr."subjectType" = 'order' AND cr."checkCode" LIKE 'erp.%'
                AND cr.severity = 'error' AND o.state <> 'Cancelled'
              GROUP BY cr."checkCode", cr.facts->>'reason'
