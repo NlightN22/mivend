@@ -18,7 +18,7 @@ counts as overlapping. Two agreements with the same metric and overlapping perio
   document (number, version, period, scale, limit, template maximum rate) and a `stamp`, an md5 of the whole document row except
   identity, state and bookkeeping (`id`, `uuid`, `number`, `status`, timestamps, `approvalRequestId`, `publishedToClient`,
   `createdByUserId`). So it covers currency, period, settlement interval, metric, assortment terms, scale, limit, goal figure and
-  goal commitment, recipient, scope reference, template version, version, and any payout column added later. Filing the approval first fixes the
+  goal partner commitment and its copied figure, recipient, scope reference, template version, version, and any payout column added later. Filing the approval first fixes the
   recipient of the draft (`RECIPIENT_REQUIRED` when none can be named), because the recipient is set at filing and would otherwise change
   the fingerprint. A program is fingerprinted as the program (the partner's own participation, with its goal, base and recipient,
   does not exist yet when the overlap is approved, so those are not covered). For both, the version of every applicability scope of the document

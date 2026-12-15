@@ -26,7 +26,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 
 - `rebate_template` holds the mechanism templates (see "Mechanism templates" below); rebate documents read `definition` of a published row.
 - `rebate_agreement`: the partner owns it. Terms: currency, period, settlement interval, metric, scale, optional limit
-  (null = explicitly none), goal (a linked contract commitment or a figure, never both). Only a draft is edited in
+  (null = explicitly none), goal (a link to a partner commitment of the same partner or a typed figure, never both; see "Goal"). Only a draft is edited in
   place; a significant change later is a new version with a new approval.
 - `rebate_accrual_slice`: one row per run that changed the accrual; unique by agreement, version, slice and kind.
 - `rebate_settlement`: unique by agreement and period; carries base, rate, what earlier settlements paid, amount, review status, adjustments, ERP transfer status.
@@ -134,6 +134,27 @@ on the outbox row; a result for another version is ignored. Owner decision 2026-
 superior head in the reporting hierarchy prepare and send settlements for approval; narrowing a manager to the partners of their
 reporting subtree is part of it.
 
+## Goal (#498, ADR-010 owner decisions 2026-12-14, item 1)
+
+- A goal is **either** a link to a partner commitment **or** a typed figure, never both and, when the template requires a goal,
+  never neither. Both set is refused on save and on filing with `GOAL_AMBIGUOUS`; a missing one is `TERM_GOAL_REQUIRED` /
+  `TERM_COMMITMENT_REQUIRED` from the template field rules. The contract commitment is no longer a goal source.
+- The linked commitment (`goalPartnerCommitmentUuid`, agreement and program participation) must belong to the same partner, be in
+  effect, be an amount in the currency of the document and have exactly the period of the document: `GOAL_COMMITMENT_NOT_FOUND`
+  (also another partner's), `_NOT_EFFECTIVE`, `_UNCOMPARABLE` (volume, another currency or a target below one minor unit), `_PERIOD`.
+  The product scope of the commitment is not compared with the goods scope of the document.
+- **Snapshot.** The target (minor units) is copied into `goalSnapshotAmount` of the agreement when it is saved and again when it
+  is filed, under the agreement lock and with the commitment row read `FOR SHARE`; an approved version never moves with the
+  commitment, a new approval (the draft of the next version) takes the change. A participation copies it into its `goalAmount`
+  when it joins. Progress, accrual, registers and client reads use the effective goal `COALESCE(goalAmount, goalSnapshotAmount)`.
+- Joining a program: `goalAmount` and `goalPartnerCommitmentUuid` are exclusive; with neither the program's own goal figure is the default.
+- Migration `1791809500000-rebate-partner-commitment-goal` turns an existing contract commitment link into a typed figure (amount
+  commitment in the currency of the document, target times 100, only where no figure was typed); an unknown target leaves the goal empty.
+  It is rerunnable; its `down` keeps the copied figure as the typed one.
+- Manager portal: the goal block of the agreement form offers "no goal", "partner commitment" (picker of the partner's commitments in
+  effect in money; choosing one fills the period) and "turnover amount"; the card shows the commitment number and the copied target.
+  The program join action has no goal picker yet (API only).
+
 ## Registries (#488)
 
 The manager portal section "Commercial terms" (`/commercial-terms`, pages listed in `api/commercialTerms.ts`) holds the
@@ -141,9 +162,8 @@ registries over all partners: `rebateAgreements(options)` and `rebateSettlements
 filter engine (`rebate-register-query.ts`; the order comes from `listSortSql`) behind `ReadRebate`.
 
 Agreement columns: rate and step come from the latest slice (a reversal too) of the current version; "expected rebate" is
-the sum of that version's slices (accrued to date, before settlements); the goal is the typed figure or the linked
-commitment's target; fulfilment is turnover against the typed figure, or the commitment's consumed against its target
-(unknown while its state is unavailable or stale); the responsible is the derived partner owner (`partnerOwnerSql`).
+the sum of that version's slices (accrued to date, before settlements); the goal is the typed figure or the target copied from
+the partner commitment ("Goal"); fulfilment is turnover against that goal; the responsible is the derived partner owner (`partnerOwnerSql`).
 A figure without a source is unknown, never zero. Known limit: a run that adds no money (limit reached) writes no
 slice, so turnover and fulfilment against a typed figure can lag.
 
@@ -207,7 +227,7 @@ publishes it (only for an active, suspended or ended document). The client query
 
 ## Client view
 
-Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsForMe` answer the signed-in customer for the partner its counterparty belongs to today (link valid today), only for published agreements (`publishedToClient`, set by a manager through `publishRebateAgreement`, only for an active, suspended or ended agreement). The client gets the agreed terms (scale, limit, goal), the rate and step reached, the next threshold and rate, the data date, its settlements as `calculated` or `posted` (internal transfer states are not shown), and the partner progress: `factAmount` (turnover of the period so far), `goalPercent`, `missingToNext` (distance to the next threshold, null on the top step), `amountIfEndedNow` and `amountAtGoal`. A client never gets cost, margin, internal limits or another partner's terms or figures. Owner decision 2026-12-14, replacing the earlier hiding of the turnover, the goal percent and the distance: "nothing forbids it; on the contrary we allowed showing it" (the concept page of the client portal shows them). Without a fact the progress is null and the portal shows "not known yet", never zero.
+Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsForMe` answer the signed-in customer for the partner its counterparty belongs to today (link valid today), only for published agreements (`publishedToClient`, set by a manager through `publishRebateAgreement`, only for an active, suspended or ended agreement). The client gets the agreed terms (scale, the optional bonus cap `limitAmount`, goal), the rate and step reached, the next threshold and rate, the data date, its settlements as `calculated` or `posted` (internal transfer states are not shown), and the partner progress: `factAmount` (turnover of the period so far), `goalPercent`, `missingToNext` (distance to the next threshold, null on the top step), `amountIfEndedNow` and `amountAtGoal`. A client never gets cost, margin, the program budget or another partner's terms or figures; the cap is shown only when set, never as zero. Owner decision 2026-12-14, replacing the earlier hiding of the turnover, the goal percent and the distance: "nothing forbids it; on the contrary we allowed showing it" (the concept page of the client portal shows them). Without a fact the progress is null and the portal shows "not known yet", never zero.
 
 - `amountIfEndedNow` = min(`amountFor(fact, rateFor(scale, fact))`, limit) minus the sum of the agreement's settlements, floor 0 (`amountIfEnded` in `rebate-scale.ts`).
 - `forecastBonusAmount` and `forecastTurnover` (agreements without an assortment) = the same evaluator over the turnover so far at linear pace across the whole period (`forecastOf` in `rebate-forecast.ts`); null before the period, without turnover or scale, and until min(14 days, 10% of the period) has elapsed; the client label is "conditional forecast" (never "expected bonus") and null shows "forecast appears later"; the rate never exceeds the top step and the amount never the limit.
@@ -215,7 +235,7 @@ Shop queries `rebateAgreementsForMe`, `rebateProgressForMe`, `rebateSettlementsF
 
 - **Registries and rights.** The registries of agreements and settlements (`/commercial-terms/rebates`) show the partners a holder of `ReadRebate` may see; they are narrowed by the reporting hierarchy for everyone but a whole-company partner scope (general director, superadmin): a manager and a head see and prepare the settlements, agreements, program participants and partner cards of the partners whose account owner is the caller or a subordinate at any depth, never by department or branch (`RebateVisibilityService`; others are refused, the registries list only the visible rows). Who approves next is configured in the approvals service; a step is skipped when the initiator is the approver. The responsible column and filter show the derived partner owner.
 
-`rebateProgramsForMe` adds the mass programs the own partner has joined: only those where both the program and the participation are published, and only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining alone publishes nothing. It returns the number, status, period, the participant goal, the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, limits, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
+`rebateProgramsForMe` adds the mass programs the own partner has joined: only those where both the program and the participation are published, and only running ones (`active` or `suspended`, period not over, participation not exited), at most 20. Joining alone publishes nothing. It returns the number, status, period, the participant goal, the bonus cap of the participant (`limitAmount`, the per-participant limit, null when none), the nearest deadline (end of the current settlement period) and the same turnover progress; no scale, program limit, budget, scope or other participants. Before the start and without a fact the progress is null. The turnover is the partner's (all its counterparties), as in the agreements. The portal shows it on the account page and on the bonuses page.
 
 ## Mass programs (#486, ADR-010 stage 3, first slice)
 
@@ -229,8 +249,7 @@ One `rebate_program` serves many partners; there is no copy of an agreement per 
   draft, active, suspended, ended. Only a draft is edited in place.
 - Participant rules are an `applicability_scope` with `ownerType = 'rebate-program'`, owner uuid the program uuid, subject
   `partner`, saved through the existing `saveApplicabilityScope` (fixed or dynamic, exclusions). Activation needs the scope.
-- `rebate_program_participation`: unique by program and partner; program version, fixed base and goal amount, commitment
-  link (column only), joining mode `manager`, joined at, status joined or exited, exit date. An exit stores the date only.
+- `rebate_program_participation`: unique by program and partner; program version, fixed base and goal amount (the goal copied at joining, see "Goal"), the partner commitment link, joining mode `manager`, joined at, status joined or exited, exit date. An exit stores the date only.
 - Admin API: `saveRebateProgramDraft`, `submitRebateProgram`, `suspendRebateProgram`, `resumeRebateProgram`, `endRebateProgram`,
   `joinRebateProgram`, `exitRebateProgram`; queries `rebateProgram`, `rebatePrograms(take)`, `rebateProgramParticipants`,
   `rebateProgramProgress` (fact from `RebateFactPort` over the period cut at the exit date; unknown stays null). Reads need
@@ -330,7 +349,7 @@ How the documents of the commercial terms section lead to one another; the manag
 ```text
 partner
   -> bonus agreement (own page; draft until approved)
-       -> goal: a contract commitment of one of the partner's counterparties (link) OR a typed figure, never both
+       -> goal: a partner commitment of the same partner (link, target copied) OR a typed figure, never both
        -> accrual slices (no page: the agreement page shows progress, rate, step)
             -> settlement (own page per agreement and period)
                  -> ERP document (transfer status, ERP id, note on the settlement page)
@@ -338,7 +357,7 @@ mass program -> participation of a partner (no page yet; joined from the program
 applicability scope -> belongs to a program or a special term (no page yet; edited by the scope builder)
 ```
 
-- The agreement stores the commitment by `uuid`; the commitment itself lives in the counterparty's contract, so its link opens the contract.
+- The agreement stores the partner commitment by `uuid`; the link opens the commitment page of the partner.
 - A settlement belongs to exactly one agreement and period; its page links back to the agreement and the partner.
 - Entries without a page are text in the block until their pages exist.
 
@@ -359,7 +378,7 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 
 - Allowed roles: saving or filing a document from a template needs one of its roles (`ROLE_NOT_ALLOWED`); no role listed means everyone with `ManageRebateAgreement`; a superadmin passes. `RebateTemplate.usable` tells the form.
 - Field rules (`templates/document-terms.ts`, issues `TERM_<FIELD>_<REQUIRED|FIXED|BELOW_MIN|ABOVE_MAX>`), checked on save and again on filing: interval, rate of every step, goal figure, commitment (agreement), limits. A locked or hidden field takes the default when left empty and refuses another value; money defaults and ranges are minor units; "no limit" is refused when the limit is required or has a maximum.
-- Not enforced: `basis` (no such field on the documents), `period` and `scope` beyond what every document already needs. A linked commitment satisfies a required goal. When the goal has a range, the commitment must be an amount commitment in the currency of the agreement with its target inside it (`TERM_COMMITMENT_<BELOW_MIN|ABOVE_MAX|UNCOMPARABLE>`, checked on save and on filing).
+- Not enforced: `basis` (no such field on the documents), `period` and `scope` beyond what every document already needs. A linked partner commitment satisfies a required goal, and its copied target obeys the goal range (`TERM_GOAL_<BELOW_MIN|ABOVE_MAX>`, checked on save and on filing).
 - Scope: a program's participants (`purpose` main) and an agreement's goods and counterparties (`ownerType` rebate-agreement, purposes `goods` and `counterparties`, optional) are edited in the forms by the scope builder (needs `ManageCommercialScope`). Both are fixed once the document leaves the draft (`SCOPE_OWNER_LOCKED`). The agreement card shows them read only.
 
 ### Turnover under a scope
@@ -369,5 +388,5 @@ Every reader of the turnover names the document it reads for, and the saved scop
 - Agreement counterparties: only the partner's counterparties that match count. Goods: only the matching sales lines count.
 - Program: a participant counts only while it matches the program scope. A participant definitely outside it is not participating: nothing new is accrued (`skipped`), nothing already booked is reversed, and what was accrued is still settled: a period due while it is outside pays the accrual slices dated up to the period end, less what was paid, and the program page and the partner card say so (`rebateProgramOutsideScope`, `RebatePartnerProgram.outsideScope`). When membership cannot be computed the turnover is unknown.
 - Goods conditions the sales service can filter by: products, brands and categories, included or excluded, and a fixed (frozen) list of at most 10000 products. A name condition, `not in` as an inclusion, two conditions of one kind that must both hold, more than 20 alternatives or a value without an ERP id make the turnover **unknown**, never the whole turnover.
-- Approval request: the Work contract of `rebate.agreement` takes the counterparty count (`scopeSize`) and the included brands and categories (`facts.brandIds`, `facts.categoryIds`). It has no field for the scope conditions, exclusions, products or the commitment target.
-- Approver facts (contract 6.34.0): `rebateAgreement.approverFacts` carries `agreementNumber` (the document number), `belowFloorAllowed` (the agreement column of the same name, default false, set in the draft input `belowFloorAllowed`; no manager form control yet), `plannedEffect` (the `facts.concessionEstimate` in minor units, `null` when it cannot be estimated, never zero) and `hasCommitments` (a linked goal commitment, or an effective partner commitment still in force). The link of the agreement is the request `documentUrl` (`/commercial-terms/rebate-agreements/<uuid>`).
+- Approval request: the Work contract of `rebate.agreement` takes the counterparty count (`scopeSize`) and the included brands and categories (`facts.brandIds`, `facts.categoryIds`). It has no field for the scope conditions, exclusions or products. A goal that follows a partner commitment is sent in the fields the contract already has: `goalCommitmentId` is the partner commitment uuid and `goalCommitmentTarget` the copied target in minor units of the agreement currency (with `goalAmount` null); a typed goal is `goalAmount` alone.
+- Approver facts (contract 6.34.0): `rebateAgreement.approverFacts` carries `agreementNumber` (the document number), `belowFloorAllowed` (the agreement column of the same name, default false, set in the draft input `belowFloorAllowed`; no manager form control yet), `plannedEffect` (the `facts.concessionEstimate` in minor units, `null` when it cannot be estimated, never zero) and `hasCommitments` (a linked partner commitment as the goal, or an effective partner commitment still in force). The link of the agreement is the request `documentUrl` (`/commercial-terms/rebate-agreements/<uuid>`).
