@@ -92,7 +92,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         status varchar, "periodFrom" date, "periodTo" date)`);
     await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,

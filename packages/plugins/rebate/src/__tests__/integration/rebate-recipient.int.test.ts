@@ -71,7 +71,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
-    await db.query(`CREATE TABLE rebate_agreement (assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
+    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     await db.query(
         `CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar, status varchar, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,

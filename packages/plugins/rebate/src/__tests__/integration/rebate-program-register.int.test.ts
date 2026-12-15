@@ -34,7 +34,7 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
     await db.query(
-        `CREATE TABLE rebate_agreement (assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar)`,
+        `CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar)`,
     );
     await db.query(
         `CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar)`,

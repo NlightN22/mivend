@@ -109,6 +109,25 @@ describe('submitting a rebate agreement', () => {
                 scopeSize: 2,
                 recipient: { id: 'cp-1', name: 'Office' },
                 facts: { maxRatePercent: 4, concessionEstimate: 40_000, periodDays: 365 },
+                approverFacts: {
+                    belowFloorAllowed: false,
+                    plannedEffect: 40_000,
+                    hasCommitments: false,
+                },
+            },
+        });
+    });
+
+    it('sends the below-floor flag and an effective partner commitment as approver facts', async () => {
+        await h.dataSource.query(`UPDATE rebate_agreement SET "belowFloorAllowed" = true`);
+        await h.dataSource.query(
+            `INSERT INTO partner_commitment ("partnerId", status, "validTo") SELECT id, 'effective', CURRENT_DATE + 30 FROM partner`,
+        );
+        await h.approvals.submit(ctx, uuid);
+        const [row] = await outbox();
+        expect(row.requestBody).toMatchObject({
+            rebateAgreement: {
+                approverFacts: { belowFloorAllowed: true, hasCommitments: true },
             },
         });
     });

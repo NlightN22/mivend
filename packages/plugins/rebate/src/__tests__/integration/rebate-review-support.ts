@@ -115,7 +115,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
         });
         await f.db.initialize();
         await f.db
-            .query(`CREATE TABLE rebate_agreement (assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, version int default 1,
+            .query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, version int default 1,
             status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar,
             scale jsonb, "limitAmount" bigint, "recipientCounterpartyId" int)`);
         await f.db

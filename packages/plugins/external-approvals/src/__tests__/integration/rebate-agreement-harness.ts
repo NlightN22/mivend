@@ -88,9 +88,12 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int DEFAULT 1, "validFrom" date DEFAULT '2020-01-01', "validTo" date)`,
     );
     await dataSource.query(
+        `CREATE TABLE partner_commitment (id serial primary key, "partnerId" int, status varchar, "validTo" date)`,
+    );
+    await dataSource.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
-    await dataSource.query(`CREATE TABLE rebate_agreement (assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
+    await dataSource.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalCommitmentUuid" uuid, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
@@ -207,5 +210,5 @@ export const resultFor = (
         }),
     );
 
-export const TRUNCATE = `TRUNCATE partner, partner_counterparty, rebate_template, rebate_agreement,
+export const TRUNCATE = `TRUNCATE partner, partner_commitment, partner_counterparty, rebate_template, rebate_agreement,
     external_rebate_agreement_approval_request, external_approval_result RESTART IDENTITY CASCADE`;
