@@ -12,7 +12,7 @@ export class RebateSettlementReview1791808200000 implements MigrationInterface {
             `CREATE TABLE "rebate_settlement_adjustment" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "settlementUuid" uuid NOT NULL, "amount" bigint NOT NULL, "reason" character varying NOT NULL, "createdByUserId" integer, CONSTRAINT "PK_rebate_settlement_adjustment" PRIMARY KEY ("id"))`,
         );
         await run(
-            `CREATE UNIQUE INDEX "IDX_rebate_settlement_adjustment_uuid" ON "rebate_settlement_adjustment" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_fec6596605d0895d1ed162ca76" ON "rebate_settlement_adjustment" ("uuid")`,
         );
         await run(
             `CREATE INDEX "IDX_rebate_settlement_adjustment_settlement" ON "rebate_settlement_adjustment" ("settlementUuid")`,
