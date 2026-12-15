@@ -28,6 +28,9 @@ interface WireRow {
     coveredRevenueNet: string;
     cost: string;
     grossProfit: string;
+    retroBonus: string;
+    coveredRetroBonus: string;
+    grossProfitBeforeRetroBonus: string;
     coverage?: {
         linesTotal: string | number;
         linesWithCost: string | number;
@@ -101,6 +104,9 @@ export class GrossProfitClient {
             coveredRevenueNet: orNull(row.coveredRevenueNet),
             cost: orNull(row.cost),
             grossProfit: orNull(row.grossProfit),
+            retroBonus: orNull(row.retroBonus),
+            coveredRetroBonus: orNull(row.coveredRetroBonus),
+            grossProfitBeforeRetroBonus: orNull(row.grossProfitBeforeRetroBonus),
             coverage: {
                 linesTotal: Number(row.coverage?.linesTotal ?? 0),
                 linesWithCost: Number(row.coverage?.linesWithCost ?? 0),

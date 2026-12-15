@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 gross_profit.proto (contract v0.17.0, go_package option dropped).
+// The consumer's copy of analytics.v1 gross_profit.proto (contract v0.29.0, go_package option dropped).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const GROSS_PROFIT_PROTO = `
 syntax = "proto3";
@@ -24,6 +24,19 @@ service GrossProfitService {
   // document date; returns carry negative revenue and cost. Lines without a
   // cost are never counted as zero cost: they are listed in lines_total and
   // missing from lines_with_cost, and gross_profit covers only lines with a cost.
+  // Retro bonuses accrued to customers in 1C (accrual documents, posted and
+  // not marked or deleted) are subtracted: a bonus belongs to the realization
+  // or the customer return it was accrued on and to the product of its row, so
+  // it follows the date, organization, department, manager, counterparty,
+  // category and brand of that line. 1C calculates a bonus from the line amount
+  // as written in the document; Analytics converts it to the basis of
+  // revenue_net (without VAT) by the ratio of the line's revenue_net to its
+  // amount. A storno of a return is negative. Accruals on sales corrections,
+  // payments or any document without a line here are not counted, like the
+  // revenue of corrections. gross_profit = covered_revenue_net - cost -
+  // covered_retro_bonus; only the bonus of lines that have a cost is subtracted
+  // so that a line outside the profit takes no bonus into it.
+  //
   // Only posted documents that are not marked for deletion and not deleted are
   // counted. Sales corrections (documents correcting a realization), which
   // GetSalesTurnover includes in net_sales, are NOT part of revenue_net here, so
@@ -36,7 +49,8 @@ service GrossProfitService {
   // "643" (or "RUB"). Any other value, including an empty currency (the source
   // gave none) and a currency id the catalog cannot resolve, is another
   // currency: such a row would mix currencies in a profit, so cost,
-  // covered_revenue_net and gross_profit are empty strings in it (never a mixed
+  // covered_revenue_net, gross_profit, retro_bonus, covered_retro_bonus and
+  // gross_profit_before_retro_bonus are empty strings in it (never a mixed
   // figure); revenue_net and the coverage stay filled.
   //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
@@ -180,7 +194,8 @@ message GrossProfitRow {
   string currency = 3;
   // Money fields are decimal strings with exactly two fraction digits, a dot
   // separator and no exponent; where a field says it is empty, it is an empty
-  // string instead (cost, covered_revenue_net, gross_profit of a row not in the
+  // string instead (cost, covered_revenue_net, gross_profit, retro_bonus,
+  // covered_retro_bonus and gross_profit_before_retro_bonus of a row not in the
   // management currency).
   // Revenue without VAT of all lines of the bucket, covered or not.
   string revenue_net = 4;
@@ -190,8 +205,10 @@ message GrossProfitRow {
   // Sum of the costs of the lines that have a cost. Empty in a row whose
   // currency is not the management currency.
   string cost = 6;
-  // covered_revenue_net - cost; says nothing about the uncovered lines. Empty in
-  // a row whose currency is not the management currency.
+  // covered_revenue_net - cost - covered_retro_bonus; says nothing about the
+  // uncovered lines. Before v0.29.0 the retro bonus was not subtracted
+  // (gross_profit_before_retro_bonus is that figure). Empty in a row whose
+  // currency is not the management currency.
   string gross_profit = 7;
   GrossProfitCoverage coverage = 8;
   // True when any line of the bucket relies on the opening point estimate.
@@ -201,6 +218,15 @@ message GrossProfitRow {
   // Latest time the cost of a line of the bucket changed (a late or backdated
   // document); unset when no line has been revised since its first calculation.
   google.protobuf.Timestamp last_revised_at = 11;
+  // Retro bonus without VAT of all lines of the bucket, covered or not. Empty in
+  // a row whose currency is not the management currency.
+  string retro_bonus = 12;
+  // The part of retro_bonus on lines that have a cost; this is what gross_profit
+  // subtracts. Empty in a row whose currency is not the management currency.
+  string covered_retro_bonus = 13;
+  // covered_revenue_net - cost, before the retro bonus. Empty in a row whose
+  // currency is not the management currency.
+  string gross_profit_before_retro_bonus = 14;
 }
 
 message GetGrossProfitResponse {

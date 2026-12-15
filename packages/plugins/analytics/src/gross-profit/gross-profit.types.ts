@@ -1,7 +1,7 @@
 import type { OrderGranularity } from '../order-analytics/order-metrics.types';
 import type { SlicePropertyFilter } from '../order-slices/order-slices.types';
 
-export type GrossProfitDimension = 'NONE' | 'COUNTERPARTY';
+export type GrossProfitDimension = 'NONE' | 'COUNTERPARTY' | 'MANUFACTURER';
 
 export interface GrossProfitFilters {
     counterpartyIds: string[];
@@ -16,6 +16,8 @@ export interface GrossProfitFilters {
     excludeManufacturerGroupIds: string[];
     excludeProductCategoryIds: string[];
     excludeProductIds: string[];
+    excludeCounterpartyIds: string[];
+    excludeCounterpartyGroupIds: string[];
 }
 
 export interface GrossProfitRequest extends GrossProfitFilters {
@@ -41,6 +43,10 @@ export interface GrossProfitRow {
     coveredRevenueNet: string | null;
     cost: string | null;
     grossProfit: string | null;
+    // Retro bonus of all lines of the row, without VAT; null when the row is not in the management currency.
+    retroBonus: string | null;
+    coveredRetroBonus: string | null;
+    grossProfitBeforeRetroBonus: string | null;
     coverage: GrossProfitCoverage;
 }
 
@@ -57,4 +63,6 @@ export const emptyGrossProfitFilters = (): GrossProfitFilters => ({
     excludeManufacturerGroupIds: [],
     excludeProductCategoryIds: [],
     excludeProductIds: [],
+    excludeCounterpartyIds: [],
+    excludeCounterpartyGroupIds: [],
 });

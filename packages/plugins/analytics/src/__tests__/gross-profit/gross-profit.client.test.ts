@@ -73,6 +73,8 @@ describe('GrossProfitClient', () => {
         expect(row.coverage).toEqual({ linesTotal: 3, linesWithCost: 2, linesEstimated: 1 });
         expect(row.revenueNet).toBe('0.00');
         expect(row.cost).toBeNull();
+        expect(row.coveredRetroBonus).toBeNull();
+        expect(row.retroBonus).toBe('12.50');
         expect(row.grossProfit).toBeNull();
     });
 
