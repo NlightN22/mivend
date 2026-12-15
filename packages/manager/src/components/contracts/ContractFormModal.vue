@@ -208,6 +208,19 @@ async function save(): Promise<void> {
                 {{ t('contracts.form.maxTerm', { months: settings.maxTermMonths }) }}
             </p>
             <MvSwitch v-model="fields.isActive" :label="t('contracts.terms.isActive')" />
+            <MvSwitch
+                v-model="fields.autoRenewal"
+                :label="t('contracts.terms.autoRenewal')"
+                data-testid="contract-auto-renewal"
+            />
+            <MvFormField
+                v-if="fields.autoRenewal"
+                :label="t('contracts.terms.renewalNoticeDays')"
+                :error="err('renewalNoticeDays')"
+                required
+            >
+                <MvInput v-model="fields.renewalNoticeDays" inputmode="numeric" />
+            </MvFormField>
             <MvFormField
                 v-if="form.needsReason.value"
                 :label="t('contracts.form.reason')"

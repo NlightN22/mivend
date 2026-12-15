@@ -26,6 +26,8 @@ fragment ContractFields on Contract {
     debtDaysLimit
     controlledIndividually
     isCustomerContract
+    autoRenewal
+    renewalNoticeDays
 }
 
 query CounterpartyContractTerms($counterpartyId: ID!) {

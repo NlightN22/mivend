@@ -70,6 +70,17 @@ const rows = computed<Row[]>(() => {
                     : (mode ?? '—'),
         },
         { key: 'currency', label: label('currency'), value: c.currency ?? '—' },
+        {
+            key: 'autoRenewal',
+            label: label('autoRenewal'),
+            value: c.autoRenewal
+                ? t(
+                      'contracts.terms.renewalAutomatic',
+                      { count: c.renewalNoticeDays ?? 0 },
+                      c.renewalNoticeDays ?? 0,
+                  )
+                : label('renewalNone'),
+        },
     ];
     const erp: Row[] = [];
     if (c.creditLimit !== null)

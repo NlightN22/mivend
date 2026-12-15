@@ -42,6 +42,8 @@ export const PORTAL_FIELDS = [
     'validFrom',
     'validTo',
     'isActive',
+    'autoRenewal',
+    'renewalNoticeDays',
 ] as const;
 export type PortalField = (typeof PORTAL_FIELDS)[number];
 
@@ -150,4 +152,10 @@ export function distinctValues(contracts: { [key: string]: unknown }[], field: s
 export function validTarget(value: string, fraction: number): boolean {
     const re = new RegExp(`^\\d+(\\.\\d{1,${fraction}})?$`);
     return re.test(value.trim()) && Number(value) > 0;
+}
+
+// The notice period exists exactly when the contract renews automatically; the server enforces the same rule.
+export function renewalProblem(autoRenewal: boolean, noticeDays: string): 'noticeRequired' | null {
+    if (!autoRenewal) return null;
+    return /^\d+$/.test(noticeDays) && Number(noticeDays) >= 1 ? null : 'noticeRequired';
 }

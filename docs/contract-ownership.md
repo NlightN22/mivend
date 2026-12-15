@@ -6,7 +6,7 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 
 | Owner | Fields |
 | --- | --- |
-| Portal | name, organization, currency, price type, contract kind, payment kind, payment delay days, brand manufacturer, active flag, contract date, `validFrom`, `validTo`, settlement mode (`by-orders` / `by-contract`) |
+| Portal | automatic renewal flag and its notice period, name, organization, currency, price type, contract kind, payment kind, payment delay days, brand manufacturer, active flag, contract date, `validFrom`, `validTo`, settlement mode (`by-orders` / `by-contract`) |
 | ERP | credit limit, debt days limit, controlled-individually, effective credit limit, customer-contract flag |
 | Local | `erpId`, `uuid`, `number`, `version`, counterparty, contract type, search key |
 
@@ -330,3 +330,13 @@ expiring contracts list.
 
 Not covered: the ERP credit balance and the overdue aging still include debt of such contracts; the value, written-off and
 remaining block, write-off by brand turnover, the printable form and the required signed copy are later stages.
+
+## Renewal flag (#497, slice 1)
+
+- Portal-owned columns `autoRenewal` (boolean, default false: existing contracts do not renew) and `renewalNoticeDays`
+  (days to refuse before the end; set exactly when `autoRenewal` is on, whole days of one or more, empty otherwise).
+  The ERP stream never writes them.
+- Edited through `updateContract` (`autoRenewal`, `renewalNoticeDays`), so it keeps the `ManageContracts` right, the
+  write scope, the `contract:<id>` lock, the version bump, the `terms-change` amendment with its required reason and the
+  change journal. A created contract starts without renewal. Shown on the manager contract card and edited in the contract dialog.
+- Still missing: reminders before the notice date, closing a contract, blanks, e-signature. The flag itself renews nothing.

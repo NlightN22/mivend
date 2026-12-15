@@ -10,6 +10,7 @@ import { AdminApiError } from '../api/client';
 import {
     changedFields,
     distinctValues,
+    renewalProblem,
     termProblem,
     type ContractValues,
     type PortalField,
@@ -25,6 +26,8 @@ export interface ContractFormFields {
     validFrom: string;
     validTo: string;
     isActive: boolean;
+    autoRenewal: boolean;
+    renewalNoticeDays: string;
     organizationId: string;
     currency: string;
     contractType: string;
@@ -57,6 +60,8 @@ const BLANK: ContractFormFields = {
     validFrom: '',
     validTo: '',
     isActive: true,
+    autoRenewal: false,
+    renewalNoticeDays: '',
     organizationId: '',
     currency: '',
     contractType: '',
@@ -89,6 +94,9 @@ export function fieldsOf(contract: ContractView): ContractFormFields {
         validFrom: contract.validFrom ?? '',
         validTo: contract.validTo ?? '',
         isActive: contract.isActive,
+        autoRenewal: contract.autoRenewal,
+        renewalNoticeDays:
+            contract.renewalNoticeDays === null ? '' : String(contract.renewalNoticeDays),
         organizationId: contract.organizationId,
         currency: contract.currency ?? '',
         contractType: contract.contractType,
@@ -107,6 +115,8 @@ const portalValues = (f: ContractFormFields): ContractValues => ({
     validFrom: f.validFrom || null,
     validTo: f.validTo || null,
     isActive: f.isActive,
+    autoRenewal: f.autoRenewal,
+    renewalNoticeDays: f.autoRenewal ? Number(f.renewalNoticeDays) : null,
 });
 
 export interface ContractFormState {
@@ -151,6 +161,8 @@ export function useContractForm(
         }
         const problem = termProblem(f.validFrom, f.validTo, settings.maxTermMonths);
         if (problem) e.term = t(problem, { months: settings.maxTermMonths });
+        if (renewalProblem(f.autoRenewal, f.renewalNoticeDays))
+            e.renewalNoticeDays = t('noticeRequired');
         if (f.paymentDelayDays !== '' && !/^\d+$/.test(f.paymentDelayDays))
             e.paymentDelayDays = t('required');
         if (submitted.value && needsReason.value && !reason.value.trim())
@@ -183,6 +195,8 @@ export function useContractForm(
                     validFrom: f.validFrom,
                     validTo: f.validTo,
                     isActive: f.isActive,
+                    autoRenewal: f.autoRenewal,
+                    renewalNoticeDays: f.autoRenewal ? Number(f.renewalNoticeDays) : null,
                     reason: reason.value.trim(),
                 });
             }

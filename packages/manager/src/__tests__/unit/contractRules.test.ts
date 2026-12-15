@@ -6,6 +6,7 @@ import {
     distinctValues,
     endAfterMonths,
     refusalCode,
+    renewalProblem,
     renewalRefusal,
     statusVariant,
     termProblem,
@@ -23,6 +24,8 @@ const values = (over: Partial<ContractValues> = {}): ContractValues => ({
     validFrom: '2027-01-01',
     validTo: '2027-12-31',
     isActive: true,
+    autoRenewal: false,
+    renewalNoticeDays: null,
     ...over,
 });
 
@@ -90,5 +93,20 @@ describe('contract status and term rules', () => {
         for (const [code, message] of Object.entries(messages)) {
             expect(refusalCode(message), code).toBe(code);
         }
+    });
+});
+
+describe('renewal terms', () => {
+    it('asks for whole notice days of one or more only with automatic renewal', () => {
+        expect(renewalProblem(false, '')).toBeNull();
+        expect(renewalProblem(true, '30')).toBeNull();
+        for (const days of ['', '0', '1.5', 'x'])
+            expect(renewalProblem(true, days)).toBe('noticeRequired');
+    });
+
+    it('counts a renewal change as a changed field', () => {
+        expect(
+            changedFields(values(), values({ autoRenewal: true, renewalNoticeDays: 30 })),
+        ).toEqual(['autoRenewal', 'renewalNoticeDays']);
     });
 });
