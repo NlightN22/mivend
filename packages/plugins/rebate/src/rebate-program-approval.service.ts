@@ -4,7 +4,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
-import { termsFor, UNAPPROVABLE_METRICS } from './rebate-assortment';
+import { termsFor } from './rebate-assortment';
 import type { RebateApprovalOutcome } from './rebate-approval.service';
 import { RebateProgramApprovalPort } from './rebate-program-approval.port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
@@ -82,9 +82,6 @@ export class RebateProgramApprovalService {
             if (!row) throw new RebateProgramError('NOT_FOUND');
             if (!canMoveProgram(row.status, 'approval')) {
                 throw new RebateProgramError('BAD_TRANSITION');
-            }
-            if (UNAPPROVABLE_METRICS.has(row.metric)) {
-                throw new RebateProgramError('ASSORTMENT_NOT_APPROVABLE');
             }
             const template = await this.programs.templateRules(txCtx, row.templateUuid);
             const issues = [

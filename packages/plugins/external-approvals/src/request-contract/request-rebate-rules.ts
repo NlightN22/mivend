@@ -53,6 +53,27 @@ function conditionProblems(program: Rec): string[] {
         : [];
 }
 
+function assortmentProblems(rebate: Rec, at: string): string[] {
+    const items = rebate.assortmentItems == null ? null : list(rebate.assortmentItems);
+    const target = rebate.assortmentTarget ?? null;
+    if (rebate.metric !== 'assortment') {
+        return items === null && target === null
+            ? []
+            : [`${at}.assortmentItems and assortmentTarget need the metric assortment`];
+    }
+    if (items === null || target === null) {
+        return [`${at} with the metric assortment needs assortmentItems and assortmentTarget`];
+    }
+    const problems: string[] = [];
+    if (num(target) > items.length) {
+        problems.push(`${at}.assortmentTarget must not exceed the number of assortmentItems`);
+    }
+    if (new Set(items.map(i => `${i.kind}:${i.id}`)).size !== items.length) {
+        problems.push(`${at}.assortmentItems must not repeat a position`);
+    }
+    return problems;
+}
+
 export function rebateRules(body: Rec): string[] {
     const rebate = isRec(body.rebateAgreement) ? body.rebateAgreement : {};
     const facts = isRec(rebate.facts) ? rebate.facts : {};
@@ -65,6 +86,7 @@ export function rebateRules(body: Rec): string[] {
         problems.push('rebateAgreement has both goalAmount and goalCommitmentId');
     }
     problems.push(...targetProblems(rebate), ...goodsProblems(rebate));
+    problems.push(...assortmentProblems(rebate, 'rebateAgreement'));
     const thresholds = scale.map(step => num(step.threshold));
     if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
         problems.push('rebateAgreement.scale thresholds must be strictly ascending');
@@ -91,6 +113,7 @@ export function rebateProgramRules(body: Rec): string[] {
         problems.push('rebateProgram.facts.maxRatePercent must equal the highest scale rate');
     }
     problems.push(...conditionProblems(program));
+    problems.push(...assortmentProblems(program, 'rebateProgram'));
     return problems;
 }
 
@@ -101,6 +124,13 @@ export function rebateSettlementRules(body: Rec): string[] {
     const problems: string[] = [];
     if (dayOf(period.to) < dayOf(period.from))
         problems.push('rebateSettlement.period ends before it starts');
+    const counts = rec(settlement.assortment);
+    if (
+        settlement.assortment != null &&
+        (num(counts.met) > num(counts.total) || num(counts.target) > num(counts.total))
+    ) {
+        problems.push('rebateSettlement.assortment met and target must not exceed total');
+    }
     const adjusted = settlement.adjustment == null ? 0 : num(adjustment.amount);
     if (num(settlement.totalAmount) !== num(settlement.calculatedAmount) + adjusted) {
         problems.push('rebateSettlement.totalAmount must equal calculatedAmount plus adjustment');

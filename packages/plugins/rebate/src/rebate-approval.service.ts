@@ -6,7 +6,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
 import { canTransition } from './rebate-agreement-state';
 import { RebateAgreementError, RebateAgreementService } from './rebate-agreement.service';
-import { termsFor, UNAPPROVABLE_METRICS } from './rebate-assortment';
+import { termsFor } from './rebate-assortment';
 import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
@@ -132,9 +132,6 @@ export class RebateApprovalService {
             const row = await this.load(txCtx, agreementUuid);
             if (!canTransition(row.status, 'checking') || !canTransition('checking', 'approval')) {
                 throw new RebateAgreementError('BAD_TRANSITION');
-            }
-            if (UNAPPROVABLE_METRICS.has(row.metric)) {
-                throw new RebateAgreementError('ASSORTMENT_NOT_APPROVABLE');
             }
             const template = await this.agreements.templateRules(txCtx, row.templateUuid);
             const { rules } = template;

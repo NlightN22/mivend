@@ -108,8 +108,6 @@ export default {
         JOINING_MODE_NOT_ALLOWED: 'The program does not allow joining by a manager.',
         NO_ERP_ID: 'Your account has no ERP identifier, so an approval cannot be filed.',
         ROLE_NOT_ALLOWED: 'Your role may not use this template.',
-        ASSORTMENT_NOT_APPROVABLE:
-            'A document with an assortment condition cannot be sent for approval yet: the approval service does not show its item list. The draft is kept.',
         APPROVAL_UNAVAILABLE: 'Approval is not available on this server.',
         PROGRAM_ENDED: 'The program period is over.',
         NOT_PUBLISHABLE: 'Only an approved program can be shown to the client.',

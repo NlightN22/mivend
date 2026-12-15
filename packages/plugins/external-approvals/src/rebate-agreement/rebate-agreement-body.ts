@@ -1,7 +1,10 @@
+import type { AssortmentTerms } from '@mivend/plugin-rebate';
+
 import type { UserRef } from '../types';
 
 export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
 
+import { assortmentBlock, type RebateAssortmentBlock } from './rebate-assortment-ref';
 import type { NamedGoods } from './rebate-goods-names';
 import { recipientBlock } from './rebate-recipient-ref';
 import type { RebateRecipientRef } from './rebate-recipient-ref';
@@ -32,6 +35,7 @@ export interface RebateAgreementFacts {
     limitAmount: number | null;
     goalAmount: number | null;
     goalCommitmentUuid: string | null;
+    assortment: AssortmentTerms | null;
     scopeSize: number;
     // Brands and categories the goods conditions include, ERP ids.
     brandIds: string[];
@@ -51,7 +55,7 @@ export interface RebateAgreementBody {
     documentVersion: number;
     initiator: UserRef;
     currency: string;
-    rebateAgreement: {
+    rebateAgreement: RebateAssortmentBlock & {
         partner: { id: string; name: string };
         template: { key: string; name: string; version: number };
         period: { from: string; to: string };
@@ -135,6 +139,7 @@ export function buildRebateAgreementBody(
             ...(facts.goalCommitmentUuid &&
                 facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
             ...recipientBlock(facts.recipient),
+            ...assortmentBlock(facts.assortment),
             facts: {
                 concessionEstimate: concessionEstimate(
                     maxRatePercent,

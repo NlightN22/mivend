@@ -1,7 +1,10 @@
+import type { AssortmentCounts } from '@mivend/plugin-rebate';
+
 import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 import { recipientBlock } from './rebate-recipient-ref';
 import type { RebateRecipientRef } from './rebate-recipient-ref';
+import { assortmentResult } from './rebate-assortment-ref';
 import { templateName } from './rebate-words';
 
 export const REBATE_SETTLEMENT_APPROVAL_TYPE = 'rebate.settlement';
@@ -27,6 +30,7 @@ export interface RebateSettlementFacts {
     calculatedAmount: number;
     adjustmentAmount: number;
     adjustmentReasons: string[];
+    assortment: AssortmentCounts | null;
     initiatorErpId: string;
 }
 
@@ -55,6 +59,7 @@ export interface RebateSettlementBody {
         adjustment?: { amount: number; reason: string };
         totalAmount: number;
         recipient?: RebateRecipientRef;
+        assortment?: AssortmentCounts;
     };
 }
 
@@ -100,6 +105,7 @@ export function buildRebateSettlementBody(
             }),
             totalAmount: facts.calculatedAmount + facts.adjustmentAmount,
             ...recipientBlock(facts.recipient),
+            ...assortmentResult(facts.assortment),
         },
     };
 }

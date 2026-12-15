@@ -286,7 +286,7 @@ after an exit.
 - An item counts when its net shipped quantity over one settlement interval is above zero, inside the document's scope and the partner's counterparty links. Target met: rate x turnover of that interval; not met: nothing. Analytics error or over the call limits: unknown, nothing is booked.
 - Each interval is judged alone and a settled interval is not judged again: a later return lowers the interval it is dated in.
 - Settlements and accrual slices keep `assortment {met, total, target}` (`met` = items bought).
-- Filing for approval is refused (`ASSORTMENT_NOT_APPROVABLE`) until the approval contract carries the item list.
+- Approval requests (contract 6.31.0) send `assortmentItems` (`id` = ERP id) and `assortmentTarget`; a settlement request sends `assortment` counts.
 
 ## Partner card
 

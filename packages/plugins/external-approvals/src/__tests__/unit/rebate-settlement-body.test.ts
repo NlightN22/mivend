@@ -25,6 +25,7 @@ const facts: RebateSettlementFacts = {
     calculatedAmount: 20_000,
     adjustmentAmount: -5_000,
     adjustmentReasons: ['excluded goods', 'late return'],
+    assortment: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://portal.example.com' };
@@ -70,5 +71,16 @@ describe('rebate settlement approval body', () => {
     ])('is refused before sending for %o', (change, expected) => {
         const body = buildRebateSettlementBody({ ...facts, ...change }, options);
         expect(approvalBodyViolations(body).join(';')).toContain(expected);
+    });
+});
+
+describe('an assortment settlement', () => {
+    const build = (met: number): ReturnType<typeof buildRebateSettlementBody> =>
+        buildRebateSettlementBody({ ...facts, assortment: { met, total: 3, target: 2 } }, options);
+
+    it('sends the item counts and refuses counts above the total', () => {
+        expect(build(2).rebateSettlement.assortment).toEqual({ met: 2, total: 3, target: 2 });
+        expect(approvalBodyViolations(build(2))).toEqual([]);
+        expect(approvalBodyViolations(build(4))).toHaveLength(1);
     });
 });

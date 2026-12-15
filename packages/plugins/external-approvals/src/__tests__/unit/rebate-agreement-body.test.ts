@@ -30,6 +30,7 @@ const facts: RebateAgreementFacts = {
     limitAmount: null,
     goalAmount: 1_000_000,
     goalCommitmentUuid: null,
+    assortment: null,
     scopeSize: 12,
     brandIds: [],
     categoryIds: [],
@@ -150,5 +151,58 @@ describe('buildRebateAgreementBody', () => {
             },
         };
         expect(approvalBodyViolations(wrong).join()).toContain('maxRatePercent');
+    });
+});
+
+describe('an assortment agreement', () => {
+    const terms = {
+        target: 1,
+        items: [
+            { kind: 'product' as const, erpId: 'p-1', name: 'Item' },
+            { kind: 'brand' as const, erpId: 'p-1', name: 'Brand' },
+        ],
+    };
+    const assortment: RebateAgreementFacts = {
+        ...facts,
+        metric: 'assortment',
+        scale: [{ threshold: 0, ratePercent: 2 }],
+        goalAmount: null,
+        assortment: terms,
+    };
+    const violations = (patch: Record<string, unknown>): string[] => {
+        const body = buildRebateAgreementBody(assortment, options);
+        return approvalBodyViolations({
+            ...body,
+            rebateAgreement: { ...body.rebateAgreement, ...patch },
+        });
+    };
+
+    it('sends the items by ERP id and the target, and passes the contract', () => {
+        expect(buildRebateAgreementBody(assortment, options).rebateAgreement).toMatchObject({
+            metric: 'assortment',
+            assortmentItems: [
+                { kind: 'product', id: 'p-1', name: 'Item' },
+                { kind: 'brand', id: 'p-1', name: 'Brand' },
+            ],
+            assortmentTarget: 1,
+        });
+        expect(violations({})).toEqual([]);
+    });
+
+    it.each([
+        ['items on turnover', { metric: 'turnover' }],
+        ['no target', { assortmentTarget: null }],
+        ['target above the items', { assortmentTarget: 3 }],
+        [
+            'a repeated position',
+            {
+                assortmentItems: [
+                    { kind: 'product', id: 'p-1', name: 'A' },
+                    { kind: 'product', id: 'p-1', name: 'B' },
+                ],
+            },
+        ],
+    ])('refuses %s', (_name, patch) => {
+        expect(violations(patch)).toHaveLength(1);
     });
 });

@@ -19,7 +19,7 @@ import { RebateClientReadService } from '../../rebate-client-read.service';
 import { RebateFactPort } from '../../rebate-fact-source';
 import { RebateSettlementService } from '../../rebate-settlement.service';
 
-// Real Postgres: catalog names of the items, the refused filing, and money booked by the item count of each interval.
+// Real Postgres: catalog names of the items, the filing, and money booked by the item count of each interval.
 const { schema, extra } = testSchemaOptions('rebate_assortment');
 const ctx = {} as never;
 const PARTNER = '33333333-3333-4333-8333-333333333333';
@@ -85,7 +85,7 @@ beforeAll(async () => {
         `CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar unique, version int default 1,
             "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
             "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-            "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, assortment jsonb, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+            "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, assortment jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
         `CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
             "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
             "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
@@ -165,12 +165,12 @@ describe('assortment rebate on real Postgres', () => {
         );
     });
 
-    it('refuses to file the agreement for approval and keeps the draft', async () => {
+    it('files the agreement for approval once', async () => {
         const uuid = await agreements.saveDraft(ctx, draft(), null);
-        expect(await failure(approvals.submit(ctx, uuid))).toBe('ASSORTMENT_NOT_APPROVABLE:');
-        expect(enqueued).toBe(0);
+        expect(await failure(approvals.submit(ctx, uuid))).toBe('ok');
+        expect(enqueued).toBe(1);
         const [row] = await db.query(`SELECT status FROM rebate_agreement WHERE uuid = $1`, [uuid]);
-        expect(row.status).toBe('draft');
+        expect(row.status).toBe('approval');
     });
 
     it('accrues only when the target is met, reverses when returns undo it, books nothing unknown', async () => {

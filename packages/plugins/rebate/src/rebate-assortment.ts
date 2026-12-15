@@ -39,9 +39,6 @@ export type AssortmentIssue =
     | 'ASSORTMENT_SCALE_INVALID'
     | 'GOAL_NOT_APPLICABLE';
 
-// The pinned approval contract carries none of the terms of these metrics, so their documents are not filed.
-export const UNAPPROVABLE_METRICS: ReadonlySet<string> = new Set([ASSORTMENT_METRIC]);
-
 export interface AssortmentDraft {
     metric: string;
     scale: RebateScaleStep[];

@@ -30,7 +30,6 @@ export class RebateAgreementError extends Error {
             | 'STALE'
             | 'BAD_TRANSITION'
             | 'APPROVAL_UNAVAILABLE'
-            | 'ASSORTMENT_NOT_APPROVABLE'
             | 'NO_ERP_ID'
             | 'OVERLAP'
             | 'NOT_PUBLISHABLE'

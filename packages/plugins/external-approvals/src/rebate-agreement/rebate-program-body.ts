@@ -1,6 +1,9 @@
+import type { AssortmentTerms } from '@mivend/plugin-rebate';
+
 import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 import { periodDays } from './rebate-agreement-body';
+import { assortmentBlock, type RebateAssortmentBlock } from './rebate-assortment-ref';
 import { templateName, type ScopeConditions } from './rebate-words';
 
 export const REBATE_PROGRAM_APPROVAL_TYPE = 'rebate.program';
@@ -23,6 +26,7 @@ export interface RebateProgramFacts {
     goalKind: string;
     goalAmount: number | null;
     budgetPolicy: string;
+    assortment: AssortmentTerms | null;
     scopeUuid: string;
     scopeVersion: number;
     participantsCount: number;
@@ -39,7 +43,7 @@ export interface RebateProgramBody {
     initiator: UserRef;
     currency: string;
     documentUrl?: string;
-    rebateProgram: {
+    rebateProgram: RebateAssortmentBlock & {
         template: { key: string; name: string; version: number };
         period: { from: string; to: string };
         settlementInterval: string;
@@ -97,6 +101,7 @@ export function buildRebateProgramBody(
             goalKind: facts.goalKind,
             goalAmount: facts.goalAmount,
             budgetPolicy: facts.budgetPolicy,
+            ...assortmentBlock(facts.assortment),
             participantScope: {
                 id: facts.scopeUuid,
                 version: facts.scopeVersion,

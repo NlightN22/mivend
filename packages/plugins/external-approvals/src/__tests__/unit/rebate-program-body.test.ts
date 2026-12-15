@@ -24,6 +24,7 @@ const facts: RebateProgramFacts = {
     goalKind: 'threshold',
     goalAmount: null,
     budgetPolicy: 'stop',
+    assortment: null,
     scopeUuid: '66666666-6666-4666-8666-666666666666',
     scopeVersion: 3,
     participantsCount: 0,
@@ -100,5 +101,27 @@ describe('rebate program approval body', () => {
         expect(approvalBodyViolations(body).join(';')).toContain('maxRatePercent');
         const mixed = { ...buildRebateProgramBody(facts, options), rebateAgreement: null };
         expect(approvalBodyViolations(mixed)).not.toEqual([]);
+    });
+});
+
+describe('an assortment program', () => {
+    it('sends the items and the target and passes the contract', () => {
+        const body = buildRebateProgramBody(
+            {
+                ...facts,
+                metric: 'assortment',
+                scale: [{ threshold: 0, ratePercent: 2 }],
+                assortment: {
+                    target: 1,
+                    items: [{ kind: 'category', erpId: 'g-1', name: 'Group' }],
+                },
+            },
+            options,
+        );
+        expect(body.rebateProgram).toMatchObject({
+            assortmentItems: [{ kind: 'category', id: 'g-1', name: 'Group' }],
+            assortmentTarget: 1,
+        });
+        expect(approvalBodyViolations(body)).toEqual([]);
     });
 });

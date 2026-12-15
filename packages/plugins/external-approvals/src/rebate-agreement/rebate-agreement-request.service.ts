@@ -39,7 +39,7 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
         p.name AS "partnerName", t.key AS "templateKey", t.name AS "ownTemplateName",
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
-        a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid",
+        a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid", a.assortment,
         r."erpId" AS "recipientId", r.name AS "recipientName",
         cc.kind AS "commitmentKind", cc.target::text AS "commitmentTarget", k.currency AS "commitmentCurrency",
         (SELECT count(*) FROM partner_counterparty pc WHERE pc."partnerId" = p.id AND pc."validTo" IS NULL) AS "scopeSize"

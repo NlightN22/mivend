@@ -132,8 +132,6 @@ export default {
         PARTNER_NOT_FOUND: 'The partner was not found.',
         TEMPLATE_UNAVAILABLE: 'The template is not available.',
         ROLE_NOT_ALLOWED: 'Your role may not use this template.',
-        ASSORTMENT_NOT_APPROVABLE:
-            'A document with an assortment condition cannot be sent for approval yet: the approval service does not show its item list. The draft is kept.',
         APPROVAL_UNAVAILABLE: 'Approval is not available right now. Try again later.',
         OVERLAP: 'The partner already has an agreement with an overlapping period.',
         NOT_PUBLISHABLE: 'Only an approved agreement can be shown to the client.',

@@ -720,6 +720,26 @@
                 "justification": { "type": "string", "minLength": 40, "maxLength": 4000 }
             }
         },
+        "rebateAssortmentItem": {
+            "type": "object",
+            "required": ["kind", "id", "name"],
+            "additionalProperties": false,
+            "properties": {
+                "kind": { "enum": ["product", "brand", "category"] },
+                "id": { "$ref": "#/$defs/t128" },
+                "name": { "$ref": "#/$defs/t200" }
+            }
+        },
+        "rebateAssortmentResult": {
+            "type": "object",
+            "required": ["met", "total", "target"],
+            "additionalProperties": false,
+            "properties": {
+                "met": { "type": "integer", "minimum": 0, "maximum": 30 },
+                "total": { "type": "integer", "minimum": 1, "maximum": 30 },
+                "target": { "type": "integer", "minimum": 1, "maximum": 30 }
+            }
+        },
         "rebateSettlement": {
             "type": "object",
             "required": [
@@ -733,6 +753,9 @@
             ],
             "additionalProperties": false,
             "properties": {
+                "assortment": {
+                    "anyOf": [{ "$ref": "#/$defs/rebateAssortmentResult" }, { "type": "null" }]
+                },
                 "recipient": { "anyOf": [{ "$ref": "#/$defs/idName" }, { "type": "null" }] },
                 "partner": {
                     "type": "object",
@@ -972,7 +995,14 @@
                     }
                 },
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
-                "metric": { "const": "turnover" },
+                "metric": { "enum": ["turnover", "assortment"] },
+                "assortmentItems": {
+                    "type": ["array", "null"],
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": { "$ref": "#/$defs/rebateAssortmentItem" }
+                },
+                "assortmentTarget": { "type": ["integer", "null"], "minimum": 1, "maximum": 30 },
                 "scale": {
                     "type": "array",
                     "minItems": 1,
@@ -1120,7 +1150,14 @@
                     }
                 },
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
-                "metric": { "const": "turnover" },
+                "metric": { "enum": ["turnover", "assortment"] },
+                "assortmentItems": {
+                    "type": ["array", "null"],
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": { "$ref": "#/$defs/rebateAssortmentItem" }
+                },
+                "assortmentTarget": { "type": ["integer", "null"], "minimum": 1, "maximum": 30 },
                 "scale": {
                     "type": "array",
                     "minItems": 1,
