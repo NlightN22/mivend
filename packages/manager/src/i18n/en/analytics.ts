@@ -1,7 +1,9 @@
+import discounts from './analyticsDiscounts';
 import reports from './analyticsReports';
 
 export default {
     reports,
+    discounts,
     areas: {
         sales: 'Sales',
         customers: 'Counterparties',

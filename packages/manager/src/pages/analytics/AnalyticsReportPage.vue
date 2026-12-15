@@ -6,6 +6,7 @@ import { MvErrorState, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-ki
 import { REPORT_STATUS_VARIANT } from '../../api/analytics';
 import { useAnalyticsReports } from '../../composables/useAnalyticsReports';
 import OrderAnalyticsReport from '../../components/analytics/OrderAnalyticsReport.vue';
+import DiscountBonusReport from '../../components/analytics/DiscountBonusReport.vue';
 import SalesAnalyticsReport from '../../components/analytics/SalesAnalyticsReport.vue';
 
 const { t } = useI18n();
@@ -45,6 +46,11 @@ const report = computed(() => reports.value.find(r => r.key === key) ?? null);
                 v-else-if="report.key === 'sales'"
                 class="report-page__report"
                 storage-key="sales-analytics"
+            />
+            <DiscountBonusReport
+                v-else-if="report.key === 'discounts-bonuses'"
+                class="report-page__report"
+                storage-key="discount-bonus-report"
             />
             <template v-else>
                 <MvNotice variant="info">{{ t('analytics.report.notBuilt') }}</MvNotice>

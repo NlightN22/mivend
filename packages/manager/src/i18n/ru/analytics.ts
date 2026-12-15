@@ -1,9 +1,11 @@
 import type en from '../en/analytics';
 
+import discounts from './analyticsDiscounts';
 import reports from './analyticsReports';
 
 const analytics: typeof en = {
     reports,
+    discounts,
     areas: {
         sales: 'Продажи',
         customers: 'Контрагенты',

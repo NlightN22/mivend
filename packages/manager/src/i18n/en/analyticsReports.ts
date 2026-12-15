@@ -17,6 +17,12 @@ export default {
             'Posted sales, returns and corrections per period, by counterparty, organization, contract or manager.',
         note: 'Read from the analytics service, which holds posted sales invoices, counterparty returns and sales corrections. The amounts are preliminary until the ERP side confirms the signs; different currencies are never added, each is its own row.',
     },
+    'discounts-bonuses': {
+        title: 'Discounts and retro bonuses',
+        description:
+            'Net revenue, discounts and retro bonuses with their share of revenue, by manufacturer, counterparty or partner.',
+        note: 'Net revenue and retro bonus come from the analytics service; the discount column appears when the discounts data is connected. Rows stay inside the viewer scope; the partner view needs the partners right.',
+    },
     'sales-dynamics': {
         title: 'Sales dynamics',
         description:
