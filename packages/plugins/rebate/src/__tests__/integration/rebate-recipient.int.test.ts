@@ -81,7 +81,10 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "createdAt" timestamp,
-        "adjustmentAmount" bigint default 0, status varchar default 'confirmed')`);
+        "adjustmentAmount" bigint default 0, status varchar default 'confirmed', kind varchar not null default 'regular',
+        "correctsSettlementUuid" uuid, "recalculationVersion" int not null default 0)`);
+    await db.query(`CREATE TABLE rebate_settlement_line (id serial primary key, "settlementUuid" uuid, "documentId" varchar,
+        "documentType" varchar, "baseDocumentId" varchar, "productErpId" varchar, quantity numeric(18,3), "baseAmount" bigint, "rebateAmount" bigint)`);
     const approvals = {
         holdRules: (c: never, _u: string, work: (tx: never, editable: boolean) => unknown) =>
             work(c, draft),
@@ -182,7 +185,7 @@ describe('rebate recipient', () => {
 });
 
 describe('recipient contract with the organization of the settlement', () => {
-    const has = async () => (await outbound.load(ctx, SETTLEMENT))?.recipientHasContract;
+    const has = async () => (await outbound.load(ctx, SETTLEMENT))?.recipientContractErpId ?? null;
 
     it('accepts an own or a main contract with that organization only', async () => {
         await pick(11);
@@ -190,14 +193,14 @@ describe('recipient contract with the organization of the settlement', () => {
         await db.query(
             `INSERT INTO contract ("counterpartyId", "organizationId", "erpId") VALUES ('10', 'org-1', 'k10')`,
         );
-        expect(await has()).toBe(false);
+        expect(await has()).toBeNull();
         await db.query(`UPDATE counterparty SET "mainContractId" = 'k10' WHERE id = 11`);
-        expect(await has()).toBe(true);
+        expect(await has()).toBe('k10');
         await db.query(`UPDATE counterparty SET "mainContractId" = NULL WHERE id = 11`);
         await db.query(
             `INSERT INTO contract ("counterpartyId", "organizationId", "erpId") VALUES ('11', 'org-1', 'k11')`,
         );
-        expect(await has()).toBe(true);
+        expect(await has()).toBe('k11');
     });
 });
 

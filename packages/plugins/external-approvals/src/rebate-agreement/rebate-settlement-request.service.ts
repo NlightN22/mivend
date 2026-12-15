@@ -18,7 +18,7 @@ type FactsRow = Omit<RebateSettlementFacts, 'initiatorErpId' | 'recipient'> & {
     recipientName: string | null;
 };
 
-const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
+const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision, s.kind, o.number AS "linkedSettlementNumber",
         COALESCE(pr.currency, a.currency) AS currency, p.uuid AS "partnerUuid", p.id AS "partnerId",
         p.name AS "partnerName", r."erpId" AS "recipientId", r.name AS "recipientName",
         CASE WHEN s."programUuid" IS NULL THEN 'agreement' ELSE 'program' END AS "basisKind",
@@ -30,6 +30,7 @@ const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
         ARRAY(SELECT j.reason::text FROM rebate_settlement_adjustment j
                WHERE j."settlementUuid" = s.uuid ORDER BY j.id LIMIT 100) AS "adjustmentReasons"
     FROM rebate_settlement s
+    LEFT JOIN rebate_settlement o ON o.uuid = s."correctsSettlementUuid"
     LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
     LEFT JOIN rebate_program_participation pp ON s."programUuid" IS NOT NULL AND pp.uuid = s."agreementUuid"
     LEFT JOIN rebate_program pr ON pr.uuid = s."programUuid"

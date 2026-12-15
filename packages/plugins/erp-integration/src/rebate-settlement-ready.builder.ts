@@ -7,9 +7,11 @@ import { RebateSettlementOutboundService } from '@mivend/plugin-rebate';
 import { ctxQuery } from 'shared';
 
 import { outboundNoop, outboundSend, outboundSkip } from './outbound-gateway';
-import type { OutboundBuildResult } from './outbound-gateway';
+import type { OutboundBuildResult, OutboundEventDraft } from './outbound-gateway';
 
-// One `ready` event per settlement; anything the ERP cannot take unambiguously is a recorded skip, rebuilt after the cause is fixed.
+const LINES_PER_CHUNK = 2000;
+
+// One lines set and one header (`ready` or `recovery`) per settlement; anything the ERP cannot take unambiguously is a recorded skip, rebuilt after the cause is fixed.
 @Injectable()
 export class RebateSettlementReadyBuilder {
     constructor(
@@ -37,35 +39,66 @@ export class RebateSettlementReadyBuilder {
                 `${s.organizationIds.length} organizations in the contracts of the partner, one expected`,
             );
         }
-        if (!s.recipientHasContract) {
+        if (!s.recipientContractErpId) {
             return outboundSkip(
                 'the recipient counterparty of the bonus has no contract with the organization of the settlement',
             );
         }
-        return outboundSend([
-            {
+        const lines = await this.settlements.loadLines(ctx, settlementUuid);
+        if (lines.length === 0) return outboundSkip('the settlement has no lines');
+        const events: OutboundEventDraft[] = [];
+        const chunkCount = Math.ceil(lines.length / LINES_PER_CHUNK);
+        for (let i = 0; i < chunkCount; i++) {
+            events.push({
                 payload: {
-                    type: 'ready',
+                    type: 'lines',
                     eventId: randomUUID(),
                     settlementUuid: s.settlementUuid,
-                    settlementNumber: s.settlementNumber,
                     version: s.version,
-                    agreementUuid: s.agreementUuid,
-                    agreementNumber: s.agreementNumber,
-                    partnerUuid: s.partnerUuid,
-                    counterpartyIds: s.counterpartyErpIds,
-                    recipientCounterpartyId: s.recipientErpId,
-                    organizationId: s.organizationIds[0],
-                    periodFrom: s.periodFrom,
-                    periodTo: s.periodTo,
-                    currencyCode: s.currencyCode,
-                    factBase: s.factBase,
-                    ratePercent: s.ratePercent,
-                    settledBefore: s.settledBefore,
-                    amount: s.amount,
-                    createdAt: s.createdAt.toISOString(),
+                    chunkIndex: i,
+                    chunkCount,
+                    lines: lines.slice(i * LINES_PER_CHUNK, (i + 1) * LINES_PER_CHUNK),
                 },
-            },
-        ]);
+            });
+        }
+        const common = {
+            eventId: randomUUID(),
+            settlementUuid: s.settlementUuid,
+            settlementNumber: s.settlementNumber,
+            version: s.version,
+            agreementUuid: s.agreementUuid,
+            agreementNumber: s.agreementNumber,
+            partnerUuid: s.partnerUuid,
+            counterpartyIds: s.counterpartyErpIds,
+            recipientCounterpartyId: s.recipientErpId,
+            recipientContractId: s.recipientContractErpId,
+            organizationId: s.organizationIds[0],
+            periodFrom: s.periodFrom,
+            periodTo: s.periodTo,
+            currencyCode: s.currencyCode,
+            amount: s.amount,
+            lineCount: lines.length,
+            createdAt: s.createdAt.toISOString(),
+        };
+        // The lines go first: the consumer assembles the set when the header arrives.
+        events.push({
+            payload:
+                s.kind === 'recovery'
+                    ? {
+                          type: 'recovery',
+                          ...common,
+                          linkedSettlementUuid: s.linkedSettlementUuid,
+                          linkedSettlementNumber: s.linkedSettlementNumber,
+                          reason: `Returns after the payout of settlement ${s.linkedSettlementNumber}`,
+                      }
+                    : {
+                          type: 'ready',
+                          ...common,
+                          factBase: s.factBase,
+                          ratePercent: s.ratePercent,
+                          settledBefore: s.settledBefore,
+                      },
+        });
+        return outboundSend(events);
     }
 }

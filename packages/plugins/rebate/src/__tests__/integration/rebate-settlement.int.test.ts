@@ -9,7 +9,10 @@ import {
 } from 'shared';
 
 import type { RebateFactPort, RebateTurnover } from '../../rebate-fact-source';
+import { RebateRecoveryService } from '../../rebate-recovery.service';
+import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
 import { RebateSettlementService } from '../../rebate-settlement.service';
+import { createSettlementTables, FakeSalesLines, sale } from './settlement-lines-support';
 
 // Real Postgres: the amount of a period is the accrual on the turnover up to its end minus earlier settlements.
 const { schema, extra } = testSchemaOptions('rebate_settlement');
@@ -21,6 +24,7 @@ let db: DataSource;
 let service: RebateSettlementService;
 let counter = 0;
 let turnoverAt: Record<string, number>;
+const source = new FakeSalesLines();
 
 const factPort = {
     turnover: async (
@@ -57,14 +61,16 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid)`);
-    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
-        "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid, unique ("agreementUuid", "periodFrom", "periodTo"))`);
+    await createSettlementTables(db);
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
+    const connection = createTestConnection(db);
+    const lines = new RebateSettlementLinesService(connection, source as never);
     service = new RebateSettlementService(
-        createTestConnection(db),
+        connection,
         numbering as never,
         factPort as never,
+        lines,
+        new RebateRecoveryService(connection, numbering as never, lines),
     );
 });
 
@@ -75,7 +81,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE rebate_agreement, rebate_accrual_slice, rebate_settlement RESTART IDENTITY`,
+        `TRUNCATE rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO rebate_agreement (uuid, status, "periodFrom", "periodTo", "settlementInterval", "partnerUuid", currency, scale)
@@ -83,6 +89,9 @@ beforeEach(async () => {
         [AGREEMENT, JSON.stringify(SCALE)],
     );
     turnoverAt = { '2027-03-31': 1_000_000 };
+    source.docs = ['2027-02-01', '2027-05-01', '2027-08-01', '2027-11-01'].map((d, i) =>
+        sale(`s${i}`, d, 'p1', 100_000),
+    );
 });
 
 describe('RebateSettlementService on real Postgres', () => {

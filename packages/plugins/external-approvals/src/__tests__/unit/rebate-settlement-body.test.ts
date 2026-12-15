@@ -26,6 +26,8 @@ const facts: RebateSettlementFacts = {
     adjustmentAmount: -5_000,
     adjustmentReasons: ['excluded goods', 'late return'],
     assortment: null,
+    kind: 'regular',
+    linkedSettlementNumber: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://portal.example.com' };
@@ -62,6 +64,29 @@ describe('rebate settlement approval body', () => {
         expect(body.rebateSettlement.adjustment).toBeUndefined();
         expect(body.rebateSettlement.totalAmount).toBe(20_000);
         expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('sends a recovery as a negative settlement that names the original', () => {
+        const recovery = buildRebateSettlementBody(
+            {
+                ...facts,
+                kind: 'recovery',
+                linkedSettlementNumber: '3000000000',
+                turnover: -400_000,
+                calculatedAmount: -8_000,
+                adjustmentAmount: 0,
+            },
+            options,
+        );
+        expect(recovery.rebateSettlement).toMatchObject({
+            kind: 'recovery',
+            linkedSettlementNumber: '3000000000',
+            totalAmount: -8_000,
+        });
+        expect(approvalBodyViolations(recovery)).toEqual([]);
+        const regular = buildRebateSettlementBody(facts, options);
+        expect(regular.rebateSettlement).toMatchObject({ kind: 'regular' });
+        expect(regular.rebateSettlement).not.toHaveProperty('linkedSettlementNumber');
     });
 
     it.each([

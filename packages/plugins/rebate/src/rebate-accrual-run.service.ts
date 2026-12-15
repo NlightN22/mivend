@@ -123,7 +123,7 @@ export class RebateAccrualRunService {
         await this.eachRow<{ uuid: string }>(
             ctx,
             `SELECT id, uuid FROM rebate_settlement WHERE status = 'confirmed' AND "erpTransferStatus" = 'not_sent'
-                AND amount + "adjustmentAmount" > 0 AND "reviewedAt" < now() - interval '1 hour' AND id > $1
+                AND amount + "adjustmentAmount" <> 0 AND "reviewedAt" < now() - interval '1 hour' AND id > $1
               ORDER BY id LIMIT ${BATCH}`,
             [],
             row => this.eventBus.publish(new RebateSettlementConfirmedEvent(ctx, row.uuid)),

@@ -16,6 +16,8 @@ import { measureRebate } from './rebate-measure';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
+import { RebateRecoveryService } from './rebate-recovery.service';
+import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 
 // One settlement per agreement (or program participation) and period. Its amount is the accrual on the turnover up to the period end minus what earlier
 // settlements paid, not a sum of the slices while the turnover counts (a late slice must not shift it); the unique period key makes a repeat a no-op.
@@ -25,6 +27,8 @@ export class RebateSettlementService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly facts: RebateFactPort,
+        private readonly lines: RebateSettlementLinesService,
+        private readonly recovery: RebateRecoveryService,
     ) {}
 
     settleDue(ctx: RequestContext, agreementUuid: string, today: string): Promise<string[]> {
@@ -65,6 +69,8 @@ export class RebateSettlementService {
                 const uuid = await this.settle(txCtx, basis, period.from, period.to);
                 if (uuid) created.push(uuid);
             }
+            const recovered = await this.recovery.recover(txCtx, basis, today);
+            if (recovered) created.push(recovered);
             return created;
         });
     }
@@ -102,7 +108,7 @@ export class RebateSettlementService {
         const [existing] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `SELECT uuid FROM rebate_settlement WHERE "agreementUuid" = $1 AND "periodFrom" = $2 AND "periodTo" = $3 LIMIT 1`,
+            `SELECT uuid FROM rebate_settlement WHERE "agreementUuid" = $1 AND "periodFrom" = $2 AND "periodTo" = $3 AND kind = 'regular' LIMIT 1`,
             [basis.uuid, from, to],
         );
         if (existing) return null;
@@ -124,13 +130,21 @@ export class RebateSettlementService {
         const settledBefore = basis.assortment ? '0' : before;
         const amount = Math.min(due.amount - Number(settledBefore), room);
         if (amount <= 0) return null;
+        const sales = await this.lines.saleLinesOfPeriod(ctx, basis, from, factTo, null);
+        if (!sales || sales.length === 0) {
+            Logger.warn(
+                `Rebate settlement of ${basis.uuid} for ${to} waits: no sale lines (${sales ? 'none' : 'unknown'})`,
+                'Rebate',
+            );
+            return null;
+        }
         const number = await this.numbering.next(ctx, 'rebate-settlement');
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
             `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment)
              VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-             ON CONFLICT ("agreementUuid", "periodFrom", "periodTo") DO NOTHING RETURNING uuid`,
+             ON CONFLICT ("agreementUuid", "periodFrom", "periodTo") WHERE kind = 'regular' DO NOTHING RETURNING uuid`,
             [
                 number,
                 basis.uuid,
@@ -146,6 +160,7 @@ export class RebateSettlementService {
             ],
         );
         if (!row) return null;
+        await this.lines.store(ctx, row.uuid, sales, amount);
         await ctxQuery(
             this.connection,
             ctx,

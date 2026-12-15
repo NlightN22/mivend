@@ -20,6 +20,8 @@ import { OrderMetricsClient } from './order-analytics/order-metrics.client';
 import { CustomerBaseAnalyticsService } from './customer-base/customer-base-analytics.service';
 import { CustomerBaseClient } from './customer-base/customer-base.client';
 import { RebateTurnoverAdapter } from './order-slices/rebate-turnover.adapter';
+import { SalesLinesAdapter } from './sales-lines/sales-lines.adapter';
+import { SalesLinesClient } from './sales-lines/sales-lines.client';
 import { PartnerCommitmentFactAdapter } from './order-slices/partner-commitment-fact.adapter';
 import { ContractConsumptionAdapter } from './order-slices/contract-consumption.adapter';
 import { CounterpartyMarginAdapter } from './gross-profit/counterparty-margin.adapter';
@@ -52,6 +54,8 @@ import type { AnalyticsPluginOptions } from './types';
         CounterpartyTurnoverAdapter,
         CounterpartyMarginAdapter,
         RebateTurnoverAdapter,
+        SalesLinesClient,
+        SalesLinesAdapter,
         PartnerCommitmentFactAdapter,
         OrderSliceAnalyticsService,
         CustomerBaseClient,

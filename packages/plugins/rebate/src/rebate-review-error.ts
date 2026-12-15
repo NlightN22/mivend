@@ -16,7 +16,8 @@ export type RebateReviewErrorCode =
     | 'NOT_REJECTED'
     | 'NOTHING_SENT'
     | 'EXCHANGE_UNAVAILABLE'
-    | 'RECIPIENT_LEFT_PARTNER';
+    | 'RECIPIENT_LEFT_PARTNER'
+    | 'RECOVERY_FIXED';
 
 export class RebateReviewError extends Error {
     constructor(readonly code: RebateReviewErrorCode) {

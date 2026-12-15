@@ -1,0 +1,93 @@
+import { Injectable } from '@nestjs/common';
+import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
+import { NumberingService } from '@mivend/plugin-numbering';
+import { ctxQuery } from 'shared';
+
+import type { RebateBasis } from './rebate-basis';
+import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
+import { accrualDelta } from './rebate-scale';
+
+interface Original {
+    uuid: string;
+    agreementVersion: number;
+    periodFrom: string;
+    periodTo: string;
+    factBase: string;
+}
+
+// Withholds a paid rebate on returns of settled goods: a negative settlement linked to the latest confirmed regular one.
+// Must run under the lock of the agreement or program; one recovery per original and recalculation version.
+@Injectable()
+export class RebateRecoveryService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly numbering: NumberingService,
+        private readonly lines: RebateSettlementLinesService,
+    ) {}
+
+    async recover(ctx: RequestContext, basis: RebateBasis, today: string): Promise<string | null> {
+        const [original] = await ctxQuery<Original[]>(
+            this.connection,
+            ctx,
+            `SELECT uuid, "agreementVersion", "periodFrom"::text, "periodTo"::text, "factBase"::text
+               FROM rebate_settlement WHERE "agreementUuid" = $1 AND kind = 'regular' AND status = 'confirmed'
+                AND "periodTo" = (SELECT MAX("periodTo") FROM rebate_settlement WHERE "agreementUuid" = $1 AND kind = 'regular')
+              LIMIT 1`,
+            [basis.uuid],
+        );
+        if (!original) return null;
+        const returns = await this.lines.returnLines(ctx, basis, original.periodTo, today);
+        if (!returns || returns.length === 0) return null;
+        const returned = returns.reduce((sum, l) => sum - l.baseAmount, 0);
+        const due = accrualDelta(
+            basis.scale,
+            Math.max(0, Number(original.factBase) - returned),
+            0,
+            basis.limit,
+        );
+        const [paid] = await ctxQuery<Array<{ paid: string; version: number }>>(
+            this.connection,
+            ctx,
+            `SELECT COALESCE(SUM(amount), 0)::text AS paid,
+                    COALESCE(MAX("recalculationVersion") FILTER (WHERE "correctsSettlementUuid" = $2), 0) AS version
+               FROM rebate_settlement WHERE "agreementUuid" = $1`,
+            [basis.uuid, original.uuid],
+        );
+        const amount = due.cumulative - Number(paid.paid);
+        if (amount >= 0) return null;
+        const recovered = await this.lines.recoveredKeys(ctx, original.uuid);
+        const fresh = returns.filter(l => !recovered.has(`${l.documentId}|${l.productErpId}`));
+        if (fresh.length === 0) {
+            Logger.warn(
+                `Rebate recovery of settlement ${original.uuid} skipped: ${amount} is owed but no new return lines explain it`,
+                'Rebate',
+            );
+            return null;
+        }
+        const number = await this.numbering.next(ctx, 'rebate-settlement');
+        const [row] = await ctxQuery<Array<{ uuid: string }>>(
+            this.connection,
+            ctx,
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12)
+             ON CONFLICT ("correctsSettlementUuid", "recalculationVersion") WHERE kind = 'recovery' DO NOTHING RETURNING uuid`,
+            [
+                number,
+                basis.uuid,
+                original.agreementVersion,
+                original.periodFrom,
+                original.periodTo,
+                fresh.reduce((sum, l) => sum + l.baseAmount, 0),
+                due.ratePercent,
+                paid.paid,
+                amount,
+                basis.programUuid,
+                original.uuid,
+                Number(paid.version) + 1,
+            ],
+        );
+        if (!row) return null;
+        await this.lines.store(ctx, row.uuid, fresh, amount);
+        return row.uuid;
+    }
+}

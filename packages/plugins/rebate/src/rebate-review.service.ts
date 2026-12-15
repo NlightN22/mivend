@@ -6,6 +6,7 @@ import type { RebateSettlement } from './entities/rebate-settlement.entity';
 import { loadRebateBasis } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
 import { measureRebate } from './rebate-measure';
+import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import {
     assertOpen,
     refOf,
@@ -25,6 +26,7 @@ export class RebateReviewService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
+        private readonly lines: RebateSettlementLinesService,
     ) {}
 
     adjust(
@@ -40,6 +42,7 @@ export class RebateReviewService {
         }
         return withSettlementLock(this.connection, ctx, uuid, async (txCtx, settlement) => {
             assertOpen(settlement, revision);
+            if (settlement.kind === 'recovery') throw new RebateReviewError('RECOVERY_FIXED');
             const total = settlement.adjustmentAmount + amount;
             if (settlement.amount + total < 0) throw new RebateReviewError('ADJUSTMENT_NEGATIVE');
             if (amount > 0) await this.assertWithinLimit(txCtx, settlement, total);
@@ -53,6 +56,7 @@ export class RebateReviewService {
             );
             settlement.adjustmentAmount = total;
             await saveReviewed(this.connection, txCtx, settlement, ctx);
+            await this.lines.reallocate(txCtx, uuid, settlement.amount + total);
         });
     }
 
@@ -60,6 +64,7 @@ export class RebateReviewService {
     recalculate(ctx: RequestContext, uuid: string, revision: number): Promise<void> {
         return withSettlementLock(this.connection, ctx, uuid, async (txCtx, settlement) => {
             assertOpen(settlement, revision);
+            if (settlement.kind === 'recovery') throw new RebateReviewError('RECOVERY_FIXED');
             const others = await settledByOthers(this.connection, txCtx, settlement);
             if (others.later) throw new RebateReviewError('NOT_LATEST');
             const basis = await loadRebateBasis(this.connection, txCtx, refOf(settlement));
@@ -91,6 +96,15 @@ export class RebateReviewService {
             if (amount + settlement.adjustmentAmount < 0) {
                 throw new RebateReviewError('ADJUSTMENT_NEGATIVE');
             }
+            const sales = await this.lines.saleLinesOfPeriod(
+                txCtx,
+                basis,
+                settlement.periodFrom,
+                factTo,
+                settlement.uuid,
+            );
+            if (!sales || (sales.length === 0 && amount + settlement.adjustmentAmount > 0))
+                throw new RebateReviewError('FACT_UNKNOWN');
             Object.assign(settlement, {
                 factBase: turnover.amount,
                 ratePercent: String(accrual.ratePercent),
@@ -100,6 +114,14 @@ export class RebateReviewService {
                 reviewNote: null,
             });
             await saveReviewed(this.connection, txCtx, settlement, ctx);
+            await this.lines.removeAll(txCtx, settlement.uuid);
+            if (sales.length > 0)
+                await this.lines.store(
+                    txCtx,
+                    settlement.uuid,
+                    sales,
+                    amount + settlement.adjustmentAmount,
+                );
         });
     }
 

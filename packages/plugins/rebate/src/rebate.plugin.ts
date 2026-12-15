@@ -5,6 +5,10 @@ import { RebateAccrualSlice } from './entities/rebate-accrual-slice.entity';
 import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
+import { RebateSettlementLine } from './entities/rebate-settlement-line.entity';
+import { RebateRecoveryService } from './rebate-recovery.service';
+import { RebateSalesLinesPort } from './rebate-sales-lines';
+import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateReviewResolver } from './rebate-review.resolver';
 import { rebateReviewSchema } from './rebate-review.schema';
 import { RebateReviewService } from './rebate-review.service';
@@ -77,6 +81,7 @@ import {
         RebateAccrualSlice,
         RebateSettlement,
         RebateSettlementAdjustment,
+        RebateSettlementLine,
         RebateProgram,
         RebateProgramParticipation,
     ],
@@ -84,6 +89,13 @@ import {
         RebateAccrualService,
         RebateAccrualRunService,
         RebateSettlementService,
+        RebateSettlementLinesService,
+        RebateRecoveryService,
+        {
+            provide: RebateSalesLinesPort,
+            useFactory: (facts: RebateFactPort) => new RebateSalesLinesPort(facts),
+            inject: [RebateFactPort],
+        },
         RebateReviewService,
         RebateSettlementApprovalService,
         RebateVisibilityService,
@@ -120,6 +132,7 @@ import {
         RebateSettlementService,
         RebateSettlementOutboundService,
         RebateFactPort,
+        RebateSalesLinesPort,
         RebateScopePort,
         RebateApprovalService,
         RebateApprovalPort,

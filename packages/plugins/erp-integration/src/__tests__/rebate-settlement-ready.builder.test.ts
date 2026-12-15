@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RequestContext } from '@vendure/core';
-import type { RebateSettlementOutbound } from '@mivend/plugin-rebate';
+import type { OutboundLine, RebateSettlementOutbound } from '@mivend/plugin-rebate';
 
 import { RebateSettlementReadyBuilder } from '../rebate-settlement-ready.builder';
 
@@ -14,7 +14,10 @@ const settlement = (patch: Partial<RebateSettlementOutbound> = {}): RebateSettle
     partnerUuid: '33333333-3333-4333-8333-333333333333',
     counterpartyErpIds: ['c1', 'c2'],
     recipientErpId: 'c9',
-    recipientHasContract: true,
+    recipientContractErpId: 'k9',
+    kind: 'regular',
+    linkedSettlementUuid: null,
+    linkedSettlementNumber: null,
     organizationIds: ['org-1'],
     periodFrom: '2027-01-01',
     periodTo: '2027-03-31',
@@ -27,16 +30,26 @@ const settlement = (patch: Partial<RebateSettlementOutbound> = {}): RebateSettle
     ...patch,
 });
 
+const saleLine = (n: number): OutboundLine => ({
+    documentId: `doc-${n}`,
+    documentType: 'sale',
+    productErpId: 'p1',
+    quantity: '1.000',
+    baseAmount: 100,
+    rebateAmount: 2,
+});
+
 function builder(
     value: RebateSettlementOutbound | null,
     queued = false,
+    lines: OutboundLine[] = [saleLine(1)],
 ): RebateSettlementReadyBuilder {
     const connection = {
         getRepository: () => ({ query: async () => (queued ? [{ id: 1 }] : []) }),
     };
     return new RebateSettlementReadyBuilder(
         connection as never,
-        { load: async () => value } as never,
+        { load: async () => value, loadLines: async () => lines } as never,
     );
 }
 
@@ -45,9 +58,16 @@ describe('RebateSettlementReadyBuilder', () => {
         const result = await builder(settlement()).build(ctx, 'x');
         expect(result.kind).toBe('send');
         if (result.kind !== 'send') return;
-        expect(result.events).toHaveLength(1);
+        expect(result.events).toHaveLength(2);
         expect(result.events[0].payload).toMatchObject({
+            type: 'lines',
+            chunkIndex: 0,
+            chunkCount: 1,
+        });
+        expect(result.events[1].payload).toMatchObject({
             type: 'ready',
+            lineCount: 1,
+            recipientContractId: 'k9',
             settlementUuid: '11111111-1111-4111-8111-111111111111',
             counterpartyIds: ['c1', 'c2'],
             recipientCounterpartyId: 'c9',
@@ -66,7 +86,7 @@ describe('RebateSettlementReadyBuilder', () => {
             'x',
         );
         const noRecipient = await builder(settlement({ recipientErpId: null })).build(ctx, 'x');
-        const noContract = await builder(settlement({ recipientHasContract: false })).build(
+        const noContract = await builder(settlement({ recipientContractErpId: null })).build(
             ctx,
             'x',
         );
@@ -77,5 +97,55 @@ describe('RebateSettlementReadyBuilder', () => {
 
     it('does not queue a second event for a settlement that is queued or sent', async () => {
         expect((await builder(settlement(), true).build(ctx, 'x')).kind).toBe('noop');
+    });
+
+    it('sends the lines in chunks of 2000 before the header', async () => {
+        const lines = Array.from({ length: 4001 }, (_, i) => saleLine(i));
+        const result = await builder(settlement(), false, lines).build(ctx, 'x');
+        if (result.kind !== 'send') throw new Error('expected send');
+        expect(result.events.map(e => e.payload.type)).toEqual([
+            'lines',
+            'lines',
+            'lines',
+            'ready',
+        ]);
+        const sizes = result.events.slice(0, 3).map(e => (e.payload.lines as unknown[]).length);
+        expect(sizes).toEqual([2000, 2000, 1]);
+        expect(result.events.slice(0, 3).map(e => e.payload.chunkIndex)).toEqual([0, 1, 2]);
+        expect(result.events[3].payload.lineCount).toBe(4001);
+    });
+
+    it('builds a recovery header that names the settlement it withholds from', async () => {
+        const recovery = settlement({
+            kind: 'recovery',
+            linkedSettlementUuid: '44444444-4444-4444-8444-444444444444',
+            linkedSettlementNumber: '1000000000',
+            version: 2,
+            amount: -8_000,
+        });
+        const result = await builder(recovery, false, [
+            {
+                ...saleLine(1),
+                documentType: 'return',
+                baseDocumentId: 'doc-0',
+                baseAmount: -100,
+                rebateAmount: -8_000,
+            },
+        ]).build(ctx, 'x');
+        if (result.kind !== 'send') throw new Error('expected send');
+        const header = result.events[result.events.length - 1].payload;
+        expect(header).toMatchObject({
+            type: 'recovery',
+            version: 2,
+            amount: -8_000,
+            linkedSettlementNumber: '1000000000',
+            lineCount: 1,
+        });
+        expect(header).not.toHaveProperty('settledBefore');
+        expect(header).not.toHaveProperty('factBase');
+    });
+
+    it('skips a settlement without lines', async () => {
+        expect((await builder(settlement(), false, []).build(ctx, 'x')).kind).toBe('skip');
     });
 });

@@ -12,7 +12,10 @@ import { RebateAccrualRunService } from '../../rebate-accrual-run.service';
 import { RebateAccrualService } from '../../rebate-accrual.service';
 import type { RebateFactPort, RebateTurnover } from '../../rebate-fact-source';
 import { RebateSettlementOutboundService } from '../../rebate-settlement-outbound.service';
+import { RebateRecoveryService } from '../../rebate-recovery.service';
+import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
 import { RebateSettlementService } from '../../rebate-settlement.service';
+import { createSettlementTables, FakeSalesLines, sale } from './settlement-lines-support';
 
 // Real Postgres: accrual and settlement of program participations, both limits and the shared budget under parallel writers.
 const { schema, extra } = testSchemaOptions('rebate_program_accrual');
@@ -25,6 +28,7 @@ const partner = (n: number): string => uuidOf('b', n);
 const PARTICIPANTS = [1, 2, 3, 4];
 
 let db: DataSource;
+const source = new FakeSalesLines();
 let accrual: RebateAccrualService;
 let settlements: RebateSettlementService;
 let outbound: RebateSettlementOutboundService;
@@ -75,11 +79,7 @@ beforeAll(async () => {
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
         unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`);
-    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
-        "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-        "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid,
-        status varchar default 'created', revision int default 0, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent',
-        "createdAt" timestamp default now(), unique ("agreementUuid", "periodFrom", "periodTo"))`);
+    await createSettlementTables(db);
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
@@ -94,7 +94,14 @@ beforeAll(async () => {
     const numbering = { next: async () => `300${String(++counter).padStart(7, '0')}` };
     const eventBus = { publish: async () => undefined };
     accrual = new RebateAccrualService(connection, facts);
-    settlements = new RebateSettlementService(connection, numbering as never, facts);
+    const lines = new RebateSettlementLinesService(connection, source as never);
+    settlements = new RebateSettlementService(
+        connection,
+        numbering as never,
+        facts,
+        lines,
+        new RebateRecoveryService(connection, numbering as never, lines),
+    );
     outbound = new RebateSettlementOutboundService(connection);
     runner = new RebateAccrualRunService(connection, accrual, settlements, eventBus as never);
 });
@@ -106,7 +113,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE rebate_program, rebate_program_participation, rebate_accrual_slice, rebate_settlement, partner RESTART IDENTITY`,
+        `TRUNCATE rebate_program, rebate_program_participation, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, partner RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO rebate_program (uuid, number, status, currency, "periodFrom", "periodTo", "settlementInterval", scale, "budgetPolicy")
@@ -122,6 +129,9 @@ beforeEach(async () => {
     amount = 1_000_000;
     asked = [];
     noFact = '';
+    source.docs = ['2027-02-01', '2027-05-01', '2027-08-01', '2027-11-01'].map((d, i) =>
+        sale(`s${i}`, d, 'p1', 100_000),
+    );
 });
 
 describe('Rebate program accrual and settlement on real Postgres', () => {

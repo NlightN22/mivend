@@ -11,6 +11,11 @@ const money = { to: (v: number) => v, from: (v: string) => Number(v) };
 @Index('IDX_rebate_settlement_number', ['number'], { unique: true })
 @Index('IDX_rebate_settlement_period', ['agreementUuid', 'periodFrom', 'periodTo'], {
     unique: true,
+    where: `"kind" = 'regular'`,
+})
+@Index('IDX_rebate_settlement_recovery', ['correctsSettlementUuid', 'recalculationVersion'], {
+    unique: true,
+    where: `"kind" = 'recovery'`,
 })
 @Index('IDX_rebate_settlement_program', ['programUuid'])
 export class RebateSettlement extends UuidEntity {
@@ -74,8 +79,16 @@ export class RebateSettlement extends UuidEntity {
     @Column({ type: 'varchar', nullable: true })
     erpTransferNote!: string | null;
 
+    // The original settlement a recovery withholds from.
     @Column({ type: 'uuid', nullable: true })
     correctsSettlementUuid!: string | null;
+
+    // 'regular' pays, 'recovery' withholds a paid rebate on returns and has a negative amount.
+    @Column({ type: 'varchar', default: 'regular' })
+    kind!: string;
+
+    @Column({ type: 'int', default: 0 })
+    recalculationVersion!: number;
 
     // Set for a mass program; "agreementUuid" then holds the participation uuid.
     @Column({ type: 'uuid', nullable: true })

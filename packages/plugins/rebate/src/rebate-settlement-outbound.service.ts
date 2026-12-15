@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import { MAX_SETTLEMENT_LINES } from './rebate-settlement-lines.service';
+
 const MAX_COUNTERPARTIES = 1000;
 
 export interface RebateSettlementOutbound {
@@ -15,8 +17,12 @@ export interface RebateSettlementOutbound {
     // Null when the document names no counterparty that is still the partner's.
     recipientErpId: string | null;
     organizationIds: string[];
-    // The ERP rejects a recipient with no contract, main or other, with the settlement's organization.
-    recipientHasContract: boolean;
+    // The recipient's contract with the organization (the main one first); the ERP rejects a recipient without one.
+    recipientContractErpId: string | null;
+    kind: 'regular' | 'recovery';
+    // The settlement a recovery withholds from.
+    linkedSettlementUuid: string | null;
+    linkedSettlementNumber: string | null;
     periodFrom: string;
     periodTo: string;
     currencyCode: string;
@@ -27,7 +33,21 @@ export interface RebateSettlementOutbound {
     createdAt: Date;
 }
 
+export interface OutboundLine {
+    documentId: string;
+    documentType: 'sale' | 'return';
+    baseDocumentId?: string;
+    productErpId: string;
+    quantity: string | null;
+    baseAmount: number;
+    rebateAmount: number;
+}
+
 interface Head {
+    kind: 'regular' | 'recovery';
+    recalculationVersion: number;
+    linkedSettlementUuid: string | null;
+    linkedSettlementNumber: string | null;
     settlementUuid: string;
     settlementNumber: string;
     agreementUuid: string;
@@ -56,7 +76,8 @@ export class RebateSettlementOutboundService {
             this.connection,
             ctx,
             // For a program the ERP gets the participation as the agreement uuid (unique per participant) and the program number.
-            `SELECT s.uuid AS "settlementUuid", s.number AS "settlementNumber", COALESCE(a.uuid, x.uuid) AS "agreementUuid",
+            `SELECT s.kind, s."recalculationVersion", s."correctsSettlementUuid" AS "linkedSettlementUuid", o.number AS "linkedSettlementNumber",
+                    s.uuid AS "settlementUuid", s.number AS "settlementNumber", COALESCE(a.uuid, x.uuid) AS "agreementUuid",
                     COALESCE(a.number, p.number) AS "agreementNumber", COALESCE(a."partnerUuid", x."partnerUuid") AS "partnerUuid",
                     COALESCE(a.currency, p.currency) AS "currencyCode", s."periodFrom"::text, s."periodTo"::text, s."factBase"::text,
                     s."ratePercent"::text, s."settledBefore"::text, (s.amount + s."adjustmentAmount")::text AS amount, s."createdAt"
@@ -64,7 +85,9 @@ export class RebateSettlementOutboundService {
                LEFT JOIN rebate_agreement a ON s."programUuid" IS NULL AND a.uuid = s."agreementUuid"
                LEFT JOIN rebate_program_participation x ON s."programUuid" IS NOT NULL AND x.uuid = s."agreementUuid"
                LEFT JOIN rebate_program p ON p.uuid = s."programUuid"
-              WHERE s.uuid = $1 AND s.status = 'confirmed' AND s.amount + s."adjustmentAmount" > 0
+               LEFT JOIN rebate_settlement o ON o.uuid = s."correctsSettlementUuid"
+              WHERE s.uuid = $1 AND s.status = 'confirmed'
+                AND (CASE WHEN s.kind = 'recovery' THEN s.amount + s."adjustmentAmount" < 0 ELSE s.amount + s."adjustmentAmount" > 0 END)
                 AND COALESCE(a.uuid, x.uuid) IS NOT NULL LIMIT 1`,
             [settlementUuid],
         );
@@ -105,25 +128,29 @@ export class RebateSettlementOutboundService {
         const recipientContracts =
             !recipient || organizations.length !== 1
                 ? []
-                : await ctxQuery<unknown[]>(
+                : await ctxQuery<Array<{ erpId: string }>>(
                       this.connection,
                       ctx,
-                      `SELECT 1 FROM counterparty c JOIN contract k
+                      `SELECT k."erpId" FROM counterparty c JOIN contract k
                           ON (k."counterpartyId" = c.id::text OR k."erpId" = c."mainContractId")
-                        WHERE c."erpId" = $1 AND k."organizationId" = $2 LIMIT 1`,
+                        WHERE c."erpId" = $1 AND k."organizationId" = $2
+                        ORDER BY (k."erpId" = c."mainContractId") DESC, k."erpId" LIMIT 1`,
                       [recipient.erpId, organizations[0].organizationId],
                   );
         return {
             settlementUuid: head.settlementUuid,
             settlementNumber: head.settlementNumber,
-            version: 1,
+            version: head.kind === 'recovery' ? head.recalculationVersion : 1,
+            kind: head.kind,
+            linkedSettlementUuid: head.linkedSettlementUuid,
+            linkedSettlementNumber: head.linkedSettlementNumber,
             agreementUuid: head.agreementUuid,
             agreementNumber: head.agreementNumber,
             partnerUuid: head.partnerUuid,
             counterpartyErpIds: counterparties.map(c => c.erpId),
             recipientErpId: recipient?.erpId ?? null,
             organizationIds: organizations.map(o => o.organizationId),
-            recipientHasContract: recipientContracts.length > 0,
+            recipientContractErpId: recipientContracts[0]?.erpId ?? null,
             periodFrom: head.periodFrom,
             periodTo: head.periodTo,
             currencyCode: head.currencyCode,
@@ -133,5 +160,36 @@ export class RebateSettlementOutboundService {
             amount: Number(head.amount),
             createdAt: head.createdAt,
         };
+    }
+
+    // Every line of the settlement in the order they were stored (document, then product).
+    async loadLines(ctx: RequestContext, settlementUuid: string): Promise<OutboundLine[]> {
+        const rows = await ctxQuery<
+            Array<
+                Omit<OutboundLine, 'baseAmount' | 'rebateAmount' | 'baseDocumentId'> & {
+                    baseDocumentId: string | null;
+                    baseAmount: string;
+                    rebateAmount: string;
+                }
+            >
+        >(
+            this.connection,
+            ctx,
+            `SELECT "documentId", "documentType", "baseDocumentId", "productErpId", quantity::text AS quantity,
+                    "baseAmount"::text AS "baseAmount", "rebateAmount"::text AS "rebateAmount"
+               FROM rebate_settlement_line WHERE "settlementUuid" = $1 ORDER BY id LIMIT ${MAX_SETTLEMENT_LINES + 1}`,
+            [settlementUuid],
+        );
+        if (rows.length > MAX_SETTLEMENT_LINES)
+            throw new Error('Too many lines for one settlement');
+        return rows.map(r => ({
+            documentId: r.documentId,
+            documentType: r.documentType,
+            ...(r.baseDocumentId ? { baseDocumentId: r.baseDocumentId } : {}),
+            productErpId: r.productErpId,
+            quantity: r.quantity,
+            baseAmount: Number(r.baseAmount),
+            rebateAmount: Number(r.rebateAmount),
+        }));
     }
 }

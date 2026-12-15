@@ -44,7 +44,8 @@ export class RebateSettlementApprovalService {
         if (!initiatorErpId) throw new RebateReviewError('NO_ERP_ID');
         await this.withLock(ctx, uuid, async (txCtx, settlement) => {
             assertOpen(settlement, revision);
-            if (settlement.amount + settlement.adjustmentAmount <= 0) {
+            const payable = settlement.amount + settlement.adjustmentAmount;
+            if (settlement.kind === 'recovery' ? payable >= 0 : payable <= 0) {
                 throw new RebateReviewError('NOTHING_PAYABLE');
             }
             await assertRecipientInPartner(this.connection, txCtx, uuid);

@@ -11,7 +11,11 @@ import {
 } from 'shared';
 
 import { RebateSettlementAdjustment } from '../../entities/rebate-settlement-adjustment.entity';
+import { RebateSettlementLine } from '../../entities/rebate-settlement-line.entity';
 import { RebateSettlement } from '../../entities/rebate-settlement.entity';
+import { RebateRecoveryService } from '../../rebate-recovery.service';
+import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
+import { FakeSalesLines, sale } from './settlement-lines-support';
 import { RebateAccrualRunService } from '../../rebate-accrual-run.service';
 import type { RebateFactPort, RebateTurnover } from '../../rebate-fact-source';
 import { RebateReviewError } from '../../rebate-review-error';
@@ -36,6 +40,7 @@ let outbound: RebateSettlementOutboundService;
 let counter = 0;
 let turnoverAt: Record<string, number>;
 let published: string[];
+const source = new FakeSalesLines();
 
 const facts = {
     turnover: async (
@@ -73,6 +78,7 @@ beforeAll(async () => {
     setEntityIdStrategy(new AutoIncrementIdStrategy(), [
         RebateSettlement,
         RebateSettlementAdjustment,
+        RebateSettlementLine,
     ]);
     await createTestSchema(schema);
     db = new DataSource({
@@ -80,7 +86,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [RebateSettlement, RebateSettlementAdjustment],
+        entities: [RebateSettlement, RebateSettlementAdjustment, RebateSettlementLine],
         synchronize: true,
     });
     await db.initialize();
@@ -94,9 +100,11 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
         "partnerUuid" uuid, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
-    await db.query(`CREATE TABLE counterparty (id serial primary key, "erpId" varchar)`);
     await db.query(
-        `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar)`,
+        `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "mainContractId" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE contract (id serial primary key, "erpId" varchar, "counterpartyId" varchar, "organizationId" varchar)`,
     );
     await db.query(`CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int,
         "validFrom" date, "validTo" date)`);
@@ -105,8 +113,15 @@ beforeAll(async () => {
     const eventBus = {
         publish: async (e: { settlementUuid: string }) => void published.push(e.settlementUuid),
     };
-    settlements = new RebateSettlementService(connection, numbering as never, facts);
-    review = new RebateReviewService(connection, facts);
+    const lines = new RebateSettlementLinesService(connection, source as never);
+    settlements = new RebateSettlementService(
+        connection,
+        numbering as never,
+        facts,
+        lines,
+        new RebateRecoveryService(connection, numbering as never, lines),
+    );
+    review = new RebateReviewService(connection, facts, lines);
     const port = new RebateSettlementApprovalPort();
     port.register({ enqueue: async (_c, f) => void filed.push(f.settlementUuid) });
     approval = new RebateSettlementApprovalService(connection, eventBus as never, port, {
@@ -123,7 +138,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_adjustment RESTART IDENTITY`,
+        `TRUNCATE rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_adjustment, rebate_settlement_line RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO rebate_agreement (uuid, number, status, "periodFrom", "periodTo", "settlementInterval", "partnerUuid", currency, scale)
@@ -133,6 +148,10 @@ beforeEach(async () => {
     turnoverAt = { '2027-03-31': 1_000_000, '2027-06-30': 1_500_000 };
     published = [];
     filed = [];
+    source.unknown = false;
+    source.docs = ['2027-02-01', '2027-05-01', '2027-08-01'].map((d, i) =>
+        sale(`s${i}`, d, 'p1', 100_000),
+    );
 });
 
 describe('approval of a settlement', () => {
@@ -323,5 +342,52 @@ describe('recipient that left the partner', () => {
         expect(await code(approval.submit(ctx, uuid, 0))).toBe('RECIPIENT_LEFT_PARTNER');
         await db.query(`UPDATE partner_counterparty SET "validTo" = NULL`);
         expect(await code(approval.submit(ctx, uuid, 0))).toBe('ok');
+    });
+
+    describe('lines follow the payable amount', () => {
+        const lineSum = async (uuid: string): Promise<number> =>
+            Number(
+                (
+                    await db.query(
+                        `SELECT COALESCE(SUM("rebateAmount"), 0)::text AS s FROM rebate_settlement_line WHERE "settlementUuid" = $1`,
+                        [uuid],
+                    )
+                )[0].s,
+            );
+
+        it('re-allocates after an adjustment and after a recalculation', async () => {
+            const uuid = await firstQuarter();
+            expect(await lineSum(uuid)).toBe(20_000);
+            await review.adjust(ctx, uuid, 0, -5_000, 'excluded goods');
+            expect(await lineSum(uuid)).toBe(15_000);
+            turnoverAt['2027-03-31'] = 1_500_000;
+            await review.recalculate(ctx, uuid, 1);
+            expect(await lineSum(uuid)).toBe(25_000);
+        });
+
+        it('keeps the calculation when the lines cannot be fetched', async () => {
+            const uuid = await firstQuarter();
+            source.unknown = true;
+            expect(await code(review.recalculate(ctx, uuid, 0))).toBe('FACT_UNKNOWN');
+            expect(await lineSum(uuid)).toBe(20_000);
+        });
+
+        it('refuses to adjust, recalculate or submit a recovery as a payout', async () => {
+            const uuid = await firstQuarter();
+            await db.query(
+                `UPDATE rebate_settlement SET kind = 'recovery', amount = -3000 WHERE uuid = $1`,
+                [uuid],
+            );
+            expect(await code(review.adjust(ctx, uuid, 0, -100, 'x'))).toBe('RECOVERY_FIXED');
+            expect(await code(review.recalculate(ctx, uuid, 0))).toBe('RECOVERY_FIXED');
+            expect(await code(approval.submit(ctx, uuid, 0))).toBe('ok');
+            await db.query(
+                `UPDATE rebate_settlement SET kind = 'recovery', amount = 3000, status = 'created' WHERE uuid = $1`,
+                [uuid],
+            );
+            expect(await code(approval.submit(ctx, uuid, (await stored(uuid)).revision))).toBe(
+                'NOTHING_PAYABLE',
+            );
+        });
     });
 });

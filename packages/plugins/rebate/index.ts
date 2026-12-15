@@ -44,7 +44,10 @@ export { RebateSettlementApprovalService } from './src/rebate-settlement-approva
 export { RebateSettlementResendPort } from './src/rebate-settlement-resend.port';
 export { RebateSettlementResendService } from './src/rebate-settlement-resend.service';
 export { RebateSettlementOutboundService } from './src/rebate-settlement-outbound.service';
-export type { RebateSettlementOutbound } from './src/rebate-settlement-outbound.service';
+export type {
+    OutboundLine,
+    RebateSettlementOutbound,
+} from './src/rebate-settlement-outbound.service';
 export { RebateTransferStatusService } from './src/rebate-transfer-status.service';
 export type { TransferFact } from './src/rebate-transfer-fact';
 export { RebateApprovalPort } from './src/rebate-approval.port';
@@ -68,3 +71,8 @@ export type {
     RebateProgramFiling,
 } from './src/rebate-program-approval.port';
 export { RebateProgramApprovalService } from './src/rebate-program-approval.service';
+export { RebateSettlementLine } from './src/entities/rebate-settlement-line.entity';
+export { RebateSalesLinesPort } from './src/rebate-sales-lines';
+export type { RebateSalesLinesSource, SalesLine, SalesLinesQuery } from './src/rebate-sales-lines';
+export { RebateSettlementLinesService } from './src/rebate-settlement-lines.service';
+export { RebateRecoveryService } from './src/rebate-recovery.service';

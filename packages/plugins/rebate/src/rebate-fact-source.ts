@@ -74,6 +74,17 @@ export class RebateFactPort {
         return (await this.filters?.filter(ctx, owner, partnerUuid)) === 'outside';
     }
 
+    // Undefined: the document has no conditions; 'outside' or null: no sales can be named.
+    linesScope(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid: string,
+    ): Promise<RebateTurnoverFilter | 'outside' | null | undefined> {
+        return this.filters
+            ? this.filters.filter(ctx, owner, partnerUuid)
+            : Promise.resolve(undefined);
+    }
+
     // The owner is required so that no reader counts the whole turnover by omission.
     async turnover(
         ctx: RequestContext,

@@ -108,6 +108,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'every change is a new immutable version row carrying its author and publication time',
     RebateAccrualSlice:
         'append-only accrual rows booked by the accrual run, themselves the audit record',
+    RebateSettlementLine:
+        'high volume breakdown of a settlement, written with it and re-split only before approval',
     Notification: 'user notifications and read flags, high volume',
     StockLevel: 'ERP stock mirror updated by every stock event, high volume',
     StockMovement: HISTORY,

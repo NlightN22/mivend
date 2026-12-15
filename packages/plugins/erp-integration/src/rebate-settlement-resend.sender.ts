@@ -9,7 +9,7 @@ import { OutboundGateway, outboundNoop, outboundSend } from './outbound-gateway'
 import { ERP_INTEGRATION_PLUGIN_OPTIONS } from './types';
 import type { ErpIntegrationPluginOptions } from './types';
 
-// Copies the last `ready` event instead of rebuilding it: the data must stay what the ERP already saw.
+// Copies the last set (lines chunks and header) instead of rebuilding it: the data must stay what the ERP already saw.
 @Injectable()
 export class RebateSettlementResendSender implements OnApplicationBootstrap {
     constructor(
@@ -32,19 +32,38 @@ export class RebateSettlementResendSender implements OnApplicationBootstrap {
             subject,
             lockKey: lockKeyOf('rebate-settlement.ready', subject),
             build: async txCtx => {
-                const [last] = await ctxQuery<Array<{ payload: Record<string, unknown> }>>(
+                const rows = await ctxQuery<Array<{ payload: Record<string, unknown> }>>(
                     this.connection,
                     txCtx,
                     `SELECT payload FROM integration_outbox WHERE event_type = 'rebate-settlement.ready'
                        AND payload ->> 'settlementUuid' = $1 AND status IN ('pending', 'published', 'failed')
-                      ORDER BY id DESC LIMIT 1`,
+                      ORDER BY id DESC LIMIT 1000`,
                     [settlementUuid],
                 );
-                if (!last) return outboundNoop('no ready event was ever queued for the settlement');
-                const eventId = randomUUID();
-                return outboundSend([{ eventId, payload: { ...last.payload, eventId } }]);
+                const set = lastSet(rows.map(r => r.payload));
+                if (set.length === 0)
+                    return outboundNoop('no ready event was ever queued for the settlement');
+                return outboundSend(
+                    set.map(payload => {
+                        const eventId = randomUUID();
+                        return { eventId, payload: { ...payload, eventId } };
+                    }),
+                );
             },
         });
         return outcome === 'queued';
     }
+}
+
+// Newest first in; the last header and the chunks queued before it, oldest first out.
+function lastSet(newestFirst: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+    const header = newestFirst.findIndex(p => p.type !== 'lines');
+    if (header < 0) return [];
+    const set = [newestFirst[header]];
+    for (const payload of newestFirst.slice(header + 1)) {
+        if (payload.type !== 'lines') break;
+        set.unshift(payload);
+        if (payload.chunkIndex === 0) break;
+    }
+    return set;
 }

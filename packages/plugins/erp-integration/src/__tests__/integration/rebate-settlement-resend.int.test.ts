@@ -53,6 +53,16 @@ beforeAll(async () => {
         synchronize: true,
     });
     await db.initialize();
+    await db.query(
+        `CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
+    );
+    await db.query(
+        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
+    );
+    await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
+    await db.query(
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
     const connection = createTestConnection(db);
     const port = new RebateSettlementResendPort();
     const gateway = new OutboundGateway(connection, new IntegrationOutboxService(connection));
@@ -69,7 +79,10 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await db.query('TRUNCATE rebate_settlement, integration_outbox');
+    await db.query('TRUNCATE rebate_settlement, integration_outbox, rebate_agreement');
+    await db.query(
+        `INSERT INTO rebate_agreement (uuid, "partnerUuid") VALUES ('77777777-7777-4777-8777-777777777777', gen_random_uuid())`,
+    );
     await db.getRepository(RebateSettlement).save(
         new RebateSettlement({
             uuid: SETTLEMENT,
@@ -120,6 +133,34 @@ describe('resend of a refused rebate settlement', () => {
             erpTransferStatus: 'not_sent',
             erpTransferNote: null,
         });
+    });
+
+    it('queues the whole last set again: the chunks before the header, the older set untouched', async () => {
+        const save = (payload: Record<string, unknown>, eventId: string): Promise<unknown> =>
+            db.getRepository(IntegrationOutboxEntry).save({
+                eventId,
+                eventType: 'rebate-settlement.ready',
+                payload,
+                status: 'published',
+            });
+        const chunk = (i: number): Record<string, unknown> => ({
+            type: 'lines',
+            settlementUuid: SETTLEMENT,
+            version: 1,
+            chunkIndex: i,
+            chunkCount: 2,
+            lines: [],
+        });
+        await save(chunk(0), '33333333-3333-4333-8333-333333333330');
+        await save(chunk(1), '33333333-3333-4333-8333-333333333331');
+        await save(SENT, '33333333-3333-4333-8333-333333333332');
+        await resend.resend(ctx, SETTLEMENT);
+        const queued = (await rows()).slice(3);
+        expect(queued.map(r => r.payload.type)).toEqual(['lines', 'lines', 'ready']);
+        expect(queued.map(r => r.payload.chunkIndex)).toEqual([0, 1, undefined]);
+        expect(queued.every(r => r.status === 'pending' && r.payload.eventId === r.eventId)).toBe(
+            true,
+        );
     });
 
     it('lets the accepted answer of the same version apply after it, not before', async () => {
