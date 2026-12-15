@@ -160,7 +160,8 @@ function handleClearUnavailable(): void {
 .favorites-page__search {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px 16px;
     margin-bottom: 14px;
 }
 
