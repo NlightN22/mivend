@@ -53,7 +53,7 @@ Builder: simple filters by default; an advanced mode with AND/OR groups, include
 
 Discount percent, total discount from the price list, fixed amount, fixed price, volume or threshold discount, Buy X Get Y or gift, bundle, free delivery, rebate. A promo code is an activation condition; personal, territory and segment are scope; a sale is a template. The catalogue, with the documents that carry each mechanic and its state, is [adr-010-mechanics.md](adr-010-mechanics.md); the volume or threshold ladder is a marketing mechanic of its own, not only a rebate scale.
 
-Rebate parameters: the achievement metric is separate from the payout base (threshold 5 tonnes, 5% of money turnover). Metrics: volume, turnover, commitment fulfilment, growth, assortment, frequency, purchase structure, payment discipline. Accrual: percent of turnover, amount per unit, fixed, steps, combination. Two scale methods: the rate on the whole turnover (with revaluation of earlier accruals) and progressive. Boundaries, rounding, allocation of a money base to steps (an approved algorithm, never the average price), exclusions, returns and adjustments are defined; growth over a zero base needs its own policy.
+Rebate parameters: the achievement metric is separate from the payout base (threshold 5 tonnes, 5% of money turnover). Metrics: volume, turnover, commitment fulfilment, growth, assortment, frequency, purchase structure, payment discipline. Accrual: percent of turnover, amount per unit, fixed, steps, combination. Two scale methods: the rate on the whole turnover (with revaluation of earlier accruals) and progressive. Boundaries, rounding, allocation of a money base to steps (an approved algorithm, never the average price), exclusions, returns and adjustments are defined; growth over a zero base needs its own policy; the growth base figure is fixed after the period ends (owner, 2026-12-15).
 
 ## Templates
 
@@ -95,7 +95,10 @@ Owner decision (2026-12-15), issue #501. Not implemented yet: a settlement holds
 - **A lost step is reclaimed in full (owner, 2026-12-15).** The period is recalculated without the returned goods and the whole difference from what was paid is withheld: below the first step that is the entire rebate of the period, not only the share of the returned goods.
 - **Documents.** The withholding is a linked operation that names the original settlement and lines; a confirmed settlement is never edited. Its forming, approval and posting follow the same path as the settlement unless an ADR change says otherwise.
 
-To decide before implementation: the source of sale lines; whether the ERP return document withholds the share (recommended) or a separate claim does.
+- **Grain of a line (owner, 2026-12-15).** A line is one ERP document (sale or return: `documentId`, `documentType`) plus one product, not a product per period: the ERP's duplicate control compares exactly that pair and the analytics service subtracts the bonus from gross profit per sale and return document. One settlement may reference many documents. The calculation still runs over the settlement period; only storage and transfer are per document and product.
+- **Withholding form.** A negative settlement of kind `recovery`, linked to the original settlement and carrying its own lines, created once per original settlement and recalculation version; an open recovery with no later settlement still goes to the ERP.
+
+To decide before implementation: the source of document lines (analytics rows with documents and net amounts, or an additive endpoint).
 
 **Lifecycle.** Draft, check, approval (or approved within authority), active, suspended, ended; with return and rejection. Approval, validity, client acceptance and settlements are stored separately. Approval is not publication or legal acceptance. A significant change is a new edition and a new authority check; history is never rewritten; suspension or cancellation does not destroy rights already earned.
 
@@ -171,6 +174,14 @@ They replace open decision 1 below wherever the two differ.
 6. The cost of a concession is shown for information from the analytics service.
 
 7. **The marketer does not get the client base.** The director and the marketer build applicability scopes; the marketer only from attributes (branch, group with subgroups, territory, channel, price type, region, manager and the like), sees counts only (no names, sample, check of one client or frozen list) and holds no counterparty or partner read right. A condition for one specific client is filed only as special terms from the partner card by a manager.
+
+## Owner decisions (2026-12-15)
+
+1. **Growth rebate.** The formula and the source of the base are agreed in the agreement in advance; the base figure is fixed after the performance period ends, when returns and counterparty transfers are already counted.
+2. **Turnover and growth together.** Two rebates of one partner that overlap in period and goods (for example turnover and growth on the same goods) are forbidden by default. An overlap goes through a separate approval where the total payout is visible. Until that approval exists, the filing and activation guard refuses any overlap (#503).
+3. **Recipient left the partner.** The recipient is never replaced automatically. A settlement whose recipient is no longer a counterparty of the partner is not sent and shows the reason; the replacement is a new approval.
+4. **Who prepares a settlement.** The manager of the partner first of all, and any superior head in the reporting hierarchy (sales head, supervisor), besides the existing roles. Who decides afterwards is configured inside the approvals service (participants and controllers), not by a special right in this system.
+5. **Grain of settlement lines**: document plus product (see "Settlement lines and returns after a payout").
 
 ## Open decisions (a short note before the stage that uses each)
 

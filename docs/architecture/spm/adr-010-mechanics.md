@@ -23,7 +23,7 @@ column in the change that moves it.
 | Total discount from the price list | planned |
 | **Volume or threshold discount (ladder)** | calculation built; no portal form or template, in progress |
 | Rebate with a threshold scale | built (single threshold goal) |
-| Rebate on growth, assortment, frequency, structure, payment discipline | planned |
+| Rebate on growth, assortment, frequency, structure, payment discipline | planned; growth base fixed after the period, no overlap with a turnover rebate on the same goods without a separate approval (owner, 2026-12-15) |
 | Progressive rebate scale | planned |
 | Buy X get Y, gift | planned |
 | Bundle | planned |

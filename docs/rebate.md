@@ -126,8 +126,9 @@ with `RequestDiscountGrantApproval` alone needs `ManageMarketingActivity` added 
 belongs to the external approvals service: `submitRebateAgreement` (draft, checking, approval in one transaction) queues a
 `rebate.agreement` request (outbox `external_rebate_agreement_approval_request`, unique agreement uuid + version). Approved
 makes the agreement active; rejected, returned and cancelled return it to a draft as the next version, with the comment kept
-on the outbox row; a result for another version is ignored. Not yet built: narrowing a manager to the partners of their reporting
-subtree.
+on the outbox row; a result for another version is ignored. Owner decision 2026-12-15, not built yet: the manager of a partner and any
+superior head in the reporting hierarchy prepare and send settlements for approval; narrowing a manager to the partners of their
+reporting subtree is part of it.
 
 ## Registries (#488)
 
@@ -180,7 +181,7 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
   with the approved version.
 - A participation recipient can be named or changed until a settlement exists for it (then `RECIPIENT_LOCKED`); an empty
   one can always be named.
-- A named recipient that left the partner is never replaced automatically; what happens then is an open owner question.
+- A named recipient that left the partner is never replaced automatically (owner, 2026-12-15): the settlement is not sent, shows the reason, and the replacement is a new approval. Not built yet.
 - The ERP event carries it as `recipientCounterpartyId`. Without a recipient that is a counterparty of the partner today
   the event is skipped with that reason and built again by the hourly republish once the cause is fixed.
 - The recipient also needs a contract (own or main) with the organization of the settlement, the ERP's condition;
