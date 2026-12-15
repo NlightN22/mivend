@@ -1,9 +1,11 @@
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import type { RebateFactPort } from './rebate-fact-source';
 import { scopesApart } from './rebate-scope-overlap';
 import type { RebateScopeOwner } from './rebate-turnover-filter';
+
+export const LIVE_REBATE_CEILING = 500;
 
 export interface LiveRebateSubject {
     owner: RebateScopeOwner;
@@ -28,19 +30,20 @@ const CANDIDATES_SQL = `SELECT 'agreement' AS kind, a.uuid, a.number FROM rebate
        AND daterange(p."periodFrom", p."periodTo", '[]') && daterange($2::date, $3::date, '[]')
     ORDER BY number`;
 
-// Interim guard against paying twice (#503): number of a live rebate of the partner that overlaps in period, goods and counterparties.
+// Interim guard against paying twice (#503); more live rebates than the ceiling refuse with QueryTooLargeError, never a partial check: number of a live rebate of the partner that overlaps in period, goods and counterparties.
 export async function overlappingRebate(
     connection: TransactionalConnection,
     ctx: RequestContext,
     facts: RebateFactPort,
     subject: LiveRebateSubject,
 ): Promise<string | null> {
-    // unbounded-ok: the live rebates of one partner within one period
-    const rows = await ctxQuery<Candidate[]>(connection, ctx, CANDIDATES_SQL, [
-        subject.partnerUuid,
-        subject.periodFrom,
-        subject.periodTo,
-    ]);
+    const rows = await ctxQueryBounded<Candidate>(
+        connection,
+        ctx,
+        CANDIDATES_SQL,
+        [subject.partnerUuid, subject.periodFrom, subject.periodTo],
+        LIVE_REBATE_CEILING,
+    );
     const others = rows.filter(
         r => !(r.kind === subject.owner.kind && r.uuid === subject.owner.uuid),
     );

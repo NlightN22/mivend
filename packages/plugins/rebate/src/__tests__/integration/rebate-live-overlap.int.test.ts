@@ -1,0 +1,76 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    QueryTooLargeError,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+import type { RequestContext } from '@vendure/core';
+
+import type { RebateFactPort } from '../../rebate-fact-source';
+import { LIVE_REBATE_CEILING, overlappingRebate } from '../../rebate-live-overlap';
+
+// Real Postgres: the live rebates of one partner are read under an explicit ceiling and refuse above it.
+const { schema, extra } = testSchemaOptions('rebate_live_overlap');
+const PARTNER = '33333333-3333-4333-8333-333333333333';
+const ctx = testRequestContext as unknown as RequestContext;
+let db: DataSource;
+
+const subject = {
+    owner: { kind: 'agreement', uuid: '99999999-9999-4999-8999-999999999999' },
+    partnerUuid: PARTNER,
+    periodFrom: '2027-01-01',
+    periodTo: '2027-12-31',
+} as const;
+const live = (count: number): Promise<unknown> =>
+    db.query(
+        `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", status, "periodFrom", "periodTo")
+         SELECT gen_random_uuid(), 'N' || g, $1, 'active', '2027-01-01', '2027-12-31' FROM generate_series(1, $2) g`,
+        [PARTNER, count],
+    );
+const run = (): Promise<string | null> =>
+    overlappingRebate(
+        createTestConnection(db),
+        ctx,
+        { scopeFilter: async () => 'outside' } as unknown as RebateFactPort,
+        subject,
+    );
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
+    await db.initialize();
+    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
+        status varchar, "periodFrom" date, "periodTo" date)`);
+    await db.query(
+        `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
+    );
+    await db.query(
+        `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
+    );
+});
+
+afterAll(async () => {
+    await db?.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    await db.query(`TRUNCATE rebate_agreement, rebate_program, rebate_program_participation`);
+});
+
+describe('overlappingRebate ceiling', () => {
+    it('checks every live rebate up to the ceiling', async () => {
+        await live(LIVE_REBATE_CEILING);
+        expect(await run()).toBeNull();
+    });
+
+    it('refuses with QueryTooLargeError above the ceiling instead of checking part of them', async () => {
+        await live(LIVE_REBATE_CEILING + 1);
+        await expect(run()).rejects.toBeInstanceOf(QueryTooLargeError);
+    });
+});
