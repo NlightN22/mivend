@@ -47,13 +47,13 @@ export class GrantFactsService {
         }
     }
 
-    // A company-wide grant reaches every counterparty.
+    // A company-wide grant reaches every active counterparty.
     private async scopeSize(ctx: RequestContext, counterpartyIds: string[]): Promise<number> {
         if (counterpartyIds.length > 0) return counterpartyIds.length;
         const [row] = await ctxQuery<Array<{ count: number }>>(
             this.connection,
             ctx,
-            'SELECT count(*)::int AS count FROM counterparty',
+            'SELECT count(*)::int AS count FROM counterparty WHERE "isActive"',
             [],
         );
         return row?.count ?? 0;
