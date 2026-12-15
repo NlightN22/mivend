@@ -87,7 +87,7 @@ Common fields: id, number, version (automatic); a name (generated, editable); re
 
 ### Settlement lines and returns after a payout
 
-Owner decision (2026-12-15), issue #501. Implemented; the final rules follow, the operational detail is in `docs/rebate.md` "Settlement lines and recovery".
+Owner decision (2026-12-15), issue #501. Implemented; the final rules follow, the operational detail is in `docs/rebate-settlement-lines.md`.
 
 - **Lines at settlement time.** The breakdown by sale and product is built when the settlement for a period is calculated, not on every sale; accrual slices stay aggregates and remain the forecast. The lines add up to the settlement amount (sale, return, product, quantity, money base, VAT, sign, rebate share) and are part of the document that is approved, sent and posted.
 - **One breakdown.** mivend allocates the rebate to lines by the agreement rules; the ERP and analytics take these lines and do not spread a total proportionally.

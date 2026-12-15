@@ -17,7 +17,10 @@ import {
 import { RebateApprovalService } from '../../rebate-approval.service';
 import { RebateFactPort } from '../../rebate-fact-source';
 import type { RebateTurnoverFilter } from '../../rebate-turnover-filter';
+import { RebateRecoveryService } from '../../rebate-recovery.service';
+import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
 import { RebateSettlementService } from '../../rebate-settlement.service';
+import { createSettlementTables, FakeSalesLines, sale } from './settlement-lines-support';
 
 // Real Postgres: catalog names of the items, the filing, and money booked by the item count of each interval.
 const { schema, extra } = testSchemaOptions('rebate_assortment');
@@ -31,6 +34,7 @@ export let agreements: RebateAgreementService;
 export let approvals: RebateApprovalService;
 export let accrual: RebateAccrualService;
 export let settlements: RebateSettlementService;
+const source = new FakeSalesLines();
 let counter = 0;
 export let enqueued = 0;
 // Per interval start: how many of the two items were shipped; absent means unknown.
@@ -108,10 +112,6 @@ export function installAssortmentHarness(): void {
             "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
             "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
             unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`,
-            `CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar unique, "agreementUuid" uuid,
-            "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
-            "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid,
-            unique ("agreementUuid", "periodFrom", "periodTo"))`,
             `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
             `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
             `CREATE TABLE customer ("userId" int, "customFieldsCounterpartyid" int, "deletedAt" timestamp)`,
@@ -128,6 +128,7 @@ export function installAssortmentHarness(): void {
         ]) {
             await db.query(sql);
         }
+        await createSettlementTables(db);
         const connection = createTestConnection(db);
         const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` };
         agreements = new RebateAgreementService(connection, numbering as never);
@@ -139,7 +140,14 @@ export function installAssortmentHarness(): void {
             facts,
         );
         accrual = new RebateAccrualService(connection, facts);
-        settlements = new RebateSettlementService(connection, numbering as never, facts);
+        const lines = new RebateSettlementLinesService(connection, source as never);
+        settlements = new RebateSettlementService(
+            connection,
+            numbering as never,
+            facts,
+            lines,
+            new RebateRecoveryService(connection, numbering as never, lines),
+        );
     });
 
     afterAll(async () => {
@@ -149,10 +157,13 @@ export function installAssortmentHarness(): void {
 
     beforeEach(async () => {
         boughtIn = {};
+        source.docs = ['2027-02-01', '2027-05-01', '2027-08-01', '2027-11-01'].map((d, i) =>
+            sale(`s${i}`, d, 'p1', 100_000),
+        );
         scopes = {};
         enqueued = 0;
         await db.query(
-            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement RESTART IDENTITY`,
+            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line RESTART IDENTITY`,
         );
         await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
         await db.query(

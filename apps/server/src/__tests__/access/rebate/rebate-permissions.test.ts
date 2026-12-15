@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { admin, DENIED, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
+import { READS } from './rebate-permission-reads';
 
 const UUID = randomUUID();
 const DRAFT = {
@@ -28,39 +29,6 @@ const PROGRAM_DRAFT = {
     budgetPolicy: 'stop',
 };
 
-const READS: Array<[string, string]> = [
-    ['rebateTemplates', `query { rebateTemplates { uuid } }`],
-    ['rebateAgreement', `query($u: String!) { rebateAgreement(uuid: $u) { uuid } }`],
-    [
-        'rebateAgreementsOfPartner',
-        `query($u: String!) { rebateAgreementsOfPartner(partnerUuid: $u) { uuid } }`,
-    ],
-    ['rebateProgress', `query($u: String!) { rebateProgress(agreementUuid: $u) { ratePercent } }`],
-    ['rebateSettlements', `query($u: String!) { rebateSettlements(agreementUuid: $u) { uuid } }`],
-    [
-        'rebateAgreements',
-        `query { rebateAgreements(options: { take: 1 }) { totalItems items { uuid } } }`,
-    ],
-    [
-        'rebateSettlementsRegister',
-        `query { rebateSettlementsRegister(options: { take: 1 }) { totalItems items { uuid } } }`,
-    ],
-    ['rebateSettlement', `query($u: String!) { rebateSettlement(uuid: $u) { uuid } }`],
-    [
-        'rebateSettlementLines',
-        `query($u: String!) { rebateSettlementLines(uuid: $u, take: 1) { totalItems items { documentId } } }`,
-    ],
-    ['rebateProgram', `query($u: String!) { rebateProgram(uuid: $u) { uuid } }`],
-    ['rebatePrograms', `query { rebatePrograms(take: 1) { uuid } }`],
-    [
-        'rebateProgramParticipants',
-        `query($u: String!) { rebateProgramParticipants(programUuid: $u) { uuid } }`,
-    ],
-    [
-        'rebateProgramProgress',
-        `query($u: String!) { rebateProgramProgress(programUuid: $u, partnerUuid: $u) { ratePercent } }`,
-    ],
-];
 const WRITES: Array<[string, string, Record<string, unknown>]> = [
     [
         'saveRebateAgreementDraft',
