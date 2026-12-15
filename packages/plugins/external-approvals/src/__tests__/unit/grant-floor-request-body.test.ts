@@ -76,6 +76,7 @@ describe('the floor approval body of a grant', () => {
                 reason: 'below-floor',
                 floorPrice: 95,
                 purchasePrice: 76,
+                floorBreakdown: { purchasePart: 9_500, maxRebateReserve: 0, rebateRefs: [] },
             },
             {
                 productId: 'product-erp-2',

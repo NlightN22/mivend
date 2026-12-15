@@ -37,6 +37,7 @@ describe('buildFloorRequestBody', () => {
                 reason: 'below-floor',
                 floorPrice: 100.01,
                 purchasePrice: 80.05,
+                floorBreakdown: { purchasePart: 10_001, maxRebateReserve: 0, rebateRefs: [] },
             },
             {
                 productId: 'product-erp-2',
@@ -46,6 +47,7 @@ describe('buildFloorRequestBody', () => {
                 discountPercent: 0,
                 reason: 'below-floor',
                 floorPrice: 0.3,
+                floorBreakdown: { purchasePart: 30, maxRebateReserve: 0, rebateRefs: [] },
             },
         ]);
     });

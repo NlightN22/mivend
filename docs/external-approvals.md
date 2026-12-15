@@ -548,6 +548,10 @@ Only the approvals service decides a hard floor ban; there is no bypass in code.
 
 The approver sees the percent and the counterparties, not the product scope: the contract (`DiscountGrant`) has no field for the price type, product group or thresholds.
 
+`discountGrant.facts` (contract 6.33.0) is built at enqueue by `GrantFactsService`: `concessionEstimate` is the cost of the grant percent on the previous-period turnover (`SpecialTermsEconomicsService`), in whole minor units of the channel currency, `null` when the turnover cannot be read, the percent is not whole or the only figures are in another currency (never zero for that); `brandIds` and `categoryIds` are the manufacturer or category facet value of the scope (at most 500, sorted by id, `scopeSize` stays the true count); `scopeSize` is the counterparty count, or all counterparties for a company-wide grant.
+
+`floorBreakdown` and `appliedDiscounts` (contract 6.34.0) go on `price.below-floor` lines: `floorBreakdown {purchasePart, maxRebateReserve, rebateRefs}` are whole minor units, while `floorPrice` and `purchasePrice` of the same line stay decimal currency units. The rebate reserve is not in the floor yet, so `purchasePart` is the floor, `maxRebateReserve` 0 and `rebateRefs` empty. `appliedDiscounts` come from the winner of the line in the newest price decision trace, as stable codes (`special-terms`, `promo`, `ladder`, `grant`, `manual`), `number` null; a grant's floor lines carry the breakdown only. The `discountGrant` object itself does not carry them.
+
 A company-wide grant (no counterparties, a marketing-style discount) is filed the same way with `discountGrant.scope` `all-customers` (contract 0.11.0 of
 the approvals service, current 5.7.0) and **no** `counterparties` field; a customer grant sends no `scope`, so its body and `bodyHash` are unchanged. The
 service routes it to one step, decided by the marketer or the head of purchasing; it applies no discount limit table except the hard maximum (above it the

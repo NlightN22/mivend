@@ -1,4 +1,5 @@
 import { counterpartyPart, initiatorFor, kopecksToDecimal } from '../credit-request-body';
+import { floorBreakdownOf } from '../floor-breakdown';
 import { floorDiscountPercent } from '../floor-request-body';
 import type { FloorApprovalBody } from '../floor-request-body';
 import { documentNumberOf, httpsLink } from '../request-links';
@@ -61,6 +62,8 @@ export function buildGrantFloorBody(
             ...(l.reason === 'below-floor' &&
                 l.floorPrice !== null && { floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
+            ...(l.reason === 'below-floor' &&
+                l.floorPrice !== null && { floorBreakdown: floorBreakdownOf(l.floorPrice) }),
         })),
     };
 }

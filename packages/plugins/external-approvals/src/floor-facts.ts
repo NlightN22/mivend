@@ -1,3 +1,4 @@
+import type { AppliedDiscount } from './floor-breakdown';
 import type { ClientPurchasesFact, LinePurchaseFact } from './floor-purchases';
 
 export interface FloorLineFacts {
@@ -11,6 +12,7 @@ export interface FloorLineFacts {
     manufacturerName?: string | null;
     translatedName?: string | null;
     purchases?: LinePurchaseFact[];
+    appliedDiscounts?: AppliedDiscount[];
 }
 
 export interface FloorFacts {

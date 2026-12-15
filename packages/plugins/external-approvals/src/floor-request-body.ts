@@ -5,6 +5,8 @@ import {
     kopecksToDecimal,
 } from './credit-request-body';
 import type { CounterpartyPart } from './credit-request-body';
+import { floorBreakdownOf } from './floor-breakdown';
+import type { AppliedDiscount, FloorBreakdown } from './floor-breakdown';
 import { percentOf } from './discount-request-body';
 import { documentNumberOf } from './request-links';
 import { buildTurnoverLinks } from './turnover-links';
@@ -34,6 +36,8 @@ export interface FloorApprovalBody extends TurnoverLinks {
         floorPrice?: number;
         purchasePrice?: number;
         reason: 'below-floor' | 'no-floor';
+        floorBreakdown?: FloorBreakdown;
+        appliedDiscounts?: AppliedDiscount[];
         purchases?: Array<{ period: string; quantity: number; amount: number }>;
     }>;
     clientPurchases?: {
@@ -94,6 +98,8 @@ export function buildFloorRequestBody(
                 ? { reason: 'no-floor' as const }
                 : { reason: 'below-floor' as const, floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
+            ...(l.floorPrice !== null && { floorBreakdown: floorBreakdownOf(l.floorPrice) }),
+            ...(l.appliedDiscounts?.length && { appliedDiscounts: l.appliedDiscounts }),
             ...(l.purchases && {
                 purchases: l.purchases.map(p => ({
                     period: p.period,

@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "floor-approval.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml (schema CreateApproval/Line, price.below-floor, commit f0ab519)",
-        "sha256": "13a78d8112bbc5475648eea41f95020ce99d17fd80245ea1bd98a1954ed2821c"
+        "file": "contracts/openapi/work-api.v1.yaml (schema CreateApproval/Line, price.below-floor, contract 6.34.0, commit 91d0a37)",
+        "sha256": "2acf3ae7a2772d6d44777e7f89d55b03a06a48f7be0900c56917e3c4628f9540"
     },
     "title": "FloorApprovalLines",
     "description": "Manually maintained neutral copy of the price.below-floor request fields. The yaml itself was not available when the final contract shipped.",
@@ -33,7 +33,16 @@
                     "discountPercent": { "type": "number", "minimum": 0, "maximum": 100 },
                     "floorPrice": { "type": "number", "exclusiveMinimum": 0 },
                     "purchasePrice": { "type": "number", "minimum": 0 },
-                    "reason": { "enum": ["below-floor", "no-floor"] }
+                    "reason": { "enum": ["below-floor", "no-floor"] },
+                    "floorBreakdown": {
+                        "type": ["object", "null"],
+                        "properties": {
+                            "purchasePart": { "type": ["integer", "null"], "minimum": 0 },
+                            "maxRebateReserve": { "type": ["integer", "null"], "minimum": 0 },
+                            "rebateRefs": { "type": ["array", "null"], "maxItems": 50 }
+                        }
+                    },
+                    "appliedDiscounts": { "type": ["array", "null"], "maxItems": 50 }
                 }
             }
         }

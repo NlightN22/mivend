@@ -6,6 +6,7 @@ import type { RequestContext } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 import type { ApprovalReasonCode } from 'shared';
 
+import { appliedDiscountsOf } from './floor-breakdown';
 import type { ApprovalState } from './approval-state';
 import { FLOOR_NO_MANAGER_CODE, planFloorRequest } from './floor-facts';
 import type { FloorFacts } from './floor-facts';
@@ -79,6 +80,7 @@ export class FloorFactsService {
             translatedName: products.get(l.productVariantId)?.name ?? null,
             manufacturerName: products.get(l.productVariantId)?.manufacturerName ?? null,
         }));
+        const winners = await this.winnersFor(ctx, order.id);
         const plan = planFloorRequest(withProduct);
         if (plan.kind === 'none') return { outcome: 'none', reason: 'no line below the floor' };
         const hold = (code: ApprovalReasonCode): FloorLoad => ({
@@ -123,9 +125,31 @@ export class FloorFactsService {
                     purchasePrice: l.purchasePrice,
                     manufacturerName: l.manufacturerName,
                     translatedName: l.translatedName,
+                    appliedDiscounts: appliedDiscountsOf(winners.get(l.lineId) ?? []),
                 })),
             },
         };
+    }
+
+    // The newest confirmation set of the order holds the winner of every line.
+    private async winnersFor(
+        ctx: RequestContext,
+        orderId: number,
+    ): Promise<Map<string, Array<{ kind: string; percent: number | null }>>> {
+        const rows = await ctxQueryBounded<{
+            lineId: string;
+            kind: string;
+            percent: number | null;
+        }>(
+            this.connection,
+            ctx,
+            `SELECT t."orderLineId"::text AS "lineId", t.kind, t.percent
+               FROM price_decision_trace t
+              WHERE t."orderId" = $1
+                AND t."confirmationNo" = (SELECT max("confirmationNo") FROM price_decision_trace WHERE "orderId" = $1)`,
+            [orderId],
+        );
+        return new Map(rows.map(r => [r.lineId, [{ kind: r.kind, percent: r.percent }]]));
     }
 
     private async productsFor(
