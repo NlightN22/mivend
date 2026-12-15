@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { stockVariantFromLevel, useUrlState } from '@mivend/ui-kit';
+import { MvCheckbox, stockVariantFromLevel, useUrlState } from '@mivend/ui-kit';
 import { computed, toRef } from 'vue';
 import ProductListView from '../../components/ProductListView.vue';
 import { useAuthStore } from '../../stores/auth';

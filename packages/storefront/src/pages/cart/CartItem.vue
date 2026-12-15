@@ -4,7 +4,13 @@ import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useProductLabels } from '../../composables/useProductLabels';
 import { IconPackage } from '@tabler/icons-vue';
-import { MvFavoriteButton, MvStatusBadge, MvTooltip, stockVariantFromLevel } from '@mivend/ui-kit';
+import {
+    MvCheckbox,
+    MvFavoriteButton,
+    MvStatusBadge,
+    MvTooltip,
+    stockVariantFromLevel,
+} from '@mivend/ui-kit';
 import { assetUrl } from '../../composables/assetUrl';
 import { useFavoritesStore } from '../../stores/favorites';
 import { useCartStore, type CartLine } from '../../stores/cart';
