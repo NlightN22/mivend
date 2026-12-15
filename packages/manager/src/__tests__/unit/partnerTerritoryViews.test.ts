@@ -71,7 +71,7 @@ describe('the manager card client tab', () => {
             '7',
         );
         expect(filter?._and).toEqual([
-            { name: { contains: 'acme' } },
+            { _or: [{ name: { contains: 'acme' } }, { number: { contains: 'acme' } }] },
             { responsibleId: { eq: '7' } },
         ]);
     });
