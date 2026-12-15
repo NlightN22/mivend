@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { clientPartnerUuid } from './rebate-client-partner';
 import { settlementPeriodEnd, type SettlementInterval } from './rebate-periods';
 import { RebateProgramReadService } from './rebate-program-read.service';
@@ -15,6 +16,7 @@ export interface ClientRebateProgramProgress {
     missingToNext: number | null;
     goalPercent: number | null;
     dataDate: Date;
+    assortment: AssortmentProgress | null;
 }
 
 export interface ClientRebateProgram {
@@ -28,6 +30,7 @@ export interface ClientRebateProgram {
     goalAmount: number | null;
     started: boolean;
     deadline: string;
+    assortment: AssortmentTerms | null;
     progress: ClientRebateProgramProgress | null;
 }
 
@@ -48,7 +51,7 @@ export class RebateClientProgramReadService {
             this.connection,
             ctx,
             `SELECT p.uuid, p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo",
-                    p."settlementInterval", x."goalAmount"::float8 AS "goalAmount"
+                    p."settlementInterval", p.assortment, x."goalAmount"::float8 AS "goalAmount"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 AND x.status = 'joined' AND p.status IN ('active', 'suspended')
                 AND p."publishedToClient" AND x."publishedToClient" AND p."periodTo" >= current_date
@@ -88,6 +91,7 @@ export class RebateClientProgramReadService {
             missingToNext: p.missingToNext,
             goalPercent: p.goalPercent,
             dataDate: p.dataDate,
+            assortment: p.assortment,
         };
     }
 }

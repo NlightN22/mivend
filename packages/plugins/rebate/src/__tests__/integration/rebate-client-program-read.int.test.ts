@@ -63,13 +63,17 @@ beforeAll(async () => {
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
-        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "publishedToClient" boolean default false)`);
+        "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, assortment jsonb, scale jsonb, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, status varchar, "exitedOn" date, "publishedToClient" boolean default false)`);
     const facts = {
         turnover: async (_: unknown, partnerUuid: string) => {
             asked.push(partnerUuid);
             return known ? { amount: 120_000, dataDate: new Date('2027-06-01T00:00:00Z') } : null;
+        },
+        boughtItems: async (_: unknown, partnerUuid: string, ...rest: unknown[]) => {
+            asked.push(partnerUuid);
+            return known ? (rest[2] as unknown[]).map((_item, i) => i === 0) : null;
         },
     } as unknown as RebateFactPort;
     const connection = createTestConnection(db);
@@ -119,6 +123,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             goalAmount: 1_000_000,
             started: true,
             deadline: day(100),
+            assortment: null,
             progress: {
                 ratePercent: 2,
                 factAmount: 120_000,
@@ -126,6 +131,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
                 missingToNext: 380_000,
                 goalPercent: 12,
                 dataDate: new Date('2027-06-01T00:00:00Z'),
+                assortment: null,
             },
         });
         expect(asked).toEqual([P1]);
@@ -183,5 +189,44 @@ describe('RebateClientProgramReadService on real Postgres', () => {
     it('treats an unknown fact as unknown, never zero progress', async () => {
         known = false;
         expect((await service.list(ctx()))[0].progress).toBeNull();
+    });
+
+    describe('an assortment program', () => {
+        const ASSORTED = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+        const terms = {
+            target: 1,
+            items: [
+                { kind: 'product', erpId: 'p-1', name: 'Item one' },
+                { kind: 'brand', erpId: 'b-1', name: 'Brand' },
+            ],
+        };
+        beforeEach(async () => {
+            await db.query(`TRUNCATE rebate_program, rebate_program_participation`);
+            await program(ASSORTED, 'active', day(-10), day(100));
+            await db.query(
+                `UPDATE rebate_program SET metric = 'assortment', assortment = $1, scale = $2`,
+                [JSON.stringify(terms), JSON.stringify([{ threshold: 0, ratePercent: 3 }])],
+            );
+            await join(ASSORTED, P1);
+        });
+
+        it('shows its own item count and the missing items, no ERP ids', async () => {
+            const [row] = await service.list(ctx());
+            expect(row.assortment).toEqual(terms);
+            expect(row.progress).toMatchObject({
+                ratePercent: 3,
+                assortment: { bought: 1, target: 1, total: 2, met: true },
+            });
+            expect(row.progress?.assortment?.missing.map(i => i.name)).toEqual(['Brand']);
+        });
+
+        it('needs the program and the participation published, and reads no fact otherwise', async () => {
+            for (const table of ['rebate_program', 'rebate_program_participation']) {
+                await db.query(`UPDATE ${table} SET "publishedToClient" = false`);
+                expect(await service.list(ctx())).toEqual([]);
+                await db.query(`UPDATE ${table} SET "publishedToClient" = true`);
+            }
+            expect(asked).toEqual([]);
+        });
     });
 });

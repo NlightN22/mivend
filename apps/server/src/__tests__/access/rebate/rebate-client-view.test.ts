@@ -9,7 +9,10 @@ const QUERIES: Array<[string, string]> = [
         'rebateAgreementsForMe',
         `query { rebateAgreementsForMe { uuid assortment { target items { kind name } } } }`,
     ],
-    ['rebateProgramsForMe', `query { rebateProgramsForMe { uuid } }`],
+    [
+        'rebateProgramsForMe',
+        `query { rebateProgramsForMe { uuid assortment { target items { kind name } } } }`,
+    ],
     [
         'rebateProgressForMe',
         `query($u: String!) { rebateProgressForMe(agreementUuid: $u) { ratePercent assortment { bought missing { name } } } }`,

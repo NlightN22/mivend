@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvProgressBar } from '@mivend/ui-kit';
 import { formatMinor } from '../account/balanceFormat';
 import { formatDay, formatRate } from './bonusView';
+import BonusAssortment from './BonusAssortment.vue';
 import type { BonusProgram } from './useProgramProgress';
 
 defineProps<{ programs: BonusProgram[]; failed: boolean }>();
@@ -36,7 +37,16 @@ const statusLabel = (code: string): string =>
                             : t('bonuses.programs.startsOn', { date: formatDay(p.periodFrom) })
                     }}
                 </p>
-                <template v-if="p.progress">
+                <template v-if="p.assortment">
+                    <BonusAssortment
+                        :assortment="p.assortment"
+                        :progress="p.progress?.assortment ?? null"
+                    />
+                    <p v-if="!p.progress && p.started" class="prog__muted">
+                        {{ t('bonuses.progress.unknown') }}
+                    </p>
+                </template>
+                <template v-else-if="p.progress">
                     <p class="prog__line">
                         {{
                             p.goalAmount != null

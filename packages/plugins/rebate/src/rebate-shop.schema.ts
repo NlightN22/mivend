@@ -70,6 +70,7 @@ export const rebateShopSchema: DocumentNode = gql`
         goalAmount: Float
         started: Boolean!
         deadline: String!
+        assortment: ClientRebateAssortment
         progress: ClientRebateProgramProgress
     }
 
@@ -80,6 +81,7 @@ export const rebateShopSchema: DocumentNode = gql`
         missingToNext: Float
         goalPercent: Int
         dataDate: DateTime!
+        assortment: ClientRebateAssortmentProgress
     }
 
     type RebateScaleStep {

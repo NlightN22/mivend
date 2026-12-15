@@ -72,6 +72,13 @@ query RebateProgramsForMe {
         goalAmount
         started
         deadline
+        assortment {
+            target
+            items {
+                kind
+                name
+            }
+        }
         progress {
             ratePercent
             factAmount
@@ -79,6 +86,16 @@ query RebateProgramsForMe {
             missingToNext
             goalPercent
             dataDate
+            assortment {
+                bought
+                target
+                total
+                met
+                missing {
+                    kind
+                    name
+                }
+            }
         }
     }
 }

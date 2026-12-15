@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { BonusAgreement, BonusProgress } from './useBonuses';
+import type { BonusProgram } from './useProgramProgress';
 
 defineProps<{
-    assortment: NonNullable<BonusAgreement['assortment']>;
-    progress: NonNullable<BonusProgress['assortment']> | null;
+    assortment: NonNullable<BonusProgram['assortment']>;
+    progress: NonNullable<NonNullable<BonusProgram['progress']>['assortment']> | null;
 }>();
 const { t } = useI18n();
 </script>
