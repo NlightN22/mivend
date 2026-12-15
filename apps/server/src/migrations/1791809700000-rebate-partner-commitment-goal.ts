@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // A goal follows a partner commitment (link plus copied target) or a typed figure; a contract commitment link becomes a typed figure.
-export class RebatePartnerCommitmentGoal1791809500000 implements MigrationInterface {
+export class RebatePartnerCommitmentGoal1791809700000 implements MigrationInterface {
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
             ALTER TABLE rebate_agreement ADD COLUMN IF NOT EXISTS "goalPartnerCommitmentUuid" uuid,
