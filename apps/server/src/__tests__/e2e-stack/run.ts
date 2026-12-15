@@ -89,6 +89,8 @@ async function createSeededDatabase(): Promise<void> {
         await new Promise(done => setTimeout(done, 5_000));
         meta = await findTemplate(template);
     }
+    if (!meta && followerShard)
+        throw new Error(`e2e template ${template} did not appear within the wait`);
     if (!meta) {
         await buildTemplate(base, template, track);
         children.length = 0;

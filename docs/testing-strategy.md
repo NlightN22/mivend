@@ -249,12 +249,12 @@ stability across reload/re-login. Runs on the throwaway e2e database, never plac
 and empties the cart after each test. Run it about every 10 commits and after any pricing change.
 
 A minimal `@smoke`-tagged subset (storefront login, storefront order placement, manager order -> confirm -> cancel — see
-`packages/e2e/package.json`'s `test:smoke` / `make e2e-smoke`) runs on every pull request via
-`.github/workflows/integration.yml`'s `e2e-smoke` job (`workflow_dispatch` still works), booted non-interactively by
-`infrastructure/scripts/ci-e2e-smoke.sh` (infra up, build, `make e2e-smoke`). It was verified green end to end
-(run `29812146992`, 2026-07-21 — `integration` job ~2min, `e2e-smoke` job ~3min) after 11 iterative attempts that found
-and fixed 7 real boot-path bugs (see "Known technical debt" below). The few minutes it costs are the deliberate price of a
-per-PR gate on the critical routes; the full suite stays out of CI (night run, below).
+`packages/e2e/package.json`'s `test:smoke` / `make e2e-smoke`) runs through
+`.github/workflows/integration.yml`'s `e2e-smoke` job (manual `workflow_dispatch` with `run_e2e_smoke=true`), booted non-interactively by
+`infrastructure/scripts/ci-e2e-smoke.sh` (infra up, build, `make e2e-smoke`). The older two-test set was verified green end to
+end (run `29812146992`, 2026-07-21, after 11 attempts that fixed 7 boot-path bugs, see "Known technical debt" below); the
+current set (with the manager order -> confirm -> cancel test) has not run in CI yet. It becomes a per-PR gate (drop the `if` on
+the job) only after two green `workflow_dispatch` runs on the current set; the full suite stays out of CI (night run, below).
 
 ## E2E groups
 
@@ -303,7 +303,7 @@ labeled step that re-runs just the contract subset for a distinctly named pass/f
 Actions log. `.github/workflows/integration.yml`'s `integration` job runs the full
 `test:integration` across every plugin (integration + component together — both need the same
 Postgres/RabbitMQ, so there's no isolation reason to split them), with a second, explicitly
-labeled step that re-runs just the existing component suite (`plugin-reservation`) the same way. `e2e-smoke` is a separate job that runs on every pull request (see
+labeled step that re-runs just the existing component suite (`plugin-reservation`) the same way. `e2e-smoke` is a separate job, manual until two green runs of the current set (see
 "E2E strategy" above).
 
 **Why not 4-6 fully separate jobs, one per level, matching the target pipeline literally**: as of
