@@ -227,7 +227,7 @@ test.describe('acting session @on:manager-operator', () => {
 
         const noPortal = await counterpartyIdByErpId(superadmin, PICKER_NO_PORTAL.erpId);
         await expect(startTicket(superadmin, noPortal)).rejects.toThrow(
-            /no activated portal access/,
+            /ORDER_NOT_READY: .*no-usable-contract/,
         );
     });
 

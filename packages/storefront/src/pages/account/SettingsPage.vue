@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAuthStore } from '../../stores/auth';
+import { useActingMode } from '../../composables/useActingMode';
 import { useDemoMode } from '../../composables/useDemoMode';
 import { endAllSessions } from '../../api/sessions';
 import AccountSidebar from './AccountSidebar.vue';
@@ -11,6 +12,7 @@ import SettingsMarketingConsent from './SettingsMarketingConsent.vue';
 
 const authStore = useAuthStore();
 const { demoAllowed } = useDemoMode();
+const acting = useActingMode();
 
 async function signOutAll() {
     // Ends every session including this one; logout() sets the local mv_logged_out guard.
@@ -44,12 +46,14 @@ async function signOutAll() {
 
             <SettingsProfile />
             <SettingsPreferences />
-            <SettingsMarketingConsent />
+            <template v-if="!acting.isActing.value">
+                <SettingsMarketingConsent />
 
-            <SettingsSecurity />
-            <SettingsTwoFactor />
+                <SettingsSecurity />
+                <SettingsTwoFactor />
+            </template>
 
-            <div class="set-block set-block--danger">
+            <div v-if="!acting.isActing.value" class="set-block set-block--danger">
                 <div class="set-block__head">
                     <div>
                         <h2 class="set-block__title">{{ $t('settings.signOut.title') }}</h2>

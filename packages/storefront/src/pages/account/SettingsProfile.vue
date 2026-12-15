@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { MvPhoneInput } from '@mivend/ui-kit';
+import { useActingMode } from '../../composables/useActingMode';
 import { useSettingsProfile } from './useSettingsProfile';
 
+const acting = useActingMode();
 const { form, email, pointId, points, loading, saving, save } = useSettingsProfile();
 </script>
 
@@ -26,7 +28,7 @@ const { form, email, pointId, points, loading, saving, save } = useSettingsProfi
                 <span>{{ $t('settings.profile.lastName') }}</span>
                 <input v-model="form.lastName" :disabled="loading" autocomplete="family-name" />
             </label>
-            <label class="set-field">
+            <label v-if="!acting.isActing.value" class="set-field">
                 <span>{{ $t('settings.profile.email') }}</span>
                 <input :value="email" type="email" readonly disabled />
                 <small class="set-field__note">{{ $t('settings.profile.emailNote') }}</small>

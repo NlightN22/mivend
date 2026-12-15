@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { MvNotImplemented } from '@mivend/ui-kit';
+import { useActingMode } from '../../composables/useActingMode';
 import { useDemoMode } from '../../composables/useDemoMode';
 import { useViewMode } from '../../composables/useViewMode';
 import SettingsNewDeviceEmail from './SettingsNewDeviceEmail.vue';
 
 const { demoAllowed } = useDemoMode();
+const acting = useActingMode();
 const { viewMode, setViewMode } = useViewMode();
 
 const NOTIFICATION_KEYS = ['orderStatus', 'documents', 'payments', 'marketing'] as const;
@@ -52,7 +54,7 @@ const notifications = ref<Record<(typeof NOTIFICATION_KEYS)[number], boolean>>({
             </div>
         </div>
         <div class="set-toggles">
-            <SettingsNewDeviceEmail />
+            <SettingsNewDeviceEmail v-if="!acting.isActing.value" />
         </div>
     </div>
 

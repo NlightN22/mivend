@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { actingRedirect } from './actingGate';
 import { legalRedirect } from './legalGate';
 
 export const router = createRouter({
@@ -207,6 +208,11 @@ router.beforeEach(async (to, _from, next) => {
     // so a prolonged server outage never logs out a still-valid session.
     if (to.meta.requiresAuth && authStore.authStatus === 'unauthenticated') {
         next({ path: '/login', query: { redirect: to.fullPath } });
+        return;
+    }
+    const actingTarget = actingRedirect(to.path);
+    if (actingTarget) {
+        next(actingTarget);
         return;
     }
     const redirect = await legalRedirect(to.path, to.fullPath);
