@@ -278,8 +278,26 @@ describe('rebate API permissions', () => {
         }
     });
 
-    it.each(READS)('lets ReadRebate run %s', async (_name, query) => {
-        const result = await admin(readOnly, query, { u: UUID });
+    // Partner-bound reads follow the reporting hierarchy: a whole-company reader passes, a role without a partner scope fails closed.
+    const PARTNER_BOUND = [
+        'rebateAgreement',
+        'rebateAgreementsOfPartner',
+        'rebateProgress',
+        'rebateSettlements',
+        'rebateProgramProgress',
+    ];
+
+    it.each(READS)('lets ReadRebate run %s', async (name, query) => {
+        const token = PARTNER_BOUND.includes(name) ? await staffToken('director') : readOnly;
+        const result = await admin(token, query, { u: UUID });
         expect(result.errors).toEqual([]);
     });
+
+    it.each(READS.filter(([name]) => PARTNER_BOUND.includes(name)))(
+        'refuses %s to a reader without a partner scope',
+        async (_name, query) => {
+            const result = await admin(readOnly, query, { u: UUID });
+            expect(result.errors.join()).toMatch(/not currently authorized|forbidden/i);
+        },
+    );
 });
