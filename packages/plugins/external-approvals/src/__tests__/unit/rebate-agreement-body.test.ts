@@ -38,6 +38,8 @@ const facts: RebateAgreementFacts = {
     counterpartyScope: null,
     recipient: { id: 'cp-1', name: 'Office' },
     commitmentTarget: null,
+    belowFloorAllowed: false,
+    hasCommitments: false,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };
@@ -204,5 +206,30 @@ describe('an assortment agreement', () => {
         ],
     ])('refuses %s', (_name, patch) => {
         expect(violations(patch)).toHaveLength(1);
+    });
+
+    it('sends the approver facts: number, flag, planned effect in minor units, commitments', () => {
+        const body = buildRebateAgreementBody(
+            { ...facts, belowFloorAllowed: true, hasCommitments: true },
+            { ...options, managerPublicUrl: 'https://manager.example.com' },
+        );
+        expect(body.rebateAgreement.approverFacts).toEqual({
+            agreementNumber: '1000000012',
+            belowFloorAllowed: true,
+            plannedEffect: 45_000,
+            hasCommitments: true,
+        });
+        expect(body.documentUrl).toBe(
+            `https://manager.example.com/commercial-terms/rebate-agreements/${facts.agreementUuid}`,
+        );
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('sends a null planned effect, never zero, when nothing can be estimated or it is zero', () => {
+        const unknown = buildRebateAgreementBody({ ...facts, goalAmount: null }, options);
+        expect(unknown.rebateAgreement.approverFacts.plannedEffect).toBeNull();
+        const zero = buildRebateAgreementBody({ ...facts, limitAmount: 0 }, options);
+        expect(zero.rebateAgreement.approverFacts.plannedEffect).toBeNull();
+        expect(approvalBodyViolations(zero)).toEqual([]);
     });
 });

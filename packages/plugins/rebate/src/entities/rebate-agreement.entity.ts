@@ -95,6 +95,10 @@ export class RebateAgreement extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     recipientCounterpartyId!: number | null;
 
+    // The agreement may be the reason a price goes below the floor; the approver sees it.
+    @Column({ type: 'boolean', default: false })
+    belowFloorAllowed!: boolean;
+
     @Column({ type: 'varchar', nullable: true })
     approvalRequestId!: string | null;
 

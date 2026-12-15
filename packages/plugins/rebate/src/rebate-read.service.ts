@@ -12,7 +12,7 @@ import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
     "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
-    "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."publishedToClient",
+    "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."belowFloorAllowed", "a"."publishedToClient",
     "p".id::text AS "partnerId", "p".name AS "partnerName"`;
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;
 

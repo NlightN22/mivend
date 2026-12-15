@@ -57,6 +57,7 @@ export const rebateSchema: DocumentNode = gql`
         limitAmount: Float
         goalCommitmentUuid: String
         goalAmount: Float
+        belowFloorAllowed: Boolean!
         publishedToClient: Boolean!
         partnerId: ID
         partnerName: String
@@ -126,6 +127,7 @@ export const rebateSchema: DocumentNode = gql`
         limitAmount: Float
         goalCommitmentUuid: String
         goalAmount: Float
+        belowFloorAllowed: Boolean
     }
 
     extend type Query {

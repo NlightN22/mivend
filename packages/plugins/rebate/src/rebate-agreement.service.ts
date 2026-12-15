@@ -99,7 +99,8 @@ export class RebateAgreementService {
                 txCtx,
                 `UPDATE rebate_agreement SET "partnerUuid" = $2, "templateUuid" = $3, "templateVersion" = $4, currency = $5,
                         "periodFrom" = $6, "periodTo" = $7, "settlementInterval" = $8, metric = $9, scale = $10,
-                        "limitAmount" = $11, "goalCommitmentUuid" = $12, "goalAmount" = $13, assortment = $14, "updatedAt" = now()
+                        "limitAmount" = $11, "goalCommitmentUuid" = $12, "goalAmount" = $13, assortment = $14,
+                        "belowFloorAllowed" = COALESCE($15, "belowFloorAllowed"), "updatedAt" = now()
                   WHERE uuid = $1`,
                 [
                     input.uuid,
@@ -116,6 +117,7 @@ export class RebateAgreementService {
                     input.goalCommitmentUuid,
                     input.goalAmount,
                     jsonOrNull(input.assortment),
+                    input.belowFloorAllowed ?? null,
                 ],
             );
             return input.uuid as string;
@@ -162,8 +164,8 @@ export class RebateAgreementService {
             this.connection,
             ctx,
             `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", "templateUuid", "templateVersion", currency, "periodFrom",
-                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalCommitmentUuid", "goalAmount", "createdByUserId", assortment)
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING uuid`,
+                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalCommitmentUuid", "goalAmount", "createdByUserId", assortment, "belowFloorAllowed")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING uuid`,
             [
                 number,
                 input.partnerUuid,
@@ -180,6 +182,7 @@ export class RebateAgreementService {
                 input.goalAmount,
                 userId,
                 jsonOrNull(input.assortment),
+                input.belowFloorAllowed ?? false,
             ],
         );
         return row.uuid;

@@ -15,6 +15,7 @@ export interface RebateAgreementDraft {
     goalCommitmentUuid: string | null;
     goalAmount: number | null;
     assortment?: AssortmentTerms | null;
+    belowFloorAllowed?: boolean | null;
 }
 
 export interface RebateTemplateRules {

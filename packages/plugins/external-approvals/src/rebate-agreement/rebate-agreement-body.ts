@@ -1,5 +1,6 @@
 import type { AssortmentTerms } from '@mivend/plugin-rebate';
 
+import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const REBATE_AGREEMENT_APPROVAL_TYPE = 'rebate.agreement';
@@ -44,6 +45,8 @@ export interface RebateAgreementFacts {
     counterpartyScope: { id: string; version: number; count: number } | null;
     recipient: RebateRecipientRef | null;
     commitmentTarget: CommitmentTarget | null;
+    belowFloorAllowed: boolean;
+    hasCommitments: boolean;
     initiatorErpId: string;
 }
 
@@ -55,6 +58,7 @@ export interface RebateAgreementBody {
     documentVersion: number;
     initiator: UserRef;
     currency: string;
+    documentUrl?: string;
     rebateAgreement: RebateAssortmentBlock & {
         partner: { id: string; name: string };
         template: { key: string; name: string; version: number };
@@ -70,6 +74,12 @@ export interface RebateAgreementBody {
         counterpartyScope?: { id: string; version: number; name: string; count: number };
         goalCommitmentTarget?: CommitmentTarget;
         recipient?: RebateRecipientRef;
+        approverFacts: {
+            agreementNumber: string;
+            belowFloorAllowed: boolean;
+            plannedEffect: number | null;
+            hasCommitments: boolean;
+        };
         facts: {
             concessionEstimate: number | null;
             maxRatePercent: number;
@@ -97,9 +107,14 @@ export function concessionEstimate(
 // Routing is decided by the approvals service; nothing here predicts approvers.
 export function buildRebateAgreementBody(
     facts: RebateAgreementFacts,
-    options: { sourceId: string },
+    options: { sourceId: string; managerPublicUrl?: string },
 ): RebateAgreementBody {
     const maxRatePercent = Math.max(...facts.scale.map(step => step.ratePercent));
+    const documentUrl = httpsLink(
+        options.managerPublicUrl,
+        `/commercial-terms/rebate-agreements/${facts.agreementUuid}`,
+    );
+    const estimate = concessionEstimate(maxRatePercent, facts.goalAmount, facts.limitAmount);
     return {
         source: options.sourceId,
         approvalType: REBATE_AGREEMENT_APPROVAL_TYPE,
@@ -108,6 +123,7 @@ export function buildRebateAgreementBody(
         documentVersion: facts.version,
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,
+        ...(documentUrl && { documentUrl }),
         rebateAgreement: {
             partner: {
                 id: facts.partnerUuid,
@@ -140,12 +156,14 @@ export function buildRebateAgreementBody(
                 facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
             ...recipientBlock(facts.recipient),
             ...assortmentBlock(facts.assortment),
+            approverFacts: {
+                agreementNumber: facts.number.slice(0, 64),
+                belowFloorAllowed: facts.belowFloorAllowed,
+                plannedEffect: estimate !== null && estimate > 0 ? estimate : null,
+                hasCommitments: facts.hasCommitments,
+            },
             facts: {
-                concessionEstimate: concessionEstimate(
-                    maxRatePercent,
-                    facts.goalAmount,
-                    facts.limitAmount,
-                ),
+                concessionEstimate: estimate,
                 maxRatePercent,
                 periodDays: periodDays(facts.periodFrom, facts.periodTo),
                 brandIds: facts.brandIds.slice(0, MAX_GOODS_IDS),
