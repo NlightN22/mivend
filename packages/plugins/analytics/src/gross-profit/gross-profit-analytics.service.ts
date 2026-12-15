@@ -142,6 +142,7 @@ function mergeRows(rows: GrossProfitRow[]): GrossProfitRow[] {
                           old.grossProfitBeforeRetroBonus,
                           row.grossProfitBeforeRetroBonus,
                       ),
+                      discount: add(old.discount, row.discount),
                       coverage: {
                           linesTotal: old.coverage.linesTotal + row.coverage.linesTotal,
                           linesWithCost: old.coverage.linesWithCost + row.coverage.linesWithCost,

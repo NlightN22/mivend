@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 gross_profit.proto (contract v0.29.0, go_package option dropped).
+// The consumer's copy of analytics.v1 gross_profit.proto (contract v0.31.0, go_package option dropped).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const GROSS_PROFIT_PROTO = `
 syntax = "proto3";
@@ -155,6 +155,13 @@ message GetGrossProfitRequest {
   // filters; at most 50 entries, INVALID_ARGUMENT above). Unknown property or
   // value ids match nothing.
   repeated PropertyFilter property_filters = 25;
+
+  // Fill the discount fields of the rows (discount, manual_discount,
+  // automatic_discount, list_revenue_net, discount_percent,
+  // discount_lines_unknown). Off by default: the discount figures cost an extra
+  // query. The filters, buckets and currency rows are the same as without it.
+  // Without it every discount field is empty and discount_lines_unknown is 0.
+  bool include_discounts = 26;
 }
 
 // How many lines of a bucket have a cost and why the others have none.
@@ -227,6 +234,22 @@ message GrossProfitRow {
   // covered_revenue_net - cost, before the retro bonus. Empty in a row whose
   // currency is not the management currency.
   string gross_profit_before_retro_bonus = 14;
+
+  // Discount fields, filled only when the request set include_discounts (else
+  // empty strings and zero). In the currency of the row, without VAT, in every
+  // currency row. The sign follows revenue_net: positive on a realization,
+  // negative on a customer return. Rows with no derivable percent are counted
+  // in discount_lines_unknown instead; sales corrections carry no discount.
+  // Discount of all lines of the bucket: manual_discount plus automatic_discount.
+  string discount = 15;
+  string manual_discount = 16;
+  string automatic_discount = 17;
+  // revenue_net + discount: the revenue at list price.
+  string list_revenue_net = 18;
+  // discount / list_revenue_net * 100, empty when list_revenue_net is zero.
+  string discount_percent = 19;
+  // Lines of the bucket whose discount could not be derived.
+  int64 discount_lines_unknown = 20;
 }
 
 message GetGrossProfitResponse {

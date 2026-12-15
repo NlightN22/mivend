@@ -1,10 +1,8 @@
 import type { RequestContext } from '@vendure/core';
 
-import type { GrossProfitRequest } from '../gross-profit/gross-profit.types';
-
 export type DiscountBonusDimension = 'BRAND' | 'COUNTERPARTY' | 'PARTNER';
 export type DiscountBonusState = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
-// NOT_CONFIGURED: no discounts method is wired, so the discount figures do not exist (never zero).
+// NOT_CONFIGURED: the analytics service returned no discount fields, so the discount figures do not exist (never zero).
 export type DiscountsState = 'OK' | 'NOT_CONFIGURED' | 'UNAVAILABLE';
 
 export interface DiscountBonusFigures {
@@ -29,18 +27,6 @@ export interface DiscountBonusResult {
     limitedToVisibleCustomers: boolean;
     // Rows of a currency other than the management one carry no retro bonus and are left out, never mixed in.
     otherCurrencyRows: number;
-}
-
-export type DiscountFigureRequest = Omit<GrossProfitRequest, 'granularity' | 'timeZone'>;
-
-export interface DiscountFigure {
-    dimensionId: string;
-    discount: string;
-}
-
-// The Analytics discounts method plugs in here; until it is registered the report shows no discount column.
-export interface DiscountFigureSource {
-    fetch(request: DiscountFigureRequest): Promise<DiscountFigure[]>;
 }
 
 export interface ReportPartner {

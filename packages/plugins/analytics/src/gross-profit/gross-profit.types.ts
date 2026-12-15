@@ -26,6 +26,8 @@ export interface GrossProfitRequest extends GrossProfitFilters {
     granularity: OrderGranularity;
     dimension: GrossProfitDimension;
     timeZone: string;
+    // Fills the discount of every row; an older service ignores it and leaves the discount empty.
+    includeDiscounts?: boolean;
 }
 
 export interface GrossProfitCoverage {
@@ -47,6 +49,8 @@ export interface GrossProfitRow {
     retroBonus: string | null;
     coveredRetroBonus: string | null;
     grossProfitBeforeRetroBonus: string | null;
+    // Discount given to customers, without VAT; null when it was not requested or the service has no such field.
+    discount: string | null;
     coverage: GrossProfitCoverage;
 }
 

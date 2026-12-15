@@ -9,7 +9,7 @@ import { AnalyticsResolver } from './analytics.resolver';
 import { adminApiSchema } from './analytics.schema';
 import { DiscountBonusReportResolver } from './discount-bonus-report/discount-bonus-report.resolver';
 import { DiscountBonusReportService } from './discount-bonus-report/discount-bonus-report.service';
-import { DiscountFigurePort, ReportPartnerPort } from './discount-bonus-report/report-ports';
+import { ReportPartnerPort } from './discount-bonus-report/report-ports';
 import { OrderAnalyticsGroupsResolver } from './order-analytics/order-analytics-groups.resolver';
 import { OrderAnalyticsGroupsService } from './order-analytics/order-analytics-groups.service';
 import { OrderAnalyticsEntityNamesService } from './order-analytics/order-analytics-entity-names.service';
@@ -69,7 +69,6 @@ import type { AnalyticsPluginOptions } from './types';
         GrossProfitClient,
         GrossProfitAnalyticsService,
         DiscountBonusReportService,
-        DiscountFigurePort,
         ReportPartnerPort,
         SalesMetricsClient,
         SalesAnalyticsService,
@@ -78,7 +77,6 @@ import type { AnalyticsPluginOptions } from './types';
     ],
     exports: [
         GrossProfitAnalyticsService,
-        DiscountFigurePort,
         ReportPartnerPort,
         OrderAnalyticsService,
         OrderSliceAnalyticsService,

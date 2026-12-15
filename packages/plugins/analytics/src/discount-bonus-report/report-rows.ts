@@ -1,10 +1,6 @@
 import type { GrossProfitRow } from '../gross-profit/gross-profit.types';
 import { addMoney, percentOf } from './report-decimal';
-import type {
-    DiscountBonusFigures,
-    DiscountBonusRow,
-    DiscountFigure,
-} from './discount-bonus-report.types';
+import type { DiscountBonusFigures, DiscountBonusRow } from './discount-bonus-report.types';
 
 interface Raw {
     revenueNet: string;
@@ -26,7 +22,7 @@ function plus(into: Raw, from: Raw): void {
 }
 
 // Only management-currency rows carry a retro bonus; the others are counted and left out, never added.
-export function rawFigures(rows: GrossProfitRow[], discounts: DiscountFigure[] | null): RawFigures {
+export function rawFigures(rows: GrossProfitRow[], withDiscounts: boolean): RawFigures {
     const byId = new Map<string, Raw>();
     let otherCurrencyRows = 0;
     for (const row of rows) {
@@ -34,14 +30,16 @@ export function rawFigures(rows: GrossProfitRow[], discounts: DiscountFigure[] |
             otherCurrencyRows += 1;
             continue;
         }
-        const raw = byId.get(row.dimensionId) ?? { ...zero(), discount: discounts ? '0.00' : null };
-        plus(raw, { revenueNet: row.revenueNet, retroBonus: row.retroBonus, discount: null });
+        const raw = byId.get(row.dimensionId) ?? {
+            ...zero(),
+            discount: withDiscounts ? '0.00' : null,
+        };
+        plus(raw, {
+            revenueNet: row.revenueNet,
+            retroBonus: row.retroBonus,
+            discount: withDiscounts ? (row.discount ?? '0.00') : null,
+        });
         byId.set(row.dimensionId, raw);
-    }
-    for (const figure of discounts ?? []) {
-        const raw = byId.get(figure.dimensionId) ?? { ...zero(), discount: '0.00' };
-        plus(raw, { revenueNet: '0.00', retroBonus: '0.00', discount: figure.discount });
-        byId.set(figure.dimensionId, raw);
     }
     return { byId, otherCurrencyRows };
 }

@@ -16,6 +16,7 @@ const row = (over: Partial<GrossProfitRow>): GrossProfitRow => ({
     retroBonus: '5.00',
     coveredRetroBonus: null,
     grossProfitBeforeRetroBonus: null,
+    discount: null,
     coverage: { linesTotal: 0, linesWithCost: 0, linesEstimated: 0 },
     ...over,
 });
@@ -42,21 +43,19 @@ describe('rawFigures', () => {
     it('counts rows without a retro bonus as other currency and never adds them', () => {
         const { byId, otherCurrencyRows } = rawFigures(
             [row({}), row({ currency: 'USD', retroBonus: null, revenueNet: '999.00' })],
-            null,
+            false,
         );
         expect(otherCurrencyRows).toBe(1);
         expect(byId.get('a')).toEqual({ revenueNet: '100.00', retroBonus: '5.00', discount: null });
     });
 
     it('keeps discounts null when no discount figures exist, never zero', () => {
-        expect(totalOf(rawFigures([row({})], null).byId)?.discount).toBeNull();
-        expect(totalOf(rawFigures([row({})], null).byId)?.discountShare).toBeNull();
+        expect(totalOf(rawFigures([row({})], false).byId)?.discount).toBeNull();
+        expect(totalOf(rawFigures([row({})], false).byId)?.discountShare).toBeNull();
     });
 
     it('adds discount figures and their share of the revenue', () => {
-        const total = totalOf(
-            rawFigures([row({})], [{ dimensionId: 'a', discount: '10.00' }]).byId,
-        );
+        const total = totalOf(rawFigures([row({ discount: '10.00' })], true).byId);
         expect(total).toMatchObject({
             discount: '10.00',
             discountShare: '10.00',
@@ -67,7 +66,7 @@ describe('rawFigures', () => {
     it('rolls counterparties up into one partner and one not-specified group', () => {
         const raw = rawFigures(
             [row({ dimensionId: 'a' }), row({ dimensionId: 'b' }), row({ dimensionId: 'c' })],
-            null,
+            false,
         );
         const grouped = regroup(raw.byId, id => (id === 'c' ? '' : 'p1'));
         expect(grouped.get('p1')).toMatchObject({ revenueNet: '200.00', retroBonus: '10.00' });

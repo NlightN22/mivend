@@ -1,19 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { DiscountFigureSource, ReportPartnerSource } from './discount-bonus-report.types';
-
-@Injectable()
-export class DiscountFigurePort {
-    private source: DiscountFigureSource | null = null;
-
-    register(source: DiscountFigureSource): void {
-        this.source = source;
-    }
-
-    current(): DiscountFigureSource | null {
-        return this.source;
-    }
-}
+import type { ReportPartnerSource } from './discount-bonus-report.types';
 
 @Injectable()
 export class ReportPartnerPort {

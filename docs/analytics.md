@@ -152,7 +152,7 @@ the order client).
   `proxy_read_timeout 130s` on `/admin-api` like the portal template; without it the host default cuts at 60 s (a read of
   4 sales calls, about 35 s, fits).
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.27.0 (0.22-0.27 only add messages and values, nothing consumed changed); the slices copy is v0.21.0 (v0.18.0 comments only; v0.21.0 adds `contract_ids`, `split` and `SliceTurnoverRow.contract_id` for basis SALES, consumed by contract commitments, `docs/contract-ownership.md`). `SalesLinesService.ListSalesLines` (v0.30.0, copy in `packages/plugins/analytics/src/sales-lines`) gives the realization and return lines behind a rebate settlement (`docs/rebate.md`, "Settlement lines"); the pin above is not moved by it. `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.31.0 (0.22-0.28 only add messages and values, nothing consumed changed; v0.29.0 adds the retro bonus fields and v0.31.0 the discount fields of gross profit, consumed by the discounts and retro bonuses report below; v0.30.0 adds sales lines); the slices copy is v0.21.0 (v0.18.0 comments only; v0.21.0 adds `contract_ids`, `split` and `SliceTurnoverRow.contract_id` for basis SALES, consumed by contract commitments, `docs/contract-ownership.md`). `SalesLinesService.ListSalesLines` (v0.30.0, copy in `packages/plugins/analytics/src/sales-lines`) gives the realization and return lines behind a rebate settlement (`docs/rebate.md`, "Settlement lines"); the pin is not moved by it. `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
 
 ## Sales report (#397)
 
@@ -273,7 +273,7 @@ of the proto is `customer-base.proto.ts`; the client is `CustomerBaseClient`, th
 
 ## Gross profit (#459)
 
-`analytics.v1.GrossProfitService/GetGrossProfit`, contract v0.17.0; the consumer's copy of the proto is `gross-profit.proto.ts`
+`analytics.v1.GrossProfitService/GetGrossProfit`, contract v0.31.0 (the copy); the consumer's copy of the proto is `gross-profit.proto.ts`
 (imports the shared `PropertyFilter` and `Granularity`), the client is `GrossProfitClient` (same key file, address and
 credentials as the order client). Sales basis only (`ORDERS` is `UNIMPLEMENTED`). A row carries `revenue_net`,
 `covered_revenue_net`, `cost`, `gross_profit` and a `coverage` message; cost and profit are empty strings in a row that is
@@ -285,6 +285,27 @@ exactly), codes of one currency merged, `RESOURCE_EXHAUSTED` answers `TOO_LARGE`
 plan fact (`docs/sales-planning.md`, "Gross profit fact (#459)"). Organizations are sent as the KPI names them (empty means
 all); an empty list is split in code into calls of 3 organizations from our own organization table, the budget counts logical calls, not organization groups (at most 12 groups, 36 organizations, else too large), and the parts add up; any part error fails the whole read.
 Since analytics v0.29.0 `gross_profit` is already net of the retro bonus; mivend never subtracts rebates itself, so a consumer must not subtract them a second time. Our organization table must list every organization the analytics service scans: a missing one is a silent undercount. Time: 8 groups run serially, about 56 s at 7 s a call, within the portal's 120 s wait (prod measured about 1 s a call).
+
+## Discounts and retro bonuses report (#504)
+
+Catalog report `discounts-bonuses` (right `ReadAnalytics`; the partner breakdown and the partner filter also need `ReadPartners`),
+admin query `discountBonusReport`, page `/analytics/discounts-bonuses`. Net revenue and the retro bonus come from
+`GetGrossProfit` with granularity `NONE` and one dimension (manufacturer, or counterparty rolled up to partners in code); only
+`revenue_net` and `retro_bonus` are read, never the cost or the profit (distorted for some products). The bonus share is
+`retro_bonus / revenue_net`. The revenue is net revenue from the analytics service and excludes sales corrections, so it can differ from the Sales report (the page says so in a caption). A row of another currency has no retro bonus: it is counted (`otherCurrencyRows`) and left out.
+
+- **Scope.** The counterparty list sent is the viewer's visible counterparties (`visibleErpIds`, the reporting hierarchy and
+  grants) narrowed by the typed names, the picked partners' members and the filters; a filter that matches nothing answers
+  empty without a call. Counterparty and manufacturer groups are sent as groups (whole subtree, expanded by Analytics).
+  The partners plugin registers `ReportPartnerAdapter` into `ReportPartnerPort`; both answers (members of a partner,
+  partner of a counterparty) are cut to the partners the viewer may see, and a missing source fails closed.
+- **Speed.** Raw Analytics answers are cached 10 minutes by the exact request sent (the cut customer list is part of the key,
+  so viewers never share an answer); up to 4 calls run in parallel, more than 25 calls is `TOO_LARGE`.
+- **Discounts.** Contract v0.31.0 adds `include_discounts` to `GetGrossProfit`; the report sets it on every call and reads
+  `discount` (without VAT, negative on returns, in the row currency) from the same rows as the revenue and the retro bonus,
+  so filters, buckets and the customer cut are identical. An analytics service that has no such field answers with empty
+  discounts: `discountsState` is `NOT_CONFIGURED`, the discount fields are null and the page has no discount columns (never
+  zero). A failed call closes the whole report like the other figures.
 
 ## Active unit count (#464 stage 2, contract v0.18.0)
 

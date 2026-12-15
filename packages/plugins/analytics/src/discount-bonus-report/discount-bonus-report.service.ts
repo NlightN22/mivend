@@ -29,12 +29,11 @@ import type {
     DiscountBonusDimension,
     DiscountBonusResult,
     DiscountBonusState,
-    DiscountFigure,
     DiscountsState,
 } from './discount-bonus-report.types';
 import { ReportCache } from './report-cache';
 import { runBounded } from './report-parallel';
-import { DiscountFigurePort, ReportPartnerPort } from './report-ports';
+import { ReportPartnerPort } from './report-ports';
 import { rawFigures, regroup, sortedRows, totalOf } from './report-rows';
 
 export interface PartnerFilter {
@@ -68,7 +67,7 @@ interface Cut {
     limited: boolean;
 }
 
-// Net revenue and retro bonus from Analytics gross profit (never its profit or cost), discounts from a pluggable source.
+// Net revenue, retro bonus and discount from Analytics gross profit (never its profit or cost).
 @Injectable()
 export class DiscountBonusReportService {
     private readonly cache = new ReportCache<GrossProfitRow[]>();
@@ -82,7 +81,6 @@ export class DiscountBonusReportService {
         private readonly organizations: OrganizationSplitService,
         private readonly connection: TransactionalConnection,
         private readonly partnerPort: ReportPartnerPort,
-        private readonly discountPort: DiscountFigurePort,
     ) {}
 
     async query(ctx: RequestContext, input: DiscountBonusInput): Promise<DiscountBonusResult> {
@@ -106,16 +104,15 @@ export class DiscountBonusReportService {
             throw new ForbiddenError();
         }
         const cut = await this.cutFor(ctx, input);
-        const discountSource = this.discountPort.current();
-        if (!cut) return this.empty(discountSource ? 'OK' : 'NOT_CONFIGURED', false);
+        if (!cut) return this.empty('OK', false);
         const dimension = input.dimension === 'BRAND' ? 'MANUFACTURER' : 'COUNTERPARTY';
-        const { rows, discounts, discountsState } = await this.fetchFigures(
+        const { rows, discountsState } = await this.fetchFigures(
             ctx,
             cut,
             dimension,
             input.timeZone ?? '',
         );
-        const merged = rawFigures(rows, discounts);
+        const merged = rawFigures(rows, discountsState === 'OK');
         const byId =
             input.dimension === 'PARTNER'
                 ? await this.byPartner(ctx, merged.byId)
@@ -213,7 +210,6 @@ export class DiscountBonusReportService {
         timeZone: string,
     ): Promise<{
         rows: GrossProfitRow[];
-        discounts: DiscountFigure[] | null;
         discountsState: DiscountsState;
     }> {
         const orgGroups = await this.organizations.groups(ctx, []);
@@ -228,23 +224,16 @@ export class DiscountBonusReportService {
                 dimension,
                 granularity: 'NONE',
                 timeZone,
+                includeDiscounts: true,
             };
             return this.cache.through(ReportCache.key(request), () =>
                 this.client.getGrossProfit(request),
             );
         });
-        const source = this.discountPort.current();
-        if (!source)
-            return { rows: answers.flat(), discounts: null, discountsState: 'NOT_CONFIGURED' };
-        try {
-            const parts = await runBounded(cut.customerParts, PARALLEL_CALLS, counterpartyIds =>
-                source.fetch({ ...cut.request, counterpartyIds, dimension }),
-            );
-            return { rows: answers.flat(), discounts: parts.flat(), discountsState: 'OK' };
-        } catch (error) {
-            Logger.warn(`Discounts are unavailable: ${String(error)}`, loggerCtx);
-            return { rows: answers.flat(), discounts: null, discountsState: 'UNAVAILABLE' };
-        }
+        const rows = answers.flat();
+        // An analytics service older than the discount fields leaves them empty: no figure, never zero.
+        const known = rows.length === 0 || rows.some(row => row.discount !== null);
+        return { rows, discountsState: known ? 'OK' : 'NOT_CONFIGURED' };
     }
 
     private async byPartner(

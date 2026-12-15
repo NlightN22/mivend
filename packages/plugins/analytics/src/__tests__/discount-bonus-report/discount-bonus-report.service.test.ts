@@ -4,10 +4,15 @@ import type { RequestContext } from '@vendure/core';
 
 import { DiscountBonusReportService } from '../../discount-bonus-report/discount-bonus-report.service';
 import type { DiscountBonusInput } from '../../discount-bonus-report/discount-bonus-report.service';
-import { DiscountFigurePort, ReportPartnerPort } from '../../discount-bonus-report/report-ports';
+import { ReportPartnerPort } from '../../discount-bonus-report/report-ports';
 import type { GrossProfitRow } from '../../gross-profit/gross-profit.types';
 
-const row = (id: string, revenue = '100.00', bonus: string | null = '5.00'): GrossProfitRow => ({
+const row = (
+    id: string,
+    revenue = '100.00',
+    bonus: string | null = '5.00',
+    discount: string | null = null,
+): GrossProfitRow => ({
     periodStart: null,
     dimensionId: id,
     currency: '643',
@@ -18,6 +23,7 @@ const row = (id: string, revenue = '100.00', bonus: string | null = '5.00'): Gro
     retroBonus: bonus,
     coveredRetroBonus: null,
     grossProfitBeforeRetroBonus: null,
+    discount,
     coverage: { linesTotal: 0, linesWithCost: 0, linesEstimated: 0 },
 });
 
@@ -37,7 +43,6 @@ let visible: string[] | null;
 let customerNames: Array<{ erpId: string; name: string }>;
 let orgGroups: string[][];
 let partnerPort: ReportPartnerPort;
-let discountPort: DiscountFigurePort;
 
 const build = (): DiscountBonusReportService =>
     new DiscountBonusReportService(
@@ -52,7 +57,6 @@ const build = (): DiscountBonusReportService =>
         { groups: async () => orgGroups } as never,
         { getRepository: () => ({ find: async () => [] }) } as never,
         partnerPort,
-        discountPort,
     );
 
 beforeEach(() => {
@@ -62,7 +66,6 @@ beforeEach(() => {
     orgGroups = [[]];
     getGrossProfit = vi.fn(async () => [row('c1'), row('c2', '300.00', '15.00')]);
     partnerPort = new ReportPartnerPort();
-    discountPort = new DiscountFigurePort();
 });
 
 describe('DiscountBonusReportService', () => {
@@ -83,7 +86,7 @@ describe('DiscountBonusReportService', () => {
         });
     });
 
-    it('shows no discount figures while no discounts source is wired', async () => {
+    it('shows no discount figures while the analytics service sends none, never zero', async () => {
         const result = await build().query(ctx, input());
 
         expect(result.discountsState).toBe('NOT_CONFIGURED');
@@ -91,16 +94,16 @@ describe('DiscountBonusReportService', () => {
         expect(result.rows.every(r => r.discount === null && r.discountShare === null)).toBe(true);
     });
 
-    it('adds the discounts of a wired source and survives its failure with the other columns', async () => {
-        discountPort.register({ fetch: async () => [{ dimensionId: 'c1', discount: '10.00' }] });
-        const ok = await build().query(ctx, input());
-        expect(ok.discountsState).toBe('OK');
-        expect(ok.total).toMatchObject({ discount: '10.00', discountShare: '2.50' });
+    it('asks for the discounts and sums the discount of the rows with its share of the revenue', async () => {
+        getGrossProfit.mockResolvedValue([
+            row('c1', '100.00', '5.00', '10.00'),
+            row('c2', '300.00', '15.00', '-2.50'),
+        ]);
+        const result = await build().query(ctx, input());
 
-        discountPort.register({ fetch: async () => Promise.reject(new Error('down')) });
-        const down = await build().query(ctx, input());
-        expect(down.discountsState).toBe('UNAVAILABLE');
-        expect(down.total).toMatchObject({ revenueNet: '400.00', discount: null });
+        expect(getGrossProfit.mock.calls[0][0]).toMatchObject({ includeDiscounts: true });
+        expect(result.discountsState).toBe('OK');
+        expect(result.total).toMatchObject({ discount: '7.50', discountShare: '1.88' });
     });
 
     it('sends only the customers the viewer sees and nothing outside them', async () => {
