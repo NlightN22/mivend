@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #330: closing the partner link of a counterparty the ERP marked inactive has its own structure log operation; no data is written.
-export class PartnerCloseInactiveLog1791809100000 implements MigrationInterface {
-    name = 'PartnerCloseInactiveLog1791809100000';
+export class PartnerCloseInactiveLog1791809500000 implements MigrationInterface {
+    name = 'PartnerCloseInactiveLog1791809500000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
