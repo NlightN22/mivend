@@ -157,7 +157,6 @@ export class DiscountGrantWorkRequestService {
         await this.benefits.assertPriceList(ctx, input);
         const commitment = await this.resolveCommitment(ctx, input.contractCommitmentId, ids);
         await this.assertCounterparties(ctx, ids);
-
         const floorLines = (await this.belowFloor.plan(ctx, input, ids)) ?? [];
         const needsFloorApproval = floorLines.length > 0;
         const approvalPercent = await this.benefits.approvalPercent(ctx, input);
@@ -169,6 +168,8 @@ export class DiscountGrantWorkRequestService {
             facetValueCode: input.facetValueCode ?? null,
             minWeightKg: input.minWeightKg ?? null,
             minAmount: input.minAmount ?? null,
+            ...(input.ladder?.metric === 'amount' &&
+                !input.currencyCode && { currencyCode: ctx.channel.defaultCurrencyCode }),
             supersedesDiscountRuleId: input.supersedesDiscountRuleId ?? null,
             counterpartyIds: ids,
             requestedByJustification: input.justification,

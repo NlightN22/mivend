@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
-import { AutoIncrementIdStrategy } from '@vendure/core';
+import { AutoIncrementIdStrategy, RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     createTestConnection,
@@ -63,8 +63,10 @@ const STEPS = [
     { threshold: 1000, percent: 10 },
 ];
 
+const channelCtx = { channel: { defaultCurrencyCode: 'RUB' } } as unknown as RequestContext;
+
 const create = (metric = 'weight', steps = STEPS) =>
-    marketing.create(ctx, {
+    marketing.create(metric === 'amount' ? channelCtx : ctx, {
         title: 'Autumn ladder',
         priceTypeCode: TYPE,
         facetCode: 'brand',

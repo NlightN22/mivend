@@ -213,7 +213,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
         return {
             type: type ?? 'additional-discount',
             ladder: payload.ladder,
-            currencyCode: payload.currencyCode ?? ctx.channel.defaultCurrencyCode,
+            currencyCode: payload.currencyCode,
             priceTypeCode: payload.priceTypeCode,
             percent: payload.percent,
             fixedPrice: payload.fixedPrice,
