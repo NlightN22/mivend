@@ -31,6 +31,7 @@ const OPERATIONS = [
     'credit-change',
     'populate',
     'populate-rollback',
+    'close-inactive',
 ];
 
 export const operationKey = (operation: string): string =>

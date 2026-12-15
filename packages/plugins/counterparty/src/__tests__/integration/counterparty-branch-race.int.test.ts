@@ -19,6 +19,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { CounterpartyDeactivationPort } from '../../counterparty-deactivation.port';
 import { CounterpartyStreamStateService } from '../../counterparty-stream-state.service';
 import { Counterparty } from '../../entities/counterparty.entity';
 
@@ -133,7 +134,11 @@ beforeAll(async () => {
         },
     } as never);
     mappings = new DepartmentBranchMappingService(conn, assignment);
-    streamState = new CounterpartyStreamStateService(conn, { publish: () => undefined } as never);
+    streamState = new CounterpartyStreamStateService(
+        conn,
+        { publish: () => undefined } as never,
+        new CounterpartyDeactivationPort(),
+    );
 });
 
 afterEach(async () => {

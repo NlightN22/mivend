@@ -10,6 +10,10 @@ import {
     PartnerCreditRecomputeService,
     type CreditRecomputeResult,
 } from './partner-credit-recompute.service';
+import {
+    PartnerInactiveLinksSweepService,
+    type InactiveLinksSweepResult,
+} from './partner-inactive-links-sweep.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
@@ -31,6 +35,7 @@ export class PartnerStructureResolver {
         private readonly read: PartnerReadService,
         private readonly creditBackfill: PartnerCreditBackfillService,
         private readonly creditRecompute: PartnerCreditRecomputeService,
+        private readonly inactiveLinks: PartnerInactiveLinksSweepService,
     ) {}
 
     @Query()
@@ -129,6 +134,21 @@ export class PartnerStructureResolver {
         return this.creditRecompute.run(ctx, {
             dryRun: args.dryRun,
             afterPartnerId: args.afterPartnerId ? entityId(args.afterPartnerId) : undefined,
+        });
+    }
+
+    // No @Transaction, as above: each closure commits on its own.
+    @Mutation()
+    @Allow(MANAGE)
+    closeInactiveCounterpartyLinks(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { dryRun: boolean; afterCounterpartyId?: ID | null },
+    ): Promise<InactiveLinksSweepResult> {
+        return this.inactiveLinks.run(ctx, {
+            dryRun: args.dryRun,
+            afterCounterpartyId: args.afterCounterpartyId
+                ? entityId(args.afterCounterpartyId)
+                : undefined,
         });
     }
 }

@@ -12,6 +12,7 @@ export type NotEligibleReason =
     | 'sync-not-configured'
     | 'outside-group'
     | 'no-valid-tax-id'
+    | 'inactive'
     | 'no-manager';
 
 export type EnsureResult =
@@ -26,11 +27,13 @@ export function eligibility(input: {
     exists: boolean;
     groupConfigured: boolean;
     inGroup: boolean;
+    isActive: boolean;
     taxId: string | null;
 }): NotEligibleReason | null {
     if (!input.exists) return 'not-found';
     if (!input.groupConfigured) return 'sync-not-configured';
     if (!input.inGroup) return 'outside-group';
+    if (!input.isActive) return 'inactive';
     return hasValidTaxId(input.taxId) ? null : 'no-valid-tax-id';
 }
 

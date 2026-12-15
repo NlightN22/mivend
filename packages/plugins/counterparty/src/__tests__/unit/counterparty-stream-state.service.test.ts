@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { CounterpartyDeactivationPort } from '../../counterparty-deactivation.port';
 import { CounterpartyStreamStateService } from '../../counterparty-stream-state.service';
 
 const mockRepo = {
@@ -28,6 +29,7 @@ describe('CounterpartyStreamStateService', () => {
         service = new CounterpartyStreamStateService(
             mockConnection as unknown as TransactionalConnection,
             { publish: vi.fn() } as never,
+            new CounterpartyDeactivationPort(),
         );
     });
 

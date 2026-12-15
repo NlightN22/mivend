@@ -79,7 +79,10 @@ export class PartnerComponentService {
             frontier = [];
             for (const node of found) {
                 seen.add(node.id);
-                if ((node.inGroup && hasValidTaxId(node.taxId)) || node.partnerId !== null) {
+                if (
+                    (node.isActive && node.inGroup && hasValidTaxId(node.taxId)) ||
+                    node.partnerId !== null
+                ) {
                     accepted.set(node.id, node);
                     frontier.push(node);
                 }

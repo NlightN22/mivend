@@ -282,6 +282,7 @@ export default {
             'credit-init': 'Credit figures initialised',
             populate: 'Partner formed from counterparties',
             'populate-rollback': 'Partner formation rolled back',
+            'close-inactive': 'Link closed: counterparty inactive in the ERP',
             unknown: 'Change',
         },
         log: {

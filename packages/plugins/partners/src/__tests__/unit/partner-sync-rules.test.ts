@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { decideAction, eligibility, responsibleInScope } from '../../sync/partner-sync-rules';
 
-const ok = { exists: true, groupConfigured: true, inGroup: true, taxId: '7700001111' };
+const ok = {
+    exists: true,
+    groupConfigured: true,
+    inGroup: true,
+    isActive: true,
+    taxId: '7700001111',
+};
 
 describe('eligibility', () => {
     it('accepts a group member with a valid tax id', () => {
@@ -14,6 +20,7 @@ describe('eligibility', () => {
         [{ exists: false }, 'not-found'],
         [{ groupConfigured: false }, 'sync-not-configured'],
         [{ inGroup: false }, 'outside-group'],
+        [{ isActive: false }, 'inactive'],
         [{ taxId: null }, 'no-valid-tax-id'],
         [{ taxId: '12345' }, 'no-valid-tax-id'],
         [{ taxId: '1111111111' }, 'no-valid-tax-id'],

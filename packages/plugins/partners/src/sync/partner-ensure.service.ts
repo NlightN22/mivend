@@ -83,6 +83,7 @@ export class PartnerEnsureService {
                 exists: self !== null,
                 groupConfigured: configured,
                 inGroup: self?.inGroup ?? false,
+                isActive: self?.isActive ?? false,
                 taxId: self?.taxId ?? null,
             });
             if (reason) return { status: 'not-eligible', reason };

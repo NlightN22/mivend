@@ -116,6 +116,7 @@ export class PartnerSyncService {
             ctx,
             `SELECT c.id FROM counterparty c
              WHERE c.id > $1
+               AND c."isActive"
                AND c."erpGroupLabel" IN ${groupSubtreeSql('$2::text[]')}
                AND length(${TAX}) IN (10, 12) AND ${TAX} !~ '^(\\d)\\1*$'
                AND c.id NOT IN (

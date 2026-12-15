@@ -84,6 +84,8 @@ import { PartnerCreditBackfillService } from './partner-credit-backfill.service'
 import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerCreditRecomputeService } from './partner-credit-recompute.service';
 import { PartnerLinkService } from './partner-link.service';
+import { PartnerInactiveLinksService } from './partner-inactive-links.service';
+import { PartnerInactiveLinksSweepService } from './partner-inactive-links-sweep.service';
 import { PartnerMembershipPort } from './partner-membership.port';
 import { PartnerSiteLinkService } from './partner-site-link.service';
 import { PartnerSiteMoveService } from './partner-site-move.service';
@@ -179,6 +181,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditInitService,
         PartnerCreditBackfillService,
         PartnerCreditRecomputeService,
+        PartnerInactiveLinksService,
+        PartnerInactiveLinksSweepService,
         PartnerSiteLinkService,
         PartnerSiteMoveService,
         PartnerSiteReadService,

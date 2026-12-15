@@ -12,6 +12,7 @@ import {
 
 import { CounterpartyErpDriftService } from '../../counterparty-erp-drift.service';
 import { CounterpartyErpMirrorService } from '../../counterparty-erp-mirror.service';
+import { CounterpartyDeactivationPort } from '../../counterparty-deactivation.port';
 import { CounterpartyStreamStateService } from '../../counterparty-stream-state.service';
 import { CounterpartyTeamService } from '../../counterparty-team.service';
 import { CounterpartyVersionService } from '../../counterparty-version.service';
@@ -133,7 +134,11 @@ beforeAll(async () => {
     const eventBus = {
         publish: (e: unknown) => e instanceof CounterpartyVersionedEvent && published.push(e),
     };
-    streamState = new CounterpartyStreamStateService(connection, eventBus as never);
+    streamState = new CounterpartyStreamStateService(
+        connection,
+        eventBus as never,
+        new CounterpartyDeactivationPort(),
+    );
     versions = new CounterpartyVersionService(connection, eventBus as never);
     team = new CounterpartyTeamService(connection, {} as never, versions);
     drift = new CounterpartyErpDriftService(connection);

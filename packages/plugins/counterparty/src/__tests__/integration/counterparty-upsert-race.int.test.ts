@@ -11,6 +11,7 @@ import {
 } from 'shared';
 
 import { CounterpartyService } from '../../counterparty.service';
+import { CounterpartyDeactivationPort } from '../../counterparty-deactivation.port';
 import { CounterpartyStreamStateService } from '../../counterparty-stream-state.service';
 import { Counterparty } from '../../entities/counterparty.entity';
 
@@ -99,6 +100,7 @@ beforeAll(async () => {
         {
             publish: (e: { erpId: string }) => published.push(e.erpId),
         } as never,
+        new CounterpartyDeactivationPort(),
     );
 });
 

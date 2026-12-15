@@ -78,6 +78,16 @@ describe('incremental partner sync', () => {
         expect(await linked()).toEqual([]);
     });
 
+    it('skips an inactive counterparty, so a closed link is not made again', async () => {
+        const active = await placed(POPULATION_GROUP);
+        const inactive = await placed(POPULATION_GROUP);
+        await f.dataSource.query(`UPDATE counterparty SET "isActive" = false WHERE id = $1`, [
+            inactive,
+        ]);
+        await sync.run(f.ctx);
+        expect(await linked()).toEqual([active]);
+    });
+
     it('creates partners for the group subtree with a valid tax id and nothing else', async () => {
         const top = await placed(POPULATION_GROUP);
         const leaf = await placed('leaf');

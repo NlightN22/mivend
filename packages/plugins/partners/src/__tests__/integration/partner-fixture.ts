@@ -21,6 +21,7 @@ import {
     CounterpartySite,
     TradingPoint,
     TradingPointNumberSubscriber,
+    CounterpartyDeactivationPort,
     type CounterpartyService,
 } from '@mivend/plugin-counterparty';
 import {
@@ -45,6 +46,8 @@ import { PartnerCounterparty } from '../../entities/partner-counterparty.entity'
 import { PartnerCreditChangeRequest } from '../../entities/partner-credit-change-request.entity';
 import { PartnerCreditBackfillService } from '../../partner-credit-backfill.service';
 import { PartnerCreditInitService } from '../../partner-credit-init.service';
+import { PartnerInactiveLinksService } from '../../partner-inactive-links.service';
+import { PartnerInactiveLinksSweepService } from '../../partner-inactive-links-sweep.service';
 import { PartnerLinkService } from '../../partner-link.service';
 import { PartnerSite } from '../../entities/partner-site.entity';
 import { PartnerSiteLinkService } from '../../partner-site-link.service';
@@ -153,6 +156,9 @@ export interface PartnerFixture {
     log: PartnerStructureLogService;
     credit: PartnerCreditInitService;
     creditBackfill: PartnerCreditBackfillService;
+    inactiveLinks: PartnerInactiveLinksService;
+    inactiveSweep: PartnerInactiveLinksSweepService;
+    deactivation: CounterpartyDeactivationPort;
     lifecycleApply: LifecycleApplyService;
     lifecycleRead: LifecycleReadService;
     lifecycleRecord: LifecycleRecordService;
@@ -263,6 +269,8 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);
     const membership = new PartnerMembershipPort();
+    const deactivation = new CounterpartyDeactivationPort();
+    const inactiveLinks = new PartnerInactiveLinksService(connection, links, log, deactivation);
     const read = new PartnerReadService(connection, scopes, counterparties, lookup);
     const credit = new PartnerCreditInitService(connection, log);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
@@ -313,6 +321,9 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         log,
         credit,
         creditBackfill: new PartnerCreditBackfillService(connection, scopes, credit),
+        inactiveLinks,
+        inactiveSweep: new PartnerInactiveLinksSweepService(connection, scopes, inactiveLinks),
+        deactivation,
         structure: new PartnerStructureService(
             connection,
             numbering,

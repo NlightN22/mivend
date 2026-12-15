@@ -60,6 +60,7 @@ export class PartnerPopulationReaderService {
                      FROM counterparty c
                      LEFT JOIN counterparty_erp e ON e."erpId" = c."erpId"
                      WHERE c.id > $1
+                       AND c."isActive"
                        AND c."erpGroupLabel" IN ${groupSubtreeSql('$3::text[]')}
                        AND NOT EXISTS (SELECT 1 FROM partner_counterparty l
                                        WHERE l."counterpartyId" = c.id AND l."validTo" IS NULL)

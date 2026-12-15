@@ -13,7 +13,7 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
     type PartnerStructureLogEntry {
         id: ID!
         uuid: String!
-        "move, split, merge or review-resolve."
+        "move, split, merge, review-resolve, populate, credit-init, credit-change or close-inactive."
         operation: String!
         reason: String!
         actorAdministratorId: ID
@@ -81,6 +81,30 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         changes: [PartnerCreditRecomputeChange!]!
     }
 
+    type InactiveLinkSample {
+        counterpartyId: ID!
+        partnerId: ID!
+    }
+
+    type CloseInactiveLinksResult {
+        dryRun: Boolean!
+        "Open links of inactive counterparties looked at."
+        scanned: Int!
+        "Links closed today (a dry run: 0)."
+        closed: Int!
+        "Links already closed or moved by someone else, or whose counterparty became active again."
+        changedMeanwhile: Int!
+        partners: Int!
+        "Of those partners, how many are left without an active counterparty."
+        partnersWithoutActiveCounterparty: Int!
+        batches: Int!
+        hasMore: Boolean!
+        "Pass as afterCounterpartyId to continue when hasMore."
+        nextAfterCounterpartyId: ID
+        "The first 5 links of the call."
+        sample: [InactiveLinkSample!]!
+    }
+
     extend type Query {
         "History of the structure operations that touched the partner (ManagePartnerStructure)."
         partnerStructureLog(partnerId: ID!, take: Int, skip: Int): PartnerStructureLogList!
@@ -103,5 +127,10 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
         "Run by a person: recomputes the initial credit figures of partners holding a non-credit contract, unless an approved credit change followed. Figures are only lowered or emptied. At most 50 batches of 200 partners per call (ManagePartnerStructure, whole-company scope)."
         recomputePartnerCredit(dryRun: Boolean!, afterPartnerId: ID): PartnerCreditRecomputeResult!
+        "One-time fill of the rule that ends a counterparty's partner link when the ERP marks it inactive: closes the open links of already inactive counterparties as of today, through the same writer, one log row each. Partners, commitments and agreements stay. At most 50 batches of 200 links per call, dryRun first (ManagePartnerStructure, whole-company scope)."
+        closeInactiveCounterpartyLinks(
+            dryRun: Boolean!
+            afterCounterpartyId: ID
+        ): CloseInactiveLinksResult!
     }
 `;

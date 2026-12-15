@@ -79,6 +79,7 @@ import { ContractMovementsPort } from './contract-movements.port';
 import { CounterpartyErpDriftService } from './counterparty-erp-drift.service';
 import { CounterpartyErpMirrorService } from './counterparty-erp-mirror.service';
 import { CounterpartySnapshotService } from './counterparty-snapshot.service';
+import { CounterpartyDeactivationPort } from './counterparty-deactivation.port';
 import { CounterpartyStreamStateService } from './counterparty-stream-state.service';
 import { CounterpartyVersionService } from './counterparty-version.service';
 import { CounterpartyContactErp } from './entities/counterparty-contact-erp.entity';
@@ -300,6 +301,7 @@ const adminResolvers = [
         CounterpartyErpMirrorService,
         CounterpartySnapshotService,
         CounterpartyStreamStateService,
+        CounterpartyDeactivationPort,
         CounterpartyVersionService,
         CounterpartyBatchLoaders,
         ErpIdLookupService,
@@ -371,6 +373,7 @@ const adminResolvers = [
         CounterpartyErpMirrorService,
         CounterpartySnapshotService,
         CounterpartyStreamStateService,
+        CounterpartyDeactivationPort,
         CounterpartyVersionService,
         ContactPointService,
         ContractCommitmentConsumptionService,

@@ -108,6 +108,7 @@ export type { CounterpartySnapshot } from './src/counterparty-snapshot.service';
 export { CounterpartyErpDriftService } from './src/counterparty-erp-drift.service';
 export { CounterpartyErpMirrorService } from './src/counterparty-erp-mirror.service';
 export type { CounterpartyMirrorFields } from './src/counterparty-erp-mirror.service';
+export { CounterpartyDeactivationPort } from './src/counterparty-deactivation.port';
 export { CounterpartyStreamStateService } from './src/counterparty-stream-state.service';
 export type { ActiveStateFields } from './src/counterparty-active-state';
 export { applyCounterpartyFilterParameter } from './src/counterparty-list-query';

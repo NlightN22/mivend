@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { withAggregateLock } from 'shared';
 
+import { CounterpartyDeactivationPort } from './counterparty-deactivation.port';
 import { CounterpartyCreatedEvent } from './counterparty-created.event';
 import {
     ActiveStateFields,
@@ -21,6 +22,7 @@ export class CounterpartyStreamStateService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly eventBus: EventBus,
+        private readonly deactivation: CounterpartyDeactivationPort,
     ) {}
 
     // Tombstone (name null) only updates isActive, never creates a row. undefined = keep, null = clear.
@@ -53,6 +55,7 @@ export class CounterpartyStreamStateService {
                     .where('id = :id AND "assignedManagerId" IS NULL', { id: entity.id })
                     .execute();
             }
+            if (!fields.isActive) await this.deactivation.deactivated(ctx, Number(entity.id));
             return true;
         }
         if (!fields.name) return false;
