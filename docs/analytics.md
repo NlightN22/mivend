@@ -307,7 +307,8 @@ admin query `discountBonusReport`, page `/analytics/discounts-bonuses`. Net reve
   discounts: `discountsState` is `NOT_CONFIGURED`, the discount fields are null and the page has no discount columns (never
   zero). A failed call closes the whole report like the other figures. Lines whose discount cannot be derived
   (`discount_lines_unknown`) are not in the figures, so the discount and its share are a lower bound; the result carries the
-  count (`discountLinesUnknown`) and the page shows it as a warning, never silently.
+  count (`discountLinesUnknown`) and the page shows it as a warning, never silently. The discount figures are refreshed by Analytics every two hours (revenue is live), so the discount
+  share can lag the revenue of the last hours.
 
 ## Active unit count (#464 stage 2, contract v0.18.0)
 
