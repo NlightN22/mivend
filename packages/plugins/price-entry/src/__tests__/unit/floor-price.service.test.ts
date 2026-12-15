@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
+import { RebateReserveUnreadableError } from '@mivend/plugin-rebate';
+
 import { FloorPriceService } from '../../floor-price.service';
 import { RebateReserveProvider } from '../../rebate-reserve.provider';
 
@@ -29,10 +31,17 @@ describe('FloorPriceService.forVariants', () => {
             ['v2', 100],
         ]);
         const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, purchase, reserve);
-        const floors = await svc.forVariants(ctx, ['v1', 'v2']);
+        const floors = await svc.forVariants(ctx, ['v1', 'v2'], [5]);
         expect(floors.get('v1')).toBe(157);
         expect(floors.get('v2')).toBe(150);
-        expect(reserve.unitReserves).toHaveBeenCalledWith(ctx, ['v1', 'v2']);
+        expect(reserve.unitReserves).toHaveBeenCalledWith(
+            ctx,
+            [5],
+            new Map([
+                ['v1', 150],
+                ['v2', 150],
+            ]),
+        );
     });
 
     it.each([-1, 0.5, NaN])(
@@ -47,6 +56,18 @@ describe('FloorPriceService.forVariants', () => {
             await expect(svc.forVariants(ctx, ['v1'])).rejects.toThrow(/Rebate reserve/);
         },
     );
+
+    it('withholds the floor (goes to approval) when the rebate reserve cannot be read', async () => {
+        const reserve = {
+            unitReserves: vi.fn(async () => {
+                throw new RebateReserveUnreadableError('goods scope of 1');
+            }),
+        };
+        const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, new Map([['v1', 100]]), reserve);
+        const details = await svc.detailsForVariants(ctx, ['v1'], [5]);
+        expect(details.get('v1')).toEqual({ purchasePrice: 100, floorPrice: null });
+        expect((await svc.forVariants(ctx, ['v1'], [5])).size).toBe(0);
+    });
 
     it('has no floor for a variant without a purchase entry', async () => {
         const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, new Map());

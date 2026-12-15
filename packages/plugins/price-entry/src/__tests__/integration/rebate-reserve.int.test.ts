@@ -1,0 +1,179 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import {
+    RebateGoodsScopePort,
+    RebateReserveRateService,
+    type PartnerScopeVerdict,
+} from '@mivend/plugin-rebate';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import { LiveRebateReserveProvider } from '../../rebate-reserve.provider';
+
+const PARTNER = '00000000-0000-4000-8000-000000000001';
+const OTHER = '00000000-0000-4000-8000-000000000002';
+const A1 = '00000000-0000-4000-8000-0000000000a1';
+const A2 = '00000000-0000-4000-8000-0000000000a2';
+const PROGRAM = '00000000-0000-4000-8000-0000000000b1';
+const SCOPE = '00000000-0000-4000-8000-0000000000c1';
+const scale = (...rates: number[]): string =>
+    JSON.stringify(rates.map((ratePercent, i) => ({ threshold: i * 1000, ratePercent })));
+
+class FakeGoods extends RebateGoodsScopePort {
+    verdict: PartnerScopeVerdict = 'matched';
+    matchedProducts = new Set<number>([1]);
+    override async evaluateProducts(
+        _ctx: never,
+        _scope: string,
+        ids: number[],
+    ): Promise<Map<number, PartnerScopeVerdict>> {
+        return new Map(
+            ids.map(id => [
+                id,
+                this.verdict === 'matched' && !this.matchedProducts.has(id)
+                    ? 'not_matched'
+                    : this.verdict,
+            ]),
+        );
+    }
+}
+
+let dataSource: DataSource;
+let provider: LiveRebateReserveProvider;
+const goods = new FakeGoods();
+const { schema, extra } = testSchemaOptions('price_entry_reserve');
+const ctx = testRequestContext;
+const bases = new Map([['1', 900]]);
+
+const agreement = (
+    uuid: string,
+    rates: number[],
+    partner = PARTNER,
+    status = 'active',
+): Promise<unknown> =>
+    dataSource.query(
+        `INSERT INTO rebate_agreement (number, uuid, "partnerUuid", status, "periodFrom", "periodTo", scale)
+         VALUES ($1, $2, $3, $4, current_date - 5, current_date + 5, $5::jsonb)`,
+        [uuid.slice(-2), uuid, partner, status, scale(...rates)],
+    );
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: [],
+    });
+    await dataSource.initialize();
+    await dataSource.query(`
+        CREATE TABLE partner (id serial PRIMARY KEY, uuid uuid);
+        CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
+        CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int);
+        CREATE TABLE rebate_agreement (id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
+        CREATE TABLE rebate_program (id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
+        CREATE TABLE rebate_program_participation (id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
+        CREATE TABLE applicability_scope (id serial PRIMARY KEY, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar);
+        INSERT INTO product_variant ("productId") VALUES (1), (2);`);
+    const connection = createTestConnection(dataSource);
+    provider = new LiveRebateReserveProvider(
+        connection,
+        new RebateReserveRateService(connection, goods),
+    );
+});
+
+beforeEach(async () => {
+    await dataSource.query(`
+        INSERT INTO partner (uuid) VALUES ('${PARTNER}'), ('${OTHER}');
+        INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom", "validTo")
+        VALUES (1, 10, current_date - 30, NULL), (2, 20, current_date - 30, NULL);`);
+    goods.verdict = 'matched';
+});
+
+afterEach(async () => {
+    await dataSource.query(
+        'TRUNCATE partner, partner_counterparty, rebate_agreement, rebate_program, rebate_program_participation, applicability_scope RESTART IDENTITY',
+    );
+});
+
+afterAll(async () => {
+    await dataSource.destroy();
+    await dropTestSchema(schema);
+});
+
+describe('rebate reserve (integration, real Postgres)', () => {
+    it('adds the highest step of a three-step scale: floor 900 at 10 percent is 1000', async () => {
+        await agreement(A1, [2, 5, 10]);
+        const reserves = await provider.unitReserves(ctx, [10], bases);
+        expect(reserves.get('1')).toBe(100);
+    });
+
+    it('sums the highest rates of two agreements covering the same goods', async () => {
+        await agreement(A1, [5, 10]);
+        await agreement(A2, [2, 5]);
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')).toBe(
+            Math.ceil(900 / 0.85) - 900,
+        );
+    });
+
+    it('is zero for a partner without a live agreement or program, and for an ended one', async () => {
+        await agreement(A1, [10], OTHER);
+        await agreement(A2, [10], PARTNER, 'ended');
+        expect((await provider.unitReserves(ctx, [10], bases)).size).toBe(0);
+        expect((await provider.unitReserves(ctx, [999], bases)).size).toBe(0);
+    });
+
+    it('adds nothing for a variant outside the goods scope of the agreement', async () => {
+        await agreement(A1, [10]);
+        await dataSource.query(
+            `INSERT INTO applicability_scope (uuid, "ownerType", "ownerUuid", purpose) VALUES ($1, 'rebate-agreement', $2, 'goods')`,
+            [SCOPE, A1],
+        );
+        const two = new Map([
+            ['1', 900],
+            ['2', 900],
+        ]);
+        const reserves = await provider.unitReserves(ctx, [10], two);
+        expect(reserves.get('1')).toBe(100);
+        expect(reserves.has('2')).toBe(false);
+    });
+
+    it('fails closed when the goods scope cannot be decided', async () => {
+        await agreement(A1, [10]);
+        await dataSource.query(
+            `INSERT INTO applicability_scope (uuid, "ownerType", "ownerUuid", purpose) VALUES ($1, 'rebate-agreement', $2, 'goods')`,
+            [SCOPE, A1],
+        );
+        goods.verdict = 'unknown';
+        await expect(provider.unitReserves(ctx, [10], bases)).rejects.toThrow(/cannot be read/);
+    });
+
+    it('fails closed on an unreadable scale', async () => {
+        await dataSource.query(
+            `INSERT INTO rebate_agreement (number, uuid, "partnerUuid", status, "periodFrom", "periodTo", scale)
+             VALUES ('1', $1, $2, 'active', current_date - 5, current_date + 5, '[]'::jsonb)`,
+            [A1, PARTNER],
+        );
+        await expect(provider.unitReserves(ctx, [10], bases)).rejects.toThrow(/cannot be read/);
+    });
+
+    it('counts a joined program of the partner', async () => {
+        await dataSource.query(
+            `INSERT INTO rebate_program (number, uuid, status, "periodFrom", "periodTo", scale)
+             VALUES ('7', $1, 'active', current_date - 5, current_date + 5, $2::jsonb)`,
+            [PROGRAM, scale(5, 10)],
+        );
+        await dataSource.query(
+            `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", status) VALUES ($1, $2, 'joined')`,
+            [PROGRAM, PARTNER],
+        );
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')).toBe(100);
+    });
+});

@@ -1,0 +1,140 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { assertWithinCeiling, ctxQueryBounded, KEYSET_CEILING } from 'shared';
+
+import { RebateGoodsScopePort } from './rebate-goods-scope.port';
+import { validateScale, type RebateScaleStep } from './rebate-scale';
+
+const MAX_DOCUMENTS = 200;
+const PRODUCT_CHUNK = 1000;
+const PPM_PER_PERCENT = 10_000;
+
+export class RebateReserveUnreadableError extends Error {
+    constructor(readonly reason: string) {
+        super(`The rebate reserve cannot be read: ${reason}`);
+    }
+}
+
+interface LiveDocument {
+    scale: RebateScaleStep[];
+    goodsScopeUuid: string | null;
+    label: string;
+}
+
+// The highest scale step is the most the partner can still earn; rates are whole millionths of the sale price.
+export function highestRatePpm(scale: RebateScaleStep[]): number {
+    if (validateScale(scale).length > 0) throw new RebateReserveUnreadableError('invalid scale');
+    return Math.round(Math.max(...scale.map(s => s.ratePercent)) * PPM_PER_PERCENT);
+}
+
+// Per variant, the sum over the live agreements and joined programs of the partner that cover it, then the highest over the partners.
+@Injectable()
+export class RebateReserveRateService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly goods: RebateGoodsScopePort,
+    ) {}
+
+    async maxRatesPpm(
+        ctx: RequestContext,
+        partnerUuids: string[],
+        productByVariant: Map<string, number>,
+    ): Promise<Map<string, number>> {
+        const rates = new Map<string, number>();
+        const products = [...new Set(productByVariant.values())];
+        assertWithinCeiling(products, KEYSET_CEILING);
+        for (const partnerUuid of [...new Set(partnerUuids)]) {
+            const documents = await this.liveDocuments(ctx, partnerUuid);
+            const sums = new Map<string, number>();
+            for (const doc of documents) {
+                const covered = await this.covered(ctx, doc, products);
+                const ppm = highestRatePpm(doc.scale);
+                for (const [variantId, productId] of productByVariant) {
+                    if (covered.has(productId)) {
+                        sums.set(variantId, (sums.get(variantId) ?? 0) + ppm);
+                    }
+                }
+            }
+            for (const [variantId, sum] of sums) {
+                rates.set(variantId, Math.max(rates.get(variantId) ?? 0, sum));
+            }
+        }
+        return rates;
+    }
+
+    private async liveDocuments(ctx: RequestContext, partnerUuid: string): Promise<LiveDocument[]> {
+        const agreements = await ctxQueryBounded<{
+            number: string;
+            uuid: string;
+            scale: RebateScaleStep[];
+        }>(
+            this.connection,
+            ctx,
+            `SELECT number, uuid, scale FROM rebate_agreement
+              WHERE "partnerUuid" = $1 AND status = 'active'
+                AND "periodFrom" <= current_date AND "periodTo" >= current_date`,
+            [partnerUuid],
+            MAX_DOCUMENTS,
+        );
+        const programs = await ctxQueryBounded<{ number: string; scale: RebateScaleStep[] }>(
+            this.connection,
+            ctx,
+            `SELECT g.number, g.scale FROM rebate_program g
+               JOIN rebate_program_participation pp ON pp."programUuid" = g.uuid
+              WHERE pp."partnerUuid" = $1 AND pp.status = 'joined' AND g.status = 'active'
+                AND g."periodFrom" <= current_date AND g."periodTo" >= current_date`,
+            [partnerUuid],
+            MAX_DOCUMENTS,
+        );
+        const goodsScopes = await this.goodsScopes(
+            ctx,
+            agreements.map(a => a.uuid),
+        );
+        return [
+            ...agreements.map(a => ({
+                scale: a.scale,
+                goodsScopeUuid: goodsScopes.get(a.uuid) ?? null,
+                label: a.number,
+            })),
+            ...programs.map(p => ({ scale: p.scale, goodsScopeUuid: null, label: p.number })),
+        ];
+    }
+
+    private async goodsScopes(
+        ctx: RequestContext,
+        ownerUuids: string[],
+    ): Promise<Map<string, string>> {
+        if (ownerUuids.length === 0) return new Map();
+        const rows = await ctxQueryBounded<{ ownerUuid: string; uuid: string }>(
+            this.connection,
+            ctx,
+            `SELECT "ownerUuid", uuid FROM applicability_scope
+              WHERE "ownerType" = 'rebate-agreement' AND purpose = 'goods' AND "ownerUuid" = ANY($1::uuid[])`,
+            [ownerUuids],
+            MAX_DOCUMENTS,
+        );
+        return new Map(rows.map(r => [r.ownerUuid, r.uuid]));
+    }
+
+    // A document without a goods scope covers every product; an undecided verdict is never read as "not covered".
+    private async covered(
+        ctx: RequestContext,
+        doc: LiveDocument,
+        products: number[],
+    ): Promise<Set<number>> {
+        if (!doc.goodsScopeUuid) return new Set(products);
+        const covered = new Set<number>();
+        for (let i = 0; i < products.length; i += PRODUCT_CHUNK) {
+            const chunk = products.slice(i, i + PRODUCT_CHUNK);
+            const verdicts = await this.goods.evaluateProducts(ctx, doc.goodsScopeUuid, chunk);
+            for (const id of chunk) {
+                const verdict = verdicts.get(id) ?? 'unknown';
+                if (verdict === 'unknown') {
+                    throw new RebateReserveUnreadableError(`goods scope of ${doc.label}`);
+                }
+                if (verdict === 'matched') covered.add(id);
+            }
+        }
+        return covered;
+    }
+}

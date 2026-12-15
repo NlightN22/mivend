@@ -9,6 +9,7 @@ import { lineUnitPrice } from './floor-rule';
 export const ORDER_FLOOR_CHECK_CODE = 'order.below-floor-price';
 
 interface OrderFloorSubject {
+    buyerCounterpartyId?: string | null;
     lines: { lineId: string; productVariantId: string; sku: string }[];
 }
 
@@ -38,6 +39,7 @@ export class OrderFloorPriceCheck implements OnModuleInit {
         const floors = await this.floorPriceService.forVariants(
             ctx,
             subject.lines.map(l => l.productVariantId),
+            subject.buyerCounterpartyId ? [Number(subject.buyerCounterpartyId)] : [],
         );
         const rows = await this.connection
             .getRepository(ctx, OrderLine)

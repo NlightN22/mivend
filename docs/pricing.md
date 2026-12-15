@@ -532,8 +532,15 @@ uses (`OrderDiscountService.traceFor` passes a `PriceTraceCollector`); there is 
 - Every candidate carries a `step` (setup: `special-terms`, promo: `marketing`, ladder and grant: `operative`) and the best
   of each step is marked `stepWinner`. The overall winner is the largest step winner, the first candidate wins an equal
   percent, so no price changes; all considered candidates stay in the trace.
-- The floor includes the rebate reserve: `RebateReserveProvider.unitReserves` returns minor units per unit of the variant,
-  added to the floor in the same units. It is zero until stage 2 supplies it; a provider error fails the floor check closed.
+- The floor includes the **rebate reserve** (ADR-010 decision 8): the most the partner can still earn on the sale. With `r` the
+  highest scale rate of every live rebate agreement (active, today inside its period) and joined program of the partner that
+  covers the variant (an agreement without a goods scope covers every product; programs cover every product), summed when
+  several overlap, and `floorBase = ceil(purchase x multiplier)`: `floor = ceil(floorBase / (1 - r))`, reserve = `floor - floorBase`
+  in whole minor units (exact integer arithmetic, rates in millionths). `r >= 100%` is unreadable. The partner is the one the
+  buyer counterparty is linked to today; a variant is priced with the reserve only where the call knows the counterparty (order
+  floor facts and check, manual price adjustment, below-floor grant scan); the catalog `floorPrice` queries do not. No live
+  document or no partner: reserve zero. An unreadable scale, goods scope verdict or an over-large read: the floor is withheld
+  (`no-floor`), so the line goes to approval, never silently to a zero reserve.
 - `orderDiscountShare` is the line's share of the order-level discount (the single `mivend-order-discount` promotion's per-unit adjustment times quantity; 0 for a manual price and for rows stored before it existed); it is not part of `orderHash`.
 - Not captured yet: margin context (cost source is not decided) and a scope on trace candidates (added with the first rule that has a scope).
 

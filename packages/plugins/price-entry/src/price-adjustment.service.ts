@@ -5,6 +5,7 @@ import {
     ForbiddenError,
     InternalServerError,
     Logger,
+    Order,
     OrderLine,
     OrderService,
     RequestContext,
@@ -13,6 +14,7 @@ import {
 import { AccessScopeService, CustomPermission } from '@mivend/plugin-access-control';
 import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
 import type { ManagerActionSubject } from '@mivend/plugin-checks';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 import { OrderLineEditService } from '@mivend/plugin-reservation';
 
@@ -36,6 +38,7 @@ export class PriceAdjustmentService {
         private orderVisibility: OrderVisibilityService,
         private lineDiscounts: LineDiscountService,
         private lineEdit: OrderLineEditService,
+        private counterparties: CounterpartyService,
     ) {}
 
     async requestAdjustment(
@@ -55,6 +58,12 @@ export class PriceAdjustmentService {
             relations: ['productVariant'],
         });
 
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOneOrFail({ where: { id: orderId } });
+        const buyer = order.customerId
+            ? await this.counterparties.getForCustomer(ctx, order.customerId)
+            : null;
         const actor = await this.accessScope.getActorIdentity(ctx);
         const discount = (await this.lineDiscounts.forOrderId(ctx, orderId)).find(
             d => d.lineId === String(orderLineId),
@@ -70,6 +79,7 @@ export class PriceAdjustmentService {
             ...actor,
             params: {
                 variantId: String(orderLine.productVariant.id),
+                counterpartyId: buyer ? Number(buyer.id) : null,
                 requestedPrice,
                 referencePrice: discount?.reference ?? null,
                 direction,

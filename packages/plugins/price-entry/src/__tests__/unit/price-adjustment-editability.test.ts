@@ -25,6 +25,7 @@ function build(): {
         { visibleIds: async () => new Set(['order-1']) } as never,
         { forOrderId: async () => [] } as never,
         lineEdit as never,
+        { getForCustomer: async () => null } as never,
     );
     return { service, lineEdit, checks };
 }

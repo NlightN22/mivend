@@ -18,6 +18,7 @@ import { commercialScopeSchema } from './commercial-scope.schema';
 import { CommercialScopeResolver } from './commercial-scope.resolver';
 import { DocumentScopeAdapter } from './document-scope.adapter';
 import { RebateScopeAdapter } from './rebate-scope.adapter';
+import { RebateGoodsScopeAdapter } from './rebate-goods-scope.adapter';
 import { RebateTurnoverFilterAdapter } from './rebate-turnover-filter.adapter';
 import { ScopeEvaluationService } from './scope-evaluation.service';
 import { ScopeFreezeService } from './scope-freeze.service';
@@ -52,6 +53,7 @@ import { SliceFreshnessService } from './slice-freshness.service';
     providers: [
         DocumentScopeAdapter,
         RebateScopeAdapter,
+        RebateGoodsScopeAdapter,
         RebateTurnoverFilterAdapter,
         ScopeEvaluationService,
         ScopeFreezeService,

@@ -60,6 +60,8 @@ import { RebateProgramApprovalPort } from './rebate-program-approval.port';
 import { RebateProgramApprovalResolver } from './rebate-program-approval.resolver';
 import { RebateProgramApprovalService } from './rebate-program-approval.service';
 import { RebateScopePort } from './rebate-scope-port';
+import { RebateGoodsScopePort } from './rebate-goods-scope.port';
+import { RebateReserveRateService } from './rebate-reserve-rate.service';
 import { RebatePartnerCardResolver } from './rebate-partner-card.resolver';
 import { rebatePartnerCardSchema } from './rebate-partner-card.schema';
 import { RebatePartnerCardService } from './rebate-partner-card.service';
@@ -125,6 +127,8 @@ import {
         RebateProgramJoinService,
         RebateProgramReadService,
         RebateScopePort,
+        RebateGoodsScopePort,
+        RebateReserveRateService,
         RebatePartnerCardService,
         RebateRecipientService,
         RebateRecipientReadService,
@@ -138,6 +142,8 @@ import {
         RebateFactPort,
         RebateSalesLinesPort,
         RebateScopePort,
+        RebateGoodsScopePort,
+        RebateReserveRateService,
         RebateApprovalService,
         RebateApprovalPort,
         RebateProgramApprovalService,

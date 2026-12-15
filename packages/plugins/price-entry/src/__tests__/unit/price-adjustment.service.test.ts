@@ -76,6 +76,7 @@ describe('PriceAdjustmentService', () => {
                 ]),
             } as never,
             lineEdit as never,
+            { getForCustomer: vi.fn(async () => null) } as never,
         );
         visibleOrders = ['order-1'];
     });
@@ -141,6 +142,7 @@ describe('PriceAdjustmentService', () => {
                     branchId: 'b1',
                     params: {
                         variantId: 'variant-1',
+                        counterpartyId: null,
                         requestedPrice: 1,
                         referencePrice: 100,
                         direction: 'increases-discount',

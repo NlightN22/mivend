@@ -51,18 +51,24 @@ export class OrderFloorFactsService {
             KEYSET_CEILING,
         );
         if (lines.length === 0) return [];
+        const counterparty = origin.customerId
+            ? await this.counterparties.getForCustomer(ctx, origin.customerId)
+            : null;
         const details = await this.floorPriceService.detailsForVariants(
             ctx,
             lines.map(l => String(l.productVariantId)),
+            counterparty ? [Number(counterparty.id)] : [],
         );
         const references = new Map(
             (await this.lineDiscounts.forOrderId(ctx, orderId)).map(d => [d.lineId, d.reference]),
         );
-        const covered = await this.approvedByGrants(
-            ctx,
-            origin.customerId,
-            lines.map(l => String(l.productVariantId)),
-        );
+        const covered = counterparty
+            ? await this.grantCoverage.approvedPrices(
+                  ctx,
+                  Number(counterparty.id),
+                  lines.map(l => String(l.productVariantId)),
+              )
+            : new Map<string, number>();
         return lines.map(line => {
             const variantId = String(line.productVariantId);
             const d = details.get(variantId);
@@ -80,18 +86,5 @@ export class OrderFloorFactsService {
                 status: floorStatus(floorPrice, unitPrice, covered.get(variantId)),
             };
         });
-    }
-
-    // A line under the floor is covered when a grant approved for this counterparty allows a price at or below the line's price.
-    private async approvedByGrants(
-        ctx: RequestContext,
-        customerId: number | null,
-        variantIds: string[],
-    ): Promise<Map<string, number>> {
-        const counterparty = customerId
-            ? await this.counterparties.getForCustomer(ctx, customerId)
-            : null;
-        if (!counterparty) return new Map();
-        return this.grantCoverage.approvedPrices(ctx, Number(counterparty.id), variantIds);
     }
 }

@@ -37,6 +37,7 @@ export class GrantBelowFloorService {
             productIds: input.productIds,
             percent: input.percent,
             fixedPrice: input.fixedPrice,
+            counterpartyIds: counterpartyIds.map(Number),
         });
         if (found.outcome === 'too-many') {
             throw new UserInputError(

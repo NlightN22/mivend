@@ -1,18 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PriceType } from '@mivend/plugin-customer-pricing';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { RebateReserveUnreadableError } from '@mivend/plugin-rebate';
 
 import { floorFromPurchase } from './floor-rule';
 import { PriceEntryService } from './price-entry.service';
 import { RebateReserveProvider, ZeroRebateReserveProvider } from './rebate-reserve.provider';
+import { loggerCtx } from './types';
 
 export interface VariantFloorDetails {
     purchasePrice: number;
     floorPrice: number | null;
 }
 
-// The only place the floor is computed (see floor-rule.ts); it includes the rebate reserve per unit. A variant without a purchase entry has
-// no details; one under a type without a multiplier has a purchase price but no floor.
+// The only place the floor is computed (see floor-rule.ts); with counterparties it includes their rebate reserve per unit, without them none.
+// No purchase entry: no details; no multiplier, or an unreadable rebate scale: a purchase price but no floor (fails closed to approval).
 @Injectable()
 export class FloorPriceService {
     constructor(
@@ -24,6 +26,7 @@ export class FloorPriceService {
     async detailsForVariants(
         ctx: RequestContext,
         variantIds: string[],
+        counterpartyIds: number[] = [],
     ): Promise<Map<string, VariantFloorDetails>> {
         const purchaseType = await this.connection
             .getRepository(ctx, PriceType)
@@ -35,9 +38,19 @@ export class FloorPriceService {
             purchaseType.code,
         );
         const multiplier = purchaseType.ceilingMultiplier;
-        const reserves = multiplier
-            ? await this.rebateReserve.unitReserves(ctx, variantIds)
-            : new Map<string, number>();
+        const bases = new Map<string, number>();
+        if (multiplier) {
+            for (const [id, price] of purchase) bases.set(id, floorFromPurchase(price, multiplier));
+        }
+        let reserves = new Map<string, number>();
+        let unreadable = false;
+        try {
+            reserves = await this.rebateReserve.unitReserves(ctx, counterpartyIds, bases);
+        } catch (error) {
+            if (!(error instanceof RebateReserveUnreadableError)) throw error;
+            unreadable = true;
+            Logger.warn(`Floor withheld: ${error.message}`, loggerCtx);
+        }
         for (const reserve of reserves.values()) {
             if (!Number.isInteger(reserve) || reserve < 0) {
                 throw new Error(
@@ -49,17 +62,26 @@ export class FloorPriceService {
         for (const [variantId, purchasePrice] of purchase) {
             details.set(variantId, {
                 purchasePrice,
-                floorPrice: multiplier
-                    ? floorFromPurchase(purchasePrice, multiplier) + (reserves.get(variantId) ?? 0)
-                    : null,
+                floorPrice:
+                    multiplier && !unreadable
+                        ? (bases.get(variantId) ?? 0) + (reserves.get(variantId) ?? 0)
+                        : null,
             });
         }
         return details;
     }
 
-    async forVariants(ctx: RequestContext, variantIds: string[]): Promise<Map<string, number>> {
+    async forVariants(
+        ctx: RequestContext,
+        variantIds: string[],
+        counterpartyIds: number[] = [],
+    ): Promise<Map<string, number>> {
         const floor = new Map<string, number>();
-        for (const [variantId, d] of await this.detailsForVariants(ctx, variantIds)) {
+        for (const [variantId, d] of await this.detailsForVariants(
+            ctx,
+            variantIds,
+            counterpartyIds,
+        )) {
             if (d.floorPrice !== null) floor.set(variantId, d.floorPrice);
         }
         return floor;

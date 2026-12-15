@@ -10,6 +10,7 @@ export type PriceDirection = 'increases-discount' | 'reduces-discount' | 'unchan
 
 export interface PriceAdjustmentParams {
     variantId: string;
+    counterpartyId?: number | null;
     requestedPrice: number;
     // The line's price without any discount (null when unknown) and which way the request moves the discount.
     referencePrice: number | null;
@@ -40,9 +41,15 @@ export class PriceAdjustmentFloorCheck implements OnModuleInit {
         subject: ManagerActionSubject<PriceAdjustmentParams>,
         { ctx }: CheckContext,
     ): Promise<Finding[]> {
-        const { variantId, requestedPrice } = subject.params;
+        const { variantId, requestedPrice, counterpartyId } = subject.params;
         const floorPrice =
-            (await this.floorPriceService.forVariants(ctx, [variantId])).get(variantId) ?? null;
+            (
+                await this.floorPriceService.forVariants(
+                    ctx,
+                    [variantId],
+                    counterpartyId ? [counterpartyId] : [],
+                )
+            ).get(variantId) ?? null;
         // No floor yet (ERP hasn't pushed one): flagged, never unlimited discounting.
         if (floorPrice !== null && requestedPrice >= floorPrice) return [];
         return [

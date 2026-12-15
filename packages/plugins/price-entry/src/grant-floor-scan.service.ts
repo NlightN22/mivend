@@ -16,6 +16,8 @@ export interface GrantFloorScope {
     productIds?: string[] | null;
     percent: number;
     fixedPrice?: number | null;
+    // The counterparties the grant is for: the floor carries their rebate reserve.
+    counterpartyIds?: number[];
 }
 
 export type GrantFloorScan =
@@ -35,7 +37,11 @@ export class GrantFloorScanService {
         const variantIds = await this.variantsOf(ctx, scope);
         if (variantIds === null) return { outcome: 'too-many', limit: MAX_FLOOR_LINES };
         const references = await this.prices.getForVariants(ctx, variantIds, scope.priceTypeCode);
-        const details = await this.floors.detailsForVariants(ctx, variantIds);
+        const details = await this.floors.detailsForVariants(
+            ctx,
+            variantIds,
+            scope.counterpartyIds ?? [],
+        );
         const lines = classifyFloorLines(
             variantIds,
             references,
