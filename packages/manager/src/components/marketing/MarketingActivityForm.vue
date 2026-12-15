@@ -11,6 +11,7 @@ import {
 } from '@mivend/ui-kit';
 import { useMarketingForm } from '../../composables/useMarketingForm';
 import type { MarketingFormField } from '../../utils/marketingFormValidation';
+import FormDraftNotice from '../commercial-terms/FormDraftNotice.vue';
 import MarketingActivityAudienceFields from './MarketingActivityAudienceFields.vue';
 import MarketingActivityGoalFields from './MarketingActivityGoalFields.vue';
 import MarketingActivityMechanicFields from './MarketingActivityMechanicFields.vue';
@@ -46,6 +47,12 @@ async function submit(): Promise<void> {
 
 <template>
     <form ref="root" class="marketing-form" novalidate @submit.prevent="submit">
+        <FormDraftNotice
+            v-if="m.restored.value"
+            :disabled="m.submitting.value"
+            @discard="m.discardDraft"
+        />
+
         <MvNotice v-if="m.summary.value.length" variant="error">
             <p class="marketing-form__summary-title">{{ t('marketing.form.errorSummary') }}</p>
             <ul class="marketing-form__summary">

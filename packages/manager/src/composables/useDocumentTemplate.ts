@@ -8,6 +8,7 @@ import {
 import {
     applyTemplate,
     fieldState,
+    replacedByTemplate,
     type TemplateFieldState,
     type TemplateForm,
     type TemplateKeys,
@@ -29,6 +30,8 @@ export function useDocumentTemplate(
     const loaded = ref(false);
     // A saved document named a version that is no longer offered.
     const outdated = ref(false);
+    // Fields whose values the last applied template replaced, shown so nothing is lost silently.
+    const replaced = ref<string[]>([]);
     const selected = computed<DocumentTemplate | null>(
         () => options.value.templates.find(t => t.uuid === form.templateUuid) ?? null,
     );
@@ -40,13 +43,16 @@ export function useDocumentTemplate(
         if (form.benefitType && !template.benefitTypes.includes(form.benefitType)) {
             form.benefitType = template.benefitTypes[0];
         }
-        applyTemplate(template, keys, form as unknown as TemplateForm, benefitType());
+        const values = form as unknown as TemplateForm;
+        replaced.value = replacedByTemplate(template, keys, values, benefitType());
+        applyTemplate(template, keys, values, benefitType());
     }
 
     watch(
         () => [form.templateUuid, form.benefitType, loaded.value],
         () => {
             if (!loaded.value) return;
+            replaced.value = [];
             if (form.templateUuid && !selected.value) {
                 outdated.value = true;
                 form.templateUuid = '';
@@ -67,7 +73,7 @@ export function useDocumentTemplate(
     });
 
     const state = (field: string): TemplateFieldState => fieldState(selected.value, field);
-    return { options, selected, failed, loaded, outdated, state, apply };
+    return { options, selected, failed, loaded, outdated, replaced, state, apply };
 }
 
 export type DocumentTemplateState = ReturnType<typeof useDocumentTemplate>;

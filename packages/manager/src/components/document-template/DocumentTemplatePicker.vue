@@ -10,7 +10,8 @@ const uuid = defineModel<string>({ required: true });
 const { t } = useI18n();
 const labels = useMechanismTemplateLabels();
 
-const { options, selected, failed, outdated, loaded } = props.state;
+const { options, selected, failed, outdated, loaded, replaced } = props.state;
+const replacedNames = computed(() => replaced.value.map(f => labels.code('field', f)).join(', '));
 const purpose = computed(() => (selected.value ? labels.templatePurpose(selected.value) : ''));
 const choices = computed(() => [
     { value: '', label: t('documentTemplates.choose') },
@@ -42,6 +43,9 @@ const choices = computed(() => [
             />
         </MvFormField>
         <p v-if="purpose" class="document-template__purpose">{{ purpose }}</p>
+        <MvNotice v-if="replaced.length" variant="warning" data-testid="template-replaced">{{
+            t('documentTemplates.replaced', { fields: replacedNames })
+        }}</MvNotice>
     </div>
 </template>
 

@@ -16,7 +16,10 @@ const api = vi.hoisted(() => ({
     fetchPartner: vi.fn(),
     fetchPartnerCounterparties: vi.fn(),
 }));
-const rights = vi.hoisted(() => ({ hasPermission: vi.fn() }));
+const rights = vi.hoisted(() => ({
+    hasPermission: vi.fn(),
+    administrator: null as { id: string } | null,
+}));
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => rights }));
 vi.mock('../../api/partners', () => ({
     fetchPartner: api.fetchPartner,
@@ -293,5 +296,88 @@ describe('MarketingActivityForm', () => {
             partnerId: '3',
             counterpartyIds: ['11'],
         });
+    });
+});
+
+describe('MarketingActivityForm draft', () => {
+    const open = async () => {
+        const wrapper = mount(MarketingActivityForm, { global: { plugins: [i18n] } });
+        await flushPromises();
+        return wrapper;
+    };
+    const titleOf = (w: Awaited<ReturnType<typeof open>>): string =>
+        w.find<HTMLInputElement>('[data-field="title"] input').element.value;
+
+    beforeEach(() => {
+        sessionStorage.clear();
+        rights.administrator = { id: '7' };
+    });
+
+    it('brings typed values back after a reload and lets the person discard them', async () => {
+        const first = await open();
+        await first.find('[data-field="title"] input').setValue('Spring promotion');
+        first.unmount();
+
+        const second = await open();
+        expect(titleOf(second)).toBe('Spring promotion');
+        expect(second.find('[data-testid="form-draft-restored"]').exists()).toBe(true);
+        await second.find('[data-testid="form-draft-restored"] button').trigger('click');
+        expect(titleOf(second)).toBe('');
+        second.unmount();
+
+        const third = await open();
+        expect(third.find('[data-testid="form-draft-restored"]').exists()).toBe(false);
+        third.unmount();
+    });
+
+    it('keeps a draft out of another user session and clears it once the activity is created', async () => {
+        const first = await open();
+        await first.find('[data-field="title"] input').setValue('Mine');
+        first.unmount();
+        rights.administrator = { id: '8' };
+        const other = await open();
+        expect(titleOf(other)).toBe('');
+        other.unmount();
+
+        rights.administrator = { id: '7' };
+        api.createMarketingActivity.mockResolvedValue({ id: '9' });
+        const again = await open();
+        const vm = again.vm as unknown as { $: { setupState: Record<string, object> } };
+        Object.assign(vm.$.setupState.form, {
+            title: 'Mine',
+            priceTypeCode: 'price-type-wholesale',
+            facetCode: 'group',
+            facetValueCode: 'group-a',
+            percent: '7',
+            periodFrom: '2026-12-01',
+            periodTo: '2027-01-01',
+            justification: 'why',
+            allCustomers: true,
+        });
+        await again.find('form').trigger('submit');
+        await flushPromises();
+        expect(again.emitted('created')).toBeDefined();
+        again.unmount();
+        const fresh = await open();
+        expect(titleOf(fresh)).toBe('');
+        fresh.unmount();
+    });
+
+    it('reads the partner of a restored draft again, so the picker shows its name', async () => {
+        rights.hasPermission.mockReturnValue(true);
+        api.fetchPartner.mockResolvedValue({ id: '3', name: 'Partner Three' });
+        const first = await open();
+        const vm = first.vm as unknown as { $: { setupState: Record<string, object> } };
+        Object.assign(vm.$.setupState.form, {
+            title: 'Draft',
+            allCustomers: false,
+            partnerId: '3',
+        });
+        first.unmount();
+        api.fetchPartner.mockClear();
+
+        const second = await open();
+        expect(api.fetchPartner).toHaveBeenCalledWith('3');
+        second.unmount();
     });
 });

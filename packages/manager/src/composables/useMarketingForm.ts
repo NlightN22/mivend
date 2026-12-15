@@ -1,5 +1,6 @@
 import {
     computed,
+    customRef,
     nextTick,
     onMounted,
     reactive,
@@ -15,6 +16,7 @@ import {
     type CounterpartyOption,
     type FacetOption,
 } from '../api/discounts';
+import { fetchCounterpartyNames } from '../api/customers';
 import { createMarketingActivity } from '../api/marketing';
 import {
     blankDocumentScope,
@@ -45,6 +47,7 @@ import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
 import { useDocumentTemplate, type DocumentTemplateState } from './useDocumentTemplate';
 import { serverMessage } from '../utils/documentTemplateMessage';
+import { useFormAutosave } from './useFormAutosave';
 
 export interface MarketingFormState {
     // Without it the activity is for everyone the conditions select, never for named clients.
@@ -77,6 +80,8 @@ export interface MarketingFormState {
     stepErrors: ComputedRef<Record<string, LadderError>>;
     clearError: (field: MarketingFormField) => void;
     submit: () => Promise<string | null>;
+    restored: Ref<boolean>;
+    discardDraft: () => void;
 }
 
 // Returns the new activity id, or null when a check failed (the errors are then set and the caller focuses the first).
@@ -111,6 +116,23 @@ export function useMarketingForm(
         counterpartyIds: [] as string[],
         contractCommitmentId: '',
         commitmentExceptionReason: '',
+    });
+
+    // Typed values and the scope survive a reload of this tab; a created activity clears them.
+    const draftState = reactive({ form, scope });
+    const draftHolder = customRef<typeof draftState>(() => ({
+        get: () => draftState,
+        set: next => {
+            Object.assign(form, next.form);
+            Object.assign(scope, next.scope);
+        },
+    }));
+    const auth = useAuthStore();
+    const autosave = useFormAutosave({
+        form: draftHolder,
+        userId: () => auth.administrator?.id ?? null,
+        slot: `marketing-activity:new:${partnerId ?? ''}`,
+        settle: () => undefined,
     });
 
     const facetValueOptions = computed(() => {
@@ -192,6 +214,22 @@ export function useMarketingForm(
         errors.value = { ...errors.value, [field]: undefined };
     }
 
+    // A restored draft holds ids only; the partner and the client names are read again.
+    async function rehydrateDraft(): Promise<void> {
+        if (!autosave.restored.value) return;
+        try {
+            if (form.partnerId) await party.restore([form.partnerId]);
+            if (form.counterpartyIds.length) {
+                const names = await fetchCounterpartyNames(form.counterpartyIds);
+                remember(
+                    form.counterpartyIds.map(id => ({ value: id, label: names.get(id) ?? id })),
+                );
+            }
+        } catch (e) {
+            console.warn('[marketing] could not read the restored draft parties:', e);
+        }
+    }
+
     onMounted(async () => {
         try {
             [priceTypes.value, facets.value] = await Promise.all([
@@ -201,6 +239,7 @@ export function useMarketingForm(
         } catch (e) {
             serverError.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
         }
+        await rehydrateDraft();
         if (!partnerId || !namesClients) return;
         try {
             await party.fromPartner(partnerId);
@@ -250,6 +289,7 @@ export function useMarketingForm(
                     : null,
                 applicability: newDocumentTree(scope),
             });
+            autosave.commit(JSON.parse(JSON.stringify(draftState)), 'marketing-activity:created');
             return id;
         } catch (e) {
             serverError.value = serverMessage(t, e, t('marketing.form.submitFailed'));
@@ -284,5 +324,7 @@ export function useMarketingForm(
         stepErrors,
         clearError,
         submit,
+        restored: autosave.restored,
+        discardDraft: autosave.discard,
     };
 }

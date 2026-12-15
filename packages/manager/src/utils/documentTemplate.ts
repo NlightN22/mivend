@@ -60,6 +60,23 @@ export function applyTemplate(
     }
 }
 
+// The fields the template fixes or hides that already hold a different value, so applying it replaces them.
+export function replacedByTemplate(
+    template: DocumentTemplate,
+    keys: TemplateKeys,
+    form: TemplateForm,
+    benefitType: string,
+): string[] {
+    return template.fieldRules.flatMap(rule => {
+        const key = keys[rule.field];
+        if (!key || !fieldApplies(rule.field, benefitType)) return [];
+        const state = fieldState(template, rule.field);
+        if (!state.locked && !state.hidden) return [];
+        const current = String(form[key] ?? '').trim();
+        return current && current !== String(rule.default ?? '').trim() ? [rule.field] : [];
+    });
+}
+
 export type TemplateError = 'templateRequired' | 'templateRange';
 
 // What the chosen template finds wrong, by form key; the server repeats every check.

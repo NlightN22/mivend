@@ -1,4 +1,4 @@
-import { nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { customRef, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -22,7 +22,9 @@ import {
 import { fromMinorUnits } from '../components/special-terms/benefit';
 import { serverMessage } from '../utils/documentTemplateMessage';
 import { blankDocumentScope, scopeActive, scopeReady } from '../utils/documentScope';
+import { useAuthStore } from '../stores/auth';
 import { useCurrency } from './useCurrency';
+import { useFormAutosave } from './useFormAutosave';
 import { useDocumentTemplate } from './useDocumentTemplate';
 import { useSpecialTermsOptions } from './useSpecialTermsOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
@@ -71,6 +73,24 @@ export function useSpecialTermsForm() {
     const renewed = ref<DiscountRegistryItem | null>(null);
     let checked = false;
     const scope = reactive(blankDocumentScope());
+    // Only a plain new form keeps unsaved values: a draft, a renewal or a link starts from server data.
+    const plainNew =
+        !draftId.value &&
+        !['renew', 'counterparty', 'partner'].some(key => typeof route.query[key] === 'string');
+    const draftState = reactive({ form, scope });
+    const auth = useAuthStore();
+    const autosave = useFormAutosave({
+        form: customRef<typeof draftState>(() => ({
+            get: () => draftState,
+            set: next => {
+                Object.assign(form, next.form);
+                Object.assign(scope, next.scope);
+            },
+        })),
+        userId: () => (plainNew ? (auth.administrator?.id ?? null) : null),
+        slot: 'special-terms:new',
+        settle: () => undefined,
+    });
     const scopeBlock = shallowRef<{ save: (entryId: string) => Promise<void> } | null>(null);
 
     function refuseUnfinishedScope(): boolean {
@@ -125,6 +145,11 @@ export function useSpecialTermsForm() {
             typeof route.query[key] === 'string' ? (route.query[key] as string) : '';
         if (draftId.value) {
             await loadDraft();
+            return;
+        }
+        if (autosave.restored.value) {
+            await party.restore(form.partnerId ? [form.partnerId] : null);
+            await pick(form.counterpartyIds);
             return;
         }
         const renewId = query('renew');
@@ -193,8 +218,18 @@ export function useSpecialTermsForm() {
             } else {
                 id = (await requestDiscountGrant(toGrantInput(form, supersedes))).id;
             }
+            clearDraft();
             await router.push({ name: 'special-terms-detail', params: { id } });
         });
+    }
+
+    function discardDraft(): void {
+        autosave.discard();
+        void party.choose(null);
+    }
+
+    function clearDraft(): void {
+        autosave.commit(JSON.parse(JSON.stringify(draftState)), 'special-terms:saved');
     }
 
     async function saveDraftNow(): Promise<void> {
@@ -233,6 +268,7 @@ export function useSpecialTermsForm() {
         if (refuseUnfinishedScope()) return;
         await send('draft', async () => {
             await saveDraftNow();
+            clearDraft();
             await router.replace({ name: 'special-terms-edit', params: { id: draftId.value } });
             saved.value = true;
         });
@@ -255,5 +291,7 @@ export function useSpecialTermsForm() {
         scopeBlock,
         submit,
         saveDraft,
+        restored: autosave.restored,
+        discardDraft,
     };
 }

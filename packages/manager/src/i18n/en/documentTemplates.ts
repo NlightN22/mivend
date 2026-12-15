@@ -5,6 +5,7 @@ export default {
     noneAllowed:
         'A template is required, and none of the published ones can be used by you here. Ask an administrator.',
     outdated: 'The template version of this document is no longer offered. Pick a current one.',
+    replaced: 'The template replaced your values in: {fields}.',
     locked: 'Set by the template',
     range: 'From {min} to {max}',
     atLeast: 'At least {min}',

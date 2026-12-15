@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import FormDraftNotice from '../../components/commercial-terms/FormDraftNotice.vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { fieldId, focusField, useSpecialTermsForm } from '../../composables/useSpecialTermsForm';
@@ -33,6 +34,8 @@ const {
     scopeBlock,
     submit,
     saveDraft,
+    restored,
+    discardDraft,
 } = useSpecialTermsForm();
 const { priceTypes, facets, customerSearch, customerOptions, remember } = options;
 
@@ -66,6 +69,8 @@ function setCustomers(ids: string[]): void {
                     {{ renewed.justification }}
                 </p>
             </MvPanel>
+
+            <FormDraftNotice v-if="restored" :disabled="!!busy" @discard="discardDraft" />
 
             <SpecialTermsErrorSummary
                 :errors="errors"

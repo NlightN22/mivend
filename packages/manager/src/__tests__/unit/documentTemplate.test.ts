@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { DocumentTemplate } from '../../api/documentTemplates';
-import { applyTemplate, fieldState, templateErrors } from '../../utils/documentTemplate';
+import {
+    applyTemplate,
+    fieldState,
+    replacedByTemplate,
+    templateErrors,
+} from '../../utils/documentTemplate';
 import {
     blankSpecialTermsForm,
     validateSpecialTerms,
@@ -65,5 +70,37 @@ describe('a chosen template in the form', () => {
             selected: null,
         });
         expect(errors.templateUuid).toBe('required');
+    });
+});
+
+describe('values a template replaces', () => {
+    const locked = template(
+        rule('discountPercent', 'locked', { default: '5' }),
+        rule('basis', 'hidden', { default: 'Seasonal promotion' }),
+        rule('period', 'free'),
+    );
+    const keys = { discountPercent: 'percent', basis: 'justification', period: 'periodFrom' };
+
+    it('names a fixed field that holds a different typed value', () => {
+        const form = { percent: '7', justification: 'Own reason', periodFrom: '2027-01-01' };
+        expect(replacedByTemplate(locked, keys, form, 'additional-discount')).toEqual([
+            'discountPercent',
+            'basis',
+        ]);
+    });
+
+    it('names nothing for an empty field, the template default itself or a free field', () => {
+        expect(
+            replacedByTemplate(
+                locked,
+                keys,
+                { percent: '', justification: 'Seasonal promotion', periodFrom: 'x' },
+                'additional-discount',
+            ),
+        ).toEqual([]);
+    });
+
+    it('ignores a price field that does not apply to the chosen benefit type', () => {
+        expect(replacedByTemplate(locked, keys, { percent: '7' }, 'fixed-price')).toEqual([]);
     });
 });
