@@ -126,7 +126,11 @@ const retire = async (): Promise<void> => {
                 </ul>
             </section>
         </template>
-        <MvModal v-model="confirmRetire" :title="t('mechanismTemplate.actions.retire')">
+        <MvModal
+            v-if="confirmRetire"
+            :title="t('mechanismTemplate.actions.retire')"
+            @close="confirmRetire = false"
+        >
             <p>{{ t('mechanismTemplate.page.retireConfirm') }}</p>
             <div class="template-page__actions">
                 <MvButton @click="retire">{{ t('mechanismTemplate.actions.retire') }}</MvButton>
