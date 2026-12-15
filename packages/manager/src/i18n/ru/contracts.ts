@@ -67,7 +67,7 @@ const contracts: typeof en = {
         paymentDelayValue: '{count} день | {count} дня | {count} дней',
         brandManufacturerId: 'Бренд',
         autoRenewal: 'Автоматическое продление',
-        renewalNoticeDays: 'Срок уведомления об отказе',
+        renewalNoticeDays: 'Срок уведомления об отказе, дней',
         renewalAutomatic:
             'Продлевается автоматически, уведомление за {count} день | Продлевается автоматически, уведомление за {count} дня | Продлевается автоматически, уведомление за {count} дней',
         renewalNone: 'Без продления',

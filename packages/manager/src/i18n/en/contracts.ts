@@ -65,7 +65,7 @@ export default {
         paymentDelayValue: '{count} day | {count} days',
         brandManufacturerId: 'Brand',
         autoRenewal: 'Automatic renewal',
-        renewalNoticeDays: 'Notice period to refuse',
+        renewalNoticeDays: 'Notice period to refuse, days',
         renewalAutomatic:
             'Renews automatically, notice {count} day | Renews automatically, notice {count} days',
         renewalNone: 'No renewal',
