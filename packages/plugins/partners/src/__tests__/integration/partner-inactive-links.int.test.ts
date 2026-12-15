@@ -174,3 +174,15 @@ describe('sweep of already inactive counterparties', () => {
         );
     });
 });
+
+describe('the order picker', () => {
+    it('offers only active counterparties when asked, every linked one otherwise', async () => {
+        const p = await mk('A', 1);
+        await deactivate(p.cps[1]);
+        const all = await f.read.counterparties(f.ctx, p.id, {});
+        const active = await f.read.counterparties(f.ctx, p.id, { activeOnly: true });
+        expect(all.items.map(i => i.counterpartyId).sort()).toEqual([...p.cps].sort());
+        expect(active.items.map(i => i.counterpartyId)).toEqual([p.cps[0]]);
+        expect(active.totalItems).toBe(1);
+    });
+});

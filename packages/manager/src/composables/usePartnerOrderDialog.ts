@@ -41,6 +41,7 @@ export function usePartnerOrderDialog(preset: PartnerRef | null): PartnerOrderDi
                 ORDER_COUNTERPARTIES_TAKE,
                 0,
                 text || undefined,
+                true,
             ),
         }),
         ({ text, page }) => {

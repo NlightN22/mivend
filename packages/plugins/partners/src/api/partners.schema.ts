@@ -232,6 +232,8 @@ export const partnersApiExtensions: DocumentNode = gql`
             take: Int
             skip: Int
             search: String
+            "Only counterparties active in the ERP, for pickers that start an order."
+            activeOnly: Boolean
         ): PartnerCounterpartyList!
     }
 

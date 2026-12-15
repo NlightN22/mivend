@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { GraphQLError } from 'graphql';
 import {
     CustomerService,
     ForbiddenError,
@@ -14,6 +15,8 @@ import {
 } from '@mivend/plugin-counterparty';
 
 import { ActingProfileService } from './acting-profile.service';
+
+export const ACTING_COUNTERPARTY_INACTIVE = 'ACTING_COUNTERPARTY_INACTIVE';
 
 export interface ActingTarget {
     counterpartyId: string;
@@ -62,7 +65,9 @@ export class ActingEligibilityService {
         tradingPointId: string | null,
     ): Promise<ActingTarget> {
         if (!counterparty.isActive) {
-            throw new UserInputError('The counterparty is inactive in the ERP');
+            throw new GraphQLError('The counterparty is inactive in the ERP', {
+                extensions: { code: ACTING_COUNTERPARTY_INACTIVE },
+            });
         }
         const linkedId = await this.counterpartyService.getLinkedCustomerId(ctx, counterparty.id);
         const linked = linkedId

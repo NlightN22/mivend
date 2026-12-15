@@ -77,7 +77,9 @@ describe('ActingEligibilityService', () => {
 
     it('refuses an ERP-inactive counterparty', async () => {
         const { service } = setup({ counterparty: { id: 'cp-1', isActive: false } });
-        await expect(service.resolveForManager(ctx, 'cp-1', null)).rejects.toThrow(/inactive/);
+        await expect(service.resolveForManager(ctx, 'cp-1', null)).rejects.toMatchObject({
+            extensions: { code: 'ACTING_COUNTERPARTY_INACTIVE' },
+        });
     });
 
     it('uses the technical profile when the counterparty has no portal customer or its customer has no user', async () => {

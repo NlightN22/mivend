@@ -36,8 +36,20 @@ query PartnerCredit($id: ID!) {
     }
 }
 
-query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int, $search: String) {
-    partnerCounterparties(partnerId: $partnerId, take: $take, skip: $skip, search: $search) {
+query PartnerCounterpartiesPage(
+    $partnerId: ID!
+    $take: Int
+    $skip: Int
+    $search: String
+    $activeOnly: Boolean
+) {
+    partnerCounterparties(
+        partnerId: $partnerId
+        take: $take
+        skip: $skip
+        search: $search
+        activeOnly: $activeOnly
+    ) {
         items {
             counterpartyId
             erpId

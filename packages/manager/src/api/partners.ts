@@ -66,9 +66,17 @@ export async function fetchPartnerCounterparties(
     take: number,
     skip: number,
     search?: string,
+    activeOnly?: boolean,
 ): Promise<PartnerCounterpartiesPageQuery['partnerCounterparties']> {
-    return (await adminApi(PartnerCounterpartiesPageDocument, { partnerId, take, skip, search }))
-        .partnerCounterparties;
+    return (
+        await adminApi(PartnerCounterpartiesPageDocument, {
+            partnerId,
+            take,
+            skip,
+            search,
+            activeOnly,
+        })
+    ).partnerCounterparties;
 }
 
 export async function fetchResponsibleCandidates(): Promise<

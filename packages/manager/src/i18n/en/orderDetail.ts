@@ -67,6 +67,7 @@ export default {
     cancelFailed: 'Failed to cancel the order. Try again later.',
     actAsCustomer: 'Act as counterparty',
     actAsOpening: 'Opening…',
+    actInactive: 'The counterparty is inactive in the ERP, orders cannot be placed for it.',
     actAsFailed: 'Could not start acting as the counterparty',
     reservation: {
         daysInvalid: 'Reservation period must be a positive number of days',

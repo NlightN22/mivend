@@ -1,11 +1,15 @@
 import { te, tr } from '../utils/lazyLabels';
 import { computed, ComputedRef, Ref, ref } from 'vue';
 import { startActingSession } from '../api/actingSession';
+import { AdminApiError } from '../api/client';
 import { useAuthStore } from '../stores/auth';
 
 const NOT_READY = /^ORDER_NOT_READY:\s*(.+)$/;
 
 export function actingErrorText(e: unknown): string {
+    if (e instanceof AdminApiError && e.code === 'ACTING_COUNTERPARTY_INACTIVE') {
+        return tr('orderDetail.actInactive');
+    }
     if (!(e instanceof Error)) return tr('orderDetail.actAsFailed');
     const codes = NOT_READY.exec(e.message)?.[1]
         .split(',')

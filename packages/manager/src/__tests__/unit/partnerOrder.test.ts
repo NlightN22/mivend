@@ -12,7 +12,10 @@ const api = vi.hoisted(() => ({
     permissions: new Set<string>(),
 }));
 vi.mock('../../api/partners', () => ({ fetchPartnerCounterparties: api.counterparties }));
-vi.mock('../../api/client', () => ({ adminApi: api.admin }));
+vi.mock('../../api/client', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/client')>()),
+    adminApi: api.admin,
+}));
 vi.mock('../../stores/auth', () => ({
     useAuthStore: () => ({ hasPermission: (p: string) => api.permissions.has(p) }),
 }));

@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const adminApi = vi.fn();
 const hasPermission = vi.fn();
-vi.mock('../../api/client', () => ({ adminApi: (...a: unknown[]) => adminApi(...a) }));
+vi.mock('../../api/client', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/client')>()),
+    adminApi: (...a: unknown[]) => adminApi(...a),
+}));
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => ({ hasPermission }) }));
 
+import { AdminApiError } from '../../api/client';
 import { useActAsCustomer } from '../../composables/useActAsCustomer';
 
 describe('useActAsCustomer', () => {
@@ -64,5 +68,19 @@ describe('useActAsCustomer', () => {
         expect(tab.close).toHaveBeenCalledOnce();
         expect(tab.location.href).toBe('');
         expect(c.starting.value).toBe(false);
+    });
+
+    it('shows the translated refusal for an inactive counterparty, not the raw server text', async () => {
+        adminApi.mockRejectedValue(
+            new AdminApiError('The counterparty is inactive in the ERP', {
+                code: 'ACTING_COUNTERPARTY_INACTIVE',
+            }),
+        );
+        const c = useActAsCustomer(() => '42');
+        await c.start();
+        expect(c.error.value).not.toBe('The counterparty is inactive in the ERP');
+        expect(c.error.value).toBe(
+            'The counterparty is inactive in the ERP, orders cannot be placed for it.',
+        );
     });
 });

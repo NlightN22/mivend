@@ -105,7 +105,12 @@ export class PartnerReadService {
         ctx: RequestContext,
         partnerId: number,
         options:
-            | { take?: number | null; skip?: number | null; search?: string | null }
+            | {
+                  take?: number | null;
+                  skip?: number | null;
+                  search?: string | null;
+                  activeOnly?: boolean | null;
+              }
             | null
             | undefined,
     ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
@@ -117,6 +122,7 @@ export class PartnerReadService {
         const qb = (await this.openLinks(ctx)).andWhere('"l"."partnerId" = :partnerId', {
             partnerId: partner.id,
         });
+        if (options?.activeOnly) qb.andWhere('c.isActive = true');
         if (search)
             qb.andWhere(
                 '(c.shortName ILIKE :search OR c.legalName ILIKE :search OR c.inn ILIKE :search)',
