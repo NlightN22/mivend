@@ -164,6 +164,11 @@ describe('rebate reserve (integration, real Postgres)', () => {
         await expect(provider.unitReserves(ctx, [10], bases)).rejects.toThrow(/cannot be read/);
     });
 
+    it('a suspended agreement still adds its reserve', async () => {
+        await agreement(A1, [2, 5, 10], PARTNER, 'suspended');
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')).toBe(100);
+    });
+
     it('counts a joined program of the partner', async () => {
         await dataSource.query(
             `INSERT INTO rebate_program (number, uuid, status, "periodFrom", "periodTo", scale)

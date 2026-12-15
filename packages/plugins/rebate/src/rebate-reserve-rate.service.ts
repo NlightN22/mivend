@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { assertWithinCeiling, ctxQueryBounded, KEYSET_CEILING } from 'shared';
+import { assertWithinCeiling, ctxQueryBounded, KEYSET_CEILING, QueryTooLargeError } from 'shared';
 
 import { RebateGoodsScopePort } from './rebate-goods-scope.port';
 import { validateScale, type RebateScaleStep } from './rebate-scale';
@@ -40,6 +40,20 @@ export class RebateReserveRateService {
         partnerUuids: string[],
         productByVariant: Map<string, number>,
     ): Promise<Map<string, number>> {
+        try {
+            return await this.compute(ctx, partnerUuids, productByVariant);
+        } catch (error) {
+            if (error instanceof QueryTooLargeError)
+                throw new RebateReserveUnreadableError('too many documents or products');
+            throw error;
+        }
+    }
+
+    private async compute(
+        ctx: RequestContext,
+        partnerUuids: string[],
+        productByVariant: Map<string, number>,
+    ): Promise<Map<string, number>> {
         const rates = new Map<string, number>();
         const products = [...new Set(productByVariant.values())];
         assertWithinCeiling(products, KEYSET_CEILING);
@@ -71,7 +85,7 @@ export class RebateReserveRateService {
             this.connection,
             ctx,
             `SELECT number, uuid, scale FROM rebate_agreement
-              WHERE "partnerUuid" = $1 AND status = 'active'
+              WHERE "partnerUuid" = $1 AND status IN ('active', 'suspended')
                 AND "periodFrom" <= current_date AND "periodTo" >= current_date`,
             [partnerUuid],
             MAX_DOCUMENTS,
@@ -81,7 +95,7 @@ export class RebateReserveRateService {
             ctx,
             `SELECT g.number, g.scale FROM rebate_program g
                JOIN rebate_program_participation pp ON pp."programUuid" = g.uuid
-              WHERE pp."partnerUuid" = $1 AND pp.status = 'joined' AND g.status = 'active'
+              WHERE pp."partnerUuid" = $1 AND pp.status = 'joined' AND g.status IN ('active', 'suspended')
                 AND g."periodFrom" <= current_date AND g."periodTo" >= current_date`,
             [partnerUuid],
             MAX_DOCUMENTS,
