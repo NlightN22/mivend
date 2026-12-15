@@ -93,6 +93,7 @@ export type {
     PortalAccessChangeResult,
 } from './src/counterparty-portal-access.service';
 export type { PortalRole, CounterpartyUpsertPayload } from './src/types';
+export { ACTING_PROFILE_ROLE, notActingProfileSql } from './src/acting-profile';
 export type { CounterpartyErpDetails } from './src/counterparty-erp-details';
 export { CounterpartyCreatedEvent } from './src/counterparty-created.event';
 export { ContactPointService } from './src/contact-point.service';

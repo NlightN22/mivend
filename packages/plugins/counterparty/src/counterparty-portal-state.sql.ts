@@ -1,13 +1,16 @@
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import { notActingProfileSql } from './acting-profile';
+
 // The state of the counterparty's portal account (#375), not the activation readiness.
 export const PORTAL_STATES = ['none', 'invited', 'verified', 'active'] as const;
 export type PortalState = (typeof PORTAL_STATES)[number];
 
 // The live login: the non-deleted portal customer whose user is not deleted either.
 const LOGIN = `FROM customer cu JOIN "user" u ON u.id = cu."userId" AND u."deletedAt" IS NULL
-    WHERE cu."customFieldsCounterpartyid"::text = c.id::text AND cu."deletedAt" IS NULL`;
+    WHERE cu."customFieldsCounterpartyid"::text = c.id::text AND cu."deletedAt" IS NULL
+    AND ${notActingProfileSql('cu')}`;
 const PASSWORD_SET = `EXISTS (SELECT 1 FROM authentication_method am WHERE am."userId" = u.id
     AND am.type = 'NativeAuthenticationMethod' AND am."passwordHash" <> '')`;
 

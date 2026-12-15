@@ -5,6 +5,7 @@ import {
     applyCounterpartyFilterParameter,
     type CounterpartyFilterParameter,
 } from '@mivend/plugin-counterparty';
+import { notActingProfileSql } from '@mivend/plugin-counterparty';
 import { clampSkip, clampTake } from 'shared';
 
 import {
@@ -13,7 +14,7 @@ import {
 } from './partner-defect-sql';
 
 const TAKE_CEILING = 50;
-const LOGIN_JOIN = `"cu"."customFieldsCounterpartyid" = CAST("c"."id" AS text) AND "cu"."deletedAt" IS NULL`;
+const LOGIN_JOIN = `"cu"."customFieldsCounterpartyid" = CAST("c"."id" AS text) AND "cu"."deletedAt" IS NULL AND ${notActingProfileSql('"cu"')}`;
 
 export interface PortalUserWithoutPartnerDto {
     userId: number;

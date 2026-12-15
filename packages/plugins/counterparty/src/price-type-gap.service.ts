@@ -3,11 +3,12 @@ import { getManyBounded, getPageAndCount } from 'shared';
 import { PaginatedList, RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { CounterpartyService } from './counterparty.service';
+import { notActingProfileSql } from './acting-profile';
 import { Contract } from './entities/contract.entity';
 
 const MAX_TAKE = 100;
 
-export const PORTAL_COUNTERPARTY_SQL = `EXISTS (SELECT 1 FROM customer cu WHERE cu."customFieldsCounterpartyid"::text = c.id::text)`;
+export const PORTAL_COUNTERPARTY_SQL = `EXISTS (SELECT 1 FROM customer cu WHERE cu."customFieldsCounterpartyid"::text = c.id::text AND ${notActingProfileSql('cu')})`;
 
 export const UNRESOLVED_PRICE_TYPE_SQL = `NOT EXISTS (SELECT 1 FROM contract mco
     JOIN price_type mpt ON mpt."externalId" = mco."priceTypeId" AND mpt."isActive" = true

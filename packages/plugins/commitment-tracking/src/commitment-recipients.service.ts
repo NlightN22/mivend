@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ReportingHierarchyService } from '@mivend/plugin-access-control';
+import { notActingProfileSql } from '@mivend/plugin-counterparty';
 import { ctxQueryBounded } from 'shared';
 
 const CLIENT_CEILING = 500;
@@ -40,6 +41,7 @@ export class CommitmentRecipientsService {
             `SELECT cu.id::text AS id FROM customer cu
                JOIN "user" u ON u.id = cu."userId" AND u."deletedAt" IS NULL
               WHERE cu."customFieldsCounterpartyid"::text = $1 AND cu."deletedAt" IS NULL
+                AND ${notActingProfileSql('cu')}
               ORDER BY cu.id`,
             [String(counterpartyId)],
             CLIENT_CEILING,

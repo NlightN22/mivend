@@ -1,6 +1,7 @@
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
+import { notActingProfileSql } from './acting-profile';
 import type { Counterparty } from './entities/counterparty.entity';
 import { PortalAccessPreconditionError } from './portal-access-precondition';
 
@@ -36,7 +37,8 @@ export async function findLinkedInnDuplicate(
          FROM counterparty c
          WHERE c.id::text <> $1 AND c."isActive" = true AND ${INN_DIGITS_SQL} = $2
            AND EXISTS (SELECT 1 FROM customer cu
-                       WHERE cu."customFieldsCounterpartyid"::text = c.id::text AND cu."deletedAt" IS NULL)
+                       WHERE cu."customFieldsCounterpartyid"::text = c.id::text AND cu."deletedAt" IS NULL
+                         AND ${notActingProfileSql('cu')})
          ORDER BY c.id LIMIT 1`,
         [String(counterpartyId), normalizedInn],
     );

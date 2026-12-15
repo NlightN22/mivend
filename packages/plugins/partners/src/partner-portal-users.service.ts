@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { notActingProfileSql } from '@mivend/plugin-counterparty';
 import { ctxQueryBounded } from 'shared';
 
 import { PartnerReadService } from './partner-read.service';
@@ -44,6 +45,7 @@ export class PartnerPortalUsersService {
                         row_number() OVER (PARTITION BY cu."customFieldsCounterpartyid"
                                            ORDER BY cu."createdAt", cu.id) AS rn
                  FROM customer cu WHERE cu."customFieldsCounterpartyid"::text = ANY($1::text[])
+                   AND ${notActingProfileSql('cu')}
              ) t WHERE rn <= $2 ORDER BY "counterpartyId", rn`,
             [ids, USERS_PER_COUNTERPARTY],
             COUNTERPARTIES_MAX * USERS_PER_COUNTERPARTY,

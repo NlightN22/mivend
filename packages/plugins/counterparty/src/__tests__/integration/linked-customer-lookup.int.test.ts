@@ -15,6 +15,8 @@ class TestCustomer {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ name: 'customFieldsCounterpartyid', type: 'varchar', nullable: true })
     counterpartyId!: string | null;
+    @Column({ name: 'customFieldsPortalrole', type: 'varchar', nullable: true })
+    portalRole!: string | null;
     @Column({ type: 'timestamp', nullable: true }) deletedAt!: Date | null;
 }
 
@@ -73,5 +75,15 @@ describe('CounterpartyService.getLinkedCustomerId (real Postgres)', () => {
             .getRepository(TestCustomer)
             .save([{ counterpartyId: '7' }, { counterpartyId: '7' }]);
         expect(String(await service.getLinkedCustomerId(ctx, '7'))).toBe('1');
+    });
+
+    it('never reports the technical acting profile as the portal customer', async () => {
+        await dataSource.getRepository(TestCustomer).save([
+            { counterpartyId: '7', portalRole: 'acting_profile' },
+            { counterpartyId: '7', portalRole: 'client_admin' },
+            { counterpartyId: '9', portalRole: 'acting_profile' },
+        ]);
+        expect(String(await service.getLinkedCustomerId(ctx, '7'))).toBe('2');
+        expect(await service.getLinkedCustomerId(ctx, '9')).toBeNull();
     });
 });

@@ -1,6 +1,7 @@
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import { notActingProfileSql } from './acting-profile';
 import { hasChosenChannelSql } from './counterparty-chosen-contact.sql';
 import { INN_DIGITS_SQL, innDigitsSql } from './counterparty-inn-guard';
 import { currentPartnerSql } from './portal-partner.gate';
@@ -16,7 +17,8 @@ export const PORTAL_READINESS = [
 export type PortalReadiness = (typeof PORTAL_READINESS)[number];
 
 const linkedSql = (alias: string): string => `EXISTS (SELECT 1 FROM customer cu
-    WHERE cu."customFieldsCounterpartyid"::text = ${alias}.id::text AND cu."deletedAt" IS NULL)`;
+    WHERE cu."customFieldsCounterpartyid"::text = ${alias}.id::text AND cu."deletedAt" IS NULL
+      AND ${notActingProfileSql('cu')})`;
 const LINKED = linkedSql('c');
 const HAS_CONTACTS = `${hasChosenChannelSql('phone')} AND ${hasChosenChannelSql('email')}`;
 const HAS_INN = `${INN_DIGITS_SQL} <> ''`;

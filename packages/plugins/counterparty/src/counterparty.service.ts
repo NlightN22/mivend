@@ -22,6 +22,7 @@ import {
 } from 'shared';
 
 import { PortalPartnerGate } from './portal-partner.gate';
+import { notActingProfileSql } from './acting-profile';
 import { getInnStatus, InnStatus, withInnBindingGuard } from './counterparty-inn-guard';
 import { applyCounterpartyListFilter, CounterpartyListFilter } from './counterparty-list-filter';
 import { CounterpartyCreatedEvent } from './counterparty-created.event';
@@ -293,6 +294,7 @@ export class CounterpartyService {
             ctx,
             `SELECT cu.id AS id FROM customer cu
              WHERE cu."customFieldsCounterpartyid"::text = $1 AND cu."deletedAt" IS NULL
+               AND ${notActingProfileSql('cu')}
              ORDER BY cu.id LIMIT 1`,
             [String(counterpartyId)],
         );

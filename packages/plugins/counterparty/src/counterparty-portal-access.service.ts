@@ -11,6 +11,7 @@ import {
 import { AccessScopeService } from '@mivend/plugin-access-control';
 
 import { Counterparty } from './entities/counterparty.entity';
+import { notActingProfileSql } from './acting-profile';
 import { loggerCtx } from './types';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 import { withInnBindingGuard } from './counterparty-inn-guard';
@@ -57,7 +58,7 @@ export class CounterpartyPortalAccessService {
             this.connection,
             ctx,
             `SELECT cu.id AS id FROM customer cu
-             WHERE cu."customFieldsCounterpartyid"::text = $1
+             WHERE cu."customFieldsCounterpartyid"::text = $1 AND ${notActingProfileSql('cu')}
              ORDER BY cu."createdAt" ASC`,
             [String(counterpartyId)],
         );
@@ -276,6 +277,7 @@ export class CounterpartyPortalAccessService {
             ctx,
             `SELECT cu.id AS id FROM customer cu
              WHERE cu."customFieldsCounterpartyid"::text = $1 AND cu."deletedAt" IS NULL
+               AND ${notActingProfileSql('cu')}
              LIMIT 1`,
             [String(counterpartyId)],
         );

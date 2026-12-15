@@ -28,6 +28,8 @@ class TestCustomer {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
     @Column({ type: 'int', nullable: true }) userId!: number | null;
+    @Column({ name: 'customFieldsPortalrole', type: 'varchar', nullable: true })
+    portalRole!: string | null;
     @Column({ type: 'timestamp', nullable: true }) deletedAt!: Date | null;
 }
 
@@ -99,6 +101,7 @@ interface Login {
     signedIn?: boolean;
     customerDeleted?: boolean;
     userDeleted?: boolean;
+    portalRole?: string;
 }
 
 async function counterparty(shortName: string, branchId = 'branch-b'): Promise<number> {
@@ -122,6 +125,7 @@ async function login(counterpartyId: number, l: Login): Promise<void> {
     await dataSource.getRepository(TestCustomer).save({
         customFieldsCounterpartyid: String(counterpartyId),
         userId: user.id,
+        portalRole: l.portalRole ?? null,
         deletedAt: l.customerDeleted ? new Date() : null,
     });
 }
@@ -285,5 +289,21 @@ describe('counterparty portal state (real Postgres, #375)', () => {
     it('an unknown state value matches nothing', async () => {
         await seedAllStates();
         expect(await names({ filter: stateFilter('bogus') })).toEqual([]);
+    });
+
+    it('does not count the technical acting profile as a portal login', async () => {
+        const profileOnly = await counterparty('profile-only');
+        await login(profileOnly, { signedIn: true, portalRole: 'acting_profile' });
+        const withLogin = await counterparty('real-and-profile');
+        await login(withLogin, { portalRole: 'acting_profile', signedIn: true });
+        await login(withLogin, {});
+
+        const states = await loadPortalStates(
+            { getRepository: () => dataSource.getRepository(TestCounterparty) },
+            ctx,
+            [String(profileOnly), String(withLogin)],
+        );
+        expect(states.get(String(profileOnly))).toBe('none');
+        expect(states.get(String(withLogin))).toBe('invited');
     });
 });
