@@ -4,6 +4,7 @@ import { RequestContext } from '@vendure/core';
 import { PriceTypeAccessService } from '@mivend/plugin-access-control';
 import { StaffSearchRegistry, type GlobalSearchHit } from '@mivend/plugin-staff-search';
 
+import { seesClientNames } from '@mivend/plugin-access-control';
 import { DiscountRegistryService } from './discount-registry.service';
 
 export const DISCOUNT_SEARCH_KIND = 'discount';
@@ -31,12 +32,13 @@ export class DiscountRegistrySearchProvider implements OnApplicationBootstrap {
             take: limit,
             search: term,
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
+            hideClientNames: !seesClientNames(ctx),
         });
         return items.map(e => ({
             id: String(e.id),
             number: e.number,
             title: `${e.priceTypeCode} ${e.percent}%`,
-            subtitle: e.customerNamesForSearch ?? null,
+            subtitle: seesClientNames(ctx) ? (e.customerNamesForSearch ?? null) : null,
             status: e.status,
             counterpartyId: null,
         }));

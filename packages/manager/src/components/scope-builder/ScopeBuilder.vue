@@ -17,6 +17,7 @@ import { inputOf, type ScopeSubject } from '../../utils/scopeSlices';
 import ScopeCheckPanel from './ScopeCheckPanel.vue';
 import ScopeConditions from './ScopeConditions.vue';
 import ScopePreviewPanel from './ScopePreviewPanel.vue';
+import { seesScopeSubjects } from '../../utils/scopeIdentity';
 
 const props = withDefaults(
     defineProps<{
@@ -65,6 +66,9 @@ const { preview, previewing, check, checking, issue, failure } = evaluation;
 watch(issue, value => emit('update:issue', value), { immediate: true });
 watch(preview, value => emit('previewed', value));
 
+const named = computed(() =>
+    seesScopeSubjects(name => auth.hasPermission(name), props.subjectType),
+);
 const slices = shallowRef<SettingsScopeSlice[]>([]);
 const slicesFailure = shallowRef<ScopeFailure | null>(null);
 const offered = computed(() =>
@@ -90,7 +94,10 @@ const failureText = computed(() => {
     return te(id) ? t(id) : t('scopeBuilder.error.generic');
 });
 
-defineExpose({ save: model.save, issue });
+// The stored conditions use an attribute the caller may not see; the host must not overwrite them.
+const locked = computed(() => loadFailure.value?.code === 'SCOPE_SLICE_FORBIDDEN');
+
+defineExpose({ save: model.save, issue, locked });
 </script>
 
 <template>
@@ -112,11 +119,12 @@ defineExpose({ save: model.save, issue });
                     :preview="preview"
                     :issue="issue"
                     :loading="previewing"
+                    :counts-only="!named"
                     @run="evaluation.runPreview"
                     @more="evaluation.loadMore"
                 />
                 <ScopeCheckPanel
-                    v-if="withCheck"
+                    v-if="withCheck && named"
                     :key="subjectType"
                     :subject="subjectType"
                     :result="check"

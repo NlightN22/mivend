@@ -3,7 +3,7 @@ import type { RequestContext } from '@vendure/core';
 
 import { SpecialTermsEconomicsService } from '../../special-terms-economics.service';
 
-const ctx = {} as RequestContext;
+const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
 const input = {
     counterpartyIds: ['1', '2'],
     percent: 10,

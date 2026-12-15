@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
     fetchPartner: vi.fn(),
     fetchPartnerCounterparties: vi.fn(),
 }));
+const rights = vi.hoisted(() => ({ hasPermission: vi.fn() }));
+vi.mock('../../stores/auth', () => ({ useAuthStore: () => rights }));
 vi.mock('../../api/partners', () => ({
     fetchPartner: api.fetchPartner,
     fetchPartnerCounterparties: api.fetchPartnerCounterparties,
@@ -83,6 +85,7 @@ async function mountCard(): Promise<ReturnType<typeof mount>> {
 beforeEach(() => {
     setActivePinia(createPinia());
     vi.resetAllMocks();
+    rights.hasPermission.mockImplementation((right: string) => right === 'ReadCounterparty');
     window.matchMedia = ((query: string) => ({
         matches: false,
         media: query,
@@ -101,6 +104,15 @@ beforeEach(() => {
 });
 
 describe('MarketingActivityPage', () => {
+    it('counts the named customers for a viewer who may not see them', async () => {
+        rights.hasPermission.mockReturnValue(false);
+        api.fetchMarketingActivity.mockResolvedValue(activity);
+        const wrapper = await mountCard();
+        expect(wrapper.text()).toContain('Named customers: 1');
+        expect(wrapper.text()).not.toContain('Customer Eleven');
+        expect(api.fetchCounterpartyParties).not.toHaveBeenCalled();
+    });
+
     it('shows the facts, the status, the participants and the link to the registry row', async () => {
         api.fetchMarketingActivity.mockResolvedValue(activity);
         const wrapper = await mountCard();

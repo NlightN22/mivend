@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampSkip, ctxQuery } from 'shared';
 
-import { callerMayUse } from './scope-access';
+import { assertSeesSubjects, callerMayUse, seesSubjects } from './scope-access';
 import { compileScope } from './scope-compile';
 import { withStatementTimeout } from './scope-db';
 import { ScopeError } from './scope-errors';
 import { ScopeEvaluationService, type SubjectEvaluation } from './scope-evaluation.service';
-import { bindNarrowing, ScopeVisibility } from './scope-visibility';
+import { bindNarrowing, ScopeVisibility, type Narrowing } from './scope-visibility';
 import { scopeCondition, SUBJECT_BASE } from './scope-sql';
 import { validateTree } from './scope-validate';
 import { SliceFreshnessService } from './slice-freshness.service';
@@ -60,15 +60,62 @@ export class ScopePreviewService {
     ): Promise<ScopePreview> {
         const criteria = validateTree(tree, subject, callerMayUse(ctx));
         const fresh = await this.freshness.of(ctx, criteria);
-        const base = SUBJECT_BASE[subject];
-        const condition = scopeCondition(subject, compileScope(tree, fresh.stale));
+        const named = seesSubjects(ctx, subject);
+        // Counts over the whole base: without names there is nothing to hide behind own-clients visibility.
+        const narrowing =
+            !named && (subject === 'counterparty' || subject === 'partner')
+                ? null
+                : await this.visibility.of(ctx, subject);
         const offset = Math.min(clampSkip(skip), PREVIEW_CAP);
-        const narrowing = await this.visibility.of(ctx, subject);
+        const { total, ids } = await this.matching(
+            ctx,
+            subject,
+            tree,
+            fresh.stale,
+            narrowing,
+            named ? offset : null,
+        );
+        return {
+            subjectType: subject,
+            total: Math.min(total, PREVIEW_CAP),
+            totalCapped: total > PREVIEW_CAP,
+            cap: PREVIEW_CAP,
+            dataDate: fresh.dataDate,
+            staleSlices: [...fresh.stale],
+            sample: named ? await this.evaluation.evaluate(ctx, subject, tree, ids, fresh) : [],
+            limited: !!narrowing,
+        };
+    }
+
+    // For a rule's own figure, whoever asks for it; null when a stale slice makes it unknown.
+    async count(
+        ctx: RequestContext,
+        subject: SubjectType,
+        tree: GroupNode,
+    ): Promise<number | null> {
+        const criteria = validateTree(tree, subject, () => true);
+        const fresh = await this.freshness.of(ctx, criteria);
+        if (fresh.stale.size > 0) return null;
+        const { total } = await this.matching(ctx, subject, tree, fresh.stale, null, null);
+        return Math.min(total, PREVIEW_CAP);
+    }
+
+    // `offset` null reads no sample.
+    private matching(
+        ctx: RequestContext,
+        subject: SubjectType,
+        tree: GroupNode,
+        stale: ReadonlySet<string>,
+        narrowing: Narrowing | null,
+        offset: number | null,
+    ): Promise<{ total: number; ids: number[] }> {
+        const base = SUBJECT_BASE[subject];
+        const condition = scopeCondition(subject, compileScope(tree, stale));
         if (narrowing) {
             const seen = bindNarrowing(narrowing, condition.values);
             condition.sql = `(${condition.sql}) AND (${seen})`;
         }
-        const { total, ids } = await withStatementTimeout(this.connection, ctx, async txCtx => {
+        return withStatementTimeout(this.connection, ctx, async txCtx => {
             const [{ n }] = await ctxQuery<Array<{ n: number }>>(
                 this.connection,
                 txCtx,
@@ -76,6 +123,7 @@ export class ScopePreviewService {
                    WHERE ${condition.sql} LIMIT ${PREVIEW_CAP + 1}) t`,
                 condition.values,
             );
+            if (offset === null) return { total: n, ids: [] };
             const sample = await ctxQuery<Array<{ id: number }>>(
                 this.connection,
                 txCtx,
@@ -85,16 +133,6 @@ export class ScopePreviewService {
             );
             return { total: n, ids: sample.map(row => Number(row.id)) };
         });
-        return {
-            subjectType: subject,
-            total: Math.min(total, PREVIEW_CAP),
-            totalCapped: total > PREVIEW_CAP,
-            cap: PREVIEW_CAP,
-            dataDate: fresh.dataDate,
-            staleSlices: [...fresh.stale],
-            sample: await this.evaluation.evaluate(ctx, subject, tree, ids, fresh),
-            limited: !!narrowing,
-        };
     }
 
     async check(
@@ -103,6 +141,7 @@ export class ScopePreviewService {
         tree: GroupNode,
         subjectId: number,
     ): Promise<ScopeCheck> {
+        assertSeesSubjects(ctx, subject);
         const criteria = validateTree(tree, subject, callerMayUse(ctx));
         const fresh = await this.freshness.of(ctx, criteria);
         const narrowing = await this.visibility.of(ctx, subject);

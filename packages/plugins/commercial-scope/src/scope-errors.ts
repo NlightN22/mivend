@@ -12,6 +12,10 @@ export const SCOPE_ERRORS = {
     operator: ['SCOPE_OPERATOR_NOT_ALLOWED', 'The operator is not allowed for this slice'],
     value: ['SCOPE_INVALID_VALUE', 'The criterion value is not valid'],
     slicePermission: ['SCOPE_SLICE_FORBIDDEN', 'You may not use this slice'],
+    identityPermission: [
+        'SCOPE_IDENTITY_FORBIDDEN',
+        'You see counts only; single records are not shown to you',
+    ],
     notFound: ['SCOPE_NOT_FOUND', 'Scope not found'],
     subjectNotFound: ['SCOPE_SUBJECT_NOT_FOUND', 'Subject not found'],
     versionConflict: ['SCOPE_VERSION_CONFLICT', 'The scope was changed by someone else'],

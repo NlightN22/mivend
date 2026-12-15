@@ -123,6 +123,8 @@ const settingsCommercial: typeof en = {
     },
     access: {
         ReadCounterpartyCredit: 'Просмотр кредита контрагента',
+        ReadCounterparty: 'Просмотр контрагентов',
+        ReadPartners: 'Просмотр партнёров',
     },
 };
 

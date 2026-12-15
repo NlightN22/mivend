@@ -106,13 +106,18 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 
 | Right | Opens | Default roles |
 | --- | --- | --- |
-| `ReadRebate` | rebate reads and registries | general director, marketer |
+| `ReadRebate` | rebate reads and registries; whatever names a partner also needs `ReadPartners` | general director, marketer |
 | `ManageRebateAgreement` | individual agreements | general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
 | `ReviewRebateSettlement` | prepare and submit a settlement for approval, send a refused one to the ERP again | general director |
 | `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
 | `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
 | `ManageCommercialSettings` | create, publish and retire compatibility rules, limits and mechanism templates; no approval step | general director (superadmin holds every right) |
+
+The marketer works without clients (owner, 2026-12-14): no `ReadCounterparty`, `ReadCounterpartyCredit` or
+`ReadPartners`, data scope `own`. Without `ReadPartners` the agreement and settlement registries and cards, the partner
+card rebate block, participant lists, per-partner progress and joining or leaving a program are refused; a program shows
+`participantCount` only. Programs, their drafts, approval, suspension and end stay with `ManageRebateProgram`.
 
 The role `marketer` is created by bootstrap when missing; the rights
 added to existing roles are delivered by the 1.1.181 release grants. A custom role that created marketing activities

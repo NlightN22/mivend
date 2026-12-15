@@ -8,6 +8,7 @@ import {
 
 import type { RegisterListInput } from './rebate-register-query';
 import { RebateRegisterService, type RegisterPage } from './rebate-register.service';
+import { assertSeesPartners } from './rebate-identity';
 
 const READ = CustomPermission.ReadRebate.Permission;
 
@@ -24,6 +25,7 @@ export class RebateRegisterResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: RegisterListInput },
     ): Promise<RegisterPage<Record<string, unknown>>> {
+        assertSeesPartners(ctx);
         const owners = await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership);
         return this.register.agreements(ctx, args.options, owners);
     }
@@ -34,6 +36,7 @@ export class RebateRegisterResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: RegisterListInput },
     ): Promise<RegisterPage<Record<string, unknown>>> {
+        assertSeesPartners(ctx);
         const owners = await ownershipOwnerIds(this.accessScope, ctx, args.options?.ownership);
         return this.register.settlements(ctx, args.options, owners);
     }
@@ -44,6 +47,7 @@ export class RebateRegisterResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown> | null> {
+        assertSeesPartners(ctx);
         return this.register.settlement(ctx, args.uuid);
     }
 }

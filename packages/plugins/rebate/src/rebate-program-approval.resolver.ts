@@ -26,6 +26,14 @@ export class RebateProgramApprovalResolver {
         return this.port.lastAttempt(ctx, program.uuid);
     }
 
+    @ResolveField()
+    participantCount(
+        @Ctx() ctx: RequestContext,
+        @Parent() program: { uuid: string },
+    ): Promise<number> {
+        return this.reads.participantCount(ctx, program.uuid);
+    }
+
     @Transaction()
     @Mutation()
     @Allow(CustomPermission.ManageRebateProgram.Permission)

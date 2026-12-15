@@ -36,6 +36,13 @@ query ScopeBuilderCheck($subjectType: String!, $tree: ScopeGroupInput!, $subject
     }
 }
 
+query ScopeValueOptions($sliceKey: String!, $search: String!) {
+    scopeValueOptions(sliceKey: $sliceKey, search: $search) {
+        id
+        label
+    }
+}
+
 query ScopeRegionOptions($search: String!) {
     scopeRegionOptions(search: $search) {
         id

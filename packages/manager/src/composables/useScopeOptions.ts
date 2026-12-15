@@ -1,23 +1,28 @@
-import { computed, ref, type ComputedRef } from 'vue';
+import { computed, ref, type ComputedRef, type Ref } from 'vue';
+import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { useI18n } from 'vue-i18n';
-import { ENTITY_FILTERS, type EntityKey } from '../api/entityFilterRegistry';
-import { adminApi } from '../api/client';
-import { PriceTypeOptionsDocument } from '../api/generated/graphql';
+import { ENTITY_FILTERS } from '../api/entityFilterRegistry';
+import { fetchScopeValues } from '../api/scopeValueSources';
 import type { ScopeValue } from '../utils/scopeDraft';
 import type { SliceInput } from '../utils/scopeSlices';
 import { sharedFilterOptions } from './sharedFilterOptions';
 
-const usePriceTypeCodeOptions = sharedFilterOptions('price types', async () =>
-    // A counterparty stores the code of its price type.
-    (await adminApi(PriceTypeOptionsDocument)).priceTypes.map(p => ({
-        value: p.code,
-        label: p.name,
-    })),
-);
+const directoryOptions = (name: string, sliceKey: string) =>
+    sharedFilterOptions(name, async () =>
+        (await fetchScopeValues(sliceKey, '')).map(v => ({ value: v.id, label: v.label })),
+    );
+const useManagerValues = directoryOptions('scope managers', 'counterparty.manager');
+const useChannelValues = directoryOptions('scope channels', 'counterparty.channel');
+const usePriceTypeValues = directoryOptions('scope price types', 'counterparty.priceType');
 
-const registryOptions = (entity: EntityKey): (() => ScopeValue[]) => {
-    const source = ENTITY_FILTERS[entity].source;
-    if (source.kind !== 'options') throw new Error(`${entity} has no option list`);
+const listed = (use: () => Ref<FilterOption[]>): ComputedRef<ScopeValue[]> => {
+    const list = use();
+    return computed(() => list.value.map(o => ({ id: String(o.value), label: o.label })));
+};
+
+const branchOptions = (): (() => ScopeValue[]) => {
+    const source = ENTITY_FILTERS.branch.source;
+    if (source.kind !== 'options') throw new Error('branch has no option list');
     const list = source.options();
     return () => list.value.map(o => ({ id: String(o.value), label: o.label }));
 };
@@ -27,15 +32,13 @@ export function useScopeOptions(input: SliceInput): ComputedRef<ScopeValue[]> | 
     const { t } = useI18n();
     switch (input) {
         case 'branch':
-            return computed(registryOptions('branch'));
+            return computed(branchOptions());
         case 'manager':
-            return computed(registryOptions('customerManager'));
+            return listed(useManagerValues);
         case 'channel':
-            return computed(registryOptions('salesChannel'));
-        case 'priceType': {
-            const list = usePriceTypeCodeOptions();
-            return computed(() => list.value.map(o => ({ id: String(o.value), label: o.label })));
-        }
+            return listed(useChannelValues);
+        case 'priceType':
+            return listed(usePriceTypeValues);
         case 'partnerStatus':
             return computed(() =>
                 ['active', 'inactive'].map(id => ({ id, label: t(`scopeBuilder.status.${id}`) })),

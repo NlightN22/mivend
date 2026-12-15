@@ -73,6 +73,15 @@ export class CommercialScopeResolver {
 
     @Query()
     @Allow(MANAGE)
+    scopeValueOptions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { sliceKey: string; search: string },
+    ): Promise<ScopeValueOption[]> {
+        return this.options.values(ctx, args.sliceKey, args.search);
+    }
+
+    @Query()
+    @Allow(MANAGE)
     scopeValueLabels(
         @Ctx() ctx: RequestContext,
         @Args() args: { sliceKey: string; ids: string[] },

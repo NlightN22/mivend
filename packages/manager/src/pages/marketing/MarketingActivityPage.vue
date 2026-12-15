@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { MvErrorState, MvSkeleton, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
 import { fetchCounterpartyParties, type PartnerRef } from '../../api/counterpartyParties';
-import PartnerNameLink from '../../components/partners/PartnerNameLink.vue';
 import {
     DISCOUNT_STATUS_BADGE_VARIANT,
     camelKey,
@@ -14,12 +13,14 @@ import {
 } from '../../api/discounts';
 import { fetchMarketingActivity, type MarketingActivityDetail } from '../../api/marketing';
 import MarketingStopAction from './MarketingStopAction.vue';
+import { useAuthStore } from '../../stores/auth';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import MarketingPublishButton from './MarketingPublishButton.vue';
 import { filledSections } from '../../utils/marketingCardSections';
 import { useMechanismTemplateLabels } from '../../composables/useMechanismTemplateLabels';
 import MarketingCardSection from '../../components/marketing/MarketingCardSection.vue';
+import MarketingParticipantsSection from '../../components/marketing/MarketingParticipantsSection.vue';
 import MarketingResultsSection from '../../components/marketing/MarketingResultsSection.vue';
 
 const { t } = useI18n();
@@ -28,6 +29,8 @@ const { formatMinor } = useCurrency();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const activity = ref<MarketingActivityDetail | null>(null);
+const auth = useAuthStore();
+const namesClients = computed(() => auth.hasPermission('ReadCounterparty'));
 const audience = ref<Array<{ id: string; name: string; partner: PartnerRef | null }>>([]);
 const groupName = ref('');
 const loading = ref(true);
@@ -43,10 +46,10 @@ async function load(): Promise<void> {
         if (!found) return;
         const ids = found.counterpartyIds ?? [];
         const [parties, facets] = await Promise.allSettled([
-            fetchCounterpartyParties(ids),
+            namesClients.value ? fetchCounterpartyParties(ids) : Promise.resolve(new Map()),
             fetchFacets(),
         ]);
-        audience.value = ids.map(i => {
+        audience.value = (namesClients.value ? ids : []).map(i => {
             const party = parties.status === 'fulfilled' ? parties.value.get(i) : undefined;
             return { id: i, name: party?.name ?? i, partner: party?.partner ?? null };
         });
@@ -131,20 +134,12 @@ onMounted(load);
                 </dl>
             </MarketingCardSection>
 
-            <MarketingCardSection
-                :title="t('marketing.card.participants')"
+            <MarketingParticipantsSection
+                :activity="activity"
+                :audience="audience"
+                :names-clients="namesClients"
                 :filled="filled!.participants"
-                data-section="participants"
-            >
-                <p v-if="activity.scope === 'all'" class="marketing-card__note">
-                    {{ t('marketing.scope.all') }}
-                </p>
-                <ul v-else class="marketing-card__customers">
-                    <li v-for="customer in audience" :key="customer.id">
-                        <PartnerNameLink :name="customer.name" :partner="customer.partner" />
-                    </li>
-                </ul>
-            </MarketingCardSection>
+            />
 
             <MarketingCardSection
                 :title="t('marketing.card.mechanic')"
@@ -275,11 +270,6 @@ onMounted(load);
 
 .marketing-card__note {
     margin: 0 0 8px;
-}
-
-.marketing-card__customers {
-    margin: 0;
-    padding-left: 18px;
 }
 
 @media (max-width: 800px) {

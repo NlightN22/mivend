@@ -33,7 +33,13 @@ describe('commercial scope slice permissions on saved scopes', () => {
         const code = 'scope-no-credit';
         const role = await call<{ createRole: { id: string } }>(
             `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
-            { i: { code, description: code, permissions: ['ManageCommercialScope'] } },
+            {
+                i: {
+                    code,
+                    description: code,
+                    permissions: ['ManageCommercialScope', 'ReadCounterparty'],
+                },
+            },
         );
         created.roles.push(role.createRole.id);
         const email = `${code}@access.test`;

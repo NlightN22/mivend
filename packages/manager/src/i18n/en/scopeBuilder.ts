@@ -68,6 +68,7 @@ export default {
     runPreview: 'Show members',
     showMore: 'Show more',
     limited: 'The result is limited to the records you have access to.',
+    countsOnly: 'Only the number is shown: you do not see individual records.',
     total: {
         partner: 'Partners: {n}',
         counterparty: 'Counterparties: {n}',
@@ -118,6 +119,7 @@ export default {
         SCOPE_UNKNOWN_SLICE: 'One of the attributes no longer exists.',
         SCOPE_OPERATOR_NOT_ALLOWED: 'The operator is not allowed for this attribute.',
         SCOPE_INVALID_VALUE: 'One of the values is not valid.',
+        SCOPE_IDENTITY_FORBIDDEN: 'You see counts only; single records are not shown to you.',
         SCOPE_SLICE_FORBIDDEN: 'You have no access to one of the attributes.',
         SCOPE_VERSION_CONFLICT: 'The conditions were changed by someone else. Reload the page.',
         SCOPE_FROZEN: 'The conditions are frozen.',

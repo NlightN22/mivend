@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource, SelectQueryBuilder } from 'typeorm';
-import { AutoIncrementIdStrategy } from '@vendure/core';
+import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
@@ -9,7 +9,6 @@ import {
     createTestSchema,
     dropTestSchema,
     testDataSourceConnectionOptions,
-    testRequestContext as ctx,
     testSchemaOptions,
 } from 'shared';
 
@@ -22,6 +21,9 @@ import { GrantRequestPort } from '../../grant-request.port';
 import { MarketingActivity } from '../../marketing-activity.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import type { CreateMarketingActivityInput } from '../../marketing-activity.types';
+
+// A caller with the client read rights, which naming customers requires.
+const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
 
 const ENTITIES = [
     Counterparty,

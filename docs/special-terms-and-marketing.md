@@ -124,7 +124,10 @@ Special terms and marketing activity forms read the published mechanism template
 
 Both forms can limit who gets the terms (`applicability_scope`, `docs/commercial-scope.md`): a counterparty scope by
 partner, counterparty, group, territory, channel and the other counterparty slices, with exclusions. It needs
-`ManageCommercialScope`; without it the block is not shown.
+`ManageCommercialScope`; without it the block is not shown. Without `ReadCounterparty` (the marketer) a marketing
+activity is for everyone its conditions select: no partner or counterparty can be named, partner names are withheld from
+the registry, its search and its cards, and a condition for one client is filed by a manager as special terms from the
+partner card.
 
 - It only narrows: the grant still reaches nobody it did not name. A document without a scope prices as before.
 - Applied to the customer's price, quantity steps, price benefits, below-floor coverage and `myCommercialTerms`.

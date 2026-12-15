@@ -46,6 +46,7 @@ export const COUNTERPARTY_SLICES: SliceDefinition[] = [
         subject: 'counterparty',
         context: 'counterparty',
         valueType: 'id',
+        access: 'ReadCounterparty',
         field: { kind: 'id', sql: 'c.id' },
     }),
     slice({
@@ -53,6 +54,7 @@ export const COUNTERPARTY_SLICES: SliceDefinition[] = [
         subject: 'counterparty',
         context: 'partner',
         valueType: 'id',
+        access: 'ReadPartners',
         field: { kind: 'string', sql: PARTNER_OF, array: true },
     }),
     slice({

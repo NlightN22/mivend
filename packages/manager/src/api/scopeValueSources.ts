@@ -8,10 +8,9 @@ import type { SliceInput } from '../utils/scopeSlices';
 import { adminApi } from './client';
 import { fetchCustomersPage } from './customers';
 import { ENTITY_FILTERS, type EntityKey } from './entityFilterRegistry';
-import { ScopeRegionOptionsDocument } from './generated/graphql';
+import { ScopeRegionOptionsDocument, ScopeValueOptionsDocument } from './generated/graphql';
 import { fetchGlobalSearch } from './globalSearch';
-import { searchBrands, searchCollections, searchProducts } from './territoryProduct';
-import { fetchTerritories } from './territoriesList';
+import { searchCollections, searchProducts } from './territoryProduct';
 
 export type ValueSearch = (term: string) => Promise<ScopeValue[]>;
 
@@ -38,12 +37,6 @@ const counterparties: ValueSearch = async term =>
         label: c.shortName,
     }));
 
-const territories: ValueSearch = async term =>
-    (await fetchTerritories({ search: term.trim(), take: TAKE })).items.map(item => ({
-        id: item.id,
-        label: item.name,
-    }));
-
 const regions: ValueSearch = async term =>
     (await adminApi(ScopeRegionOptionsDocument, { search: term })).scopeRegionOptions;
 
@@ -53,22 +46,31 @@ const orders: ValueSearch = async term =>
         .flatMap(group => group.items)
         .map(item => ({ id: item.id, label: item.number || item.title }));
 
+// Attribute directories come from the scope API, which needs no right over the directory's own screens.
+export const fetchScopeValues = async (sliceKey: string, search: string): Promise<ScopeValue[]> =>
+    (await adminApi(ScopeValueOptionsDocument, { sliceKey, search })).scopeValueOptions;
+
+const directory =
+    (sliceKey: string): ValueSearch =>
+    async term =>
+        term.trim() ? fetchScopeValues(sliceKey, term) : [];
+
 export function searchFor(input: SliceInput | 'order'): ValueSearch | null {
     switch (input) {
         case 'group':
-            return registryLookup('customerGroup');
+            return directory('counterparty.group');
         case 'partner':
             return registryLookup('partner');
         case 'counterparty':
             return counterparties;
         case 'territory':
-            return territories;
+            return directory('counterparty.territory');
         case 'region':
             return regions;
         case 'product':
             return searchProducts;
         case 'brand':
-            return searchBrands;
+            return directory('product.brand');
         case 'category':
             return searchCollections;
         case 'order':

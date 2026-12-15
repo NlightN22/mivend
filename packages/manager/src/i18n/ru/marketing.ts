@@ -82,6 +82,7 @@ export default {
         cancel: 'Отмена',
     },
     card: {
+        customerCount: 'Выбранных клиентов: {n}. Названия вам не показываются.',
         compatibility: 'Совместимость',
         highestDiscountWins: 'Не суммируется с другими скидками: действует наибольшая',
         back: 'К активностям',

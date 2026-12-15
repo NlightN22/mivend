@@ -10,6 +10,7 @@ import {
 import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
 import { RebateApprovalService } from './rebate-approval.service';
 import { RebateReadService } from './rebate-read.service';
+import { assertSeesPartners } from './rebate-identity';
 
 const READ = CustomPermission.ReadRebate.Permission;
 const MANAGE = CustomPermission.ManageRebateAgreement.Permission;
@@ -42,6 +43,7 @@ export class RebateResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown> | null> {
+        assertSeesPartners(ctx);
         return this.reads.agreement(ctx, args.uuid);
     }
 
@@ -51,6 +53,7 @@ export class RebateResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { partnerUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
+        assertSeesPartners(ctx);
         return this.reads.agreementsOfPartner(ctx, args.partnerUuid, args.take);
     }
 
@@ -66,6 +69,7 @@ export class RebateResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { agreementUuid: string },
     ): Promise<unknown> {
+        assertSeesPartners(ctx);
         return this.reads.progress(ctx, args.agreementUuid);
     }
 
@@ -75,6 +79,7 @@ export class RebateResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { agreementUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
+        assertSeesPartners(ctx);
         return this.reads.settlements(ctx, args.agreementUuid, args.take);
     }
 

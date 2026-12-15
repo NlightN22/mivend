@@ -142,6 +142,7 @@ describe('rebate API permissions', () => {
     let root: string;
     let none: string;
     let readOnly: string;
+    let nameless: string;
     let agreementWriter: string;
     let reviewer: string;
     let settingsOnly: string;
@@ -175,7 +176,8 @@ describe('rebate API permissions', () => {
     beforeAll(async () => {
         root = await staffToken('superadmin');
         none = await actorWith('rebate-none', ['ReadCatalog']);
-        readOnly = await actorWith('rebate-read', ['ReadRebate']);
+        readOnly = await actorWith('rebate-read', ['ReadRebate', 'ReadPartners']);
+        nameless = await actorWith('rebate-nameless', ['ReadRebate', 'ManageRebateProgram']);
         agreementWriter = await actorWith('rebate-agreement-writer', ['ManageRebateAgreement']);
         reviewer = await actorWith('rebate-reviewer', ['ReviewRebateSettlement']);
         settingsOnly = await actorWith('rebate-settings', ['ManageCommercialSettings']);
@@ -210,6 +212,23 @@ describe('rebate API permissions', () => {
                 const result = await admin(token, query, variables);
                 expect(result.errors.join()).toMatch(DENIED);
             }
+        },
+    );
+
+    const PARTNER_NAMING = READS.filter(
+        ([name]) => !['rebateTemplates', 'rebateProgram', 'rebatePrograms'].includes(name),
+    );
+
+    it.each(PARTNER_NAMING)('refuses %s without ReadPartners', async (_name, query) => {
+        const result = await admin(nameless, query, { u: UUID });
+        expect(result.errors.join()).toMatch(DENIED);
+    });
+
+    it.each(PROGRAM_WRITES.filter(([name]) => /^(join|exit)/.test(name)))(
+        'refuses %s without ReadPartners',
+        async (_name, query, variables) => {
+            const result = await admin(nameless, query, variables);
+            expect(result.errors.join()).toMatch(DENIED);
         },
     );
 

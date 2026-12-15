@@ -49,3 +49,4 @@ export type { VisibilitySubjectKind } from './src/entities/visibility-grant.enti
 export { VisibilityGrantReader } from './src/visibility-grant-reader.service';
 export { UnsortedAdministratorService } from './src/unsorted-administrator.service';
 export { DEFAULT_ROLES } from './src/default-roles';
+export { seesClientNames, seesPartners } from './src/identity-access';

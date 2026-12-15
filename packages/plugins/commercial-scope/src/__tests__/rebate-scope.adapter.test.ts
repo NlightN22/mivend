@@ -26,11 +26,11 @@ describe('RebateScopeAdapter', () => {
         }
     });
 
-    it('asks as the caller with access enforced and registers itself on the port at start', async () => {
+    it('asks as the rule itself and registers itself on the port at start', async () => {
         const { instance, port, evaluate } = adapter('matched');
         expect(await port.evaluatePartner(ctx, 'scope', 7)).toBe('unknown');
         instance.onApplicationBootstrap();
         expect(await port.evaluatePartner(ctx, 'scope', 7)).toBe('matched');
-        expect(evaluate).toHaveBeenCalledWith(ctx, 'scope', [7], { enforceAccess: true });
+        expect(evaluate).toHaveBeenCalledWith(ctx, 'scope', [7]);
     });
 });

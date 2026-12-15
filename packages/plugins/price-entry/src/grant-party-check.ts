@@ -1,6 +1,6 @@
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import type { ID } from '@vendure/common/lib/shared-types';
-import { AccessScopeService } from '@mivend/plugin-access-control';
+import { AccessScopeService, seesClientNames } from '@mivend/plugin-access-control';
 import { applyCounterpartyVisibilityScope, Counterparty } from '@mivend/plugin-counterparty';
 import { PartnerCounterparty } from '@mivend/plugin-partners';
 import { In } from 'typeorm';
@@ -19,6 +19,7 @@ export async function assertNamedParties(
     partnerId?: ID | null,
 ): Promise<void> {
     if (counterpartyIds.length === 0) return;
+    if (!seesClientNames(ctx)) throw new UserInputError(PARTY_REFUSED);
     if (!counterpartyIds.every(id => /^[0-9]{1,9}$/.test(String(id)))) {
         throw new UserInputError(PARTY_REFUSED);
     }

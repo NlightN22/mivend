@@ -31,9 +31,8 @@ export class RebateScopeAdapter implements RebateScopeEvaluator, OnApplicationBo
         scopeUuid: string,
         partnerId: number,
     ): Promise<PartnerScopeVerdict> {
-        const answer = await this.scopes.evaluate(ctx, scopeUuid, [partnerId], {
-            enforceAccess: true,
-        });
+        // A rule's own verdict: accrual and the client portal ask too, the API reads gate who may.
+        const answer = await this.scopes.evaluate(ctx, scopeUuid, [partnerId]);
         const result = answer.subjects[0]?.result;
         return result === 'matched' || result === 'not_matched' ? result : 'unknown';
     }
@@ -51,7 +50,6 @@ export class RebateScopeAdapter implements RebateScopeEvaluator, OnApplicationBo
             );
             return n;
         }
-        const preview = await this.previews.preview(ctx, scope.subjectType, scope.tree);
-        return preview.staleSlices.length > 0 ? null : preview.total;
+        return this.previews.count(ctx, scope.subjectType, scope.tree);
     }
 }

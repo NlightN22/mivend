@@ -67,6 +67,7 @@ export default {
         exit: 'The partner leaves the program and cannot return. Confirm the exit?',
     },
     participants: {
+        countOnly: 'Partners joined: {n}. Names are not shown to you.',
         title: 'Participants',
         join: 'Join the partner',
         notRunning: 'Partners can join only while the program is running.',

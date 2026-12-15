@@ -9,7 +9,12 @@ import { crit, ctxWith, openScopeDb, seedBase, tree, type ScopeDb } from './scop
 // Real Postgres: who the scope of a commercial document takes, and when that scope may change.
 let scopes: ScopeDb;
 let adapter: DocumentScopeAdapter;
-const ctx = ctxWith(['ReadCounterpartyCredit', 'ManageCommercialScope']);
+const ctx = ctxWith([
+    'ReadCounterpartyCredit',
+    'ReadCounterparty',
+    'ReadPartners',
+    'ManageCommercialScope',
+]);
 let request: string;
 
 const input = (criteria = [crit('counterparty.partner', 'in', ['1'])]): SaveScopeInput => ({

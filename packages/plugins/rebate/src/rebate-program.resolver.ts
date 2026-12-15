@@ -10,6 +10,7 @@ import { guarded } from './rebate-program-guarded';
 import { RebateProgramJoinService } from './rebate-program-join.service';
 import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramService, type SaveProgramInput } from './rebate-program.service';
+import { assertSeesPartners } from './rebate-identity';
 
 const READ = CustomPermission.ReadRebate.Permission;
 const MANAGE = CustomPermission.ManageRebateProgram.Permission;
@@ -47,6 +48,7 @@ export class RebateProgramResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; take?: number },
     ): Promise<Array<Record<string, unknown>>> {
+        assertSeesPartners(ctx);
         return this.reads.participants(ctx, args.programUuid, args.take);
     }
 
@@ -56,6 +58,7 @@ export class RebateProgramResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; partnerUuid: string },
     ): Promise<unknown> {
+        assertSeesPartners(ctx);
         return this.reads.progress(ctx, args.programUuid, args.partnerUuid);
     }
 
@@ -65,6 +68,7 @@ export class RebateProgramResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; partnerUuid: string },
     ): Promise<boolean> {
+        assertSeesPartners(ctx);
         return this.reads.outsideScope(ctx, args.programUuid, args.partnerUuid);
     }
 
@@ -131,6 +135,7 @@ export class RebateProgramResolver {
             baseAmount?: number | null;
         },
     ): Promise<Row> {
+        assertSeesPartners(ctx);
         return guarded(async () => {
             await this.joins.join(
                 ctx,
@@ -153,6 +158,7 @@ export class RebateProgramResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { programUuid: string; partnerUuid: string; exitDate?: string | null },
     ): Promise<Row> {
+        assertSeesPartners(ctx);
         return guarded(async () => {
             await this.joins.exit(ctx, args.programUuid, args.partnerUuid, args.exitDate ?? null);
             return this.reads.participation(ctx, args.programUuid, args.partnerUuid);

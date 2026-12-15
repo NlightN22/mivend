@@ -12,9 +12,6 @@ import { DEFAULT_ROLE_PERMISSIONS_AT_1_1_18 } from './default-role-permissions-b
 const INITIAL_RIGHTS_OF_LATER_ROLES: Record<string, string[]> = {
     marketer: [
         'ReadCatalog',
-        'ReadCounterparty',
-        'ReadCounterpartyCredit',
-        'ReadPartners',
         'ReadRebate',
         'ManageRebateProgram',
         'ManageMarketingActivity',

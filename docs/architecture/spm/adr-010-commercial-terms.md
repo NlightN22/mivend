@@ -158,6 +158,8 @@ They replace open decision 1 below wherever the two differ.
 5. **Markup** is a benefit kind too (#499).
 6. The cost of a concession is shown for information from the analytics service.
 
+7. **The marketer does not get the client base.** The director and the marketer build applicability scopes; the marketer only from attributes (branch, group with subgroups, territory, channel, price type, region, manager and the like), sees counts only (no names, sample, check of one client or frozen list) and holds no counterparty or partner read right. A condition for one specific client is filed only as special terms from the partner card by a manager.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12): the contractual commitment stays on the contract and is entered once; there is no separate partner goal record. A rebate agreement belongs to the partner and takes its goal from a linked contract commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.

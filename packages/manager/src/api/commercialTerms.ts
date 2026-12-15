@@ -3,6 +3,8 @@ export interface CommercialTermsTab {
     path: string;
     // Null means the page opens for anyone who may open another page of the section.
     right: string | null;
+    // Needed besides `right`: the page shows partners or clients.
+    alsoRight?: string;
     labelKey: string;
     icon: string;
     group?: 'rebates';
@@ -12,6 +14,7 @@ export interface CommercialTermsCreateEntry {
     key: string;
     path: string;
     right: string;
+    alsoRight?: string;
     labelKey: string;
 }
 
@@ -36,6 +39,7 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
     },
     {
         key: 'rebates',
+        alsoRight: 'ReadPartners',
         path: '/commercial-terms/rebates',
         right: 'ReadRebate',
         labelKey: 'commercialTerms.tabs.rebates',
@@ -52,6 +56,7 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
     },
     {
         key: 'rebateSettlements',
+        alsoRight: 'ReadPartners',
         path: '/commercial-terms/rebates/settlements',
         right: 'ReadRebate',
         labelKey: 'commercialTerms.tabs.rebateSettlements',
@@ -70,6 +75,7 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
 export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
     {
         key: 'specialTerms',
+        alsoRight: 'ReadCounterparty',
         path: '/commercial-terms/special-terms/new',
         right: 'RequestDiscountGrantApproval',
         labelKey: 'commercialTerms.create.specialTerms',
@@ -97,15 +103,18 @@ export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
 export function visibleCommercialTermsTabs(
     has: (permission: string) => boolean,
 ): CommercialTermsTab[] {
-    const pages = COMMERCIAL_TERMS_TABS.filter(tab => tab.right !== null && has(tab.right));
-    if (pages.length === 0) return [];
-    return COMMERCIAL_TERMS_TABS.filter(tab => tab.right === null || has(tab.right));
+    const open = (tab: CommercialTermsTab): boolean =>
+        (tab.right === null || has(tab.right)) && (!tab.alsoRight || has(tab.alsoRight));
+    if (!COMMERCIAL_TERMS_TABS.some(tab => tab.right !== null && open(tab))) return [];
+    return COMMERCIAL_TERMS_TABS.filter(open);
 }
 
 export function visibleCommercialTermsCreate(
     has: (permission: string) => boolean,
 ): CommercialTermsCreateEntry[] {
-    return COMMERCIAL_TERMS_CREATE.filter(entry => has(entry.right));
+    return COMMERCIAL_TERMS_CREATE.filter(
+        entry => has(entry.right) && (!entry.alsoRight || has(entry.alsoRight)),
+    );
 }
 
 export function commercialTermsHome(has: (permission: string) => boolean): string | null {

@@ -13,6 +13,7 @@ import {
     AccessScopeService,
     CustomPermission,
     PriceTypeAccessService,
+    seesClientNames,
 } from '@mivend/plugin-access-control';
 
 import { MarketingActivityService } from './marketing-activity.service';
@@ -51,7 +52,7 @@ export class MarketingActivityResolver {
                 await narrowByOwnership(this.accessScope, ctx, qb, options.ownership);
             },
         );
-        await this.partnerScope.nameRows(ctx, page.items);
+        if (seesClientNames(ctx)) await this.partnerScope.nameRows(ctx, page.items);
         return page;
     }
 

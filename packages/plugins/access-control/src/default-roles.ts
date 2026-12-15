@@ -259,15 +259,13 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
         description: 'Marketer — mass rebate programs and marketing activities',
         permissions: [
             'ReadCatalog',
-            'ReadCounterparty',
-            'ReadCounterpartyCredit',
-            'ReadPartners',
             'ReadRebate',
             'ManageRebateProgram',
             'ManageMarketingActivity',
             'RequestDiscountGrantApproval',
             'ManageCommercialScope',
         ],
-        accessScopeConfig: { counterparty: 'all', order: 'own', partner: 'all' },
+        // Builds rules from attributes and sees counts only; holds no client or partner rows.
+        accessScopeConfig: { counterparty: 'own', order: 'own', partner: 'own' },
     },
 ];

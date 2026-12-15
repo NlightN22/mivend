@@ -177,13 +177,19 @@ export const router = createRouter({
                     path: 'commercial-terms/rebates',
                     name: 'commercial-terms-rebates',
                     component: () => import('../pages/commercial-terms/RebateAgreementsPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                    meta: {
+                        requiresAuth: true,
+                        requiresAllPermissions: ['ReadRebate', 'ReadPartners'],
+                    },
                 },
                 {
                     path: 'commercial-terms/rebates/settlements',
                     name: 'commercial-terms-rebate-settlements',
                     component: () => import('../pages/commercial-terms/RebateSettlementsPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                    meta: {
+                        requiresAuth: true,
+                        requiresAllPermissions: ['ReadRebate', 'ReadPartners'],
+                    },
                 },
                 {
                     path: 'commercial-terms/rebate-programs',
@@ -213,13 +219,19 @@ export const router = createRouter({
                     path: 'commercial-terms/rebate-agreements/:uuid',
                     name: 'commercial-terms-rebate-agreement',
                     component: () => import('../pages/commercial-terms/RebateAgreementPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                    meta: {
+                        requiresAuth: true,
+                        requiresAllPermissions: ['ReadRebate', 'ReadPartners'],
+                    },
                 },
                 {
                     path: 'commercial-terms/rebate-settlements/:uuid',
                     name: 'commercial-terms-rebate-settlement',
                     component: () => import('../pages/commercial-terms/RebateSettlementPage.vue'),
-                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadRebate'] },
+                    meta: {
+                        requiresAuth: true,
+                        requiresAllPermissions: ['ReadRebate', 'ReadPartners'],
+                    },
                 },
                 {
                     path: 'territories',

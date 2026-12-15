@@ -52,7 +52,7 @@ export function useCommercialTermsOverview(has: Has): CommercialTermsOverview {
         loading.value = true;
         const [special, rebates, marketing] = await Promise.all([
             has('ReadCatalog') ? settle(countSpecialTerms) : null,
-            has('ReadRebate') ? settle(() => countRebates()) : null,
+            has('ReadRebate') && has('ReadPartners') ? settle(() => countRebates()) : null,
             has('ReadCatalog') ? settle(countMarketing) : null,
         ]);
         const nextCounters: OverviewCounter[] = [];

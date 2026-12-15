@@ -51,6 +51,17 @@ export class RebateProgramReadService {
         );
     }
 
+    async participantCount(ctx: RequestContext, programUuid: string): Promise<number> {
+        const [{ n }] = await ctxQuery<Array<{ n: number }>>(
+            this.connection,
+            ctx,
+            `SELECT count(*)::int AS n FROM rebate_program_participation
+              WHERE "programUuid" = $1 AND status = 'joined'`,
+            [programUuid],
+        );
+        return n;
+    }
+
     participants(
         ctx: RequestContext,
         programUuid: string,

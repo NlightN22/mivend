@@ -121,5 +121,7 @@ export default {
     },
     access: {
         ReadCounterpartyCredit: 'Viewing counterparty credit',
+        ReadCounterparty: 'Viewing counterparties',
+        ReadPartners: 'Viewing partners',
     },
 };

@@ -25,8 +25,16 @@ describe('the Commercial terms section', () => {
         expect(commercialTermsHome(none)).toBeNull();
     });
 
+    it('shows only the program list to a holder of ReadRebate without partners', () => {
+        const [group] = commercialTermsNavItems(only('ReadRebate'), t);
+        expect(group.children?.map(c => c.path)).toEqual([
+            '/commercial-terms',
+            '/commercial-terms/rebate-programs',
+        ]);
+    });
+
     it('shows the overview and the rebate pages to a holder of ReadRebate', () => {
-        const has = only('ReadRebate');
+        const has = only('ReadRebate', 'ReadPartners');
         const [group] = commercialTermsNavItems(has, t);
         expect(group.label).toBe('shell.nav.commercialTerms');
         expect(group.children?.map(c => c.path)).toEqual([

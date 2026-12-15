@@ -81,7 +81,9 @@ export const tree = (
     groups: GroupNode[] = [],
 ): GroupNode => ({ operator, criteria, groups });
 
-export const ctxWith = (permissions: string[] = ['ReadCounterpartyCredit']): RequestContext =>
+const NAMED_RIGHTS = ['ReadCounterpartyCredit', 'ReadCounterparty', 'ReadPartners', 'ReadOrder'];
+
+export const ctxWith = (permissions: string[] = NAMED_RIGHTS): RequestContext =>
     ({
         activeUserId: 1,
         userHasPermissions: (wanted: string[]) => wanted.every(p => permissions.includes(p)),
@@ -169,7 +171,7 @@ export async function openScopeDb(tag: string, counter?: QueryCounter): Promise<
         connection,
         catalog,
         seen,
-        options: new ScopeOptionsService(connection, visibility),
+        options: new ScopeOptionsService(connection, visibility, {} as never),
         preview: new ScopePreviewService(connection, freshness, evaluation, visibility),
         saver: new ScopeSaveService(connection, catalog, owners),
         freezer: new ScopeFreezeService(connection, freshness, owners),

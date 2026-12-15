@@ -19,7 +19,8 @@ const router = useRouter();
 const { t, te } = useI18n();
 const authStore = useAuthStore();
 const uuid = typeof route.params.uuid === 'string' ? route.params.uuid : null;
-const page = useRebateProgramPage(uuid);
+const seesPartners = computed(() => authStore.hasPermission('ReadPartners'));
+const page = useRebateProgramPage(uuid, () => seesPartners.value);
 const canManage = computed(() => authStore.hasPermission('ManageRebateProgram'));
 const program = page.program;
 const title = computed(() =>
@@ -93,6 +94,7 @@ function onSaved(savedUuid: string): void {
             </RebateProgramActions>
             <RebateProgramParticipants
                 v-if="program.status !== 'draft' && program.status !== 'approval'"
+                :count="seesPartners ? null : program.participantCount"
                 :participants="page.participants.value"
                 :progress="page.progress.value"
                 :outside="page.outside.value"

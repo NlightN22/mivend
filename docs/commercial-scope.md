@@ -56,12 +56,18 @@ operator, value, `exclude`). At most 2 group levels, 30 criteria and 20 groups.
   included, and counted as excluded in a preview or a freeze, reported as unknown in a check.
 - **Operators and values** are validated against the slice before anything is stored; a value the engine cannot read
   refuses the save.
-- **Permission.** Saving, previewing and checking need `ManageCommercialScope` (default: general director). A slice that
-  names its own permission (`counterparty.creditLimit` needs `ReadCounterpartyCredit`) is refused to a caller without
-  it. Reading a saved scope (`applicabilityScope`, `checkApplicabilityScope`, freeze and unfreeze) applies the same
+- **Permission.** Saving, previewing and checking need `ManageCommercialScope` (default: general director and
+  marketer). A slice that names its own permission is refused to a caller without it: `counterparty.creditLimit` needs
+  `ReadCounterpartyCredit`, `counterparty.member` needs `ReadCounterparty`, `counterparty.partner` and `partner.member`
+  need `ReadPartners`. Reading a saved scope (`applicabilityScope`, `checkApplicabilityScope`, freeze and unfreeze) applies the same
   rule: a caller who may not use every slice of the tree is refused (`SCOPE_SLICE_FORBIDDEN`), so criteria of a hidden
   slice are never shown. A rule evaluating a saved scope through `ScopeSavedEvaluationService` runs as the system
   (authorship was checked at save).
+- **Counts only.** Whether a caller sees single records is decided per subject: `counterparty` needs
+  `ReadCounterparty`, `partner` needs `ReadPartners`, `order` needs `ReadOrder`; products are catalogue data. Without
+  the right a preview returns the count and no sample, and `checkScope` and `checkApplicabilityScope` are refused
+  (`SCOPE_IDENTITY_FORBIDDEN`). Counterparty and partner counts then cover the whole base (not the caller's own
+  clients): the marketer builds rules for everyone from attributes and learns no client.
 - **Removed slices.** A slice deleted from the code gives `unknown` (reason `SCOPE_REASON_SLICE_REMOVED`) at evaluation
   and counts as unknown in a preview or a freeze; it never throws. Saving a tree with an unknown slice is still refused.
 - **Units.** `counterparty.creditLimit` is whole currency units as stored in the column (unit `currency`); `order.total`
@@ -95,6 +101,12 @@ exclusion ends the question.
 All reads run with a statement timeout and bounded row counts; preview and freeze compile with the pessimistic reading
 above, a check shows the three-valued one.
 
+## Pickers
+
+`scopeValueOptions(sliceKey, search)` lists attribute values (group, manager, territory, channel, price type, brand)
+under `ManageCommercialScope` alone, so a rule author needs no right over those directories' screens. It names no
+client or partner. `scopeValueLabels` returns nothing for counterparty and partner values without the identity right.
+
 ## For rules (what #481 part 2 needs)
 
 `ScopeSavedEvaluationService.evaluate(ctx, scopeUuid, subjectIds)` evaluates a saved scope on up to 1 000 subjects in
@@ -115,7 +127,7 @@ The owner decides whether its scope may still change (`ScopeOwnerLock`); an owne
 
 ## API (admin)
 
-Queries: `scopeSlices(context)`, `previewScope`, `checkScope`, `applicabilityScope(uuid | owner)`,
+Queries: `scopeSlices(context)`, `scopeValueOptions`, `previewScope`, `checkScope`, `applicabilityScope(uuid | owner)`,
 `checkApplicabilityScope`. Mutations: `saveApplicabilityScope`, `freezeApplicabilityScope`,
 `unfreezeApplicabilityScope`. Errors carry stable codes (`SCOPE_EMPTY`, `SCOPE_FROZEN`, `SCOPE_VERSION_CONFLICT`,
 `SCOPE_TOO_LARGE_TO_FREEZE`, ...); the portal translates them in ru and en when the builder lands.
@@ -126,5 +138,7 @@ Queries: `scopeSlices(context)`, `previewScope`, `checkScope`, `applicabilitySco
   `src/slices/` (the integration tests build those tables, so a mismatch is caught there only for the columns used).
 - Product slices are exact ids (brand, category, product) and a name part; the typed-characteristic and
   property conditions of `shared/product-selection` are not slices yet.
-- Preview does not apply the caller's counterparty visibility: holders of `ManageCommercialScope` author rules for
-  every customer, like the discount rule editors, and the right is not given to managers by default.
+- A counts-only caller can narrow filters until the count is one; counts alone are accepted by the owner.
+- A condition for one specific client is not built by the marketer: a manager files it as special terms from the
+  partner card (naming counterparties needs the caller's own visibility of them and `ReadCounterparty` or
+  `ReadCustomer`).

@@ -81,6 +81,7 @@ export default {
         cancel: 'Cancel',
     },
     card: {
+        customerCount: 'Named customers: {n}. Names are not shown to you.',
         compatibility: 'Compatibility',
         highestDiscountWins: 'Not added to other discounts: the largest one applies',
         back: 'Back to activities',

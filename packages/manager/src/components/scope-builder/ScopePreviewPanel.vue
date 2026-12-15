@@ -12,6 +12,7 @@ const props = defineProps<{
     preview: ScopePreviewResult | null;
     issue: DraftIssue | null;
     loading: boolean;
+    countsOnly: boolean;
 }>();
 const emit = defineEmits<{ run: []; more: [] }>();
 const { t, te } = useI18n();
@@ -59,7 +60,10 @@ const name = (member: ScopeEvaluation): string => member.label || `#${member.sub
                         })
                     }}
                 </MvNotice>
-                <ul class="scope-preview__list">
+                <p v-if="countsOnly" class="scope-preview__hint" data-testid="scope-counts-only">
+                    {{ t('scopeBuilder.countsOnly') }}
+                </p>
+                <ul v-else class="scope-preview__list">
                     <li v-for="member in preview.sample" :key="member.subjectId">
                         <details>
                             <summary>{{ name(member) }}</summary>
@@ -67,7 +71,7 @@ const name = (member: ScopeEvaluation): string => member.label || `#${member.sub
                         </details>
                     </li>
                 </ul>
-                <div v-if="hasMore(preview)">
+                <div v-if="!countsOnly && hasMore(preview)">
                     <MvButton
                         variant="secondary"
                         size="sm"

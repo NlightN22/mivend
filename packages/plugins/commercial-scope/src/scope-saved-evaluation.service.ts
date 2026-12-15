@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { assertWithinCeiling, ctxQueryBounded } from 'shared';
 
-import { assertMayUseTree } from './scope-access';
+import { assertMayUseTree, assertSeesSubjects } from './scope-access';
 import { ScopeError } from './scope-errors';
 import {
     MAX_EVALUATED_SUBJECTS,
@@ -49,6 +49,7 @@ export class ScopeSavedEvaluationService {
         assertWithinCeiling([...subjectIds], MAX_EVALUATED_SUBJECTS);
         const scope = await loadScopeByUuid(this.connection, ctx, scopeUuid);
         if (!scope) throw new ScopeError('notFound');
+        if (options.limitToCaller) assertSeesSubjects(ctx, scope.subjectType);
         const criteria = flattenCriteria(scope.tree);
         if (options.enforceAccess) assertMayUseTree(ctx, criteria);
         const fresh = await this.freshness.of(ctx, criteria);

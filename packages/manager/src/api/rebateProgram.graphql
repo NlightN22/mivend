@@ -22,6 +22,7 @@ fragment RebateProgramFields on RebateProgram {
     basePeriodTo
     zeroBaseAllowed
     publishedToClient
+    participantCount
 }
 
 fragment RebateProgramParticipationFields on RebateProgramParticipation {

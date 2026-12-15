@@ -31,6 +31,7 @@ import {
     type MarketingFormField,
     type MarketingFormValues,
 } from '../utils/marketingFormValidation';
+import { useAuthStore } from '../stores/auth';
 import type { PartyOption } from '../api/specialTermsParties';
 import { usePartnerCounterpartyOptions } from './usePartnerCounterpartyOptions';
 import { useSpecialTermsParty } from './useSpecialTermsParty';
@@ -38,6 +39,8 @@ import { useDocumentTemplate, type DocumentTemplateState } from './useDocumentTe
 import { serverMessage } from '../utils/documentTemplateMessage';
 
 export interface MarketingFormState {
+    // Without it the activity is for everyone the conditions select, never for named clients.
+    namesClients: boolean;
     scope: DocumentScopeState;
     templates: DocumentTemplateState;
     form: MarketingFormValues & {
@@ -73,6 +76,7 @@ export function useMarketingForm(
     const submitting = ref(false);
     const serverError = ref('');
     const errors = ref<MarketingFormErrors>({});
+    const namesClients = useAuthStore().hasPermission('ReadCounterparty');
     const scope = reactive(blankDocumentScope());
     const form = reactive({
         templateUuid: '',
@@ -86,7 +90,7 @@ export function useMarketingForm(
         periodFrom: '',
         periodTo: '',
         justification: '',
-        allCustomers: false,
+        allCustomers: !namesClients,
         partnerId: '',
         counterpartyIds: [] as string[],
         contractCommitmentId: '',
@@ -160,7 +164,7 @@ export function useMarketingForm(
         } catch (e) {
             serverError.value = e instanceof Error ? e.message : t('marketing.form.submitFailed');
         }
-        if (!partnerId) return;
+        if (!partnerId || !namesClients) return;
         try {
             await party.fromPartner(partnerId);
         } catch (e) {
@@ -217,6 +221,7 @@ export function useMarketingForm(
     }
 
     return {
+        namesClients,
         scope,
         templates,
         form,

@@ -9,6 +9,8 @@ import RebateParticipationParties from './RebateParticipationParties.vue';
 import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
 
 defineProps<{
+    // Set for a caller who does not see partners: the number is all there is to show.
+    count: number | null;
     participants: RebateProgramParticipation[];
     progress: Record<string, RebateProgramProgress | null>;
     outside: string[];
@@ -40,7 +42,10 @@ function confirmExit(partnerUuid: string): void {
 <template>
     <section class="program-participants" data-testid="program-participants">
         <h2>{{ t('commercialTerms.programs.participants.title') }}</h2>
-        <div v-if="canManage" class="program-participants__join">
+        <p v-if="count !== null" data-testid="program-participant-count">
+            {{ t('commercialTerms.programs.participants.countOnly', { n: count }) }}
+        </p>
+        <div v-if="count === null && canManage" class="program-participants__join">
             <RebatePartnerPicker v-model="picked" />
             <MvButton
                 native-type="button"
@@ -53,10 +58,10 @@ function confirmExit(partnerUuid: string): void {
                 {{ t('commercialTerms.programs.participants.notRunning') }}
             </p>
         </div>
-        <p v-if="participants.length === 0">
+        <p v-if="count === null && participants.length === 0">
             {{ t('commercialTerms.programs.participants.empty') }}
         </p>
-        <ul v-else class="program-participants__list">
+        <ul v-else-if="count === null" class="program-participants__list">
             <li v-for="p in participants" :key="p.uuid" class="program-participants__row">
                 <div class="program-participants__main">
                     <RouterLink v-if="p.partnerId" :to="`/partners/${p.partnerId}`">{{

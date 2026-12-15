@@ -256,7 +256,7 @@ export class DiscountRegistryService {
                         .orWhere('entry.facetValueCode ILIKE :term', { term })
                         .orWhere('entry.facetCode ILIKE :term', { term })
                         .orWhere('entry.title ILIKE :term', { term });
-                    if (!options.counterpartyId) {
+                    if (!options.counterpartyId && !options.hideClientNames) {
                         bqb.orWhere('entry.customerNamesForSearch ILIKE :term', { term });
                     }
                 }),

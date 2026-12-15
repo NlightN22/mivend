@@ -1,10 +1,19 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { ID } from '@vendure/common/lib/shared-types';
-import { Allow, Ctx, PaginatedList, Permission, RequestContext, Transaction } from '@vendure/core';
+import {
+    Allow,
+    Ctx,
+    PaginatedList,
+    Permission,
+    RequestContext,
+    Transaction,
+    ForbiddenError,
+} from '@vendure/core';
 import {
     AccessScopeService,
     CustomPermission,
     PriceTypeAccessService,
+    seesClientNames,
 } from '@mivend/plugin-access-control';
 
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
@@ -12,6 +21,14 @@ import { DiscountRegistryListOptions, DiscountRegistryService } from './discount
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { DiscountGrantStopService } from './discount-grant-stop.service';
 import { narrowByOwnership } from './registry-ownership';
+
+const usesPartnerName = (filter: object | null | undefined): boolean =>
+    !!filter &&
+    Object.entries(filter).some(([key, value]) =>
+        key === '_and' || key === '_or'
+            ? (value as object[]).some(usesPartnerName)
+            : key === 'partnerName' && value != null,
+    );
 
 @Resolver()
 export class DiscountRegistryResolver {
@@ -34,10 +51,16 @@ export class DiscountRegistryResolver {
         @Args() args: { options?: DiscountRegistryListOptions },
     ): Promise<PaginatedList<DiscountRegistryEntry>> {
         const { priceTypeCode, ownership, ...rest } = args.options ?? {};
+        const hideClientNames = !seesClientNames(ctx);
+        // Matching or ordering by a name would tell it just as well.
+        if (hideClientNames && (rest.sort?.partnerName || usesPartnerName(rest.filter))) {
+            throw new ForbiddenError();
+        }
         if (priceTypeCode) await this.priceTypeAccess.assertCodeAllowed(ctx, priceTypeCode);
         return this.discountRegistryService.findAllPaginated(ctx, {
             ...rest,
             priceTypeCode,
+            hideClientNames,
             allowedPriceTypeCodes: await this.priceTypeAccess.allowedCodes(ctx),
             viewerAdministratorId: await this.viewerId(ctx),
             narrow: async qb => {

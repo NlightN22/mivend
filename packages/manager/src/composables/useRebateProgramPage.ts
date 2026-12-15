@@ -24,7 +24,7 @@ const failureOf = (e: unknown): ProgramFailure => {
     return parts ? { key: parts.code, issues: parts.issues } : { key: 'FAILED', issues: [] };
 };
 
-export function useRebateProgramPage(uuid: string | null) {
+export function useRebateProgramPage(uuid: string | null, seesPartners: () => boolean) {
     const program = ref<RebateProgramCard | null>(null);
     const templates = ref<RebateProgramTemplate[]>([]);
     const participants = ref<RebateProgramParticipation[]>([]);
@@ -37,7 +37,7 @@ export function useRebateProgramPage(uuid: string | null) {
     const actionError = ref<ProgramFailure | null>(null);
 
     async function loadParticipants(): Promise<void> {
-        if (uuid) participants.value = await fetchProgramParticipants(uuid);
+        if (uuid && seesPartners()) participants.value = await fetchProgramParticipants(uuid);
     }
 
     async function load(): Promise<void> {

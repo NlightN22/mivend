@@ -30,7 +30,7 @@ const call = async <T>(query: string, variables?: Record<string, unknown>): Prom
         await staffToken('superadmin'),
     );
 
-// A role that may build scopes but sees counterparties only as far as its own clients and grants.
+// A role that may build scopes and sees names, but counterparties only as far as its own clients and grants.
 async function limitedToken(): Promise<string> {
     return login(inject('accessBaseUrl'), 'admin-api', EMAIL, PASSWORD);
 }
@@ -42,7 +42,7 @@ beforeAll(async () => {
             i: {
                 code: 'scope-limited',
                 description: 'Scope builder with own visibility',
-                permissions: ['ManageCommercialScope'],
+                permissions: ['ManageCommercialScope', 'ReadCounterparty', 'ReadPartners'],
             },
         },
     );

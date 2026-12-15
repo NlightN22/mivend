@@ -24,6 +24,8 @@ export const rebateProgramSchema: DocumentNode = gql`
         zeroBaseAllowed: Boolean!
         budgetPolicy: String!
         approval: RebateProgramApproval
+        "Partners joined now; the only participant figure for a caller who does not see partners"
+        participantCount: Int!
     }
 
     type RebateProgramApproval {

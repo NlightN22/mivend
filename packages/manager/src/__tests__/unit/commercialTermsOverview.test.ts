@@ -47,8 +47,14 @@ describe('commercial terms overview counters', () => {
         });
     });
 
+    it('counts no agreements for a reader of rebates without partners', async () => {
+        run(only('ReadRebate'));
+        await flush();
+        expect(api.countRebates).not.toHaveBeenCalled();
+    });
+
     it('reads only the sources the user may open and hides empty attention rows', async () => {
-        const state = run(only('ReadRebate'));
+        const state = run(only('ReadRebate', 'ReadPartners'));
         await flush();
         expect(api.countSpecialTerms).not.toHaveBeenCalled();
         expect(state.counters.value.map(c => [c.key, c.result?.total])).toEqual([['rebates', 7]]);
@@ -60,7 +66,7 @@ describe('commercial terms overview counters', () => {
     it('marks a failed counter unavailable without losing the others', async () => {
         vi.mocked(api.countMarketing).mockRejectedValue(new Error('boom'));
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        const state = run(only('ReadRebate', 'ReadCatalog'));
+        const state = run(only('ReadRebate', 'ReadPartners', 'ReadCatalog'));
         await flush();
         const byKey = Object.fromEntries(state.counters.value.map(c => [c.key, c]));
         expect(byKey.marketing.failed).toBe(true);

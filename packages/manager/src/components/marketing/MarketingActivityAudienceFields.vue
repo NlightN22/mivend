@@ -17,6 +17,7 @@ const message = (field: MarketingFormField): string | undefined =>
 
 <template>
     <MvCheckbox
+        v-if="state.namesClients"
         :model-value="form.allCustomers"
         :label="t('marketing.form.allCustomers')"
         multiline

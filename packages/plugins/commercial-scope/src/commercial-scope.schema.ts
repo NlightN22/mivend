@@ -115,6 +115,8 @@ export const commercialScopeSchema: DocumentNode = gql`
         previewScope(subjectType: String!, tree: ScopeGroupInput!, skip: Int): ScopePreview!
         scopeRegionOptions(search: String!): [ScopeValueOption!]!
         scopeValueLabels(sliceKey: String!, ids: [String!]!): [ScopeValueOption!]!
+        "Values of an attribute slice for a picker; directory names only, never a client or partner"
+        scopeValueOptions(sliceKey: String!, search: String!): [ScopeValueOption!]!
         checkScope(subjectType: String!, tree: ScopeGroupInput!, subjectId: ID!): ScopeCheck!
         applicabilityScope(
             uuid: String

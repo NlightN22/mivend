@@ -16,6 +16,7 @@ export const PARTNER_SLICES: SliceDefinition[] = [
         subject: 'partner',
         context: 'partner',
         valueType: 'id',
+        access: 'ReadPartners',
         field: { kind: 'id', sql: 'p.id' },
     }),
     slice({

@@ -28,6 +28,8 @@ export interface DiscountRegistryListOptions {
     status?: DiscountRegistryFilterStatus;
     filter?: DiscountRegistryFilter;
     sort?: DiscountRegistrySort;
+    // The search then never matches a customer's name.
+    hideClientNames?: boolean;
     // Set by the resolver only: rights-dependent conditions on top of the filter.
     narrow?: (qb: SelectQueryBuilder<DiscountRegistryEntry>) => Promise<void>;
 }

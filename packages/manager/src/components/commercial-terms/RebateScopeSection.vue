@@ -27,6 +27,7 @@ const chosen = computed(() => !!builder.value && builder.value.issue === null);
 
 // Nothing chosen means no conditions; half-typed ones stop the save.
 function check(): boolean {
+    if (builder.value?.locked) return true;
     const found = builder.value ? issue() : null;
     const unfinished = found === 'empty' || found === 'incomplete';
     failure.value = unfinished ? t('rebateTerms.scope.incomplete') : '';
@@ -34,7 +35,7 @@ function check(): boolean {
 }
 
 async function save(ownerUuid: string): Promise<boolean> {
-    if (!builder.value || issue() !== null) return true;
+    if (!builder.value || builder.value.locked || issue() !== null) return true;
     const owner = { ownerType: props.ownerType, ownerUuid, purpose: props.purpose };
     try {
         await builder.value.save(owner);
