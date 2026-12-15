@@ -143,6 +143,9 @@ watch([() => tableState.value.filters.title, () => tableState.value.pageSize, re
         >
             {{ t('analytics.discounts.otherCurrency', { count: report.otherCurrencyRows.value }) }}
         </MvNotice>
+        <MvNotice variant="info" data-testid="discounts-revenue-note">
+            {{ t('analytics.discounts.revenueNote') }}
+        </MvNotice>
         <p class="discount-report__basis">{{ t('analytics.discounts.basis') }}</p>
 
         <MvAdvancedDataTable

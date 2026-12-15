@@ -18,6 +18,8 @@ export default {
         partner: 'Partner',
     },
     basis: 'Net revenue without VAT, net of returns, by document date. Shares are a percent of net revenue; the total row is the sum of the rows below the filters.',
+    revenueNote:
+        'Revenue here is net revenue from the analytics service and excludes sales corrections, so it can differ from the Sales report.',
     discountsNotConfigured: 'The discount columns appear when the discounts data is connected.',
     discountsUnavailable: 'Discounts could not be loaded right now; the other columns are shown.',
     otherCurrency:
