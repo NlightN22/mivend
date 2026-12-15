@@ -37,7 +37,7 @@ describe('startActingSession scope', () => {
 
     it("refuses another client's trading point", async () => {
         const refused = await start('manager-a', 'a-own', 'b-own');
-        expect(refused.errors).toContain("not one of the counterparty's points");
+        expect(refused.errors).toContain('ORDER_NOT_READY: trading-point-invalid');
         expect(refused.ticket).toBeUndefined();
     });
 });
