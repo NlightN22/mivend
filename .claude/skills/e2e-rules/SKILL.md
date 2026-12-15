@@ -60,11 +60,11 @@ A test must pass in any order and alone.
 
 - A full `make e2e-dev` takes over an hour. While fixing, run one spec file and one project:
   `make e2e-dev E2E_ARGS="<path/to/file.spec.ts> --project=<name>"`.
-- Run by group: `make e2e-group G=<name>` (registry and rules: `docs/testing-strategy.md` "E2E groups"); the full suite is for the audit session or an owner request.
+- Run by group: `make e2e-group G=<name>` (registry and rules: `docs/testing-strategy.md` "E2E groups"); the full suite runs at night (`make e2e-night`), a release uses `make e2e-day` (affected groups + smoke); a full `make e2e-dev` only on an owner request.
 - Every e2e target takes `/tmp/mivend-e2e.lock` itself; a second run waits for the first.
 - Final verification of a change is scoped, not the full suite: run only the spec groups the
   change touches (a directory such as `storefront/orders` or `manager/customers`, with the affected
-  projects). The full `make e2e-dev` is run only on an explicit request.
+  projects). The full suite runs in the night window; a full `make e2e-dev` only on an explicit request. Never ask other sessions to stop for an e2e run.
 - The e2e server does not restart on source edits; changes to plugin sources need `make e2e-*` again.
 
 - **Manager roles and parallelism**: put `@on:<project>` tags in the title of a manager test that applies to some roles

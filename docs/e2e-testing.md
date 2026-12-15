@@ -77,6 +77,8 @@ group: active reservations and orders in any state except Cancelled, AddingItems
 stops the run with `e2e leak: group '<name>' left data behind` and the diff, so the next group never starts on top of
 leftovers. A failing group does not stop the others from running, and the target still exits non-zero at the end.
 
+Day and night runs (#502): `make e2e-day` = affected groups (`infrastructure/scripts/e2e-map.sh`, gaps covered by `infrastructure/scripts/tests/e2e-map.test.sh`) + `smoke` on one stack; `make e2e-night` = the full suite in parallel shards. A parallel stack is shifted by `E2E_PORT_OFFSET` (server 3020, portals 5193/5194, mock OIDC 3995, plus the offset), has its own database name, `.auth<offset>` directory (`E2E_AUTH_DIR_NAME`), process-group file and report directories, and tears down only its own process group. The first shard sweeps leftovers and builds the template; the others wait for both and never sweep. `E2E_SHARD_PARALLEL=N make ...` with `e2e-shards.sh` does the same for any shard count.
+
 Runs are serialised on `/tmp/mivend-e2e.lock`, held for the whole make target including every shard; `run.ts`
 refuses to start without it, because its leftover sweep drops every `mivend_e2e_*` database. A second run waits. A run killed with SIGKILL leaves its processes,
 database, vhost and indices behind; the next run removes them first. Server, worker and portal logs are in
@@ -163,7 +165,7 @@ read by `infrastructure/scripts/e2e-group.sh`. Add a row for every new folder or
 | `visibility-storefront` | dev | own-data, price-type, category visibility incl. hidden-category URL empty catalog (storefront) | `--project=visibility-storefront` |
 | `visibility-manager` | dev | entity lists, counterparties, price types, servicing team, categories (manager) | `--project=visibility-manager` |
 | `category-visibility` | dev | category visibility in both portals (#264); alias that overlaps `visibility-storefront` and `visibility-manager` (their category specs) | `--project=visibility-storefront --project=visibility-manager categories` |
-| `smoke` | dev | critical-route subset tagged @smoke (use make e2e-smoke) | `--grep @smoke --project=storefront-noauth --project=storefront` |
+| `smoke` | dev | critical-route subset tagged @smoke: storefront login, storefront order placement (cleaned up), manager order -> confirm -> cancel | `--grep @smoke --project=storefront-noauth --project=storefront --project=manager-operator` |
 | `exchange-placement` | integration | order placement and ERP exchange | `01-placement` |
 | `exchange-cancel` | integration | order cancel after publish | `02-cancel` |
 | `exchange-cancel-before-publish` | integration | order cancel before publish | `03-cancel-before-publish` |

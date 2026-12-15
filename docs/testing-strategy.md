@@ -248,23 +248,13 @@ sum of lines, discount line == sum of struck-through differences, determinism of
 stability across reload/re-login. Runs on the throwaway e2e database, never places orders,
 and empties the cart after each test. Run it about every 10 commits and after any pricing change.
 
-A minimal `@smoke`-tagged subset (storefront login, deferred-payment order creation — see
-`packages/e2e/package.json`'s `test:smoke` / `make e2e-smoke`) runs via
-`.github/workflows/integration.yml`'s `e2e-smoke` job, booted non-interactively by
-`infrastructure/scripts/ci-e2e-smoke.sh` (infra up, build, `make e2e-smoke`). **Verified green end to end** (`workflow_dispatch` run
-`29812146992`, 2026-07-21 — `integration` job ~2min, `e2e-smoke` job ~3min) after 11 iterative
-`workflow_dispatch` attempts that found and fixed 7 real, previously-unknown bugs in the boot
-path (see "Known technical debt" below for the full list — CI build scoping, a manager circular
-type, the `uuid-ossp` extension, `dotenv` PATH-shadowing by a system Ruby gem, unbounded wait
-loops, a missing pre-build step, a gitignored `.env.central`, missing Chrome for puppeteer, and a
-genuine postgres init-script race condition). **Deliberately kept `workflow_dispatch`-only, not
-flipped to run on every PR** — booting the full native stack (5 infra containers + server+worker+
-storefront+manager) costs several minutes end to end for what is, on purpose, only 2 tests; that
-cost is real and was explicitly weighed against running it routinely (see `AGENTS.md`'s "Do not
-include heavy E2E on every push without a time estimate" — this is that estimate). Re-run
-manually via `gh workflow run integration.yml -f run_e2e_smoke=true` when touching the boot path
-itself, or periodically as a health check — not as a per-PR gate. The full suite (`make e2e-dev`)
-stays local-only.
+A minimal `@smoke`-tagged subset (storefront login, storefront order placement, manager order -> confirm -> cancel — see
+`packages/e2e/package.json`'s `test:smoke` / `make e2e-smoke`) runs on every pull request via
+`.github/workflows/integration.yml`'s `e2e-smoke` job (`workflow_dispatch` still works), booted non-interactively by
+`infrastructure/scripts/ci-e2e-smoke.sh` (infra up, build, `make e2e-smoke`). It was verified green end to end
+(run `29812146992`, 2026-07-21 — `integration` job ~2min, `e2e-smoke` job ~3min) after 11 iterative attempts that found
+and fixed 7 real boot-path bugs (see "Known technical debt" below). The few minutes it costs are the deliberate price of a
+per-PR gate on the critical routes; the full suite stays out of CI (night run, below).
 
 ## E2E groups
 
@@ -275,7 +265,9 @@ filename prefix of specs and runs in isolation. The registry (name, covers, args
 - Every issue with e2e work names its group(s) for `make e2e-dev` and, where relevant, `make e2e-integration`.
 - Implementers run only their group(s): `make e2e-group G=<name>` / `make e2e-integration-group G=<name>`.
 - Several groups for one change: `make e2e-groups G="<name> <name>"` runs them on one stack (boot and seed paid once) and fails if a group leaves reservations or placed orders behind (`docs/e2e-testing.md`).
-- The full suite (`make e2e-dev`, `make e2e-integration`) runs only in the audit session or on explicit owner request.
+- Day stage (before a release, after the audit): `make e2e-day [BASE=<ref>]` runs the groups the diff touches (`infrastructure/scripts/e2e-map.sh`) plus the `smoke` group (storefront order, manager order -> confirm -> cancel) on one stack. `make e2e-day DRY=1` prints the groups only. Groups that only check role-based display (`visibility-storefront`, `visibility-manager`, `category-visibility`) and `manager-resilience` stay in the night set (`E2E_NIGHT_ONLY_GROUPS`); access is covered at the lower level by `make test-access`.
+- Night run: the full suite (`make e2e-night`, about 23:00) as `E2E_SHARDS` (4) shards, `E2E_NIGHT_PARALLEL` (4) stacks at once, each on its own ports (`E2E_PORT_OFFSET`, 10 per slot), database and `.auth` directory, under the e2e lock. A full `make e2e-dev` (sequential shards) or `make e2e-integration` runs only on an explicit owner request. A session never asks other sessions to stop their work for an e2e run.
+- Every red result of the night run is turned into the lowest-level test that catches it (unit, integration, access), not another e2e.
 - `e2e-integration` runs still announce any contour restart first.
 - Exception to the 30-minute run limit: the `category-feed` group waits for manual ERP-owner steps (per-step bounds 15/40 min, test timeout up to 125 min); run it with the owner at hand.
 
@@ -311,7 +303,7 @@ labeled step that re-runs just the contract subset for a distinctly named pass/f
 Actions log. `.github/workflows/integration.yml`'s `integration` job runs the full
 `test:integration` across every plugin (integration + component together — both need the same
 Postgres/RabbitMQ, so there's no isolation reason to split them), with a second, explicitly
-labeled step that re-runs just the existing component suite (`plugin-reservation`) the same way. `e2e-smoke` stays a separate `workflow_dispatch`-only job (see
+labeled step that re-runs just the existing component suite (`plugin-reservation`) the same way. `e2e-smoke` is a separate job that runs on every pull request (see
 "E2E strategy" above).
 
 **Why not 4-6 fully separate jobs, one per level, matching the target pipeline literally**: as of

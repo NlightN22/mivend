@@ -12,7 +12,7 @@ export
 .PHONY: test-changed e2e-group e2e-groups e2e-integration-group up up-rebuild down logs ps restart \
         build lint fmt ci \
         test test-int test-access schema-snapshot test-e2e bench-pricing mutation-pilot \
-        e2e-dev e2e-stack-build e2e-smoke e2e-cart e2e-ui e2e-integration e2e-report \
+        e2e-dev e2e-day e2e-night e2e-stack-build e2e-smoke e2e-cart e2e-ui e2e-integration e2e-report \
         docker-build docker-push \
         preview-build preview-up preview-down \
         prod-up prod-init-storage prod-backup prod-restore-check db-hot-queries prod-down \
@@ -271,6 +271,7 @@ test:
 	$(TEST_LOCK) bash infrastructure/scripts/tests/site-identity-envsh.test.sh
 	$(TEST_LOCK) bash infrastructure/scripts/tests/nginx-real-ip.test.sh
 	$(TEST_LOCK) bash infrastructure/scripts/tests/e2e-picker-seed.test.sh
+	$(TEST_LOCK) bash infrastructure/scripts/tests/e2e-map.test.sh
 	$(TEST_LOCK) bash infrastructure/scripts/tests/pg-maintenance.test.sh
 
 # Quick loop: tests of the packages changed since BASE (default origin/main) and their dependents. Full runs stay required before audit and release.
@@ -416,6 +417,15 @@ E2E_SHARDS ?= 4
 e2e-dev test-e2e: e2e-stack-build
 	@if [ -n "$(E2E_ARGS)" ]; then $(E2E_STACK) bash infrastructure/scripts/e2e-playwright.sh $(E2E_ARGS); \
 	else $(E2E_LOCK) bash infrastructure/scripts/e2e-shards.sh $(E2E_SHARDS); fi
+
+# Night run: the full suite as E2E_SHARDS shards, E2E_NIGHT_PARALLEL of them at once on their own ports and databases.
+E2E_NIGHT_PARALLEL ?= 4
+e2e-night: e2e-stack-build
+	E2E_SHARD_PARALLEL=$(E2E_NIGHT_PARALLEL) $(E2E_LOCK) bash infrastructure/scripts/e2e-shards.sh $(E2E_SHARDS)
+
+# Day stage: the groups the diff touches plus the smoke group on one stack: make e2e-day [BASE=<ref>] [DRY=1]
+e2e-day:
+	bash infrastructure/scripts/e2e-day-stage.sh $(if $(DRY),--dry-run) $(BASE)
 
 # One registry group (docs/e2e-testing.md): make e2e-group G=cart-totals
 e2e-group:

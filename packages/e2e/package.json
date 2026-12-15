@@ -5,7 +5,7 @@
     "private": true,
     "scripts": {
         "test": "playwright test",
-        "test:smoke": "playwright test --grep @smoke --project=storefront-noauth --project=storefront",
+        "test:smoke": "playwright test --grep @smoke --project=storefront-noauth --project=storefront --project=manager-operator",
         "test:cart": "playwright test --project=storefront-cart-totals",
         "test:resilience": "playwright test manager/resilience --project=manager-operator",
         "test:ui": "playwright test --ui",

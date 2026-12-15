@@ -164,7 +164,7 @@ test.describe('reservation term of an own e2e order', () => {
     });
 
     // Only the operator is linked to an ERP user in the seed, which filing a term needs.
-    test('confirming an order sends the typed term for approval and reserves nothing yet @on:manager-operator', async ({
+    test('confirming an order sends the typed term for approval and reserves nothing yet @smoke @on:manager-operator', async ({
         page,
     }) => {
         await page.goto(`/orders/${order.code}`);

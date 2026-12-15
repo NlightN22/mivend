@@ -4,11 +4,6 @@ on:
     pull_request:
         branches: [main]
     workflow_dispatch:
-        inputs:
-            run_e2e_smoke:
-                description: 'Run the E2E smoke job too (unverified in CI yet — see docs/testing-strategy.md)'
-                type: boolean
-                default: false
 
 jobs:
     integration:
@@ -107,15 +102,10 @@ jobs:
               run: |
                   pnpm --filter @mivend/plugin-reservation exec vitest run --config vitest.integration.config.ts component
 
-    # Small critical-route subset (login, order creation — see docs/testing-strategy.md's "E2E
-    # strategy"), not the full Playwright suite. Manual-trigger only for now
-    # (workflow_dispatch with run_e2e_smoke=true) until its real runtime/flakiness in a fresh
-    # GitHub-hosted runner (boots postgres/rabbitmq/elasticsearch + server + worker +
-    # storefront + manager natively) has been observed at least once — see AGENTS.md "Do not
-    # include heavy E2E on every push without a time estimate."
+    # Small critical-route subset (login, order placement, order -> confirm -> cancel — see
+    # docs/testing-strategy.md's "E2E strategy"), not the full Playwright suite; runs on every pull request.
     e2e-smoke:
         name: E2E smoke
-        if: github.event_name == 'workflow_dispatch' && inputs.run_e2e_smoke
         needs: integration
         runs-on: ubuntu-latest
         steps:
