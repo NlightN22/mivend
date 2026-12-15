@@ -51,6 +51,8 @@ export interface GrossProfitRow {
     grossProfitBeforeRetroBonus: string | null;
     // Discount given to customers, without VAT; null when it was not requested or the service has no such field.
     discount: string | null;
+    // Lines of the row whose discount could not be derived; their revenue is in revenueNet, so the discount share is understated.
+    discountLinesUnknown: number;
     coverage: GrossProfitCoverage;
 }
 

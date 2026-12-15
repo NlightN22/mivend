@@ -24,6 +24,7 @@ const row = (
     coveredRetroBonus: null,
     grossProfitBeforeRetroBonus: null,
     discount,
+    discountLinesUnknown: discount === null ? 0 : 2,
     coverage: { linesTotal: 0, linesWithCost: 0, linesEstimated: 0 },
 });
 
@@ -104,6 +105,7 @@ describe('DiscountBonusReportService', () => {
         expect(getGrossProfit.mock.calls[0][0]).toMatchObject({ includeDiscounts: true });
         expect(result.discountsState).toBe('OK');
         expect(result.total).toMatchObject({ discount: '7.50', discountShare: '1.88' });
+        expect(result.discountLinesUnknown).toBe(4);
     });
 
     it('sends only the customers the viewer sees and nothing outside them', async () => {

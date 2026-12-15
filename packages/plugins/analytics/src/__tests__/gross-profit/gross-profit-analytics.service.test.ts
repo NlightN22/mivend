@@ -46,6 +46,7 @@ const row = (over: Partial<GrossProfitRow> = {}): GrossProfitRow => ({
     coveredRetroBonus: '0.50',
     grossProfitBeforeRetroBonus: '3.50',
     discount: null,
+    discountLinesUnknown: 0,
     coverage: { linesTotal: 2, linesWithCost: 1, linesEstimated: 0 },
     ...over,
 });

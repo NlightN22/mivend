@@ -27,6 +27,8 @@ export interface DiscountBonusResult {
     limitedToVisibleCustomers: boolean;
     // Rows of a currency other than the management one carry no retro bonus and are left out, never mixed in.
     otherCurrencyRows: number;
+    // Sales lines whose discount could not be derived; they are not in the discount figures.
+    discountLinesUnknown: number;
 }
 
 export interface ReportPartner {

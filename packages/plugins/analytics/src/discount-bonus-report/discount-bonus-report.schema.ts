@@ -59,6 +59,7 @@ export const discountBonusReportSchema: DocumentNode = gql`
         total: DiscountBonusFigures
         limitedToVisibleCustomers: Boolean!
         otherCurrencyRows: Int!
+        discountLinesUnknown: Int!
     }
 
     extend type Query {

@@ -128,6 +128,7 @@ export class DiscountBonusReportService {
             total: totalOf(byId.figures),
             limitedToVisibleCustomers: cut.limited,
             otherCurrencyRows: merged.otherCurrencyRows,
+            discountLinesUnknown: merged.discountLinesUnknown,
         };
     }
 
@@ -139,6 +140,7 @@ export class DiscountBonusReportService {
             total: null,
             limitedToVisibleCustomers: limited,
             otherCurrencyRows: 0,
+            discountLinesUnknown: 0,
         };
     }
 

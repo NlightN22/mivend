@@ -11,6 +11,7 @@ interface Raw {
 export interface RawFigures {
     byId: Map<string, Raw>;
     otherCurrencyRows: number;
+    discountLinesUnknown: number;
 }
 
 const zero = (): Raw => ({ revenueNet: '0.00', retroBonus: '0.00', discount: null });
@@ -25,6 +26,7 @@ function plus(into: Raw, from: Raw): void {
 export function rawFigures(rows: GrossProfitRow[], withDiscounts: boolean): RawFigures {
     const byId = new Map<string, Raw>();
     let otherCurrencyRows = 0;
+    let discountLinesUnknown = 0;
     for (const row of rows) {
         if (row.retroBonus === null) {
             otherCurrencyRows += 1;
@@ -40,8 +42,9 @@ export function rawFigures(rows: GrossProfitRow[], withDiscounts: boolean): RawF
             discount: withDiscounts ? (row.discount ?? '0.00') : null,
         });
         byId.set(row.dimensionId, raw);
+        if (withDiscounts) discountLinesUnknown += row.discountLinesUnknown;
     }
-    return { byId, otherCurrencyRows };
+    return { byId, otherCurrencyRows, discountLinesUnknown };
 }
 
 // Moves the figures of one id to the id given by `regroup` (counterparty to partner), adding what lands together.
