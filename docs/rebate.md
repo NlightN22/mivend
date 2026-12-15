@@ -16,7 +16,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Approval kind `rebate.agreement` in Work | body and thresholds agreed with Work (contract 6.19.0, two levels by concession estimate and top rate); send and receive not wired until Work releases |
 | `ready` event to the Integration Service (`mivend.rebate-settlement.commands.v1`) | implemented: queued through the outbox when a settlement is approved (see "Settlement approval"), one event per settlement (skipped with a reason when the organization or the counterparties are ambiguous), re-published while not sent; contract `event-contracts` 0.122.0 published; topic and ACL wait for the owner |
 | Facts back (`erp.rebate-settlement.events.v1`: accepted, rejected, posted) | implemented: inbox stream `rebate-settlement` (see "Facts back"); contract 0.123.0; topic and ACL wait for the owner |
-| Real rebate reserve in the floor (`RebateReserveProvider`) | planned: needs the partner of the order and a fail-closed policy |
+| Real rebate reserve in the floor (`RebateReserveProvider`) | decided 2026-12-15: highest step of every live agreement or program covering the goods; fail closed when the scale cannot be read; in progress |
 | Settlement approval in the approvals service, with adjustment and recalculation and the mine / department / all switch of the registries | implemented |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
