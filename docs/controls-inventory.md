@@ -69,6 +69,10 @@ should be able to relax. No finding, no policy.
 | Role editor: credit-term limit | stays data per role | it no longer drives a route (#437); the reservation extension limit is removed (#357) |
 | Stay in branch settings | `packagesOnly`, `prepaymentReserveDays`, `prepaymentMaxReservationDays`, `deferredMaxReservationDays`, `proformaPaymentTermDays`, default/visible price types and warehouses | parameters and scope defaults |
 
+## Hard guards outside policies
+
+- **No order under an inactive counterparty** (#330): `InactiveCounterpartyOrderInterceptor` (adding an item or raising a quantity) and `inactiveCounterpartyProcess` (placement to `ArrangingPayment` and payment), both in `plugins/erp-order/src/inactive-counterparty-order.ts`, shop API only. They refuse with the stable code `error.counterparty-inactive`, which the storefront shows translated (`cartErrors.counterpartyInactive`, ru and en). It is a fact about the ERP master that no role may waive, so it is a guard like the external-order and hidden-category ones, not a policy row. Lowering or removing lines, later states, cancellation, ERP-imported orders (`isExternal`) and orders already placed are never touched; the counterparty is read fresh, so a reactivated one orders normally again. Staff acting as a customer is refused earlier by `ACTING_COUNTERPARTY_INACTIVE`.
+
 ## Duplicates
 
 - **Contract** and **organization**: the guards no longer refuse and only stamp; the reserve's

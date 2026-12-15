@@ -83,6 +83,8 @@ const ru: typeof en = {
         deliveryUnavailable: 'Выбранный способ доставки недоступен для этого заказа',
         shippingFailed: 'Не удалось выбрать способ доставки',
         paymentFailed: 'Не удалось перейти к оплате',
+        counterpartyInactive:
+            'Сейчас для этой учётной записи нельзя оформлять заказы. Свяжитесь с менеджером',
     },
     shopErrors: {
         NO_ACTIVE_ORDER_ERROR: 'Корзина пуста или устарела',

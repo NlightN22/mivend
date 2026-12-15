@@ -82,6 +82,11 @@ mutation AddToCart($variantId: ID!, $qty: Int!) {
             message
             quantityAvailable
         }
+        ... on OrderInterceptorError {
+            errorCode
+            message
+            interceptorError
+        }
         ... on ErrorResult {
             errorCode
             message
@@ -170,6 +175,11 @@ mutation SetOrderShippingMethodForCheckout($id: [ID!]!) {
 mutation TransitionToArrangingPayment {
     transitionOrderToState(state: "ArrangingPayment") {
         __typename
+        ... on OrderStateTransitionError {
+            errorCode
+            message
+            transitionError
+        }
         ... on ErrorResult {
             errorCode
             message

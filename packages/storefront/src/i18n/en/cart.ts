@@ -81,6 +81,8 @@ export default {
         deliveryUnavailable: 'Selected delivery type is not available for this order',
         shippingFailed: 'Could not set shipping method',
         paymentFailed: 'Could not proceed to payment',
+        counterpartyInactive:
+            'Orders cannot be placed for this account right now. Please contact your manager',
     },
     shopErrors: {
         NO_ACTIVE_ORDER_ERROR: 'Your cart is empty or has expired',

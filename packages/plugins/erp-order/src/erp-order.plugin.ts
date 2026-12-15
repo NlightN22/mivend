@@ -36,6 +36,10 @@ import { OrderEventVersionService } from './order-event-version.service';
 import { ExternalOrderCounterpartyListener } from './external-order-counterparty.listener';
 import { externalOrderProcess } from './external-order.guard';
 import { freightPointGuard } from './freight-point.guard';
+import {
+    InactiveCounterpartyOrderInterceptor,
+    inactiveCounterpartyProcess,
+} from './inactive-counterparty-order';
 import { placementDenormalizeProcess } from './placement-denormalize.process';
 import { ERP_DOCUMENT_ENTITIES } from './erp-documents/erp-document-entities';
 import { ErpDocumentWriter } from './erp-documents/erp-document-writer.service';
@@ -288,7 +292,12 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
             ...(config.orderOptions.process ?? []),
             externalOrderProcess,
             freightPointGuard,
+            inactiveCounterpartyProcess,
             placementDenormalizeProcess,
+        ];
+        config.orderOptions.orderInterceptors = [
+            ...(config.orderOptions.orderInterceptors ?? []),
+            new InactiveCounterpartyOrderInterceptor(),
         ];
         config.orderOptions.orderByCodeAccessStrategy = new ExternalOrderAccessStrategy(
             config.orderOptions.orderByCodeAccessStrategy,

@@ -42,7 +42,18 @@ interface MutationResult {
     __typename: string;
     errorCode?: string;
     message?: string;
+    interceptorError?: string;
+    transitionError?: string;
     quantityAvailable?: number;
+}
+
+const COUNTERPARTY_INACTIVE_CODE = 'error.counterparty-inactive';
+
+function isCounterpartyInactive(result: MutationResult | null | undefined): boolean {
+    return (
+        result?.interceptorError === COUNTERPARTY_INACTIVE_CODE ||
+        result?.transitionError === COUNTERPARTY_INACTIVE_CODE
+    );
 }
 
 // Vendure's InsufficientStockError.message is a long server-composed sentence;
@@ -52,6 +63,7 @@ function mutationErrorMessage(
     fallback: string,
     unit: SalesUnitView | null = null,
 ): string {
+    if (isCounterpartyInactive(result)) return i18n.global.t('cartErrors.counterpartyInactive');
     if (result.errorCode === 'INSUFFICIENT_STOCK_ERROR') {
         return result.quantityAvailable != null
             ? stockInsufficient(result.quantityAvailable, unit)
@@ -381,7 +393,12 @@ export const useCartStore = defineStore('cart', () => {
         const transitionResult = await shopApi(TransitionToArrangingPaymentDocument);
         const transition = transitionResult.transitionOrderToState;
         if (!transition || transition.__typename !== 'Order') {
-            notify(shopErrorMessage(transition, 'cartErrors.paymentFailed'), 'error');
+            notify(
+                isCounterpartyInactive(transition as MutationResult | null)
+                    ? i18n.global.t('cartErrors.counterpartyInactive')
+                    : shopErrorMessage(transition, 'cartErrors.paymentFailed'),
+                'error',
+            );
             return false;
         }
         return true;
