@@ -93,7 +93,7 @@ export class MarketingActivityResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.RequestDiscountGrantApproval.Permission)
+    @Allow(CustomPermission.ManageMarketingActivity.Permission)
     async stopMarketingActivity(
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; reason: string },

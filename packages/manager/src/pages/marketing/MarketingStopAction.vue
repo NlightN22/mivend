@@ -10,7 +10,7 @@ const emit = defineEmits<{ stopped: [patch: Partial<MarketingActivityDetail>] }>
 const auth = useAuthStore();
 const allowed = computed(
     () =>
-        auth.hasPermission('RequestDiscountGrantApproval') &&
+        auth.hasPermission('ManageMarketingActivity') &&
         ['active', 'expiring-soon'].includes(props.activity.status),
 );
 
