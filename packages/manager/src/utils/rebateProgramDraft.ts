@@ -1,5 +1,12 @@
 import type { SaveRebateProgramDraftInput } from '../api/generated/graphql';
 import type { RebateProgram, RebateProgramTemplate } from '../api/rebateProgram';
+import {
+    ASSORTMENT_METRIC,
+    assortmentFormFrom,
+    assortmentToInput,
+    emptyAssortment,
+    type AssortmentForm,
+} from './rebateAssortment';
 import { fromMinor, toDecimal, toMinor, type RebateStepForm } from './rebateDraft';
 import { applyProgramRules } from './templateTerms';
 
@@ -19,6 +26,7 @@ export interface RebateProgramForm {
     goalKind: string;
     goalAmount: string;
     budgetPolicy: string;
+    assortment: AssortmentForm;
     // Stored by the server but not enforced and not shown: carried through a save unchanged.
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
@@ -41,6 +49,7 @@ export const emptyProgramForm = (): RebateProgramForm => ({
     goalKind: '',
     goalAmount: '',
     budgetPolicy: '',
+    assortment: emptyAssortment(),
     basePeriodFrom: null,
     basePeriodTo: null,
     zeroBaseAllowed: false,
@@ -62,6 +71,7 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     goalKind: p.goalKind,
     goalAmount: fromMinor(p.goalAmount),
     budgetPolicy: p.budgetPolicy,
+    assortment: assortmentFormFrom(p.assortment),
     basePeriodFrom: p.basePeriodFrom,
     basePeriodTo: p.basePeriodTo,
     zeroBaseAllowed: p.zeroBaseAllowed,
@@ -95,19 +105,21 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
         (!form.noTotalLimit && !form.totalLimit.trim())
     )
         return { error: 'LIMIT_EMPTY' };
-    const scale = form.steps.map(s => ({
+    const byItems = form.metric === ASSORTMENT_METRIC;
+    const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
+    const goalText = byItems ? '' : form.goalAmount.trim();
+    const scale = steps.map(s => ({
         threshold: toMinor(s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const each = limitOf(form.noEachLimit, form.eachLimit);
     const total = limitOf(form.noTotalLimit, form.totalLimit);
-    const goal =
-        form.goalAmount.trim() === '' ? { value: null } : { value: toMinor(form.goalAmount) };
+    const goal = goalText === '' ? { value: null } : { value: toMinor(goalText) };
     if (
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         !each ||
         !total ||
-        (form.goalAmount.trim() !== '' && goal.value === null)
+        (goalText !== '' && goal.value === null)
     )
         return { error: 'NUMBER_UNREADABLE' };
     return {
@@ -128,6 +140,7 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
             limitProgram: total.value,
             goalKind: form.goalKind,
             goalAmount: goal.value,
+            assortment: byItems ? assortmentToInput(form.assortment) : null,
             basePeriodFrom: form.basePeriodFrom,
             basePeriodTo: form.basePeriodTo,
             zeroBaseAllowed: form.zeroBaseAllowed,

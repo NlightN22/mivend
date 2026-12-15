@@ -8,6 +8,13 @@ query RebateAgreementsForMe {
         periodTo
         settlementInterval
         metric
+        assortment {
+            target
+            items {
+                kind
+                name
+            }
+        }
         scale {
             threshold
             ratePercent
@@ -30,6 +37,16 @@ query RebateProgressForMe($agreementUuid: String!) {
         amountIfEndedNow
         amountAtGoal
         dataDate
+        assortment {
+            bought
+            target
+            total
+            met
+            missing {
+                kind
+                name
+            }
+        }
     }
 }
 

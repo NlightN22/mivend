@@ -84,12 +84,12 @@ beforeAll(async () => {
         synchronize: true,
     });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, version int default 1,
+    await db.query(`CREATE TABLE rebate_agreement (assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, version int default 1,
         status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar,
         scale jsonb, "limitAmount" bigint, "recipientCounterpartyId" int)`);
-    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, uuid uuid, "agreementUuid" uuid,
+    await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid,
         "sliceTo" date, "settlementUuid" uuid)`);
-    await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar,
+    await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar,
         currency varchar, "periodFrom" date)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
         "partnerUuid" uuid, "recipientCounterpartyId" int)`);

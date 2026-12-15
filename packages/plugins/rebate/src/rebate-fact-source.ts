@@ -1,5 +1,6 @@
 import type { RequestContext } from '@vendure/core';
 
+import type { AssortmentItemRef } from './rebate-assortment';
 import { NO_SCOPE_DESCRIPTION, type RebateScopeDescription } from './rebate-scope-description';
 
 import type {
@@ -23,6 +24,15 @@ export interface RebateFactSource {
         to: string,
         filter?: RebateTurnoverFilter,
     ): Promise<RebateTurnover | null>;
+    // Per item, whether its net shipped quantity over the interval is above zero; null is unknown.
+    boughtItems(
+        ctx: RequestContext,
+        partnerUuid: string,
+        from: string,
+        to: string,
+        items: AssortmentItemRef[],
+        filter?: RebateTurnoverFilter,
+    ): Promise<boolean[] | null>;
 }
 
 // The analytics adapter registers itself here; without one every fact is unknown, never zero.
@@ -65,10 +75,33 @@ export class RebateFactPort {
         to: string,
         owner: RebateScopeOwner,
     ): Promise<RebateTurnover | null> {
+        const scoped = await this.scoped(ctx, owner, partnerUuid);
+        if (!scoped) return null;
+        return scoped.source.turnover(ctx, partnerUuid, currency, from, to, scoped.filter);
+    }
+
+    async boughtItems(
+        ctx: RequestContext,
+        partnerUuid: string,
+        from: string,
+        to: string,
+        items: AssortmentItemRef[],
+        owner: RebateScopeOwner,
+    ): Promise<boolean[] | null> {
+        const scoped = await this.scoped(ctx, owner, partnerUuid);
+        if (!scoped) return null;
+        return scoped.source.boughtItems(ctx, partnerUuid, from, to, items, scoped.filter);
+    }
+
+    // Undefined filter: the document has no conditions; null or outside: nothing to apply to the sales.
+    private async scoped(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        partnerUuid: string,
+    ): Promise<{ source: RebateFactSource; filter?: RebateTurnoverFilter } | null> {
         if (!this.source) return null;
-        // Undefined: the document has no conditions; null or outside: nothing to apply to the sales.
         const filter = await this.filters?.filter(ctx, owner, partnerUuid);
         if (filter === null || filter === 'outside') return null;
-        return this.source.turnover(ctx, partnerUuid, currency, from, to, filter);
+        return { source: this.source, filter };
     }
 }

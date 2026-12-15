@@ -4,18 +4,42 @@ import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import { RebateFactPort } from './rebate-fact-source';
+import { currentWindow, measureRebate } from './rebate-measure';
 import type { FieldRule } from './templates/mechanism-template.types';
 import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
-    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
+    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
     "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."publishedToClient",
     "p".id::text AS "partnerId", "p".name AS "partnerName"`;
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;
 
+type AgreementProgress = RebateProgress & {
+    factBase: number;
+    dataDate: Date;
+    assortment: AssortmentProgress | null;
+};
+
+interface ProgressRow {
+    version: number;
+    scale: RebateScaleStep[];
+    goalAmount: string | null;
+    assortment: AssortmentTerms | null;
+    partnerUuid: string;
+    currency: string;
+    periodFrom: string;
+    periodTo: string;
+    settlementInterval: string;
+}
+
 @Injectable()
 export class RebateReadService {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly facts: RebateFactPort,
+    ) {}
 
     async agreement(ctx: RequestContext, uuid: string): Promise<Record<string, unknown> | null> {
         const [row] = await ctxQuery<Array<Record<string, unknown>>>(
@@ -99,19 +123,18 @@ export class RebateReadService {
     }
 
     // The fact is the base of the latest slice (a reversal too) of the current version; no slice yet means unknown, not zero progress.
-    async progress(
-        ctx: RequestContext,
-        agreementUuid: string,
-    ): Promise<(RebateProgress & { factBase: number; dataDate: Date }) | null> {
-        const [agreement] = await ctxQuery<
-            Array<{ version: number; scale: RebateScaleStep[]; goalAmount: string | null }>
-        >(
+    // An unmet assortment books no slice, so it is read live for the current interval.
+    async progress(ctx: RequestContext, agreementUuid: string): Promise<AgreementProgress | null> {
+        const [agreement] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT version, scale, "goalAmount"::text AS "goalAmount" FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
+            `SELECT version, scale, "goalAmount"::text AS "goalAmount", assortment, "partnerUuid", currency,
+                    "periodFrom"::text AS "periodFrom", "periodTo"::text AS "periodTo", "settlementInterval"
+               FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],
         );
         if (!agreement) return null;
+        if (agreement.assortment) return this.liveProgress(ctx, agreementUuid, agreement);
         const [slice] = await ctxQuery<Array<{ factBase: string; factDataDate: Date }>>(
             this.connection,
             ctx,
@@ -126,6 +149,26 @@ export class RebateReadService {
             ...progressOf(agreement.scale, factBase, goal),
             factBase,
             dataDate: slice.factDataDate,
+            assortment: null,
+        };
+    }
+
+    private async liveProgress(
+        ctx: RequestContext,
+        uuid: string,
+        agreement: ProgressRow,
+    ): Promise<AgreementProgress | null> {
+        const window = currentWindow(agreement, agreement.periodTo);
+        if (new Date().toISOString().slice(0, 10) < agreement.periodFrom) return null;
+        const owner = { kind: 'agreement', uuid } as const;
+        const { from, to } = window;
+        const fact = await measureRebate(this.facts, ctx, agreement, from, to, owner);
+        if (!fact) return null;
+        return {
+            ...progressOf(fact.scale, fact.amount, null),
+            factBase: fact.amount,
+            dataDate: fact.dataDate,
+            assortment: fact.assortment,
         };
     }
 }

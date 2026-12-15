@@ -9,6 +9,14 @@ fragment RebateAgreementFields on RebateAgreement {
     periodTo
     settlementInterval
     metric
+    assortment {
+        target
+        items {
+            kind
+            erpId
+            name
+        }
+    }
     scale {
         threshold
         ratePercent
@@ -36,6 +44,17 @@ query RebateProgress($agreementUuid: String!) {
         goalPercent
         factBase
         dataDate
+        assortment {
+            bought
+            target
+            total
+            met
+            missing {
+                kind
+                erpId
+                name
+            }
+        }
     }
 }
 

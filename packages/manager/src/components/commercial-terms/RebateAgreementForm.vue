@@ -15,10 +15,12 @@ import { useAuthStore } from '../../stores/auth';
 import FormDraftNotice from './FormDraftNotice.vue';
 import RebateAgreementScopes from './RebateAgreementScopes.vue';
 import RebateTermsSummary from './RebateTermsSummary.vue';
+import { AGREEMENT_FIELD_LABELS } from '../../utils/rebateFormLabels';
+import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
 import TemplateHint from './TemplateHint.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
 import RebateGoalSection from './RebateGoalSection.vue';
-import RebateScaleEditor from './RebateScaleEditor.vue';
+import RebateRewardSection from './RebateRewardSection.vue';
 
 const props = defineProps<{
     partnerUuid: string;
@@ -61,22 +63,11 @@ const { templateName, templateOptions, metricOptions, intervalOptions } = useReb
     template,
     () => form.value.templateUuid,
 );
-const FIELD_LABELS: Record<string, string> = {
-    template: 'partners.rebate.form.template',
-    periodFrom: 'partners.rebate.form.periodFrom',
-    periodTo: 'partners.rebate.form.periodTo',
-    interval: 'partners.rebate.form.interval',
-    metric: 'partners.rebate.form.metric',
-    limit: 'partners.rebate.form.limit',
-    scale: 'partners.rebate.form.scale',
-    goal: 'rebatePages.goal.title',
-    goalAmount: 'partners.rebate.form.goal',
-};
 const { fieldId, head, fillItems, financialItems, errorOf, warningOf } = useFormIssueView(error, {
     idPrefix: 'rebate-field',
     errorsPrefix: 'partners.rebate.errors',
     issuesPrefix: 'partners.rebate.issues',
-    fieldLabel: field => t(FIELD_LABELS[field]),
+    fieldLabel: field => t(AGREEMENT_FIELD_LABELS[field]),
 });
 const advancedOpen = computed(
     () => !!form.value.limit || !!errorOf('metric') || !!errorOf('limit'),
@@ -143,6 +134,7 @@ async function send(): Promise<void> {
             />
         </MvFormField>
         <RebateGoalSection
+            v-if="form.metric !== ASSORTMENT_METRIC"
             :mode="goal.mode.value"
             :commitments="commitments"
             :chosen="goal.chosen.value"
@@ -186,7 +178,9 @@ async function send(): Promise<void> {
                 />
             </MvFormField>
         </div>
-        <RebateScaleEditor
+        <RebateRewardSection
+            :metric="form.metric"
+            :assortment="form.assortment"
             :steps="form.steps"
             :currency="currencyCode ?? ''"
             :field-id="fieldId"

@@ -1,4 +1,5 @@
 import { validDay, wholePositive, type RebateTemplateRules } from './rebate-agreement-validate';
+import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import type { TermIssue } from './templates/document-terms';
@@ -15,6 +16,7 @@ export interface RebateProgramDraft {
     limitProgram: number | null;
     goalKind: string;
     goalAmount: number | null;
+    assortment?: AssortmentTerms | null;
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
     zeroBaseAllowed: boolean;
@@ -24,6 +26,7 @@ export interface RebateProgramDraft {
 export type ProgramIssue =
     | ScaleIssue
     | TermIssue
+    | AssortmentIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
@@ -66,6 +69,7 @@ export function validateProgram(
     ) {
         issues.add('LIMIT_INVALID');
     }
+    assortmentIssues(draft).forEach(issue => issues.add(issue));
     if (!baseValid(draft)) issues.add('BASE_PERIOD_INVALID');
     const ceiling = rules.maxRatePercent;
     if (ceiling !== undefined && draft.scale.some(step => step.ratePercent > ceiling)) {

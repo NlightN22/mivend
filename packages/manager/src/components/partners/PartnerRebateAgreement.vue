@@ -9,7 +9,7 @@ import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
 import { rebateAgreementLink } from '../../utils/relatedDocuments';
 import PartnerRebateActions from './PartnerRebateActions.vue';
 import PartnerRebateProgress from './PartnerRebateProgress.vue';
-import PartnerRebateScale from './PartnerRebateScale.vue';
+import RebateRewardTerms from '../commercial-terms/RebateRewardTerms.vue';
 
 const props = defineProps<{
     item: PartnerRebateAgreement;
@@ -83,7 +83,8 @@ const forecast = computed(() =>
                 })
             }}
         </p>
-        <PartnerRebateScale
+        <RebateRewardTerms
+            :assortment="agreement.assortment"
             :scale="agreement.scale"
             :currency="agreement.currency"
             :current-step="item.progress?.currentStep ?? null"

@@ -9,7 +9,7 @@ const owner = { kind: 'program' as const, uuid: 'p' };
 function port(filter: RebateTurnoverFilter | 'outside' | null) {
     const turnover = vi.fn(async () => ({ amount: 1, dataDate: new Date() }));
     const facts = new RebateFactPort();
-    facts.register({ turnover });
+    facts.register({ turnover, boughtItems: async () => [] });
     facts.registerFilter({ filter: async () => filter, describe: vi.fn() });
     return { facts, turnover };
 }

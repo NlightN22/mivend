@@ -71,14 +71,14 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,
     );
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
+    await db.query(`CREATE TABLE rebate_agreement (assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     await db.query(
-        `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, currency varchar, status varchar, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+        `CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar, status varchar, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
     );
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid,
         "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
-    await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
+    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "createdAt" timestamp,
         "adjustmentAmount" bigint default 0, status varchar default 'confirmed')`);

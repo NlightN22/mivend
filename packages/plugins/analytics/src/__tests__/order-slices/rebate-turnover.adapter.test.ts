@@ -119,4 +119,64 @@ describe('RebateTurnoverAdapter', () => {
         expect(result?.amount).toBe(0);
         expect(call).not.toHaveBeenCalled();
     });
+
+    const items = [
+        { kind: 'product' as const, erpId: 'p1' },
+        { kind: 'brand' as const, erpId: 'b1' },
+    ];
+    const quantity = (sliceId: string, productQuantity: string): SliceTurnoverRow => ({
+        ...row('RUB', '1'),
+        sliceId,
+        productQuantity,
+    });
+
+    it('asks one slice per item and window and counts the net quantity over all of them', async () => {
+        const { adapter, call } = setup(
+            [
+                link('c1', '2026-01-01', null),
+                link('c2', '2026-01-01', null),
+                link('c3', '2027-01-16', null),
+            ],
+            // Item 0 was returned in full, item 1 was shipped in the second window only.
+            [quantity('0:0', '2.000'), quantity('0:1', '-2.000'), quantity('1:1', '0.001')],
+        );
+        const bought = await adapter.boughtItems(ctx, 'p', '2027-01-01', '2027-03-31', items);
+        expect(bought).toEqual([false, true]);
+        const slices = call.mock.calls[0][0].slices;
+        expect(slices.map(s => s.customerIds)).toEqual([
+            ['c1', 'c2'],
+            ['c3'],
+            ['c1', 'c2'],
+            ['c3'],
+        ]);
+        expect(slices.map(s => s.condition)).toEqual([
+            { productIds: ['p1'] },
+            { productIds: ['p1'] },
+            { manufacturerIds: ['b1'] },
+            { manufacturerIds: ['b1'] },
+        ]);
+        expect(call.mock.calls[0][0]).toMatchObject({ basis: 'SALES' });
+    });
+
+    it('is unknown when the items do not fit the calls of one read or analytics fails', async () => {
+        const windows = Array.from({ length: 6 }, (_, i) =>
+            link(`c${i}`, `2027-01-0${i + 1}`, null),
+        );
+        const many = Array.from({ length: 30 }, (_, i) => ({
+            kind: 'product' as const,
+            erpId: `p${i}`,
+        }));
+        const wide = setup(windows, []);
+        expect(
+            await wide.adapter.boughtItems(ctx, 'p', '2027-01-01', '2027-03-31', many),
+        ).toBeNull();
+        expect(wide.call).not.toHaveBeenCalled();
+        const down = setup(
+            [link('c1', '2026-01-01', null)],
+            new OrderMetricsError('UNAVAILABLE', 'down'),
+        );
+        expect(
+            await down.adapter.boughtItems(ctx, 'p', '2027-01-01', '2027-03-31', items),
+        ).toBeNull();
+    });
 });

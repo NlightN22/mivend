@@ -5,6 +5,7 @@ import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustm
 import type { RebateSettlement } from './entities/rebate-settlement.entity';
 import { loadRebateBasis } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
+import { measureRebate } from './rebate-measure';
 import {
     assertOpen,
     refOf,
@@ -74,25 +75,26 @@ export class RebateReviewService {
                 basis.exitedOn && basis.exitedOn < settlement.periodTo
                     ? basis.exitedOn
                     : settlement.periodTo;
-            const turnover = await this.facts.turnover(
+            const baseline = basis.assortment ? 0 : others.calculated;
+            const turnover = await measureRebate(
+                this.facts,
                 txCtx,
-                basis.partnerUuid,
-                basis.currency,
-                basis.periodFrom,
+                basis,
+                basis.assortment ? settlement.periodFrom : basis.periodFrom,
                 factTo,
                 scopeOwnerOf(basis),
             );
             if (!turnover) throw new RebateReviewError('FACT_UNKNOWN');
-            const accrual = accrualDelta(basis.scale, turnover.amount, 0, basis.limit);
+            const accrual = accrualDelta(turnover.scale, turnover.amount, 0, basis.limit);
             const room = basis.limit === null ? Infinity : basis.limit - others.due;
-            const amount = Math.max(0, Math.min(accrual.cumulative - others.calculated, room));
+            const amount = Math.max(0, Math.min(accrual.cumulative - baseline, room));
             if (amount + settlement.adjustmentAmount < 0) {
                 throw new RebateReviewError('ADJUSTMENT_NEGATIVE');
             }
             Object.assign(settlement, {
                 factBase: turnover.amount,
                 ratePercent: String(accrual.ratePercent),
-                settledBefore: others.calculated,
+                settledBefore: baseline,
                 amount,
                 status: 'created',
                 reviewNote: null,

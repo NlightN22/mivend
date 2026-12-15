@@ -43,6 +43,19 @@ export function settlementPeriodEnd(
     return end;
 }
 
+const NEVER = '9999-12-31';
+
+// The settlement interval a day of the agreement falls into.
+export const periodOf = (
+    periodFrom: string,
+    periodTo: string,
+    interval: SettlementInterval,
+    day: string,
+): SettlementPeriod => {
+    const all = dueSettlementPeriods(periodFrom, periodTo, interval, NEVER);
+    return all.find(p => day <= p.to) ?? all[all.length - 1];
+};
+
 // Periods of the agreement that ended before `today`, counted from the start of the agreement; the last one is cut at its end.
 export function dueSettlementPeriods(
     periodFrom: string,

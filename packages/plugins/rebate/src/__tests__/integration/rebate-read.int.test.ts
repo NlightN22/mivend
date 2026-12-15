@@ -8,6 +8,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { RebateFactPort } from '../../rebate-fact-source';
 import { RebateReadService } from '../../rebate-read.service';
 
 // Real Postgres: the agreement read carries the partner id and name for the agreement page.
@@ -27,7 +28,7 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement (assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalCommitmentUuid" uuid,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
@@ -39,14 +40,14 @@ beforeAll(async () => {
                 ($2, '1002', 1, $5, $4, 1, 'RUB', 'draft', '2027-01-01', '2027-12-31', 'quarter', 'turnover', '[]')`,
         [A1, A2, P1, T1, P_UNKNOWN],
     );
-    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, "agreementVersion" int,
+    await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int,
         kind varchar, "sliceTo" date, "factBase" bigint, "factDataDate" timestamp)`);
     await db.query(
         `INSERT INTO rebate_accrual_slice ("agreementUuid", "agreementVersion", kind, "sliceTo", "factBase", "factDataDate")
          VALUES ($1, 1, 'accrual', '2027-03-31', 600, now()), ($1, 1, 'reversal', '2027-06-30', 300, now())`,
         [A1],
     );
-    service = new RebateReadService(createTestConnection(db));
+    service = new RebateReadService(createTestConnection(db), new RebateFactPort());
 });
 
 afterAll(async () => {

@@ -8,6 +8,8 @@ import type { RebateTemplateRules } from './rebate-agreement-validate';
 import { applyTerms, termIssues } from './templates/document-terms';
 import type { FieldRule } from './templates/mechanism-template.types';
 import { mayUseTemplate } from './templates/template-roles';
+import { termsFor } from './rebate-assortment';
+import { resolveAssortment, type AssortmentInput } from './rebate-assortment-items';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import {
     canMoveProgram,
@@ -15,7 +17,8 @@ import {
     type RebateProgramDraft,
 } from './rebate-program-validate';
 
-export interface SaveProgramInput extends RebateProgramDraft {
+export interface SaveProgramInput extends Omit<RebateProgramDraft, 'assortment'> {
+    assortment?: AssortmentInput | null;
     uuid?: string | null;
     expectedVersion?: number | null;
 }
@@ -46,11 +49,14 @@ export class RebateProgramService {
         userId: number | null,
     ): Promise<string> {
         const template = await this.templateRules(ctx, raw.templateUuid);
-        const input = applyTerms(raw, template.terms);
-        const issues = [
+        const terms = termsFor(raw.metric, template.terms);
+        const assortment = await resolveAssortment(this.connection, ctx, raw.assortment);
+        const input = applyTerms({ ...raw, assortment: assortment.terms }, terms);
+        const issues: string[] = [
             ...validateProgram(input, template.rules),
-            ...termIssues(input, template.terms),
+            ...termIssues(input, terms),
         ];
+        if (assortment.unknown) issues.push('ASSORTMENT_ITEM_UNKNOWN');
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         if (!input.uuid) return this.create(ctx, input, template.version, userId);
         const uuid = input.uuid;
@@ -66,7 +72,7 @@ export class RebateProgramService {
                 `UPDATE rebate_program SET "templateUuid" = $2, "templateVersion" = $3, currency = $4, "periodFrom" = $5,
                         "periodTo" = $6, "settlementInterval" = $7, metric = $8, scale = $9, "limitPerParticipant" = $10,
                         "limitProgram" = $11, "goalKind" = $12, "goalAmount" = $13, "basePeriodFrom" = $14,
-                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, "updatedAt" = now()
+                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "updatedAt" = now()
                   WHERE uuid = $1`,
                 [uuid, ...this.columns(input, template.version)],
             );
@@ -103,7 +109,7 @@ export class RebateProgramService {
         });
     }
 
-    private columns(input: SaveProgramInput, templateVersion: number): unknown[] {
+    private columns(input: RebateProgramDraft, templateVersion: number): unknown[] {
         return [
             input.templateUuid,
             templateVersion,
@@ -121,12 +127,13 @@ export class RebateProgramService {
             input.basePeriodTo,
             input.zeroBaseAllowed,
             input.budgetPolicy,
+            input.assortment ? JSON.stringify(input.assortment) : null,
         ];
     }
 
     private async create(
         ctx: RequestContext,
-        input: SaveProgramInput,
+        input: RebateProgramDraft,
         templateVersion: number,
         userId: number | null,
     ): Promise<string> {
@@ -136,8 +143,8 @@ export class RebateProgramService {
             ctx,
             `INSERT INTO rebate_program (uuid, number, "templateUuid", "templateVersion", currency, "periodFrom", "periodTo",
                     "settlementInterval", metric, scale, "limitPerParticipant", "limitProgram", "goalKind", "goalAmount",
-                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", "createdByUserId")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "createdByUserId")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
              RETURNING uuid`,
             [number, ...this.columns(input, templateVersion), userId],
         );

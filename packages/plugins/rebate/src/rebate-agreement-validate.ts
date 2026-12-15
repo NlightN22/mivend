@@ -1,3 +1,4 @@
+import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
 import type { TermIssue } from './templates/document-terms';
 
@@ -13,6 +14,7 @@ export interface RebateAgreementDraft {
     limitAmount: number | null;
     goalCommitmentUuid: string | null;
     goalAmount: number | null;
+    assortment?: AssortmentTerms | null;
 }
 
 export interface RebateTemplateRules {
@@ -28,6 +30,7 @@ export interface RebateTemplateRules {
 export type DraftIssue =
     | ScaleIssue
     | TermIssue
+    | AssortmentIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
@@ -64,6 +67,7 @@ export function validateDraft(
         issues.add('GOAL_AMOUNT_INVALID');
     if (draft.limitAmount !== null && !wholePositive(draft.limitAmount))
         issues.add('LIMIT_INVALID');
+    assortmentIssues(draft).forEach(issue => issues.add(issue));
     const ceiling = rules.maxRatePercent;
     if (ceiling !== undefined && draft.scale.some(step => step.ratePercent > ceiling)) {
         issues.add('RATE_ABOVE_TEMPLATE_MAXIMUM');

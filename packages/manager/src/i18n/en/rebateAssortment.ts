@@ -1,0 +1,17 @@
+export default {
+    title: 'Assortment',
+    items: 'Assortment items',
+    target: 'How many items must be bought',
+    hint: 'The rate is paid when at least this many of the listed items were shipped, net of returns, in the settlement interval. Up to {max} items.',
+    rate: 'Bonus rate, %',
+    kindLabel: 'Item type',
+    kind: { product: 'Product', brand: 'Brand', category: 'Category' },
+    search: { product: 'Search products', brand: 'Search brands', category: 'Search categories' },
+    remove: 'Remove',
+    full: 'The list is full.',
+    condition: 'Buy {target} of {total}',
+    progress: 'Bought {bought} of {total}, required {target}',
+    met: 'The condition is met.',
+    notMet: 'The condition is not met yet.',
+    missing: 'Not bought yet',
+};

@@ -1,3 +1,4 @@
+import { ASSORTMENT_METRIC, assortmentInputIssues } from './rebateAssortment';
 import type { RebateProgramForm } from './rebateProgramDraft';
 import { TERM_ISSUE } from './templateTerms';
 import { toDecimal, toMinor, type RebateDraftForm, type RebateStepForm } from './rebateDraft';
@@ -17,17 +18,24 @@ const required = (field: string, value: string): FormIssue[] =>
 const amount = (field: string, text: string): FormIssue[] =>
     text.trim() !== '' && toMinor(text) === null ? [fill(field, 'AMOUNT_UNREADABLE')] : [];
 
+const rateInput = (step: RebateStepForm, i = 0): FormIssue[] =>
+    !step.rate.trim()
+        ? [fill(`step-${i}-rate`, 'REQUIRED')]
+        : toDecimal(step.rate, 4) === null
+          ? [fill(`step-${i}-rate`, 'RATE_UNREADABLE')]
+          : [];
+
 const stepInputs = (steps: RebateStepForm[]): FormIssue[] =>
     steps.flatMap((step, i) => [
         ...(step.threshold.trim()
             ? amount(`step-${i}-threshold`, step.threshold)
             : [fill(`step-${i}-threshold`, 'REQUIRED')]),
-        ...(!step.rate.trim()
-            ? [fill(`step-${i}-rate`, 'REQUIRED')]
-            : toDecimal(step.rate, 4) === null
-              ? [fill(`step-${i}-rate`, 'RATE_UNREADABLE')]
-              : []),
+        ...rateInput(step, i),
     ]);
+
+// A money goal belongs to a turnover document only.
+const goalInput = (form: { metric: string; goalAmount: string }): FormIssue[] =>
+    form.metric === ASSORTMENT_METRIC ? [] : amount('goalAmount', form.goalAmount);
 
 // Only what the server refuses anyway; the fields that depend on a template wait until one is chosen.
 function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
@@ -38,14 +46,19 @@ function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
         ...(form.templateUuid
             ? [...required('metric', form.metric), ...required('interval', form.settlementInterval)]
             : []),
-        ...stepInputs(form.steps),
+        ...(form.metric === ASSORTMENT_METRIC
+            ? [
+                  ...rateInput(form.steps[0]),
+                  ...assortmentInputIssues(form.assortment).map(i => fill(i.field, i.code)),
+              ]
+            : stepInputs(form.steps)),
     ];
 }
 
 export const agreementInputIssues = (form: RebateDraftForm): FormIssue[] => [
     ...termInputs(form),
     ...amount('limit', form.limit),
-    ...amount('goalAmount', form.goalAmount),
+    ...goalInput(form),
 ];
 
 const limitInput = (field: string, none: boolean, text: string): FormIssue[] => {
@@ -60,7 +73,7 @@ export const programInputIssues = (form: RebateProgramForm): FormIssue[] => [
         : []),
     ...limitInput('eachLimit', form.noEachLimit, form.eachLimit),
     ...limitInput('totalLimit', form.noTotalLimit, form.totalLimit),
-    ...amount('goalAmount', form.goalAmount),
+    ...goalInput(form),
 ];
 
 export const isUnreadable = (issues: FormIssue[]): boolean =>
@@ -95,6 +108,11 @@ const FIELD_OF_CODE: Record<string, string> = {
     BUDGET_POLICY_NOT_ALLOWED: 'budgetPolicy',
     GOAL_AMBIGUOUS: 'goal',
     GOAL_AMOUNT_INVALID: 'goalAmount',
+    ASSORTMENT_REQUIRED: 'assortmentItems',
+    ASSORTMENT_ITEMS_INVALID: 'assortmentItems',
+    ASSORTMENT_ITEM_UNKNOWN: 'assortmentItems',
+    ASSORTMENT_TARGET_INVALID: 'assortmentTarget',
+    ASSORTMENT_SCALE_INVALID: 'scale',
 };
 
 function serverIssues(

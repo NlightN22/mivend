@@ -2,6 +2,38 @@ import type { DocumentNode } from 'graphql';
 import gql from 'graphql-tag';
 
 export const rebateSchema: DocumentNode = gql`
+    type RebateAssortmentItem {
+        "'product', 'brand' or 'category'."
+        kind: String!
+        erpId: String!
+        name: String!
+    }
+
+    type RebateAssortment {
+        target: Int!
+        items: [RebateAssortmentItem!]!
+    }
+
+    type RebateAssortmentProgress {
+        bought: Int!
+        target: Int!
+        total: Int!
+        met: Boolean!
+        missing: [RebateAssortmentItem!]!
+    }
+
+    "A new item is named by its entity id; one already on the document by its ERP id."
+    input RebateAssortmentItemInput {
+        kind: String!
+        entityId: ID
+        erpId: String
+    }
+
+    input RebateAssortmentInput {
+        target: Int!
+        items: [RebateAssortmentItemInput!]!
+    }
+
     type RebateScaleStep {
         threshold: Float!
         ratePercent: Float!
@@ -20,6 +52,7 @@ export const rebateSchema: DocumentNode = gql`
         periodTo: String!
         settlementInterval: String!
         metric: String!
+        assortment: RebateAssortment
         scale: [RebateScaleStep!]!
         limitAmount: Float
         goalCommitmentUuid: String
@@ -70,6 +103,7 @@ export const rebateSchema: DocumentNode = gql`
         goalPercent: Int
         factBase: Float!
         dataDate: DateTime!
+        assortment: RebateAssortmentProgress
     }
 
     input RebateScaleStepInput {
@@ -87,6 +121,7 @@ export const rebateSchema: DocumentNode = gql`
         periodTo: String!
         settlementInterval: String!
         metric: String!
+        assortment: RebateAssortmentInput
         scale: [RebateScaleStepInput!]!
         limitAmount: Float
         goalCommitmentUuid: String

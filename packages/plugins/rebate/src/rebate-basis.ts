@@ -1,6 +1,7 @@
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import type { AssortmentTerms } from './rebate-assortment';
 import { programLockKey } from './rebate-program-error';
 import type { SettlementInterval } from './rebate-periods';
 import type { RebateScaleStep } from './rebate-scale';
@@ -23,6 +24,7 @@ export interface RebateBasis {
     exitedOn: string | null;
     settlementInterval: SettlementInterval;
     scale: RebateScaleStep[];
+    assortment: AssortmentTerms | null;
     // Effective cap of the cumulative amount: the own limit and, for a program, what is left of its budget.
     limit: number | null;
     unsupportedPolicy: string | null;
@@ -41,11 +43,11 @@ interface BasisRow extends Omit<RebateBasis, 'limit' | 'unsupportedPolicy'> {
 }
 
 const AGREEMENT_SQL = `SELECT uuid, version, NULL AS "programUuid", "partnerUuid", currency, status, "periodFrom"::text, "periodTo"::text,
-        NULL AS "exitedOn", "settlementInterval", scale, "limitAmount"::text, NULL AS "limitProgram", NULL AS "budgetPolicy"
+        NULL AS "exitedOn", "settlementInterval", scale, assortment, "limitAmount"::text, NULL AS "limitProgram", NULL AS "budgetPolicy"
    FROM rebate_agreement WHERE uuid = $1 LIMIT 1`;
 
 const PARTICIPATION_SQL = `SELECT x.uuid, x."programVersion" AS version, p.uuid AS "programUuid", x."partnerUuid", p.currency, p.status,
-        p."periodFrom"::text, p."periodTo"::text, x."exitedOn"::text, p."settlementInterval", p.scale,
+        p."periodFrom"::text, p."periodTo"::text, x."exitedOn"::text, p."settlementInterval", p.scale, p.assortment,
         p."limitPerParticipant"::text AS "limitAmount", p."limitProgram"::text, p."budgetPolicy"
    FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid" WHERE x.uuid = $1 LIMIT 1`;
 

@@ -16,6 +16,7 @@ export type RebateProgramErrorCode =
     | 'JOINING_MODE_NOT_ALLOWED'
     | 'NO_ERP_ID'
     | 'APPROVAL_UNAVAILABLE'
+    | 'ASSORTMENT_NOT_APPROVABLE'
     | 'PROGRAM_ENDED'
     | 'NOT_PUBLISHABLE'
     | 'RECIPIENT_NOT_OF_PARTNER'

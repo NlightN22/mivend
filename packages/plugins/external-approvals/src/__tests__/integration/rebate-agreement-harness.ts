@@ -90,7 +90,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
-    await dataSource.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar unique, version int default 1,
+    await dataSource.query(`CREATE TABLE rebate_agreement (assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalCommitmentUuid" uuid, "goalAmount" bigint, "approvalRequestId" varchar, "createdByUserId" int,
@@ -149,7 +149,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     programRequests.onApplicationBootstrap();
     await dataSource.query(`CREATE TABLE applicability_scope (id serial primary key, uuid uuid, "ownerType" varchar,
         "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`);
-    await dataSource.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, version int default 1,
+    await dataSource.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1,
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,

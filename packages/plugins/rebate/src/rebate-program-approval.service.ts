@@ -4,6 +4,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
+import { termsFor, UNAPPROVABLE_METRICS } from './rebate-assortment';
 import type { RebateApprovalOutcome } from './rebate-approval.service';
 import { RebateProgramApprovalPort } from './rebate-program-approval.port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
@@ -38,7 +39,7 @@ const DRAFT_SQL = `SELECT version, status, "templateUuid", currency, "periodFrom
         "periodTo"::text AS "periodTo", "settlementInterval", metric, scale,
         "limitPerParticipant"::float8 AS "limitPerParticipant", "limitProgram"::float8 AS "limitProgram",
         "goalKind", "goalAmount"::float8 AS "goalAmount", "basePeriodFrom"::text AS "basePeriodFrom",
-        "basePeriodTo"::text AS "basePeriodTo", "zeroBaseAllowed", "budgetPolicy"
+        "basePeriodTo"::text AS "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment
     FROM rebate_program WHERE uuid = $1 LIMIT 1`;
 
 // The only way a program leaves the draft: the request is queued and the status moves in one transaction.
@@ -82,8 +83,14 @@ export class RebateProgramApprovalService {
             if (!canMoveProgram(row.status, 'approval')) {
                 throw new RebateProgramError('BAD_TRANSITION');
             }
-            const { rules, terms } = await this.programs.templateRules(txCtx, row.templateUuid);
-            const issues = [...validateProgram(row, rules), ...termIssues(row, terms)];
+            if (UNAPPROVABLE_METRICS.has(row.metric)) {
+                throw new RebateProgramError('ASSORTMENT_NOT_APPROVABLE');
+            }
+            const template = await this.programs.templateRules(txCtx, row.templateUuid);
+            const issues = [
+                ...validateProgram(row, template.rules),
+                ...termIssues(row, termsFor(row.metric, template.terms)),
+            ];
             if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
             const scope = await programScope(this.connection, txCtx, programUuid);
             if (!scope) throw new RebateProgramError('SCOPE_MISSING');

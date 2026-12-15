@@ -6,6 +6,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import type { RebateAgreementStatus } from './entities/rebate-agreement.entity';
 import { canTransition } from './rebate-agreement-state';
 import { RebateAgreementError, RebateAgreementService } from './rebate-agreement.service';
+import { termsFor, UNAPPROVABLE_METRICS } from './rebate-assortment';
 import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
@@ -31,7 +32,7 @@ interface AgreementRow extends RebateAgreementDraft {
 
 const DRAFT_SQL = `SELECT version, status, "partnerUuid", "templateUuid", currency, "periodFrom"::text AS "periodFrom",
         "periodTo"::text AS "periodTo", "settlementInterval", metric, scale,
-        "limitAmount"::float8 AS "limitAmount", "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount"
+        "limitAmount"::float8 AS "limitAmount", "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", assortment
     FROM rebate_agreement WHERE uuid = $1 LIMIT 1`;
 
 // The only way an agreement leaves the draft: the request is queued and the status moves in one transaction.
@@ -132,7 +133,12 @@ export class RebateApprovalService {
             if (!canTransition(row.status, 'checking') || !canTransition('checking', 'approval')) {
                 throw new RebateAgreementError('BAD_TRANSITION');
             }
-            const { rules, terms } = await this.agreements.templateRules(txCtx, row.templateUuid);
+            if (UNAPPROVABLE_METRICS.has(row.metric)) {
+                throw new RebateAgreementError('ASSORTMENT_NOT_APPROVABLE');
+            }
+            const template = await this.agreements.templateRules(txCtx, row.templateUuid);
+            const { rules } = template;
+            const terms = termsFor(row.metric, template.terms);
             const issues = [
                 ...validateDraft(row, rules),
                 ...termIssues(row, terms),

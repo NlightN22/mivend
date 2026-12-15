@@ -9,20 +9,21 @@ export interface EarnedRebate {
     ratePercent: number;
 }
 
-// What the slices booked up to the period end, with the figures of the last of them; earned money is never taken away.
+// What the slices booked from `since` up to the period end, with the figures of the last of them; earned money is never taken away.
 export async function earnedByPeriodEnd(
     connection: TransactionalConnection,
     ctx: RequestContext,
     basis: RebateBasis,
     to: string,
+    since: string,
 ): Promise<EarnedRebate | null> {
     const [row] = await ctxQuery<Array<{ amount: string; factBase: string; ratePercent: string }>>(
         connection,
         ctx,
         `SELECT SUM("amountAccrued") OVER ()::text AS amount, "factBase"::text AS "factBase", "ratePercent"::text AS "ratePercent"
-           FROM rebate_accrual_slice WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 AND "sliceTo" <= $3::date
+           FROM rebate_accrual_slice WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 AND "sliceTo" <= $3::date AND "sliceTo" >= $4::date
           ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
-        [basis.uuid, basis.version, to],
+        [basis.uuid, basis.version, to, since],
     );
     return row
         ? {

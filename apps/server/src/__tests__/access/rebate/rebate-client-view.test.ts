@@ -5,11 +5,14 @@ import { customerToken, shop } from '../harness/actors';
 
 const UUID = randomUUID();
 const QUERIES: Array<[string, string]> = [
-    ['rebateAgreementsForMe', `query { rebateAgreementsForMe { uuid } }`],
+    [
+        'rebateAgreementsForMe',
+        `query { rebateAgreementsForMe { uuid assortment { target items { kind name } } } }`,
+    ],
     ['rebateProgramsForMe', `query { rebateProgramsForMe { uuid } }`],
     [
         'rebateProgressForMe',
-        `query($u: String!) { rebateProgressForMe(agreementUuid: $u) { ratePercent } }`,
+        `query($u: String!) { rebateProgressForMe(agreementUuid: $u) { ratePercent assortment { bought missing { name } } } }`,
     ],
     [
         'rebateSettlementsForMe',

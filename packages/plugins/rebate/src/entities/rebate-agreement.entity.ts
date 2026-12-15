@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { AssortmentTerms } from '../rebate-assortment';
+
 export type RebateAgreementStatus =
     | 'draft'
     | 'checking'
@@ -55,6 +57,10 @@ export class RebateAgreement extends UuidEntity {
 
     @Column({ type: 'varchar' })
     metric!: string;
+
+    // Item list and target of the metric 'assortment'; null for any other.
+    @Column({ type: 'jsonb', nullable: true })
+    assortment!: AssortmentTerms | null;
 
     // Steps of the scale; the rate applies to the whole turnover.
     @Column({ type: 'jsonb' })

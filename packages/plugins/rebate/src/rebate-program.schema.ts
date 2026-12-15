@@ -14,6 +14,7 @@ export const rebateProgramSchema: DocumentNode = gql`
         periodTo: String!
         settlementInterval: String!
         metric: String!
+        assortment: RebateAssortment
         scale: [RebateScaleStep!]!
         limitPerParticipant: Float
         limitProgram: Float
@@ -60,6 +61,7 @@ export const rebateProgramSchema: DocumentNode = gql`
         periodTo: String!
         settlementInterval: String!
         metric: String!
+        assortment: RebateAssortmentInput
         scale: [RebateScaleStepInput!]!
         limitPerParticipant: Float
         limitProgram: Float

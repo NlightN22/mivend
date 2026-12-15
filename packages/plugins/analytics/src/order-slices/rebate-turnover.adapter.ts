@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { type RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     RebateFactPort,
+    type AssortmentItemRef,
     type RebateFactSource,
     type RebateTurnover,
     type RebateTurnoverFilter,
@@ -11,6 +12,7 @@ import { ctxQuery } from 'shared';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
 import { OrderSlicesClient } from './order-slices.client';
+import { itemSlices, packItemSlices } from './rebate-assortment-slices';
 import { chunkIds } from './organization-split.service';
 import {
     MAX_IDS_PER_CALL,
@@ -59,27 +61,10 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
         to: string,
         filter?: RebateTurnoverFilter,
     ): Promise<RebateTurnover | null> {
-        const all = await ctxQuery<LinkRow[]>(
-            this.connection,
-            ctx,
-            `SELECT pc."counterpartyId", c."erpId", pc."validFrom"::text, pc."validTo"::text
-               FROM partner_counterparty pc
-               JOIN partner p ON p.id = pc."partnerId"
-               JOIN counterparty c ON c.id = pc."counterpartyId"
-              WHERE p.uuid = $1 AND pc."validFrom" <= $3::date AND (pc."validTo" IS NULL OR pc."validTo" >= $2::date)
-              LIMIT ${MAX_LINKS + 1}`,
-            [partnerUuid, from, to],
-        );
-        if (all.length > MAX_LINKS) return null;
-        const counted = filter?.counterpartyIds ? new Set(filter.counterpartyIds) : null;
-        const links = counted ? all.filter(l => counted.has(Number(l.counterpartyId))) : all;
+        const read = await this.links(ctx, partnerUuid, from, to, filter);
+        if (!read) return null;
+        const { links, organizationIds } = read;
         if (links.length === 0) return { amount: 0, dataDate: new Date() };
-        const organizations = await ctxQuery<Array<{ organizationId: string }>>(
-            this.connection,
-            ctx,
-            `SELECT DISTINCT "organizationId" FROM contract WHERE "counterpartyId" = ANY($1::text[]) LIMIT 1000`,
-            [links.map(l => String(l.counterpartyId))],
-        );
         const slices: TurnoverSlice[] = links.map((link, i) => ({
             sliceId: String(i),
             customerIds: [link.erpId],
@@ -105,7 +90,7 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
                     to: dayAfter(to),
                     granularity: 'NONE',
                     timeZone: '',
-                    organizationIds: organizations.map(o => o.organizationId),
+                    organizationIds,
                     slices: slices.filter(s => ids.includes(s.sliceId)),
                 });
                 const toCode = await this.currencies.resolver(
@@ -118,12 +103,95 @@ export class RebateTurnoverAdapter implements RebateFactSource, OnApplicationBoo
                 }
             }
         } catch (error) {
-            if (error instanceof OrderMetricsError) {
-                Logger.warn(`${error.kind}: ${error.message}`, loggerCtx);
-                return null;
-            }
-            throw error;
+            return this.unknown(error);
         }
         return { amount: minor, dataDate: new Date() };
+    }
+
+    async boughtItems(
+        ctx: RequestContext,
+        partnerUuid: string,
+        from: string,
+        to: string,
+        items: AssortmentItemRef[],
+        filter?: RebateTurnoverFilter,
+    ): Promise<boolean[] | null> {
+        const read = await this.links(ctx, partnerUuid, from, to, filter);
+        if (!read) return null;
+        if (read.links.length === 0) return items.map(() => false);
+        const windows = read.links.map(link => ({
+            erpId: link.erpId,
+            validFrom: day(later(link.validFrom, from)),
+            validTo: dayAfter(link.validTo ? earlier(link.validTo, to) : to),
+        }));
+        const planned = itemSlices(windows, items, filter);
+        const calls = packItemSlices(
+            planned.map(p => p.slice),
+            idCount(filter),
+        );
+        if (!calls) return null;
+        const itemOf = new Map(planned.map(p => [p.slice.sliceId, p.item]));
+        // Quantities have three fraction digits, summed as whole thousandths.
+        const quantity = items.map(() => 0);
+        try {
+            for (const slices of calls) {
+                const rows = await this.client.getOrderTurnoverBySlices({
+                    basis: 'SALES',
+                    from: day(from),
+                    to: dayAfter(to),
+                    granularity: 'NONE',
+                    timeZone: '',
+                    organizationIds: read.organizationIds,
+                    slices,
+                });
+                for (const row of rows) {
+                    const item = itemOf.get(row.sliceId);
+                    if (item !== undefined) {
+                        quantity[item] += Math.round(Number(row.productQuantity) * 1000);
+                    }
+                }
+            }
+        } catch (error) {
+            return this.unknown(error);
+        }
+        return quantity.map(q => q > 0);
+    }
+
+    // The counterparties of the partner over the interval, cut by the document scope; null when there are too many.
+    private async links(
+        ctx: RequestContext,
+        partnerUuid: string,
+        from: string,
+        to: string,
+        filter?: RebateTurnoverFilter,
+    ): Promise<{ links: LinkRow[]; organizationIds: string[] } | null> {
+        const all = await ctxQuery<LinkRow[]>(
+            this.connection,
+            ctx,
+            `SELECT pc."counterpartyId", c."erpId", pc."validFrom"::text, pc."validTo"::text
+               FROM partner_counterparty pc
+               JOIN partner p ON p.id = pc."partnerId"
+               JOIN counterparty c ON c.id = pc."counterpartyId"
+              WHERE p.uuid = $1 AND pc."validFrom" <= $3::date AND (pc."validTo" IS NULL OR pc."validTo" >= $2::date)
+              LIMIT ${MAX_LINKS + 1}`,
+            [partnerUuid, from, to],
+        );
+        if (all.length > MAX_LINKS) return null;
+        const counted = filter?.counterpartyIds ? new Set(filter.counterpartyIds) : null;
+        const links = counted ? all.filter(l => counted.has(Number(l.counterpartyId))) : all;
+        if (links.length === 0) return { links, organizationIds: [] };
+        const organizations = await ctxQuery<Array<{ organizationId: string }>>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT "organizationId" FROM contract WHERE "counterpartyId" = ANY($1::text[]) LIMIT 1000`,
+            [links.map(l => String(l.counterpartyId))],
+        );
+        return { links, organizationIds: organizations.map(o => o.organizationId) };
+    }
+
+    private unknown(error: unknown): null {
+        if (!(error instanceof OrderMetricsError)) throw error;
+        Logger.warn(`${error.kind}: ${error.message}`, loggerCtx);
+        return null;
     }
 }

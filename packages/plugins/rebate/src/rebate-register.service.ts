@@ -49,7 +49,7 @@ export class RebateRegisterService {
             ctx,
             `SELECT "a"."uuid", "a"."number", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
                     "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
-                    "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a"."scale", "a"."goalAmount"::float8 AS "goalAmount",
+                    "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a".metric, "a"."scale", "a"."goalAmount"::float8 AS "goalAmount",
                     "cm"."kind" AS "commitmentKind", "cm"."target"::float8 AS "commitmentTarget",
                     "ct"."currency" AS "commitmentCurrency", "cf"."consumed"::float8 AS "commitmentConsumed",
                     "cf"."state" AS "commitmentState",

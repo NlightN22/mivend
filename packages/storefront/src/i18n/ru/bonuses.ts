@@ -26,6 +26,17 @@ const ru: typeof en = {
         },
         metric: {
             turnover: 'Оборот',
+            assortment: 'Ассортимент',
+        },
+        assortment: {
+            title: 'Ассортимент',
+            condition: 'Купить {target} из {total} позиций за один расчётный интервал',
+            bought: 'Куплено {bought} из {total}, нужно {target}',
+            met: 'Условие выполнено.',
+            notMet: 'Условие пока не выполнено.',
+            missing: 'Ещё не куплено:',
+            rate: 'Ставка при выполнении условия: {rate}',
+            kind: { product: 'Товар', brand: 'Бренд', category: 'Категория' },
         },
         interval: {
             month: 'Ежемесячно',

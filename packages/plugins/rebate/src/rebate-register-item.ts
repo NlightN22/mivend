@@ -1,3 +1,4 @@
+import { ASSORTMENT_METRIC } from './rebate-assortment';
 import { progressOf, type RebateScaleStep } from './rebate-scale';
 
 export interface AgreementRow {
@@ -7,6 +8,7 @@ export interface AgreementRow {
     partnerId: string | null;
     partnerName: string | null;
     status: string;
+    metric: string;
     currency: string;
     periodFrom: string;
     periodTo: string;
@@ -78,7 +80,9 @@ export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Recor
     const { scale, goalAmount } = row;
     const shown: Record<string, unknown> = { ...row };
     for (const key of COMPUTATION_ONLY) delete shown[key];
-    const progress = row.factBase === null ? null : progressOf(scale, row.factBase, goalAmount);
+    // Turnover alone says nothing about an assortment condition, so its rate and step stay unknown here.
+    const unread = row.factBase === null || row.metric === ASSORTMENT_METRIC;
+    const progress = unread ? null : progressOf(scale, row.factBase as number, goalAmount);
     return {
         ...shown,
         ...goalOf(row),

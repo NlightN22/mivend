@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
+import { currentWindow, measureRebate } from './rebate-measure';
 import { programScope } from './rebate-program-scope';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import { RebateReadService } from './rebate-read.service';
@@ -17,7 +19,13 @@ import {
 
 const TAKE = 20;
 
-type CardProgress = (RebateProgress & { factBase: number; dataDate: Date }) | null;
+type CardProgress =
+    | (RebateProgress & {
+          factBase: number;
+          dataDate: Date;
+          assortment: AssortmentProgress | null;
+      })
+    | null;
 
 export type ProgramCheck =
     | 'matched'
@@ -36,6 +44,8 @@ interface ParticipationRow {
     periodTo: string;
     factTo: string;
     scale: RebateScaleStep[];
+    assortment: AssortmentTerms | null;
+    settlementInterval: string;
     limitPerParticipant: number | null;
     goalAmount: number | null;
     joinedAt: Date;
@@ -132,16 +142,30 @@ export class RebatePartnerCardService {
         );
         const slice = new Map(slices.map(s => [s.agreementUuid, s]));
         const confirmed = new Map(sums.map(s => [s.agreementUuid, s.amount]));
+        const live = new Map<string, CardProgress>(
+            await Promise.all(
+                rows
+                    .filter(r => r.assortment)
+                    .map(async r => {
+                        const uuid = String(r.uuid);
+                        return [uuid, await this.reads.progress(ctx, uuid)] as const;
+                    }),
+            ),
+        );
         return rows.map(agreement => {
             const fact = slice.get(String(agreement.uuid));
             const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
-            const progress: CardProgress = fact
+            const booked: CardProgress = fact
                 ? {
                       ...progressOf(agreement.scale as RebateScaleStep[], fact.factBase, goal),
                       factBase: fact.factBase,
                       dataDate: fact.factDataDate,
+                      assortment: null,
                   }
                 : null;
+            const progress = agreement.assortment
+                ? (live.get(String(agreement.uuid)) ?? null)
+                : booked;
             return {
                 agreement,
                 progress,
@@ -156,38 +180,37 @@ export class RebatePartnerCardService {
             ctx,
             `SELECT p.uuid AS "programUuid", p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo", LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo",
-                    p.scale, p."limitPerParticipant"::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
+                    p.scale, p.assortment, p."settlementInterval", p."limitPerParticipant"::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
                     x."joinedAt", x.status AS "participationStatus", x."exitedOn"::text AS "exitedOn"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 ORDER BY (x.status = 'joined') DESC, x.id DESC LIMIT $2`,
             [partnerUuid, TAKE],
         );
-        const facts = new Map<string, ReturnType<RebateFactPort['turnover']>>();
+        const facts = new Map<string, ReturnType<typeof measureRebate>>();
         return Promise.all(
             rows.map(async row => {
                 const live = row.participationStatus === 'joined' && row.status !== 'ended';
                 if (!live) return { ...row, progress: null, outsideScope: false };
-                const key = `${row.programUuid}|${row.currency}|${row.periodFrom}|${row.factTo}`;
+                const window = currentWindow(row, row.factTo);
+                const key = `${row.programUuid}|${row.currency}|${window.from}|${window.to}`;
                 const read =
                     facts.get(key) ??
-                    this.facts.turnover(
+                    measureRebate(
+                        this.facts,
                         ctx,
-                        partnerUuid,
-                        row.currency,
-                        row.periodFrom,
-                        row.factTo,
-                        {
-                            kind: 'program',
-                            uuid: String(row.programUuid),
-                        },
+                        { ...row, partnerUuid },
+                        window.from,
+                        window.to,
+                        { kind: 'program', uuid: String(row.programUuid) },
                     );
                 facts.set(key, read);
                 const fact = await read;
                 const progress: CardProgress = fact
                     ? {
-                          ...progressOf(row.scale, fact.amount, row.goalAmount),
+                          ...progressOf(fact.scale, fact.amount, row.goalAmount),
                           factBase: fact.amount,
                           dataDate: fact.dataDate,
+                          assortment: fact.assortment,
                       }
                     : null;
                 const owner = { kind: 'program', uuid: String(row.programUuid) } as const;

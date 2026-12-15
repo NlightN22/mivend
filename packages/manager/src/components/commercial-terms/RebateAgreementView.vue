@@ -9,8 +9,8 @@ import type { CommitmentOption } from '../../utils/rebateCommitmentView';
 import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
 import PartnerNameLink from '../partners/PartnerNameLink.vue';
 import PartnerRebateProgress from '../partners/PartnerRebateProgress.vue';
-import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
 import PartnerRebateSettlements from '../partners/PartnerRebateSettlements.vue';
+import RebateRewardTerms from './RebateRewardTerms.vue';
 import RebateScopeSummary from './RebateScopeSummary.vue';
 
 const props = defineProps<{
@@ -83,8 +83,11 @@ const partner = computed(() =>
             />
         </div>
         <PartnerRebateProgress :agreement="agreement" :progress="progress" />
-        <h3 class="rebate-view__sub">{{ t('partners.rebate.scale.title') }}</h3>
-        <PartnerRebateScale
+        <h3 class="rebate-view__sub">
+            {{ t(agreement.assortment ? 'rebateAssortment.title' : 'partners.rebate.scale.title') }}
+        </h3>
+        <RebateRewardTerms
+            :assortment="agreement.assortment"
             :scale="agreement.scale"
             :currency="agreement.currency"
             :current-step="progress?.currentStep ?? null"

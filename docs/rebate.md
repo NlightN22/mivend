@@ -280,6 +280,14 @@ after an exit.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
 
+## Assortment metric ("bought N of M")
+
+- Terms: 1 to 30 items (product, brand or category by ERP id) and a target N; one rate, no money goal. The scale is a single step with threshold 0, so accrual and reversal reuse the turnover path.
+- An item counts when its net shipped quantity over one settlement interval is above zero, inside the document's scope and the partner's counterparty links. Target met: rate x turnover of that interval; not met: nothing. Analytics error or over the call limits: unknown, nothing is booked.
+- Each interval is judged alone and a settled interval is not judged again: a later return lowers the interval it is dated in.
+- Settlements and accrual slices keep `assortment {met, total, target}` (`met` = items bought).
+- Filing for approval is refused (`ASSORTMENT_NOT_APPROVABLE`) until the approval contract carries the item list.
+
 ## Partner card
 
 The rebate block of the partner card is one read, `rebatePartnerCard(partnerUuid)` (`ReadRebate`): counters, open

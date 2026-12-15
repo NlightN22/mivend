@@ -17,6 +17,17 @@ query RebatePartnerCard($partnerUuid: String!) {
                 goalPercent
                 factBase
                 dataDate
+                assortment {
+                    bought
+                    target
+                    total
+                    met
+                    missing {
+                        kind
+                        erpId
+                        name
+                    }
+                }
             }
             confirmedAmount
         }
@@ -46,6 +57,17 @@ query RebatePartnerCard($partnerUuid: String!) {
                 goalPercent
                 factBase
                 dataDate
+                assortment {
+                    bought
+                    target
+                    total
+                    met
+                    missing {
+                        kind
+                        erpId
+                        name
+                    }
+                }
             }
         }
         availablePrograms {

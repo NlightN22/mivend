@@ -24,6 +24,17 @@ export default {
         },
         metric: {
             turnover: 'Turnover',
+            assortment: 'Assortment',
+        },
+        assortment: {
+            title: 'Assortment',
+            condition: 'Buy {target} of {total} items in one settlement interval',
+            bought: 'Bought {bought} of {total}, required {target}',
+            met: 'The condition is met.',
+            notMet: 'The condition is not met yet.',
+            missing: 'Not bought yet:',
+            rate: 'Rate when the condition is met: {rate}',
+            kind: { product: 'Product', brand: 'Brand', category: 'Category' },
         },
         interval: {
             month: 'Monthly',

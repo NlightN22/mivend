@@ -1,4 +1,5 @@
 import { formatDate } from '../i18n/format';
+import { ASSORTMENT_METRIC } from './rebateAssortment';
 import type { RebateDraftForm } from './rebateDraft';
 
 export interface TermRow {
@@ -23,19 +24,27 @@ export function agreementTermRows(
     const row = (key: string, value: string): TermRow => ({ term: t(key), value });
     const money = (typed: string): string => `${typed} ${names.currency}`;
     const state = (set: boolean): string => t(`rebateTerms.scope.${set ? 'set' : 'notSet'}`);
-    const goal = names.commitment
-        ? t('rebateTerms.summary.commitment', { number: names.commitment })
-        : form.goalAmount
-          ? money(form.goalAmount)
-          : t('rebateTerms.summary.noGoal');
-    const scale = form.steps
-        .map(s => t('rebateTerms.summary.step', { from: money(s.threshold), rate: s.rate }))
-        .join('; ');
+    const items = form.metric === ASSORTMENT_METRIC ? form.assortment : null;
+    const goal = items
+        ? t('rebateAssortment.condition', { target: items.target, total: items.items.length })
+        : names.commitment
+          ? t('rebateTerms.summary.commitment', { number: names.commitment })
+          : form.goalAmount
+            ? money(form.goalAmount)
+            : t('rebateTerms.summary.noGoal');
+    const scale = items
+        ? t('partners.rebate.rate', { rate: form.steps[0].rate })
+        : form.steps
+              .map(s => t('rebateTerms.summary.step', { from: money(s.threshold), rate: s.rate }))
+              .join('; ');
     const day = (value: string): string => (value ? formatDate(value) : '—');
     return [
         row('rebateTerms.summary.template', names.template),
         row('rebateTerms.summary.period', `${day(form.periodFrom)} – ${day(form.periodTo)}`),
-        row('rebateTerms.summary.goal', goal),
+        row(
+            'rebateTerms.summary.goal',
+            items ? `${goal}: ${items.items.map(i => i.name).join(', ')}` : goal,
+        ),
         row('rebateTerms.summary.scale', scale),
         row(
             'rebateTerms.summary.metric',

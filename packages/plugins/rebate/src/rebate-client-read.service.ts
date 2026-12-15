@@ -4,7 +4,9 @@ import { clampTake, ctxQuery } from 'shared';
 
 import { clientPartnerUuid } from './rebate-client-partner';
 import { amountAtGoal, amountIfEnded, progressOf, type RebateScaleStep } from './rebate-scale';
+import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
+import { currentWindow, measureRebate } from './rebate-measure';
 
 const PUBLISHED = `a."publishedToClient" = true AND a.status IN ('active', 'suspended', 'ended')`;
 
@@ -20,6 +22,7 @@ export interface ClientRebateProgress {
     amountIfEndedNow: number;
     amountAtGoal: number | null;
     dataDate: Date;
+    assortment: AssortmentProgress | null;
 }
 
 // What a signed-in customer may see: published terms and progress of its own partner, never another partner's data.
@@ -38,7 +41,7 @@ export class RebateClientReadService {
             this.connection,
             ctx,
             `SELECT a.uuid, a.number, a.status, a.currency, a."periodFrom"::text, a."periodTo"::text, a."settlementInterval", a.metric,
-                    a.scale, a."limitAmount"::float8 AS "limitAmount", a."goalAmount"::float8 AS "goalAmount"
+                    a.assortment, a.scale, a."limitAmount"::float8 AS "limitAmount", a."goalAmount"::float8 AS "goalAmount"
                FROM rebate_agreement a WHERE a."partnerUuid" = $1 AND ${PUBLISHED} ORDER BY a.id DESC LIMIT 100`,
             [partner],
         );
@@ -53,6 +56,8 @@ export class RebateClientReadService {
         periodFrom: string;
         periodTo: string;
         scale: RebateScaleStep[];
+        assortment: AssortmentTerms | null;
+        settlementInterval: string;
         goalAmount: string | null;
         limitAmount: string | null;
     } | null> {
@@ -65,13 +70,15 @@ export class RebateClientReadService {
                 periodFrom: string;
                 periodTo: string;
                 scale: RebateScaleStep[];
+                assortment: AssortmentTerms | null;
+                settlementInterval: string;
                 goalAmount: string | null;
                 limitAmount: string | null;
             }>
         >(
             this.connection,
             ctx,
-            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."goalAmount"::text AS "goalAmount",
+            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a.assortment, a."settlementInterval", a."goalAmount"::text AS "goalAmount",
                     a."limitAmount"::text AS "limitAmount"
                FROM rebate_agreement a WHERE a.uuid = $1 AND a."partnerUuid" = $2 AND ${PUBLISHED} LIMIT 1`,
             [agreementUuid, partner],
@@ -88,14 +95,11 @@ export class RebateClientReadService {
         const today = new Date().toISOString().slice(0, 10);
         const to = today < agreement.periodTo ? today : agreement.periodTo;
         if (to < agreement.periodFrom) return null;
-        const turnover = await this.facts.turnover(
-            ctx,
-            agreement.partnerUuid,
-            agreement.currency,
-            agreement.periodFrom,
-            to,
-            { kind: 'agreement', uuid: agreementUuid },
-        );
+        const window = currentWindow(agreement, to);
+        const turnover = await measureRebate(this.facts, ctx, agreement, window.from, window.to, {
+            kind: 'agreement',
+            uuid: agreementUuid,
+        });
         if (!turnover) return null;
         const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
         const limit = agreement.limitAmount === null ? null : Number(agreement.limitAmount);
@@ -105,7 +109,10 @@ export class RebateClientReadService {
             `SELECT COALESCE(SUM(amount), 0)::text AS total FROM rebate_settlement WHERE "agreementUuid" = $1`,
             [agreementUuid],
         );
-        const p = progressOf(agreement.scale, turnover.amount, goal);
+        const p = progressOf(turnover.scale, turnover.amount, goal);
+        // Settlements of earlier assortment intervals paid for other turnover; they only use up the limit.
+        const paid = Number(settled.total);
+        const room = limit === null || !agreement.assortment ? limit : Math.max(limit - paid, 0);
         return {
             ratePercent: p.ratePercent,
             currentStep: p.currentStep,
@@ -116,13 +123,14 @@ export class RebateClientReadService {
             missingToNext: p.missingToNext,
             goalPercent: p.goalPercent,
             amountIfEndedNow: amountIfEnded(
-                agreement.scale,
+                turnover.scale,
                 turnover.amount,
-                limit,
-                Number(settled.total),
+                room,
+                agreement.assortment ? 0 : paid,
             ),
             amountAtGoal: amountAtGoal(agreement.scale, goal, limit),
             dataDate: turnover.dataDate,
+            assortment: turnover.assortment,
         };
     }
 

@@ -9,6 +9,7 @@ const row = (over: Partial<AgreementRow> = {}): AgreementRow => ({
     partnerId: null,
     partnerName: null,
     status: 'active',
+    metric: 'turnover',
     currency: 'RUB',
     periodFrom: '2027-01-01',
     periodTo: '2027-12-31',

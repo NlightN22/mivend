@@ -9,6 +9,7 @@ import {
 } from 'shared';
 
 import { RebatePartnerCardService } from '../../rebate-partner-card.service';
+import { RebateFactPort } from '../../rebate-fact-source';
 import { RebateReadService } from '../../rebate-read.service';
 
 // Real Postgres: the partner card read (counters, latest slice, confirmed sums, programs) and the program check.
@@ -34,16 +35,16 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await db.query(`CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement (assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalCommitmentUuid" uuid,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
-    await db.query(`CREATE TABLE rebate_accrual_slice (id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
+    await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
         "factBase" bigint, "factDataDate" timestamp)`);
-    await db.query(`CREATE TABLE rebate_settlement (id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
+    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);
-    await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program (assortment jsonb, "settlementInterval" varchar, id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
         currency varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitPerParticipant" bigint, "goalAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid default gen_random_uuid(), "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, "joinedAt" timestamp default now(), status varchar default 'joined', "exitedOn" date)`);
@@ -63,7 +64,7 @@ beforeAll(async () => {
     const scopes = { evaluatePartner: async () => verdict };
     service = new RebatePartnerCardService(
         connection,
-        new RebateReadService(connection),
+        new RebateReadService(connection, new RebateFactPort()),
         facts as never,
         scopes as never,
     );

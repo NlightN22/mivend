@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { AssortmentCounts } from '../rebate-assortment';
+
 const money = { to: (v: number) => v, from: (v: string) => Number(v) };
 
 // Created once per agreement and period by the scheduled task; a confirmed settlement is immutable.
@@ -78,4 +80,8 @@ export class RebateSettlement extends UuidEntity {
     // Set for a mass program; "agreementUuid" then holds the participation uuid.
     @Column({ type: 'uuid', nullable: true })
     programUuid!: string | null;
+
+    // Item counts of an assortment fact; null for a turnover one.
+    @Column({ type: 'jsonb', nullable: true })
+    assortment!: AssortmentCounts | null;
 }

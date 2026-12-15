@@ -1,5 +1,12 @@
 import type { SaveRebateAgreementDraftInput } from '../api/generated/graphql';
 import type { RebateAgreement, RebateTemplate } from '../api/rebate';
+import {
+    ASSORTMENT_METRIC,
+    assortmentFormFrom,
+    assortmentToInput,
+    emptyAssortment,
+    type AssortmentForm,
+} from './rebateAssortment';
 import { applyAgreementRules } from './templateTerms';
 
 export interface RebateStepForm {
@@ -19,6 +26,7 @@ export interface RebateDraftForm {
     limit: string;
     goalAmount: string;
     goalCommitmentUuid: string;
+    assortment: AssortmentForm;
 }
 
 export const emptyDraft = (): RebateDraftForm => ({
@@ -33,6 +41,7 @@ export const emptyDraft = (): RebateDraftForm => ({
     limit: '',
     goalAmount: '',
     goalCommitmentUuid: '',
+    assortment: emptyAssortment(),
 });
 
 // A single published template is the common case: it is chosen for the person, the others stay a choice.
@@ -78,6 +87,7 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         limit: fromMinor(a.limitAmount),
         goalAmount: fromMinor(a.goalAmount),
         goalCommitmentUuid: a.goalCommitmentUuid ?? '',
+        assortment: assortmentFormFrom(a.assortment),
     };
 }
 
@@ -87,16 +97,20 @@ export function draftToInput(
     partnerUuid: string,
     currency: string,
 ): SaveRebateAgreementDraftInput | null {
-    const scale = form.steps.map(s => ({
+    // An assortment pays one rate on the whole turnover and has no money goal.
+    const byItems = form.metric === ASSORTMENT_METRIC;
+    const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
+    const scale = steps.map(s => ({
         threshold: toMinor(s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const limit = form.limit.trim() === '' ? null : toMinor(form.limit);
-    const goal = form.goalAmount.trim() === '' ? null : toMinor(form.goalAmount);
+    const goalText = byItems ? '' : form.goalAmount.trim();
+    const goal = goalText === '' ? null : toMinor(goalText);
     const unreadable =
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         (form.limit.trim() !== '' && limit === null) ||
-        (form.goalAmount.trim() !== '' && goal === null);
+        (goalText !== '' && goal === null);
     if (unreadable) return null;
     return {
         uuid: form.uuid,
@@ -113,7 +127,8 @@ export function draftToInput(
             ratePercent: s.ratePercent as number,
         })),
         limitAmount: limit,
-        goalCommitmentUuid: form.goalCommitmentUuid || null,
+        goalCommitmentUuid: byItems ? null : form.goalCommitmentUuid || null,
         goalAmount: goal,
+        assortment: byItems ? assortmentToInput(form.assortment) : null,
     };
 }

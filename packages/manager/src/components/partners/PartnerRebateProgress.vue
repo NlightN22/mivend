@@ -20,12 +20,24 @@ const view = computed(() =>
     <div v-if="view && progress" class="rebate-progress">
         <div class="rebate-progress__rate" data-testid="partner-rebate-rate">
             {{ t('partners.rebate.rate', { rate: view.ratePercent }) }}
-            <span v-if="view.stepLabel.current" class="rebate-progress__step">{{
-                t('partners.rebate.step', view.stepLabel)
-            }}</span>
+            <span
+                v-if="view.stepLabel.current && !progress.assortment"
+                class="rebate-progress__step"
+                >{{ t('partners.rebate.step', view.stepLabel) }}</span
+            >
         </div>
+        <template v-if="progress.assortment">
+            <p class="rebate-progress__meta" data-testid="partner-rebate-assortment">
+                {{ t('rebateAssortment.progress', progress.assortment) }} ·
+                {{ t(`rebateAssortment.${progress.assortment.met ? 'met' : 'notMet'}`) }}
+            </p>
+            <p v-if="progress.assortment.missing.length" class="rebate-progress__meta">
+                {{ t('rebateAssortment.missing') }}:
+                {{ progress.assortment.missing.map(item => item.name).join(', ') }}
+            </p>
+        </template>
         <MvProgressBar
-            v-if="view.barPercent !== null"
+            v-else-if="view.barPercent !== null"
             :value="view.barPercent"
             :max="100"
             :label="

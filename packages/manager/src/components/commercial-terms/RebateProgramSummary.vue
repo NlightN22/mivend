@@ -5,7 +5,7 @@ import type { RebateProgram, RebateProgramTemplate } from '../../api/rebateProgr
 import { formatDate, formatMoney } from '../../i18n/format';
 import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
 import { codeLabel } from '../../utils/rebateProgramView';
-import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
+import RebateRewardTerms from './RebateRewardTerms.vue';
 
 const props = defineProps<{
     program: RebateProgram;
@@ -69,7 +69,12 @@ const template = props.templates.find(x => x.uuid === props.program.templateUuid
             }}
         </dd>
     </dl>
-    <PartnerRebateScale :scale="program.scale" :currency="program.currency" :current-step="null" />
+    <RebateRewardTerms
+        :assortment="program.assortment"
+        :scale="program.scale"
+        :currency="program.currency"
+        :current-step="null"
+    />
 </template>
 
 <style scoped>

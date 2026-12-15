@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvProgressBar } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
+import BonusAssortment from './BonusAssortment.vue';
 import BonusLadder from './BonusLadder.vue';
 import BonusSettlements from './BonusSettlements.vue';
 import { formatPeriod, formatRate, ladderOf } from './bonusView';
@@ -57,7 +58,7 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
             <h3 class="bon-section__title">{{ t('bonuses.progress.title') }}</h3>
             <p v-if="!progress" class="bon-unknown">{{ t('bonuses.progress.unknown') }}</p>
             <template v-else>
-                <div class="bon-now">
+                <div v-if="!agreement.assortment" class="bon-now">
                     <span class="bon-now__rate">{{ formatRate(progress.ratePercent) }}</span>
                     <span class="bon-muted">{{
                         progress.currentStep == null
@@ -94,7 +95,9 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                 <p v-if="progress.missingToNext != null" class="bon-muted">
                     {{ t('bonuses.progress.toNext', { amount: money(progress.missingToNext) }) }}
                 </p>
-                <p v-else class="bon-muted">{{ t('bonuses.progress.top') }}</p>
+                <p v-else-if="!agreement.assortment" class="bon-muted">
+                    {{ t('bonuses.progress.top') }}
+                </p>
                 <p class="bon-fact">
                     {{
                         t('bonuses.progress.ifEndedNow', {
@@ -102,7 +105,7 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                         })
                     }}
                 </p>
-                <p class="bon-fact">
+                <p v-if="!agreement.assortment" class="bon-fact">
                     {{
                         progress.amountAtGoal != null
                             ? t('bonuses.progress.atGoal', { amount: money(progress.amountAtGoal) })
@@ -115,7 +118,20 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
             </template>
         </div>
 
-        <div class="bon-section">
+        <template v-if="agreement.assortment">
+            <BonusAssortment
+                :assortment="agreement.assortment"
+                :progress="progress?.assortment ?? null"
+            />
+            <p class="bon-fact">
+                {{
+                    t('bonuses.assortment.rate', {
+                        rate: formatRate(agreement.scale[0]?.ratePercent ?? 0),
+                    })
+                }}
+            </p>
+        </template>
+        <div v-else class="bon-section">
             <h3 class="bon-section__title">{{ t('bonuses.ladder.title') }}</h3>
             <BonusLadder :steps="steps" :currency="agreement.currency" />
         </div>

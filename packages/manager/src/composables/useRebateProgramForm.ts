@@ -15,6 +15,7 @@ import {
 } from '../utils/rebateProgramDraft';
 import { isUnreadable, programInputIssues, programServerIssues } from '../utils/rebateFormIssues';
 import { fieldView } from '../utils/templateTerms';
+import { emptyAssortment } from '../utils/rebateAssortment';
 import { useFormAutosave } from './useFormAutosave';
 import type { FormError } from './useFormIssueView';
 
@@ -27,6 +28,8 @@ export function useRebateProgramForm(
     const form = ref<RebateProgramForm>(editing ? programFormFrom(editing) : emptyProgramForm());
     const slot = (uuid: string): string => `rebate-program:${uuid}`;
     const settle = (target: RebateProgramForm): void => {
+        // A form kept by the browser from before the field existed.
+        target.assortment ??= emptyAssortment();
         if (!editing)
             pickOnlyTemplate(
                 target,

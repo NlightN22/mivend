@@ -2,6 +2,24 @@ import type { DocumentNode } from 'graphql';
 import gql from 'graphql-tag';
 
 export const rebateShopSchema: DocumentNode = gql`
+    type ClientRebateAssortmentItem {
+        kind: String!
+        name: String!
+    }
+
+    type ClientRebateAssortment {
+        target: Int!
+        items: [ClientRebateAssortmentItem!]!
+    }
+
+    type ClientRebateAssortmentProgress {
+        bought: Int!
+        target: Int!
+        total: Int!
+        met: Boolean!
+        missing: [ClientRebateAssortmentItem!]!
+    }
+
     type ClientRebateAgreement {
         uuid: String!
         number: String!
@@ -11,6 +29,7 @@ export const rebateShopSchema: DocumentNode = gql`
         periodTo: String!
         settlementInterval: String!
         metric: String!
+        assortment: ClientRebateAssortment
         scale: [RebateScaleStep!]!
         limitAmount: Float
         goalAmount: Float
@@ -28,6 +47,7 @@ export const rebateShopSchema: DocumentNode = gql`
         amountIfEndedNow: Float!
         amountAtGoal: Float
         dataDate: DateTime!
+        assortment: ClientRebateAssortmentProgress
     }
 
     type ClientRebateSettlement {

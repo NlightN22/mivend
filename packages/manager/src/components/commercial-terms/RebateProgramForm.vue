@@ -11,8 +11,10 @@ import { codeLabel } from '../../utils/rebateProgramView';
 import { useAuthStore } from '../../stores/auth';
 import FormDraftNotice from './FormDraftNotice.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
-import RebateScaleEditor from './RebateScaleEditor.vue';
+import RebateRewardSection from './RebateRewardSection.vue';
 import RebateScopeSection from './RebateScopeSection.vue';
+import { PROGRAM_FIELD_LABELS } from '../../utils/rebateFormLabels';
+import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
 import TemplateHint from './TemplateHint.vue';
 
 const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateProgram | null }>();
@@ -53,24 +55,11 @@ const goalKindOptions = computed(() =>
 const budgetOptions = computed(() =>
     options('commercialTerms.programs.budgetPolicy', template.value?.budgetPolicies ?? []),
 );
-const FIELD_LABELS: Record<string, string> = {
-    template: 'commercialTerms.programs.form.template',
-    periodFrom: 'partners.rebate.form.periodFrom',
-    periodTo: 'partners.rebate.form.periodTo',
-    metric: 'partners.rebate.form.metric',
-    interval: 'partners.rebate.form.interval',
-    scale: 'partners.rebate.form.scale',
-    eachLimit: 'commercialTerms.programs.form.limitEach',
-    totalLimit: 'commercialTerms.programs.form.limitProgram',
-    goalKind: 'commercialTerms.programs.form.goalKind',
-    goalAmount: 'commercialTerms.programs.form.goalAmount',
-    budgetPolicy: 'commercialTerms.programs.form.budgetPolicy',
-};
 const { fieldId, head, fillItems, financialItems, errorOf, warningOf } = useFormIssueView(error, {
     idPrefix: 'program-field',
     errorsPrefix: 'commercialTerms.programs.errors',
     issuesPrefix: 'commercialTerms.programs.issues',
-    fieldLabel: field => t(FIELD_LABELS[field]),
+    fieldLabel: field => t(PROGRAM_FIELD_LABELS[field]),
 });
 
 const { view, hint } = useTemplateFields(() => template.value?.fieldRules);
@@ -153,7 +142,9 @@ async function save(): Promise<void> {
                 />
             </MvFormField>
         </div>
-        <RebateScaleEditor
+        <RebateRewardSection
+            :metric="form.metric"
+            :assortment="form.assortment"
             :steps="form.steps"
             :currency="currencyCode ?? ''"
             :field-id="fieldId"
@@ -225,7 +216,7 @@ async function save(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
-                v-if="!view('goalAmount').hidden"
+                v-if="!view('goalAmount').hidden && form.metric !== ASSORTMENT_METRIC"
                 :id="fieldId('goalAmount')"
                 :label="t('commercialTerms.programs.form.goalAmount')"
                 :error="errorOf('goalAmount')"

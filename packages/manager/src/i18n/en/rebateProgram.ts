@@ -108,6 +108,8 @@ export default {
         JOINING_MODE_NOT_ALLOWED: 'The program does not allow joining by a manager.',
         NO_ERP_ID: 'Your account has no ERP identifier, so an approval cannot be filed.',
         ROLE_NOT_ALLOWED: 'Your role may not use this template.',
+        ASSORTMENT_NOT_APPROVABLE:
+            'A document with an assortment condition cannot be sent for approval yet: the approval service does not show its item list. The draft is kept.',
         APPROVAL_UNAVAILABLE: 'Approval is not available on this server.',
         PROGRAM_ENDED: 'The program period is over.',
         NOT_PUBLISHABLE: 'Only an approved program can be shown to the client.',
@@ -116,6 +118,14 @@ export default {
             'A settlement is already calculated for this recipient, so it cannot be changed.',
     },
     issues: {
+        ASSORTMENT_REQUIRED: 'the assortment list is missing',
+        ASSORTMENT_NOT_APPLICABLE: 'an item list applies only to the assortment metric',
+        ASSORTMENT_ITEMS_INVALID: 'the list needs 1 to 30 different items',
+        ASSORTMENT_ITEM_UNKNOWN: 'an item is not found in the catalogue',
+        ASSORTMENT_TARGET_INVALID:
+            'the required count must be a whole number from 1 to the number of items',
+        ASSORTMENT_SCALE_INVALID: 'an assortment has one rate',
+        GOAL_NOT_APPLICABLE: 'an assortment has no money goal',
         EMPTY: 'the scale needs at least one step',
         NEGATIVE_THRESHOLD: 'a step threshold is negative',
         RATE_OUT_OF_RANGE: 'a rate must be above 0 and at most 100',

@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
+import { ASSORTMENT_METRIC, type AssortmentForm } from '../../utils/rebateAssortment';
+import type { RebateStepForm } from '../../utils/rebateDraft';
+import type { FieldView } from '../../utils/templateTerms';
+import RebateAssortmentEditor from './RebateAssortmentEditor.vue';
+import RebateScaleEditor from './RebateScaleEditor.vue';
+import TemplateHint from './TemplateHint.vue';
+
+defineProps<{
+    metric: string;
+    steps: RebateStepForm[];
+    assortment: AssortmentForm;
+    currency: string;
+    fieldId: (field: string) => string;
+    errorOf: (field: string) => string;
+    warningOf: (field: string) => string;
+    rate?: FieldView;
+    rateHint?: string;
+}>();
+const emit = defineEmits<{ add: []; remove: [index: number] }>();
+const { t } = useI18n();
+</script>
+
+<template>
+    <template v-if="metric === ASSORTMENT_METRIC">
+        <RebateAssortmentEditor :assortment="assortment" :field-id="fieldId" :error-of="errorOf" />
+        <MvNotice v-if="errorOf('scale')" variant="error">{{ errorOf('scale') }}</MvNotice>
+        <MvNotice v-if="warningOf('scale')" variant="warning">{{ warningOf('scale') }}</MvNotice>
+        <MvFormField
+            v-if="!rate?.hidden"
+            :id="fieldId('step-0-rate')"
+            :label="t('rebateAssortment.rate')"
+            :error="errorOf('step-0-rate')"
+            required
+        >
+            <MvInput
+                v-model="steps[0].rate"
+                inputmode="decimal"
+                :error="!!errorOf('step-0-rate')"
+                :disabled="rate?.locked"
+            />
+            <TemplateHint
+                :text="rateHint ? t('rebateTerms.range.rate', { range: rateHint }) : ''"
+            />
+        </MvFormField>
+    </template>
+    <RebateScaleEditor
+        v-else
+        :steps="steps"
+        :currency="currency"
+        :field-id="fieldId"
+        :error-of="errorOf"
+        :warning-of="warningOf"
+        :rate="rate"
+        :rate-hint="rateHint"
+        @add="emit('add')"
+        @remove="emit('remove', $event)"
+    />
+</template>

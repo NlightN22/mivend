@@ -11,6 +11,8 @@ import {
     type RebateRef,
 } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
+import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
+import { measureRebate } from './rebate-measure';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
@@ -67,33 +69,28 @@ export class RebateSettlementService {
         });
     }
 
-    // The cumulative amount due by the period end. Outside the program scope nothing new counts, so it is what was accrued.
+    // The amount due by the period end on the fact counted since `from`. Outside the program scope it is what was accrued.
     private async dueCumulative(
         ctx: RequestContext,
         basis: RebateBasis,
+        from: string,
         to: string,
         factTo: string,
-    ): Promise<EarnedRebate | null> {
+    ): Promise<(EarnedRebate & { assortment?: AssortmentProgress | null }) | null> {
         const owner = scopeOwnerOf(basis);
-        const turnover = await this.facts.turnover(
-            ctx,
-            basis.partnerUuid,
-            basis.currency,
-            basis.periodFrom,
-            factTo,
-            owner,
-        );
-        if (turnover) {
-            const accrual = accrualDelta(basis.scale, turnover.amount, 0, basis.limit);
+        const fact = await measureRebate(this.facts, ctx, basis, from, factTo, owner);
+        if (fact) {
+            const accrual = accrualDelta(fact.scale, fact.amount, 0, basis.limit);
             return {
                 amount: accrual.cumulative,
-                factBase: turnover.amount,
+                factBase: fact.amount,
                 ratePercent: accrual.ratePercent,
+                assortment: fact.assortment,
             };
         }
         const outside =
             basis.programUuid && (await this.facts.isOutsideScope(ctx, owner, basis.partnerUuid));
-        return outside ? earnedByPeriodEnd(this.connection, ctx, basis, to) : null;
+        return outside ? earnedByPeriodEnd(this.connection, ctx, basis, to, from) : null;
     }
 
     private async settle(
@@ -110,8 +107,10 @@ export class RebateSettlementService {
         );
         if (existing) return null;
         const factTo = basis.exitedOn && basis.exitedOn < to ? basis.exitedOn : to;
-        if (factTo < basis.periodFrom) return null;
-        const due = await this.dueCumulative(ctx, basis, to, factTo);
+        // An assortment period is judged alone, so nothing paid before it is subtracted.
+        const countedFrom = basis.assortment ? from : basis.periodFrom;
+        if (factTo < countedFrom) return null;
+        const due = await this.dueCumulative(ctx, basis, countedFrom, to, factTo);
         if (!due) return null;
         const [{ before, counted }] = await ctxQuery<Array<{ before: string; counted: string }>>(
             this.connection,
@@ -122,14 +121,15 @@ export class RebateSettlementService {
         );
         // Adjustments stay out of the baseline (they are not undone next period) but count against the limit.
         const room = basis.limit === null ? Infinity : basis.limit - Number(counted);
-        const amount = Math.min(due.amount - Number(before), room);
+        const settledBefore = basis.assortment ? '0' : before;
+        const amount = Math.min(due.amount - Number(settledBefore), room);
         if (amount <= 0) return null;
         const number = await this.numbering.next(ctx, 'rebate-settlement');
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment)
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
              ON CONFLICT ("agreementUuid", "periodFrom", "periodTo") DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -139,9 +139,10 @@ export class RebateSettlementService {
                 to,
                 due.factBase,
                 due.ratePercent,
-                before,
+                settledBefore,
                 amount,
                 basis.programUuid,
+                assortmentCounts(due.assortment),
             ],
         );
         if (!row) return null;

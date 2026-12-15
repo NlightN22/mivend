@@ -4,9 +4,11 @@ import { clampTake, ctxQuery, ownershipClause, partnerOwnerSql } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
 import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import { currentWindow, measureRebate } from './rebate-measure';
 
 const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
-    "periodTo"::text, "settlementInterval", metric, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
+    "periodTo"::text, "settlementInterval", metric, assortment, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
     "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient"`;
 
@@ -17,6 +19,23 @@ const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUu
     x."goalAmount"::float8 AS "goalAmount", x."commitmentUuid", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text,
     pt.id::text AS "partnerId", pt.name AS "partnerName"`;
 const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt ON pt.uuid = x."partnerUuid"`;
+
+type ProgramProgress = RebateProgress & {
+    factBase: number;
+    dataDate: Date;
+    assortment: AssortmentProgress | null;
+};
+
+interface ProgressRow {
+    scale: RebateScaleStep[];
+    assortment: AssortmentTerms | null;
+    currency: string;
+    settlementInterval: string;
+    periodFrom: string;
+    periodTo: string;
+    factTo: string;
+    goalAmount: string | null;
+}
 
 @Injectable()
 export class RebateProgramReadService {
@@ -100,39 +119,34 @@ export class RebateProgramReadService {
         ctx: RequestContext,
         programUuid: string,
         partnerUuid: string,
-    ): Promise<(RebateProgress & { factBase: number; dataDate: Date }) | null> {
-        const [row] = await ctxQuery<
-            Array<{
-                scale: RebateScaleStep[];
-                currency: string;
-                periodFrom: string;
-                periodTo: string;
-                goalAmount: string | null;
-            }>
-        >(
+    ): Promise<ProgramProgress | null> {
+        const [row] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT p.scale, p.currency, p."periodFrom"::text AS "periodFrom",
-                    LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "periodTo", x."goalAmount"::text AS "goalAmount"
+            `SELECT p.scale, p.assortment, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
+                    p."periodTo"::text AS "periodTo",
+                    LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo", x."goalAmount"::text AS "goalAmount"
                FROM rebate_program p JOIN rebate_program_participation x ON x."programUuid" = p.uuid
               WHERE p.uuid = $1 AND x."partnerUuid" = $2 LIMIT 1`,
             [programUuid, partnerUuid],
         );
         if (!row) return null;
-        const turnover = await this.facts.turnover(
+        const window = currentWindow(row, row.factTo);
+        const fact = await measureRebate(
+            this.facts,
             ctx,
-            partnerUuid,
-            row.currency,
-            row.periodFrom,
-            row.periodTo,
+            { ...row, partnerUuid },
+            window.from,
+            window.to,
             { kind: 'program', uuid: programUuid },
         );
-        if (!turnover) return null;
+        if (!fact) return null;
         const goal = row.goalAmount === null ? null : Number(row.goalAmount);
         return {
-            ...progressOf(row.scale, turnover.amount, goal),
-            factBase: turnover.amount,
-            dataDate: turnover.dataDate,
+            ...progressOf(fact.scale, fact.amount, goal),
+            factBase: fact.amount,
+            dataDate: fact.dataDate,
+            assortment: fact.assortment,
         };
     }
 }
