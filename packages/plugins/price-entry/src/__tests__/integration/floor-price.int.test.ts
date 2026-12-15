@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import type { TransactionalConnection } from '@vendure/core';
+import type { Finding } from '@mivend/plugin-checks';
 import { PriceType } from '@mivend/plugin-customer-pricing';
 import { PriceTypeAccessService } from '@mivend/plugin-access-control';
 import {
@@ -13,7 +14,10 @@ import {
 } from 'shared';
 
 import { FloorPriceService } from '../../floor-price.service';
+import { OrderFloorPriceCheck } from '../../order-floor-price.check';
+import { PriceAdjustmentFloorCheck } from '../../price-adjustment-floor.check';
 import { PriceEntryService } from '../../price-entry.service';
+import { RebateReserveProvider } from '../../rebate-reserve.provider';
 import { ProductVariantPriceEntry } from '../../price-entry.entity';
 
 // VendureEntity's primary column needs a bootstrapped EntityIdStrategy; a bare DataSource has none.
@@ -128,6 +132,53 @@ describe('derived floor price (integration, real Postgres)', () => {
             .save({ productExternalId: 'erp-1', priceTypeCode: 'purchase', price: 100 });
 
         expect((await floor.forVariants(ctx, ['1'])).size).toBe(0);
+    });
+});
+
+describe('both floor checks with a non-zero rebate reserve (integration, real Postgres)', () => {
+    const RESERVE = 15;
+    const adjustment = (f: FloorPriceService, price: number): Promise<Finding[]> =>
+        new PriceAdjustmentFloorCheck({} as never, f).evaluate(
+            { params: { variantId: '1', requestedPrice: price } } as never,
+            { ctx } as never,
+        );
+    const orderLevel = (f: FloorPriceService, price: number): Promise<Finding[]> => {
+        const lines = [{ id: 1, listPriceIncludesTax: false, proratedUnitPrice: price }];
+        const connection = { getRepository: () => ({ findByIds: async () => lines }) };
+        return new OrderFloorPriceCheck({} as never, connection as never, f).evaluate(
+            { lines: [{ lineId: '1', productVariantId: '1', sku: 'sku-1' }] },
+            { ctx } as never,
+        );
+    };
+
+    it('raises the floor by the reserve: a price between the old and the new floor is refused', async () => {
+        await dataSource
+            .getRepository(TestPriceType)
+            .save({ code: 'purchase', name: 'P', isPurchase: true, ceilingMultiplier: 1.25 });
+        await dataSource
+            .getRepository(TestPriceEntry)
+            .save({ productExternalId: 'erp-1', priceTypeCode: 'purchase', price: 100 });
+        const provider: RebateReserveProvider = {
+            unitReserves: async () => new Map([['1', RESERVE]]),
+        };
+        const withReserve = new FloorPriceService(
+            floor['connection'],
+            floor['priceEntryService'],
+            provider,
+        );
+        const between = 125 + RESERVE - 1;
+
+        expect((await withReserve.forVariants(ctx, ['1'])).get('1')).toBe(125 + RESERVE);
+        expect(await adjustment(floor, between)).toEqual([]);
+        expect(await orderLevel(floor, between)).toEqual([]);
+        for (const findings of [
+            await adjustment(withReserve, between),
+            await orderLevel(withReserve, between),
+        ]) {
+            expect(findings.map(f => f.facts.reason)).toEqual(['below-floor']);
+        }
+        expect(await adjustment(withReserve, 125 + RESERVE)).toEqual([]);
+        expect(await orderLevel(withReserve, 125 + RESERVE)).toEqual([]);
     });
 });
 
