@@ -209,12 +209,13 @@ async function save(): Promise<void> {
             </p>
             <MvSwitch v-model="fields.isActive" :label="t('contracts.terms.isActive')" />
             <MvSwitch
+                v-if="editing"
                 v-model="fields.autoRenewal"
                 :label="t('contracts.terms.autoRenewal')"
                 data-testid="contract-auto-renewal"
             />
             <MvFormField
-                v-if="fields.autoRenewal"
+                v-if="editing && fields.autoRenewal"
                 :label="t('contracts.terms.renewalNoticeDays')"
                 :error="err('renewalNoticeDays')"
                 required
