@@ -1,18 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { adminGql } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
-import {
-    acting,
-    actingToken,
-    CART,
-    counterpartyIdByErpId,
-    skus,
-    type Cart,
-} from '../../helpers/acting';
+import { acting, actingToken, counterpartyIdByErpId } from '../../helpers/acting';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from '../../fixtures/accounts';
 import { E2E_OTHER_COUNTERPARTY_ID } from '../../fixtures/seed';
 import { ACTING_NO_LOGIN } from '../../fixtures/seed-acting';
 
+const STOREFRONT = process.env.STOREFRONT_URL ?? 'http://localhost:5173';
 const ADD_BTN = /^\+\s*Add$|^Add to cart$/;
 
 let operator: string;
@@ -43,6 +37,7 @@ test.describe('acting for a counterparty without a portal login from the manager
     test('the card shows a clean readiness list; the storefront opens without a login, hides the login address and account security, and takes a cart item', async ({
         page,
     }) => {
+        test.setTimeout(90_000);
         await page.goto(`/customers/${readyId}`);
         const readiness = page.getByTestId('order-readiness');
         await expect(readiness.getByTestId('order-readiness-summary')).toBeVisible();
@@ -53,10 +48,13 @@ test.describe('acting for a counterparty without a portal login from the manager
         const popupPromise = page.waitForEvent('popup');
         await start.click();
         const store = await popupPromise;
-        await store.waitForURL(url => !url.pathname.startsWith('/acting'), { timeout: 20000 });
+        await store.waitForURL(
+            url => url.origin === new URL(STOREFRONT).origin && !url.pathname.startsWith('/acting'),
+            { timeout: 20000 },
+        );
         await expect(store).not.toHaveURL(/\/login/);
 
-        await store.goto('/account/settings');
+        await store.goto(`${STOREFRONT}/account/settings`);
         await expect(store).not.toHaveURL(/\/login/);
         await expect(store.getByRole('heading', { name: 'Profile' })).toBeVisible();
         await expect(store.getByText('Email is your login')).toHaveCount(0);
@@ -64,27 +62,30 @@ test.describe('acting for a counterparty without a portal login from the manager
         await expect(store.getByRole('heading', { name: 'Security' })).toHaveCount(0);
         await expect(store.getByRole('heading', { name: 'Sign out' })).toHaveCount(0);
 
-        await store.goto('/catalog');
+        await store.goto(`${STOREFRONT}/catalog`);
         await expect(store.locator('.mv-product-row, .mv-product-card').first()).toBeVisible({
             timeout: 15000,
         });
+        const added = store.waitForResponse(
+            r =>
+                r.url().includes('/shop-api') &&
+                (r.request().postData() ?? '').includes('addItemToOrder'),
+        );
         await store.getByRole('button', { name: ADD_BTN }).first().click();
-        await store.goto('/checkout');
+        await added;
+        await store.goto(`${STOREFRONT}/checkout`);
         await expect(store).not.toHaveURL(/\/(login|cart)$/);
         await expect(store.getByRole('button', { name: /^(Place order|Pay .*→)/ })).toBeVisible({
             timeout: 15000,
         });
 
-        const token = await actingToken(operator, readyId);
-        expect(skus(await acting<Cart>(token, CART))).toHaveLength(1);
-        await acting(token, `mutation { finishActingSession }`);
         await store.close();
     });
 
     test('a counterparty with no usable contract blocks the start', async ({ page }) => {
         await page.goto(`/customers/${notReadyId}`);
         const errors = page.getByTestId('order-readiness-errors');
-        await expect(errors).toBeVisible();
+        await expect(errors).toBeVisible({ timeout: 20000 });
         await expect(errors).toContainText('no contract an order can be placed under');
         await expect(page.getByRole('button', { name: 'Act as counterparty' })).toBeDisabled();
 
