@@ -944,6 +944,33 @@ input ClientNotificationInput {
   title: String
 }
 
+type CloseInactiveLinksResult {
+  batches: Int!
+
+  """
+  Links already closed or moved by someone else, or whose counterparty became active again.
+  """
+  changedMeanwhile: Int!
+
+  """Links closed today (a dry run: 0)."""
+  closed: Int!
+  dryRun: Boolean!
+  hasMore: Boolean!
+
+  """Pass as afterCounterpartyId to continue when hasMore."""
+  nextAfterCounterpartyId: ID
+  partners: Int!
+
+  """Of those partners, how many are left without an active counterparty."""
+  partnersWithoutActiveCounterparty: Int!
+
+  """The first 5 links of the call."""
+  sample: [InactiveLinkSample!]!
+
+  """Open links of inactive counterparties looked at."""
+  scanned: Int!
+}
+
 type Collection implements Node {
   assets: [Asset!]!
   breadcrumbs: [CollectionBreadcrumb!]!
@@ -4443,6 +4470,28 @@ type EmptyOrderLineSelectionError implements ErrorResult {
   message: String!
 }
 
+enum EmptyPartnerDecision {
+  deactivated
+
+  """Nothing to do: the partner has an open counterparty link again."""
+  hasLink
+
+  """
+  Not decided: no responsible manager, retired or inactive partner, or the approvals service is not connected.
+  """
+  skipped
+  task
+}
+
+type EmptyPartnerRow {
+  decision: EmptyPartnerDecision!
+
+  """What hangs on the partner (decision task) or why it was skipped."""
+  detail: String
+  number: String!
+  partnerId: ID!
+}
+
 type EntityCustomFields {
   customFields: [CustomFieldConfig!]!
   entityName: String!
@@ -5728,6 +5777,11 @@ type ImportInfo {
   errors: [String!]
   imported: Int!
   processed: Int!
+}
+
+type InactiveLinkSample {
+  counterpartyId: ID!
+  partnerId: ID!
 }
 
 enum InboxReplayOutcome {
@@ -7407,6 +7461,11 @@ type Mutation {
   clearPartnerOwner(partnerId: ID!, validFrom: String): PartnerOwner
 
   """
+  One-time fill of the rule that ends a counterparty's partner link when the ERP marks it inactive: closes the open links of already inactive counterparties as of today, through the same writer, one log row each. Partners, commitments and agreements stay. At most 50 batches of 200 links per call, dryRun first (ManagePartnerStructure, whole-company scope).
+  """
+  closeInactiveCounterpartyLinks(afterCounterpartyId: ID, dryRun: Boolean!): CloseInactiveLinksResult!
+
+  """
   Closes a territory with no customers, range rules or transfers in progress; it stays in history.
   """
   closeTerritory(territoryId: ID!): Territory!
@@ -8226,6 +8285,11 @@ type Mutation {
   submitTerritoryTransferRequest(id: ID!): TerritoryTransferRequest!
   suspendRebateAgreement(uuid: String!): RebateAgreement!
   suspendRebateProgram(uuid: String!): RebateProgram!
+
+  """
+  One-time pass over active partners without an open counterparty link: one with nothing hanging on it is deactivated, one with something hanging gets a task for its responsible manager's head, with the decision per partner. dryRun first. At most 50 batches of 200 partners per call (ManagePartnerStructure, whole-company scope).
+  """
+  sweepEmptyPartners(afterPartnerId: ID, dryRun: Boolean!): SweepEmptyPartnersResult!
   transitionFulfillmentToState(id: ID!, state: String!): TransitionFulfillmentToStateResult!
   transitionOrderToState(id: ID!, state: String!): TransitionOrderToStateResult
   transitionPaymentToState(id: ID!, state: String!): TransitionPaymentToStateResult!
@@ -9548,6 +9612,22 @@ type OrderProcessState {
   to: [String!]!
 }
 
+type OrderReadiness {
+  items: [OrderReadinessItem!]!
+  ready: Boolean!
+}
+
+type OrderReadinessItem {
+  code: String!
+  severity: OrderReadinessSeverity!
+  subject: String
+}
+
+enum OrderReadinessSeverity {
+  error
+  warning
+}
+
 type OrderReservationDetail {
   orderLineId: ID!
   productVariantId: ID!
@@ -10605,7 +10685,9 @@ type PartnerStructureLogEntry {
   effectiveDate: String!
   id: ID!
 
-  """move, split, merge or review-resolve."""
+  """
+  move, split, merge, review-resolve, populate, credit-init, credit-change or close-inactive.
+  """
   operation: String!
   partnerIds: [ID!]!
 
@@ -13415,6 +13497,7 @@ type Query {
   """
   orderPaymentSummaries(orderIds: [ID!]!): [OrderPaymentSummary!]!
   orderPrepaymentApproval(orderId: ID!): OrderPrepaymentApproval!
+  orderReadiness(counterpartyId: ID!, tradingPointId: ID): OrderReadiness!
 
   """
   Every hold behind an order's lines: our own reservation rows and what the ERP reports.
@@ -13450,7 +13533,16 @@ type Query {
   """
   Open counterparties of the partner; search matches the short name, legal name or tax id.
   """
-  partnerCounterparties(partnerId: ID!, search: String, skip: Int, take: Int): PartnerCounterpartyList!
+  partnerCounterparties(
+    """
+    Only counterparties active in the ERP, for pickers that start an order.
+    """
+    activeOnly: Boolean
+    partnerId: ID!
+    search: String
+    skip: Int
+    take: Int
+  ): PartnerCounterpartyList!
   partnerCreditChangePreview(input: PartnerCreditChangeInput!): PartnerCreditChangePreview!
   partnerCreditChangeRequests(partnerId: ID!): [PartnerCreditChange!]!
 
@@ -14105,6 +14197,7 @@ type Query {
 
 type RebateAgreement {
   assortment: RebateAssortment
+  belowFloorAllowed: Boolean!
   currency: String!
   goalAmount: Float
   goalCommitmentUuid: String
@@ -16062,6 +16155,7 @@ input SaveCommercialPolicyDraftInput {
 
 input SaveRebateAgreementDraftInput {
   assortment: RebateAssortmentInput
+  belowFloorAllowed: Boolean
   currency: String!
   expectedVersion: Int
   goalAmount: Float
@@ -17077,6 +17171,21 @@ input SurchargeInput {
   sku: String
   taxDescription: String
   taxRate: Float
+}
+
+type SweepEmptyPartnersResult {
+  batches: Int!
+  deactivated: Int!
+  dryRun: Boolean!
+  hasLink: Int!
+  hasMore: Boolean!
+
+  """Pass as afterPartnerId to continue when hasMore."""
+  nextAfterPartnerId: ID
+  partners: [EmptyPartnerRow!]!
+  scanned: Int!
+  skipped: Int!
+  tasks: Int!
 }
 
 type SystemHealthCheckItem {
