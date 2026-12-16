@@ -7,4 +7,4 @@ export const COMMERCIAL_APPROVAL_KINDS = [
     'rebate.settlement',
 ] as const;
 
-export const approvalKindKey = (code: string): string => code.replaceAll('.', '-');
+export const approvalKindKey = (code: string): string => code.replace(/\./g, '-');
