@@ -40,7 +40,7 @@ export let settlements: RebateSettlementService;
 export let overlaps: RebateOverlapService;
 export const overlapPort = new RebateOverlapApprovalPort();
 export const overlapRequests: string[] = [];
-const source = new FakeSalesLines();
+export const source = new FakeSalesLines();
 let counter = 0;
 export let enqueued = 0;
 // Per interval start: how many of the two items were shipped; absent means unknown.
@@ -164,7 +164,7 @@ export function installAssortmentHarness(): void {
             numbering as never,
             facts,
             lines,
-            new RebateRecoveryService(connection, numbering as never, lines),
+            new RebateRecoveryService(connection, numbering as never, lines, facts as never),
             { publish: async () => undefined } as never,
             share,
         );
@@ -182,6 +182,7 @@ export function installAssortmentHarness(): void {
         );
         scopes = {};
         enqueued = 0;
+        source.itemProducts = { 'product:p-1': ['p1'], 'category:g-1': ['p2'] };
         await db.query(
             `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, rebate_overlap_approval, applicability_scope RESTART IDENTITY`,
         );

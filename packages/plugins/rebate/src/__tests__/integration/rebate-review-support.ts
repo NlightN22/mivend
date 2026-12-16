@@ -149,7 +149,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             numbering as never,
             facts,
             lines,
-            new RebateRecoveryService(connection, numbering as never, lines),
+            new RebateRecoveryService(connection, numbering as never, lines, facts as never),
             eventBus as never,
         );
         f.review = new RebateReviewService(connection, facts, lines);

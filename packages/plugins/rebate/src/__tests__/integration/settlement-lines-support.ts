@@ -54,10 +54,27 @@ export const saleReturn = (
     baseAmount: -Math.abs(baseAmount),
 });
 
-// Stands for RebateSalesLinesPort: documents by date window, or by id when asked for some.
+// Stands for RebateSalesLinesPort: documents by date window, narrowed to the ids when asked for some (as the adapter does).
 export class FakeSalesLines {
     docs: SalesLine[] = [];
     unknown = false;
+    // Products of each assortment item, keyed `kind:erpId`.
+    itemProducts: Record<string, string[]> = {};
+
+    itemLines = async (
+        ctx: unknown,
+        owner: unknown,
+        q: { from: string; to: string },
+        items: Array<{ kind: string; erpId: string }>,
+    ): Promise<SalesLine[][] | null> => {
+        const all = await this.lines(ctx, owner, q);
+        if (!all) return null;
+        return items.map(i =>
+            all.filter(d =>
+                (this.itemProducts[`${i.kind}:${i.erpId}`] ?? []).includes(d.productErpId),
+            ),
+        );
+    };
 
     lines = async (
         _ctx: unknown,
@@ -65,10 +82,11 @@ export class FakeSalesLines {
         q: { from: string; to: string; documentIds?: string[] },
     ): Promise<SalesLine[] | null> => {
         if (this.unknown) return null;
-        return this.docs.filter(d =>
-            q.documentIds?.length
-                ? q.documentIds.includes(d.documentId)
-                : d.documentDate >= q.from && d.documentDate <= q.to,
+        return this.docs.filter(
+            d =>
+                d.documentDate >= q.from &&
+                d.documentDate <= q.to &&
+                (!q.documentIds?.length || q.documentIds.includes(d.documentId)),
         );
     };
 }

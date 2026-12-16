@@ -76,4 +76,29 @@ describe('RebateSalesLinesPort', () => {
             await port(filter, { a: [row('d1', 'p1')], x: null }).port.lines(ctx, owner, query),
         ).toBeNull();
     });
+
+    it('narrows each item to the lines the document scope counts', async () => {
+        const filter: RebateTurnoverFilter = {
+            counterpartyIds: null,
+            include: [],
+            exclude: [{ manufacturerIds: ['x'] }],
+        };
+        const { port: p, calls } = port(filter, {
+            all: [row('d1', 'p1'), row('d2', 'p2')],
+            x: [row('d2', 'p2')],
+            b: [row('d1', 'p1'), row('d2', 'p2')],
+        });
+        const out = await p.itemLines(ctx, owner, query, [{ kind: 'brand', erpId: 'b' }]);
+        expect(out?.[0].map(l => l.documentId)).toEqual(['d1']);
+        expect(calls.some(c => c.condition?.manufacturerIds?.[0] === 'b')).toBe(true);
+    });
+
+    it('asks only per item without a scope and is unknown when an item cannot be read', async () => {
+        const { port: p, calls } = port(undefined, { b: [row('d1', 'p1')], c: null });
+        expect(await p.itemLines(ctx, owner, query, [{ kind: 'brand', erpId: 'b' }])).toEqual([
+            [row('d1', 'p1')],
+        ]);
+        expect(calls).toHaveLength(1);
+        expect(await p.itemLines(ctx, owner, query, [{ kind: 'brand', erpId: 'c' }])).toBeNull();
+    });
 });

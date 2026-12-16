@@ -70,7 +70,7 @@ beforeAll(async () => {
         numbering as never,
         factPort as never,
         lines,
-        new RebateRecoveryService(connection, numbering as never, lines),
+        new RebateRecoveryService(connection, numbering as never, lines, factPort as never),
         { publish: async () => undefined } as never,
     );
 });

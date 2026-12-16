@@ -83,7 +83,7 @@ beforeAll(async () => {
     const numbering = { next: async () => `100${String(++counter).padStart(7, '0')}` } as never;
     source = new FakeSalesLines();
     lines = new RebateSettlementLinesService(connection, source as never);
-    const recovery = new RebateRecoveryService(connection, numbering, lines);
+    const recovery = new RebateRecoveryService(connection, numbering, lines, factPort as never);
     service = new RebateSettlementService(
         connection,
         numbering,
