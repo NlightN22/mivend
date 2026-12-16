@@ -80,7 +80,7 @@ async function remove(id: string): Promise<void> {
 
 <style scoped>
 .partner-cp__table {
-    --cp-columns: minmax(160px, 2fr) 1.4fr 1fr 0.8fr 0.8fr 0.8fr auto;
+    --cp-columns: minmax(160px, 2fr) 1.4fr 1fr 0.8fr 0.8fr 0.8fr 100px;
 }
 
 .partner-cp__title {
