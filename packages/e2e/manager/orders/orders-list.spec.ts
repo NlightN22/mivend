@@ -121,7 +121,9 @@ test('orders list row click opens the order card @read-only', async ({ page }) =
     await page
         .getByRole('row')
         .filter({ hasText: order.displayCode })
-        .getByText('Petr Manager')
+        .getByRole('cell')
+        .filter({ hasText: /\d{2}\/\d{2}\/\d{4}/ })
+        .first()
         .click();
 
     await expect(page).toHaveURL(new RegExp(`/orders/${order.code}$`), { timeout: 30000 });
