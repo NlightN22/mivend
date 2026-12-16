@@ -8,6 +8,7 @@ import { NON_EDITABLE_ORDER_STATES } from '../../api/orderDetail';
 import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
 import { useCustomerKpiData } from '../../composables/useCustomerKpiData';
 import { useFindingConsequences } from '../../composables/useFindingConsequences';
+import { useOrderApprovalCauses } from '../../composables/useOrderApprovalCauses';
 import { useOrderChecks } from '../../composables/useOrderChecks';
 import { useOrderDetail } from '../../composables/useOrderDetail';
 import { useOrderHeaderCommands } from '../../composables/useOrderHeaderCommands';
@@ -23,6 +24,7 @@ import {
 } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
+import OrderApprovalCauses from '../../components/order-detail/OrderApprovalCauses.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
@@ -40,6 +42,7 @@ const data = useOrderDetail(() => route.params.code as string);
 const { order, reservations } = data;
 const orderId = computed(() => order.value?.id ?? '');
 const checks = useOrderChecks(orderId);
+const approvalCauses = useOrderApprovalCauses(orderId);
 const canSeeChecks = computed(() => authStore.hasPermission('ReadCheckResults'));
 const findings = computed(() => (canSeeChecks.value ? checks.findings.value : []));
 const { consequences } = useFindingConsequences(
@@ -119,6 +122,7 @@ const orderFlag = computed(() =>
 async function recompute(): Promise<void> {
     await checks.recompute();
     await data.reload();
+    await approvalCauses.refresh();
 }
 
 function onTotalFlagAction(action: string): void {
@@ -169,6 +173,11 @@ watch([orderId, reservations], () => {
             :reason="order.customFields.approvalReason"
             :detail="order.customFields.approvalDetail"
             @changed="data.reload"
+        />
+
+        <OrderApprovalCauses
+            :causes="approvalCauses.causes.value"
+            :error="approvalCauses.error.value"
         />
 
         <OrderReservationTerm :reservation="reservation" />

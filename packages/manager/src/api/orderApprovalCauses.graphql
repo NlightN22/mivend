@@ -1,0 +1,6 @@
+query OrderApprovalCauses($orderId: ID!) {
+    orderApprovalCauses(orderId: $orderId) {
+        approvalType
+        causes
+    }
+}

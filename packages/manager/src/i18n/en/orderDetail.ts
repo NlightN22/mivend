@@ -84,6 +84,22 @@ export default {
         requestFailed: 'Failed to request proforma invoices. Try again later.',
         withdrawFailed: 'Failed to withdraw the proforma invoice.',
     },
+    approvalCauses: {
+        title: 'Approvals still held by the order',
+        closed: 'The approvals are closed: the cause is removed.',
+        loadFailed: 'Could not read the causes of the open approvals',
+        kindUnknown: 'Approval',
+        cause: {
+            'limit-exceeded': 'the credit limit is exceeded',
+            overdue: 'there is an overdue debt',
+            prepayment: 'the order is on prepayment, the request is not closed automatically',
+            'not-limit-controlled':
+                'the counterparty has no credit limit control, the request is not closed automatically',
+            unassessable:
+                'the credit situation cannot be assessed, the request is not closed automatically',
+            unknown: 'the cause is not recognised',
+        },
+    },
     checks: {
         loadFailed: 'Could not load ERP requirement checks',
         recomputeFailed: 'Could not recompute the checks',
