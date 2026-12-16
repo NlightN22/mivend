@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.35.0, commit 34f47c4)",
-        "sha256": "d1cc6a57436d67506d4d413ae0b916f4db015fcab0e824aa1ea88f14d40d3406"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.36.0, commit 2ddd2a3)",
+        "sha256": "d4acbc929e2b9e624d53c0f952f08d81de6b33c993704141f1ede85eaa55da7f"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -29,7 +29,8 @@
                 "slice-set.approval",
                 "rebate.agreement",
                 "rebate.program",
-                "rebate.settlement"
+                "rebate.settlement",
+                "rebate.overlap"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -78,6 +79,7 @@
         "rebateAgreement": { "$ref": "#/$defs/rebateAgreement" },
         "rebateProgram": { "$ref": "#/$defs/rebateProgram" },
         "rebateSettlement": { "$ref": "#/$defs/rebateSettlement" },
+        "rebateOverlap": { "$ref": "#/$defs/rebateOverlap" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
         "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
         "sliceSet": { "$ref": "#/$defs/sliceSet" }
@@ -305,6 +307,26 @@
                         "currency",
                         "documentUrl",
                         "rebateSettlement"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "rebate.overlap" } } },
+            "then": {
+                "required": ["currency", "rebateOverlap"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "documentUrl",
+                        "rebateOverlap"
                     ]
                 }
             }
@@ -796,6 +818,77 @@
                 "met": { "type": "integer", "minimum": 0, "maximum": 30 },
                 "total": { "type": "integer", "minimum": 1, "maximum": 30 },
                 "target": { "type": "integer", "minimum": 1, "maximum": 30 }
+            }
+        },
+        "rebateOverlapRef": {
+            "type": "object",
+            "required": ["kind", "documentUuid", "documentNumber"],
+            "additionalProperties": false,
+            "properties": {
+                "kind": { "enum": ["agreement", "program-participation"] },
+                "documentUuid": { "$ref": "#/$defs/t128" },
+                "documentNumber": { "$ref": "#/$defs/t64" }
+            }
+        },
+        "rebateOverlapDocument": {
+            "type": "object",
+            "required": ["kind", "documentUuid", "documentNumber", "currency"],
+            "additionalProperties": false,
+            "properties": {
+                "kind": { "enum": ["agreement", "program-participation"] },
+                "documentUuid": { "$ref": "#/$defs/t128" },
+                "documentNumber": { "$ref": "#/$defs/t64" },
+                "maxAmount": { "type": ["integer", "null"], "minimum": 0 },
+                "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+            }
+        },
+        "rebateOverlap": {
+            "type": "object",
+            "required": [
+                "overlapUuid",
+                "overlapNumber",
+                "partner",
+                "policy",
+                "documents",
+                "period"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "overlapUuid": { "type": "string", "minLength": 36, "maxLength": 36 },
+                "overlapNumber": { "type": "string", "pattern": "^[0-9]{1,32}$" },
+                "partner": {
+                    "type": "object",
+                    "required": ["id", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "policy": { "enum": ["largest-benefit", "stacking", "priority", "cap"] },
+                "capPercent": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+                "priority": {
+                    "type": ["array", "null"],
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": { "$ref": "#/$defs/rebateOverlapRef" }
+                },
+                "documents": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 100,
+                    "items": { "$ref": "#/$defs/rebateOverlapDocument" }
+                },
+                "totalPayout": { "type": ["integer", "null"], "minimum": 0 },
+                "period": {
+                    "type": "object",
+                    "required": ["from", "to"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "from": { "type": "string", "format": "date" },
+                        "to": { "type": "string", "format": "date" }
+                    }
+                }
             }
         },
         "rebateSettlement": {

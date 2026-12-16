@@ -1,4 +1,9 @@
-import { rebateProgramRules, rebateRules, rebateSettlementRules } from './request-rebate-rules';
+import {
+    rebateOverlapRules,
+    rebateProgramRules,
+    rebateRules,
+    rebateSettlementRules,
+} from './request-rebate-rules';
 
 type Rec = Record<string, unknown>;
 
@@ -213,6 +218,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return rebateProgramRules(body);
         case 'rebate.settlement':
             return rebateSettlementRules(body);
+        case 'rebate.overlap':
+            return rebateOverlapRules(body);
         case 'sales-plan.approval':
             return planRules(body);
         case 'sales-plan.cancellation':

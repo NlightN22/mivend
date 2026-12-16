@@ -137,3 +137,35 @@ export function rebateSettlementRules(body: Rec): string[] {
     }
     return problems;
 }
+
+const refKey = (ref: Rec): string => `${String(ref.kind)}:${String(ref.documentUuid)}`;
+
+export function rebateOverlapRules(body: Rec): string[] {
+    const overlap = rec(body.rebateOverlap);
+    const period = rec(overlap.period);
+    const documents = list(overlap.documents).map(refKey);
+    const problems: string[] = [];
+    if (overlap.overlapUuid !== body.documentId) {
+        problems.push('rebateOverlap.overlapUuid must equal documentId');
+    }
+    if (dayOf(period.to) < dayOf(period.from)) {
+        problems.push('rebateOverlap.period ends before it starts');
+    }
+    if ((overlap.policy === 'cap') !== (overlap.capPercent != null)) {
+        problems.push(
+            'rebateOverlap.capPercent is required for the policy cap and refused for the others',
+        );
+    }
+    if ((overlap.policy === 'priority') !== (overlap.priority != null)) {
+        problems.push(
+            'rebateOverlap.priority is required for the policy priority and refused for the others',
+        );
+    }
+    if (new Set(documents).size !== documents.length) {
+        problems.push('rebateOverlap.documents must not repeat a document');
+    }
+    if (list(overlap.priority).some(ref => !documents.includes(refKey(ref)))) {
+        problems.push('rebateOverlap.priority must list documents of rebateOverlap.documents');
+    }
+    return problems;
+}
