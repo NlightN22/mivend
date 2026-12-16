@@ -31,8 +31,6 @@ export interface RebateSettlementFacts {
     adjustmentAmount: number;
     adjustmentReasons: string[];
     assortment: AssortmentCounts | null;
-    kind: 'regular' | 'recovery';
-    linkedSettlementNumber: string | null;
     initiatorErpId: string;
 }
 
@@ -54,8 +52,6 @@ export interface RebateSettlementBody {
             name: string;
             url?: string;
         };
-        kind: 'regular' | 'recovery';
-        linkedSettlementNumber?: string;
         period: { from: string; to: string };
         turnover: number;
         ratePercent: number;
@@ -100,11 +96,6 @@ export function buildRebateSettlementBody(
                 name: templateName(facts.templateKey, facts.ownTemplateName),
                 ...(basisUrl && { url: basisUrl }),
             },
-            kind: facts.kind,
-            ...(facts.kind === 'recovery' &&
-                facts.linkedSettlementNumber && {
-                    linkedSettlementNumber: facts.linkedSettlementNumber.slice(0, 64),
-                }),
             period: { from: facts.periodFrom, to: facts.periodTo },
             turnover: facts.turnover,
             ratePercent: facts.ratePercent,

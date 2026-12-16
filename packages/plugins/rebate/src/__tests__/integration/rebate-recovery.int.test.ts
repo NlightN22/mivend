@@ -33,6 +33,7 @@ let service: RebateSettlementService;
 let lines: RebateSettlementLinesService;
 let source: FakeSalesLines;
 let counter = 0;
+let published: string[] = [];
 let turnoverAt: Record<string, number>;
 
 const factPort = {
@@ -89,6 +90,9 @@ beforeAll(async () => {
         factPort as never,
         lines,
         recovery,
+        {
+            publish: async (e: { settlementUuid: string }) => void published.push(e.settlementUuid),
+        } as never,
     );
 });
 
@@ -106,6 +110,7 @@ beforeEach(async () => {
          VALUES ($1, 'active', '2027-01-01', '2027-12-31', 'quarter', gen_random_uuid(), 'RUB', $2)`,
         [AGREEMENT, JSON.stringify(SCALE)],
     );
+    published = [];
     turnoverAt = { '2027-03-31': 2_000_000 };
     source.unknown = false;
     source.docs = [
@@ -151,6 +156,22 @@ describe('settlement lines', () => {
 });
 
 describe('recovery after a payout', () => {
+    it('is created confirmed, goes on to the ERP at once and needs no approval request', async () => {
+        await settleFirstQuarter();
+        published = [];
+        source.docs.push(saleReturn('r1', '2027-04-10', 'p2', 800_000, 's2'));
+        await service.settleDue(ctx, AGREEMENT, '2027-04-20');
+        const [, recovery] = await rows();
+        const [row] = await db.query(
+            `SELECT status, "reviewedAt" IS NOT NULL AS reviewed, "erpTransferStatus" FROM rebate_settlement WHERE uuid = $1`,
+            [recovery.uuid],
+        );
+        expect(row).toEqual({ status: 'confirmed', reviewed: true, erpTransferStatus: 'not_sent' });
+        expect(published).toEqual([recovery.uuid]);
+        await service.settleDue(ctx, AGREEMENT, '2027-04-21');
+        expect(published).toEqual([recovery.uuid]);
+    });
+
     it('reclaims the whole difference when a return drops the partner below a reached step', async () => {
         await settleFirstQuarter();
         source.docs.push(saleReturn('r1', '2027-04-10', 'p2', 800_000, 's2'));

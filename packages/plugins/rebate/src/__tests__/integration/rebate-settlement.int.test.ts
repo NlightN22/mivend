@@ -71,6 +71,7 @@ beforeAll(async () => {
         factPort as never,
         lines,
         new RebateRecoveryService(connection, numbering as never, lines),
+        { publish: async () => undefined } as never,
     );
 });
 

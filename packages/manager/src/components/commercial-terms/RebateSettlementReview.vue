@@ -20,7 +20,7 @@ const actions = computed<RebateReviewAction[]>(() => {
         return props.card.erpTransferStatus === 'rejected' ? ['resend'] : [];
     }
     if (props.card.status !== 'created' && props.card.status !== 'returned') return [];
-    if (props.card.kind === 'recovery') return ['submit'];
+    if (props.card.kind === 'recovery') return [];
     return props.card.canRecalculate ? ['submit', 'adjust', 'recalculate'] : ['submit', 'adjust'];
 });
 
@@ -42,15 +42,18 @@ const blocks = (action: RebateReviewAction): boolean =>
             >{{ t(`rebatePages.review.blocked.${card.sendBlockedReason}`) }}</MvNotice
         >
         <MvNotice
-            v-if="card.kind === 'recovery' && actions.includes('submit')"
+            v-if="card.kind === 'recovery'"
             variant="info"
-            data-testid="rebate-recovery-fixed"
-            >{{ t('rebatePages.review.recoveryFixed') }}</MvNotice
+            data-testid="rebate-recovery-auto"
+            >{{ t('rebatePages.review.recoveryAuto') }}</MvNotice
         >
         <MvNotice v-if="card.status === 'approval'" variant="info">{{
             t('rebatePages.review.onApproval')
         }}</MvNotice>
-        <p v-if="card.status === 'confirmed' && card.reviewedAt" class="rebate-review__meta">
+        <p
+            v-if="card.status === 'confirmed' && card.reviewedAt && card.kind !== 'recovery'"
+            class="rebate-review__meta"
+        >
             {{ t('rebatePages.review.confirmedOn', { date: formatDate(card.reviewedAt) }) }}
         </p>
         <template v-if="card.adjustments.length">

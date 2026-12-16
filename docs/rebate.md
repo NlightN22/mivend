@@ -79,7 +79,7 @@ lost is published again by the scheduled run.
 
 ## Settlement lines and recovery
 
-The runtime rules, limits and the deployment dependency are in `docs/rebate-settlement-lines.md`.
+The runtime rules, limits and the deployment dependency are in `docs/rebate-settlement-lines.md`. A recovery is created confirmed and goes to the ERP automatically: it has no review step and no approval request, only regular settlements are approved.
 
 ## Registry switch
 

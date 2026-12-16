@@ -150,6 +150,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             facts,
             lines,
             new RebateRecoveryService(connection, numbering as never, lines),
+            eventBus as never,
         );
         f.review = new RebateReviewService(connection, facts, lines);
         const port = new RebateSettlementApprovalPort();

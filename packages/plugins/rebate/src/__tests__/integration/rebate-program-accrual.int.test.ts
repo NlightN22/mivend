@@ -101,6 +101,7 @@ beforeAll(async () => {
         facts,
         lines,
         new RebateRecoveryService(connection, numbering as never, lines),
+        eventBus as never,
     );
     outbound = new RebateSettlementOutboundService(connection);
     runner = new RebateAccrualRunService(connection, accrual, settlements, eventBus as never);

@@ -45,9 +45,7 @@ export class RebateSettlementApprovalService {
         await this.withLock(ctx, uuid, async (txCtx, settlement) => {
             assertOpen(settlement, revision);
             const payable = settlement.amount + settlement.adjustmentAmount;
-            if (settlement.kind === 'recovery' ? payable >= 0 : payable <= 0) {
-                throw new RebateReviewError('NOTHING_PAYABLE');
-            }
+            if (payable <= 0) throw new RebateReviewError('NOTHING_PAYABLE');
             await assertRecipientInPartner(this.connection, txCtx, uuid);
             settlement.status = 'approval';
             settlement.reviewNote = null;

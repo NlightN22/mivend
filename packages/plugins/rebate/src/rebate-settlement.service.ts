@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -20,6 +20,7 @@ import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
 import { RebateRecoveryService } from './rebate-recovery.service';
+import { RebateSettlementConfirmedEvent } from './rebate-settlement-confirmed.event';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 
 // One settlement per agreement (or program participation) and period. Its amount is the accrual on the turnover up to the period end minus what earlier
@@ -32,6 +33,7 @@ export class RebateSettlementService {
         private readonly facts: RebateFactPort,
         private readonly lines: RebateSettlementLinesService,
         private readonly recovery: RebateRecoveryService,
+        private readonly eventBus: EventBus,
         private readonly overlap?: RebateOverlapShareService,
     ) {}
 
@@ -56,9 +58,16 @@ export class RebateSettlementService {
         const early = await loadRebateBasis(this.connection, ctx, ref);
         const returns = early ? await this.recovery.prefetch(ctx, early, today) : null;
         if (!early) return [];
-        return withAggregateLock(this.connection, ctx, partnerLockKey(early.partnerUuid), txCtx =>
-            this.settleLocked(txCtx, ref, today, returns),
+        const done = await withAggregateLock(
+            this.connection,
+            ctx,
+            partnerLockKey(early.partnerUuid),
+            txCtx => this.settleLocked(txCtx, ref, today, returns),
         );
+        if (done.recovered) {
+            await this.eventBus.publish(new RebateSettlementConfirmedEvent(ctx, done.recovered));
+        }
+        return done.created;
     }
 
     private settleLocked(
@@ -66,16 +75,17 @@ export class RebateSettlementService {
         ref: RebateRef,
         today: string,
         returns: Awaited<ReturnType<RebateRecoveryService['prefetch']>>,
-    ): Promise<string[]> {
+    ): Promise<{ created: string[]; recovered: string | null }> {
         return withAggregateLock(this.connection, ctx, rebateRefLockKey(ref), async txCtx => {
             const basis = await loadRebateBasis(this.connection, txCtx, ref);
-            if (!basis || !['active', 'suspended', 'ended'].includes(basis.status)) return [];
+            const none = { created: [] as string[], recovered: null as string | null };
+            if (!basis || !['active', 'suspended', 'ended'].includes(basis.status)) return none;
             if (basis.unsupportedPolicy) {
                 Logger.warn(
                     `Rebate settlement of participation ${basis.uuid} skipped: budget policy ${basis.unsupportedPolicy} is not implemented`,
                     'Rebate',
                 );
-                return [];
+                return none;
             }
             const created: string[] = [];
             for (const period of dueSettlementPeriods(
@@ -89,7 +99,7 @@ export class RebateSettlementService {
             }
             const recovered = await this.recovery.recover(txCtx, basis, returns);
             if (recovered) created.push(recovered);
-            return created;
+            return { created, recovered };
         });
     }
 

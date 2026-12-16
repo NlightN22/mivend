@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ctx, reviewFixture } from './rebate-review-support';
+import { saleReturn } from './settlement-lines-support';
+import { AGREEMENT, ctx, reviewFixture } from './rebate-review-support';
 
 // Real Postgres: lines follow the payable amount, and a recovery is fixed.
 const f = reviewFixture('rebate_recovery_review');
@@ -34,21 +35,41 @@ describe('lines follow the payable amount', () => {
         expect(await lineSum(uuid)).toBe(20_000);
     });
 
-    it('refuses to adjust, recalculate or submit a recovery as a payout', async () => {
+    it('never files a recovery for approval and never changes it', async () => {
         const uuid = await firstQuarter();
         await f.db.query(
-            `UPDATE rebate_settlement SET kind = 'recovery', amount = -3000 WHERE uuid = $1`,
+            `UPDATE rebate_settlement SET kind = 'recovery', amount = -3000, status = 'confirmed' WHERE uuid = $1`,
             [uuid],
         );
+        expect(await code(f.review.adjust(ctx, uuid, 0, -100, 'x'))).toBe('ALREADY_CONFIRMED');
+        expect(await code(f.review.recalculate(ctx, uuid, 0))).toBe('ALREADY_CONFIRMED');
+        expect(await code(f.approval.submit(ctx, uuid, 0))).toBe('ALREADY_CONFIRMED');
+        await f.db.query(`UPDATE rebate_settlement SET status = 'created' WHERE uuid = $1`, [uuid]);
         expect(await code(f.review.adjust(ctx, uuid, 0, -100, 'x'))).toBe('RECOVERY_FIXED');
         expect(await code(f.review.recalculate(ctx, uuid, 0))).toBe('RECOVERY_FIXED');
-        expect(await code(f.approval.submit(ctx, uuid, 0))).toBe('ok');
-        await f.db.query(
-            `UPDATE rebate_settlement SET kind = 'recovery', amount = 3000, status = 'created' WHERE uuid = $1`,
-            [uuid],
-        );
-        expect(await code(f.approval.submit(ctx, uuid, (await stored(uuid)).revision))).toBe(
-            'NOTHING_PAYABLE',
-        );
+        expect(await code(f.approval.submit(ctx, uuid, 0))).toBe('NOTHING_PAYABLE');
+        expect(f.filed).toEqual([]);
+        expect((await stored(uuid)).status).toBe('created');
+    });
+});
+
+describe('a recovery goes to the ERP without approval', () => {
+    it('is confirmed at creation, loads as type recovery and never reaches the approval request', async () => {
+        const original = await firstQuarter();
+        await f.approve(original);
+        f.published = [];
+        f.filed = [];
+        f.source.docs.push(saleReturn('r1', '2027-04-10', 'p1', 1_000_000, 's0'));
+        const [recovery] = await f.settlements.settleDue(ctx, AGREEMENT, '2027-04-20');
+        expect((await stored(recovery)).status).toBe('confirmed');
+        expect(f.filed).toEqual([]);
+        expect(f.published).toEqual([recovery]);
+        expect(await f.outbound.load(ctx, recovery)).toMatchObject({
+            kind: 'recovery',
+            linkedSettlementUuid: original,
+            amount: -20_000,
+        });
+        expect(await f.settlements.settleDue(ctx, AGREEMENT, '2027-04-21')).toEqual([]);
+        expect(f.published).toEqual([recovery]);
     });
 });

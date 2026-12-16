@@ -25,7 +25,7 @@ interface Original {
 }
 
 // Withholds a paid rebate on returns of settled goods: a negative settlement linked to the latest confirmed regular one.
-// Must run under the lock of the agreement or program; one recovery per original and recalculation version.
+// Owner decision: it needs no approval and is created confirmed. Must run under the lock of the agreement or program; one recovery per original and recalculation version.
 @Injectable()
 export class RebateRecoveryService {
     constructor(
@@ -117,8 +117,8 @@ export class RebateRecoveryService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now())
              ON CONFLICT ("correctsSettlementUuid", "recalculationVersion") WHERE kind = 'recovery' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -137,6 +137,10 @@ export class RebateRecoveryService {
         );
         if (!row) return null;
         await this.lines.store(ctx, row.uuid, fresh, amount);
+        Logger.info(
+            `Rebate recovery ${number} of settlement ${original.uuid} created automatically, no approval (owner decision)`,
+            'Rebate',
+        );
         return row.uuid;
     }
 }

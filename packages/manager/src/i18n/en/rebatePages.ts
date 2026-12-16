@@ -96,8 +96,8 @@ export default {
         returnedWith: 'Returned for rework: {comment}',
         onApproval: 'The calculation is on approval. It is not changed until the decision.',
         confirmedOn: 'Approved on {date}. A confirmed calculation is not changed.',
-        recoveryFixed:
-            'A recovery is fixed: it is not adjusted or recalculated. Send it for approval as is.',
+        recoveryAuto:
+            'A recovery is created automatically, with no approval. It is not adjusted or recalculated and goes to the ERP as is.',
         adjustments: 'Adjustments',
         amount: 'Amount, {currency}',
         cancel: 'Cancel',
