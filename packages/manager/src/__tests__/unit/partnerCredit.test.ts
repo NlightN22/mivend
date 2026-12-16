@@ -114,11 +114,11 @@ describe('PartnerCredit', () => {
         expect(wrapper.get('[data-testid=partner-credit-request-1]').text()).toContain('Limit');
     });
 
-    it('marks a partner without figures as limit not set and the missing aggregates as in development', async () => {
+    it('marks a partner without figures as limit not set and the missing fields as in development', async () => {
         api.fetch.mockResolvedValue({ amount: null, termDays: null });
         const wrapper = await render();
         expect(wrapper.get('[data-testid=partner-credit-state]').text()).toBe('Limit not set');
-        for (const key of ['used', 'available', 'overdue', 'percent', 'basis'])
+        for (const key of ['percent', 'basis'])
             expect(wrapper.get(`[data-testid=partner-credit-${key}]`).text()).toContain(
                 'In development',
             );

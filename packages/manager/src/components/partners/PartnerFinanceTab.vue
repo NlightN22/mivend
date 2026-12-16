@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvInDevelopment, MvPanel } from '@mivend/ui-kit';
+import { MvInDevelopment, MvNotice, MvPanel } from '@mivend/ui-kit';
 import PartnerCommitmentsPanel from './commitment/PartnerCommitmentsPanel.vue';
 import PartnerCommitments from './PartnerCommitments.vue';
 import PartnerCounterpartyFinance from './PartnerCounterpartyFinance.vue';
 import PartnerCredit from './PartnerCredit.vue';
+import PartnerReceivables from './PartnerReceivables.vue';
 import PartnerRebate from './PartnerRebate.vue';
 import PartnerTerms from './PartnerTerms.vue';
+import { usePartnerFinance } from '../../composables/usePartnerFinance';
 import { useAuthStore } from '../../stores/auth';
 
-defineProps<{
+const props = defineProps<{
     partnerId: string;
     partnerUuid: string;
     partnerName: string;
@@ -24,12 +26,20 @@ defineProps<{
 const { t } = useI18n();
 const auth = useAuthStore();
 const canReadTerms = computed(() => auth.hasPermission('ReadCatalog'));
+const canReadCredit = computed(() => auth.hasPermission('ReadCounterpartyCredit'));
+const finance = usePartnerFinance(toRef(props, 'partnerId'), canReadCredit);
 </script>
 
 <template>
     <div class="finance-tab">
         <PartnerCredit v-if="!limitedView" :partner-id="partnerId" />
-        <PartnerCounterpartyFinance :partner-id="partnerId" />
+        <template v-if="canReadCredit">
+            <PartnerReceivables v-if="!limitedView" :state="finance" />
+            <PartnerCounterpartyFinance :partner-id="partnerId" :state="finance" />
+        </template>
+        <MvNotice v-else variant="info">{{
+            t('partners.view.finance.receivables.needsRight')
+        }}</MvNotice>
         <MvPanel :title="t('partners.view.finance.events.title')" data-testid="finance-events">
             <MvInDevelopment :badge="t('common.inDevelopment')" />
         </MvPanel>

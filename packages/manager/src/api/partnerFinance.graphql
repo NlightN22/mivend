@@ -1,0 +1,39 @@
+query PartnerFinance($partnerId: ID!) {
+    partnerFinance(partnerId: $partnerId) {
+        partnerId
+        limitCurrency
+        hasCredit
+        creditLimitMinor
+        usedMinor
+        availableMinor
+        counterpartiesVisible
+        counterpartiesWithoutData
+        dataAsOf
+        currencies {
+            currency
+            balanceMinor
+            debtMinor
+            overdueMinor
+            notDueMinor
+            overdue1to30Minor
+            overdue31to60Minor
+            overdueOver60Minor
+        }
+        counterparties {
+            counterpartyId
+            name
+            inn
+            isActive
+            hasData
+            dataAsOf
+            limitMinor
+            usedMinor
+            figures {
+                currency
+                balanceMinor
+                debtMinor
+                overdueMinor
+            }
+        }
+    }
+}

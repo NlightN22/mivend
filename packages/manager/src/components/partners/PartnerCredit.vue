@@ -51,7 +51,7 @@ function sent(): void {
     closeModal();
     void requests.reload();
 }
-const marked = ['used', 'available', 'overdue', 'percent', 'basis'] as const;
+const marked = ['percent', 'basis'] as const;
 </script>
 
 <template>
