@@ -164,7 +164,7 @@ export function installAssortmentHarness(): void {
             numbering as never,
             facts,
             lines,
-            new RebateRecoveryService(connection, numbering as never, lines, facts as never),
+            new RebateRecoveryService(connection, numbering as never, lines, facts as never, share),
             { publish: async () => undefined } as never,
             share,
         );
