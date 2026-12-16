@@ -2,23 +2,29 @@ import { test, expect, type Page } from '@playwright/test';
 
 import { adminGql } from '../../helpers/api';
 import { directorToken, findSeededContract } from '../../helpers/contracts';
-import { createPartner, deactivatePartner, managerId } from '../../fixtures/partners/setup';
+import { createPartner, managerId } from '../../fixtures/partners/setup';
 import { CONTRACTS_COUNTERPARTY, LIMIT_CONTRACT_ERP_ID } from '../../fixtures/seed-contracts';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
 let commitmentId = '';
 let contractName = '';
-let partnerId = '';
 
 test.beforeAll(async () => {
     const contract = await findSeededContract(LIMIT_CONTRACT_ERP_ID);
     counterpartyId = contract.counterpartyId;
-    partnerId = await createPartner(
-        CONTRACTS_COUNTERPARTY.erpId,
-        `E2E Partner Terms ${Date.now()}`,
-        await managerId('Petr', 'Manager'),
+    const current = await adminGql<{ counterparty: { currentPartner: { id: string } | null } }>(
+        `query($c: ID!) { counterparty(id: $c) { currentPartner { id } } }`,
+        { c: counterpartyId },
+        await directorToken(),
     );
+    if (!current.data.counterparty.currentPartner) {
+        await createPartner(
+            CONTRACTS_COUNTERPARTY.erpId,
+            `E2E Partner Terms ${Date.now()}`,
+            await managerId('Petr', 'Manager'),
+        );
+    }
     const added = await adminGql<{ createContractCommitment: { id: string } }>(
         `mutation($i: CreateContractCommitmentInput!) { createContractCommitment(input: $i) { id } }`,
         {
@@ -43,7 +49,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-    if (partnerId) await deactivatePartner(partnerId);
     if (!commitmentId) return;
     await adminGql(
         `mutation($id: ID!, $r: String) { deactivateContractCommitment(id: $id, reason: $r) { id } }`,
