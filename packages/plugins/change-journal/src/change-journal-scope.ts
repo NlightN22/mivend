@@ -91,6 +91,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ErpReconciliationState: 'computed comparison state, rewritten by every reconciliation run',
     ErpReconciliationNotFound: 'ids the platform could not replay, bookkeeping of the healing run',
     CheckResult: 'computed check result cache',
+    PopularRanking: 'derived cache of the sales ranking, rebuilt from the orders',
     CheckStaleRequest: 'recompute request queue',
     SettlementTurnoverDaily: 'derived rollup of settlement documents, recomputed on every apply',
     OrderCheckFailure: 'computed check failure, pruned by a sweep',
