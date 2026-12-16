@@ -49,6 +49,7 @@ const item = (id: string): PartnerCounterpartyItem => ({
     kpp: null,
     isActive: true,
     validFrom: '2026-01-01',
+    contractCount: 0,
 });
 
 describe('partner structure mapping', () => {
@@ -136,7 +137,7 @@ describe('usePartnerStructureDialog', () => {
         const f = usePartnerStructureDialog('split', partner);
         f.counterparties.value = [item('10')];
         f.toggle('10');
-        fetch.mockResolvedValueOnce({ items: [item('11')], totalItems: 1 });
+        fetch.mockResolvedValueOnce({ items: [item('11')], totalItems: 1, contractCount: 0 });
         f.term.value = ' Org 11 ';
         await vi.advanceTimersByTimeAsync(400);
         expect(fetch).toHaveBeenLastCalledWith('1', 20, 0, 'Org 11');
