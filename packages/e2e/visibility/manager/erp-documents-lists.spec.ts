@@ -103,14 +103,14 @@ test.describe('cross-links keep the preset', () => {
         await expect(s.page).toHaveURL(
             new RegExp(`${ERP_DOC_PATHS.salesCorrection}\\?.*orderId=${order.id}`),
         );
+        await expect(rowOf(s.page, doc('salesCorrection', 'sc1').number)).toBeVisible(WAIT);
         await expect(s.page.locator(ROWS)).toHaveCount(1, WAIT);
-        await expect(s.page.locator(ROWS)).toContainText(doc('salesCorrection', 'sc1').number);
         await s.page
             .locator('.erp-documents-page__links')
             .getByRole('link', { name: ERP_DOC_TITLES.orderCorrection })
             .click();
+        await expect(rowOf(s.page, doc('orderCorrection', 'oc1').number)).toBeVisible(WAIT);
         await expect(s.page.locator(ROWS)).toHaveCount(1, WAIT);
-        await expect(s.page.locator(ROWS)).toContainText(doc('orderCorrection', 'oc1').number);
     });
 
     test('the customer name links to the customer page @read-only', async () => {
