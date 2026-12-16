@@ -64,7 +64,9 @@ const byNumber = (a: OverlapFactsItem, b: OverlapFactsItem): number =>
 
 // The listed documents first, the rest by number: the order the calculation applies, spelled out in full.
 function precedence(items: OverlapFactsItem[], priority: string[]): DocumentRef[] {
-    const listed = priority.flatMap(key => items.filter(i => `${i.kind}:${i.uuid}` === key));
+    const listed = [...new Set(priority)].flatMap(key =>
+        items.filter(i => `${i.kind}:${i.uuid}` === key),
+    );
     const rest = items.filter(i => !listed.includes(i)).sort(byNumber);
     return [...listed, ...rest].map(refOf);
 }

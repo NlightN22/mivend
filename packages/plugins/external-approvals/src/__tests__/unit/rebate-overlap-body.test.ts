@@ -60,6 +60,14 @@ describe('rebate overlap approval body', () => {
         for (const body of cases) expect(approvalBodyViolations(body)).toEqual([]);
     });
 
+    it('lists a repeated priority key once', () => {
+        const key = `program:${PROGRAM}`;
+        const body = build({ mode: 'priority', priority: [key, key] });
+        const refs = body.rebateOverlap.priority ?? [];
+        expect(new Set(refs.map(r => r.documentUuid)).size).toBe(refs.length);
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
     it('names the overlap, the documents and the span of their periods', () => {
         const body = build();
         expect(body).toMatchObject({
