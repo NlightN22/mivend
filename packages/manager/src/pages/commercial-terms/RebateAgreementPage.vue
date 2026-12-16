@@ -129,6 +129,7 @@ const open = (id: string): void => {
                     v-if="canManage"
                     :uuid="agreement.uuid"
                     :status="agreement.status"
+                    :partner-uuid="agreement.partnerUuid"
                     :published-to-client="agreement.publishedToClient"
                     with-publish
                     @changed="page.reload"

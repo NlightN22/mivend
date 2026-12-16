@@ -9,6 +9,7 @@ import PartnerRebateAgreement from './PartnerRebateAgreement.vue';
 import PartnerRebateAvailable from './PartnerRebateAvailable.vue';
 import PartnerRebateCounters from './PartnerRebateCounters.vue';
 import PartnerRebateHistory from './PartnerRebateHistory.vue';
+import PartnerRebateOverlaps from './PartnerRebateOverlaps.vue';
 import PartnerRebatePrograms from './PartnerRebatePrograms.vue';
 
 const props = defineProps<{
@@ -68,6 +69,7 @@ const open = computed(
             :can-manage="canManagePrograms"
             @joined="reload"
         />
+        <PartnerRebateOverlaps :partner-uuid="partnerUuid" />
         <PartnerRebateHistory :card="card" />
     </MvPanel>
 </template>

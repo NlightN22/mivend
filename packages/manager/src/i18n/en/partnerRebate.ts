@@ -120,6 +120,46 @@ export default {
         limit: 'Accrual limit (optional)',
         goal: 'Goal turnover (optional)',
     },
+    overlap: {
+        open: 'Request overlap approval',
+        title: 'Overlapping rebates',
+        section: 'Overlapping rebates',
+        hint: 'These rebates pay on the same turnover. They can be filed together only after a separate approval that shows the total payout.',
+        noMaximum: 'no maximum',
+        total: 'Total payout up to {amount}',
+        totalUnknown: 'Total payout is unknown: a document has no maximum',
+        policy: 'Compatibility policy',
+        priorityHint:
+            'The order of the list is the priority: the first rebate that earns something is paid.',
+        cap: 'Cap on the total rate, % (template maximum: {max})',
+        capShort: 'cap {percent}%',
+        request: 'Request approval',
+        sent: 'The overlap approval is sent. Send the rebate for approval after it is approved.',
+        mode: {
+            'largest-benefit': 'Largest benefit only',
+            stacking: 'Stacking',
+            priority: 'Priority order',
+            cap: 'Stacking with a cap on the total rate',
+        },
+        status: {
+            approval: 'On approval',
+            approved: 'Approved',
+            rejected: 'Rejected',
+            cancelled: 'Cancelled',
+            superseded: 'Replaced',
+        },
+        errors: {
+            FAILED: 'The overlap approval could not be requested. Try again in a moment.',
+            NOT_FOUND: 'The rebate was not found.',
+            NO_OVERLAP: 'No other rebate of this partner overlaps this one.',
+            POLICY_INVALID:
+                'The policy is not valid: the cap must be above 0 and up to 100 and is required for a cap.',
+            ALREADY_REQUESTED: 'An overlap approval for these rebates is already on approval.',
+            NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
+            APPROVAL_UNAVAILABLE:
+                'Overlap approval is not available yet. The overlap stays refused.',
+        },
+    },
     errors: {
         FAILED: 'The agreement could not be saved. Try again in a moment.',
         NUMBER_UNREADABLE: 'An amount or a rate cannot be read: use digits, up to two decimals.',

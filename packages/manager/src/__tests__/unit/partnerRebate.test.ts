@@ -9,6 +9,7 @@ vi.mock('../../api/partnerRebateCard', () => ({
     checkPartnerProgram: api.check,
 }));
 vi.mock('../../api/rebateProgram', () => ({ joinProgram: api.join }));
+vi.mock('../../api/rebateOverlap', () => ({ loadPartnerOverlaps: async () => [] }));
 
 import PartnerRebate from '../../components/partners/PartnerRebate.vue';
 import { forecastAmount } from '../../utils/partnerRebateCard';

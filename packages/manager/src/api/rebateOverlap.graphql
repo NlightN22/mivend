@@ -1,0 +1,41 @@
+fragment RebateOverlapDocumentFields on RebateOverlapDocument {
+    kind
+    uuid
+    number
+    maxAmount
+}
+
+query RebateOverlapPreview($partnerUuid: String!, $kind: String!, $uuid: String!) {
+    rebateOverlapPreview(partnerUuid: $partnerUuid, kind: $kind, uuid: $uuid) {
+        currency
+        totalPayout
+        templateMaxRatePercent
+        suggestedMode
+        documents {
+            ...RebateOverlapDocumentFields
+        }
+    }
+}
+
+query RebateOverlapsOfPartner($partnerUuid: String!) {
+    rebateOverlapsOfPartner(partnerUuid: $partnerUuid) {
+        uuid
+        number
+        status
+        mode
+        capPercent
+        currency
+        totalPayout
+        documents {
+            ...RebateOverlapDocumentFields
+        }
+    }
+}
+
+mutation RequestRebateOverlapApproval($input: RequestRebateOverlapInput!) {
+    requestRebateOverlapApproval(input: $input) {
+        uuid
+        number
+        status
+    }
+}

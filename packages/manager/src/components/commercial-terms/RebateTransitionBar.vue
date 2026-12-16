@@ -1,21 +1,26 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice } from '@mivend/ui-kit';
 import type { RebateTransition } from '../../api/rebate';
 import { useRebateTransition } from '../../composables/useRebateTransition';
+import RebateOverlapRequest from '../partners/RebateOverlapRequest.vue';
 
 const props = defineProps<{
     uuid: string;
     status: string;
     publishedToClient?: boolean;
     withPublish?: boolean;
+    partnerUuid?: string;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
-const { pending, busy, failure, confirm } = useRebateTransition(toRef(props, 'uuid'), () =>
+const { pending, busy, failure, overlap, confirm } = useRebateTransition(toRef(props, 'uuid'), () =>
     emit('changed'),
 );
+
+const askOverlap = ref(false);
+const canAskOverlap = computed(() => overlap.value && !!props.partnerUuid);
 
 const moves = computed<RebateTransition[]>(() => {
     if (props.status === 'draft') return ['submit'];
@@ -69,6 +74,20 @@ const publishMove = computed(() => (props.publishedToClient ? 'unpublish' : 'pub
         <MvNotice v-if="failure" variant="warning" data-testid="rebate-action-error">{{
             failure
         }}</MvNotice>
+        <MvButton
+            v-if="canAskOverlap && !askOverlap"
+            variant="secondary"
+            native-type="button"
+            data-testid="rebate-overlap-open"
+            @click="askOverlap = true"
+            >{{ t('partners.rebate.overlap.open') }}</MvButton
+        >
+        <RebateOverlapRequest
+            v-if="canAskOverlap && askOverlap && partnerUuid"
+            :target="{ partnerUuid, kind: 'agreement', uuid }"
+            @close="askOverlap = false"
+            @sent="emit('changed')"
+        />
     </div>
 </template>
 
