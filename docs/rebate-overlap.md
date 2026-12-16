@@ -28,7 +28,7 @@ counts as overlapping. Two agreements with the same metric and overlapping perio
   when any document has no maximum or the documents have different currencies (never a sum across currencies).
 - The policy: `largest-benefit` (default), `stacking`, `priority` (the listed order, then by number) or `cap` (stacking with a
   required ceiling of the total rate). The ceiling is the lower of the chosen cap and the template maximum rate of every document
-  (`RATE_ABOVE_TEMPLATE_MAXIMUM` now also bounds the total). The strategy names are those of `CompatibilityMode` of the commercial
+  (`RATE_ABOVE_TEMPLATE_MAXIMUM` now also bounds the total). The template maximum always applies, in every policy; the approver sees the policy and the total payout, the template maximum is a property of the template. The strategy names are those of `CompatibilityMode` of the commercial
   policies; the published price policy is not read for rebates (the policy is chosen in the approval the approver sees).
 - Statuses: `approval`, `approved`, `rejected`, `cancelled`, `superseded` (a newer approved one holds a shared document, or a document
   changed before the decision). One approved overlap governs a document. Filing takes `rebate-partner:<uuid>`; a second open request
