@@ -50,6 +50,7 @@ beforeEach(async () => {
             ],
             limitAmount: 5_000_000,
             goalPartnerCommitmentUuid: null,
+            goalSnapshotAmount: null,
             goalAmount: null,
             growth: { basePeriod: 'previous', minimumBase: 200_000 },
         },

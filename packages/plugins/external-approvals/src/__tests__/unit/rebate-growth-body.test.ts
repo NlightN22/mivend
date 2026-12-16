@@ -29,6 +29,7 @@ const facts: RebateAgreementFacts = {
     limitAmount: null,
     goalAmount: 1_000_000,
     goalPartnerCommitmentUuid: null,
+    goalSnapshotAmount: null,
     assortment: null,
     growth: null,
     scopeSize: 12,

@@ -24,6 +24,7 @@ const SCALE = [
     { threshold: 10, ratePercent: 2 },
     { threshold: 20, ratePercent: 4 },
 ];
+const GOAL_LINK = '77777777-7777-4777-8777-777777777777';
 const draft = (patch: Record<string, unknown> = {}): Parameters<typeof growthIssues>[0] => ({
     metric: 'growth',
     scale: SCALE,
@@ -69,6 +70,9 @@ describe('growthIssues', () => {
     it('refuses missing terms, a money goal, a bad source and a bad minimum', () => {
         expect(growthIssues(draft({ growth: null }))).toEqual(['GROWTH_TERMS_MISSING']);
         expect(growthIssues(draft({ goalAmount: 10 }))).toEqual(['GOAL_NOT_APPLICABLE']);
+        expect(growthIssues(draft({ goalPartnerCommitmentUuid: GOAL_LINK }))).toEqual([
+            'GOAL_NOT_APPLICABLE',
+        ]);
         expect(growthIssues(draft({ growth: terms({ basePeriod: 'last-week' }) }))).toEqual([
             'BASE_PERIOD_KIND_INVALID',
         ]);

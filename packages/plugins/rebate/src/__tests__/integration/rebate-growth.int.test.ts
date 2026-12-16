@@ -66,6 +66,15 @@ describe('growth rebate on real Postgres', () => {
         expect(
             await failure(agreements.saveDraft(ctx, growth({ goalAmount: 100 }), null)),
         ).toContain('GOAL_NOT_APPLICABLE');
+        expect(
+            await failure(
+                agreements.saveDraft(
+                    ctx,
+                    growth({ goalPartnerCommitmentUuid: '77777777-7777-4777-8777-777777777777' }),
+                    null,
+                ),
+            ),
+        ).toContain('GOAL_NOT_APPLICABLE');
     });
 
     it('accrues nothing while the base is not known and shows no base figure', async () => {

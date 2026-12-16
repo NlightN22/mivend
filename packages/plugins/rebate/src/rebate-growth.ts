@@ -51,7 +51,8 @@ export function growthIssues(draft: {
     const terms = draft.growth ?? null;
     if (draft.metric !== GROWTH_METRIC) return terms ? ['GROWTH_NOT_APPLICABLE'] : [];
     const issues: GrowthIssue[] = [];
-    if (draft.goalAmount !== null || draft.goalPartnerCommitmentUuid) issues.push('GOAL_NOT_APPLICABLE');
+    if (draft.goalAmount !== null || draft.goalPartnerCommitmentUuid)
+        issues.push('GOAL_NOT_APPLICABLE');
     if (draft.scale.some(step => step.threshold < 1)) issues.push('GROWTH_SCALE_INVALID');
     if (!terms) return [...issues, 'GROWTH_TERMS_MISSING'];
     if (!BASE_PERIODS.includes(terms.basePeriod)) issues.push('BASE_PERIOD_KIND_INVALID');
