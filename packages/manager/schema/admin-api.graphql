@@ -8020,6 +8020,7 @@ type Mutation {
   Issues (or returns the unchanged) current proforma invoice snapshots of a placed, not cancelled order; changed content makes a new version. Idempotent per order content.
   """
   requestProformaInvoicesForOrder(orderId: ID!): [ProformaInvoice!]!
+  requestRebateOverlapApproval(input: RequestRebateOverlapInput!): RebateOverlapApproval!
 
   """
   Asking again while a request waits returns that request. Refused with PLAN_CANCEL_OPEN_REVISION.
@@ -10061,6 +10062,8 @@ type PartnerCommitmentWarnings {
 A counterparty of a partner, shown by reference: its requisites are read from the counterparty.
 """
 type PartnerCounterparty {
+  """Active contracts of this counterparty."""
+  contractCount: Int!
   counterpartyId: ID!
   erpId: String!
   inn: String
@@ -10075,6 +10078,10 @@ type PartnerCounterparty {
 }
 
 type PartnerCounterpartyList {
+  """
+  Active contracts of all counterparties of the partner the caller sees, not only this page.
+  """
+  contractCount: Int!
   items: [PartnerCounterparty!]!
   totalItems: Int!
 }
@@ -10674,19 +10681,36 @@ input PartnerSortParameter {
 }
 
 """
+Figures of a credit or manager change; fields not touched by the operation are null.
+"""
+type PartnerStructureLogDetails {
+  creditLimitFrom: String
+  creditLimitTo: String
+  creditTermDaysFrom: Int
+  creditTermDaysTo: Int
+
+  """
+  Administrator who owned the partner before, or empty for the territory owner.
+  """
+  ownerFromAdministratorId: ID
+  ownerToAdministratorId: ID
+}
+
+"""
 One audited structure operation; reasons are written by the person who did it.
 """
 type PartnerStructureLogEntry {
   actorAdministratorId: ID
   counterpartyIds: [ID!]!
   createdAt: DateTime!
+  details: PartnerStructureLogDetails
 
   """Calendar day YYYY-MM-DD the change counts from."""
   effectiveDate: String!
   id: ID!
 
   """
-  move, split, merge, review-resolve, populate, credit-init, credit-change or close-inactive.
+  move, split, merge, review-resolve, populate, credit-init, credit-change, owner-change, close-inactive and others.
   """
   operation: String!
   partnerIds: [ID!]!
@@ -13774,6 +13798,8 @@ type Query {
   rebateAgreement(uuid: String!): RebateAgreement
   rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+  rebateOverlapPreview(kind: String!, partnerUuid: String!, uuid: String!): RebateOverlapPreview
+  rebateOverlapsOfPartner(partnerUuid: String!): [RebateOverlapApproval!]!
   rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
   rebateProgram(uuid: String!): RebateProgram
 
@@ -14339,6 +14365,50 @@ type RebateAssortmentProgress {
   total: Int!
 }
 
+type RebateOverlapApproval {
+  capPercent: Float
+  currency: String!
+  documents: [RebateOverlapDocument!]!
+
+  """'largest-benefit', 'stacking', 'priority' or 'cap'."""
+  mode: String!
+  number: String!
+  priority: [String!]!
+
+  """'approval', 'approved', 'rejected', 'cancelled' or 'superseded'."""
+  status: String!
+  totalPayout: Float
+  uuid: String!
+}
+
+type RebateOverlapDocument {
+  """'agreement' or 'program'."""
+  kind: String!
+
+  """The most the document can pay; null when it has no limit."""
+  maxAmount: Float
+  number: String!
+  uuid: String!
+}
+
+"""
+The set of overlapping rebates of one partner that a filing would hold.
+"""
+type RebateOverlapPreview {
+  currency: String!
+  documents: [RebateOverlapDocument!]!
+  partnerUuid: String!
+  suggestedMode: String!
+
+  """The ceiling of the total rate set by the templates."""
+  templateMaxRatePercent: Float
+
+  """
+  Sum of the maximum amounts; null when any document has none, never zero.
+  """
+  totalPayout: Float
+}
+
 type RebatePartnerAgreement {
   agreement: RebateAgreement!
   confirmedAmount: Float!
@@ -14869,6 +14939,19 @@ input RemoveShippingMethodsFromChannelInput {
 input RemoveStockLocationsFromChannelInput {
   channelId: ID!
   stockLocationIds: [ID!]!
+}
+
+input RequestRebateOverlapInput {
+  capPercent: Float
+
+  """'agreement' or 'program'."""
+  kind: String!
+  mode: String!
+  partnerUuid: String!
+
+  """Document keys (kind:uuid), first wins."""
+  priority: [String!]
+  uuid: String!
 }
 
 union RequestTwoFactorRecoveryResult = TwoFactorError | TwoFactorRecoveryRequested
