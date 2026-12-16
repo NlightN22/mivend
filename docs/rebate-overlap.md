@@ -57,7 +57,7 @@ The winner of largest benefit and priority can change in the middle of a period.
 recomputed on every run, and the accrual follows the current winner (the delta may be negative, a linked reversal). For what is
 **already settled** (calculated, confirmed or sent) the decision of that interval is frozen: `freezeSettled` keeps every document at
 least at the amount it was settled (adjustments and recoveries included), and takes that cost from the documents still above their
-settled amount, in proportion, so the set pays no more than the policy result and an overlap policy change never takes back a paid
+settled amount, in proportion, so the set pays no more than the policy result (if more than the policy result is already paid, the difference stays paid) and an overlap policy change never takes back a paid
 bonus. No recovery is created for it. The new winner is paid only the rest, in later intervals. The review recalculation takes the same
 share, so its `max(0, ...)` does not hide a negative amount: a share is never below what was settled. Known limitation: a paid
 bonus stays paid when the winner changes; the owner may later ask for a reclaim. An assortment document is judged per interval and has
