@@ -86,7 +86,7 @@ export default {
     },
     approvalCauses: {
         title: 'Approvals still held by the order',
-        closed: 'The approvals are closed: the cause is removed.',
+        closed: 'Credit approval: no cause remains.',
         loadFailed: 'Could not read the causes of the open approvals',
         kindUnknown: 'Approval',
         cause: {

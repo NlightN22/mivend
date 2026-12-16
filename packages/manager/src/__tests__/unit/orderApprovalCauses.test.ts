@@ -44,8 +44,8 @@ describe('order approval causes', () => {
     });
 
     it('shows the closed text for an empty list and nothing before the first run', () => {
-        expect(render('en', { causes: [] as never, error: '' })).toContain('the cause is removed');
-        expect(render('ru', { causes: [] as never, error: '' })).toContain('причина устранена');
+        expect(render('en', { causes: [] as never, error: '' })).toContain('no cause remains');
+        expect(render('ru', { causes: [] as never, error: '' })).toContain('причин не осталось');
         expect(render('en', { causes: null as never, error: '' })).toBe('');
     });
 });
