@@ -256,7 +256,7 @@ test.describe('order counterparty comes from the order itself @on:manager-operat
         page,
     }) => {
         await page.goto(`/orders/${own.code}`);
-        const link = page.locator('.order-header__link');
+        const link = page.locator('.order-header__link[href^="/customers/"]');
         await expect(link).toHaveText(ORDER_CP.shortName, { timeout: 15000 });
         await expect(link).toHaveAttribute('href', `/customers/${own.counterpartyId}`);
         await expect(page.getByTestId('order-price-type')).toHaveText(own.priceType);
@@ -266,8 +266,11 @@ test.describe('order counterparty comes from the order itself @on:manager-operat
         page,
     }) => {
         await page.goto(`/orders/${fallback.code}`);
-        await expect(page.locator('.order-header__link')).toHaveText('E2E Co', {
-            timeout: 15000,
-        });
+        await expect(page.locator('.order-header__link[href^="/customers/"]')).toHaveText(
+            'E2E Co',
+            {
+                timeout: 15000,
+            },
+        );
     });
 });

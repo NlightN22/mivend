@@ -8,8 +8,8 @@ import { formatDocumentNumber } from '../../helpers/e2e-order';
 // Cards per role mirror api/dashboard-config.ts; the approvals card stays hidden without the external service.
 const CARDS_BY_ROLE: Record<string, { visible: string[]; hidden: string[] }> = {
     'manager-operator': {
-        visible: ['Department orders', 'Department counterparties'],
-        hidden: ['Awaiting your approval', 'My counterparties'],
+        visible: ['Department orders', 'Department partners'],
+        hidden: ['Awaiting your approval', 'Department counterparties'],
     },
     'manager-manager': {
         visible: ['Active orders', 'My partners'],

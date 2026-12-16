@@ -118,7 +118,11 @@ test('orders list row click opens the order card @read-only', async ({ page }) =
     await page.getByPlaceholder('Search orders…').fill(order.code);
     // Header plus one row: the filtered list has replaced the unfiltered one before the click.
     await expect(page.getByRole('row')).toHaveCount(2, { timeout: 15000 });
-    await page.getByRole('row').filter({ hasText: order.displayCode }).getByText('E2E Co').click();
+    await page
+        .getByRole('row')
+        .filter({ hasText: order.displayCode })
+        .getByText('Petr Manager')
+        .click();
 
     await expect(page).toHaveURL(new RegExp(`/orders/${order.code}$`), { timeout: 30000 });
     await expect(page.getByRole('heading', { name: 'Order lines' })).toBeVisible();
