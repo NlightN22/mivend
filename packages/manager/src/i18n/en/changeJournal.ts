@@ -65,6 +65,7 @@ export default {
         TerritoryTransferRequest: 'Territory transfer request',
         PlanningModel: 'Planning model',
         PlanningModelDimension: 'Planning model dimension',
+        RebateOverlapApproval: 'Retro bonus overlap approval',
     },
     source: {
         adminApi: 'Admin API',

@@ -356,6 +356,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'CommercialPolicyVersion',
     'RebateSettlement',
     'RebateSettlementAdjustment',
+    'RebateOverlapApproval',
     'PartnerOwnerAssignment',
     'StaffPosition',
     'StaffPositionHolder',

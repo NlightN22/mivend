@@ -67,6 +67,7 @@ const changeJournal: typeof en = {
         TerritoryTransferRequest: 'Заявка на передачу контрагентов',
         PlanningModel: 'Модель планирования',
         PlanningModelDimension: 'Измерение модели планирования',
+        RebateOverlapApproval: 'Согласование пересечения ретробонусов',
     },
     source: {
         adminApi: 'Админ-API',
