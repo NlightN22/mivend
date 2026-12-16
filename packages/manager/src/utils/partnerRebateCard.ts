@@ -18,6 +18,10 @@ function byCurrency(rows: MoneyByCurrency): MoneyByCurrency {
     return [...sums].map(([currency, amount]) => ({ currency, amount }));
 }
 
+// A growth agreement shows no rate or amount until its base is fixed after the interval.
+export const growthPending = (progress: { growth?: { state: string } | null }): boolean =>
+    !!progress.growth && progress.growth.state !== 'fixed';
+
 export const isOpenAgreement = (status: string): boolean => status !== 'ended';
 
 export function cardTotals(card: PartnerRebateCard): {
@@ -27,7 +31,7 @@ export function cardTotals(card: PartnerRebateCard): {
     const open = card.agreements.filter(a => isOpenAgreement(a.agreement.status));
     const forecast: MoneyByCurrency = [];
     for (const a of open) {
-        if (a.progress)
+        if (a.progress && !growthPending(a.progress))
             forecast.push({
                 currency: a.agreement.currency,
                 amount: forecastAmount(a.progress, a.agreement.limitAmount ?? null),

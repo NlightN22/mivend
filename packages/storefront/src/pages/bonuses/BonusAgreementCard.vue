@@ -16,6 +16,9 @@ const props = defineProps<{ card: BonusCard }>();
 const { t, te } = useI18n();
 const agreement = computed(() => props.card.agreement);
 const progress = computed(() => props.card.progress);
+const figuresKnown = computed(
+    () => !agreement.value.growth || progress.value?.growth?.state === 'fixed',
+);
 const steps = computed(() => ladderOf(agreement.value.scale, progress.value));
 const label = (group: string, code: string): string =>
     te(`bonuses.${group}.${code}`) ? t(`bonuses.${group}.${code}`) : code;
@@ -86,20 +89,20 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                     :max="100"
                     :label="t('bonuses.progress.goalPercent', { percent: progress.goalPercent })"
                 />
-                <p v-if="progress.nextRatePercent != null" class="bon-muted">
+                <p v-if="figuresKnown && progress.nextRatePercent != null" class="bon-muted">
                     {{
                         t('bonuses.progress.nextRate', {
                             rate: formatRate(progress.nextRatePercent),
                         })
                     }}
                 </p>
-                <p v-if="progress.missingToNext != null" class="bon-muted">
+                <p v-if="figuresKnown && progress.missingToNext != null" class="bon-muted">
                     {{ t('bonuses.progress.toNext', { amount: money(progress.missingToNext) }) }}
                 </p>
                 <p v-else-if="!agreement.assortment && !agreement.growth" class="bon-muted">
                     {{ t('bonuses.progress.top') }}
                 </p>
-                <p class="bon-fact">
+                <p v-if="figuresKnown" class="bon-fact">
                     {{
                         t('bonuses.progress.ifEndedNow', {
                             amount: money(progress.amountIfEndedNow),

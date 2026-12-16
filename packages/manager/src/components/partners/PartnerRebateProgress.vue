@@ -5,6 +5,7 @@ import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
 import { formatDate, formatDateTime, formatMoney } from '../../i18n/format';
 import type { RebateAgreement, RebateProgress } from '../../api/rebate';
 import { rebateProgressView } from '../../utils/rebateView';
+import { growthPending } from '../../utils/partnerRebateCard';
 
 const props = defineProps<{
     agreement: Pick<RebateAgreement, 'scale' | 'currency' | 'status'>;
@@ -19,7 +20,11 @@ const view = computed(() =>
 
 <template>
     <div v-if="view && progress" class="rebate-progress">
-        <div class="rebate-progress__rate" data-testid="partner-rebate-rate">
+        <div
+            v-if="!growthPending(progress)"
+            class="rebate-progress__rate"
+            data-testid="partner-rebate-rate"
+        >
             {{ t('partners.rebate.rate', { rate: view.ratePercent }) }}
             <span
                 v-if="view.stepLabel.current && !progress.assortment"
