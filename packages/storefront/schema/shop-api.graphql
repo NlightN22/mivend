@@ -308,6 +308,8 @@ type ClientRebateProgress {
   currentStep: Int
   dataDate: DateTime!
   factAmount: Float!
+  forecastBonusAmount: Float
+  forecastTurnover: Float
   goalPercent: Int
   missingToNext: Float
   nextRatePercent: Float
