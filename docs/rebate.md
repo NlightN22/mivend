@@ -148,7 +148,7 @@ reporting subtree is part of it.
   commitment, a new approval (the draft of the next version) takes the change. A participation copies it into its `goalAmount`
   when it joins. Progress, accrual, registers and client reads use the effective goal `COALESCE(goalAmount, goalSnapshotAmount)`.
 - Joining a program: `goalAmount` and `goalPartnerCommitmentUuid` are exclusive; with neither the program's own goal figure is the default.
-- Migration `1791809700000-rebate-partner-commitment-goal` turns an existing contract commitment link into a typed figure (amount
+- Migration `1791810500000-rebate-partner-commitment-goal` turns an existing contract commitment link into a typed figure (amount
   commitment in the currency of the document, target times 100, only where no figure was typed); an unknown target leaves the goal empty.
   The conversion is lossy: a link to a volume commitment, a commitment in another currency or one with a zero target becomes an empty goal (prod held no rows in `rebate_agreement` or `rebate_program_participation` when checked). It is rerunnable; its `down` keeps the copied figure as the typed one.
 - Manager portal: the goal block of the agreement form offers "no goal", "partner commitment" (picker of the partner's commitments in

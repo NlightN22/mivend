@@ -7,7 +7,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { RebatePartnerCommitmentGoal1791809700000 } from '../../migrations/1791809700000-rebate-partner-commitment-goal';
+import { RebatePartnerCommitmentGoal1791810500000 } from '../../migrations/1791810500000-rebate-partner-commitment-goal';
 
 const { schema, extra } = testSchemaOptions('rebate_goal_migration');
 let db: DataSource;
@@ -16,7 +16,7 @@ const CC = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222
 const run = async (direction: 'up' | 'down'): Promise<void> => {
     const qr = db.createQueryRunner();
     try {
-        await new RebatePartnerCommitmentGoal1791809700000()[direction](qr);
+        await new RebatePartnerCommitmentGoal1791810500000()[direction](qr);
     } finally {
         await qr.release();
     }
