@@ -79,7 +79,7 @@ lost is published again by the scheduled run.
 
 ## Settlement lines and recovery
 
-The runtime rules, limits and the deployment dependency are in `docs/rebate-settlement-lines.md`. A recovery is created confirmed and goes to the ERP automatically: it has no review step and no approval request, only regular settlements are approved. Source of the decision: the owner, by voice on 2026-12-16 (relayed by the release and the planning sessions): there is no sense approving it, the decision was already taken in the documents. If the confirmed event is lost, the send to the ERP can be delayed until the hourly republish; the reconciliation block shows such a recovery as not sent.
+The runtime rules, limits and the deployment dependency are in `docs/rebate-settlement-lines.md`. A recovery is created confirmed and goes to the ERP automatically: it has no review step and no approval request, only regular settlements are approved. Source of the decision: the owner, by voice on 2026-12-16 (relayed by the release and the planning sessions): there is no sense approving it, the decision was already taken in the documents. If the confirmed event is lost, the send to the ERP can be delayed until the next accrual run after one hour, which republishes every confirmed settlement still not sent; the reconciliation block shows such a recovery as not sent.
 
 ## Registry switch
 
