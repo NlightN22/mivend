@@ -9,11 +9,22 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         name: String
     }
 
+    "Figures of a credit or manager change; fields not touched by the operation are null."
+    type PartnerStructureLogDetails {
+        creditLimitFrom: String
+        creditLimitTo: String
+        creditTermDaysFrom: Int
+        creditTermDaysTo: Int
+        "Administrator who owned the partner before, or empty for the territory owner."
+        ownerFromAdministratorId: ID
+        ownerToAdministratorId: ID
+    }
+
     "One audited structure operation; reasons are written by the person who did it."
     type PartnerStructureLogEntry {
         id: ID!
         uuid: String!
-        "move, split, merge, review-resolve, populate, credit-init, credit-change or close-inactive."
+        "move, split, merge, review-resolve, populate, credit-init, credit-change, owner-change, close-inactive and others."
         operation: String!
         reason: String!
         actorAdministratorId: ID
@@ -23,6 +34,7 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         "The same partners in the same order, with number and name where visible."
         partners: [PartnerStructureLogPartner!]!
         counterpartyIds: [ID!]!
+        details: PartnerStructureLogDetails
         createdAt: DateTime!
     }
 

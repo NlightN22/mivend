@@ -3,7 +3,11 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampSkip, clampTake, partnerOwnerSql } from 'shared';
 
 import { todayIso } from './date-today';
-import { PartnerStructureLog, STRUCTURE_OPERATIONS } from './entities/partner-structure-log.entity';
+import {
+    PartnerStructureLog,
+    STRUCTURE_OPERATIONS,
+    type StructureLogDetails,
+} from './entities/partner-structure-log.entity';
 import { PartnerScopeService } from './partner-scope.service';
 import { Partner } from './entities/partner.entity';
 import type { PartnerStructureLogDto, PartnerStructureLogPartnerDto } from './types';
@@ -15,6 +19,8 @@ export interface StructureLogInput {
     reason: string;
     partnerIds: number[];
     counterpartyIds: number[];
+    details?: StructureLogDetails;
+    effectiveDate?: string;
 }
 
 @Injectable()
@@ -29,8 +35,9 @@ export class PartnerStructureLogService {
         await this.connection.getRepository(ctx, PartnerStructureLog).save(
             new PartnerStructureLog({
                 ...input,
+                details: input.details ?? null,
                 actorAdministratorId: await this.scopes.currentAdministratorId(ctx),
-                effectiveDate: todayIso(),
+                effectiveDate: input.effectiveDate ?? todayIso(),
             }),
         );
     }

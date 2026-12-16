@@ -6,6 +6,7 @@ import { PartnerOwnerAssignment } from '../entities/partner-owner-assignment.ent
 import { Partner } from '../entities/partner.entity';
 import { PartnerRefusalError } from '../partner-errors';
 import { unlinkLockKey } from '../partner-link.service';
+import { PartnerStructureLogService } from '../partner-structure-log.service';
 import { PartnerScopeService } from '../partner-scope.service';
 import { planOwnerChange, type OwnerRecord } from './partner-owner-rules';
 import { PartnerOwnerLookupService } from './partner-owner-lookup.service';
@@ -21,6 +22,7 @@ export class PartnerOwnerService {
         private readonly scopes: PartnerScopeService,
         private readonly positions: StaffPositionService,
         private readonly lookup: PartnerOwnerLookupService,
+        private readonly log: PartnerStructureLogService,
     ) {}
 
     // administratorId null clears the individual assignment: the primary territory's owner applies again.
@@ -51,6 +53,8 @@ export class PartnerOwnerService {
             const today = await this.lookup.today(tx);
             const plan = planOwnerChange(records, positionId, validFrom ?? today, today);
             const repo = this.connection.getRepository(tx, PartnerOwnerAssignment);
+            const open = records.find(r => r.validTo === null);
+            const holders = await this.holders(tx, [open?.positionId, positionId]);
             if (plan.deleteId !== null) await repo.delete(plan.deleteId);
             if (plan.closeId !== null) await repo.update(plan.closeId, { validTo: plan.closeAt });
             if (plan.insert) {
@@ -62,6 +66,17 @@ export class PartnerOwnerService {
                     }),
                 );
             }
+            await this.log.record(tx, {
+                operation: 'owner-change',
+                reason: 'Responsible manager changed',
+                partnerIds: [partnerId],
+                counterpartyIds: [],
+                effectiveDate: validFrom ?? today,
+                details: {
+                    ownerFromAdministratorId: holders.get(open?.positionId ?? -1) ?? null,
+                    ownerToAdministratorId: holders.get(positionId ?? -1) ?? null,
+                },
+            });
         });
     }
 
@@ -92,6 +107,22 @@ export class PartnerOwnerService {
              FROM "partner_owner_assignment" WHERE "partnerId" = $1 AND "validTo" IS NULL`,
             [fromId, toId],
         );
+    }
+
+    private async holders(
+        ctx: RequestContext,
+        positionIds: Array<number | null | undefined>,
+    ): Promise<Map<number, string | null>> {
+        const ids = positionIds.filter((id): id is number => typeof id === 'number');
+        if (!ids.length) return new Map();
+        const rows = await ctxQueryBounded<{ id: number; administratorId: string | null }>(
+            this.connection,
+            ctx,
+            `SELECT "id", "administratorId" FROM "staff_position" WHERE "id" = ANY($1::int[])`,
+            [ids],
+            2,
+        );
+        return new Map(rows.map(r => [Number(r.id), r.administratorId]));
     }
 
     private async chain(ctx: RequestContext, partnerId: number): Promise<OwnerRecord[]> {

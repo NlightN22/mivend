@@ -238,11 +238,13 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     } as never;
     const lookup = new PartnerOwnerLookupService(connection);
     const scopes = new PartnerScopeService(accessScope, administrators, hierarchy, lookup);
+    const log = new PartnerStructureLogService(connection, scopes);
     const owners = new PartnerOwnerService(
         connection,
         scopes,
         new StaffPositionService(connection),
         lookup,
+        log,
     );
     const numbering = {
         next: async () => {
@@ -272,7 +274,6 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         userHasPermissions: () => true,
     } as unknown as RequestContext;
     let sequence = 0;
-    const log = new PartnerStructureLogService(connection, scopes);
     const partnerDeactivation = new PartnerDeactivationService(connection, log);
     const links = new PartnerLinkService(connection, scopes, counterparties, partnerDeactivation);
     const emptyPort = new PartnerEmptyPort();

@@ -121,6 +121,12 @@ export class PartnerCreditApplyService {
             reason: `Approved partner credit change ${row.number}`,
             partnerIds: [row.partnerId],
             counterpartyIds: [],
+            details: {
+                creditLimitFrom: payload.currentAmount,
+                creditLimitTo: payload.requestedAmount,
+                creditTermDaysFrom: payload.currentTermDays,
+                creditTermDaysTo: payload.requestedTermDays,
+            },
         });
     }
 }

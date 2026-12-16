@@ -1,6 +1,8 @@
 import type { StateCounts, SummaryState } from '@mivend/plugin-commitment-tracking';
 import type { ListFilter, ListSort } from 'shared';
 
+import type { StructureLogDetails } from './entities/partner-structure-log.entity';
+
 export interface PartnerScope {
     all: boolean;
     administratorIds: string[];
@@ -53,6 +55,7 @@ export interface PartnerCounterpartyDto {
     kpp: string | null;
     isActive: boolean;
     validFrom: string;
+    contractCount: number;
 }
 
 export interface PartnerPortalUserDto {
@@ -85,6 +88,7 @@ export interface PartnerStructureLogPartnerDto {
 }
 
 export interface PartnerStructureLogDto {
+    details: StructureLogDetails | null;
     id: number;
     uuid: string;
     operation: string;
