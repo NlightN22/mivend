@@ -51,6 +51,7 @@ Status: decided 2026-12-16 by delegation from the owner; it matches the current 
 - Lock scope: `credit-exposure:<counterparty>` does not protect a partner-wide sum; a partner-level check would need a partner lock ordered before it (docs/concurrency.md).
 - Default policy rows are `warn`-capable (customer acknowledges), so the "hard ban" of the owner rule holds only where the row is `hold`; no guard test pins the credit rows to `hold`.
 - Contradiction in text: docs/payments.md says exceeding the limit does not reject the order (2026-10-06), while the owner rule treats credit as a hard ban; both hold only if the row is `hold`.
+- Assumption: an order with a NULL ERP status is outside the open sum (the filter is an IN over the status dictionary); the field defaults to PENDING, which the dictionary holds, so it does not occur in practice.
 
 ## UX
 
