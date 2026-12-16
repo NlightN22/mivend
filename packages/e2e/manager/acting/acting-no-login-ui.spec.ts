@@ -72,13 +72,31 @@ test.describe('acting for a counterparty without a portal login from the manager
                 (r.request().postData() ?? '').includes('addItemToOrder'),
         );
         await store.getByRole('button', { name: ADD_BTN }).first().click();
-        await added;
+        const addBody = (await (await added).json()) as {
+            data: { addItemToOrder: { __typename: string; lines?: unknown[] } };
+        };
+        expect(addBody.data.addItemToOrder.__typename).toBe('Order');
+        expect(addBody.data.addItemToOrder.lines).toHaveLength(1);
         await store.goto(`${STOREFRONT}/checkout`);
         await expect(store).not.toHaveURL(/\/(login|cart)$/);
         await expect(store.getByRole('button', { name: /^(Place order|Pay .*→)/ })).toBeVisible({
             timeout: 15000,
         });
 
+        const finished = store.waitForResponse(
+            r =>
+                r.url().includes('/shop-api') &&
+                (r.request().postData() ?? '').includes('finishActingSession'),
+        );
+        await store
+            .getByRole('button', { name: /Account/ })
+            .first()
+            .click();
+        await store.getByText('Sign out', { exact: true }).first().click();
+        const finishBody = (await (await finished).json()) as {
+            data: { finishActingSession: boolean };
+        };
+        expect(finishBody.data.finishActingSession).toBe(true);
         await store.close();
     });
 
