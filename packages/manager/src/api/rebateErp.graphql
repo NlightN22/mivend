@@ -1,0 +1,35 @@
+query RebateErpSummary($options: RebateErpOptions) {
+    rebateErpSummary(options: $options) {
+        unansweredDays
+        oldestUnansweredDays
+        rows {
+            period
+            kind
+            currency
+            state
+            count
+            amount
+            oldestSentAt
+        }
+    }
+}
+
+query RebateErpAnomalies($options: RebateErpOptions) {
+    rebateErpAnomalies(options: $options) {
+        items {
+            settlementUuid
+            number
+            kind
+            anomaly
+            state
+            periodTo
+            currency
+            amount
+            partnerName
+            sentAt
+            detail
+            canResend
+        }
+        totalItems
+    }
+}

@@ -7,6 +7,7 @@ import {
 } from '../../composables/useRebateRegisters';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
 import OwnershipSwitch from '../../components/commercial-terms/OwnershipSwitch.vue';
+import RebateErpExchange from '../../components/commercial-terms/RebateErpExchange.vue';
 import RebateSettlementsTable from '../../components/commercial-terms/RebateSettlementsTable.vue';
 
 const { t } = useI18n();
@@ -24,6 +25,10 @@ const list = useRebateSettlementsList();
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
             :default-sort="SETTLEMENT_DEFAULT_SORT"
+        />
+        <RebateErpExchange
+            :ownership="list.ownership.value"
+            :can-review="authStore.hasPermission('ReviewRebateSettlement')"
         />
     </CommercialTermsShell>
 </template>
