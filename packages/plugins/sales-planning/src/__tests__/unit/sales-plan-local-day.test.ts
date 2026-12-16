@@ -8,7 +8,7 @@ describe('the day a plan composition is re-taken on', () => {
         vi.unstubAllEnvs();
     });
 
-    it('is the local day territory changes are dated by, ahead of UTC after local midnight', async () => {
+    it('is the UTC day, the one the database dates territory changes by, even after local midnight', async () => {
         vi.stubEnv('TZ', 'Etc/GMT-7');
         vi.useFakeTimers({ now: new Date('2026-03-10T20:00:00Z') });
         const service = Object.create(
@@ -24,6 +24,6 @@ describe('the day a plan composition is re-taken on', () => {
             .retake({} as never, plan, { kpis: {}, sets: [] } as never, [])
             .catch(() => {});
 
-        expect(compose.mock.calls[0][2]).toBe('2026-03-11');
+        expect(compose.mock.calls[0][2]).toBe('2026-03-10');
     });
 });
