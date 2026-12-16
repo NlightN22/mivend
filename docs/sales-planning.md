@@ -560,6 +560,7 @@ covering revision acknowledged and the dismissed ones (`salesPlanRangeChanges(pl
 
 Fact source `gross-profit` reads `GrossProfitService/GetGrossProfit` (contract v0.17.0, `GrossProfitAnalyticsService`):
 revenue without VAT minus the cost of the sold lines, net of returns, services not counted.
+Since analytics v0.29.0 the figure is already net of the retro bonus (never subtracted again here), so plan fact and the special-terms margin growth are net of it.
 
 - **Sales basis only.** A plan on the orders basis shows no fact (`unavailableReason` = `sales basis only`), never zero.
 - **Coverage.** Every figure carries `coverage` (`linesTotal`, `linesWithCost`, `linesEstimated`) and the portal shows it
