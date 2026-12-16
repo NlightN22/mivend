@@ -51,6 +51,19 @@ booked or settled until it is known. The decision (policy, cap, target and share
 accrual slice and on the settlement, so the amount can be reproduced. Repeat runs are idempotent (the delta against what is booked).
 Accrual, settlement and review take `rebate-partner:<uuid>` before the document lock, the same order as filing and joining.
 
+## A paid amount is not revoked (decision of the producer)
+
+The winner of largest benefit and priority can change in the middle of a period. For what is **not yet settled** the share is
+recomputed on every run, and the accrual follows the current winner (the delta may be negative, a linked reversal). For what is
+**already settled** (calculated, confirmed or sent) the decision of that interval is frozen: `freezeSettled` keeps every document at
+least at the amount it was settled (adjustments and recoveries included), and takes that cost from the documents still above their
+settled amount, in proportion, so the set pays no more than the policy result and an overlap policy change never takes back a paid
+bonus. No recovery is created for it. The new winner is paid only the rest, in later intervals. The review recalculation takes the same
+share, so its `max(0, ...)` does not hide a negative amount: a share is never below what was settled. Known limitation: a paid
+bonus stays paid when the winner changes; the owner may later ask for a reclaim. An assortment document is judged per interval and has
+no frozen floor. Tests: `rebate-overlap-frozen.int.test.ts` (a winner settled, then overtaken; repeat and concurrent runs) and the unit
+tests of `freezeSettled`.
+
 ## What is built and what waits on Work
 
 Built: the guard lifted by an approved overlap, the record, the policy and the calculation with its trace, the filing and decision

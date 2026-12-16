@@ -103,3 +103,23 @@ export function applyOverlapPolicy(
 export function totalPayout(amounts: Array<number | null>): number | null {
     return amounts.some(a => a === null) ? null : amounts.reduce<number>((a, b) => a + (b ?? 0), 0);
 }
+
+// A paid amount is never taken back: every document keeps at least what it was settled, and what that costs the policy result
+// is taken from the documents still above their settled amount, in proportion, so the set pays no more than the policy result.
+export function freezeSettled(
+    entries: OverlapEntry[],
+    settled: ReadonlyMap<string, number>,
+): OverlapEntry[] {
+    const floor = (e: OverlapEntry): number => settled.get(e.key) ?? 0;
+    const excess = entries.reduce((sum, e) => sum + Math.max(0, floor(e) - e.share), 0);
+    const reducible = entries.map(e => Math.max(0, e.share - floor(e)));
+    const room = reducible.reduce((a, b) => a + b, 0);
+    const take = Math.min(excess, room);
+    const cuts = reducible.map(r => (room === 0 ? 0 : Math.floor((r * take) / room)));
+    let left = take - cuts.reduce((a, b) => a + b, 0);
+    return entries.map((e, i) => {
+        const extra = left > 0 && cuts[i] < reducible[i] ? 1 : 0;
+        left -= extra;
+        return { ...e, share: Math.max(e.share, floor(e)) - cuts[i] - extra };
+    });
+}

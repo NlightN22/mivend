@@ -8,7 +8,12 @@ import { currentWindow, measureRebate } from '../rebate-measure';
 import { accrualDelta } from '../rebate-scale';
 import { scopeOwnerOf } from '../rebate-turnover-filter';
 import { governingOverlap, type DocumentRef } from './rebate-overlap-coverage';
-import { applyOverlapPolicy, documentKey, type OverlapTarget } from './rebate-overlap-policy';
+import {
+    applyOverlapPolicy,
+    documentKey,
+    freezeSettled,
+    type OverlapTarget,
+} from './rebate-overlap-policy';
 import type { OverlapItem, OverlapTrace } from './rebate-overlap-types';
 
 export interface OverlapShare {
@@ -43,17 +48,20 @@ export class RebateOverlapShareService {
         if (!governing) return { cumulative: own.cumulative, trace: null };
         const ownItem = governing.items.find(i => i.kind === self.kind && i.uuid === self.uuid);
         const ownKey = documentKey(self.kind, self.uuid);
+        const settled = new Map<string, number>();
+        if (!basis.assortment) settled.set(ownKey, await this.settledOf(ctx, basis.uuid));
         const targets: OverlapTarget[] = [
             { key: ownKey, number: ownItem?.number ?? '', amount: own.cumulative, base: own.base },
         ];
         for (const item of governing.items) {
             if (item.kind === self.kind && item.uuid === self.uuid) continue;
-            const target = await this.competitor(ctx, basis, item, factTo);
+            const target = await this.competitor(ctx, basis, item, factTo, settled);
             if (target !== 'skip') targets.push(target);
         }
         const outcome = applyOverlapPolicy(governing.policy, targets);
         if (!outcome) return 'unknown';
-        const share = outcome.entries.find(e => e.key === ownKey)?.share ?? own.cumulative;
+        const entries = freezeSettled(outcome.entries, settled);
+        const share = entries.find(e => e.key === ownKey)?.share ?? own.cumulative;
         return {
             cumulative: share,
             trace: {
@@ -62,7 +70,7 @@ export class RebateOverlapShareService {
                 mode: governing.policy.mode,
                 capPercent: governing.policy.capPercent,
                 capAmount: outcome.capAmount,
-                entries: outcome.entries,
+                entries,
             },
         };
     }
@@ -72,6 +80,7 @@ export class RebateOverlapShareService {
         basis: RebateBasis,
         item: OverlapItem,
         factTo: string,
+        settled: Map<string, number>,
     ): Promise<OverlapTarget | 'skip'> {
         const ref = await this.refOf(ctx, basis.partnerUuid, item);
         const other = ref && (await loadRebateBasis(this.connection, ctx, ref));
@@ -81,6 +90,7 @@ export class RebateOverlapShareService {
         const owner = scopeOwnerOf(other);
         const fact = await measureRebate(this.facts, ctx, other, window.from, window.to, owner);
         const key = documentKey(item.kind, item.uuid);
+        if (!other.assortment) settled.set(key, await this.settledOf(ctx, other.uuid));
         if (!fact) {
             if (
                 other.programUuid &&
@@ -91,6 +101,17 @@ export class RebateOverlapShareService {
         }
         const amount = accrualDelta(fact.scale, fact.amount, 0, other.limit).cumulative;
         return { key, number: item.number, amount, base: fact.amount };
+    }
+
+    // What the document was settled so far, adjustments and recoveries included, as the budget of a program counts it.
+    private async settledOf(ctx: RequestContext, basisUuid: string): Promise<number> {
+        const [row] = await ctxQuery<Array<{ settled: string }>>(
+            this.connection,
+            ctx,
+            `SELECT COALESCE(SUM(amount + "adjustmentAmount"), 0)::text AS settled FROM rebate_settlement WHERE "agreementUuid" = $1`,
+            [basisUuid],
+        );
+        return Number(row.settled);
     }
 
     private async refOf(

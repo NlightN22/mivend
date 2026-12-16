@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     applyOverlapPolicy,
+    freezeSettled,
     totalPayout,
     type OverlapPolicy,
     type OverlapTarget,
@@ -65,5 +66,42 @@ describe('overlap policy', () => {
     it('total payout is unknown, not zero, when a maximum is missing', () => {
         expect(totalPayout([1_000, 2_000])).toBe(3_000);
         expect(totalPayout([1_000, null])).toBeNull();
+    });
+});
+
+describe('a paid amount is frozen', () => {
+    const entries = (...shares: number[]) =>
+        shares.map((share, i) => ({ key: `k${i}`, number: `${i}`, target: share, share }));
+    const settled = (...paid: number[]): Map<string, number> =>
+        new Map(paid.map((p, i) => [`k${i}`, p]));
+    const shares = (out: Array<{ share: number }>): number[] => out.map(e => e.share);
+
+    it('keeps what the former winner was paid and takes it from the new winner', () => {
+        expect(shares(freezeSettled(entries(0, 8_000), settled(2_000, 0)))).toEqual([2_000, 6_000]);
+    });
+
+    it('changes nothing when every share is at least what was paid', () => {
+        expect(shares(freezeSettled(entries(3_000, 5_000), settled(1_000, 5_000)))).toEqual([
+            3_000, 5_000,
+        ]);
+    });
+
+    it('never goes below the paid amount of the others while paying the excess', () => {
+        expect(shares(freezeSettled(entries(0, 1_000, 500), settled(2_000, 400, 0)))).toEqual([
+            2_000, 400, 0,
+        ]);
+    });
+
+    it('cuts the rest in proportion and the set never pays more than the policy result or what was paid', () => {
+        const out = shares(freezeSettled(entries(0, 600, 400), settled(500, 0, 0)));
+        expect(out[0]).toBe(500);
+        expect(out.reduce((a, b) => a + b, 0)).toBe(1_000);
+    });
+
+    it('is the same for the same input', () => {
+        const input = entries(0, 8_000);
+        expect(freezeSettled(input, settled(2_000, 0))).toEqual(
+            freezeSettled(input, settled(2_000, 0)),
+        );
     });
 });
