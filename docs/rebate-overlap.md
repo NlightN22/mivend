@@ -8,7 +8,7 @@ in period and goods are **forbidden by default**; an overlap is allowed only thr
 
 Filing or activating an agreement and joining a program is refused with `OVERLAP` while another live rebate of the partner
 (approval, active or suspended; an agreement or a joined program) overlaps in period, goods and counterparties; an unknown scope
-counts as overlapping. Two agreements with the same metric and overlapping periods always clash. Code: `rebate-live-overlap.ts`,
+counts as overlapping. Two agreements with the same metric and overlapping periods always clash; growth and turnover are different metrics, so they clash only through goods, period and counterparties (a growth competitor in an approved overlap counts once its base is fixed, `rebate.md` "Growth metric"). Code: `rebate-live-overlap.ts`,
 `rebate-scope-overlap.ts`. A clash is lifted only when an **approved overlap approval holds both documents as they are now**.
 
 ## Overlap approval (`rebate_overlap_approval`)
