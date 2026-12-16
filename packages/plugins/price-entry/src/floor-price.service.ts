@@ -5,12 +5,19 @@ import { RebateReserveUnreadableError } from '@mivend/plugin-rebate';
 
 import { floorFromPurchase } from './floor-rule';
 import { PriceEntryService } from './price-entry.service';
-import { RebateReserveProvider, ZeroRebateReserveProvider } from './rebate-reserve.provider';
+import {
+    RebateReserveProvider,
+    ZeroRebateReserveProvider,
+    type UnitReserve,
+} from './rebate-reserve.provider';
 import { loggerCtx } from './types';
 
 export interface VariantFloorDetails {
     purchasePrice: number;
     floorPrice: number | null;
+    // Included in floorPrice; the floor before it is floorPrice - rebateReserve.
+    rebateReserve: number;
+    rebateRefs: UnitReserve['refs'];
 }
 
 // The only place the floor is computed (see floor-rule.ts); with counterparties it includes their rebate reserve per unit, without them none.
@@ -42,7 +49,7 @@ export class FloorPriceService {
         if (multiplier) {
             for (const [id, price] of purchase) bases.set(id, floorFromPurchase(price, multiplier));
         }
-        let reserves = new Map<string, number>();
+        let reserves = new Map<string, UnitReserve>();
         let unreadable = false;
         try {
             reserves = await this.rebateReserve.unitReserves(ctx, counterpartyIds, bases);
@@ -51,7 +58,7 @@ export class FloorPriceService {
             unreadable = true;
             Logger.warn(`Floor withheld: ${error.message}`, loggerCtx);
         }
-        for (const reserve of reserves.values()) {
+        for (const { reserve } of reserves.values()) {
             if (!Number.isInteger(reserve) || reserve < 0) {
                 throw new Error(
                     `Rebate reserve must be a non-negative whole minor-unit amount, got ${reserve}`,
@@ -60,12 +67,13 @@ export class FloorPriceService {
         }
         const details = new Map<string, VariantFloorDetails>();
         for (const [variantId, purchasePrice] of purchase) {
+            const unit = reserves.get(variantId);
+            const withFloor = multiplier && !unreadable;
             details.set(variantId, {
                 purchasePrice,
-                floorPrice:
-                    multiplier && !unreadable
-                        ? (bases.get(variantId) ?? 0) + (reserves.get(variantId) ?? 0)
-                        : null,
+                floorPrice: withFloor ? (bases.get(variantId) ?? 0) + (unit?.reserve ?? 0) : null,
+                rebateReserve: withFloor ? (unit?.reserve ?? 0) : 0,
+                rebateRefs: withFloor ? (unit?.refs ?? []) : [],
             });
         }
         return details;

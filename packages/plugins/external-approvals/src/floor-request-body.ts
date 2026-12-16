@@ -98,7 +98,12 @@ export function buildFloorRequestBody(
                 ? { reason: 'no-floor' as const }
                 : { reason: 'below-floor' as const, floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
-            ...(l.floorPrice !== null && { floorBreakdown: floorBreakdownOf(l.floorPrice) }),
+            ...(l.floorPrice !== null && {
+                floorBreakdown: floorBreakdownOf(l.floorPrice, {
+                    reserve: l.rebateReserve,
+                    refs: l.rebateRefs,
+                }),
+            }),
             ...(l.appliedDiscounts?.length && { appliedDiscounts: l.appliedDiscounts }),
             ...(l.purchases && {
                 purchases: l.purchases.map(p => ({

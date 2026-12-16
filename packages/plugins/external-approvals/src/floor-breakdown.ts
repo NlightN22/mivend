@@ -18,9 +18,17 @@ const KIND_CODES: Record<string, string> = {
     manual: 'manual',
 };
 
-// Whole minor units, unlike floorPrice which leaves in currency units; the rebate reserve is not in this tree yet, so it is zero.
-export function floorBreakdownOf(floorPrice: number): FloorBreakdown {
-    return { purchasePart: floorPrice, maxRebateReserve: 0, rebateRefs: [] };
+// Whole minor units, unlike floorPrice which leaves in currency units; the floor already includes the reserve, so the purchase part is the floor without it.
+export function floorBreakdownOf(
+    floorPrice: number,
+    rebate: { reserve?: number; refs?: FloorBreakdown['rebateRefs'] } = {},
+): FloorBreakdown {
+    const reserve = rebate.reserve ?? 0;
+    return {
+        purchasePart: floorPrice - reserve,
+        maxRebateReserve: reserve,
+        rebateRefs: reserve > 0 ? (rebate.refs ?? []) : [],
+    };
 }
 
 // A stable code of the winning rule kind, never a display name; markups and list prices are not discounts.

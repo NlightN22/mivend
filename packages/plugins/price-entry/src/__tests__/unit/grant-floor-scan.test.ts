@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import type { VariantFloorDetails } from '../../floor-price.service';
 import { classifyFloorLines, discountedPrice } from '../../grant-floor-scan';
 
-const refs = (entries: Array<[string, number]>) => new Map(entries);
-const floors = (entries: Array<[string, number | null, number]>) =>
-    new Map(entries.map(([id, floorPrice, purchasePrice]) => [id, { floorPrice, purchasePrice }]));
+const refs = (entries: Array<[string, number]>): Map<string, number> => new Map(entries);
+const floors = (
+    entries: Array<[string, number | null, number]>,
+): Map<string, VariantFloorDetails> =>
+    new Map(
+        entries.map(([id, floorPrice, purchasePrice]) => [
+            id,
+            { floorPrice, purchasePrice, rebateReserve: 0, rebateRefs: [] },
+        ]),
+    );
 
 describe('discountedPrice', () => {
     it('is always a whole number of minor units, whatever the reference price is', () => {
@@ -38,6 +46,15 @@ describe('classifyFloorLines', () => {
         expect(lines.map(l => [l.variantId, l.reason, l.unitPrice, l.floorPrice])).toEqual([
             ['2', 'below-floor', 9_300, 9_500],
         ]);
+    });
+
+    it('carries the rebate reserve and its agreements of the flagged position', () => {
+        const rebateRefs = [{ number: '7001', ratePercent: 10 }];
+        const details = new Map([
+            ['1', { floorPrice: 9_500, purchasePrice: 8_000, rebateReserve: 500, rebateRefs }],
+        ]);
+        const [line] = classifyFloorLines(['1'], refs([['1', 10_000]]), details, 7);
+        expect(line).toMatchObject({ floorPrice: 9_500, rebateReserve: 500, rebateRefs });
     });
 
     it('does not flag a price exactly at the floor', () => {

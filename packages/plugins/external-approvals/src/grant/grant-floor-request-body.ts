@@ -12,6 +12,8 @@ export interface GrantFloorLineFacts {
     unitPrice: number;
     floorPrice: number | null;
     purchasePrice: number | null;
+    rebateReserve?: number;
+    rebateRefs?: Array<{ number: string; ratePercent: number }>;
     reason: 'below-floor' | 'no-floor';
 }
 
@@ -63,7 +65,12 @@ export function buildGrantFloorBody(
                 l.floorPrice !== null && { floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
             ...(l.reason === 'below-floor' &&
-                l.floorPrice !== null && { floorBreakdown: floorBreakdownOf(l.floorPrice) }),
+                l.floorPrice !== null && {
+                    floorBreakdown: floorBreakdownOf(l.floorPrice, {
+                        reserve: l.rebateReserve,
+                        refs: l.rebateRefs,
+                    }),
+                }),
         })),
     };
 }

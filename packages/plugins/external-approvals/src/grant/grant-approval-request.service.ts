@@ -49,6 +49,8 @@ interface FloorLine {
     unitPrice: number;
     floorPrice: number | null;
     purchasePrice: number | null;
+    rebateReserve?: number;
+    rebateRefs?: Array<{ number: string; ratePercent: number }>;
     reason: 'below-floor' | 'no-floor';
 }
 
@@ -163,6 +165,8 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                 unitPrice: l.unitPrice,
                 floorPrice: l.floorPrice,
                 purchasePrice: l.purchasePrice,
+                rebateReserve: l.rebateReserve,
+                rebateRefs: l.rebateRefs,
                 reason: l.reason,
             };
         });

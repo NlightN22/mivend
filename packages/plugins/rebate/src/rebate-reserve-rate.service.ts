@@ -15,6 +15,16 @@ export class RebateReserveUnreadableError extends Error {
     }
 }
 
+export interface RebateReserveRef {
+    number: string;
+    ratePercent: number;
+}
+
+export interface RebateReserveRate {
+    ppm: number;
+    refs: RebateReserveRef[];
+}
+
 interface LiveDocument {
     scale: RebateScaleStep[];
     goodsScopeUuid: string | null;
@@ -35,11 +45,11 @@ export class RebateReserveRateService {
         private readonly goods: RebateGoodsScopePort,
     ) {}
 
-    async maxRatesPpm(
+    async maxRates(
         ctx: RequestContext,
         partnerUuids: string[],
         productByVariant: Map<string, number>,
-    ): Promise<Map<string, number>> {
+    ): Promise<Map<string, RebateReserveRate>> {
         try {
             return await this.compute(ctx, partnerUuids, productByVariant);
         } catch (error) {
@@ -49,28 +59,40 @@ export class RebateReserveRateService {
         }
     }
 
-    private async compute(
+    async maxRatesPpm(
         ctx: RequestContext,
         partnerUuids: string[],
         productByVariant: Map<string, number>,
     ): Promise<Map<string, number>> {
-        const rates = new Map<string, number>();
+        const rates = await this.maxRates(ctx, partnerUuids, productByVariant);
+        return new Map([...rates].map(([variantId, r]) => [variantId, r.ppm]));
+    }
+
+    private async compute(
+        ctx: RequestContext,
+        partnerUuids: string[],
+        productByVariant: Map<string, number>,
+    ): Promise<Map<string, RebateReserveRate>> {
+        const rates = new Map<string, RebateReserveRate>();
         const products = [...new Set(productByVariant.values())];
         assertWithinCeiling(products, KEYSET_CEILING);
         for (const partnerUuid of [...new Set(partnerUuids)]) {
             const documents = await this.liveDocuments(ctx, partnerUuid);
-            const sums = new Map<string, number>();
+            const sums = new Map<string, RebateReserveRate>();
             for (const doc of documents) {
                 const covered = await this.covered(ctx, doc, products);
                 const ppm = highestRatePpm(doc.scale);
                 for (const [variantId, productId] of productByVariant) {
                     if (covered.has(productId)) {
-                        sums.set(variantId, (sums.get(variantId) ?? 0) + ppm);
+                        const sum = sums.get(variantId) ?? { ppm: 0, refs: [] };
+                        sum.ppm += ppm;
+                        sum.refs.push({ number: doc.label, ratePercent: ppm / PPM_PER_PERCENT });
+                        sums.set(variantId, sum);
                     }
                 }
             }
             for (const [variantId, sum] of sums) {
-                rates.set(variantId, Math.max(rates.get(variantId) ?? 0, sum));
+                if (sum.ppm > (rates.get(variantId)?.ppm ?? 0)) rates.set(variantId, sum);
             }
         }
         return rates;

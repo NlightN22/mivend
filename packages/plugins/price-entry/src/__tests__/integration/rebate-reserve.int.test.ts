@@ -112,15 +112,25 @@ describe('rebate reserve (integration, real Postgres)', () => {
     it('adds the highest step of a three-step scale: floor 900 at 10 percent is 1000', async () => {
         await agreement(A1, [2, 5, 10]);
         const reserves = await provider.unitReserves(ctx, [10], bases);
-        expect(reserves.get('1')).toBe(100);
+        expect(reserves.get('1')?.reserve).toBe(100);
     });
 
     it('sums the highest rates of two agreements covering the same goods', async () => {
         await agreement(A1, [5, 10]);
         await agreement(A2, [2, 5]);
-        expect((await provider.unitReserves(ctx, [10], bases)).get('1')).toBe(
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(
             Math.ceil(900 / 0.85) - 900,
         );
+    });
+
+    it('names the agreements that make up the reserve with their highest rates', async () => {
+        await agreement(A1, [5, 10]);
+        await agreement(A2, [2, 5]);
+        const refs = (await provider.unitReserves(ctx, [10], bases)).get('1')?.refs ?? [];
+        expect([...refs].sort((a, b) => a.number.localeCompare(b.number))).toEqual([
+            { number: A1.slice(-2), ratePercent: 10 },
+            { number: A2.slice(-2), ratePercent: 5 },
+        ]);
     });
 
     it('is zero for a partner without a live agreement or program, and for an ended one', async () => {
@@ -141,7 +151,7 @@ describe('rebate reserve (integration, real Postgres)', () => {
             ['2', 900],
         ]);
         const reserves = await provider.unitReserves(ctx, [10], two);
-        expect(reserves.get('1')).toBe(100);
+        expect(reserves.get('1')?.reserve).toBe(100);
         expect(reserves.has('2')).toBe(false);
     });
 
@@ -166,7 +176,7 @@ describe('rebate reserve (integration, real Postgres)', () => {
 
     it('a suspended agreement still adds its reserve', async () => {
         await agreement(A1, [2, 5, 10], PARTNER, 'suspended');
-        expect((await provider.unitReserves(ctx, [10], bases)).get('1')).toBe(100);
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(100);
     });
 
     it('counts a joined program of the partner', async () => {
@@ -179,6 +189,6 @@ describe('rebate reserve (integration, real Postgres)', () => {
             `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", status) VALUES ($1, $2, 'joined')`,
             [PROGRAM, PARTNER],
         );
-        expect((await provider.unitReserves(ctx, [10], bases)).get('1')).toBe(100);
+        expect((await provider.unitReserves(ctx, [10], bases)).get('1')?.reserve).toBe(100);
     });
 });

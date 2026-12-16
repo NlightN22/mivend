@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { RebateReserveRateService } from '@mivend/plugin-rebate';
+import { RebateReserveRateService, type RebateReserveRef } from '@mivend/plugin-rebate';
 import { ctxQuery, ctxQueryBounded, KEYSET_CEILING } from 'shared';
 
 import { reserveFromBase } from './floor-reserve';
+
+export interface UnitReserve {
+    reserve: number;
+    refs: RebateReserveRef[];
+}
 
 // The rebate reserve in minor units per unit of the variant (ADR-010): the part of the floor that pays the highest rebate the partner can still earn.
 export abstract class RebateReserveProvider {
@@ -11,12 +16,12 @@ export abstract class RebateReserveProvider {
         ctx: RequestContext,
         counterpartyIds: number[],
         floorBases: Map<string, number>,
-    ): Promise<Map<string, number>>;
+    ): Promise<Map<string, UnitReserve>>;
 }
 
 @Injectable()
 export class ZeroRebateReserveProvider extends RebateReserveProvider {
-    async unitReserves(): Promise<Map<string, number>> {
+    async unitReserves(): Promise<Map<string, UnitReserve>> {
         return new Map();
     }
 }
@@ -34,16 +39,16 @@ export class LiveRebateReserveProvider extends RebateReserveProvider {
         ctx: RequestContext,
         counterpartyIds: number[],
         floorBases: Map<string, number>,
-    ): Promise<Map<string, number>> {
-        const reserves = new Map<string, number>();
+    ): Promise<Map<string, UnitReserve>> {
+        const reserves = new Map<string, UnitReserve>();
         if (counterpartyIds.length === 0 || floorBases.size === 0) return reserves;
         const partners = await this.partnersOf(ctx, counterpartyIds);
         if (partners.length === 0) return reserves;
         const products = await this.productsOf(ctx, [...floorBases.keys()]);
-        const rates = await this.rates.maxRatesPpm(ctx, partners, products);
-        for (const [variantId, ppm] of rates) {
-            const reserve = reserveFromBase(floorBases.get(variantId) ?? 0, ppm);
-            if (reserve > 0) reserves.set(variantId, reserve);
+        const rates = await this.rates.maxRates(ctx, partners, products);
+        for (const [variantId, rate] of rates) {
+            const reserve = reserveFromBase(floorBases.get(variantId) ?? 0, rate.ppm);
+            if (reserve > 0) reserves.set(variantId, { reserve, refs: rate.refs });
         }
         return reserves;
     }

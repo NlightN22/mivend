@@ -49,6 +49,33 @@ describe('floor breakdown and applied discounts', () => {
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 
+    it('splits the floor into the purchase part and the rebate reserve, and sends the agreements', () => {
+        const refs = [{ number: '7001', ratePercent: 10 }];
+        expect(floorBreakdownOf(1_000, { reserve: 100, refs })).toEqual({
+            purchasePart: 900,
+            maxRebateReserve: 100,
+            rebateRefs: refs,
+        });
+        expect(floorBreakdownOf(1_000, { reserve: 0, refs })).toEqual({
+            purchasePart: 1_000,
+            maxRebateReserve: 0,
+            rebateRefs: [],
+        });
+        const body = buildFloorRequestBody(
+            {
+                ...floorFacts,
+                lines: [{ ...line, floorPrice: 8_800, rebateReserve: 800, rebateRefs: refs }],
+            },
+            1,
+            options,
+        );
+        expect(body.lines[0]).toMatchObject({
+            floorPrice: 88,
+            floorBreakdown: { purchasePart: 8_000, maxRebateReserve: 800, rebateRefs: refs },
+        });
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
     it('omits the breakdown for a line without a floor and the discounts when none applied', () => {
         const body = buildFloorRequestBody(
             { ...floorFacts, lines: [{ ...line, floorPrice: null, appliedDiscounts: [] }] },
@@ -74,6 +101,39 @@ describe('floor breakdown and applied discounts', () => {
             { kind: 'ladder', percent: 3, number: null },
         ]);
         expect(floorBreakdownOf(100).purchasePart).toBe(100);
+    });
+
+    it('carries the rebate reserve on a grant floor line', () => {
+        const body = buildGrantFloorBody(
+            {
+                grantRequestUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+                version: 1,
+                number: '0010000012',
+                initiatorErpId: 'staff-1',
+                currency: 'RUB',
+                counterparty: { id: 5, erpId: 'cp-1', name: 'Customer 1' },
+                lines: [
+                    {
+                        productId: 'p-1',
+                        productName: 'A',
+                        referencePrice: 10_000,
+                        unitPrice: 8_000,
+                        floorPrice: 8_800,
+                        purchasePrice: 7_000,
+                        rebateReserve: 800,
+                        rebateRefs: [{ number: '7001', ratePercent: 9 }],
+                        reason: 'below-floor',
+                    },
+                ],
+            },
+            options,
+        );
+        expect(body.lines[0].floorBreakdown).toEqual({
+            purchasePart: 8_000,
+            maxRebateReserve: 800,
+            rebateRefs: [{ number: '7001', ratePercent: 9 }],
+        });
+        expect(approvalBodyViolations(body)).toEqual([]);
     });
 
     it('sends the breakdown on the below-floor lines of a grant and stays deterministic', () => {

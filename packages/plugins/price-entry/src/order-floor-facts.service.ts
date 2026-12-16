@@ -4,7 +4,7 @@ import { ctxQuery, findBounded, KEYSET_CEILING } from 'shared';
 
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 
-import { FloorPriceService } from './floor-price.service';
+import { FloorPriceService, type VariantFloorDetails } from './floor-price.service';
 import { GrantFloorCoverageService } from './grant-floor-coverage.service';
 import { floorStatus, lineUnitPrice, type FloorStatus } from './floor-rule';
 import { LineDiscountService } from './line-discount.service';
@@ -20,6 +20,8 @@ export interface LineFloorFact {
     referencePrice: number | null;
     floorPrice: number | null;
     purchasePrice: number | null;
+    rebateReserve: number;
+    rebateRefs: VariantFloorDetails['rebateRefs'];
     status: FloorStatus;
 }
 
@@ -83,6 +85,8 @@ export class OrderFloorFactsService {
                 referencePrice: references.get(String(line.id)) ?? null,
                 floorPrice,
                 purchasePrice: d?.purchasePrice ?? null,
+                rebateReserve: d?.rebateReserve ?? 0,
+                rebateRefs: d?.rebateRefs ?? [],
                 status: floorStatus(floorPrice, unitPrice, covered.get(variantId)),
             };
         });

@@ -12,6 +12,8 @@ export interface GrantFloorLine {
     unitPrice: number;
     floorPrice: number | null;
     purchasePrice: number | null;
+    rebateReserve?: number;
+    rebateRefs?: VariantFloorDetails['rebateRefs'];
     reason: GrantFloorReason;
 }
 
@@ -46,6 +48,8 @@ export function classifyFloorLines(
             unitPrice,
             floorPrice,
             purchasePrice: detail?.purchasePrice ?? null,
+            rebateReserve: detail?.rebateReserve ?? 0,
+            rebateRefs: detail?.rebateRefs ?? [],
             reason: floorPrice === null ? 'no-floor' : 'below-floor',
         });
     }

@@ -159,7 +159,7 @@ describe('both floor checks with a non-zero rebate reserve (integration, real Po
             .getRepository(TestPriceEntry)
             .save({ productExternalId: 'erp-1', priceTypeCode: 'purchase', price: 100 });
         const provider: RebateReserveProvider = {
-            unitReserves: async () => new Map([['1', RESERVE]]),
+            unitReserves: async () => new Map([['1', { reserve: RESERVE, refs: [] }]]),
         };
         const withReserve = new FloorPriceService(
             floor['connection'],

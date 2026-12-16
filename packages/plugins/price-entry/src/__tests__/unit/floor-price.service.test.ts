@@ -25,7 +25,12 @@ describe('FloorPriceService.forVariants', () => {
     });
 
     it('adds the rebate reserve of the unit to the floor; no reserve means the plain floor', async () => {
-        const reserve = { unitReserves: vi.fn(async () => new Map([['v1', 7]])) };
+        const reserve = {
+            unitReserves: vi.fn(
+                async () =>
+                    new Map([['v1', { reserve: 7, refs: [{ number: '12', ratePercent: 5 }] }]]),
+            ),
+        };
         const purchase = new Map([
             ['v1', 100],
             ['v2', 100],
@@ -34,6 +39,13 @@ describe('FloorPriceService.forVariants', () => {
         const floors = await svc.forVariants(ctx, ['v1', 'v2'], [5]);
         expect(floors.get('v1')).toBe(157);
         expect(floors.get('v2')).toBe(150);
+        const details = await svc.detailsForVariants(ctx, ['v1', 'v2'], [5]);
+        expect(details.get('v1')).toMatchObject({
+            floorPrice: 157,
+            rebateReserve: 7,
+            rebateRefs: [{ number: '12', ratePercent: 5 }],
+        });
+        expect(details.get('v2')).toMatchObject({ rebateReserve: 0, rebateRefs: [] });
         expect(reserve.unitReserves).toHaveBeenCalledWith(
             ctx,
             [5],
@@ -47,7 +59,9 @@ describe('FloorPriceService.forVariants', () => {
     it.each([-1, 0.5, NaN])(
         'refuses the floor when the provider returns the reserve %s',
         async bad => {
-            const reserve = { unitReserves: vi.fn(async () => new Map([['v1', bad]])) };
+            const reserve = {
+                unitReserves: vi.fn(async () => new Map([['v1', { reserve: bad, refs: [] }]])),
+            };
             const svc = make(
                 { code: 'p', ceilingMultiplier: 1.5 },
                 new Map([['v1', 100]]),
@@ -65,7 +79,12 @@ describe('FloorPriceService.forVariants', () => {
         };
         const svc = make({ code: 'p', ceilingMultiplier: 1.5 }, new Map([['v1', 100]]), reserve);
         const details = await svc.detailsForVariants(ctx, ['v1'], [5]);
-        expect(details.get('v1')).toEqual({ purchasePrice: 100, floorPrice: null });
+        expect(details.get('v1')).toEqual({
+            purchasePrice: 100,
+            floorPrice: null,
+            rebateReserve: 0,
+            rebateRefs: [],
+        });
         expect((await svc.forVariants(ctx, ['v1'], [5])).size).toBe(0);
     });
 

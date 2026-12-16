@@ -123,6 +123,8 @@ export class FloorFactsService {
                     referencePrice: l.referencePrice,
                     floorPrice: l.floorPrice,
                     purchasePrice: l.purchasePrice,
+                    rebateReserve: l.rebateReserve,
+                    rebateRefs: l.rebateRefs,
                     manufacturerName: l.manufacturerName,
                     translatedName: l.translatedName,
                     appliedDiscounts: appliedDiscountsOf(winners.get(l.lineId) ?? []),

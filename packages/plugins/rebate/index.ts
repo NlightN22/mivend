@@ -82,6 +82,8 @@ export { RebateGoodsScopePort } from './src/rebate-goods-scope.port';
 export type { RebateGoodsScopeEvaluator } from './src/rebate-goods-scope.port';
 export {
     RebateReserveRateService,
+    type RebateReserveRate,
+    type RebateReserveRef,
     RebateReserveUnreadableError,
 } from './src/rebate-reserve-rate.service';
 export { RebateOverlapApprovalPort } from './src/overlap/rebate-overlap-approval.port';
