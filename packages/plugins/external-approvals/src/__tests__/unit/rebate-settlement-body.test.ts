@@ -26,6 +26,7 @@ const facts: RebateSettlementFacts = {
     adjustmentAmount: -5_000,
     adjustmentReasons: ['excluded goods', 'late return'],
     assortment: null,
+    baseFigure: null,
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://portal.example.com' };
