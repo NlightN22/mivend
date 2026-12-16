@@ -83,6 +83,8 @@ const ru: typeof en = {
             ifEndedNow: 'Бонус, если период закончился бы сейчас: {amount}',
             atGoal: 'Бонус при достижении цели: {amount}',
             atGoalUnknown: 'Бонус при достижении цели: пока неизвестен',
+            forecast: 'Условный прогноз: {amount} при обороте {turnover}',
+            forecastLater: 'Условный прогноз: прогноз появится позже',
         },
         ladder: {
             title: 'Ступени ставки',

@@ -106,6 +106,20 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                         })
                     }}
                 </p>
+                <p
+                    v-if="!agreement.assortment && !agreement.growth"
+                    class="bon-fact"
+                    data-testid="bonus-forecast"
+                >
+                    {{
+                        progress.forecastBonusAmount != null && progress.forecastTurnover != null
+                            ? t('bonuses.progress.forecast', {
+                                  amount: money(progress.forecastBonusAmount),
+                                  turnover: money(progress.forecastTurnover),
+                              })
+                            : t('bonuses.progress.forecastLater')
+                    }}
+                </p>
                 <p v-if="!agreement.assortment && !agreement.growth" class="bon-fact">
                     {{
                         progress.amountAtGoal != null

@@ -81,6 +81,8 @@ export default {
             ifEndedNow: 'Bonus if the period ended now: {amount}',
             atGoal: 'Bonus at reaching the goal: {amount}',
             atGoalUnknown: 'Bonus at reaching the goal: not known yet',
+            forecast: 'Conditional forecast: {amount} at a turnover of {turnover}',
+            forecastLater: 'Conditional forecast: the forecast appears later',
         },
         ladder: {
             title: 'Rate steps',

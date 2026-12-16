@@ -40,6 +40,8 @@ query RebateProgressForMe($agreementUuid: String!) {
         goalPercent
         amountIfEndedNow
         amountAtGoal
+        forecastTurnover
+        forecastBonusAmount
         dataDate
         assortment {
             bought
