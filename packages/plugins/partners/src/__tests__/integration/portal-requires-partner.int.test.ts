@@ -16,7 +16,7 @@ let createDelayMs = 0;
 beforeAll(async () => {
     f = await createPartnerFixture('portal_requires_partner');
     await f.dataSource.query(`CREATE TABLE customer (id serial PRIMARY KEY,
-        "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`);
+        "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar, "deletedAt" timestamp)`);
     gate = new PortalPartnerGate();
     new PortalPartnerSourceService(f.connection as never, gate, f.scopes, f.read).onModuleInit();
     const customerService = {
