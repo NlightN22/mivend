@@ -166,6 +166,14 @@ export class RebateOverlapService {
             throw new RebateOverlapError('NOT_FOUND');
     }
 
+    withPartnerLock<T>(
+        ctx: RequestContext,
+        partnerUuid: string,
+        work: (txCtx: RequestContext) => Promise<T>,
+    ): Promise<T> {
+        return withAggregateLock(this.connection, ctx, partnerLockKey(partnerUuid), work);
+    }
+
     // The result of the external approval. A document changed since filing leaves the approval superseded, never approved.
     async applyDecision(
         ctx: RequestContext,

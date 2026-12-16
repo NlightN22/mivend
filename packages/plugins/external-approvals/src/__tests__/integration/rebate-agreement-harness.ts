@@ -7,6 +7,8 @@ import {
     RebateApprovalPort,
     RebateFactPort,
     RebateApprovalService,
+    RebateOverlapApprovalPort,
+    RebateOverlapService,
     RebateProgramApprovalPort,
     RebateProgramApprovalService,
     RebateProgramService,
@@ -29,6 +31,7 @@ import { RebateAgreementApprovalRequestService } from '../../rebate-agreement/re
 import { RebateAgreementRequestSenderService } from '../../rebate-agreement/rebate-agreement-request-sender.service';
 import { RebateAgreementResultHandler } from '../../rebate-agreement/rebate-agreement-result.handler';
 import { RebateDocuments } from '../../rebate-agreement/rebate-document';
+import { RebateOverlapApprovalRequestService } from '../../rebate-agreement/rebate-overlap-request.service';
 import { RebateProgramApprovalRequestService } from '../../rebate-agreement/rebate-program-request.service';
 import { RebateSettlementApprovalRequestService } from '../../rebate-agreement/rebate-settlement-request.service';
 import { approvalEvent } from '../fixtures/approval-event';
@@ -51,6 +54,9 @@ export interface RebateHarness {
     approvals: RebateApprovalService;
     programs: RebateProgramApprovalService;
     programRequests: RebateProgramApprovalRequestService;
+    overlaps: RebateOverlapService;
+    overlapRequests: RebateOverlapApprovalRequestService;
+    overlapPort: RebateOverlapApprovalPort;
     documents: RebateDocuments;
     settlements: RebateSettlementApprovalService;
     published: string[];
@@ -94,7 +100,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, name varchar, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
     await dataSource.query(
-        `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar, items jsonb, mode varchar, "capPercent" numeric, priority jsonb)`,
+        `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar, items jsonb, mode varchar, "capPercent" numeric, priority jsonb, currency varchar, "totalPayout" bigint, "approvalRequestId" varchar, "createdByUserId" int, "createdAt" timestamp default now(), "updatedAt" timestamp default now())`,
     );
     await dataSource.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
@@ -149,7 +155,20 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
     await dataSource.query(
         `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid, status varchar default 'joined', "recipientCounterpartyId" int)`,
     );
-    const documents = new RebateDocuments(approvals, programApprovals, settlements);
+    const overlapPort = new RebateOverlapApprovalPort();
+    const overlaps = new RebateOverlapService(
+        connection,
+        {} as never,
+        overlapPort,
+        {} as never,
+        new RebateFactPort(),
+    );
+    const overlapRequests = new RebateOverlapApprovalRequestService(connection, overlapPort, {
+        instanceType: 'central',
+        sourceId: 'mivend',
+    });
+    overlapRequests.onApplicationBootstrap();
+    const documents = new RebateDocuments(approvals, programApprovals, settlements, overlaps);
     const programRequests = new RebateProgramApprovalRequestService(
         connection,
         programPort,
@@ -171,6 +190,9 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         approvals,
         programs: programApprovals,
         programRequests,
+        overlaps,
+        overlapRequests,
+        overlapPort,
         audience,
         documents,
         settlements,

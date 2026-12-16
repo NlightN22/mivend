@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import {
     RebateApprovalService,
+    RebateOverlapService,
     RebateProgramApprovalService,
     RebateSettlementApprovalService,
 } from '@mivend/plugin-rebate';
 import type { RebateApprovalOutcome } from '@mivend/plugin-rebate';
 
+import { REBATE_OVERLAP_APPROVAL_TYPE } from './rebate-overlap-body';
 import { REBATE_PROGRAM_APPROVAL_TYPE } from './rebate-program-body';
 import { REBATE_SETTLEMENT_APPROVAL_TYPE } from './rebate-settlement-body';
 
@@ -31,13 +33,14 @@ export interface RebateDocument {
     ): Promise<RebateDocumentDecision>;
 }
 
-// The one outbox holds agreements, mass programs and settlements; this picks the owner of a row.
+// The one outbox holds agreements, mass programs, settlements and overlaps; this picks the owner of a row.
 @Injectable()
 export class RebateDocuments {
     constructor(
         private readonly agreements: RebateApprovalService,
         private readonly programs: RebateProgramApprovalService,
         private readonly settlements: RebateSettlementApprovalService,
+        private readonly overlaps: RebateOverlapService,
     ) {}
 
     of(request: RebateDocumentRequest): RebateDocument {
@@ -53,6 +56,20 @@ export class RebateDocuments {
                         outcome,
                         comment,
                     }),
+            };
+        }
+        if (requestBody.approvalType === REBATE_OVERLAP_APPROVAL_TYPE) {
+            const partner = (requestBody.rebateOverlap as { partner: { id: string } }).partner.id;
+            return {
+                label: 'rebate overlap',
+                withLock: (ctx, work) => this.overlaps.withPartnerLock(ctx, partner, work),
+                apply: (ctx, outcome, approvalId) =>
+                    this.overlaps.applyDecision(
+                        ctx,
+                        uuid,
+                        outcome === 'returned' ? 'cancelled' : outcome,
+                        approvalId,
+                    ),
             };
         }
         if (requestBody.approvalType === REBATE_PROGRAM_APPROVAL_TYPE) {

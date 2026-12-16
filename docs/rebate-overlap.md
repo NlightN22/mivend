@@ -64,13 +64,11 @@ bonus stays paid when the winner changes; the owner may later ask for a reclaim.
 no frozen floor. Tests: `rebate-overlap-frozen.int.test.ts` (a winner settled, then overtaken; repeat and concurrent runs) and the unit
 tests of `freezeSettled`.
 
-## What is built and what waits on Work
+## What is built
 
 Built: the guard lifted by an approved overlap, the record, the policy and the calculation with its trace, the filing and decision
-services, the manager card (request, policy, total payout, list of overlaps on the partner card).
-
-Waits on Work: the pinned contract (6.33.0) has no kind for an overlap and `rebate.agreement` / `rebate.program` bodies are closed
-(`additionalProperties: false`), so the facts cannot ride on the document approval. `RebateOverlapApprovalPort` has no sender, so
-filing fails with `APPROVAL_UNAVAILABLE`, nothing is stored and the overlap stays refused (fail closed). When the kind
-`rebate.overlap` exists, a sender registers on the port and its result handler calls `RebateOverlapService.applyDecision`
-(approved, rejected, cancelled); there is no local sign-off, and a self-approval is skipped by Work.
+services, the manager card (request, policy, total payout, list of overlaps on the partner card), and the sender and result handler
+for the Work kind `rebate.overlap` (contract 6.36.0, `docs/external-approvals.md`): a filing queues the request in the outbox, the
+result calls `RebateOverlapService.applyDecision` (approved, rejected, cancelled). There is no local sign-off, and a self-approval is
+skipped by Work. Where the approval service is not configured the filing fails with `APPROVAL_UNAVAILABLE`, nothing is stored and the
+overlap stays refused (fail closed).
