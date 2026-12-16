@@ -7,6 +7,7 @@ import {
     dropTestSchema,
     testDataSourceConnectionOptions,
     testSchemaOptions,
+    withAggregateLock,
 } from 'shared';
 
 import { ApprovalCancelService } from '../../approval-cancel.service';
@@ -84,6 +85,7 @@ const ctx = {} as RequestContext;
 const bus = { publish: vi.fn(async () => undefined) };
 let verdict: CauseVerdict = { remains: true, causes: ['limit-exceeded'] };
 let service: ApprovalCauseReevaluationService;
+let lockedConnection: Parameters<typeof withAggregateLock>[0];
 
 async function seed(status = 'accepted', approvalType = 'credit.limit-exceeded'): Promise<number> {
     const [{ id }] = await dataSource.query(
@@ -135,6 +137,7 @@ beforeAll(async () => {
                 : manager.getRepository(mirrors[(entity as { name: string }).name] as never);
         },
     };
+    lockedConnection = connection as never;
     service = new ApprovalCauseReevaluationService(
         connection as never,
         new SqlOrderFlowStore(connection as never),
@@ -146,7 +149,13 @@ beforeAll(async () => {
             {
                 approvalType: 'credit.limit-exceeded',
                 cancelReason: CREDIT_CAUSE_REMOVED_REASON,
-                evaluate: async () => verdict,
+                evaluate: async c =>
+                    withAggregateLock(
+                        lockedConnection,
+                        c,
+                        'credit-exposure:7',
+                        async () => verdict,
+                    ),
             },
         ],
     );
@@ -226,6 +235,29 @@ describe('cause re-evaluation of open approvals on Postgres', () => {
         expect(await service.sweep()).toBe(1);
         expect(await service.sweep()).toBe(0);
         for (const id of ids) expect((await request(id)).cancelKey).not.toBeNull();
+    });
+
+    it('placement under the credit-exposure lock and the re-evaluation of the same counterparty both finish', async () => {
+        const id = await seed();
+        verdict = { remains: false };
+        const placement = withAggregateLock(
+            lockedConnection,
+            ctx,
+            'credit-exposure:7',
+            async tx => {
+                await new Promise(resolve => setTimeout(resolve, 150));
+                await dataSource.query('SELECT 1');
+                return tx === undefined ? 0 : 1;
+            },
+        );
+        const [placed, result] = await Promise.race([
+            Promise.all([placement, service.reevaluateOrder(ctx, id)]),
+            new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('deadlock: did not finish')), 10_000),
+            ),
+        ]);
+        expect(placed).toBe(1);
+        expect(result.closed).toEqual(['credit.limit-exceeded']);
     });
 
     it('a kind without an adapter is left alone', async () => {

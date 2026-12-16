@@ -36,12 +36,12 @@ const OPEN_REQUESTS_SQL = `SELECT r."approvalType", r."orderUuid", r."requestBod
      AND r.version = (SELECT max(m.version) FROM external_approval_request m
                        WHERE m."orderId" = r."orderId" AND m."approvalType" = r."approvalType")`;
 
-const OPEN_ORDERS_OF_COUNTERPARTY_SQL = `SELECT o.id FROM external_approval_request r
+const OPEN_ORDERS_OF_COUNTERPARTY_SQL = `SELECT page.id FROM (SELECT o.id FROM external_approval_request r
     JOIN "order" o ON o.id = r."orderId"
    WHERE r."approvalType" = $1 AND r.status IN ('queued', 'sent', 'accepted') AND r."cancelKey" IS NULL
      AND o.state <> 'Cancelled' AND o."customFieldsErporderid" IS NULL
      AND ($2::text IS NULL OR r."requestBody" -> 'counterparty' ->> 'id' = $2) AND o.id > $3
-   GROUP BY o.id ORDER BY o.id ASC`;
+   GROUP BY o.id ORDER BY o.id ASC LIMIT $4) page ORDER BY page.id ASC`;
 
 // One entry point for every kind: an open request whose cause is gone is closed at the service and the order continues like an approved one.
 @Injectable()
@@ -81,7 +81,7 @@ export class ApprovalCauseReevaluationService {
             this.connection,
             ctx,
             OPEN_ORDERS_OF_COUNTERPARTY_SQL,
-            [CREDIT_APPROVAL_TYPE, erpId, after],
+            [CREDIT_APPROVAL_TYPE, erpId, after, limit + 1],
             OPEN_ORDERS_CEILING,
         );
         const rows = open.slice(0, limit);
