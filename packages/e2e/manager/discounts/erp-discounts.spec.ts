@@ -166,14 +166,13 @@ test('the customer card tab lists that customer setups and the company-wide ones
     await expect(page).toHaveURL(/tab=discounts/);
     await page.getByPlaceholder(SEARCH).fill('91');
 
-    const own = (['own-a-running', 'wide-a-b', 'everyone-no-rows', 'everyone-empty'] as const)
-        .map(setupNumber)
-        .sort();
+    const own = (['own-a-running', 'wide-a-b', 'everyone-empty'] as const).map(setupNumber).sort();
     await expect(row(page, own[0])).toBeVisible({ timeout: 15000 });
     await expect(page.locator(ROWS)).toHaveCount(own.length);
     for (const number of own) await expect(row(page, number)).toBeVisible();
     await expect(row(page, setupNumber('own-b-expiring'))).toHaveCount(0);
     await expect(row(page, setupNumber('own-b-expired'))).toHaveCount(0);
-    await expect(row(page, setupNumber('everyone-no-rows'))).toContainText('All counterparties');
+    await expect(row(page, setupNumber('everyone-no-rows'))).toHaveCount(0);
+    await expect(row(page, setupNumber('everyone-empty'))).toContainText('All counterparties');
     await expect(row(page, setupNumber('own-a-running')).getByRole('link', { name })).toBeVisible();
 });
