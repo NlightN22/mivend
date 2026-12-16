@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class RebateErpReconciliation1791810000000 implements MigrationInterface {
-    name = 'RebateErpReconciliation1791810000000';
+export class RebateErpReconciliation1791810500000 implements MigrationInterface {
+    name = 'RebateErpReconciliation1791810500000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
