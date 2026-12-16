@@ -130,7 +130,15 @@ export class PartnerReadService {
                 { search: `%${search.replace(/[\\%_]/g, '\\$&')}%` },
             );
         const totalItems = await qb.getCount();
-        if (take === 0) return { items: [], totalItems, contractCount: 0 };
+        const links = await this.openLinks(ctx);
+        const partnerLinks = (): typeof links =>
+            links.clone().andWhere('"l"."partnerId" = :contractPartnerId', {
+                contractPartnerId: partner.id,
+            });
+        if (take === 0) {
+            const { total } = await activeContractCounts(partnerLinks, [], PAGE_CEILING);
+            return { items: [], totalItems, contractCount: total };
+        }
         const rows = await qb
             .select('c.id', 'counterpartyId')
             .addSelect('c.erpId', 'erpId')
@@ -144,12 +152,8 @@ export class PartnerReadService {
             .offset(skip)
             .limit(take)
             .getRawMany<PartnerCounterpartyDto>();
-        const links = await this.openLinks(ctx);
         const counts = await activeContractCounts(
-            () =>
-                links.clone().andWhere('"l"."partnerId" = :contractPartnerId', {
-                    contractPartnerId: partner.id,
-                }),
+            partnerLinks,
             rows.map(row => Number(row.counterpartyId)),
             PAGE_CEILING,
         );

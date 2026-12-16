@@ -9,7 +9,7 @@ const MOVE = `mutation($c: ID!, $t: ID!, $r: String!) { movePartnerCounterparty(
 const SPLIT = `mutation($p: ID!, $c: [ID!]!, $n: String!, $r: String!) { splitPartner(partnerId: $p, counterpartyIds: $c, newName: $n, reason: $r) { id counterpartyCount } }`;
 const MERGE = `mutation($s: ID!, $t: ID!, $r: String!) { mergePartners(sourcePartnerId: $s, targetPartnerId: $t, reason: $r) { id counterpartyCount } }`;
 const RESOLVE = `mutation($p: ID!, $r: String!) { resolvePartnerReview(partnerId: $p, reason: $r) { id } }`;
-const LOG = `query($p: ID!) { partnerStructureLog(partnerId: $p) { totalItems items { operation reason } } }`;
+const LOG = `query($p: ID!) { partnerStructureLog(partnerId: $p) { totalItems items { operation reason details { creditLimitFrom creditLimitTo ownerToAdministratorId } } } }`;
 const ONE = `query($id: ID!) { partner(id: $id) { id } }`;
 
 const ids = {} as Record<'one', string>;

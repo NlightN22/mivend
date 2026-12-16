@@ -56,4 +56,11 @@ describe('contract counts of the partner counterparties', () => {
         expect(list.items[0].contractCount).toBe(2);
         expect(list.contractCount).toBe(2);
     });
+
+    it('still reports the partner total when no page is asked for', async () => {
+        const { partnerId } = await setup();
+        const list = await f.read.counterparties(f.ctx, partnerId, { take: 0 });
+        expect(list.items).toEqual([]);
+        expect(list.contractCount).toBe(3);
+    });
 });
