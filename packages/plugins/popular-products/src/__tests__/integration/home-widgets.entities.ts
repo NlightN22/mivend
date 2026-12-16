@@ -120,3 +120,13 @@ export class TProductFacetValue {
     @PrimaryColumn({ type: 'int' }) productId!: number;
     @PrimaryColumn({ type: 'int' }) facetValueId!: number;
 }
+
+@Entity('popular_ranking')
+export class TPopularRanking {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'timestamp', default: () => 'now()' }) createdAt!: Date;
+    @Column({ type: 'timestamp', default: () => 'now()' }) updatedAt!: Date;
+    @Column({ type: 'int', unique: true }) channelId!: number;
+    @Column({ type: 'jsonb' }) productIds!: number[];
+    @Column({ type: 'timestamptz' }) computedAt!: Date;
+}

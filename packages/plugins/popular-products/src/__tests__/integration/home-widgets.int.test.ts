@@ -24,6 +24,7 @@ import {
     TLocation,
     TOrder,
     TOrderLine,
+    TPopularRanking,
     TProduct,
     TProductChannel,
     TProductFacetValue,
@@ -33,6 +34,8 @@ import {
 } from './home-widgets.entities';
 import { HomeWidgetIdsService } from '../../home-widget-ids.service';
 import { PopularProductsService } from '../../popular-products.service';
+import { PopularRankingService } from '../../popular-ranking.service';
+import { PopularRanking } from '../../entities/popular-ranking.entity';
 import { StockScopedIdsService } from '../../stock-scoped-ids.service';
 
 const { schema, extra } = testSchemaOptions('home_widgets');
@@ -154,6 +157,7 @@ beforeAll(async () => {
             TFacetValue,
             TVariantFacetValue,
             TProductFacetValue,
+            TPopularRanking,
         ],
         synchronize: true,
     });
@@ -273,6 +277,7 @@ beforeAll(async () => {
 
     const repos = new Map<unknown, unknown>([
         [Product, dataSource.getRepository(TProduct)],
+        [PopularRanking, dataSource.getRepository(TPopularRanking)],
         [OrderLine, dataSource.getRepository(TOrderLine)],
         [StockLevel, dataSource.getRepository(TLevel)],
         [StockLocation, dataSource.getRepository(TLocation)],
@@ -284,7 +289,7 @@ beforeAll(async () => {
         getViewerWarehouseErpIds: async (ctx: { warehouses: string[] }) => ctx.warehouses,
     } as never);
     widgets = new HomeWidgetIdsService(connection, scoped);
-    popular = new PopularProductsService(connection, scoped);
+    popular = new PopularProductsService(connection, new PopularRankingService(connection), scoped);
 }, 120_000);
 
 afterAll(async () => {
@@ -397,6 +402,22 @@ describe('sale (real Postgres)', () => {
     });
 });
 
+describe('stored ranking (real Postgres)', () => {
+    it('keeps one row per channel and overwrites it when an expired ranking is refreshed', async () => {
+        const repo = dataSource.getRepository(TPopularRanking);
+        await repo.update({ channelId: CHANNEL }, { productIds: [1], computedAt: ago(1) });
+        const service = new PopularRankingService(popular['connection']);
+
+        expect(await service.candidates(viewer('wh-a'))).toEqual([1]);
+        await expect
+            .poll(
+                async () => (await repo.findOneByOrFail({ channelId: CHANNEL })).productIds.length,
+            )
+            .toBeGreaterThan(1);
+        expect(await repo.countBy({ channelId: CHANNEL })).toBe(1);
+    });
+});
+
 describe('popular (real Postgres)', () => {
     it('ranks by sold quantity among in-stock products before the limit, ignoring cancelled and cart lines', async () => {
         const result = named(await popular.getPopularProductIds(viewer('wh-a'), 1));
@@ -423,7 +444,12 @@ describe('popular ranking window (real Postgres)', () => {
     it('counts only orders placed within the last 12 months', async () => {
         await seed({ name: 'oldSeller', sold: [[5000, 'Delivered']], soldDaysAgo: 400 });
         await seed({ name: 'recentSeller', sold: [[3, 'Delivered']], soldDaysAgo: 360 });
-        const fresh = new PopularProductsService(popular['connection'], popular['scopedIds']);
+        await dataSource.getRepository(TPopularRanking).clear();
+        const fresh = new PopularProductsService(
+            popular['connection'],
+            new PopularRankingService(popular['connection']),
+            popular['scopedIds'],
+        );
         const result = named(await fresh.getPopularProductIds(viewer('wh-a'), 50));
 
         expect(result).toContain('recentSeller');
