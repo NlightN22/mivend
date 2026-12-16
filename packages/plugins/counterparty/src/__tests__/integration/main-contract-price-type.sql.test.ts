@@ -13,6 +13,7 @@ import {
 class TestCustomer {
     @PrimaryGeneratedColumn('uuid') id!: string;
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
+    @Column({ type: 'varchar', nullable: true }) customFieldsPortalrole!: string | null;
 }
 
 @Entity('counterparty')

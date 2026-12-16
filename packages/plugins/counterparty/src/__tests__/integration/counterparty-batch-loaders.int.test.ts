@@ -80,7 +80,7 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(`
-        CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar);
+        CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar);
     `);
     for (let i = 1; i <= 30; i++) {
         await dataSource.query(

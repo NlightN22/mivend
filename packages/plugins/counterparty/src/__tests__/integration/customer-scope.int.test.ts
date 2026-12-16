@@ -35,6 +35,7 @@ class TestCustomer {
     @Column({ type: 'varchar' }) lastName!: string;
     @Column({ type: 'varchar', default: '' }) emailAddress!: string;
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
+    @Column({ type: 'varchar', nullable: true }) customFieldsPortalrole!: string | null;
 }
 
 const accessScope = {

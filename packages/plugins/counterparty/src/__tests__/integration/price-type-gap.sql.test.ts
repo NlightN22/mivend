@@ -14,6 +14,7 @@ import { PORTAL_COUNTERPARTY_SQL, UNRESOLVED_PRICE_TYPE_SQL } from '../../price-
 class TestCustomer {
     @PrimaryGeneratedColumn('uuid') id!: string;
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
+    @Column({ type: 'varchar', nullable: true }) customFieldsPortalrole!: string | null;
 }
 
 @Entity('counterparty')

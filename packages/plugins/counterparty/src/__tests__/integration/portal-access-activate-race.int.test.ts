@@ -34,7 +34,7 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE customer (id serial PRIMARY KEY,
-        "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`);
+        "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar, "deletedAt" timestamp)`);
     await dataSource.query(`CREATE TABLE counterparty (id int PRIMARY KEY, "erpId" varchar,
         "shortName" varchar, inn varchar, "isActive" boolean)`);
     const base = createTestConnection(dataSource);

@@ -40,6 +40,7 @@ class TestCounterparty {
 class TestCustomer {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
+    @Column({ type: 'varchar', nullable: true }) customFieldsPortalrole!: string | null;
     @Column({ type: 'timestamp', nullable: true }) deletedAt!: Date | null;
 }
 

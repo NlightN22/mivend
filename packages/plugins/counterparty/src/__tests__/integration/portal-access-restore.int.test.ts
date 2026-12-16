@@ -40,7 +40,7 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE customer (id serial PRIMARY KEY,
-        "customFieldsCounterpartyid" varchar, "userId" int, "emailAddress" varchar, "deletedAt" timestamp)`);
+        "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar, "userId" int, "emailAddress" varchar, "deletedAt" timestamp)`);
     await dataSource.query(`CREATE TABLE "user" (id serial PRIMARY KEY, identifier varchar,
         verified boolean DEFAULT false, "lastLogin" timestamp, "deletedAt" timestamp)`);
     await dataSource.query(`CREATE TABLE authentication_method (id serial PRIMARY KEY, "userId" int,
