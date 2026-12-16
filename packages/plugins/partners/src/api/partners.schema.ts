@@ -50,11 +50,15 @@ export const partnersApiExtensions: DocumentNode = gql`
         isActive: Boolean!
         "Calendar day YYYY-MM-DD the counterparty joined the partner."
         validFrom: String!
+        "Active contracts of this counterparty."
+        contractCount: Int!
     }
 
     type PartnerCounterpartyList {
         items: [PartnerCounterparty!]!
         totalItems: Int!
+        "Active contracts of all counterparties of the partner the caller sees, not only this page."
+        contractCount: Int!
     }
 
     input PartnerListOptions {

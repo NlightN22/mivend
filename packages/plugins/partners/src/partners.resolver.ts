@@ -101,7 +101,7 @@ export class PartnersResolver {
             search?: string;
             activeOnly?: boolean;
         },
-    ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
+    ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number; contractCount: number }> {
         return this.read.counterparties(ctx, entityId(args.partnerId), args);
     }
 

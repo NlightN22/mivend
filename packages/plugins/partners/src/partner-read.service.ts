@@ -12,6 +12,7 @@ import {
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
+import { activeContractCounts } from './partner-contract-count';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { applyPartnerFilter, applyPartnerSort } from './partner-list-query';
 import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
@@ -113,9 +114,9 @@ export class PartnerReadService {
               }
             | null
             | undefined,
-    ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
+    ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number; contractCount: number }> {
         const partner = await this.get(ctx, partnerId);
-        if (!partner) return { items: [], totalItems: 0 };
+        if (!partner) return { items: [], totalItems: 0, contractCount: 0 };
         const take = Math.min(clampTake(options?.take ?? undefined), PAGE_CEILING);
         const skip = clampSkip(options?.skip ?? undefined);
         const search = options?.search?.trim().slice(0, SEARCH_MAX) || undefined;
@@ -129,7 +130,7 @@ export class PartnerReadService {
                 { search: `%${search.replace(/[\\%_]/g, '\\$&')}%` },
             );
         const totalItems = await qb.getCount();
-        if (take === 0) return { items: [], totalItems };
+        if (take === 0) return { items: [], totalItems, contractCount: 0 };
         const rows = await qb
             .select('c.id', 'counterpartyId')
             .addSelect('c.erpId', 'erpId')
@@ -143,7 +144,23 @@ export class PartnerReadService {
             .offset(skip)
             .limit(take)
             .getRawMany<PartnerCounterpartyDto>();
-        return { items: rows, totalItems };
+        const links = await this.openLinks(ctx);
+        const counts = await activeContractCounts(
+            () =>
+                links.clone().andWhere('"l"."partnerId" = :contractPartnerId', {
+                    contractPartnerId: partner.id,
+                }),
+            rows.map(row => Number(row.counterpartyId)),
+            PAGE_CEILING,
+        );
+        return {
+            items: rows.map(row => ({
+                ...row,
+                contractCount: counts.byCounterparty.get(Number(row.counterpartyId)) ?? 0,
+            })),
+            totalItems,
+            contractCount: counts.total,
+        };
     }
 
     async visibleIds(ctx: RequestContext, ids: readonly number[]): Promise<number[]> {
