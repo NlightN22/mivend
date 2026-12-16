@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
+import { CounterpartyCreditFactsChangedEvent } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { toMinorUnits } from './amount';
@@ -16,6 +17,7 @@ export class SettlementBalanceService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly resolver: SettlementReferenceResolver,
+        private readonly eventBus: EventBus,
     ) {}
 
     async apply(
@@ -27,9 +29,15 @@ export class SettlementBalanceService {
             contractLockKey(input.contractErpId),
         ];
         return withAggregateLock(this.connection, ctx, balanceLockKey(input.key), keyCtx =>
-            withSortedLocks(this.connection, keyCtx, keys, lockedCtx =>
-                this.write(lockedCtx, input),
-            ),
+            withSortedLocks(this.connection, keyCtx, keys, async lockedCtx => {
+                const result = await this.write(lockedCtx, input);
+                if (result === 'applied') {
+                    this.eventBus.publish(
+                        new CounterpartyCreditFactsChangedEvent(lockedCtx, input.counterpartyErpId),
+                    );
+                }
+                return result;
+            }),
         );
     }
 

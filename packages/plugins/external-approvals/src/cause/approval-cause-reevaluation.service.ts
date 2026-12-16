@@ -18,10 +18,16 @@ import type { ApprovalCauseAdapter, OpenApprovalRequest } from './approval-cause
 
 export const CAUSE_SWEEP_LIMIT = 100;
 const OPEN_KINDS_LIMIT = 50;
+const OPEN_ORDERS_CEILING = 5000;
+
+export interface RemainingCause {
+    approvalType: string;
+    causes: string[];
+}
 
 export interface CauseReevaluation {
     closed: string[];
-    remaining: Array<{ approvalType: string; causes: string[] }>;
+    remaining: RemainingCause[];
 }
 
 const OPEN_REQUESTS_SQL = `SELECT r."approvalType", r."orderUuid", r."requestBody" AS body
@@ -34,13 +40,16 @@ const OPEN_ORDERS_OF_COUNTERPARTY_SQL = `SELECT o.id FROM external_approval_requ
     JOIN "order" o ON o.id = r."orderId"
    WHERE r."approvalType" = $1 AND r.status IN ('queued', 'sent', 'accepted') AND r."cancelKey" IS NULL
      AND o.state <> 'Cancelled' AND o."customFieldsErporderid" IS NULL
-     AND ($2::text IS NULL OR r."requestBody" -> 'counterparty' ->> 'id' = $2)
-   GROUP BY o.id ORDER BY min(r."updatedAt") ASC`;
+     AND ($2::text IS NULL OR r."requestBody" -> 'counterparty' ->> 'id' = $2) AND o.id > $3
+   GROUP BY o.id ORDER BY o.id ASC`;
 
 // One entry point for every kind: an open request whose cause is gone is closed at the service and the order continues like an approved one.
 @Injectable()
 export class ApprovalCauseReevaluationService {
     private readonly adapters: Map<string, ApprovalCauseAdapter>;
+    // Overridable in tests; the sweep walks open orders by id in batches of this size.
+    sweepBatch = CAUSE_SWEEP_LIMIT;
+    private sweepCursor = 0;
 
     constructor(
         private readonly connection: TransactionalConnection,
@@ -62,14 +71,20 @@ export class ApprovalCauseReevaluationService {
         return result.outcome;
     }
 
-    async reevaluateCounterparty(ctx: RequestContext, erpId: string | null): Promise<number> {
-        const rows = await ctxQueryBounded<{ id: number }>(
+    async reevaluateCounterparty(
+        ctx: RequestContext,
+        erpId: string | null,
+        after = 0,
+        limit = CAUSE_SWEEP_LIMIT,
+    ): Promise<{ closed: number; scanned: number; lastId: number }> {
+        const open = await ctxQueryBounded<{ id: number }>(
             this.connection,
             ctx,
             OPEN_ORDERS_OF_COUNTERPARTY_SQL,
-            [CREDIT_APPROVAL_TYPE, erpId],
-            CAUSE_SWEEP_LIMIT,
+            [CREDIT_APPROVAL_TYPE, erpId, after],
+            OPEN_ORDERS_CEILING,
         );
+        const rows = open.slice(0, limit);
         let closed = 0;
         for (const { id } of rows) {
             try {
@@ -81,12 +96,48 @@ export class ApprovalCauseReevaluationService {
                 );
             }
         }
-        return closed;
+        return {
+            closed,
+            scanned: rows.length,
+            lastId: rows.length > 0 ? rows[rows.length - 1].id : 0,
+        };
     }
 
+    // Walks every open order over successive runs: the cursor moves past the last id of a full batch and wraps at the end.
     async sweep(): Promise<number> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
-        return this.reevaluateCounterparty(ctx, null);
+        const result = await this.reevaluateCounterparty(
+            ctx,
+            null,
+            this.sweepCursor,
+            this.sweepBatch,
+        );
+        this.sweepCursor = result.scanned < this.sweepBatch ? 0 : result.lastId;
+        return result.closed;
+    }
+
+    // Read-only: the causes that still hold the open approvals of an order (what the staff action shows).
+    async remainingCauses(ctx: RequestContext, orderId: number): Promise<RemainingCause[]> {
+        const remaining: RemainingCause[] = [];
+        for (const request of await this.openRequests(ctx, orderId)) {
+            const verdict = await this.adapters
+                .get(request.approvalType)
+                ?.evaluate(ctx, orderId, request);
+            if (verdict?.remains) {
+                remaining.push({ approvalType: request.approvalType, causes: verdict.causes });
+            }
+        }
+        return remaining;
+    }
+
+    private openRequests(ctx: RequestContext, orderId: number): Promise<OpenApprovalRequest[]> {
+        return ctxQueryBounded<OpenApprovalRequest>(
+            this.connection,
+            ctx,
+            OPEN_REQUESTS_SQL,
+            [orderId],
+            OPEN_KINDS_LIMIT,
+        );
     }
 
     private async decideUnderLock(
@@ -96,13 +147,7 @@ export class ApprovalCauseReevaluationService {
         const outcome: CauseReevaluation = { closed: [], remaining: [] };
         const row = await this.store.read(tx, orderId);
         if (!row || row.state === 'Cancelled') return { outcome, resolved: null };
-        const open = await ctxQueryBounded<OpenApprovalRequest>(
-            this.connection,
-            tx,
-            OPEN_REQUESTS_SQL,
-            [orderId],
-            OPEN_KINDS_LIMIT,
-        );
+        const open = await this.openRequests(tx, orderId);
         let orderUuid = '';
         for (const request of open) {
             const adapter = this.adapters.get(request.approvalType);

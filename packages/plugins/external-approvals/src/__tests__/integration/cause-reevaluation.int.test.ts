@@ -25,6 +25,8 @@ class CustomFields {
     approvalDetail!: string | null;
     @Column({ name: 'customFieldsReservationstate', type: 'varchar', default: 'NOT_REQUIRED' })
     reservationState!: string;
+    @Column({ name: 'customFieldsErporderid', type: 'varchar', nullable: true })
+    erpOrderId!: string | null;
 }
 
 @Entity('order')
@@ -138,7 +140,7 @@ beforeAll(async () => {
         new SqlOrderFlowStore(connection as never),
         new ApprovalCancelService(new SqlRequestCancelStore(connection as never)),
         bus as never,
-        {} as never,
+        { create: async () => ({}) } as never,
         [],
         [
             {
@@ -214,6 +216,16 @@ describe('cause re-evaluation of open approvals on Postgres', () => {
         expect((await service.reevaluateOrder(ctx, id)).closed).toEqual([]);
         expect(await orderState(id)).toBe('NEEDS_MANAGER_DECISION');
         expect(bus.publish).not.toHaveBeenCalled();
+    });
+
+    it('a sweep with a batch smaller than the open set reaches every request over successive runs', async () => {
+        const ids = [await seed(), await seed(), await seed()];
+        verdict = { remains: false };
+        service.sweepBatch = 2;
+        expect(await service.sweep()).toBe(2);
+        expect(await service.sweep()).toBe(1);
+        expect(await service.sweep()).toBe(0);
+        for (const id of ids) expect((await request(id)).cancelKey).not.toBeNull();
     });
 
     it('a kind without an adapter is left alone', async () => {

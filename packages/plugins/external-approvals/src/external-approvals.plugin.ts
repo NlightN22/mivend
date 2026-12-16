@@ -27,6 +27,8 @@ import {
 } from './redrive/approval-redrive.resolver';
 import { ApprovalRedriveService } from './redrive/approval-redrive.service';
 import { ApprovalResendService } from './resend/approval-resend.service';
+import { ApprovalCausesResolver } from './cause/approval-causes.resolver';
+import { approvalCausesSchema } from './cause/approval-causes.schema';
 import { PrepaymentApprovalResolver } from './prepayment/prepayment-approval.resolver';
 import { prepaymentApprovalSchema } from './prepayment/prepayment-approval.schema';
 import { PrepaymentApprovalService } from './prepayment/prepayment-approval.service';
@@ -313,6 +315,7 @@ import type { ExternalApprovalsOptions } from './types';
             externalApprovalListSchema,
             workTasksSchema,
             prepaymentApprovalSchema,
+            approvalCausesSchema,
             approvalResendSchema,
             approvalRedriveSchema,
             reservationTermUrlSchema,
@@ -324,6 +327,7 @@ import type { ExternalApprovalsOptions } from './types';
             WorkTasksResolver,
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
+            ApprovalCausesResolver,
             ApprovalResendResolver,
             ApprovalRedriveResolver,
             ReservationTermUrlResolver,

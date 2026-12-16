@@ -103,7 +103,9 @@ export async function createHarness(tag: string): Promise<Harness> {
             new SettlementTurnoverRollupService(connection),
             { publish: () => undefined } as never,
         ),
-        balances: new SettlementBalanceService(connection, resolver),
+        balances: new SettlementBalanceService(connection, resolver, {
+            publish: () => undefined,
+        } as never),
         types: new SettlementDocumentTypeService(connection),
         pending,
         reconcile: new SettlementReconcileService(

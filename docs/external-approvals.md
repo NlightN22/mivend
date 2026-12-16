@@ -248,9 +248,9 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
 An open approval whose cause is gone must not wait for a human. `ApprovalCauseReevaluationService.reevaluateOrder` is the one
 entry point; each kind plugs in an `ApprovalCauseAdapter` (`APPROVAL_CAUSE_ADAPTERS`; credit first) that judges with the
 placement's own check code (`DeferredCreditAssessmentService`, read under `order-approval:<id>` and `credit-exposure:<counterparty>`,
-failing closed). Triggers: `CounterpartyCreditFactsChangedEvent` (ERP credit update, settlement document, after commit), a
-5-minute sweep (bounded to 100 orders), and the staff action "recompute checks" (`OrderRecomputeHookRegistry`; it also
-re-judges a hold that has no request yet through `ensureRequested`).
+failing closed). Triggers: `CounterpartyCreditFactsChangedEvent` (ERP credit update, settlement document and balance, after commit), a
+5-minute sweep (batches of 100 open orders walked by id with a process-local cursor that wraps, so every request is reached), and the staff action "recompute checks" (`OrderRecomputeHookRegistry`; it also
+re-judges a hold that has no request yet through `ensureRequested`). The read-only query `orderApprovalCauses(orderId)` (ReadOrder, visible orders) returns `[{approvalType, causes}]` with cause codes `limit-exceeded`, `overdue` (also `prepayment`, `not-limit-controlled`, `unassessable`) for the open approvals that still hold; the client translates by code.
 
 When the verdict is "no cause remains" the request is closed through the cancel intent (`POST /approvals/{id}/cancel`, reason
 a Russian phrase constant per adapter, e.g. "Причина устранена: ..."; work.init.1 confirmed no new contract value is needed), the order

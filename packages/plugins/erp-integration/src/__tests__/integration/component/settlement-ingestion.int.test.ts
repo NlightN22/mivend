@@ -93,7 +93,7 @@ beforeAll(async () => {
         ),
     );
     balanceHandler = new SettlementBalanceStreamHandler(
-        new SettlementBalanceService(connection, resolver),
+        new SettlementBalanceService(connection, resolver, { publish: () => undefined } as never),
     );
     typeHandler = new SettlementDocumentTypeStreamHandler(
         new SettlementDocumentTypeService(connection),
