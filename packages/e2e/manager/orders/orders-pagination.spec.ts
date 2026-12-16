@@ -59,8 +59,10 @@ test('orders list pagination does not collapse the page to the top @on:manager-o
         await page.goto('/orders');
         const rows = page.locator('.mv-advanced-data-table__grid tbody tr');
         await expect(rows).toHaveCount(PAGE_SIZE, { timeout: 15000 });
-        // Skeleton rows also number PAGE_SIZE; a link in every row means real data is loaded.
-        await expect(rows.getByRole('link')).toHaveCount(PAGE_SIZE, { timeout: 15000 });
+        // Skeleton rows also number PAGE_SIZE; an order link in every row means real data is loaded (counterparty and partner links are extra).
+        await expect(rows.locator('a[href^="/orders/"]')).toHaveCount(PAGE_SIZE, {
+            timeout: 15000,
+        });
 
         // Other specs add and cancel orders of this customer meanwhile, so the end of the list is
         // found by the disabled Next button instead of a total computed once.
