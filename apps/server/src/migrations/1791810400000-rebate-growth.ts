@@ -2,8 +2,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 const STAMPS = `"createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now()`;
 
-export class RebateGrowth1791810300000 implements MigrationInterface {
-    name = 'RebateGrowth1791810300000';
+export class RebateGrowth1791810400000 implements MigrationInterface {
+    name = 'RebateGrowth1791810400000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`ALTER TABLE "rebate_agreement" ADD "growth" jsonb`);
