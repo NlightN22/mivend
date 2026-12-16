@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { forecastOf } from '../../rebate-forecast';
+import { forecastMinDays, forecastOf } from '../../rebate-forecast';
 
 const SCALE = [
     { threshold: 100_000, ratePercent: 2 },
@@ -22,10 +22,20 @@ describe('forecastOf', () => {
         expect(forecastOf([], 100, PERIOD, '2027-01-05', null, 0)).toBeNull();
     });
 
-    it('on the first day projects one day over the whole period', () => {
-        expect(forecastOf(SCALE, 60_000, PERIOD, '2027-01-01', null, 0)?.forecastTurnover).toBe(
+    it('waits for min(14 days, 10% of the period) before it shows a value', () => {
+        const long = { from: '2027-01-01', to: '2027-12-31' };
+        expect(forecastOf(SCALE, 60_000, long, '2027-01-01', null, 0)).toBeNull();
+        expect(forecastOf(SCALE, 60_000, long, '2027-01-13', null, 0)).toBeNull();
+        expect(forecastOf(SCALE, 60_000, long, '2027-01-14', null, 0)?.forecastTurnover).toBe(
+            Math.round((60_000 * 365) / 14),
+        );
+        const short = { from: '2027-01-01', to: '2027-01-20' };
+        expect(forecastOf(SCALE, 60_000, short, '2027-01-01', null, 0)).toBeNull();
+        expect(forecastOf(SCALE, 60_000, short, '2027-01-02', null, 0)?.forecastTurnover).toBe(
             600_000,
         );
+        expect(forecastMinDays(20)).toBe(2);
+        expect(forecastMinDays(1000)).toBe(14);
     });
 
     it('on the last day and after it forecasts the fact itself', () => {
