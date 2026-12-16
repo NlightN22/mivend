@@ -4,7 +4,8 @@ import { ctxQuery } from 'shared';
 
 import { loadRebateBasis, type RebateBasis, type RebateRef } from '../rebate-basis';
 import { RebateFactPort } from '../rebate-fact-source';
-import { currentWindow, measureRebate } from '../rebate-measure';
+import { RebateGrowthBaseService } from '../rebate-growth-base.service';
+import { currentWindow, judgedPerInterval, measureRebate } from '../rebate-measure';
 import { accrualDelta } from '../rebate-scale';
 import { scopeOwnerOf } from '../rebate-turnover-filter';
 import { governingOverlap, type DocumentRef } from './rebate-overlap-coverage';
@@ -34,6 +35,7 @@ export class RebateOverlapShareService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     // Unknown when a competing document has no fact yet: nothing is booked or settled until it is known.
@@ -49,7 +51,7 @@ export class RebateOverlapShareService {
         const ownItem = governing.items.find(i => i.kind === self.kind && i.uuid === self.uuid);
         const ownKey = documentKey(self.kind, self.uuid);
         const settled = new Map<string, number>();
-        if (!basis.assortment) settled.set(ownKey, await this.settledOf(ctx, basis.uuid));
+        if (!judgedPerInterval(basis)) settled.set(ownKey, await this.settledOf(ctx, basis.uuid));
         const targets: OverlapTarget[] = [
             { key: ownKey, number: ownItem?.number ?? '', amount: own.cumulative, base: own.base },
         ];
@@ -88,9 +90,21 @@ export class RebateOverlapShareService {
         const to = factTo < other.periodTo ? factTo : other.periodTo;
         const window = currentWindow(other, to, to);
         const owner = scopeOwnerOf(other);
-        const fact = await measureRebate(this.facts, ctx, other, window.from, window.to, owner);
         const key = documentKey(item.kind, item.uuid);
-        if (!other.assortment) settled.set(key, await this.settledOf(ctx, other.uuid));
+        // A growth document competes only with its fixed base; before that its payout is unknown.
+        const growthBase = other.growth
+            ? ((await this.bases?.stored(ctx, other.uuid, window.from, window.to)) ?? null)
+            : undefined;
+        if (growthBase === null) return { key, number: item.number, amount: null, base: null };
+        const fact = await measureRebate(
+            this.facts,
+            ctx,
+            { ...other, growthBase },
+            window.from,
+            window.to,
+            owner,
+        );
+        if (!judgedPerInterval(other)) settled.set(key, await this.settledOf(ctx, other.uuid));
         if (!fact) {
             if (
                 other.programUuid &&

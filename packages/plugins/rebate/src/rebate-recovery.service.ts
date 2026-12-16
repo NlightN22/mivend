@@ -47,6 +47,7 @@ export class RebateRecoveryService {
         basis: RebateBasis,
         today: string,
     ): Promise<PrefetchedReturns | null> {
+        if (basis.growth) return null;
         const original = await this.latestOriginal(ctx, basis);
         if (!original) return null;
         const returns = await this.lines.returnLines(
@@ -144,6 +145,7 @@ export class RebateRecoveryService {
         basis: RebateBasis,
         prefetched: PrefetchedReturns | null,
     ): Promise<string | null> {
+        if (basis.growth) return null;
         const original = await this.latestOriginal(ctx, basis);
         if (!original || !prefetched || prefetched.originalUuid !== original.uuid) return null;
         const returns = prefetched.returns;

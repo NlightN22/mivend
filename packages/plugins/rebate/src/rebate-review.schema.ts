@@ -21,6 +21,8 @@ export const rebateReviewSchema: DocumentNode = gql`
         "False when a later period is already calculated."
         canRecalculate: Boolean!
         adjustments: [RebateSettlementAdjustment!]!
+        "The fixed base of a growth settlement; null for another metric."
+        baseFigure: RebateGrowthBase
     }
 
     extend type Mutation {
@@ -33,7 +35,12 @@ export const rebateReviewSchema: DocumentNode = gql`
             amount: Float!
             reason: String!
         ): RebateSettlementCard
-        recalculateRebateSettlement(uuid: String!, revision: Int!): RebateSettlementCard
+        "rereadBase asks a growth settlement to read its base again; without it the fixed base is kept."
+        recalculateRebateSettlement(
+            uuid: String!
+            revision: Int!
+            rereadBase: Boolean
+        ): RebateSettlementCard
         "Sends a settlement the ERP refused again, with the same data and version."
         resendRebateSettlement(uuid: String!): RebateSettlementCard
     }

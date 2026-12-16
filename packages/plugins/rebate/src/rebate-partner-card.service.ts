@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import type { GrowthProgress } from './rebate-growth';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { programScope } from './rebate-program-scope';
@@ -24,6 +25,7 @@ type CardProgress =
           factBase: number;
           dataDate: Date;
           assortment: AssortmentProgress | null;
+          growth: GrowthProgress | null;
       })
     | null;
 
@@ -145,7 +147,7 @@ export class RebatePartnerCardService {
         const live = new Map<string, CardProgress>(
             await Promise.all(
                 rows
-                    .filter(r => r.assortment)
+                    .filter(r => r.assortment || r.growth)
                     .map(async r => {
                         const uuid = String(r.uuid);
                         return [uuid, await this.reads.progress(ctx, uuid)] as const;
@@ -161,11 +163,13 @@ export class RebatePartnerCardService {
                       factBase: fact.factBase,
                       dataDate: fact.factDataDate,
                       assortment: null,
+                      growth: null,
                   }
                 : null;
-            const progress = agreement.assortment
-                ? (live.get(String(agreement.uuid)) ?? null)
-                : booked;
+            const progress =
+                agreement.assortment || agreement.growth
+                    ? (live.get(String(agreement.uuid)) ?? null)
+                    : booked;
             return {
                 agreement,
                 progress,
@@ -211,6 +215,7 @@ export class RebatePartnerCardService {
                           factBase: fact.amount,
                           dataDate: fact.dataDate,
                           assortment: fact.assortment,
+                          growth: fact.growth,
                       }
                     : null;
                 const owner = { kind: 'program', uuid: String(row.programUuid) } as const;

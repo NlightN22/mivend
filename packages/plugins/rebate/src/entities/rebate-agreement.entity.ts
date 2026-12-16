@@ -3,6 +3,7 @@ import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { AssortmentTerms } from '../rebate-assortment';
+import type { GrowthTerms } from '../rebate-growth';
 
 export type RebateAgreementStatus =
     | 'draft'
@@ -61,6 +62,10 @@ export class RebateAgreement extends UuidEntity {
     // Item list and target of the metric 'assortment'; null for any other.
     @Column({ type: 'jsonb', nullable: true })
     assortment!: AssortmentTerms | null;
+
+    // Base source and minimum base of the metric 'growth'; null for any other.
+    @Column({ type: 'jsonb', nullable: true })
+    growth!: GrowthTerms | null;
 
     // Steps of the scale; the rate applies to the whole turnover.
     @Column({ type: 'jsonb' })

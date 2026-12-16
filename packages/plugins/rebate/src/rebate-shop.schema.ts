@@ -20,6 +20,27 @@ export const rebateShopSchema: DocumentNode = gql`
         missing: [ClientRebateAssortmentItem!]!
     }
 
+    "Where the comparison base comes from and the floor under it, as agreed."
+    type ClientRebateGrowth {
+        basePeriod: String!
+        minimumBase: Float
+    }
+
+    "The fixed base of an ended interval; absent until it is fixed."
+    type ClientRebateGrowthBase {
+        base: Float!
+        effective: Float!
+        baseFrom: String!
+        baseTo: String!
+        basePeriod: String!
+    }
+
+    type ClientRebateGrowthProgress {
+        state: String!
+        base: ClientRebateGrowthBase
+        growthPercent: Float
+    }
+
     type ClientRebateAgreement {
         uuid: String!
         number: String!
@@ -30,6 +51,7 @@ export const rebateShopSchema: DocumentNode = gql`
         settlementInterval: String!
         metric: String!
         assortment: ClientRebateAssortment
+        growth: ClientRebateGrowth
         scale: [RebateScaleStep!]!
         limitAmount: Float
         goalAmount: Float
@@ -50,6 +72,7 @@ export const rebateShopSchema: DocumentNode = gql`
         forecastBonusAmount: Float
         dataDate: DateTime!
         assortment: ClientRebateAssortmentProgress
+        growth: ClientRebateGrowthProgress
     }
 
     type ClientRebateSettlement {

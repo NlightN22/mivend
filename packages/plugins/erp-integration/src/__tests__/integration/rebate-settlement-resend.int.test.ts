@@ -54,7 +54,7 @@ beforeAll(async () => {
     });
     await db.initialize();
     await db.query(
-        `CREATE TABLE rebate_agreement (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
+        `CREATE TABLE rebate_agreement (growth jsonb, id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
     );
     await db.query(
         `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,

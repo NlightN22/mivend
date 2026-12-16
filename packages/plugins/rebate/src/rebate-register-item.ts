@@ -1,4 +1,5 @@
 import { ASSORTMENT_METRIC } from './rebate-assortment';
+import { GROWTH_METRIC } from './rebate-growth';
 import { progressOf, type RebateScaleStep } from './rebate-scale';
 
 export interface AgreementRow {
@@ -80,8 +81,9 @@ export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Recor
     const { scale, goalAmount } = row;
     const shown: Record<string, unknown> = { ...row };
     for (const key of COMPUTATION_ONLY) delete shown[key];
-    // Turnover alone says nothing about an assortment condition, so its rate and step stay unknown here.
-    const unread = row.factBase === null || row.metric === ASSORTMENT_METRIC;
+    // Turnover alone says nothing about an assortment condition, so its rate and step stay unknown here; a growth one waits for its base.
+    const unread =
+        row.factBase === null || row.metric === ASSORTMENT_METRIC || row.metric === GROWTH_METRIC;
     const progress = unread ? null : progressOf(scale, row.factBase as number, goalAmount);
     return {
         ...shown,

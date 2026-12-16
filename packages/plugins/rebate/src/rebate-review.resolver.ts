@@ -49,9 +49,12 @@ export class RebateReviewResolver {
     @Transaction()
     @Mutation()
     @Allow(REVIEW)
-    recalculateRebateSettlement(@Ctx() ctx: RequestContext, @Args() args: Target): Promise<Card> {
+    recalculateRebateSettlement(
+        @Ctx() ctx: RequestContext,
+        @Args() args: Target & { rereadBase?: boolean | null },
+    ): Promise<Card> {
         return this.run(ctx, args.uuid, () =>
-            this.review.recalculate(ctx, args.uuid, args.revision),
+            this.review.recalculate(ctx, args.uuid, args.revision, args.rereadBase === true),
         );
     }
 

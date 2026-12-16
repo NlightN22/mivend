@@ -43,7 +43,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, metric varchar, id serial primary key, uuid uuid, version int default 1, "partnerUuid" uuid, currency varchar,
+    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, version int default 1, "partnerUuid" uuid, currency varchar,
         status varchar, "settlementInterval" varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar default 'accrual', "correctsSliceUuid" uuid, "factBase" bigint,

@@ -35,7 +35,7 @@ interface AgreementRow extends RebateAgreementDraft {
 
 const DRAFT_SQL = `SELECT version, status, "partnerUuid", "templateUuid", currency, "periodFrom"::text AS "periodFrom",
         "periodTo"::text AS "periodTo", "settlementInterval", metric, scale,
-        "limitAmount"::float8 AS "limitAmount", "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", assortment
+        "limitAmount"::float8 AS "limitAmount", "goalCommitmentUuid", "goalAmount"::float8 AS "goalAmount", assortment, growth
     FROM rebate_agreement WHERE uuid = $1 LIMIT 1`;
 
 // The only way an agreement leaves the draft: the request is queued and the status moves in one transaction.

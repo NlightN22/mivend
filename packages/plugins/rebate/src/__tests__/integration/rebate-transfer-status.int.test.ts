@@ -29,7 +29,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, "erpTransferStatus" varchar default 'not_sent',
+    await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, "erpTransferStatus" varchar default 'not_sent',
         "erpId" varchar, "erpTransferNote" varchar, "updatedAt" timestamp default now())`);
     service = new RebateTransferStatusService(createTestConnection(db));
 });

@@ -7,11 +7,13 @@ import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
+import type { GrowthProgress, GrowthTerms } from './rebate-growth';
 import type { FieldRule } from './templates/mechanism-template.types';
 import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
-    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
+    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".growth, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
     "a"."goalCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."belowFloorAllowed", "a"."publishedToClient",
     "p".id::text AS "partnerId", "p".name AS "partnerName"`;
 const AGREEMENT_FROM = `FROM rebate_agreement "a" LEFT JOIN partner "p" ON "p".uuid = "a"."partnerUuid"`;
@@ -20,6 +22,7 @@ type AgreementProgress = RebateProgress & {
     factBase: number;
     dataDate: Date;
     assortment: AssortmentProgress | null;
+    growth: GrowthProgress | null;
 };
 
 interface ProgressRow {
@@ -27,6 +30,7 @@ interface ProgressRow {
     scale: RebateScaleStep[];
     goalAmount: string | null;
     assortment: AssortmentTerms | null;
+    growth: GrowthTerms | null;
     partnerUuid: string;
     currency: string;
     periodFrom: string;
@@ -39,6 +43,7 @@ export class RebateReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     async agreement(ctx: RequestContext, uuid: string): Promise<Record<string, unknown> | null> {
@@ -116,7 +121,7 @@ export class RebateReadService {
             ctx,
             `SELECT uuid, number, "agreementUuid", "periodFrom"::text, "periodTo"::text, "factBase"::float8 AS "factBase",
                     "ratePercent"::float8 AS "ratePercent", "settledBefore"::float8 AS "settledBefore", (amount + "adjustmentAmount")::float8 AS amount,
-                    status, "erpTransferStatus"
+                    status, "erpTransferStatus", "baseFigure"
                FROM rebate_settlement WHERE "agreementUuid" = $1 ORDER BY "periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],
         );
@@ -128,13 +133,14 @@ export class RebateReadService {
         const [agreement] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT version, scale, "goalAmount"::text AS "goalAmount", assortment, "partnerUuid", currency,
+            `SELECT version, scale, "goalAmount"::text AS "goalAmount", assortment, growth, "partnerUuid", currency,
                     "periodFrom"::text AS "periodFrom", "periodTo"::text AS "periodTo", "settlementInterval"
                FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],
         );
         if (!agreement) return null;
-        if (agreement.assortment) return this.liveProgress(ctx, agreementUuid, agreement);
+        if (agreement.assortment || agreement.growth)
+            return this.liveProgress(ctx, agreementUuid, agreement);
         const [slice] = await ctxQuery<Array<{ factBase: string; factDataDate: Date }>>(
             this.connection,
             ctx,
@@ -150,6 +156,7 @@ export class RebateReadService {
             factBase,
             dataDate: slice.factDataDate,
             assortment: null,
+            growth: null,
         };
     }
 
@@ -162,13 +169,24 @@ export class RebateReadService {
         if (new Date().toISOString().slice(0, 10) < agreement.periodFrom) return null;
         const owner = { kind: 'agreement', uuid } as const;
         const { from, to } = window;
-        const fact = await measureRebate(this.facts, ctx, agreement, from, to, owner);
+        const growthBase = agreement.growth
+            ? ((await this.bases?.stored(ctx, uuid, from, to)) ?? null)
+            : undefined;
+        const fact = await measureRebate(
+            this.facts,
+            ctx,
+            { ...agreement, growthBase },
+            from,
+            to,
+            owner,
+        );
         if (!fact) return null;
         return {
             ...progressOf(fact.scale, fact.amount, null),
             factBase: fact.amount,
             dataDate: fact.dataDate,
             assortment: fact.assortment,
+            growth: fact.growth,
         };
     }
 }

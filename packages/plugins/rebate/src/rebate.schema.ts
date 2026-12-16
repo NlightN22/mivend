@@ -34,6 +34,37 @@ export const rebateSchema: DocumentNode = gql`
         items: [RebateAssortmentItemInput!]!
     }
 
+    "How the growth rebate is agreed: where the comparison base comes from and the floor under it."
+    type RebateGrowth {
+        "'year-before' (the same interval a year earlier) or 'previous' (the stretch of the same length right before)."
+        basePeriod: String!
+        minimumBase: Float
+    }
+
+    input RebateGrowthInput {
+        basePeriod: String!
+        minimumBase: Float
+    }
+
+    "The base of one interval as fixed after it ended, with where it came from."
+    type RebateGrowthBase {
+        base: Float!
+        minimumBase: Float
+        effective: Float!
+        baseFrom: String!
+        baseTo: String!
+        basePeriod: String!
+        dataDate: String!
+        source: String!
+    }
+
+    "state: 'unknown' (not fixed yet, no figure), 'no-base' (nothing to grow from, no reward) or 'fixed'."
+    type RebateGrowthProgress {
+        state: String!
+        base: RebateGrowthBase
+        growthPercent: Float
+    }
+
     type RebateScaleStep {
         threshold: Float!
         ratePercent: Float!
@@ -53,6 +84,7 @@ export const rebateSchema: DocumentNode = gql`
         settlementInterval: String!
         metric: String!
         assortment: RebateAssortment
+        growth: RebateGrowth
         scale: [RebateScaleStep!]!
         limitAmount: Float
         goalCommitmentUuid: String
@@ -75,6 +107,7 @@ export const rebateSchema: DocumentNode = gql`
         amount: Float!
         status: String!
         erpTransferStatus: String!
+        baseFigure: RebateGrowthBase
     }
 
     type RebateTemplate {
@@ -105,6 +138,7 @@ export const rebateSchema: DocumentNode = gql`
         factBase: Float!
         dataDate: DateTime!
         assortment: RebateAssortmentProgress
+        growth: RebateGrowthProgress
     }
 
     input RebateScaleStepInput {
@@ -123,6 +157,7 @@ export const rebateSchema: DocumentNode = gql`
         settlementInterval: String!
         metric: String!
         assortment: RebateAssortmentInput
+        growth: RebateGrowthInput
         scale: [RebateScaleStepInput!]!
         limitAmount: Float
         goalCommitmentUuid: String

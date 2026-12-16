@@ -5,6 +5,8 @@ import { RebateAccrualSlice } from './entities/rebate-accrual-slice.entity';
 import { RebateAgreement } from './entities/rebate-agreement.entity';
 import { RebateSettlement } from './entities/rebate-settlement.entity';
 import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
+import { RebateGrowthBase } from './entities/rebate-growth-base.entity';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import { RebateSettlementLine } from './entities/rebate-settlement-line.entity';
 import { RebateSettlementLinesReadService } from './rebate-settlement-lines-read.service';
 import { RebateSettlementLinesResolver } from './rebate-settlement-lines.resolver';
@@ -93,6 +95,7 @@ import {
         RebateSettlement,
         RebateSettlementAdjustment,
         RebateSettlementLine,
+        RebateGrowthBase,
         RebateProgram,
         RebateProgramParticipation,
         RebateOverlapApproval,
@@ -105,6 +108,7 @@ import {
         RebateAccrualRunService,
         RebateSettlementService,
         RebateSettlementLinesService,
+        RebateGrowthBaseService,
         RebateRecoveryService,
         RebateSettlementLinesReadService,
         {

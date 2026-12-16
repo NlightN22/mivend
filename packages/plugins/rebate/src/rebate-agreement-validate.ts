@@ -1,5 +1,9 @@
 import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
+import { baseOverlapsInterval } from './rebate-base-period';
+import { GROWTH_METRIC, growthIssues, type GrowthIssue, type GrowthTerms } from './rebate-growth';
+import type { SettlementInterval } from './rebate-periods';
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
+import { INTERVALS } from './templates/mechanism-template-codes';
 import type { TermIssue } from './templates/document-terms';
 
 export interface RebateAgreementDraft {
@@ -16,6 +20,7 @@ export interface RebateAgreementDraft {
     goalAmount: number | null;
     assortment?: AssortmentTerms | null;
     belowFloorAllowed?: boolean | null;
+    growth?: GrowthTerms | null;
 }
 
 export interface RebateTemplateRules {
@@ -32,6 +37,8 @@ export type DraftIssue =
     | ScaleIssue
     | TermIssue
     | AssortmentIssue
+    | GrowthIssue
+    | 'BASE_PERIOD_OVERLAP'
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
@@ -69,6 +76,22 @@ export function validateDraft(
     if (draft.limitAmount !== null && !wholePositive(draft.limitAmount))
         issues.add('LIMIT_INVALID');
     assortmentIssues(draft).forEach(issue => issues.add(issue));
+    growthIssues(draft).forEach(issue => issues.add(issue));
+    if (
+        draft.metric === GROWTH_METRIC &&
+        INTERVALS.includes(draft.settlementInterval) &&
+        draft.growth &&
+        !issues.has('PERIOD_INVALID') &&
+        !issues.has('INTERVAL_NOT_ALLOWED') &&
+        baseOverlapsInterval(
+            draft.growth.basePeriod,
+            draft.periodFrom,
+            draft.periodTo,
+            draft.settlementInterval as SettlementInterval,
+        )
+    ) {
+        issues.add('BASE_PERIOD_OVERLAP');
+    }
     const ceiling = rules.maxRatePercent;
     if (ceiling !== undefined && draft.scale.some(step => step.ratePercent > ceiling)) {
         issues.add('RATE_ABOVE_TEMPLATE_MAXIMUM');

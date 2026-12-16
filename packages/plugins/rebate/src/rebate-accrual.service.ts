@@ -64,6 +64,8 @@ export class RebateAccrualService {
                 );
                 return 'skipped';
             }
+            // The base is fixed only after the interval, so a growth rebate is not accrued; settlement pays it.
+            if (basis.growth) return 'unchanged';
             const to = asOf < basis.periodTo ? asOf : basis.periodTo;
             // An exit cuts the turnover, not the slice date: a backdated exit still books its correction.
             const factTo = basis.exitedOn && basis.exitedOn < to ? basis.exitedOn : to;

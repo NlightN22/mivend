@@ -2,7 +2,7 @@ import type { DataSource } from 'typeorm';
 
 export async function createRegisterTables(db: DataSource): Promise<void> {
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint,
         version int default 1, "goalCommitmentUuid" uuid)`);
     await db.query(
@@ -38,7 +38,7 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
     await db.query(
         `CREATE TABLE rebate_settlement_adjustment (id serial primary key, uuid uuid, "settlementUuid" uuid, amount bigint, reason varchar, "createdAt" timestamp default now())`,
     );
-    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
+    await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "periodFrom" date, "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "revision" int default 0, "reviewNote" varchar, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent',
         "agreementVersion" int default 1, "programUuid" uuid, "factBase" bigint default 0, "ratePercent" numeric default 0, "settledBefore" bigint default 0,
         "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid,

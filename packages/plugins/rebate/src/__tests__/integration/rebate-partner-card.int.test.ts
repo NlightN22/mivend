@@ -35,13 +35,13 @@ beforeAll(async () => {
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
     await db.query(`CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`);
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int, "partnerUuid" uuid,
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalCommitmentUuid" uuid,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
         "factBase" bigint, "factDataDate" timestamp)`);
-    await db.query(`CREATE TABLE rebate_settlement ( assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
+    await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);
     await db.query(`CREATE TABLE rebate_program (assortment jsonb, "settlementInterval" varchar, id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,

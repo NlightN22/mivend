@@ -7,7 +7,9 @@ import { amountAtGoal, amountIfEnded, progressOf, type RebateScaleStep } from '.
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
 import { forecastOf } from './rebate-forecast';
-import { currentWindow, measureRebate } from './rebate-measure';
+import { currentWindow, judgedPerInterval, measureRebate } from './rebate-measure';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
+import type { GrowthProgress, GrowthTerms } from './rebate-growth';
 
 const PUBLISHED = `a."publishedToClient" = true AND a.status IN ('active', 'suspended', 'ended')`;
 
@@ -26,7 +28,34 @@ export interface ClientRebateProgress {
     forecastBonusAmount: number | null;
     dataDate: Date;
     assortment: AssortmentProgress | null;
+    growth: ClientGrowthProgress | null;
 }
+
+// The fixed base only, with where it came from; never a figure before it is fixed and never the read data date or cost.
+export interface ClientGrowthProgress {
+    state: string;
+    base: {
+        base: number;
+        effective: number;
+        baseFrom: string;
+        baseTo: string;
+        basePeriod: string;
+    } | null;
+    growthPercent: number | null;
+}
+
+const clientGrowth = (growth: GrowthProgress | null): ClientGrowthProgress | null =>
+    growth && {
+        state: growth.state,
+        growthPercent: growth.growthPercent,
+        base: growth.base && {
+            base: growth.base.base,
+            effective: growth.base.effective,
+            baseFrom: growth.base.baseFrom,
+            baseTo: growth.base.baseTo,
+            basePeriod: growth.base.basePeriod,
+        },
+    };
 
 // What a signed-in customer may see: published terms and progress of its own partner, never another partner's data.
 // The owner decided on 2026-12-14 to show the turnover, the goal percent and the distance to the next step; see docs/rebate.md.
@@ -35,6 +64,7 @@ export class RebateClientReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     async agreements(ctx: RequestContext): Promise<Array<Record<string, unknown>>> {
@@ -44,7 +74,7 @@ export class RebateClientReadService {
             this.connection,
             ctx,
             `SELECT a.uuid, a.number, a.status, a.currency, a."periodFrom"::text, a."periodTo"::text, a."settlementInterval", a.metric,
-                    a.assortment, a.scale, a."limitAmount"::float8 AS "limitAmount", a."goalAmount"::float8 AS "goalAmount"
+                    a.assortment, a.growth, a.scale, a."limitAmount"::float8 AS "limitAmount", a."goalAmount"::float8 AS "goalAmount"
                FROM rebate_agreement a WHERE a."partnerUuid" = $1 AND ${PUBLISHED} ORDER BY a.id DESC LIMIT 100`,
             [partner],
         );
@@ -60,6 +90,7 @@ export class RebateClientReadService {
         periodTo: string;
         scale: RebateScaleStep[];
         assortment: AssortmentTerms | null;
+        growth: GrowthTerms | null;
         settlementInterval: string;
         goalAmount: string | null;
         limitAmount: string | null;
@@ -74,6 +105,7 @@ export class RebateClientReadService {
                 periodTo: string;
                 scale: RebateScaleStep[];
                 assortment: AssortmentTerms | null;
+                growth: GrowthTerms | null;
                 settlementInterval: string;
                 goalAmount: string | null;
                 limitAmount: string | null;
@@ -81,7 +113,7 @@ export class RebateClientReadService {
         >(
             this.connection,
             ctx,
-            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a.assortment, a."settlementInterval", a."goalAmount"::text AS "goalAmount",
+            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a.assortment, a.growth, a."settlementInterval", a."goalAmount"::text AS "goalAmount",
                     a."limitAmount"::text AS "limitAmount"
                FROM rebate_agreement a WHERE a.uuid = $1 AND a."partnerUuid" = $2 AND ${PUBLISHED} LIMIT 1`,
             [agreementUuid, partner],
@@ -99,10 +131,17 @@ export class RebateClientReadService {
         const to = today < agreement.periodTo ? today : agreement.periodTo;
         if (to < agreement.periodFrom) return null;
         const window = currentWindow(agreement, to);
-        const turnover = await measureRebate(this.facts, ctx, agreement, window.from, window.to, {
-            kind: 'agreement',
-            uuid: agreementUuid,
-        });
+        const growthBase = agreement.growth
+            ? ((await this.bases?.stored(ctx, agreementUuid, window.from, window.to)) ?? null)
+            : undefined;
+        const turnover = await measureRebate(
+            this.facts,
+            ctx,
+            { ...agreement, growthBase },
+            window.from,
+            window.to,
+            { kind: 'agreement', uuid: agreementUuid },
+        );
         if (!turnover) return null;
         const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
         const limit = agreement.limitAmount === null ? null : Number(agreement.limitAmount);
@@ -113,10 +152,11 @@ export class RebateClientReadService {
             [agreementUuid],
         );
         const p = progressOf(turnover.scale, turnover.amount, goal);
-        // Settlements of earlier assortment intervals paid for other turnover; they only use up the limit.
+        // Settlements of earlier assortment or growth intervals paid for other turnover; they only use up the limit.
         const paid = Number(settled.total);
-        const room = limit === null || !agreement.assortment ? limit : Math.max(limit - paid, 0);
-        const forecast = agreement.assortment
+        const alone = judgedPerInterval(agreement);
+        const room = limit === null || !alone ? limit : Math.max(limit - paid, 0);
+        const forecast = alone
             ? null
             : forecastOf(
                   turnover.scale,
@@ -139,13 +179,14 @@ export class RebateClientReadService {
                 turnover.scale,
                 turnover.amount,
                 room,
-                agreement.assortment ? 0 : paid,
+                alone ? 0 : paid,
             ),
             amountAtGoal: amountAtGoal(agreement.scale, goal, limit),
             forecastTurnover: forecast?.forecastTurnover ?? null,
             forecastBonusAmount: forecast?.forecastBonusAmount ?? null,
             dataDate: turnover.dataDate,
             assortment: turnover.assortment,
+            growth: clientGrowth(turnover.growth),
         };
     }
 

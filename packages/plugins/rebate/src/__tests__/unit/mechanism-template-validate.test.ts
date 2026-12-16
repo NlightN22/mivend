@@ -90,7 +90,7 @@ describe('mechanism template validation', () => {
             { documentKinds: ['rebate-agreement', 'rebate-program'] },
             'REBATE_DOCUMENT_AMBIGUOUS',
         ],
-        ['a metric no accrual calculates', { metrics: ['growth'] }, 'METRIC_NOT_CALCULATED'],
+        ['a metric no accrual calculates', { metrics: ['retention'] }, 'METRIC_NOT_CALCULATED'],
         [
             'a locked field without a value',
             { fieldRules: [rule('ratePercent', { presence: 'locked' })] },

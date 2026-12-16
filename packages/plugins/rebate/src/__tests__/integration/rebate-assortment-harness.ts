@@ -16,6 +16,7 @@ import {
 } from '../../rebate-agreement.service';
 import { RebateApprovalService } from '../../rebate-approval.service';
 import { RebateFactPort } from '../../rebate-fact-source';
+import { RebateGrowthBaseService } from '../../rebate-growth-base.service';
 import type { RebateTurnoverFilter } from '../../rebate-turnover-filter';
 import { RebateRecoveryService } from '../../rebate-recovery.service';
 import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
@@ -30,6 +31,7 @@ const { schema, extra } = testSchemaOptions('rebate_assortment');
 export const ctx = {} as never;
 export const PARTNER = '33333333-3333-4333-8333-333333333333';
 export const TEMPLATE = '44444444-4444-4444-8444-444444444444';
+export const GROWTH_TEMPLATE = '44444444-4444-4444-8444-444444444446';
 export const TURNOVER_TEMPLATE = '44444444-4444-4444-8444-444444444445';
 
 export let db: DataSource;
@@ -38,6 +40,7 @@ export let approvals: RebateApprovalService;
 export let accrual: RebateAccrualService;
 export let settlements: RebateSettlementService;
 export let overlaps: RebateOverlapService;
+export let growthBases: RebateGrowthBaseService;
 export const overlapPort = new RebateOverlapApprovalPort();
 export const overlapRequests: string[] = [];
 export const source = new FakeSalesLines();
@@ -58,8 +61,18 @@ facts.registerFilter({
             : { counterpartyIds: null, include: [], exclude: [] },
     describe: async () => ({ goods: null, counterparties: null, participants: null }),
 });
+// Turnover by window start; a window not listed has 100 000, null is an unknown source.
+let turnoverFrom: Record<string, number | null> = {};
+export const setTurnover = (value: Record<string, number | null>): void => {
+    turnoverFrom = value;
+};
+export const turnoverReads: string[] = [];
 facts.register({
-    turnover: async () => ({ amount: 100_000, dataDate: new Date('2027-04-01T00:00:00Z') }),
+    turnover: async (_c, _p, _cur, from) => {
+        turnoverReads.push(from);
+        const amount = from in turnoverFrom ? turnoverFrom[from] : 100_000;
+        return amount === null ? null : { amount, dataDate: new Date('2027-04-01T00:00:00Z') };
+    },
     boughtItems: async (_c, _p, from, _to, items) =>
         boughtIn[from] === undefined ? null : items.map((_, i) => i < boughtIn[from]),
 });
@@ -113,11 +126,15 @@ export function installAssortmentHarness(): void {
             `CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar unique, version int default 1,
             "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
             "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-            "goalCommitmentUuid" uuid, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, assortment jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+            "goalCommitmentUuid" uuid, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, assortment jsonb, growth jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
             `CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
             "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
             "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid, "overlapTrace" jsonb,
             unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`,
+            `CREATE TABLE rebate_growth_base (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+            "agreementUuid" uuid, "periodFrom" date, "periodTo" date, "baseFrom" date, "baseTo" date, "baseAmount" bigint, "minimumBase" bigint,
+            "effectiveBase" bigint, "basePeriod" varchar, currency varchar, "dataDate" timestamp, source varchar,
+            unique ("agreementUuid", "periodFrom", "periodTo"))`,
             `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
             `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
             `CREATE TABLE applicability_scope (id serial primary key, "ownerUuid" uuid, purpose varchar, version int default 1)`,
@@ -149,7 +166,8 @@ export function installAssortmentHarness(): void {
             { getActorErpId: async () => 'erp-1' } as never,
             facts,
         );
-        const share = new RebateOverlapShareService(connection, facts);
+        growthBases = new RebateGrowthBaseService(connection, facts);
+        const share = new RebateOverlapShareService(connection, facts, growthBases);
         accrual = new RebateAccrualService(connection, facts, share);
         overlaps = new RebateOverlapService(
             connection,
@@ -167,6 +185,7 @@ export function installAssortmentHarness(): void {
             new RebateRecoveryService(connection, numbering as never, lines, facts as never, share),
             { publish: async () => undefined } as never,
             share,
+            growthBases,
         );
     });
 
@@ -177,6 +196,8 @@ export function installAssortmentHarness(): void {
 
     beforeEach(async () => {
         boughtIn = {};
+        turnoverFrom = {};
+        turnoverReads.length = 0;
         source.docs = ['2027-02-01', '2027-05-01', '2027-08-01', '2027-11-01'].map((d, i) =>
             sale(`s${i}`, d, 'p1', 100_000),
         );
@@ -184,12 +205,19 @@ export function installAssortmentHarness(): void {
         enqueued = 0;
         source.itemProducts = { 'product:p-1': ['p1'], 'category:g-1': ['p2'] };
         await db.query(
-            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, rebate_overlap_approval, applicability_scope RESTART IDENTITY`,
+            `TRUNCATE partner, rebate_template, rebate_growth_base, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, rebate_overlap_approval, applicability_scope RESTART IDENTITY`,
         );
         await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
         await db.query(
             `INSERT INTO rebate_template (uuid, version, definition, status) VALUES ($1, 1, $2, 'published')`,
             [TURNOVER_TEMPLATE, JSON.stringify({ metrics: ['turnover'], intervals: ['quarter'] })],
+        );
+        await db.query(
+            `INSERT INTO rebate_template (uuid, version, definition, status) VALUES ($1, 1, $2, 'published')`,
+            [
+                GROWTH_TEMPLATE,
+                JSON.stringify({ metrics: ['growth'], intervals: ['quarter', 'year'] }),
+            ],
         );
         await db.query(
             `INSERT INTO rebate_template (uuid, version, definition, status, "fieldRules") VALUES ($1, 1, $2, 'published', $3)`,

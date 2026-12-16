@@ -114,7 +114,7 @@ export class RebateRegisterService {
                         AND "l"."periodTo" > "st"."periodTo")) AS "canRecalculate",
                     "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid",
                     "st"."kind", "st"."correctsSettlementUuid" AS "linkedSettlementUuid", "o"."number" AS "linkedSettlementNumber",
-                    "st"."recalculationVersion",
+                    "st"."recalculationVersion", "st"."baseFigure",
                     (SELECT count(*) FROM rebate_settlement_line "ln" WHERE "ln"."settlementUuid" = "st"."uuid")::int AS "lineCount"
                ${SETTLEMENT_FROM} LEFT JOIN rebate_settlement "o" ON "o"."uuid" = "st"."correctsSettlementUuid" WHERE "st"."uuid" = $1 LIMIT 1`,
             [uuid],

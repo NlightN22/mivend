@@ -13,6 +13,7 @@ import {
 import { RebateSettlementAdjustment } from '../../entities/rebate-settlement-adjustment.entity';
 import { RebateSettlementLine } from '../../entities/rebate-settlement-line.entity';
 import { RebateSettlement } from '../../entities/rebate-settlement.entity';
+import { RebateGrowthBaseService } from '../../rebate-growth-base.service';
 import { RebateRecoveryService } from '../../rebate-recovery.service';
 import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
 import { FakeSalesLines, sale } from './settlement-lines-support';
@@ -35,6 +36,7 @@ export interface ReviewFixture {
     db: DataSource;
     settlements: RebateSettlementService;
     review: RebateReviewService;
+    bases: RebateGrowthBaseService;
     approval: RebateSettlementApprovalService;
     run: RebateAccrualRunService;
     outbound: RebateSettlementOutboundService;
@@ -60,6 +62,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
         db: undefined as unknown as DataSource,
         settlements: undefined as unknown as RebateSettlementService,
         review: undefined as unknown as RebateReviewService,
+        bases: undefined as unknown as RebateGrowthBaseService,
         approval: undefined as unknown as RebateSettlementApprovalService,
         run: undefined as unknown as RebateAccrualRunService,
         outbound: undefined as unknown as RebateSettlementOutboundService,
@@ -115,7 +118,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
         });
         await f.db.initialize();
         await f.db
-            .query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, version int default 1,
+            .query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, version int default 1,
             status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar,
             scale jsonb, "limitAmount" bigint, "recipientCounterpartyId" int)`);
         await f.db
@@ -143,6 +146,12 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             publish: async (e: { settlementUuid: string }) =>
                 void f.published.push(e.settlementUuid),
         };
+        await f.db
+            .query(`CREATE TABLE rebate_growth_base (id serial primary key, "createdAt" timestamp default now(), "updatedAt" timestamp default now(),
+            "agreementUuid" uuid, "periodFrom" date, "periodTo" date, "baseFrom" date, "baseTo" date, "baseAmount" bigint, "minimumBase" bigint,
+            "effectiveBase" bigint, "basePeriod" varchar, currency varchar, "dataDate" timestamp, source varchar,
+            unique ("agreementUuid", "periodFrom", "periodTo"))`);
+        f.bases = new RebateGrowthBaseService(connection, facts);
         const lines = new RebateSettlementLinesService(connection, f.source as never);
         f.settlements = new RebateSettlementService(
             connection,
@@ -151,8 +160,10 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             lines,
             new RebateRecoveryService(connection, numbering as never, lines, facts as never),
             eventBus as never,
+            undefined,
+            f.bases,
         );
-        f.review = new RebateReviewService(connection, facts, lines);
+        f.review = new RebateReviewService(connection, facts, lines, undefined, f.bases);
         const port = new RebateSettlementApprovalPort();
         port.register({ enqueue: async (_c, filing) => void f.filed.push(filing.settlementUuid) });
         f.approval = new RebateSettlementApprovalService(connection, eventBus as never, port, {
@@ -174,7 +185,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
 
     beforeEach(async () => {
         await f.db.query(
-            `TRUNCATE rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_adjustment, rebate_settlement_line RESTART IDENTITY`,
+            `TRUNCATE rebate_agreement, rebate_growth_base, rebate_accrual_slice, rebate_settlement, rebate_settlement_adjustment, rebate_settlement_line RESTART IDENTITY`,
         );
         await f.db.query(
             `INSERT INTO rebate_agreement (uuid, number, status, "periodFrom", "periodTo", "settlementInterval", "partnerUuid", currency, scale)

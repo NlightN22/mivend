@@ -15,7 +15,9 @@ import { RebateFactPort } from './rebate-fact-source';
 import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import type { OverlapTrace } from './overlap/rebate-overlap-types';
-import { measureRebate } from './rebate-measure';
+import { judgedPerInterval, measureRebate } from './rebate-measure';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
+import type { GrowthBaseFigure, GrowthProgress } from './rebate-growth';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
@@ -35,6 +37,7 @@ export class RebateSettlementService {
         private readonly recovery: RebateRecoveryService,
         private readonly eventBus: EventBus,
         private readonly overlap?: RebateOverlapShareService,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     settleDue(ctx: RequestContext, agreementUuid: string, today: string): Promise<string[]> {
@@ -94,7 +97,7 @@ export class RebateSettlementService {
                 basis.settlementInterval,
                 today,
             )) {
-                const uuid = await this.settle(txCtx, basis, period.from, period.to);
+                const uuid = await this.settle(txCtx, basis, period.from, period.to, today);
                 if (uuid) created.push(uuid);
             }
             const recovered = await this.recovery.recover(txCtx, basis, returns);
@@ -106,12 +109,16 @@ export class RebateSettlementService {
     // The amount due by the period end on the fact counted since `from`. Outside the program scope it is what was accrued.
     private async dueCumulative(
         ctx: RequestContext,
-        basis: RebateBasis,
+        basis: RebateBasis & { growthBase?: GrowthBaseFigure | null },
         from: string,
         to: string,
         factTo: string,
     ): Promise<
-        | (EarnedRebate & { assortment?: AssortmentProgress | null; trace?: OverlapTrace | null })
+        | (EarnedRebate & {
+              assortment?: AssortmentProgress | null;
+              growth?: GrowthProgress | null;
+              trace?: OverlapTrace | null;
+          })
         | null
     > {
         const owner = scopeOwnerOf(basis);
@@ -133,6 +140,7 @@ export class RebateSettlementService {
                 factBase: fact.amount,
                 ratePercent: accrual.ratePercent,
                 assortment: fact.assortment,
+                growth: fact.growth,
             };
         }
         const outside =
@@ -145,6 +153,7 @@ export class RebateSettlementService {
         basis: RebateBasis,
         from: string,
         to: string,
+        today: string,
     ): Promise<string | null> {
         const [existing] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
@@ -154,10 +163,21 @@ export class RebateSettlementService {
         );
         if (existing) return null;
         const factTo = basis.exitedOn && basis.exitedOn < to ? basis.exitedOn : to;
-        // An assortment period is judged alone, so nothing paid before it is subtracted.
-        const countedFrom = basis.assortment ? from : basis.periodFrom;
+        // An assortment or a growth interval is judged alone, so nothing paid before it is subtracted.
+        const alone = judgedPerInterval(basis);
+        const countedFrom = alone ? from : basis.periodFrom;
         if (factTo < countedFrom) return null;
-        const due = await this.dueCumulative(ctx, basis, countedFrom, to, factTo);
+        const growthBase = basis.growth
+            ? await this.fixBase(ctx, basis, from, to, today)
+            : undefined;
+        if (growthBase === null) return null;
+        const due = await this.dueCumulative(
+            ctx,
+            { ...basis, growthBase },
+            countedFrom,
+            to,
+            factTo,
+        );
         if (!due) return null;
         const [{ before, counted }] = await ctxQuery<Array<{ before: string; counted: string }>>(
             this.connection,
@@ -168,7 +188,7 @@ export class RebateSettlementService {
         );
         // Adjustments stay out of the baseline (they are not undone next period) but count against the limit.
         const room = basis.limit === null ? Infinity : basis.limit - Number(counted);
-        const settledBefore = basis.assortment ? '0' : before;
+        const settledBefore = alone ? '0' : before;
         const amount = Math.min(due.amount - Number(settledBefore), room);
         if (amount <= 0) return null;
         const sales = await this.lines.saleLinesOfPeriod(ctx, basis, from, factTo, null);
@@ -183,8 +203,8 @@ export class RebateSettlementService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment)
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment, "baseFigure")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              ON CONFLICT ("agreementUuid", "periodFrom", "periodTo") WHERE kind = 'regular' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -198,6 +218,7 @@ export class RebateSettlementService {
                 amount,
                 basis.programUuid,
                 assortmentCounts(due.assortment),
+                due.growth?.base ? JSON.stringify(due.growth.base) : null,
             ],
         );
         if (!row) return null;
@@ -218,5 +239,23 @@ export class RebateSettlementService {
             [row.uuid, basis.uuid, to],
         );
         return row.uuid;
+    }
+
+    // Unknown (null) waits: the base is never replaced by a zero. Fixed once per interval, then reused.
+    private async fixBase(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        from: string,
+        to: string,
+        today: string,
+    ): Promise<GrowthBaseFigure | null> {
+        const figure = (await this.bases?.fix(ctx, basis, from, to, today)) ?? null;
+        if (!figure) {
+            Logger.warn(
+                `Rebate settlement of ${basis.uuid} for ${to} waits: the growth base is not known`,
+                'Rebate',
+            );
+        }
+        return figure;
     }
 }

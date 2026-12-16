@@ -1,3 +1,4 @@
+import { GROWTH_METRIC } from './rebate-growth';
 import type { RebateScaleStep } from './rebate-scale';
 import type { FieldRule } from './templates/mechanism-template.types';
 
@@ -97,6 +98,8 @@ export function assortmentProgress(terms: AssortmentTerms, bought: boolean[]): A
 
 const MONEY_GOAL_FIELDS = ['goalAmount', 'commitment'];
 
-// An assortment document has no money goal, so the template's rules about one do not bind it.
+// An assortment or growth document has no money goal, so the template's rules about one do not bind it.
 export const termsFor = (metric: string, rules: FieldRule[]): FieldRule[] =>
-    metric === ASSORTMENT_METRIC ? rules.filter(r => !MONEY_GOAL_FIELDS.includes(r.field)) : rules;
+    metric === ASSORTMENT_METRIC || metric === GROWTH_METRIC
+        ? rules.filter(r => !MONEY_GOAL_FIELDS.includes(r.field))
+        : rules;

@@ -72,6 +72,8 @@ export type {
 } from './src/rebate-program-approval.port';
 export { RebateProgramApprovalService } from './src/rebate-program-approval.service';
 export { RebateSettlementLine } from './src/entities/rebate-settlement-line.entity';
+export { RebateGrowthBase } from './src/entities/rebate-growth-base.entity';
+export { GROWTH_METRIC, type GrowthTerms } from './src/rebate-growth';
 export { RebateSalesLinesPort } from './src/rebate-sales-lines';
 export type { RebateSalesLinesSource, SalesLine, SalesLinesQuery } from './src/rebate-sales-lines';
 export { RebateSettlementLinesService } from './src/rebate-settlement-lines.service';

@@ -3,9 +3,11 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { RebateSettlementAdjustment } from './entities/rebate-settlement-adjustment.entity';
 import type { RebateSettlement } from './entities/rebate-settlement.entity';
-import { loadRebateBasis } from './rebate-basis';
+import { loadRebateBasis, type RebateBasis } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
-import { measureRebate } from './rebate-measure';
+import { judgedPerInterval, measureRebate } from './rebate-measure';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
+import type { GrowthBaseFigure } from './rebate-growth';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import {
@@ -29,6 +31,7 @@ export class RebateReviewService {
         private readonly facts: RebateFactPort,
         private readonly lines: RebateSettlementLinesService,
         private readonly overlap?: RebateOverlapShareService,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     adjust(
@@ -63,7 +66,12 @@ export class RebateReviewService {
     }
 
     // Recomputes an unconfirmed calculation from current facts. Only the latest one: a later period already counts on this amount.
-    recalculate(ctx: RequestContext, uuid: string, revision: number): Promise<void> {
+    recalculate(
+        ctx: RequestContext,
+        uuid: string,
+        revision: number,
+        rereadBase = false,
+    ): Promise<void> {
         return withSettlementLock(this.connection, ctx, uuid, async (txCtx, settlement) => {
             assertOpen(settlement, revision);
             if (settlement.kind === 'recovery') throw new RebateReviewError('RECOVERY_FIXED');
@@ -82,12 +90,17 @@ export class RebateReviewService {
                 basis.exitedOn && basis.exitedOn < settlement.periodTo
                     ? basis.exitedOn
                     : settlement.periodTo;
-            const baseline = basis.assortment ? 0 : others.calculated;
+            const alone = judgedPerInterval(basis);
+            const baseline = alone ? 0 : others.calculated;
+            const growthBase = basis.growth
+                ? await this.growthBase(txCtx, basis, settlement, rereadBase)
+                : undefined;
+            if (growthBase === null) throw new RebateReviewError('FACT_UNKNOWN');
             const turnover = await measureRebate(
                 this.facts,
                 txCtx,
-                basis,
-                basis.assortment ? settlement.periodFrom : basis.periodFrom,
+                { ...basis, growthBase },
+                alone ? settlement.periodFrom : basis.periodFrom,
                 factTo,
                 scopeOwnerOf(basis),
             );
@@ -125,6 +138,7 @@ export class RebateReviewService {
                 status: 'created',
                 reviewNote: null,
                 overlapTrace: shared?.trace ?? null,
+                baseFigure: growthBase ?? null,
             });
             await saveReviewed(this.connection, txCtx, settlement, ctx);
             await this.lines.removeAll(txCtx, settlement.uuid);
@@ -136,6 +150,20 @@ export class RebateReviewService {
                     amount + settlement.adjustmentAmount,
                 );
         });
+    }
+
+    // The fixed base is reused; only an explicit request reads it again. Null is unknown.
+    private async growthBase(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        settlement: RebateSettlement,
+        reread: boolean,
+    ): Promise<GrowthBaseFigure | null> {
+        const { periodFrom, periodTo } = settlement;
+        const figure = reread
+            ? await this.bases?.reread(ctx, basis, periodFrom, periodTo)
+            : await this.bases?.stored(ctx, basis.uuid, periodFrom, periodTo);
+        return figure ?? null;
     }
 
     private async assertWithinLimit(
