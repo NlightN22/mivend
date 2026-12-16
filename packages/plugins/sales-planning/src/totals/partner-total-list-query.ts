@@ -3,7 +3,7 @@ import type { FieldSpec, ListQueryConfig } from 'shared';
 const flag = (name: string): FieldSpec => ({ kind: 'boolean', sql: `u."${name}"` });
 
 // The only fields a client may filter or sort by over the derived rows aliased "u".
-export const CUSTOMER_TOTAL_LIST: ListQueryConfig = {
+export const PARTNER_TOTAL_LIST: ListQueryConfig = {
     fields: {
         partnerName: {
             kind: 'string',
@@ -18,7 +18,7 @@ export const CUSTOMER_TOTAL_LIST: ListQueryConfig = {
         otherTerritory: flag('otherTerritory'),
     },
     sortable: ['partnerName', 'total'],
-    paramPrefix: 'customerTotal',
+    paramPrefix: 'partnerTotal',
     defaultSql: 'u."total"',
     tiebreakerSql: 'u."partnerId"',
 };

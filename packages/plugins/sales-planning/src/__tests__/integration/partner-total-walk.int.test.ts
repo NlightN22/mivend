@@ -10,11 +10,11 @@ import {
 } from 'shared';
 import { DataSource } from 'typeorm';
 
-import { CustomerTotalPeopleService } from '../../totals/customer-total-people.service';
-import type { PersonTotals } from '../../totals/customer-total-tree';
+import { PartnerTotalPeopleService } from '../../totals/partner-total-people.service';
+import type { PersonTotals } from '../../totals/partner-total-tree';
 
-// Real Postgres: the reporting rows the level tree of the customer totals is built from.
-const options = testSchemaOptions('customer_total_walk');
+// Real Postgres: the reporting rows the level tree of the partner totals is built from.
+const options = testSchemaOptions('partner_total_walk');
 const ctx = {} as RequestContext;
 const period = {
     from: '2999-01-01',
@@ -23,12 +23,12 @@ const period = {
     basis: 'orders' as const,
 };
 let dataSource: DataSource;
-let people: CustomerTotalPeopleService;
+let people: PartnerTotalPeopleService;
 let team: string[] | null = null;
 
 const person = (erpId: string, total: number): PersonTotals => ({
     person: erpId,
-    customers: 1,
+    partners: 1,
     total,
     primaryAmount: total,
     productAmount: null,
@@ -54,7 +54,7 @@ beforeAll(async () => {
          CREATE TABLE "erp_user" ("erpId" varchar NOT NULL, "fullName" varchar)`,
     );
     const connection = createTestConnection(dataSource);
-    people = new CustomerTotalPeopleService(
+    people = new PartnerTotalPeopleService(
         connection,
         { base: async () => ({ root: team ? team[0] : null, team }) } as never,
         new ReportingHierarchyService(connection),

@@ -6,7 +6,7 @@ import { allocationSdl } from './allocation.schema';
 import { changesSdl } from './changes.schema';
 import { countSplitSdl } from './count-split.schema';
 import { coverageSdl } from './coverage.schema';
-import { customerTotalSdl } from './customer-total.schema';
+import { partnerTotalSdl } from './partner-total.schema';
 import { frozenSdl } from './frozen.schema';
 import { kpisSdl } from './kpis.schema';
 import { linesSdl } from './lines.schema';
@@ -31,6 +31,6 @@ export const adminApiExtensions: DocumentNode = gql`
     ${cancellationSdl}
     ${frozenSdl}
     ${coverageSdl}
-    ${customerTotalSdl}
+    ${partnerTotalSdl}
     ${countSplitSdl}
 `;

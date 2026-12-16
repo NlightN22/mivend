@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvKpiCard, MvKpiCarousel } from '@mivend/ui-kit';
-import type { TotalLevel } from '../../api/customerPlanTotals';
+import type { TotalLevel } from '../../api/partnerPlanTotals';
 import { useCurrency } from '../../composables/useCurrency';
 
 defineProps<{ level: TotalLevel }>();
@@ -15,7 +15,7 @@ const money = (value: number | null): string => (value === null ? '—' : format
         <MvKpiCard
             :label="t('planTotals.columns.total')"
             :value="money(level.node.totals.total)"
-            :caption="t('planTotals.cards.customers', { n: n(level.node.totals.customers) })"
+            :caption="t('planTotals.cards.customers', { n: n(level.node.totals.partners) })"
         />
         <MvKpiCard
             :label="t('planTotals.columns.primaryAmount')"

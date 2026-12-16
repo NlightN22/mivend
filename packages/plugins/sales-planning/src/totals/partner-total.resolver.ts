@@ -2,9 +2,9 @@ import { Args, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ForbiddenError, ID, RequestContext, UserInputError } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
-import { CustomerTotalPeopleService } from './customer-total-people.service';
-import { CustomerTotalService } from './customer-total.service';
-import type { CustomerTotalListArgs, CustomerTotalPeriod } from './customer-total.types';
+import { PartnerTotalPeopleService } from './partner-total-people.service';
+import { PartnerTotalService } from './partner-total.service';
+import type { PartnerTotalListArgs, PartnerTotalPeriod } from './partner-total.types';
 
 const READ = CustomPermission.ReadTerritories.Permission;
 
@@ -22,40 +22,40 @@ const numericId = (value: ID): number => {
 };
 
 @Resolver()
-export class CustomerTotalResolver {
+export class PartnerTotalResolver {
     constructor(
-        private readonly totals: CustomerTotalService,
-        private readonly people: CustomerTotalPeopleService,
+        private readonly totals: PartnerTotalService,
+        private readonly people: PartnerTotalPeopleService,
     ) {}
 
     @Query()
     @Allow(READ)
-    customerPlanTotalLevel(
+    partnerPlanTotalLevel(
         @Ctx() ctx: RequestContext,
         @Args()
-        args: { period: CustomerTotalPeriod; person?: string; skip?: number; take?: number },
-    ): ReturnType<CustomerTotalPeopleService['level']> {
+        args: { period: PartnerTotalPeriod; person?: string; skip?: number; take?: number },
+    ): ReturnType<PartnerTotalPeopleService['level']> {
         assertPlans(ctx);
         return this.people.level(ctx, args.period, args.person || null, args);
     }
 
     @Query()
     @Allow(READ)
-    customerPlanTotals(
+    partnerPlanTotals(
         @Ctx() ctx: RequestContext,
         @Args()
-        args: { period: CustomerTotalPeriod; person?: string; options?: CustomerTotalListArgs },
-    ): ReturnType<CustomerTotalService['list']> {
+        args: { period: PartnerTotalPeriod; person?: string; options?: PartnerTotalListArgs },
+    ): ReturnType<PartnerTotalService['list']> {
         assertPlans(ctx);
         return this.totals.list(ctx, args.period, args.person || null, args.options ?? {});
     }
 
     @Query()
     @Allow(READ)
-    customerPlanTotalsFor(
+    partnerPlanTotalsFor(
         @Ctx() ctx: RequestContext,
-        @Args() args: { period: CustomerTotalPeriod; partnerIds: ID[] },
-    ): ReturnType<CustomerTotalService['forPartners']> {
+        @Args() args: { period: PartnerTotalPeriod; partnerIds: ID[] },
+    ): ReturnType<PartnerTotalService['forPartners']> {
         assertPlans(ctx);
         return this.totals.forPartners(ctx, args.period, args.partnerIds.map(numericId));
     }

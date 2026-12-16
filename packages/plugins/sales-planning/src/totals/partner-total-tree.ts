@@ -1,26 +1,26 @@
 import type { ReportingGraph } from '@mivend/plugin-access-control';
 
-import type { CustomerTotalsDto } from './customer-total.types';
+import type { PartnerTotalsDto } from './partner-total.types';
 
-export interface PersonTotals extends CustomerTotalsDto {
-    // Null: no person of the caller's team is responsible for these customers.
+export interface PersonTotals extends PartnerTotalsDto {
+    // Null: no person of the caller's team is responsible for these partners.
     person: string | null;
 }
 
 export interface LevelTree {
     members: Set<string | null>;
-    totals: CustomerTotalsDto;
-    children: Array<{ erpId: string; totals: CustomerTotalsDto }>;
-    // The persons whose customers belong to this level itself.
+    totals: PartnerTotalsDto;
+    children: Array<{ erpId: string; totals: PartnerTotalsDto }>;
+    // The persons whose partners belong to this level itself.
     direct: Array<string | null>;
-    directCustomers: number;
+    directPartners: number;
     // From the top of what the caller sees down to the person.
     path: string[];
 }
 
 const SUMS = ['total', 'primaryAmount', 'productAmount'] as const;
 const COUNTS = [
-    'customers',
+    'partners',
     'missingPrimary',
     'missingProduct',
     'draftOnly',
@@ -28,9 +28,9 @@ const COUNTS = [
     'otherTerritory',
 ] as const;
 
-export function addTotals(rows: readonly CustomerTotalsDto[]): CustomerTotalsDto {
-    const result: CustomerTotalsDto = {
-        customers: 0,
+export function addTotals(rows: readonly PartnerTotalsDto[]): PartnerTotalsDto {
+    const result: PartnerTotalsDto = {
+        partners: 0,
         total: null,
         primaryAmount: null,
         productAmount: null,
@@ -49,7 +49,7 @@ export function addTotals(rows: readonly CustomerTotalsDto[]): CustomerTotalsDto
     return result;
 }
 
-// One level of the reporting hierarchy. Every customer sits on one person, so a subtree sum counts nobody twice,
+// One level of the reporting hierarchy. Every partner sits on one person, so a subtree sum counts nobody twice,
 // also when a person reports to several heads. root = the caller's ERP id, null for the whole company.
 export function levelTree(
     persons: readonly PersonTotals[],
@@ -62,7 +62,7 @@ export function levelTree(
     // The caller's own level holds everything the caller sees.
     const everything = at === root;
     const mine = persons.filter(p => everything || (p.person !== null && subtree?.has(p.person)));
-    const totalsOf = (ids: ReadonlySet<string>): CustomerTotalsDto =>
+    const totalsOf = (ids: ReadonlySet<string>): PartnerTotalsDto =>
         addTotals(persons.filter(p => p.person !== null && ids.has(p.person)));
 
     const childIds =
@@ -76,9 +76,9 @@ export function levelTree(
         totals: addTotals(mine),
         children: childIds
             .map(erpId => ({ erpId, totals: totalsOf(graph.subtree(erpId)) }))
-            .filter(child => child.totals.customers > 0),
+            .filter(child => child.totals.partners > 0),
         direct,
-        directCustomers: addTotals(persons.filter(p => direct.includes(p.person))).customers,
+        directPartners: addTotals(persons.filter(p => direct.includes(p.person))).partners,
         path: at === null ? [] : graph.path(root, at),
     };
 }

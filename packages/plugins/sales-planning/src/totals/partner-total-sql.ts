@@ -61,7 +61,7 @@ const ASSIGNEE = `(SELECT a."administratorId" FROM "territory_assignee" a WHERE 
     AND a."validFrom" <= :ctToday::date AND (a."validTo" IS NULL OR a."validTo" > :ctToday::date) LIMIT 1)`;
 
 // One row per partner with a part the caller sees; team = false places everybody (the whole company).
-export function customerTotalCtes(visibility: string | null, team: boolean): string {
+export function partnerTotalCtes(visibility: string | null, team: boolean): string {
     const inTeam = (sql: string): string =>
         team ? `CASE WHEN ${sql} IN (:...ctTeam) THEN ${sql} END` : sql;
     return `${visibleTerritories(visibility)}, ${PLANS}, ${parts('')},
@@ -98,7 +98,7 @@ export function customerTotalCtes(visibility: string | null, team: boolean): str
 }
 
 // A partner is named only inside the caller's partner scope; outside it the row stays, unnamed.
-export const customerRows = (visible: string | null): string => {
+export const partnerRows = (visible: string | null): string => {
     const gate = (column: string): string =>
         visible ? `CASE WHEN ${visible} THEN ${column} END` : column;
     return `
@@ -107,7 +107,7 @@ export const customerRows = (visible: string | null): string => {
 };
 
 export const personRows = (): string => `
-    SELECT cust."person", count(*)::int AS "customers", sum(cust."total") AS "total",
+    SELECT cust."person", count(*)::int AS "partners", sum(cust."total") AS "total",
         sum(cust."primaryAmount") AS "primaryAmount", sum(cust."productAmount") AS "productAmount",
         count(*) FILTER (WHERE cust."missingPrimary")::int AS "missingPrimary",
         count(*) FILTER (WHERE cust."missingProduct")::int AS "missingProduct",

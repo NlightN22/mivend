@@ -1,5 +1,5 @@
-import { dayBefore, uncoveredMonths, type DayRange } from './customer-total-months';
-import type { CustomerTotalPartDto, TotalPlanState } from './customer-total.types';
+import { dayBefore, uncoveredMonths, type DayRange } from './partner-total-months';
+import type { PartnerTotalPartDto, TotalPlanState } from './partner-total.types';
 
 export interface PlanDetailRow {
     partnerId: number;
@@ -26,8 +26,8 @@ export interface TerritoryLabel {
     channelName: string;
 }
 
-export interface CustomerParts {
-    parts: CustomerTotalPartDto[];
+export interface PartnerParts {
+    parts: PartnerTotalPartDto[];
     uncoveredMonths: string[];
 }
 
@@ -40,12 +40,12 @@ const memberRange = (row: MembershipRow, period: DayRange): DayRange => ({
 const countedRanges = (plans: readonly PlanDetailRow[]): DayRange[] =>
     plans.filter(p => p.state === 'counted').map(p => ({ from: p.periodStart, to: p.periodEnd }));
 
-export function customerParts(
+export function partnerParts(
     period: DayRange,
     plans: readonly PlanDetailRow[],
     memberships: readonly MembershipRow[],
     territories: ReadonlyMap<number, TerritoryLabel>,
-): CustomerParts {
+): PartnerParts {
     const ids = [...new Set([...plans, ...memberships].map(row => row.territoryId))];
     const parts = ids.flatMap(id => {
         const territory = territories.get(id);

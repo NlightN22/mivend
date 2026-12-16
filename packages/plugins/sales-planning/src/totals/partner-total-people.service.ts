@@ -3,29 +3,29 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { clampSkip, clampTake, ctxQueryBounded, getRawManyBounded } from 'shared';
 
-import { CustomerTotalScopeService, type TotalQueryBase } from './customer-total-scope.service';
-import { customerTotalCtes, personRows } from './customer-total-sql';
-import { levelTree, type LevelTree, type PersonTotals } from './customer-total-tree';
-import type { CustomerTotalLevelDto, CustomerTotalPeriod } from './customer-total.types';
+import { PartnerTotalScopeService, type TotalQueryBase } from './partner-total-scope.service';
+import { partnerTotalCtes, personRows } from './partner-total-sql';
+import { levelTree, type LevelTree, type PersonTotals } from './partner-total-tree';
+import type { PartnerTotalLevelDto, PartnerTotalPeriod } from './partner-total.types';
 
-// People with customers: more is a defect, never a partial sum.
+// People with partners: more is a defect, never a partial sum.
 const PEOPLE_CEILING = 5_000;
 
-// The levels of the reporting hierarchy over the customer totals: one aggregate by person, rolled up in memory.
+// The levels of the reporting hierarchy over the partner totals: one aggregate by person, rolled up in memory.
 @Injectable()
-export class CustomerTotalPeopleService {
+export class PartnerTotalPeopleService {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly scopes: CustomerTotalScopeService,
+        private readonly scopes: PartnerTotalScopeService,
         private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     async level(
         ctx: RequestContext,
-        period: CustomerTotalPeriod,
+        period: PartnerTotalPeriod,
         person: string | null,
         window: { skip?: number | null; take?: number | null },
-    ): Promise<CustomerTotalLevelDto> {
+    ): Promise<PartnerTotalLevelDto> {
         const base = await this.scopes.base(ctx, period);
         const tree = await this.tree(ctx, base, person);
         const at = person ?? base.root;
@@ -51,11 +51,11 @@ export class CustomerTotalPeopleService {
             },
             children: children.slice(skip, skip + clampTake(window.take ?? undefined)),
             childCount: children.length,
-            directCustomers: tree.directCustomers,
+            directPartners: tree.directPartners,
         };
     }
 
-    // The persons whose customers a list of one level reads; null = no restriction.
+    // The persons whose partners a list of one level reads; null = no restriction.
     async placedUnder(
         ctx: RequestContext,
         base: TotalQueryBase,
@@ -82,7 +82,7 @@ export class CustomerTotalPeopleService {
     }
 
     private persons(ctx: RequestContext, base: TotalQueryBase): Promise<PersonTotals[]> {
-        const ctes = customerTotalCtes(base.visibility, base.team !== null);
+        const ctes = partnerTotalCtes(base.visibility, base.team !== null);
         return getRawManyBounded<PersonTotals>(
             this.scopes.from(ctx, ctes, personRows(), base.params).select('u.*'),
             PEOPLE_CEILING,

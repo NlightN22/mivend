@@ -335,7 +335,7 @@ The bonus recipient label of a rebate agreement, program participation and settl
 
 The territory rows about a counterparty (product violations, uncovered customers, product transfer fallback customers and product conflicts) carry `partner` only for a caller who holds `ReadPartners` and whose partner scope covers it, otherwise null; the pages are looked up in one query (`CounterpartyPartnerLookupService`, pinned by `counterparty-partner-lookup.int.test.ts`).
 
-`customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per partner, read
+`partnerPlanTotalLevel`, `partnerPlanTotals` and `partnerPlanTotalsFor` (consolidated plan total per partner, read
 only, #446, #471 P4.1) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
 territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the
 caller's reporting team answers as missing. Plan lines name a partner (list, picker, write guard) only inside the caller's partner scope: `salesPlanFrozenPartners`, `salesPlanSubjectOptions(kind: partner)`, the line writers and `territoryOutsidePlanPartners` show no name, number or id of a partner outside it, and a filter by its id never matches (`SalesPlanPartnerAccessService`, pinned by `sales-plan-partner-access.int.test.ts` and the frozen and coverage integration tests). Details: `docs/sales-planning.md`.

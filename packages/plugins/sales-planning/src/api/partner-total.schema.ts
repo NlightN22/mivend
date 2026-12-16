@@ -1,6 +1,6 @@
 // SDL fragment composed in admin.schema.ts.
-export const customerTotalSdl = `
-    input CustomerPlanTotalPeriod {
+export const partnerTotalSdl = `
+    input PartnerPlanTotalPeriod {
         "First and last day (ISO dates)."
         from: String!
         to: String!
@@ -9,7 +9,7 @@ export const customerTotalSdl = `
         basis: SalesPlanBasis!
     }
 
-    type CustomerPlanTotalPlan {
+    type PartnerPlanTotalPlan {
         planId: ID!
         number: String!
         periodStart: String!
@@ -20,7 +20,7 @@ export const customerTotalSdl = `
         state: String!
     }
 
-    type CustomerPlanTotalPart {
+    type PartnerPlanTotalPart {
         territoryId: ID!
         territoryName: String!
         "primary or product."
@@ -29,10 +29,10 @@ export const customerTotalSdl = `
         amount: Money
         "Months of the membership in the period with no counted plan (YYYY-MM)."
         uncoveredMonths: [String!]!
-        plans: [CustomerPlanTotalPlan!]!
+        plans: [PartnerPlanTotalPlan!]!
     }
 
-    type CustomerPlanTotal {
+    type PartnerPlanTotal {
         partnerId: ID!
         "Null for a partner outside the caller's partner scope."
         partnerName: String
@@ -45,23 +45,23 @@ export const customerTotalSdl = `
         missingProduct: Boolean!
         draftOnly: Boolean!
         notAdded: Boolean!
-        "Part of the customer belongs to a territory the caller may not see; nothing else is told about it."
+        "Part of the partner belongs to a territory the caller may not see; nothing else is told about it."
         otherTerritory: Boolean!
         "Months with no counted primary plan; empty when no primary part is visible."
         uncoveredMonths: [String!]!
-        parts: [CustomerPlanTotalPart!]!
+        parts: [PartnerPlanTotalPart!]!
     }
 
-    type CustomerPlanTotalList {
-        items: [CustomerPlanTotal!]!
+    type PartnerPlanTotalList {
+        items: [PartnerPlanTotal!]!
         totalItems: Int!
         "Listed partners outside the caller's partner scope (shown without a name)."
         hiddenPartners: Int!
     }
 
-    "Sums and numbers of customers (the flags count customers)."
-    type CustomerPlanTotalSums {
-        customers: Int!
+    "Sums and numbers of partners (the flags count partners)."
+    type PartnerPlanTotalSums {
+        partners: Int!
         total: Money
         primaryAmount: Money
         productAmount: Money
@@ -72,29 +72,29 @@ export const customerTotalSdl = `
         otherTerritory: Int!
     }
 
-    type CustomerPlanTotalPerson {
+    type PartnerPlanTotalPerson {
         personErpId: String!
         name: String
     }
 
-    type CustomerPlanTotalNode {
+    type PartnerPlanTotalNode {
         "Null for the top of the whole company."
         personErpId: String
         name: String
-        totals: CustomerPlanTotalSums!
+        totals: PartnerPlanTotalSums!
     }
 
-    type CustomerPlanTotalLevel {
+    type PartnerPlanTotalLevel {
         "From the top of what the caller sees down to the person."
-        path: [CustomerPlanTotalPerson!]!
-        node: CustomerPlanTotalNode!
-        "Direct subordinates with customers, the largest total first."
-        children: [CustomerPlanTotalNode!]!
+        path: [PartnerPlanTotalPerson!]!
+        node: PartnerPlanTotalNode!
+        "Direct subordinates with partners, the largest total first."
+        children: [PartnerPlanTotalNode!]!
         childCount: Int!
-        directCustomers: Int!
+        directPartners: Int!
     }
 
-    input CustomerPlanTotalFilterParameter {
+    input PartnerPlanTotalFilterParameter {
         partnerName: StringOperators
         total: NumberOperators
         missingPrimary: BooleanOperators
@@ -102,31 +102,31 @@ export const customerTotalSdl = `
         draftOnly: BooleanOperators
         notAdded: BooleanOperators
         otherTerritory: BooleanOperators
-        _and: [CustomerPlanTotalFilterParameter!]
-        _or: [CustomerPlanTotalFilterParameter!]
+        _and: [PartnerPlanTotalFilterParameter!]
+        _or: [PartnerPlanTotalFilterParameter!]
     }
 
-    input CustomerPlanTotalSortParameter {
+    input PartnerPlanTotalSortParameter {
         partnerName: SortOrder
         total: SortOrder
     }
 
-    input CustomerPlanTotalListOptions {
+    input PartnerPlanTotalListOptions {
         take: Int
         skip: Int
-        "Substring match against the customer name and ERP id."
+        "Substring match against the partner name and number."
         search: String
-        "Only the customers placed on the person itself."
+        "Only the partners placed on the person itself."
         directOnly: Boolean
-        filter: CustomerPlanTotalFilterParameter
-        sort: CustomerPlanTotalSortParameter
+        filter: PartnerPlanTotalFilterParameter
+        sort: PartnerPlanTotalSortParameter
     }
 
     extend type Query {
         "Needs ReadTerritories and ReadSalesPlans; territory scope and reporting hierarchy."
-        customerPlanTotalLevel(period: CustomerPlanTotalPeriod!, person: String, skip: Int, take: Int): CustomerPlanTotalLevel!
-        customerPlanTotals(period: CustomerPlanTotalPeriod!, person: String, options: CustomerPlanTotalListOptions): CustomerPlanTotalList!
-        "At most 200 customers; one with no visible part is left out."
-        customerPlanTotalsFor(period: CustomerPlanTotalPeriod!, partnerIds: [ID!]!): [CustomerPlanTotal!]!
+        partnerPlanTotalLevel(period: PartnerPlanTotalPeriod!, person: String, skip: Int, take: Int): PartnerPlanTotalLevel!
+        partnerPlanTotals(period: PartnerPlanTotalPeriod!, person: String, options: PartnerPlanTotalListOptions): PartnerPlanTotalList!
+        "At most 200 partners; one with no visible part is left out."
+        partnerPlanTotalsFor(period: PartnerPlanTotalPeriod!, partnerIds: [ID!]!): [PartnerPlanTotal!]!
     }
 `;

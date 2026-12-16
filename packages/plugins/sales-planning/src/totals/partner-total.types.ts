@@ -2,7 +2,7 @@ import type { ListFilter, ListSort } from 'shared';
 
 import type { PlanBasis } from '../types';
 
-export interface CustomerTotalPeriod {
+export interface PartnerTotalPeriod {
     from: string;
     to: string;
     metric: string;
@@ -19,7 +19,7 @@ export type TotalPlanState =
     | 'otherBasis'
     | 'otherDefinition';
 
-export interface CustomerTotalFlags {
+export interface PartnerTotalFlags {
     missingPrimary: boolean;
     missingProduct: boolean;
     draftOnly: boolean;
@@ -27,7 +27,7 @@ export interface CustomerTotalFlags {
     otherTerritory: boolean;
 }
 
-export interface CustomerTotalPlanDto {
+export interface PartnerTotalPlanDto {
     planId: string;
     number: string;
     periodStart: string;
@@ -37,7 +37,7 @@ export interface CustomerTotalPlanDto {
     state: TotalPlanState;
 }
 
-export interface CustomerTotalPartDto {
+export interface PartnerTotalPartDto {
     territoryId: string;
     territoryName: string;
     territoryType: string;
@@ -45,10 +45,10 @@ export interface CustomerTotalPartDto {
     amount: number | null;
     // Months of the membership inside the period that no counted plan of the part covers (YYYY-MM).
     uncoveredMonths: string[];
-    plans: CustomerTotalPlanDto[];
+    plans: PartnerTotalPlanDto[];
 }
 
-export interface CustomerTotalDto extends CustomerTotalFlags {
+export interface PartnerTotalDto extends PartnerTotalFlags {
     partnerId: string;
     partnerName: string | null;
     partnerNumber: string | null;
@@ -57,11 +57,11 @@ export interface CustomerTotalDto extends CustomerTotalFlags {
     productAmount: number | null;
     // Months no counted primary plan covers; empty when the caller sees no primary part.
     uncoveredMonths: string[];
-    parts: CustomerTotalPartDto[];
+    parts: PartnerTotalPartDto[];
 }
 
-export interface CustomerTotalsDto {
-    customers: number;
+export interface PartnerTotalsDto {
+    partners: number;
     total: number | null;
     primaryAmount: number | null;
     productAmount: number | null;
@@ -72,25 +72,25 @@ export interface CustomerTotalsDto {
     otherTerritory: number;
 }
 
-export interface CustomerTotalNodeDto {
+export interface PartnerTotalNodeDto {
     personErpId: string | null;
     name: string | null;
-    totals: CustomerTotalsDto;
+    totals: PartnerTotalsDto;
 }
 
-export interface CustomerTotalLevelDto {
+export interface PartnerTotalLevelDto {
     path: Array<{ personErpId: string; name: string | null }>;
-    node: CustomerTotalNodeDto;
-    children: CustomerTotalNodeDto[];
+    node: PartnerTotalNodeDto;
+    children: PartnerTotalNodeDto[];
     childCount: number;
-    directCustomers: number;
+    directPartners: number;
 }
 
-export interface CustomerTotalListArgs {
+export interface PartnerTotalListArgs {
     take?: number | null;
     skip?: number | null;
     search?: string | null;
-    // Only the customers placed on the person, not the ones of the people below.
+    // Only the partners placed on the person, not the ones of the people below.
     directOnly?: boolean | null;
     filter?: ListFilter | null;
     sort?: ListSort | null;

@@ -10,7 +10,7 @@ import {
     type TotalLevel,
     type TotalPeriodInput,
     type TotalView,
-} from '../api/customerPlanTotals';
+} from '../api/partnerPlanTotals';
 import { buildCustomerTotalColumns } from '../components/plan-totals/planTotalColumns';
 import {
     PERIOD_KINDS,

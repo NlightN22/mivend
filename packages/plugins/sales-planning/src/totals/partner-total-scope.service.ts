@@ -8,11 +8,11 @@ import { SalesPlanMetric } from '../entities/sales-plan-metric.entity';
 import { MAX_PLAN_MONTHS, monthsOf } from '../kpi-rules';
 import { todayIso } from '@mivend/plugin-territories';
 import { PLAN_BASES } from '../types';
-import type { CustomerTotalPeriod } from './customer-total.types';
+import type { PartnerTotalPeriod } from './partner-total.types';
 
 export interface TotalQueryBase {
     visibility: string | null;
-    // The ERP ids customers may be placed on; null for the whole company.
+    // The ERP ids of the people partners may be placed on; null for the whole company.
     team: string[] | null;
     // The top of what the caller sees; null for the whole company or a caller without an ERP user.
     root: string | null;
@@ -27,14 +27,14 @@ const isDay = (value: string): boolean =>
 
 // Who is asking (territory scope, reporting hierarchy) and what is asked (period, KPI, basis).
 @Injectable()
-export class CustomerTotalScopeService {
+export class PartnerTotalScopeService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly territories: TerritoryScopeService,
         private readonly accessScope: AccessScopeService,
     ) {}
 
-    async base(ctx: RequestContext, period: CustomerTotalPeriod): Promise<TotalQueryBase> {
+    async base(ctx: RequestContext, period: PartnerTotalPeriod): Promise<TotalQueryBase> {
         const { from, to, metric, basis } = period;
         if (!isDay(from) || !isDay(to) || from > to) throw new UserInputError('Invalid period');
         if (monthsOf(from, to).length > MAX_PLAN_MONTHS) {

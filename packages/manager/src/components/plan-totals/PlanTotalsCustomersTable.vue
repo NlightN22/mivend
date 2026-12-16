@@ -9,7 +9,7 @@ import {
     MvFilterChips,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
-import { TOTAL_VIEWS, type CustomerTotal } from '../../api/customerPlanTotals';
+import { TOTAL_VIEWS, type CustomerTotal } from '../../api/partnerPlanTotals';
 import { withEntityOptions } from '../../api/entityFilters';
 import { useCardTabTable } from '../../composables/useCardTabTable';
 import { useCurrency } from '../../composables/useCurrency';

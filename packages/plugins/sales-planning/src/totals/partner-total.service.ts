@@ -13,34 +13,34 @@ import { In } from 'typeorm';
 import { Territory } from '@mivend/plugin-territories';
 
 import { countRows, pageWithTotal } from '../coverage/plan-coverage-page';
-import { CUSTOMER_TOTAL_LIST } from './customer-total-list-query';
+import { PARTNER_TOTAL_LIST } from './partner-total-list-query';
 import {
-    customerParts,
+    partnerParts,
     type MembershipRow,
     type PlanDetailRow,
     type TerritoryLabel,
-} from './customer-total-parts';
+} from './partner-total-parts';
 import { SalesPlanPartnerAccessService } from '../sales-plan-partner-access.service';
-import { CustomerTotalPeopleService } from './customer-total-people.service';
-import { CustomerTotalScopeService, type TotalQueryBase } from './customer-total-scope.service';
+import { PartnerTotalPeopleService } from './partner-total-people.service';
+import { PartnerTotalScopeService, type TotalQueryBase } from './partner-total-scope.service';
 import {
-    customerRows,
-    customerTotalCtes,
+    partnerRows,
+    partnerTotalCtes,
     membershipRows,
     partDetailCtes,
     planDetailRows,
-} from './customer-total-sql';
+} from './partner-total-sql';
 import type {
-    CustomerTotalDto,
-    CustomerTotalFlags,
-    CustomerTotalListArgs,
-    CustomerTotalPeriod,
-} from './customer-total.types';
+    PartnerTotalDto,
+    PartnerTotalFlags,
+    PartnerTotalListArgs,
+    PartnerTotalPeriod,
+} from './partner-total.types';
 
 export const MAX_TOTAL_IDS = 200;
 const DETAIL_CEILING = 20_000;
 
-interface CustomerRow extends CustomerTotalFlags {
+interface PartnerRow extends PartnerTotalFlags {
     partnerId: number;
     partnerName: string | null;
     partnerNumber: string | null;
@@ -51,25 +51,25 @@ interface CustomerRow extends CustomerTotalFlags {
 
 const amount = (value: number | null): number | null => (value === null ? null : Number(value));
 
-// The consolidated plan total per customer, read only: primary and product territory plans, nothing stored.
+// The consolidated plan total per partner, read only: primary and product territory plans, nothing stored.
 @Injectable()
-export class CustomerTotalService {
+export class PartnerTotalService {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly scopes: CustomerTotalScopeService,
-        private readonly people: CustomerTotalPeopleService,
+        private readonly scopes: PartnerTotalScopeService,
+        private readonly people: PartnerTotalPeopleService,
         private readonly partnerAccess: SalesPlanPartnerAccessService,
     ) {}
 
     async list(
         ctx: RequestContext,
-        period: CustomerTotalPeriod,
+        period: PartnerTotalPeriod,
         person: string | null,
-        args: CustomerTotalListArgs,
-    ): Promise<{ items: CustomerTotalDto[]; totalItems: number; hiddenPartners: number }> {
+        args: PartnerTotalListArgs,
+    ): Promise<{ items: PartnerTotalDto[]; totalItems: number; hiddenPartners: number }> {
         const base = await this.scopes.base(ctx, period);
         const visible = await this.partnerAccess.visibleSql(ctx, 'p');
-        const qb = this.customers(ctx, base, visible);
+        const qb = this.partners(ctx, base, visible);
         const placed = await this.people.placedUnder(ctx, base, person, args.directOnly ?? false);
         if (placed) {
             const ids = placed.filter((id): id is string => id !== null);
@@ -87,15 +87,15 @@ export class CustomerTotalService {
                 ctSearch: likeTerm(term),
             });
         }
-        applyListFilter(CUSTOMER_TOTAL_LIST, qb, args.filter ?? undefined);
+        applyListFilter(PARTNER_TOTAL_LIST, qb, args.filter ?? undefined);
         const hiddenPartners = visible
             ? await countRows(qb.clone().andWhere('u."partnerName" IS NULL'))
             : 0;
         const take = clampTake(args.take ?? undefined);
         if (take === 0) return { items: [], totalItems: await countRows(qb), hiddenPartners };
         qb.select('u.*');
-        applyListSort(CUSTOMER_TOTAL_LIST, qb, args.sort ?? undefined);
-        const page = await pageWithTotal<CustomerRow>(qb, clampSkip(args.skip ?? undefined), take);
+        applyListSort(PARTNER_TOTAL_LIST, qb, args.sort ?? undefined);
+        const page = await pageWithTotal<PartnerRow>(qb, clampSkip(args.skip ?? undefined), take);
         return {
             totalItems: page.totalItems,
             hiddenPartners,
@@ -106,28 +106,28 @@ export class CustomerTotalService {
     // The totals of named partners (a page of a plan); a partner with no part the caller sees is left out.
     async forPartners(
         ctx: RequestContext,
-        period: CustomerTotalPeriod,
+        period: PartnerTotalPeriod,
         partnerIds: readonly number[],
-    ): Promise<CustomerTotalDto[]> {
+    ): Promise<PartnerTotalDto[]> {
         if (partnerIds.length > MAX_TOTAL_IDS) {
             throw new UserInputError(`At most ${MAX_TOTAL_IDS} partners at once`);
         }
         const base = await this.scopes.base(ctx, period);
         if (partnerIds.length === 0) return [];
-        const qb = this.customers(ctx, base, await this.partnerAccess.visibleSql(ctx, 'p'))
+        const qb = this.partners(ctx, base, await this.partnerAccess.visibleSql(ctx, 'p'))
             .andWhere('u."partnerId" IN (:...ctOnly)', { ctOnly: partnerIds })
             .select('u.*');
-        const rows = await getRawManyBounded<CustomerRow>(qb, MAX_TOTAL_IDS);
+        const rows = await getRawManyBounded<PartnerRow>(qb, MAX_TOTAL_IDS);
         return this.detail(ctx, base, period, rows);
     }
 
-    private customers(
+    private partners(
         ctx: RequestContext,
         base: TotalQueryBase,
         visible: { sql: string; params: Record<string, unknown> } | null,
     ) {
-        const ctes = customerTotalCtes(base.visibility, base.team !== null);
-        return this.scopes.from(ctx, ctes, customerRows(visible?.sql ?? null), {
+        const ctes = partnerTotalCtes(base.visibility, base.team !== null);
+        return this.scopes.from(ctx, ctes, partnerRows(visible?.sql ?? null), {
             ...base.params,
             ...visible?.params,
         });
@@ -136,9 +136,9 @@ export class CustomerTotalService {
     private async detail(
         ctx: RequestContext,
         base: TotalQueryBase,
-        period: CustomerTotalPeriod,
-        rows: readonly CustomerRow[],
-    ): Promise<CustomerTotalDto[]> {
+        period: PartnerTotalPeriod,
+        rows: readonly PartnerRow[],
+    ): Promise<PartnerTotalDto[]> {
         if (rows.length === 0) return [];
         const params = { ...base.params, ctIds: rows.map(row => row.partnerId) };
         const ctes = partDetailCtes(base.visibility);
@@ -165,7 +165,7 @@ export class CustomerTotalService {
             draftOnly: row.draftOnly,
             notAdded: row.notAdded,
             otherTerritory: row.otherTerritory,
-            ...customerParts(
+            ...partnerParts(
                 period,
                 plans.filter(p => p.partnerId === row.partnerId),
                 memberships.filter(m => m.partnerId === row.partnerId),

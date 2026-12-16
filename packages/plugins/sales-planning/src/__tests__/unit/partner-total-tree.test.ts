@@ -1,12 +1,12 @@
 import { ReportingGraph, type ReportingEdge } from '@mivend/plugin-access-control';
 import { describe, expect, it } from 'vitest';
 
-import { uncoveredMonths } from '../../totals/customer-total-months';
-import { levelTree, type PersonTotals } from '../../totals/customer-total-tree';
+import { uncoveredMonths } from '../../totals/partner-total-months';
+import { levelTree, type PersonTotals } from '../../totals/partner-total-tree';
 
 const person = (id: string | null, total: number | null): PersonTotals => ({
     person: id,
-    customers: 1,
+    partners: 1,
     total,
     primaryAmount: total,
     productAmount: null,
@@ -29,9 +29,9 @@ describe('levelTree', () => {
 
     it('counts a person with two heads once above them', () => {
         const tree = levelTree([person('m', 10), person(null, 5)], edges, null, null);
-        expect(tree.totals).toMatchObject({ customers: 2, total: 15 });
+        expect(tree.totals).toMatchObject({ partners: 2, total: 15 });
         expect(tree.children.map(c => [c.erpId, c.totals.total])).toEqual([['top', 10]]);
-        expect(tree.directCustomers).toBe(1);
+        expect(tree.directPartners).toBe(1);
         const top = levelTree([person('m', 10)], edges, null, 'top');
         expect(top.totals.total).toBe(10);
         expect(top.children.map(c => c.erpId)).toEqual(['a', 'b']);
@@ -40,7 +40,7 @@ describe('levelTree', () => {
     it('keeps the total null when nothing is counted and survives a cycle', () => {
         const cycle = new ReportingGraph([edge('x', 'y'), edge('y', 'x')]);
         const tree = levelTree([person('x', null)], cycle, null, null);
-        expect(tree.totals).toMatchObject({ customers: 1, total: null });
+        expect(tree.totals).toMatchObject({ partners: 1, total: null });
         expect(tree.children).toHaveLength(1);
     });
 

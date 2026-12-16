@@ -4,7 +4,7 @@ import {
     fetchTotalsFor,
     type CustomerTotal,
     type TotalPeriodInput,
-} from '../api/customerPlanTotals';
+} from '../api/partnerPlanTotals';
 
 export type PlanPeriod = Omit<TotalPeriodInput, 'metric'>;
 

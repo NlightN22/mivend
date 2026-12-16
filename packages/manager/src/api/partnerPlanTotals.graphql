@@ -1,5 +1,5 @@
-fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
-    customers
+fragment PartnerPlanTotalSumsFields on PartnerPlanTotalSums {
+    partners
     total
     primaryAmount
     productAmount
@@ -10,7 +10,7 @@ fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
     otherTerritory
 }
 
-fragment CustomerPlanTotalFields on CustomerPlanTotal {
+fragment PartnerPlanTotalFields on PartnerPlanTotal {
     partnerId
     partnerName
     partnerNumber
@@ -41,7 +41,7 @@ fragment CustomerPlanTotalFields on CustomerPlanTotal {
     }
 }
 
-query CustomerPlanTotalMetrics {
+query PartnerPlanTotalMetrics {
     salesPlanMetrics {
         code
         name
@@ -49,13 +49,13 @@ query CustomerPlanTotalMetrics {
     }
 }
 
-query CustomerPlanTotalLevel(
-    $period: CustomerPlanTotalPeriod!
+query PartnerPlanTotalLevel(
+    $period: PartnerPlanTotalPeriod!
     $person: String
     $skip: Int
     $take: Int
 ) {
-    customerPlanTotalLevel(period: $period, person: $person, skip: $skip, take: $take) {
+    partnerPlanTotalLevel(period: $period, person: $person, skip: $skip, take: $take) {
         path {
             personErpId
             name
@@ -64,37 +64,37 @@ query CustomerPlanTotalLevel(
             personErpId
             name
             totals {
-                ...CustomerPlanTotalSumsFields
+                ...PartnerPlanTotalSumsFields
             }
         }
         children {
             personErpId
             name
             totals {
-                ...CustomerPlanTotalSumsFields
+                ...PartnerPlanTotalSumsFields
             }
         }
         childCount
-        directCustomers
+        directPartners
     }
 }
 
-query CustomerPlanTotals(
-    $period: CustomerPlanTotalPeriod!
+query PartnerPlanTotals(
+    $period: PartnerPlanTotalPeriod!
     $person: String
-    $options: CustomerPlanTotalListOptions
+    $options: PartnerPlanTotalListOptions
 ) {
-    customerPlanTotals(period: $period, person: $person, options: $options) {
+    partnerPlanTotals(period: $period, person: $person, options: $options) {
         items {
-            ...CustomerPlanTotalFields
+            ...PartnerPlanTotalFields
         }
         totalItems
         hiddenPartners
     }
 }
 
-query CustomerPlanTotalsFor($period: CustomerPlanTotalPeriod!, $partnerIds: [ID!]!) {
-    customerPlanTotalsFor(period: $period, partnerIds: $partnerIds) {
-        ...CustomerPlanTotalFields
+query PartnerPlanTotalsFor($period: PartnerPlanTotalPeriod!, $partnerIds: [ID!]!) {
+    partnerPlanTotalsFor(period: $period, partnerIds: $partnerIds) {
+        ...PartnerPlanTotalFields
     }
 }

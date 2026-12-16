@@ -37,7 +37,7 @@ const rows = computed(() =>
     (s.level.value?.children ?? []).map(child => ({
         id: child.personErpId ?? '',
         person: child.name ?? t('planTotals.unnamed', { id: child.personErpId }),
-        customers: n(child.totals.customers),
+        customers: n(child.totals.partners),
         total: money(child.totals.total),
         primaryAmount: money(child.totals.primaryAmount),
         productAmount: money(child.totals.productAmount),

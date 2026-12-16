@@ -6,17 +6,17 @@ import { dropTestSchema } from 'shared';
 import { SalesPlanPartnerAccessService } from '../../sales-plan-partner-access.service';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
-import { CustomerTotalPeopleService } from '../../totals/customer-total-people.service';
-import { CustomerTotalScopeService } from '../../totals/customer-total-scope.service';
-import { CustomerTotalService } from '../../totals/customer-total.service';
-import type { CustomerTotalDto } from '../../totals/customer-total.types';
+import { PartnerTotalPeopleService } from '../../totals/partner-total-people.service';
+import { PartnerTotalScopeService } from '../../totals/partner-total-scope.service';
+import { PartnerTotalService } from '../../totals/partner-total.service';
+import type { PartnerTotalDto } from '../../totals/partner-total.types';
 import { partnerIdOf, setOwner } from './partner-owner-kit';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
 // Real Postgres: primary plus product territory plans of one partner, per period and caller.
 let f: CompositionFixture;
-let totals: CustomerTotalService;
-let people: CustomerTotalPeopleService;
+let totals: PartnerTotalService;
+let people: PartnerTotalPeopleService;
 let product: number;
 let partnerScope = { all: true, administratorIds: [] as string[] };
 let caller: { kind: 'all' | 'department' | 'own'; administratorId: string };
@@ -26,7 +26,7 @@ const JANUARY = { ...YEAR, to: '2999-01-31' };
 const FEBRUARY = { ...YEAR, from: '2999-02-01', to: '2999-02-28' };
 
 beforeAll(async () => {
-    f = await createCompositionFixture('sales_plan_customer_total');
+    f = await createCompositionFixture('sales_plan_partner_total');
     await f.dataSource.query(
         `CREATE TABLE "employee_manager" ("erpId" varchar NOT NULL, "managerErpIds" text[] NOT NULL,
             "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false);
@@ -36,7 +36,7 @@ beforeAll(async () => {
         resolveTerritoryScope: async () => caller,
         getActorErpId: async () => `erp-${caller.administratorId}`,
     } as never;
-    const scopes = new CustomerTotalScopeService(
+    const scopes = new PartnerTotalScopeService(
         f.connection,
         new TerritoryScopeService(
             f.connection,
@@ -46,12 +46,12 @@ beforeAll(async () => {
         ),
         access,
     );
-    people = new CustomerTotalPeopleService(
+    people = new PartnerTotalPeopleService(
         f.connection,
         scopes,
         new ReportingHierarchyService(f.connection),
     );
-    totals = new CustomerTotalService(
+    totals = new PartnerTotalService(
         f.connection,
         scopes,
         people,
@@ -137,16 +137,16 @@ async function overlappingPlan(from: string, to: string, amount: number): Promis
     );
 }
 
-const only = async (period: typeof YEAR): Promise<CustomerTotalDto> => {
+const only = async (period: typeof YEAR): Promise<PartnerTotalDto> => {
     const page = await totals.list(f.ctx, period, null, {});
     expect(page.totalItems).toBe(1);
     return page.items[0];
 };
 
-const states = (row: CustomerTotalDto): string[] =>
+const states = (row: PartnerTotalDto): string[] =>
     row.parts.flatMap(p => p.plans.map(x => `${p.territoryType}:${x.state}:${x.amount}`));
 
-describe('consolidated customer plan total', () => {
+describe('consolidated partner plan total', () => {
     it('adds the primary and the product plan of one month', async () => {
         await plan(f.primary, JANUARY.from, JANUARY.to, 800);
         await plan(product, JANUARY.from, JANUARY.to, 200);
@@ -249,16 +249,16 @@ describe('visibility and hierarchy levels', () => {
         expect(level.children.map(c => [c.personErpId, c.totals.total])).toEqual([['erp-2', 200]]);
     });
 
-    it('sums every level once, each customer under the primary manager', async () => {
+    it('sums every level once, each partner under the primary manager', async () => {
         const top = await people.level(f.ctx, JANUARY, null, {});
-        expect(top.node.totals).toMatchObject({ customers: 1, total: 1000 });
+        expect(top.node.totals).toMatchObject({ partners: 1, total: 1000 });
         expect(top.children.map(c => [c.personErpId, c.name, c.totals.total])).toEqual([
             ['erp-4', 'person4', 1000],
         ]);
 
         const under = await people.level(f.ctx, JANUARY, 'erp-1', {});
         expect(under.path.map(p => p.personErpId)).toEqual(['erp-4', 'erp-1']);
-        expect(under.directCustomers).toBe(1);
+        expect(under.directPartners).toBe(1);
         expect((await totals.list(f.ctx, JANUARY, 'erp-2', {})).totalItems).toBe(0);
         expect((await totals.list(f.ctx, JANUARY, 'erp-4', {})).totalItems).toBe(1);
         expect((await totals.list(f.ctx, JANUARY, 'erp-4', { directOnly: true })).totalItems).toBe(

@@ -17,10 +17,10 @@ import { PlanningModelEditService } from './planning-model/planning-model-edit.s
 import { PlanningModelKindService } from './planning-model/planning-model-kind.service';
 import { PlanningModelResolver } from './planning-model/planning-model.resolver';
 import { PlanningModelService } from './planning-model/planning-model.service';
-import { CustomerTotalPeopleService } from './totals/customer-total-people.service';
-import { CustomerTotalScopeService } from './totals/customer-total-scope.service';
-import { CustomerTotalResolver } from './totals/customer-total.resolver';
-import { CustomerTotalService } from './totals/customer-total.service';
+import { PartnerTotalPeopleService } from './totals/partner-total-people.service';
+import { PartnerTotalScopeService } from './totals/partner-total-scope.service';
+import { PartnerTotalResolver } from './totals/partner-total.resolver';
+import { PartnerTotalService } from './totals/partner-total.service';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
 import { PlanCancellationRequestPort } from './plan-cancellation-request.port';
 import { SalesPlanCancellationDecisionService } from './sales-plan-cancellation-decision.service';
@@ -145,9 +145,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFrozenScopeService,
         PlanCoverageService,
         PlanCoverageProductsService,
-        CustomerTotalScopeService,
-        CustomerTotalPeopleService,
-        CustomerTotalService,
+        PartnerTotalScopeService,
+        PartnerTotalPeopleService,
+        PartnerTotalService,
         SalesPlanFrozenPartnersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
@@ -222,7 +222,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             SalesPlanChangeResolver,
             SalesPlanCancellationResolver,
             PlanCoverageResolver,
-            CustomerTotalResolver,
+            PartnerTotalResolver,
             SalesPlanFrozenResolver,
         ],
     },
