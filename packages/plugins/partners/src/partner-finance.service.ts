@@ -46,7 +46,7 @@ export class PartnerFinanceService {
             this.connection,
             ctx,
             `SELECT c.id, c."shortName" AS name, c.inn, c."isActive", c."creditLimit"
-             FROM counterparty c WHERE c.id::text = ANY($1::text[]) ORDER BY c."shortName", c.id`,
+             FROM counterparty c WHERE c.id = ANY($1::int[]) ORDER BY c."shortName", c.id`,
             [ids],
             FINANCE_MAX_COUNTERPARTIES,
         );

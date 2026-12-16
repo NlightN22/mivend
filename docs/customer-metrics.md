@@ -168,7 +168,7 @@ the partner card in the manager portal: partner totals and the per-counterparty 
   counterparties; `PartnerFinanceService` (plugin partners) resolves the set.
 - **Set.** The open links of the partner to the counterparties the caller may see (counterparty visibility and reporting
   hierarchy as everywhere). A hidden counterparty is never read or counted; the total is therefore a sum over the visible
-  ones. More than 500 counterparties fails with `QUERY_TOO_LARGE` instead of truncating.
+  ones, not over all of them; the panel does not say that some are hidden. More than 500 counterparties fails with `QUERY_TOO_LARGE` instead of truncating.
 - **Definitions.** Balance is the signed ledger balance (positive = the counterparty owes us). Debt = the positive balance,
   taken per counterparty, so one counterparty's overpayment never offsets another's debt. Used = debt in the limit
   currency. Overdue is capped at the balance per contract (same as `counterpartyOverdue`); the aging buckets are the open
