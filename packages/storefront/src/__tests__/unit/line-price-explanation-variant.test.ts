@@ -17,6 +17,8 @@ const explanation = {
     price: 970,
 };
 
+const mounted: Array<{ unmount: () => void }> = [];
+
 async function open(locale: 'en' | 'ru'): Promise<void> {
     await setLocale(locale);
     const wrapper = mount(LinePriceExplanation, {
@@ -24,6 +26,7 @@ async function open(locale: 'en' | 'ru'): Promise<void> {
         global: { plugins: [i18n] },
         attachTo: document.body,
     });
+    mounted.push(wrapper);
     await wrapper.find('[data-testid="why-price"]').trigger('click');
     await flushPromises();
     await flushPromises();
@@ -40,6 +43,8 @@ beforeEach(() => {
     shopApi.mockResolvedValue({ priceExplanationForVariant: explanation });
 });
 afterEach(async () => {
+    mounted.splice(0).forEach(w => w.unmount());
+    await flushPromises();
     document.body.innerHTML = '';
     await setLocale('en');
 });
