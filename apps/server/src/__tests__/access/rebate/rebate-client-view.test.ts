@@ -15,7 +15,7 @@ const QUERIES: Array<[string, string]> = [
     ],
     [
         'rebateProgressForMe',
-        `query($u: String!) { rebateProgressForMe(agreementUuid: $u) { ratePercent assortment { bought missing { name } } } }`,
+        `query($u: String!) { rebateProgressForMe(agreementUuid: $u) { ratePercent forecastTurnover forecastBonusAmount assortment { bought missing { name } } } }`,
     ],
     [
         'rebateSettlementsForMe',

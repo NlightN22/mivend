@@ -6,6 +6,7 @@ import { clientPartnerUuid } from './rebate-client-partner';
 import { amountAtGoal, amountIfEnded, progressOf, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
+import { forecastOf } from './rebate-forecast';
 import { currentWindow, measureRebate } from './rebate-measure';
 
 const PUBLISHED = `a."publishedToClient" = true AND a.status IN ('active', 'suspended', 'ended')`;
@@ -21,6 +22,8 @@ export interface ClientRebateProgress {
     goalPercent: number | null;
     amountIfEndedNow: number;
     amountAtGoal: number | null;
+    forecastTurnover: number | null;
+    forecastBonusAmount: number | null;
     dataDate: Date;
     assortment: AssortmentProgress | null;
 }
@@ -113,6 +116,16 @@ export class RebateClientReadService {
         // Settlements of earlier assortment intervals paid for other turnover; they only use up the limit.
         const paid = Number(settled.total);
         const room = limit === null || !agreement.assortment ? limit : Math.max(limit - paid, 0);
+        const forecast = agreement.assortment
+            ? null
+            : forecastOf(
+                  turnover.scale,
+                  turnover.amount,
+                  { from: agreement.periodFrom, to: agreement.periodTo },
+                  today,
+                  room,
+                  paid,
+              );
         return {
             ratePercent: p.ratePercent,
             currentStep: p.currentStep,
@@ -129,6 +142,8 @@ export class RebateClientReadService {
                 agreement.assortment ? 0 : paid,
             ),
             amountAtGoal: amountAtGoal(agreement.scale, goal, limit),
+            forecastTurnover: forecast?.forecastTurnover ?? null,
+            forecastBonusAmount: forecast?.forecastBonusAmount ?? null,
             dataDate: turnover.dataDate,
             assortment: turnover.assortment,
         };

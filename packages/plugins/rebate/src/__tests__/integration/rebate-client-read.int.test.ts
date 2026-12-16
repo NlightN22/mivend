@@ -136,6 +136,22 @@ describe('RebateClientReadService on real Postgres', () => {
         });
     });
 
+    it('forecasts the bonus at the current pace, never above the limit', async () => {
+        expect(await service.progress(ctx(), A_OWN)).toMatchObject({
+            forecastTurnover: 1_194_059,
+            forecastBonusAmount: 47_762 - 20_000,
+        });
+        await db.query(`UPDATE rebate_agreement SET "limitAmount" = 21000 WHERE uuid = $1`, [
+            A_OWN,
+        ]);
+        expect(await service.progress(ctx(), A_OWN)).toMatchObject({ forecastBonusAmount: 1_000 });
+        turnover = { amount: 0, dataDate: new Date('2027-06-01T00:00:00Z') };
+        expect(await service.progress(ctx(), A_OWN)).toMatchObject({
+            forecastTurnover: null,
+            forecastBonusAmount: null,
+        });
+    });
+
     it('caps the amount by the limit', async () => {
         await db.query(`UPDATE rebate_agreement SET "limitAmount" = 21000 WHERE uuid = $1`, [
             A_OWN,

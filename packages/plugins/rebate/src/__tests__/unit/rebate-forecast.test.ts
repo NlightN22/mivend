@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+
+import { forecastOf } from '../../rebate-forecast';
+
+const SCALE = [
+    { threshold: 100_000, ratePercent: 2 },
+    { threshold: 500_000, ratePercent: 4 },
+];
+const PERIOD = { from: '2027-01-01', to: '2027-01-10' };
+
+describe('forecastOf', () => {
+    it('spreads the turnover so far over the whole period and applies the scale', () => {
+        expect(forecastOf(SCALE, 300_000, PERIOD, '2027-01-05', null, 0)).toEqual({
+            forecastTurnover: 600_000,
+            forecastBonusAmount: 24_000,
+        });
+    });
+
+    it('is null before the period, without turnover and without a scale', () => {
+        expect(forecastOf(SCALE, 100, PERIOD, '2026-12-31', null, 0)).toBeNull();
+        expect(forecastOf(SCALE, 0, PERIOD, '2027-01-05', null, 0)).toBeNull();
+        expect(forecastOf([], 100, PERIOD, '2027-01-05', null, 0)).toBeNull();
+    });
+
+    it('on the first day projects one day over the whole period', () => {
+        expect(forecastOf(SCALE, 60_000, PERIOD, '2027-01-01', null, 0)?.forecastTurnover).toBe(
+            600_000,
+        );
+    });
+
+    it('on the last day and after it forecasts the fact itself', () => {
+        expect(forecastOf(SCALE, 600_000, PERIOD, '2027-01-10', null, 0)?.forecastTurnover).toBe(
+            600_000,
+        );
+        expect(forecastOf(SCALE, 600_000, PERIOD, '2027-02-01', null, 0)?.forecastTurnover).toBe(
+            600_000,
+        );
+    });
+
+    it('never exceeds the top step rate or the limit, and nets off the settled amount', () => {
+        expect(forecastOf(SCALE, 900_000, PERIOD, '2027-01-05', null, 0)?.forecastBonusAmount).toBe(
+            72_000,
+        );
+        expect(
+            forecastOf(SCALE, 900_000, PERIOD, '2027-01-05', 10_000, 0)?.forecastBonusAmount,
+        ).toBe(10_000);
+        expect(
+            forecastOf(SCALE, 300_000, PERIOD, '2027-01-05', null, 4_000)?.forecastBonusAmount,
+        ).toBe(20_000);
+    });
+});

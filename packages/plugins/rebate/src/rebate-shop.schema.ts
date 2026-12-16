@@ -46,6 +46,8 @@ export const rebateShopSchema: DocumentNode = gql`
         goalPercent: Int
         amountIfEndedNow: Float!
         amountAtGoal: Float
+        forecastTurnover: Float
+        forecastBonusAmount: Float
         dataDate: DateTime!
         assortment: ClientRebateAssortmentProgress
     }
