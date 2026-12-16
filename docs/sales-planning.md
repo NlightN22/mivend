@@ -223,7 +223,7 @@ unit to partners, and keyed `sales_plan_version_range` by `partnerUuid`. It fail
   `hiddenPartners` (rows of the whole filtered list the caller may not read by name; the coverage summary has it too). The portal shows
   "Partners outside your access: N" on the partners tab, the totals page and the coverage list, and a card on the coverage page. Amounts and
   counts keep including them; the fix for a partner nobody limited sees is to give it a responsible administrator (partner card).
-- **Totals and coverage.** The consolidated total (`customerPlanTotals*`) and the plan coverage pages are per partner; the operation names of the total keep `customer`.
+- **Totals and coverage.** The consolidated total (`partnerPlanTotals*`) and the plan coverage pages are per partner.
 - **Approval contracts.** `composition.customerCount` of a cancellation is the number of partner lines; no contract field changed.
 
 ## Territory plans (#433)
@@ -295,15 +295,15 @@ partner lines; readers of the whole plan also see every frozen member without a 
 remainder is not listed). A customer outside the caller's counterparty visibility stays unnamed and cannot be matched by name. The fact of
 a partners page is read with `salesPlanLineFacts` (see "Fact and plan against fact").
 
-## Consolidated total per customer (#446)
+## Consolidated total per partner (#446)
 
-A read-only figure: approved primary territory plans plus approved product territory plans of one customer. Nothing is
-stored, split or approved, and no plan changes. Page **Planning > Plan totals** (`/planning/customer-totals`) and the
-column "Customer total" on the customers tab of a territory plan (over the plan period and basis). API:
-`customerPlanTotalLevel`, `customerPlanTotals`, `customerPlanTotalsFor` (at most 200 customers), rights
+A read-only figure: approved primary territory plans plus approved product territory plans of one partner. Nothing is
+stored, split or approved, and no plan changes. Page **Planning > Plan totals** (`/planning/partner-totals`) and the
+column "Partner total" on the partners tab of a territory plan (over the plan period and basis). API:
+`partnerPlanTotalLevel`, `partnerPlanTotals`, `partnerPlanTotalsFor` (at most 200 partners), rights
 `ReadTerritories` and `ReadSalesPlans`.
 
-- **What is added.** Customer lines of the effective approved version of territory plans, for one KPI and one basis.
+- **What is added.** Partner lines of the effective approved version of territory plans, for one KPI and one basis.
   "Same KPI definition" is the current unit, fact source and slice sets of the KPI; a plan frozen with others is shown
   as `otherDefinition` and not added (a rename changes nothing). Plan lines carry no currency: all amounts are minor
   units of the portal currency. Ratio (non-additive) KPIs are refused. Plans without a territory are not part of it.
@@ -311,15 +311,16 @@ column "Customer total" on the customers tab of a territory plan (over the plan 
   overlapping it partly (`partial`) is never spread or added. Overlapping inside plans of one slot (primary
   territories: the channel; a product territory: itself) are taken from the longest, then the earliest, then the oldest:
   a plan is `overlap` only when it overlaps one already counted, not one that was itself left out.
-- **Marks.** A draft or submitted plan without an approved version is shown without its amount. A customer with a
+- **Marks.** A draft or submitted plan without an approved version is shown without its amount. A partner with a
   visible primary or product territory (member in the period, or a plan line) and no added plan there is marked, and
   months with a day no added plan covers are listed.
 - **Visibility.** The territory scope by the reporting hierarchy: only parts of territories the caller sees are shown
   and added, and overlaps are judged among them. A partner with anything in another territory carries only the mark
   `otherTerritory`: no amount, name or plan state of it leaves the server.
-- **Partner names.** The totals name and search partners by the territory scope alone (as the territory members list
-  does), while the composition tabs of a plan hide the name of a customer outside the caller's counterparty visibility;
-  on those tabs such a partner also gets no total.
+- **Partner names.** The totals name and search a partner (by name or number) only inside the caller's partner scope: the
+  effective account owner in the caller's reporting subtree, or the whole company (`SalesPlanPartnerAccessService`, as on
+  the composition tabs of a plan). Any other partner stays in the list and in the sums without a name and is counted in
+  `hiddenPartners`; on those tabs such a partner also gets no total.
 - **Hierarchy levels.** A partner sits on one person: the plan manager (else the current assignee, else the territory
   head) of its first visible part, the primary one first, taken inside the caller's team. A level sums the partners of
   the person and everybody below, so nothing is counted twice, also with several heads.
