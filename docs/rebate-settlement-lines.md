@@ -13,7 +13,7 @@ Rules are in ADR-010 "Settlement lines and returns after a payout"; this is how 
 Known limitations:
 
 - An assortment agreement is recovered for its latest confirmed settlement only: a return that names goods of an earlier period does not withhold that period's rebate.
-- A growth agreement has no recovery: its interval is judged alone against its own fixed base, not by a net base of the whole agreement. A return after the base is fixed does not change the settled interval; it is corrected only by an explicit recalculation.
+- A growth agreement has no recovery yet, which is a gap against ADR-010 (a return never keeps a paid rebate). When it is built the period must be recalculated without the returned goods on the growth scale with the fixed base of that period (the percent thresholds are judged against the stored base, never against a net base of the whole agreement), and the whole difference from what was paid is withheld, as for turnover and assortment.
 - A late return dated inside an already settled period is not a recovery: the recalculation uses the stored net base, and the next settlement does not see it either.
 - A return without `baseDocumentId` is not recovered (its realization is unknown).
 - Rows with an unknown amount (`amount_unknown`) are skipped, as the turnover skips them.
