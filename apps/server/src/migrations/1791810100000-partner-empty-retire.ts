@@ -3,8 +3,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 const OPS = `'move', 'split', 'merge', 'review-resolve', 'populate', 'populate-rollback', 'populate-sync', 'credit-init', 'credit-change', 'close-inactive'`;
 
 // #330: a partner left without an open counterparty is deactivated or gets a task; the task rows are the outbox to the task service.
-export class PartnerEmptyRetire1791810000000 implements MigrationInterface {
-    name = 'PartnerEmptyRetire1791810000000';
+export class PartnerEmptyRetire1791810100000 implements MigrationInterface {
+    name = 'PartnerEmptyRetire1791810100000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
