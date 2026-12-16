@@ -8,7 +8,7 @@ export async function createSettlementTables(db: DataSource): Promise<void> {
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid, status varchar default 'created',
         kind varchar not null default 'regular', "correctsSettlementUuid" uuid, "recalculationVersion" int not null default 0,
-        revision int default 0, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent', "createdAt" timestamp default now())`);
+        revision int default 0, "overlapTrace" jsonb, "reviewedAt" timestamp, "erpTransferStatus" varchar default 'not_sent', "createdAt" timestamp default now())`);
     await db.query(
         `CREATE UNIQUE INDEX settlement_period ON rebate_settlement ("agreementUuid", "periodFrom", "periodTo") WHERE kind = 'regular'`,
     );

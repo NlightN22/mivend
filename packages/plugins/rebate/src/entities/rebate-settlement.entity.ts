@@ -3,6 +3,7 @@ import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { AssortmentCounts } from '../rebate-assortment';
+import type { OverlapTrace } from '../overlap/rebate-overlap-types';
 
 const money = { to: (v: number) => v, from: (v: string) => Number(v) };
 
@@ -97,4 +98,8 @@ export class RebateSettlement extends UuidEntity {
     // Item counts of an assortment fact; null for a turnover one.
     @Column({ type: 'jsonb', nullable: true })
     assortment!: AssortmentCounts | null;
+
+    // The compatibility policy decision that cut the amount, null when no overlap approval applied.
+    @Column({ type: 'jsonb', nullable: true })
+    overlapTrace!: OverlapTrace | null;
 }

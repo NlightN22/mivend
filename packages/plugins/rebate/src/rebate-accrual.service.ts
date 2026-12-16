@@ -5,11 +5,13 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { bookWindow, type AccrualOutcome, type AccrualWindow } from './rebate-accrual-window';
 import {
     loadRebateBasis,
+    partnerLockKey,
     rebateRefLockKey,
     type RebateBasis,
     type RebateRef,
 } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
+import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { currentWindow, measureRebate } from './rebate-measure';
 import type { SettlementPeriod } from './rebate-periods';
@@ -22,6 +24,7 @@ export class RebateAccrualService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
+        private readonly overlap?: RebateOverlapShareService,
     ) {}
 
     accrue(ctx: RequestContext, agreementUuid: string, asOf: string): Promise<AccrualOutcome> {
@@ -41,7 +44,16 @@ export class RebateAccrualService {
         );
     }
 
-    private book(ctx: RequestContext, ref: RebateRef, asOf: string): Promise<AccrualOutcome> {
+    // The partner lock comes first, as in filing and joining: an overlap decision never lands between two documents of one partner.
+    private async book(ctx: RequestContext, ref: RebateRef, asOf: string): Promise<AccrualOutcome> {
+        const early = await loadRebateBasis(this.connection, ctx, ref);
+        if (!early) return 'skipped';
+        return withAggregateLock(this.connection, ctx, partnerLockKey(early.partnerUuid), txCtx =>
+            this.bookLocked(txCtx, ref, asOf),
+        );
+    }
+
+    private bookLocked(ctx: RequestContext, ref: RebateRef, asOf: string): Promise<AccrualOutcome> {
         return withAggregateLock(this.connection, ctx, rebateRefLockKey(ref), async txCtx => {
             const basis = await loadRebateBasis(this.connection, txCtx, ref);
             if (!basis || basis.status !== 'active') return 'skipped';
@@ -92,7 +104,19 @@ export class RebateAccrualService {
     ): Promise<AccrualOutcome> {
         const owner = scopeOwnerOf(basis);
         const fact = await measureRebate(this.facts, ctx, basis, counted.from, counted.to, owner);
-        if (fact) return bookWindow(this.connection, ctx, basis, window, to, fact);
+        const overlap = this.overlap;
+        if (fact)
+            return bookWindow(
+                this.connection,
+                ctx,
+                basis,
+                window,
+                to,
+                fact,
+                overlap &&
+                    ((cumulative, base) =>
+                        overlap.adjust(ctx, basis, { cumulative, base }, counted.to)),
+            );
         // Outside the program scope is not participating: nothing new, nothing booked is reversed.
         const outside =
             basis.programUuid && (await this.facts.isOutsideScope(ctx, owner, basis.partnerUuid));

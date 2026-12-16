@@ -6,6 +6,7 @@ import type { RebateSettlement } from './entities/rebate-settlement.entity';
 import { loadRebateBasis } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
 import { measureRebate } from './rebate-measure';
+import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import {
     assertOpen,
@@ -27,6 +28,7 @@ export class RebateReviewService {
         private readonly connection: TransactionalConnection,
         private readonly facts: RebateFactPort,
         private readonly lines: RebateSettlementLinesService,
+        private readonly overlap?: RebateOverlapShareService,
     ) {}
 
     adjust(
@@ -91,8 +93,18 @@ export class RebateReviewService {
             );
             if (!turnover) throw new RebateReviewError('FACT_UNKNOWN');
             const accrual = accrualDelta(turnover.scale, turnover.amount, 0, basis.limit);
+            const shared = this.overlap
+                ? await this.overlap.adjust(
+                      txCtx,
+                      basis,
+                      { cumulative: accrual.cumulative, base: turnover.amount },
+                      factTo,
+                  )
+                : null;
+            if (shared === 'unknown') throw new RebateReviewError('FACT_UNKNOWN');
             const room = basis.limit === null ? Infinity : basis.limit - others.due;
-            const amount = Math.max(0, Math.min(accrual.cumulative - baseline, room));
+            const cumulative = shared ? shared.cumulative : accrual.cumulative;
+            const amount = Math.max(0, Math.min(cumulative - baseline, room));
             if (amount + settlement.adjustmentAmount < 0) {
                 throw new RebateReviewError('ADJUSTMENT_NEGATIVE');
             }
@@ -112,6 +124,7 @@ export class RebateReviewService {
                 amount,
                 status: 'created',
                 reviewNote: null,
+                overlapTrace: shared?.trace ?? null,
             });
             await saveReviewed(this.connection, txCtx, settlement, ctx);
             await this.lines.removeAll(txCtx, settlement.uuid);

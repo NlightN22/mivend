@@ -623,6 +623,10 @@ The partner amount and term (`Partner.creditLimitAmount`, `creditTermDays`) chan
 against the pinned schema and cross rules (uuid `documentId`, period order, ascending thresholds, highest rate). Lifecycle
 and rules: `docs/rebate.md` "Mass programs".
 
+## Rebate overlap approvals (not in the contract yet, #503)
+
+Contract 6.33.0 has no kind for approving overlapping rebates of one partner and closes the rebate bodies, so nothing is sent: `RebateOverlapApprovalPort` has no sender and a filing fails closed (`docs/rebate-overlap.md`). It needs a kind (for example `rebate.overlap`) with the documents, their maximum amounts, the total payout, the policy and the cap.
+
 ## Rebate settlement approvals (`rebate.settlement`, contract 6.28.0)
 
 `submitRebateSettlement` queues the request in the rebate agreement outbox (`documentId` settlement uuid,

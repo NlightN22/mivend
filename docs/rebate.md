@@ -292,9 +292,9 @@ after an exit.
 - Settlements and accrual slices keep `assortment {met, total, target}` (`met` = items bought).
 - Approval requests (contract 6.31.0) send `assortmentItems` (`id` = ERP id) and `assortmentTarget`; a settlement request sends `assortment` counts.
 
-## Interim guard against paying twice (#503)
+## Overlapping rebates (#503)
 
-- Filing or activating an agreement, and joining a program, is refused while another live rebate of the partner (in approval, active or suspended, any metric, agreement or joined program) overlaps in period, goods and counterparties; an unknown scope counts as overlapping. The guard stays until #503 applies the compatibility policy.
+Two rebates of one partner that overlap in period and goods are forbidden by default (the guard of the assortment metric work); an overlap is lifted only by a separate approval that applies a compatibility policy. Everything about it is in [`rebate-overlap.md`](rebate-overlap.md).
 
 ## Partner card
 
@@ -336,7 +336,7 @@ Entity `MechanismTemplate`, table `rebate_template` (kept, so documents keep the
 - Rights: writes and drafts need `ManageCommercialSettings`; `ReadRebate` reads published and retired versions.
 - Admin API: `mechanismTemplates`, `mechanismTemplate`, `mechanismTemplateOptions`, `create…`, `updateMechanismTemplateDraft`, `publishMechanismTemplate`, `createMechanismTemplateVersion`, `retireMechanismTemplate`.
 - The built-in catalog (`templates/mechanism-template-catalog.ts`) is seeded once per key. Rebate templates whose metric no accrual calculates cannot be published.
-- Read by rebate agreements and programs: metrics, intervals, goal kinds, budget policies, joining modes, the maximum rate, allowed roles and field rules. Not read yet: control level, compatibility; special terms and marketing activities read the published version of their own kind (`docs/special-terms-and-marketing.md` "Templates").
+- Read by rebate agreements and programs: metrics, intervals, goal kinds, budget policies, joining modes, the maximum rate, allowed roles and field rules. Not read yet: control level; compatibility is chosen per overlap approval (`rebate-overlap.md`); special terms and marketing activities read the published version of their own kind (`docs/special-terms-and-marketing.md` "Templates").
 
 ### Template terms in agreements and programs
 

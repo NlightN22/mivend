@@ -4,7 +4,10 @@ import { ctxQuery } from 'shared';
 import { assortmentCounts } from './rebate-assortment';
 import type { RebateBasis } from './rebate-basis';
 import type { RebateMeasure } from './rebate-measure';
+import type { OverlapShare } from './overlap/rebate-overlap-share.service';
 import { accrualDelta } from './rebate-scale';
+
+export type OverlapAdjust = (cumulative: number, base: number) => Promise<OverlapShare | 'unknown'>;
 
 export type AccrualOutcome = 'accrued' | 'reversed' | 'unchanged' | 'unknown' | 'skipped';
 
@@ -40,13 +43,17 @@ export async function bookWindow(
     window: AccrualWindow,
     to: string,
     fact: RebateMeasure,
+    adjust?: OverlapAdjust,
 ): Promise<AccrualOutcome> {
     const booked = await bookedIn(connection, ctx, basis, window);
     if (booked.lastSliceTo && booked.lastSliceTo > to) return 'skipped';
     const limit = basis.limit === null ? null : Math.max(basis.limit - booked.earlier, 0);
     const result = accrualDelta(fact.scale, fact.amount, booked.accrued, limit);
-    if (result.delta === 0) return 'unchanged';
-    const kind = result.delta > 0 ? 'accrual' : 'reversal';
+    const shared = adjust ? await adjust(result.cumulative, fact.amount) : null;
+    if (shared === 'unknown') return 'unknown';
+    const delta = shared ? shared.cumulative - booked.accrued : result.delta;
+    if (delta === 0) return 'unchanged';
+    const kind = delta > 0 ? 'accrual' : 'reversal';
     const from = booked.lastSliceTo ?? window.from;
     const [origin] =
         kind === 'reversal'
@@ -75,12 +82,20 @@ export async function bookWindow(
             origin?.uuid ?? null,
             fact.amount,
             result.ratePercent,
-            result.delta,
+            delta,
             fact.dataDate,
             basis.programUuid,
             assortmentCounts(fact.assortment),
         ],
     );
     if (inserted.length === 0) return 'unchanged';
+    if (shared?.trace) {
+        await ctxQuery(
+            connection,
+            ctx,
+            `UPDATE rebate_accrual_slice SET "overlapTrace" = $2 WHERE uuid = $1`,
+            [inserted[0].uuid, JSON.stringify(shared.trace)],
+        );
+    }
     return kind === 'accrual' ? 'accrued' : 'reversed';
 }

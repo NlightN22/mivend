@@ -6,6 +6,7 @@ import { ctxQuery } from 'shared';
 import type { RebateBasis } from './rebate-basis';
 import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
+import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { accrualDelta } from './rebate-scale';
 
 export interface PrefetchedReturns {
@@ -31,6 +32,7 @@ export class RebateRecoveryService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly lines: RebateSettlementLinesService,
+        private readonly overlap?: RebateOverlapShareService,
     ) {}
 
     // The slow ListSalesLines reads run before the lock; recover() uses them only while the same original is still the latest.
@@ -73,12 +75,21 @@ export class RebateRecoveryService {
         const returns = prefetched.returns;
         if (!returns || returns.length === 0) return null;
         const returned = returns.reduce((sum, l) => sum - l.baseAmount, 0);
-        const due = accrualDelta(
-            basis.scale,
-            Math.max(0, Number(original.factBase) - returned),
-            0,
-            basis.limit,
-        );
+        const base = Math.max(0, Number(original.factBase) - returned);
+        const accrual = accrualDelta(basis.scale, base, 0, basis.limit);
+        const shared = this.overlap
+            ? await this.overlap.adjust(
+                  ctx,
+                  basis,
+                  { cumulative: accrual.cumulative, base },
+                  original.periodTo,
+              )
+            : null;
+        if (shared === 'unknown') return null;
+        const due = {
+            ratePercent: accrual.ratePercent,
+            cumulative: shared?.cumulative ?? accrual.cumulative,
+        };
         const [paid] = await ctxQuery<Array<{ paid: string; version: number }>>(
             this.connection,
             ctx,

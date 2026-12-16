@@ -82,3 +82,7 @@ export {
     RebateReserveRateService,
     RebateReserveUnreadableError,
 } from './src/rebate-reserve-rate.service';
+export { RebateOverlapApprovalPort } from './src/overlap/rebate-overlap-approval.port';
+export type { RebateOverlapSender } from './src/overlap/rebate-overlap-approval.port';
+export { RebateOverlapService } from './src/overlap/rebate-overlap.service';
+export type { OverlapDecision, OverlapDecisionResult } from './src/overlap/rebate-overlap.service';

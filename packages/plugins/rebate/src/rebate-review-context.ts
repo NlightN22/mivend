@@ -2,7 +2,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { RebateSettlement } from './entities/rebate-settlement.entity';
-import { rebateRefLockKey, type RebateRef } from './rebate-basis';
+import { loadRebateBasis, partnerLockKey, rebateRefLockKey, type RebateRef } from './rebate-basis';
 import { RebateReviewError } from './rebate-review-error';
 
 // Only a calculation that is neither on approval nor confirmed changes, and only as the financier saw it.
@@ -65,11 +65,16 @@ export async function withSettlementLock<T>(
         .getRepository(ctx, RebateSettlement)
         .findOne({ where: { uuid } });
     if (!found) throw new RebateReviewError('NOT_FOUND');
-    return withAggregateLock(connection, ctx, rebateRefLockKey(refOf(found)), async txCtx => {
-        const settlement = await connection
-            .getRepository(txCtx, RebateSettlement)
-            .findOne({ where: { uuid } });
-        if (!settlement) throw new RebateReviewError('NOT_FOUND');
-        return work(txCtx, settlement);
-    });
+    const early = await loadRebateBasis(connection, ctx, refOf(found));
+    const locked = (partnerCtx: RequestContext): Promise<T> =>
+        withAggregateLock(connection, partnerCtx, rebateRefLockKey(refOf(found)), async txCtx => {
+            const settlement = await connection
+                .getRepository(txCtx, RebateSettlement)
+                .findOne({ where: { uuid } });
+            if (!settlement) throw new RebateReviewError('NOT_FOUND');
+            return work(txCtx, settlement);
+        });
+    return early
+        ? withAggregateLock(connection, ctx, partnerLockKey(early.partnerUuid), locked)
+        : locked(ctx);
 }

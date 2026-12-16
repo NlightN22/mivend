@@ -31,4 +31,12 @@ export const READS: Array<[string, string]> = [
         'rebateProgramProgress',
         `query($u: String!) { rebateProgramProgress(programUuid: $u, partnerUuid: $u) { ratePercent } }`,
     ],
+    [
+        'rebateOverlapPreview',
+        `query($u: String!) { rebateOverlapPreview(partnerUuid: $u, kind: "agreement", uuid: $u) { currency } }`,
+    ],
+    [
+        'rebateOverlapsOfPartner',
+        `query($u: String!) { rebateOverlapsOfPartner(partnerUuid: $u) { uuid } }`,
+    ],
 ];

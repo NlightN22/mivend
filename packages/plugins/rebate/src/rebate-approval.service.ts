@@ -11,7 +11,8 @@ import { rebateLockKey } from './rebate-basis';
 import { validateDraft, type RebateAgreementDraft } from './rebate-agreement-validate';
 import { RebateApprovalPort } from './rebate-approval.port';
 import { RebateFactPort } from './rebate-fact-source';
-import { overlappingRebate } from './rebate-live-overlap';
+import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
+import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
 import { commitmentGoalIssues } from './templates/commitment-goal';
 import { termIssues } from './templates/document-terms';
@@ -105,18 +106,8 @@ export class RebateApprovalService {
     }
 
     // Number of a live rebate of the partner that would pay on the same turnover, or null. Same metric and period is always a clash;
-    // any metric clashes when period, goods and counterparties overlap (#503, until the compatibility policy applies).
+    // any metric clashes when period, goods and counterparties overlap. An approved overlap that holds both lifts a clash (#503).
     private async overlapWith(ctx: RequestContext, agreementUuid: string): Promise<string | null> {
-        const [same] = await ctxQuery<Array<{ number: string }>>(
-            this.connection,
-            ctx,
-            `SELECT o.number FROM rebate_agreement a JOIN rebate_agreement o ON o."partnerUuid" = a."partnerUuid" AND o.metric = a.metric
-                 AND o.uuid <> a.uuid AND o.status IN ('approval', 'active', 'suspended')
-                 AND daterange(o."periodFrom", o."periodTo", '[]') && daterange(a."periodFrom", a."periodTo", '[]')
-              WHERE a.uuid = $1 ORDER BY o.number LIMIT 1`,
-            [agreementUuid],
-        );
-        if (same) return same.number;
         const [own] = await ctxQuery<Array<{ partnerUuid: string; from: string; to: string }>>(
             this.connection,
             ctx,
@@ -124,8 +115,17 @@ export class RebateApprovalService {
             [agreementUuid],
         );
         if (!own) return null;
+        const self = { kind: 'agreement', uuid: agreementUuid } as const;
+        const same = await sameMetricRebates(this.connection, ctx, agreementUuid);
+        for (const other of same) {
+            const covered = await overlapCovered(this.connection, ctx, own.partnerUuid, self, {
+                kind: 'agreement',
+                uuid: other.uuid,
+            });
+            if (!covered) return other.number;
+        }
         return overlappingRebate(this.connection, ctx, this.facts, {
-            owner: { kind: 'agreement', uuid: agreementUuid },
+            owner: self,
             partnerUuid: own.partnerUuid,
             periodFrom: own.from,
             periodTo: own.to,

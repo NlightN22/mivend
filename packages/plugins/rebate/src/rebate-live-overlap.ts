@@ -2,6 +2,7 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
 import type { RebateFactPort } from './rebate-fact-source';
+import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { scopesApart } from './rebate-scope-overlap';
 import type { RebateScopeOwner } from './rebate-turnover-filter';
 
@@ -14,7 +15,7 @@ export interface LiveRebateSubject {
     periodTo: string;
 }
 
-interface Candidate {
+export interface LiveRebate {
     kind: 'agreement' | 'program';
     uuid: string;
     number: string;
@@ -30,14 +31,14 @@ const CANDIDATES_SQL = `SELECT 'agreement' AS kind, a.uuid, a.number FROM rebate
        AND daterange(p."periodFrom", p."periodTo", '[]') && daterange($2::date, $3::date, '[]')
     ORDER BY number`;
 
-// Interim guard against paying twice (#503); more live rebates than the ceiling refuse with QueryTooLargeError, never a partial check: number of a live rebate of the partner that overlaps in period, goods and counterparties.
-export async function overlappingRebate(
+// Every other live rebate of the partner that overlaps in period, goods and counterparties; more than the ceiling refuses with QueryTooLargeError, never a partial check.
+export async function overlappingRebates(
     connection: TransactionalConnection,
     ctx: RequestContext,
     facts: RebateFactPort,
     subject: LiveRebateSubject,
-): Promise<string | null> {
-    const rows = await ctxQueryBounded<Candidate>(
+): Promise<LiveRebate[]> {
+    const rows = await ctxQueryBounded<LiveRebate>(
         connection,
         ctx,
         CANDIDATES_SQL,
@@ -47,15 +48,50 @@ export async function overlappingRebate(
     const others = rows.filter(
         r => !(r.kind === subject.owner.kind && r.uuid === subject.owner.uuid),
     );
-    if (others.length === 0) return null;
+    if (others.length === 0) return [];
     const own = await facts.scopeFilter(ctx, subject.owner, subject.partnerUuid);
+    const clashes: LiveRebate[] = [];
     for (const other of others) {
         const theirs = await facts.scopeFilter(
             ctx,
             { kind: other.kind, uuid: other.uuid },
             subject.partnerUuid,
         );
-        if (!scopesApart(own, theirs)) return other.number;
+        if (!scopesApart(own, theirs)) clashes.push(other);
+    }
+    return clashes;
+}
+
+// The guard against paying twice: number of an overlapping live rebate that no approved overlap holds together with the subject, or null.
+export async function overlappingRebate(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    facts: RebateFactPort,
+    subject: LiveRebateSubject,
+): Promise<string | null> {
+    const clashes = await overlappingRebates(connection, ctx, facts, subject);
+    for (const clash of clashes) {
+        if (!(await overlapCovered(connection, ctx, subject.partnerUuid, subject.owner, clash))) {
+            return clash.number;
+        }
     }
     return null;
+}
+
+// Agreements of the partner with the same metric and an overlapping period: a clash whatever their goods are.
+export async function sameMetricRebates(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    agreementUuid: string,
+): Promise<LiveRebate[]> {
+    return ctxQueryBounded<LiveRebate>(
+        connection,
+        ctx,
+        `SELECT 'agreement' AS kind, o.uuid, o.number FROM rebate_agreement a JOIN rebate_agreement o ON o."partnerUuid" = a."partnerUuid" AND o.metric = a.metric
+             AND o.uuid <> a.uuid AND o.status IN ('approval', 'active', 'suspended')
+             AND daterange(o."periodFrom", o."periodTo", '[]') && daterange(a."periodFrom", a."periodTo", '[]')
+          WHERE a.uuid = $1 ORDER BY o.number`,
+        [agreementUuid],
+        LIVE_REBATE_CEILING,
+    );
 }

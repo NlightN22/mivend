@@ -6,12 +6,15 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { earnedByPeriodEnd, type EarnedRebate } from './rebate-earned';
 import {
     loadRebateBasis,
+    partnerLockKey,
     rebateRefLockKey,
     type RebateBasis,
     type RebateRef,
 } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
 import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
+import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
+import type { OverlapTrace } from './overlap/rebate-overlap-types';
 import { measureRebate } from './rebate-measure';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
@@ -29,6 +32,7 @@ export class RebateSettlementService {
         private readonly facts: RebateFactPort,
         private readonly lines: RebateSettlementLinesService,
         private readonly recovery: RebateRecoveryService,
+        private readonly overlap?: RebateOverlapShareService,
     ) {}
 
     settleDue(ctx: RequestContext, agreementUuid: string, today: string): Promise<string[]> {
@@ -51,6 +55,18 @@ export class RebateSettlementService {
     private async settleRef(ctx: RequestContext, ref: RebateRef, today: string): Promise<string[]> {
         const early = await loadRebateBasis(this.connection, ctx, ref);
         const returns = early ? await this.recovery.prefetch(ctx, early, today) : null;
+        if (!early) return [];
+        return withAggregateLock(this.connection, ctx, partnerLockKey(early.partnerUuid), txCtx =>
+            this.settleLocked(txCtx, ref, today, returns),
+        );
+    }
+
+    private settleLocked(
+        ctx: RequestContext,
+        ref: RebateRef,
+        today: string,
+        returns: Awaited<ReturnType<RebateRecoveryService['prefetch']>>,
+    ): Promise<string[]> {
         return withAggregateLock(this.connection, ctx, rebateRefLockKey(ref), async txCtx => {
             const basis = await loadRebateBasis(this.connection, txCtx, ref);
             if (!basis || !['active', 'suspended', 'ended'].includes(basis.status)) return [];
@@ -84,13 +100,26 @@ export class RebateSettlementService {
         from: string,
         to: string,
         factTo: string,
-    ): Promise<(EarnedRebate & { assortment?: AssortmentProgress | null }) | null> {
+    ): Promise<
+        | (EarnedRebate & { assortment?: AssortmentProgress | null; trace?: OverlapTrace | null })
+        | null
+    > {
         const owner = scopeOwnerOf(basis);
         const fact = await measureRebate(this.facts, ctx, basis, from, factTo, owner);
         if (fact) {
             const accrual = accrualDelta(fact.scale, fact.amount, 0, basis.limit);
+            const shared = this.overlap
+                ? await this.overlap.adjust(
+                      ctx,
+                      basis,
+                      { cumulative: accrual.cumulative, base: fact.amount },
+                      factTo,
+                  )
+                : null;
+            if (shared === 'unknown') return null;
             return {
-                amount: accrual.cumulative,
+                trace: shared?.trace ?? null,
+                amount: shared ? shared.cumulative : accrual.cumulative,
                 factBase: fact.amount,
                 ratePercent: accrual.ratePercent,
                 assortment: fact.assortment,
@@ -162,6 +191,14 @@ export class RebateSettlementService {
             ],
         );
         if (!row) return null;
+        if (due.trace) {
+            await ctxQuery(
+                this.connection,
+                ctx,
+                `UPDATE rebate_settlement SET "overlapTrace" = $2 WHERE uuid = $1`,
+                [row.uuid, JSON.stringify(due.trace)],
+            );
+        }
         await this.lines.store(ctx, row.uuid, sales, amount);
         await ctxQuery(
             this.connection,

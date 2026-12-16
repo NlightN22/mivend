@@ -68,6 +68,12 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
 import { rebatePartiesSchema } from './rebate-parties.schema';
 import { RebatePartiesResolver } from './rebate-parties.resolver';
 import { RebatePublicationService } from './rebate-publication.service';
+import { RebateOverlapApproval } from './entities/rebate-overlap-approval.entity';
+import { RebateOverlapApprovalPort } from './overlap/rebate-overlap-approval.port';
+import { RebateOverlapResolver } from './overlap/rebate-overlap.resolver';
+import { rebateOverlapSchema } from './overlap/rebate-overlap.schema';
+import { RebateOverlapService } from './overlap/rebate-overlap.service';
+import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { RebateRecipientService } from './rebate-recipient.service';
 import { RebateRecipientReadService } from './rebate-recipient-read.service';
 import {
@@ -89,8 +95,12 @@ import {
         RebateSettlementLine,
         RebateProgram,
         RebateProgramParticipation,
+        RebateOverlapApproval,
     ],
     providers: [
+        RebateOverlapService,
+        RebateOverlapShareService,
+        RebateOverlapApprovalPort,
         RebateAccrualService,
         RebateAccrualRunService,
         RebateSettlementService,
@@ -151,6 +161,8 @@ import {
         RebateSettlementApprovalService,
         RebateSettlementApprovalPort,
         RebateSettlementResendPort,
+        RebateOverlapService,
+        RebateOverlapApprovalPort,
     ],
     adminApiExtensions: {
         schema: gql`
@@ -162,6 +174,7 @@ import {
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
             ${rebatePartiesSchema}
+            ${rebateOverlapSchema}
         `,
         resolvers: [
             RebateResolver,
@@ -173,6 +186,7 @@ import {
             RebatePartnerCardResolver,
             MechanismTemplateResolver,
             RebatePartiesResolver,
+            RebateOverlapResolver,
             RebateAgreementRecipientResolver,
             RebateAgreementRowRecipientResolver,
             RebateSettlementRowRecipientResolver,

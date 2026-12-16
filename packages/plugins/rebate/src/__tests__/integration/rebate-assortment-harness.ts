@@ -20,6 +20,9 @@ import type { RebateTurnoverFilter } from '../../rebate-turnover-filter';
 import { RebateRecoveryService } from '../../rebate-recovery.service';
 import { RebateSettlementLinesService } from '../../rebate-settlement-lines.service';
 import { RebateSettlementService } from '../../rebate-settlement.service';
+import { RebateOverlapApprovalPort } from '../../overlap/rebate-overlap-approval.port';
+import { RebateOverlapService } from '../../overlap/rebate-overlap.service';
+import { RebateOverlapShareService } from '../../overlap/rebate-overlap-share.service';
 import { createSettlementTables, FakeSalesLines, sale } from './settlement-lines-support';
 
 // Real Postgres: catalog names of the items, the filing, and money booked by the item count of each interval.
@@ -34,6 +37,9 @@ export let agreements: RebateAgreementService;
 export let approvals: RebateApprovalService;
 export let accrual: RebateAccrualService;
 export let settlements: RebateSettlementService;
+export let overlaps: RebateOverlapService;
+export const overlapPort = new RebateOverlapApprovalPort();
+export const overlapRequests: string[] = [];
 const source = new FakeSalesLines();
 let counter = 0;
 export let enqueued = 0;
@@ -110,10 +116,13 @@ export function installAssortmentHarness(): void {
             "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, assortment jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
             `CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
             "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
-            "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
+            "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid, "overlapTrace" jsonb,
             unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`,
             `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
             `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
+            `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar default 'approval',
+            mode varchar, "capPercent" numeric(9,4), priority jsonb, items jsonb, currency varchar, "totalPayout" bigint, "approvalRequestId" varchar,
+            "createdByUserId" int, "createdAt" timestamp default now(), "updatedAt" timestamp default now())`,
             `CREATE TABLE customer ("userId" int, "customFieldsCounterpartyid" int, "deletedAt" timestamp)`,
             `CREATE TABLE partner_counterparty ("partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
             `INSERT INTO customer VALUES (11, 1, null), (12, 2, null)`,
@@ -139,7 +148,15 @@ export function installAssortmentHarness(): void {
             { getActorErpId: async () => 'erp-1' } as never,
             facts,
         );
-        accrual = new RebateAccrualService(connection, facts);
+        const share = new RebateOverlapShareService(connection, facts);
+        accrual = new RebateAccrualService(connection, facts, share);
+        overlaps = new RebateOverlapService(
+            connection,
+            numbering as never,
+            overlapPort,
+            { getActorErpId: async () => 'erp-1' } as never,
+            facts,
+        );
         const lines = new RebateSettlementLinesService(connection, source as never);
         settlements = new RebateSettlementService(
             connection,
@@ -147,6 +164,7 @@ export function installAssortmentHarness(): void {
             facts,
             lines,
             new RebateRecoveryService(connection, numbering as never, lines),
+            share,
         );
     });
 
@@ -163,7 +181,7 @@ export function installAssortmentHarness(): void {
         scopes = {};
         enqueued = 0;
         await db.query(
-            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line RESTART IDENTITY`,
+            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, rebate_overlap_approval RESTART IDENTITY`,
         );
         await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
         await db.query(

@@ -30,6 +30,8 @@ export interface RebateBasis {
     unsupportedPolicy: string | null;
 }
 
+export const partnerLockKey = (partnerUuid: string): string => `rebate-partner:${partnerUuid}`;
+
 export const rebateLockKey = (agreementUuid: string): string => `rebate-agreement:${agreementUuid}`;
 
 // Participants of one program share its budget, so they are all serialized on the program lock (also held by join and exit).
