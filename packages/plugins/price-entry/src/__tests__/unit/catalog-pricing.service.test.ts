@@ -68,6 +68,13 @@ describe('CatalogPricingService batching', () => {
         expect(find).toHaveBeenCalledTimes(1);
     });
 
+    it('still hands the memo to a variant whose price failed', async () => {
+        const { service } = build(['2']);
+        const ctx = ctxOf('a');
+        const [a, b] = await Promise.all(['1', '2'].map(id => service.memoAfterBatch(ctx, id)));
+        expect(b).toBe(a);
+    });
+
     it('rejects only the failing variant and keeps the others', async () => {
         const { service } = build(['2']);
         const ctx = ctxOf('a');

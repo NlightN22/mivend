@@ -42,7 +42,7 @@ export class CatalogPricingService {
 
     // The request memo after this variant's batch is preloaded, so a per-variant field reads seeded lookups.
     async memoAfterBatch(ctx: RequestContext, variantId: ID): Promise<LookupMemo> {
-        await this.get(ctx, variantId);
+        await this.get(ctx, variantId).catch(() => undefined);
         return this.memos.get(ctx) as LookupMemo;
     }
 
