@@ -41,7 +41,7 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
         p.name AS "partnerName", t.key AS "templateKey", t.name AS "ownTemplateName",
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
         a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
-        a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid", a.assortment, a."belowFloorAllowed",
+        a."goalAmount"::float8 AS "goalAmount", a."goalCommitmentUuid", a.assortment, a.growth, a."belowFloorAllowed",
         (a."goalCommitmentUuid" IS NOT NULL OR EXISTS (SELECT 1 FROM partner_commitment pcm
            WHERE pcm."partnerId" = p.id AND pcm.status = 'effective' AND pcm."validTo" >= CURRENT_DATE)) AS "hasCommitments",
         r."erpId" AS "recipientId", r.name AS "recipientName",

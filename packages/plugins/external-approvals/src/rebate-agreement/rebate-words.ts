@@ -21,7 +21,14 @@ const COMPARISONS: Record<string, 'in' | 'not-in' | 'equals'> = {
     notIn: 'not-in',
     eq: 'equals',
 };
+const BASE_SOURCES: Record<string, string> = {
+    previous: 'Оборот предыдущего периода по статистике продаж',
+    'year-before': 'Оборот за тот же период прошлого года по статистике продаж',
+};
 const MAX_VALUES = 200;
+
+export const baseSourcePhrase = (basePeriod: string): string =>
+    BASE_SOURCES[basePeriod] ?? 'Оборот базового периода по статистике продаж';
 
 export const templateName = (key: string, ownName: string | null): string =>
     (ownName?.trim() || TEMPLATE_NAMES[key] || 'Шаблон ретробонуса').slice(0, 200);

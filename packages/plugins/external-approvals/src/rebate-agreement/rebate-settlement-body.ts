@@ -5,7 +5,7 @@ import type { UserRef } from '../types';
 import { recipientBlock } from './rebate-recipient-ref';
 import type { RebateRecipientRef } from './rebate-recipient-ref';
 import { assortmentResult } from './rebate-assortment-ref';
-import { templateName } from './rebate-words';
+import { baseSourcePhrase, templateName } from './rebate-words';
 
 export const REBATE_SETTLEMENT_APPROVAL_TYPE = 'rebate.settlement';
 
@@ -31,6 +31,7 @@ export interface RebateSettlementFacts {
     adjustmentAmount: number;
     adjustmentReasons: string[];
     assortment: AssortmentCounts | null;
+    baseFigure: { effective: number; basePeriod: string; dataDate: string } | null;
     initiatorErpId: string;
 }
 
@@ -60,6 +61,7 @@ export interface RebateSettlementBody {
         totalAmount: number;
         recipient?: RebateRecipientRef;
         assortment?: AssortmentCounts;
+        baseFigure?: { amount: number; source: string; dataDate: string };
     };
 }
 
@@ -106,6 +108,13 @@ export function buildRebateSettlementBody(
             totalAmount: facts.calculatedAmount + facts.adjustmentAmount,
             ...recipientBlock(facts.recipient),
             ...assortmentResult(facts.assortment),
+            ...(facts.baseFigure && {
+                baseFigure: {
+                    amount: facts.baseFigure.effective,
+                    source: baseSourcePhrase(facts.baseFigure.basePeriod),
+                    dataDate: facts.baseFigure.dataDate.slice(0, 10),
+                },
+            }),
         },
     };
 }

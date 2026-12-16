@@ -26,7 +26,7 @@ const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
         t.key AS "templateKey", t.name AS "ownTemplateName",
         s."periodFrom"::text AS "periodFrom", s."periodTo"::text AS "periodTo",
         s."factBase"::float8 AS turnover, s."ratePercent"::float8 AS "ratePercent",
-        s.assortment, s.amount::float8 AS "calculatedAmount", s."adjustmentAmount"::float8 AS "adjustmentAmount",
+        s.assortment, s."baseFigure", s.amount::float8 AS "calculatedAmount", s."adjustmentAmount"::float8 AS "adjustmentAmount",
         ARRAY(SELECT j.reason::text FROM rebate_settlement_adjustment j
                WHERE j."settlementUuid" = s.uuid ORDER BY j.id LIMIT 100) AS "adjustmentReasons"
     FROM rebate_settlement s

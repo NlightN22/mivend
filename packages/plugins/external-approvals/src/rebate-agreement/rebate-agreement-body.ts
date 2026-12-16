@@ -1,4 +1,4 @@
-import type { AssortmentTerms } from '@mivend/plugin-rebate';
+import type { AssortmentTerms, GrowthTerms } from '@mivend/plugin-rebate';
 
 import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
@@ -37,6 +37,7 @@ export interface RebateAgreementFacts {
     goalAmount: number | null;
     goalCommitmentUuid: string | null;
     assortment: AssortmentTerms | null;
+    growth: GrowthTerms | null;
     scopeSize: number;
     // Brands and categories the goods conditions include, ERP ids.
     brandIds: string[];
@@ -73,6 +74,7 @@ export interface RebateAgreementBody {
         productConditions?: NamedGoods;
         counterpartyScope?: { id: string; version: number; name: string; count: number };
         goalCommitmentTarget?: CommitmentTarget;
+        growth?: RebateGrowthBlock;
         recipient?: RebateRecipientRef;
         approverFacts: {
             agreementNumber: string;
@@ -87,6 +89,35 @@ export interface RebateAgreementBody {
             brandIds: string[];
             categoryIds: string[];
         };
+    };
+}
+
+export interface RebateGrowthBlock {
+    basePeriod: string;
+    baseFixedAfterPeriod: true;
+    minimumBase?: number;
+    stepsPercent: Array<{ growthPercent: number; ratePercent: number }>;
+    judgedPerInterval: true;
+    zeroBasePolicy: string;
+}
+
+const ZERO_BASE_POLICY = 'При нулевой или неизвестной базе ретробонус за рост не начисляется';
+
+// The base is always fixed after the interval ends, so the cost of the concession is unknown and stays null.
+export function growthBlock(
+    terms: GrowthTerms,
+    scale: Array<{ threshold: number; ratePercent: number }>,
+): RebateGrowthBlock {
+    return {
+        basePeriod: terms.basePeriod,
+        baseFixedAfterPeriod: true,
+        ...(terms.minimumBase !== null && { minimumBase: terms.minimumBase }),
+        stepsPercent: scale.map(step => ({
+            growthPercent: step.threshold,
+            ratePercent: step.ratePercent,
+        })),
+        judgedPerInterval: true,
+        zeroBasePolicy: ZERO_BASE_POLICY,
     };
 }
 
@@ -114,7 +145,10 @@ export function buildRebateAgreementBody(
         options.managerPublicUrl,
         `/commercial-terms/rebate-agreements/${facts.agreementUuid}`,
     );
-    const estimate = concessionEstimate(maxRatePercent, facts.goalAmount, facts.limitAmount);
+    const growth = facts.metric === 'growth' ? facts.growth : null;
+    const estimate = growth
+        ? null
+        : concessionEstimate(maxRatePercent, facts.goalAmount, facts.limitAmount);
     return {
         source: options.sourceId,
         approvalType: REBATE_AGREEMENT_APPROVAL_TYPE,
@@ -154,6 +188,7 @@ export function buildRebateAgreementBody(
             }),
             ...(facts.goalCommitmentUuid &&
                 facts.commitmentTarget && { goalCommitmentTarget: facts.commitmentTarget }),
+            ...(growth && { growth: growthBlock(growth, facts.scale) }),
             ...recipientBlock(facts.recipient),
             ...assortmentBlock(facts.assortment),
             approverFacts: {

@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.36.0, commit 2ddd2a3)",
-        "sha256": "d4acbc929e2b9e624d53c0f952f08d81de6b33c993704141f1ede85eaa55da7f"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.37.0, commit 9e179f2)",
+        "sha256": "0eba2c4ceb3b6712e1276c7730b63b7026544be5aa75a210ad21f84b34d1b0c3"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -904,6 +904,21 @@
             ],
             "additionalProperties": false,
             "properties": {
+                "baseFigure": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "required": ["amount", "source", "dataDate"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "amount": { "type": "integer", "minimum": 0 },
+                                "source": { "$ref": "#/$defs/t200" },
+                                "dataDate": { "$ref": "#/$defs/date" }
+                            }
+                        },
+                        { "type": "null" }
+                    ]
+                },
                 "assortment": {
                     "anyOf": [{ "$ref": "#/$defs/rebateAssortmentResult" }, { "type": "null" }]
                 },
@@ -1110,6 +1125,67 @@
                 }
             }
         },
+        "rebateGrowth": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "basePeriod": { "enum": ["year-before", "previous", null] },
+                "baseFixedAfterPeriod": { "type": ["boolean", "null"] },
+                "minimumBase": { "type": ["integer", "null"], "minimum": 0 },
+                "stepsPercent": {
+                    "type": ["array", "null"],
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                        "type": "object",
+                        "required": ["growthPercent", "ratePercent"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "growthPercent": { "type": "integer", "minimum": 1, "maximum": 100000 },
+                            "ratePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+                        }
+                    }
+                },
+                "judgedPerInterval": { "type": ["boolean", "null"] },
+                "base": {
+                    "type": ["object", "null"],
+                    "required": ["amount", "period", "comparison"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "amount": { "type": "integer", "minimum": 0 },
+                        "period": {
+                            "type": "object",
+                            "required": ["from", "to"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "from": { "$ref": "#/$defs/date" },
+                                "to": { "$ref": "#/$defs/date" }
+                            }
+                        },
+                        "comparison": { "enum": ["previous-period", "year-ago"] }
+                    }
+                },
+                "target": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "percent": {
+                                    "type": ["number", "null"],
+                                    "minimum": 0,
+                                    "maximum": 100000
+                                },
+                                "increment": { "type": ["integer", "null"], "minimum": 0 }
+                            }
+                        },
+                        { "type": "null" }
+                    ]
+                },
+                "zeroBasePolicy": { "type": ["string", "null"], "maxLength": 500 },
+                "agreedBase": { "type": ["integer", "null"], "minimum": 0 }
+            }
+        },
         "rebateAgreement": {
             "type": "object",
             "required": [
@@ -1156,7 +1232,8 @@
                     }
                 },
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
-                "metric": { "enum": ["turnover", "assortment"] },
+                "metric": { "enum": ["turnover", "growth", "assortment"] },
+                "growth": { "anyOf": [{ "$ref": "#/$defs/rebateGrowth" }, { "type": "null" }] },
                 "assortmentItems": {
                     "type": ["array", "null"],
                     "minItems": 1,

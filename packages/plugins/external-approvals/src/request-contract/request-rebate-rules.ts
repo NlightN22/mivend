@@ -74,6 +74,51 @@ function assortmentProblems(rebate: Rec, at: string): string[] {
     return problems;
 }
 
+function growthProblems(rebate: Rec): string[] {
+    if (rebate.growth == null) return [];
+    const growth = rec(rebate.growth);
+    const problems: string[] = [];
+    if (rebate.metric !== 'growth') problems.push('rebateAgreement.growth needs the metric growth');
+    const hasBase = growth.base != null;
+    const hasPeriod = growth.basePeriod != null;
+    if (hasBase === hasPeriod) {
+        problems.push('rebateAgreement.growth needs exactly one of base and basePeriod');
+    }
+    if (hasBase && (growth.baseFixedAfterPeriod != null || growth.minimumBase != null)) {
+        problems.push(
+            'rebateAgreement.growth.baseFixedAfterPeriod and minimumBase need basePeriod, not base',
+        );
+    }
+    if (growth.judgedPerInterval === false) {
+        problems.push('rebateAgreement.growth.judgedPerInterval is true or absent');
+    }
+    const target = growth.target == null ? null : rec(growth.target);
+    const steps = growth.stepsPercent == null ? null : list(growth.stepsPercent);
+    if (target === null && steps === null) {
+        problems.push('rebateAgreement.growth needs a target or stepsPercent');
+    }
+    if (target && (target.percent == null) === (target.increment == null)) {
+        problems.push(
+            'rebateAgreement.growth.target must have a percent or an increment, not both',
+        );
+    }
+    const percents = (steps ?? []).map(step => num(step.growthPercent));
+    if (percents.some((value, i) => i > 0 && value <= percents[i - 1])) {
+        problems.push('rebateAgreement.growth.stepsPercent must be strictly ascending');
+    }
+    if (growth.baseFixedAfterPeriod === true && rec(rebate.facts).concessionEstimate != null) {
+        problems.push(
+            'rebateAgreement.facts.concessionEstimate must be null when the base is fixed after the period',
+        );
+    }
+    const period = rec(rebate.period);
+    const baseTo = rec(rec(growth.base).period).to;
+    if (hasBase && dayOf(baseTo) < dayOf(period.from)) {
+        problems.push('rebateAgreement.growth.base.period.to must not be before period.from');
+    }
+    return problems;
+}
+
 export function rebateRules(body: Rec): string[] {
     const rebate = isRec(body.rebateAgreement) ? body.rebateAgreement : {};
     const facts = isRec(rebate.facts) ? rebate.facts : {};
@@ -86,13 +131,17 @@ export function rebateRules(body: Rec): string[] {
         problems.push('rebateAgreement has both goalAmount and goalCommitmentId');
     }
     problems.push(...targetProblems(rebate), ...goodsProblems(rebate));
-    problems.push(...assortmentProblems(rebate, 'rebateAgreement'));
+    problems.push(...assortmentProblems(rebate, 'rebateAgreement'), ...growthProblems(rebate));
     const thresholds = scale.map(step => num(step.threshold));
     if (thresholds.some((value, i) => i > 0 && value <= thresholds[i - 1])) {
         problems.push('rebateAgreement.scale thresholds must be strictly ascending');
     }
-    if (num(facts.maxRatePercent) !== Math.max(...scale.map(step => num(step.ratePercent)))) {
-        problems.push('rebateAgreement.facts.maxRatePercent must equal the highest scale rate');
+    const ladder = list(rec(rebate.growth).stepsPercent);
+    const rates = [...scale, ...ladder].map(step => num(step.ratePercent));
+    if (num(facts.maxRatePercent) !== Math.max(...rates)) {
+        problems.push(
+            'rebateAgreement.facts.maxRatePercent must equal the highest rate of the scale and the ladder',
+        );
     }
     return problems;
 }
