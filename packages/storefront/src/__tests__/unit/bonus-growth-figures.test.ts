@@ -78,4 +78,15 @@ describe('growth agreement figures on the client card', () => {
             /if the period ended now/i,
         );
     });
+
+    it('names an unknown base period neutrally and never prints a catalogue key', () => {
+        growthAgreement.growth = { basePeriod: 'year', minimumBase: null };
+        try {
+            const text = textOf({ state: 'unknown', growthPercent: null, base: null });
+            expect(text).toContain('the earlier interval');
+            expect(text).not.toContain('bonuses.growth');
+        } finally {
+            growthAgreement.growth = { basePeriod: 'year-before', minimumBase: null };
+        }
+    });
 });

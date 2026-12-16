@@ -7,7 +7,7 @@ import { formatRate } from './bonusView';
 import type { BonusCard } from './useBonuses';
 
 const props = defineProps<{ card: BonusCard }>();
-const { t } = useI18n();
+const { t, te } = useI18n();
 const terms = computed(() => props.card.agreement.growth);
 const growth = computed(() => props.card.progress?.growth ?? null);
 const money = (minor: number): string => formatMinor(minor, props.card.agreement.currency);
@@ -20,7 +20,9 @@ const money = (minor: number): string => formatMinor(minor, props.card.agreement
         <p class="bon-fact">
             {{
                 t('bonuses.growth.source', {
-                    period: t(`bonuses.growth.basePeriod.${terms.basePeriod}`),
+                    period: te(`bonuses.growth.basePeriod.${terms.basePeriod}`)
+                        ? t(`bonuses.growth.basePeriod.${terms.basePeriod}`)
+                        : t('bonuses.growth.basePeriodUnknown'),
                 })
             }}
             <template v-if="terms.minimumBase">

@@ -37,6 +37,7 @@ export default {
                 'year-before': 'the same interval a year earlier',
                 previous: 'the interval of the same length right before',
             },
+            basePeriodUnknown: 'the earlier interval',
             step: 'Growth from {from}%: {rate}',
             unknown: 'The base is fixed after the interval ends, so it is not known yet.',
             noBase: 'There is no base to grow from, so there is no reward for this interval.',
