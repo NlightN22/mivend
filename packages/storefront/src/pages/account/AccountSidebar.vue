@@ -71,6 +71,7 @@ const companyLinks = computed<NavItem[]>(() =>
         [
             { to: '/account/trading-points', key: 'tradingPoints', count: tradingPointCount.value },
             { to: '/account/balance', key: 'balance' },
+            { to: '/account/bonuses', key: 'bonuses' },
             { to: '/account/employees', key: 'employees' },
             { to: '/account/settings', key: 'settings' },
             { to: '/account/notifications', key: 'notifications' },
