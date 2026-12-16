@@ -52,3 +52,6 @@ export { PartnerCommitmentReadService } from './src/commitment/partner-commitmen
 export type { PartnerCommitmentTree } from './src/commitment/partner-commitment-view';
 export { CounterpartyPartnerLookupService } from './src/counterparty-partner-lookup.service';
 export type { CounterpartyPartnerRef } from './src/counterparty-partner-lookup.service';
+export { PartnerEmptyPort } from './src/empty/partner-empty.port';
+export type { EmptyDecision, EmptyEvaluation, EmptyOptions } from './src/empty/partner-empty.port';
+export { PartnerDeactivationService } from './src/empty/partner-deactivation.service';

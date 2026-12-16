@@ -1484,7 +1484,8 @@
                         "territory.unassigned",
                         "plan.review",
                         "contract.commitment-decision",
-                        "partner.followup"
+                        "partner.followup",
+                        "partner.no-counterparties"
                     ]
                 },
                 "businessKey": { "$ref": "#/$defs/t128" },
@@ -1518,6 +1519,7 @@
                 "planReview": { "$ref": "#/$defs/planReview" },
                 "commitmentDecision": { "$ref": "#/$defs/commitmentDecision" },
                 "partnerFollowup": { "$ref": "#/$defs/partnerFollowup" },
+                "partnerNoCounterparties": { "$ref": "#/$defs/partnerNoCounterparties" },
                 "resolution": {
                     "enum": [
                         "revised",
@@ -1531,8 +1533,36 @@
                 "reason": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
             },
             "dependencies": { "reason": ["resolution"] },
-            "anyOf": [{ "required": ["department"] }, { "required": ["assignee"] }],
+            "anyOf": [
+                { "required": ["department"] },
+                { "required": ["assignee"] },
+                { "properties": { "kind": { "const": "partner.no-counterparties" } } }
+            ],
             "allOf": [
+                {
+                    "if": { "properties": { "kind": { "const": "partner.no-counterparties" } } },
+                    "then": {
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["assignee"] },
+                                { "required": ["department"] },
+                                { "required": ["resolution"] },
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] }
+                            ]
+                        },
+                        "anyOf": [
+                            { "required": ["partnerNoCounterparties"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    },
+                    "else": { "not": { "required": ["partnerNoCounterparties"] } }
+                },
                 {
                     "if": { "required": ["resolution"] },
                     "then": {
@@ -1690,6 +1720,57 @@
                 "comment": { "type": ["string", "null"], "maxLength": 2000 },
                 "dueDate": { "$ref": "#/$defs/date" }
             }
+        },
+        "partnerNoCounterparties": {
+            "type": "object",
+            "required": ["partner", "reason", "responsibleManager", "attached"],
+            "additionalProperties": false,
+            "properties": {
+                "partner": {
+                    "type": "object",
+                    "required": ["id", "number", "name"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "number": { "$ref": "#/$defs/t64" },
+                        "name": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "reason": { "enum": ["all-counterparties-inactive", "no-links"] },
+                "responsibleManager": { "$ref": "#/$defs/userRef" },
+                "territoryHead": { "$ref": "#/$defs/userRef" },
+                "attached": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "agreementNumbers": { "$ref": "#/$defs/numberList64" },
+                        "commitmentNumbers": { "$ref": "#/$defs/numberList64" },
+                        "programParticipations": {
+                            "type": "array",
+                            "maxItems": 100,
+                            "items": { "$ref": "#/$defs/t200" }
+                        },
+                        "openBalances": {
+                            "type": "array",
+                            "maxItems": 100,
+                            "items": {
+                                "type": "object",
+                                "required": ["currency", "amount"],
+                                "additionalProperties": false,
+                                "properties": {
+                                    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+                                    "amount": { "type": "integer" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "numberList64": {
+            "type": "array",
+            "maxItems": 100,
+            "items": { "$ref": "#/$defs/t64" }
         },
         "commitmentDecision": {
             "description": "Work bounds: title 200 per language, unit 20 per language, periodEnd not before periodStart (the builder keeps it); 64 for the numbers is mivend's own clip.",

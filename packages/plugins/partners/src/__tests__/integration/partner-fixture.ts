@@ -46,6 +46,9 @@ import { PartnerCounterparty } from '../../entities/partner-counterparty.entity'
 import { PartnerCreditChangeRequest } from '../../entities/partner-credit-change-request.entity';
 import { PartnerCreditBackfillService } from '../../partner-credit-backfill.service';
 import { PartnerCreditInitService } from '../../partner-credit-init.service';
+import { PartnerDeactivationService } from '../../empty/partner-deactivation.service';
+import { PartnerEmptyPort } from '../../empty/partner-empty.port';
+import { PartnerEmptySweepService } from '../../empty/partner-empty-sweep.service';
 import { PartnerInactiveLinksService } from '../../partner-inactive-links.service';
 import { PartnerInactiveLinksSweepService } from '../../partner-inactive-links-sweep.service';
 import { PartnerLinkService } from '../../partner-link.service';
@@ -158,6 +161,9 @@ export interface PartnerFixture {
     creditBackfill: PartnerCreditBackfillService;
     inactiveLinks: PartnerInactiveLinksService;
     inactiveSweep: PartnerInactiveLinksSweepService;
+    emptyPort: PartnerEmptyPort;
+    partnerDeactivation: PartnerDeactivationService;
+    emptySweep: PartnerEmptySweepService;
     deactivation: CounterpartyDeactivationPort;
     lifecycleApply: LifecycleApplyService;
     lifecycleRead: LifecycleReadService;
@@ -266,11 +272,19 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         userHasPermissions: () => true,
     } as unknown as RequestContext;
     let sequence = 0;
-    const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);
+    const partnerDeactivation = new PartnerDeactivationService(connection, log);
+    const links = new PartnerLinkService(connection, scopes, counterparties, partnerDeactivation);
+    const emptyPort = new PartnerEmptyPort();
     const membership = new PartnerMembershipPort();
     const deactivation = new CounterpartyDeactivationPort();
-    const inactiveLinks = new PartnerInactiveLinksService(connection, links, log, deactivation);
+    const inactiveLinks = new PartnerInactiveLinksService(
+        connection,
+        links,
+        log,
+        deactivation,
+        emptyPort,
+    );
     const read = new PartnerReadService(connection, scopes, counterparties, lookup);
     const credit = new PartnerCreditInitService(connection, log);
     const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
@@ -323,6 +337,9 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         creditBackfill: new PartnerCreditBackfillService(connection, scopes, credit),
         inactiveLinks,
         inactiveSweep: new PartnerInactiveLinksSweepService(connection, scopes, inactiveLinks),
+        emptyPort,
+        partnerDeactivation,
+        emptySweep: new PartnerEmptySweepService(connection, scopes, emptyPort),
         deactivation,
         structure: new PartnerStructureService(
             connection,

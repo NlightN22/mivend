@@ -84,6 +84,9 @@ import { PartnerCreditBackfillService } from './partner-credit-backfill.service'
 import { PartnerCreditInitService } from './partner-credit-init.service';
 import { PartnerCreditRecomputeService } from './partner-credit-recompute.service';
 import { PartnerLinkService } from './partner-link.service';
+import { PartnerDeactivationService } from './empty/partner-deactivation.service';
+import { PartnerEmptyPort } from './empty/partner-empty.port';
+import { PartnerEmptySweepService } from './empty/partner-empty-sweep.service';
 import { PartnerInactiveLinksService } from './partner-inactive-links.service';
 import { PartnerInactiveLinksSweepService } from './partner-inactive-links-sweep.service';
 import { PartnerMembershipPort } from './partner-membership.port';
@@ -183,6 +186,9 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditRecomputeService,
         PartnerInactiveLinksService,
         PartnerInactiveLinksSweepService,
+        PartnerDeactivationService,
+        PartnerEmptyPort,
+        PartnerEmptySweepService,
         PartnerSiteLinkService,
         PartnerSiteMoveService,
         PartnerSiteReadService,
@@ -236,6 +242,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCreditRequestPort,
         PartnerEnsureService,
         PartnerMembershipPort,
+        PartnerEmptyPort,
+        PartnerDeactivationService,
         PartnerOwnerLookupService,
         PartnerScopeService,
         PartnerSyncSettingsService,

@@ -105,6 +105,37 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         sample: [InactiveLinkSample!]!
     }
 
+    enum EmptyPartnerDecision {
+        deactivated
+        task
+        "Nothing to do: the partner has an open counterparty link again."
+        hasLink
+        "Not decided: no responsible manager, retired or inactive partner, or the approvals service is not connected."
+        skipped
+    }
+
+    type EmptyPartnerRow {
+        partnerId: ID!
+        number: String!
+        decision: EmptyPartnerDecision!
+        "What hangs on the partner (decision task) or why it was skipped."
+        detail: String
+    }
+
+    type SweepEmptyPartnersResult {
+        dryRun: Boolean!
+        scanned: Int!
+        deactivated: Int!
+        tasks: Int!
+        hasLink: Int!
+        skipped: Int!
+        batches: Int!
+        hasMore: Boolean!
+        "Pass as afterPartnerId to continue when hasMore."
+        nextAfterPartnerId: ID
+        partners: [EmptyPartnerRow!]!
+    }
+
     extend type Query {
         "History of the structure operations that touched the partner (ManagePartnerStructure)."
         partnerStructureLog(partnerId: ID!, take: Int, skip: Int): PartnerStructureLogList!
@@ -132,5 +163,7 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
             dryRun: Boolean!
             afterCounterpartyId: ID
         ): CloseInactiveLinksResult!
+        "One-time pass over active partners without an open counterparty link: one with nothing hanging on it is deactivated, one with something hanging gets a task for its responsible manager's head, with the decision per partner. dryRun first. At most 50 batches of 200 partners per call (ManagePartnerStructure, whole-company scope)."
+        sweepEmptyPartners(dryRun: Boolean!, afterPartnerId: ID): SweepEmptyPartnersResult!
     }
 `;

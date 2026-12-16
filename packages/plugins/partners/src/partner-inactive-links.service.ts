@@ -5,6 +5,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { IsNull } from 'typeorm';
 
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
+import { PartnerEmptyPort } from './empty/partner-empty.port';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
@@ -20,6 +21,7 @@ export class PartnerInactiveLinksService implements OnModuleInit {
         private readonly links: PartnerLinkService,
         private readonly log: PartnerStructureLogService,
         private readonly deactivation: CounterpartyDeactivationPort,
+        private readonly empty: PartnerEmptyPort,
     ) {}
 
     onModuleInit(): void {
@@ -57,6 +59,10 @@ export class PartnerInactiveLinksService implements OnModuleInit {
                                 reason,
                                 partnerIds: [open.partnerId],
                                 counterpartyIds: [counterpartyId],
+                            });
+                            await this.empty.evaluate(inner, open.partnerId, {
+                                dryRun: false,
+                                allowTask: true,
                             });
                             return 'closed';
                         },

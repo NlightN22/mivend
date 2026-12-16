@@ -4,6 +4,7 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { todayIso } from './date-today';
+import { PartnerDeactivationService } from './empty/partner-deactivation.service';
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerRefusalError } from './partner-errors';
@@ -20,6 +21,7 @@ export class PartnerLinkService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: PartnerScopeService,
         private readonly counterparties: CounterpartyService,
+        private readonly deactivation: PartnerDeactivationService,
     ) {}
 
     async link(ctx: RequestContext, partnerId: number, counterpartyId: number): Promise<void> {
@@ -80,6 +82,7 @@ export class PartnerLinkService {
             validTo: null,
             createdByAdministratorId: administratorId,
         });
+        await this.deactivation.reactivateLinked(ctx, partnerId);
     }
 
     async unlink(ctx: RequestContext, partnerId: number, counterpartyId: number): Promise<void> {

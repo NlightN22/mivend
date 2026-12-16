@@ -14,6 +14,10 @@ import {
     PartnerInactiveLinksSweepService,
     type InactiveLinksSweepResult,
 } from './partner-inactive-links-sweep.service';
+import {
+    PartnerEmptySweepService,
+    type EmptyPartnersSweepResult,
+} from './empty/partner-empty-sweep.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
@@ -36,6 +40,7 @@ export class PartnerStructureResolver {
         private readonly creditBackfill: PartnerCreditBackfillService,
         private readonly creditRecompute: PartnerCreditRecomputeService,
         private readonly inactiveLinks: PartnerInactiveLinksSweepService,
+        private readonly emptyPartners: PartnerEmptySweepService,
     ) {}
 
     @Query()
@@ -149,6 +154,19 @@ export class PartnerStructureResolver {
             afterCounterpartyId: args.afterCounterpartyId
                 ? entityId(args.afterCounterpartyId)
                 : undefined,
+        });
+    }
+
+    // No @Transaction: each partner is decided on its own transaction.
+    @Mutation()
+    @Allow(MANAGE)
+    sweepEmptyPartners(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { dryRun: boolean; afterPartnerId?: ID | null },
+    ): Promise<EmptyPartnersSweepResult> {
+        return this.emptyPartners.run(ctx, {
+            dryRun: args.dryRun,
+            afterPartnerId: args.afterPartnerId ? entityId(args.afterPartnerId) : undefined,
         });
     }
 }

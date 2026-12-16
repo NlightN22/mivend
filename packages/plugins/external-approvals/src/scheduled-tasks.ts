@@ -20,6 +20,8 @@ import { ReservationTermSenderService } from './reservation-term/reservation-ter
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
 import { CommitmentDecisionSenderService } from './commitment-decision/commitment-decision-sender.service';
+import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
+import { PartnerEmptySenderService } from './partner-empty/partner-empty-sender.service';
 import { PartnerFollowupPlannerService } from './partner-followup/partner-followup-planner.service';
 import { PartnerFollowupSenderService } from './partner-followup/partner-followup-sender.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
@@ -254,6 +256,32 @@ export function createPartnerFollowupSenderTask(options: ExternalApprovalsOption
     });
 }
 
+export function createPartnerEmptyPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-partner-empty-plan',
+        description:
+            'Updates or ends the open tasks of partners without an open counterparty (central only).',
+        schedule: cronEveryMs(PLAN_REVIEW_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(PartnerEmptyPlannerService).planAll();
+        },
+    });
+}
+
+export function createPartnerEmptySenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-partner-empty-sender',
+        description:
+            'Sends queued partner-without-counterparty tasks to the external task service (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(PartnerEmptySenderService).processDue();
+        },
+    });
+}
+
 export function createTerritoryTaskPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-territory-task-plan',
@@ -331,6 +359,8 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createCommitmentDecisionSenderTask(options),
         createPartnerFollowupPlanTask(options),
         createPartnerFollowupSenderTask(options),
+        createPartnerEmptyPlanTask(options),
+        createPartnerEmptySenderTask(options),
         createTerritoryTaskPlanTask(options),
         createTerritoryTaskSenderTask(options),
     ];

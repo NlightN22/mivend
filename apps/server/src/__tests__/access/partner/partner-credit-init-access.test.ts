@@ -58,3 +58,22 @@ describe('closing the links of inactive counterparties', () => {
         expect(result.data!.closeInactiveCounterpartyLinks.dryRun).toBe(true);
     });
 });
+
+const SWEEP_EMPTY = `mutation($d: Boolean!) { sweepEmptyPartners(dryRun: $d) { dryRun scanned deactivated tasks hasMore nextAfterPartnerId partners { partnerId decision } } }`;
+
+describe('the pass over partners without an open counterparty', () => {
+    it.each(['head-a', 'manager-a', 'operator-a'] as const)('%s is refused', async key => {
+        const result = await admin(await staffToken(key), SWEEP_EMPTY, { d: true });
+        expect(result.errors.join()).toMatch(DENIED);
+    });
+
+    it('the general director gets the dry-run decisions', async () => {
+        const result = await admin<{ sweepEmptyPartners: { dryRun: boolean } }>(
+            await staffToken('director'),
+            SWEEP_EMPTY,
+            { d: true },
+        );
+        expect(result.errors).toEqual([]);
+        expect(result.data!.sweepEmptyPartners.dryRun).toBe(true);
+    });
+});

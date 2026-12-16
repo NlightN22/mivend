@@ -46,6 +46,12 @@ import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.s
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
 import { ExternalCommitmentDecisionTask } from './entities/external-commitment-decision-task.entity';
+import { ExternalPartnerEmptyTask } from './entities/external-partner-empty-task.entity';
+import { PartnerEmptyCloseHandler } from './partner-empty/partner-empty-close.handler';
+import { PartnerEmptyHangService } from './partner-empty/partner-empty-hang.service';
+import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
+import { PartnerEmptySenderService } from './partner-empty/partner-empty-sender.service';
+import { PartnerEmptyService } from './partner-empty/partner-empty.service';
 import { ExternalPartnerFollowupTask } from './entities/external-partner-followup-task.entity';
 import { PartnerFollowupCloseHandler } from './partner-followup/partner-followup-close.handler';
 import { PartnerFollowupFactsService } from './partner-followup/partner-followup-facts.service';
@@ -174,6 +180,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalPlanReviewTask,
         ExternalCommitmentDecisionTask,
         ExternalPartnerFollowupTask,
+        ExternalPartnerEmptyTask,
     ],
     exports: [
         OrderFloorGuardService,
@@ -277,6 +284,11 @@ import type { ExternalApprovalsOptions } from './types';
         PartnerFollowupPlannerService,
         PartnerFollowupSenderService,
         PartnerFollowupCloseHandler,
+        PartnerEmptyHangService,
+        PartnerEmptyService,
+        PartnerEmptyPlannerService,
+        PartnerEmptySenderService,
+        PartnerEmptyCloseHandler,
     ],
     adminApiExtensions: {
         schema: concatAST([
