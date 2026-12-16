@@ -32,7 +32,7 @@ export function usePartnerCardCounts(
             console.warn('[partners] could not count the sites:', e);
         }
         try {
-            const result = await fetchPartnerCounterparties(partnerId.value, 1, 0);
+            const result = await fetchPartnerCounterparties(partnerId.value, 0, 0);
             if (mine === request) contracts.value = result.contractCount;
         } catch (e) {
             console.warn('[partners] could not count the contracts:', e);
