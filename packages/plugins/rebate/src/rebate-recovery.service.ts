@@ -3,15 +3,20 @@ import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery } from 'shared';
 
+import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
+import { assortmentWithoutReturns } from './rebate-assortment-recovery';
 import type { RebateBasis } from './rebate-basis';
+import { RebateFactPort } from './rebate-fact-source';
 import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
-import { accrualDelta } from './rebate-scale';
+import { accrualDelta, type Accrual } from './rebate-scale';
 
 export interface PrefetchedReturns {
     originalUuid: string;
     returns: SalesLine[] | null;
+    // Assortment only: the item counts of the settled period without the returned goods.
+    assortment: AssortmentProgress | null;
 }
 
 const WARNED = new Set<string>();
@@ -32,6 +37,7 @@ export class RebateRecoveryService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly lines: RebateSettlementLinesService,
+        private readonly facts: RebateFactPort,
         private readonly overlap?: RebateOverlapShareService,
     ) {}
 
@@ -41,11 +47,31 @@ export class RebateRecoveryService {
         basis: RebateBasis,
         today: string,
     ): Promise<PrefetchedReturns | null> {
-        if (basis.assortment) return null;
         const original = await this.latestOriginal(ctx, basis);
         if (!original) return null;
-        const returns = await this.lines.returnLines(ctx, basis, original.periodTo, today);
-        return { originalUuid: original.uuid, returns };
+        const returns = await this.lines.returnLines(
+            ctx,
+            basis,
+            original.periodTo,
+            today,
+            basis.assortment ? original.periodFrom : undefined,
+        );
+        const assortment =
+            basis.assortment && returns?.length
+                ? await assortmentWithoutReturns(
+                      this.facts,
+                      this.lines,
+                      ctx,
+                      basis,
+                      { from: original.periodFrom, to: original.periodTo },
+                      returns,
+                  )
+                : null;
+        return {
+            originalUuid: original.uuid,
+            returns: basis.assortment && !assortment ? null : returns,
+            assortment,
+        };
     }
 
     private async latestOriginal(
@@ -64,40 +90,64 @@ export class RebateRecoveryService {
         return original ?? null;
     }
 
+    // What the settled period is worth after the returns, what was paid for it so far and the latest recovery version.
+    private async owed(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        original: Original,
+        prefetched: PrefetchedReturns,
+        returns: SalesLine[],
+    ): Promise<{
+        due: Accrual;
+        paid: { paid: string; version: number };
+        assortment: AssortmentProgress | null;
+    } | null> {
+        const returned = returns.reduce((sum, l) => sum - l.baseAmount, 0);
+        const base = Math.max(0, Number(original.factBase) - returned);
+        const assortment = basis.assortment ? prefetched.assortment : null;
+        if (basis.assortment && !assortment) return null;
+        // An assortment period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
+        const [paid] = await ctxQuery<Array<{ paid: string; version: number; others: string }>>(
+            this.connection,
+            ctx,
+            `SELECT COALESCE(SUM(amount) FILTER (WHERE NOT $3::boolean OR uuid = $2 OR "correctsSettlementUuid" = $2), 0)::text AS paid,
+                    COALESCE(MAX("recalculationVersion") FILTER (WHERE "correctsSettlementUuid" = $2), 0) AS version,
+                    COALESCE(SUM(amount + "adjustmentAmount") FILTER (WHERE uuid <> $2 AND "correctsSettlementUuid" IS DISTINCT FROM $2), 0)::text AS others
+               FROM rebate_settlement WHERE "agreementUuid" = $1`,
+            [basis.uuid, original.uuid, basis.assortment !== null],
+        );
+        if (!basis.assortment) {
+            const accrual = accrualDelta(basis.scale, base, 0, basis.limit);
+            const shared = this.overlap
+                ? await this.overlap.adjust(
+                      ctx,
+                      basis,
+                      { cumulative: accrual.cumulative, base },
+                      original.periodTo,
+                  )
+                : null;
+            if (shared === 'unknown') return null;
+            const due = { ...accrual, cumulative: shared?.cumulative ?? accrual.cumulative };
+            return { due, paid, assortment };
+        }
+        const raw = accrualDelta(assortment?.met ? basis.scale : [], base, 0, null);
+        const room =
+            basis.limit === null ? Infinity : Math.max(0, basis.limit - Number(paid.others));
+        return { due: { ...raw, cumulative: Math.min(raw.cumulative, room) }, paid, assortment };
+    }
+
     async recover(
         ctx: RequestContext,
         basis: RebateBasis,
         prefetched: PrefetchedReturns | null,
     ): Promise<string | null> {
-        if (basis.assortment) return null;
         const original = await this.latestOriginal(ctx, basis);
         if (!original || !prefetched || prefetched.originalUuid !== original.uuid) return null;
         const returns = prefetched.returns;
         if (!returns || returns.length === 0) return null;
-        const returned = returns.reduce((sum, l) => sum - l.baseAmount, 0);
-        const base = Math.max(0, Number(original.factBase) - returned);
-        const accrual = accrualDelta(basis.scale, base, 0, basis.limit);
-        const shared = this.overlap
-            ? await this.overlap.adjust(
-                  ctx,
-                  basis,
-                  { cumulative: accrual.cumulative, base },
-                  original.periodTo,
-              )
-            : null;
-        if (shared === 'unknown') return null;
-        const due = {
-            ratePercent: accrual.ratePercent,
-            cumulative: shared?.cumulative ?? accrual.cumulative,
-        };
-        const [paid] = await ctxQuery<Array<{ paid: string; version: number }>>(
-            this.connection,
-            ctx,
-            `SELECT COALESCE(SUM(amount), 0)::text AS paid,
-                    COALESCE(MAX("recalculationVersion") FILTER (WHERE "correctsSettlementUuid" = $2), 0) AS version
-               FROM rebate_settlement WHERE "agreementUuid" = $1`,
-            [basis.uuid, original.uuid],
-        );
+        const owed = await this.owed(ctx, basis, original, prefetched, returns);
+        if (!owed) return null;
+        const { due, paid, assortment } = owed;
         const amount = due.cumulative - Number(paid.paid);
         if (amount >= 0) return null;
         const recovered = await this.lines.recoveredKeys(ctx, original.uuid);
@@ -117,8 +167,8 @@ export class RebateRecoveryService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now())
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt", assortment)
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now(), $13)
              ON CONFLICT ("correctsSettlementUuid", "recalculationVersion") WHERE kind = 'recovery' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -133,6 +183,7 @@ export class RebateRecoveryService {
                 basis.programUuid,
                 original.uuid,
                 Number(paid.version) + 1,
+                assortmentCounts(assortment),
             ],
         );
         if (!row) return null;

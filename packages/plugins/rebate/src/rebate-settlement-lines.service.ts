@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import type { AssortmentItemRef } from './rebate-assortment';
 import type { RebateBasis } from './rebate-basis';
 import { allocateAcross, formatQuantity, mergeSalesLines } from './rebate-line-allocation';
 import { RebateSalesLinesPort, type SalesLine } from './rebate-sales-lines';
@@ -61,12 +62,29 @@ export class RebateSettlementLinesService {
         return this.saleLines(ctx, basis, start < from ? start : from, to);
     }
 
-    // Returns dated after the settled period that name a realization of the agreement up to its end.
+    // Per item, its lines over the interval, signed (the quantity may be null when the source cannot say).
+    itemLines(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        from: string,
+        to: string,
+        items: AssortmentItemRef[],
+    ): Promise<SalesLine[][] | null> {
+        return this.port.itemLines(
+            ctx,
+            scopeOwnerOf(basis),
+            { partnerUuid: basis.partnerUuid, currency: basis.currency, from, to },
+            items,
+        );
+    }
+
+    // Returns dated after the settled period that name a realization from `realizedFrom` (the agreement start by default) up to its end.
     async returnLines(
         ctx: RequestContext,
         basis: RebateBasis,
         settledTo: string,
         today: string,
+        realizedFrom: string = basis.periodFrom,
     ): Promise<SalesLine[] | null> {
         const owner = scopeOwnerOf(basis);
         const base = { partnerUuid: basis.partnerUuid, currency: basis.currency };
@@ -85,7 +103,7 @@ export class RebateSettlementLinesService {
         for (let i = 0; i < ids.length; i += BASE_DOCUMENT_BATCH) {
             const found = await this.port.lines(ctx, owner, {
                 ...base,
-                from: basis.periodFrom,
+                from: realizedFrom,
                 to: settledTo,
                 documentIds: ids.slice(i, i + BASE_DOCUMENT_BATCH),
             });

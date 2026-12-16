@@ -1,5 +1,6 @@
 import type { RequestContext } from '@vendure/core';
 
+import type { AssortmentItemRef } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
 import type { RebateGoodsCondition, RebateScopeOwner } from './rebate-turnover-filter';
 
@@ -31,6 +32,11 @@ export interface RebateSalesLinesSource {
 }
 
 const MAX_CONDITIONS = 20;
+const ITEM_LIST: Record<AssortmentItemRef['kind'], keyof RebateGoodsCondition> = {
+    product: 'productIds',
+    brand: 'manufacturerIds',
+    category: 'productCategoryIds',
+};
 const lineKey = (l: SalesLine): string =>
     `${l.documentId}|${l.productErpId}|${l.baseDocumentId ?? ''}`;
 
@@ -42,6 +48,34 @@ export class RebateSalesLinesPort {
 
     register(source: RebateSalesLinesSource): void {
         this.source = source;
+    }
+
+    // Per item, the lines of the sales the turnover counts that belong to it (signed, returns in the window included).
+    async itemLines(
+        ctx: RequestContext,
+        owner: RebateScopeOwner,
+        query: Omit<SalesLinesQuery, 'counterpartyIds' | 'condition'>,
+        items: AssortmentItemRef[],
+    ): Promise<SalesLine[][] | null> {
+        if (!this.source) return null;
+        const filter = await this.facts.linesScope(ctx, owner, query.partnerUuid);
+        if (filter === null || filter === 'outside') return null;
+        const scoped = filter?.include.length || filter?.exclude.length;
+        const kept = scoped ? await this.lines(ctx, owner, query) : null;
+        if (scoped && !kept) return null;
+        const keys = kept ? new Set(kept.map(lineKey)) : null;
+        const counterpartyIds = filter?.counterpartyIds ?? null;
+        const out: SalesLine[][] = [];
+        for (const item of items) {
+            const rows = await this.source.fetch(ctx, {
+                ...query,
+                counterpartyIds,
+                condition: { [ITEM_LIST[item.kind]]: [item.erpId] },
+            });
+            if (!rows) return null;
+            out.push(keys ? rows.filter(r => keys.has(lineKey(r))) : rows);
+        }
+        return out;
     }
 
     // The lines of the sales the turnover counts: any include condition, none of the excluded ones.
