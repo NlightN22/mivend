@@ -116,24 +116,27 @@ export class RebateRecoveryService {
                FROM rebate_settlement WHERE "agreementUuid" = $1`,
             [basis.uuid, original.uuid, basis.assortment !== null],
         );
+        let accrual: Accrual;
         if (!basis.assortment) {
-            const accrual = accrualDelta(basis.scale, base, 0, basis.limit);
-            const shared = this.overlap
-                ? await this.overlap.adjust(
-                      ctx,
-                      basis,
-                      { cumulative: accrual.cumulative, base },
-                      original.periodTo,
-                  )
-                : null;
-            if (shared === 'unknown') return null;
-            const due = { ...accrual, cumulative: shared?.cumulative ?? accrual.cumulative };
-            return { due, paid, assortment };
+            accrual = accrualDelta(basis.scale, base, 0, basis.limit);
+        } else {
+            const raw = accrualDelta(assortment?.met ? basis.scale : [], base, 0, null);
+            const room =
+                basis.limit === null ? Infinity : Math.max(0, basis.limit - Number(paid.others));
+            accrual = { ...raw, cumulative: Math.min(raw.cumulative, room) };
         }
-        const raw = accrualDelta(assortment?.met ? basis.scale : [], base, 0, null);
-        const room =
-            basis.limit === null ? Infinity : Math.max(0, basis.limit - Number(paid.others));
-        return { due: { ...raw, cumulative: Math.min(raw.cumulative, room) }, paid, assortment };
+        // The paid amount went through the overlap policy, so the due one does too, for every metric.
+        const shared = this.overlap
+            ? await this.overlap.adjust(
+                  ctx,
+                  basis,
+                  { cumulative: accrual.cumulative, base },
+                  original.periodTo,
+              )
+            : null;
+        if (shared === 'unknown') return null;
+        const due = { ...accrual, cumulative: shared?.cumulative ?? accrual.cumulative };
+        return { due, paid, assortment };
     }
 
     async recover(
