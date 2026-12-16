@@ -158,7 +158,7 @@ starts it), a settlement row the settlement page (`/commercial-terms/rebate-sett
 mivend computes the amount (owner, 2026-12-13). The ERP does not recalculate an agreement of this kind; how the posting
 is shaped in the ERP (a separate document, a debt correction with a kind, lines) is for the Integration Service and the
 ERP side to design on top of the event. `amount` of a settlement = the agreement's accrual up to `periodTo` minus what
-earlier settlements paid, always above zero; a return after a settlement lowers the next one and never edits a sent one. This is a known gap when no next settlement follows; a settlement now carries its lines and a return of settled goods after a payout is withheld by a recovery ("Settlement lines and recovery").
+earlier settlements paid, always above zero; a return after a settlement lowers the next one and never edits a sent one. This is a known gap when no next settlement follows; a settlement now carries its lines and a return of settled goods after a payout is withheld by a recovery, for the assortment metric too ("Settlement lines and recovery").
 
 ## Rules fixed after the audit
 
