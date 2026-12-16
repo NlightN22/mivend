@@ -17,7 +17,11 @@ export function formatDecimal(value: string | null, currency: string | null = nu
         return new Intl.NumberFormat(moneyTag(), { maximumFractionDigits: 3 }).format(number);
     }
     try {
-        return new Intl.NumberFormat(moneyTag(), { style: 'currency', currency }).format(number);
+        return new Intl.NumberFormat(moneyTag(), {
+            style: 'currency',
+            currency,
+            currencyDisplay: 'narrowSymbol',
+        }).format(number);
     } catch {
         return `${new Intl.NumberFormat(moneyTag()).format(number)} ${currency}`;
     }

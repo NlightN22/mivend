@@ -133,7 +133,7 @@ const money = (minor: number | null | undefined, code = currency.value): string 
 
 .cp-finance__name {
     font-weight: 600;
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 

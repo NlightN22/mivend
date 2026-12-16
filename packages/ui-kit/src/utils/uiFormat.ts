@@ -11,6 +11,7 @@ export function currencySymbol(currencyCode: string, locale: string | undefined)
     const parts = new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: currencyCode,
+        currencyDisplay: 'narrowSymbol',
     }).formatToParts(0);
     return parts.find(p => p.type === 'currency')?.value ?? currencyCode;
 }

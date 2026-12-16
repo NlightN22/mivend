@@ -65,7 +65,7 @@ const state = usePartnerSites(toRef(props, 'partnerId'), SHOWN);
 .overview-sites__all {
     display: block;
     margin-top: 12px;
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 </style>

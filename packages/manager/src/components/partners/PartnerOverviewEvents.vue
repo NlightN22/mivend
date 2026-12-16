@@ -44,7 +44,7 @@ const log = usePartnerStructureLog(toRef(props, 'partnerId'), SHOWN);
 }
 
 .overview-events__all {
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 </style>

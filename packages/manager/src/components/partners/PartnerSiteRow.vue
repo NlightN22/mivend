@@ -96,7 +96,7 @@ const { t } = useI18n();
 }
 
 a.site-row__owner {
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 

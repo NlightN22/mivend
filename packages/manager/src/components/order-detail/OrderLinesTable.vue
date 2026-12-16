@@ -91,7 +91,11 @@ const draftTotal = computed(() =>
 );
 const symbol = computed(
     () =>
-        new Intl.NumberFormat(moneyTag(), { style: 'currency', currency: props.currencyCode })
+        new Intl.NumberFormat(moneyTag(), {
+            style: 'currency',
+            currency: props.currencyCode,
+            currencyDisplay: 'narrowSymbol',
+        })
             .formatToParts(0)
             .find(p => p.type === 'currency')?.value ?? props.currencyCode,
 );

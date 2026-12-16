@@ -23,7 +23,12 @@ function format(amount: number, code: string | null, fractionDigits = 0): string
         minimumFractionDigits: fractionDigits,
         maximumFractionDigits: fractionDigits,
     };
-    if (code) Object.assign(options, { style: 'currency', currency: code });
+    if (code)
+        Object.assign(options, {
+            style: 'currency',
+            currency: code,
+            currencyDisplay: 'narrowSymbol',
+        });
     return new Intl.NumberFormat(moneyTag(), options).format(amount);
 }
 

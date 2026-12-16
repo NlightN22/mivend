@@ -60,7 +60,7 @@ const state = usePartnerCounterparties(toRef(props, 'partnerId'), SHOWN);
 
 .overview-structure__name,
 .overview-structure__all {
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 

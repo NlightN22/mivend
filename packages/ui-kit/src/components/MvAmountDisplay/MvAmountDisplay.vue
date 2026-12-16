@@ -25,6 +25,7 @@ function formatAmount(value: number, currency: string, decimals: number): string
         return new Intl.NumberFormat(formatLocale.value, {
             style: 'currency',
             currency,
+            currencyDisplay: 'narrowSymbol',
             minimumFractionDigits: decimals,
             maximumFractionDigits: decimals,
         }).format(value);

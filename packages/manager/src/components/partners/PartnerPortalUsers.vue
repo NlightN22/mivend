@@ -162,7 +162,7 @@ const actions = ['invite', 'configure', 'assign', 'disable'] as const;
 }
 
 .portal-users__link {
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 

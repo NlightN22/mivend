@@ -66,7 +66,7 @@ const { t } = useI18n();
 
 .cp-row__name {
     font-weight: 600;
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
     overflow-wrap: anywhere;
 }

@@ -89,7 +89,7 @@ const credit = usePartnerCredit(toRef(props, 'partnerId'));
 .overview-credit__link {
     display: block;
     margin-top: 12px;
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 </style>

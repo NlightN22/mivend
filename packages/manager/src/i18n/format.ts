@@ -25,9 +25,12 @@ export function formatMoney(
     options: Intl.NumberFormatOptions = {},
     locale: string = moneyTag(),
 ): string {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, ...options }).format(
-        minor / 100,
-    );
+    return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        currencyDisplay: 'narrowSymbol',
+        ...options,
+    }).format(minor / 100);
 }
 
 export function formatDateTime(

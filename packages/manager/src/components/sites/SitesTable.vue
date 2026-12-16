@@ -194,7 +194,7 @@ function applyView(state: TableViewState): void {
 
 <style scoped>
 a {
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 

@@ -51,7 +51,7 @@ const { t } = useI18n();
 .overview-portal__link {
     display: block;
     margin-top: 12px;
-    color: var(--el-color-primary);
+    color: var(--app-nav-accent);
     text-decoration: none;
 }
 </style>
