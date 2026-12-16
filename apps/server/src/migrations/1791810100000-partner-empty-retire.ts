@@ -37,7 +37,7 @@ export class PartnerEmptyRetire1791810100000 implements MigrationInterface {
             "lastSentAt" TIMESTAMP WITH TIME ZONE,
             CONSTRAINT "PK_external_partner_empty_task" PRIMARY KEY ("id"))`);
         await queryRunner.query(
-            `CREATE UNIQUE INDEX "IDX_external_partner_empty_task_uuid" ON "external_partner_empty_task" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_b599ed43e6b87c3adfcf8456ea" ON "external_partner_empty_task" ("uuid")`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_external_partner_empty_task_key" ON "external_partner_empty_task" ("businessKey")`,
