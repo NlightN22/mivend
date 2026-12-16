@@ -2,8 +2,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 const STAMPS = `"createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now()`;
 
-export class RebateOverlapPolicy1791809500000 implements MigrationInterface {
-    name = 'RebateOverlapPolicy1791809500000';
+export class RebateOverlapPolicy1791809800000 implements MigrationInterface {
+    name = 'RebateOverlapPolicy1791809800000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         const run = (sql: string): Promise<unknown> => queryRunner.query(sql);

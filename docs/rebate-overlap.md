@@ -15,10 +15,17 @@ counts as overlapping. Two agreements with the same metric and overlapping perio
 
 - Filed by a user with `ManageRebateAgreement` from the agreement card (the button appears next to the `OVERLAP` refusal) for one
   document; the server builds the set: the document and every live rebate of the partner it clashes with. The record freezes each
-  document (number, version, period, scale, limit, template maximum rate) and a `stamp` of its terms: a document changed afterwards is
-  not covered and needs a new approval.
+  document (number, version, period, scale, limit, template maximum rate) and a `stamp`, an md5 of the whole document row except
+  identity, state and bookkeeping (`id`, `uuid`, `number`, `status`, timestamps, `approvalRequestId`, `publishedToClient`,
+  `createdByUserId`). So it covers currency, period, settlement interval, metric, assortment terms, scale, limit, goal figure and
+  goal commitment, recipient, scope reference, template version, version, and any payout column added later. Filing the approval first fixes the
+  recipient of the draft (`RECIPIENT_REQUIRED` when none can be named), because the recipient is set at filing and would otherwise change
+  the fingerprint. A program is fingerprinted as the program (the partner's own participation, with its goal, base and recipient,
+  does not exist yet when the overlap is approved, so those are not covered). For both, the version of every applicability scope of the document
+  (goods and counterparty conditions). A document changed afterwards is not covered and needs a new approval
+  (`rebate-overlap-stamp.int.test.ts` changes each field in turn).
 - It shows the **total payout**: the sum of the maximum amounts (agreement limit, program limit per participant); unknown, never zero,
-  when any document has no maximum or a document has another currency.
+  when any document has no maximum or the documents have different currencies (never a sum across currencies).
 - The policy: `largest-benefit` (default), `stacking`, `priority` (the listed order, then by number) or `cap` (stacking with a
   required ceiling of the total rate). The ceiling is the lower of the chosen cap and the template maximum rate of every document
   (`RATE_ABOVE_TEMPLATE_MAXIMUM` now also bounds the total). The strategy names are those of `CompatibilityMode` of the commercial

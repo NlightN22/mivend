@@ -155,6 +155,8 @@ export default {
             POLICY_INVALID:
                 'The policy is not valid: the cap must be above 0 and up to 100 and is required for a cap.',
             ALREADY_REQUESTED: 'An overlap approval for these rebates is already on approval.',
+            RECIPIENT_REQUIRED:
+                'Name the bonus recipient of the draft first, then request the approval.',
             NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
             APPROVAL_UNAVAILABLE:
                 'Overlap approval is not available yet. The overlap stays refused.',

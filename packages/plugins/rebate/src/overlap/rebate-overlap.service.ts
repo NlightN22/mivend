@@ -4,6 +4,7 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
+import { keepRecipient } from '../rebate-recipient';
 import { RebateFactPort } from '../rebate-fact-source';
 import { partnerLockKey } from '../rebate-basis';
 import { RebateOverlapApprovalPort } from './rebate-overlap-approval.port';
@@ -62,6 +63,7 @@ export class RebateOverlapService {
             partnerLockKey(input.partnerUuid),
             async txCtx => {
                 await this.assertDocumentOfPartner(txCtx, input);
+                await this.fixRecipient(txCtx, input);
                 const set = await previewOverlap(this.connection, txCtx, this.facts, input);
                 const capPercent = this.capOf(input, set);
                 this.assertPolicy(input, set.items, capPercent);
@@ -88,6 +90,19 @@ export class RebateOverlapService {
                 return row.uuid;
             },
         );
+    }
+
+    // The recipient is a payout term set at filing; fixing it first keeps the fingerprint of the filed document the same.
+    private async fixRecipient(ctx: RequestContext, input: OverlapRequestInput): Promise<void> {
+        if (input.kind !== 'agreement') return;
+        const recipient = await keepRecipient(
+            this.connection,
+            ctx,
+            'rebate_agreement',
+            input.uuid,
+            input.partnerUuid,
+        );
+        if (recipient === null) throw new RebateOverlapError('RECIPIENT_REQUIRED');
     }
 
     // The ceiling of the total rate: the lower of the chosen cap and the template maximum of every document.

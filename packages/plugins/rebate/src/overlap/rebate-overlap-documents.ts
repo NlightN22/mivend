@@ -3,10 +3,13 @@ import { ctxQuery } from 'shared';
 
 import type { OverlapDocumentKind, OverlapItem } from './rebate-overlap-types';
 
-const STAMP_FIELDS: Record<OverlapDocumentKind, string> = {
-    agreement: `d.scale::text, d."limitAmount", d."periodFrom", d."periodTo", d.version`,
-    program: `d.scale::text, d."limitPerParticipant", d."limitProgram", d."periodFrom", d."periodTo", d.version`,
-};
+// Every column of the document except identity, state and bookkeeping counts, so a new payout field is covered without a change here.
+const NOISE = `ARRAY['id','uuid','number','status','createdAt','updatedAt','approvalRequestId','publishedToClient','createdByUserId']::text[]`;
+
+const ROW_STAMP = `(to_jsonb(d) - ${NOISE})::text`;
+
+const SCOPE_VERSIONS = `COALESCE((SELECT string_agg(s.purpose || ':' || s.version, ',' ORDER BY s.purpose)
+            FROM applicability_scope s WHERE s."ownerUuid" = d.uuid), '')`;
 
 const TABLES: Record<OverlapDocumentKind, string> = {
     agreement: 'rebate_agreement',
@@ -30,7 +33,7 @@ export async function readOverlapItem(
     >(
         connection,
         ctx,
-        `SELECT d.uuid, d.number, d.version, d.currency, d."periodFrom"::text AS "periodFrom", d."periodTo"::text AS "periodTo", md5(concat_ws('|', ${STAMP_FIELDS[kind]})) AS stamp,
+        `SELECT d.uuid, d.number, d.version, d.currency, d."periodFrom"::text AS "periodFrom", d."periodTo"::text AS "periodTo", md5(concat_ws('|', ${ROW_STAMP}, ${SCOPE_VERSIONS})) AS stamp,
                 ${MAX_AMOUNT[kind]}::text AS "maxAmount",
                 (SELECT (t.definition->>'maxRatePercent')::float8 FROM rebate_template t
                   WHERE t.uuid = d."templateUuid" ORDER BY t.version DESC LIMIT 1) AS "maxRatePercent"

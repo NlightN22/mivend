@@ -113,13 +113,14 @@ export function installAssortmentHarness(): void {
             `CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar unique, version int default 1,
             "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
             "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-            "goalCommitmentUuid" uuid, "goalAmount" bigint, "createdByUserId" int, assortment jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+            "goalCommitmentUuid" uuid, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, assortment jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
             `CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
             "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
             "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid, "overlapTrace" jsonb,
             unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`,
             `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
             `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
+            `CREATE TABLE applicability_scope (id serial primary key, "ownerUuid" uuid, purpose varchar, version int default 1)`,
             `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar default 'approval',
             mode varchar, "capPercent" numeric(9,4), priority jsonb, items jsonb, currency varchar, "totalPayout" bigint, "approvalRequestId" varchar,
             "createdByUserId" int, "createdAt" timestamp default now(), "updatedAt" timestamp default now())`,
@@ -181,7 +182,7 @@ export function installAssortmentHarness(): void {
         scopes = {};
         enqueued = 0;
         await db.query(
-            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, rebate_overlap_approval RESTART IDENTITY`,
+            `TRUNCATE partner, rebate_template, rebate_agreement, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, rebate_overlap_approval, applicability_scope RESTART IDENTITY`,
         );
         await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);
         await db.query(

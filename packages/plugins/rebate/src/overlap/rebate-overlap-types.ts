@@ -32,6 +32,7 @@ export type OverlapErrorCode =
     | 'POLICY_INVALID'
     | 'ALREADY_REQUESTED'
     | 'NO_ERP_ID'
+    | 'RECIPIENT_REQUIRED'
     | 'APPROVAL_UNAVAILABLE';
 
 export class RebateOverlapError extends Error {
