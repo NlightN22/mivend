@@ -157,3 +157,31 @@ guides (no hard row threshold; a read replica and rollups first).
   requires rebuilding the rollup, which the nightly reconcile detects. This replaces the "no business timezone is
   configured" note in `docs/payments.md` for the metrics (that note concerns printed dates and stays as is).
 - Still open: whether the card also shows supplier-side turnover (default: no).
+
+## Partner finance (#507)
+
+Admin query `partnerFinance(partnerId)` (`ReadPartners` and `ReadCounterpartyCredit`, no new right) feeds the Finance tab of
+the partner card in the manager portal: partner totals and the per-counterparty table come from one batched read.
+
+- **Source.** Only the ledger (settlement) data, through the manager card's SQL (`DEBT_BY_CUSTOMER_SQL`,
+  `AGING_BUCKETS_SQL`); nothing is recomputed from orders. `CounterpartyFinanceService` (plugin settlement) reads a set of
+  counterparties; `PartnerFinanceService` (plugin partners) resolves the set.
+- **Set.** The open links of the partner to the counterparties the caller may see (counterparty visibility and reporting
+  hierarchy as everywhere). A hidden counterparty is never read or counted; the total is therefore a sum over the visible
+  ones. More than 500 counterparties fails with `QUERY_TOO_LARGE` instead of truncating.
+- **Definitions.** Balance is the signed ledger balance (positive = the counterparty owes us). Debt = the positive balance,
+  taken per counterparty, so one counterparty's overpayment never offsets another's debt. Used = debt in the limit
+  currency. Overdue is capped at the balance per contract (same as `counterpartyOverdue`); the aging buckets are the open
+  amount by due date (not due, 1-30, 31-60, over 60 days).
+- **Limits.** Partner limit is the partner credit limit (`Partner.creditLimitAmount`); available = limit - used (negative
+  when exceeded). The counterparty limit is its own `creditLimit`; contract-level caps stay on the counterparty card. The
+  limit currency is the channel default currency. The exposure composition of ADR-008 (open orders, concurrent orders) is
+  not applied: used is what the ledger says.
+- **Currencies.** Never summed across currencies: `currencies` lists balance, debt, overdue and aging per currency; only the
+  limit currency is judged against the limit. A counterparty's other currencies are shown beside its row.
+- **Unknown, not zero.** A counterparty with no balance row has `hasData = false`, is counted in
+  `counterpartiesWithoutData` and is not in the totals; the panel says so. Without any ledger data `usedMinor` and
+  `availableMinor` are null (shown as unknown).
+- **No credit.** An empty or zero partner limit is a prepayment partner: no usage bar, the badge "No credit (prepayment)".
+- **Data date.** `dataAsOf` is the oldest ledger update among the counterparties with data; the panel shows it and warns
+  when it is older than two days.
