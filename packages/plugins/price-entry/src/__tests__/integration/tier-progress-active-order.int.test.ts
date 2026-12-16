@@ -105,7 +105,7 @@ function setup(): SetupResult {
         activeOrderService as never,
         mapEntity(createTestConnection(dataSource)),
         { resolveTierProgress } as never,
-        {} as never,
+        { memoAfterBatch: async () => ({}) } as never,
     );
     return { resolver, resolveTierProgress };
 }
