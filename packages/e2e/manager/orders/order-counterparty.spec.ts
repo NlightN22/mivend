@@ -138,6 +138,19 @@ test.describe('order counterparty comes from the order itself @on:manager-operat
         await importRecords('create', [
             counterpartyRecord(true),
             {
+                type: 'contract',
+                data: {
+                    erpId: `e2e-contract-ordercp-${RUN}`,
+                    counterpartyErpId: ORDER_CP.counterpartyErpId,
+                    name: 'E2E order counterparty contract',
+                    organizationId: 'e2e-org-001',
+                    priceTypeId: 'WHOLESALE',
+                    creditLimit: '100000',
+                    debtDaysLimit: 14,
+                    isActive: true,
+                },
+            },
+            {
                 type: 'customer',
                 data: {
                     email: ORDER_CP.customerEmail,
