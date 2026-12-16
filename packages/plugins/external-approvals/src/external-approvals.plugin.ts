@@ -139,6 +139,11 @@ import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { SqlRequestCancelStore } from './request-cancel.store';
 import { RequestSenderService } from './request-sender.service';
 import { RequestResweepService } from './request-resweep.service';
+import { APPROVAL_CAUSE_ADAPTERS } from './cause/approval-cause-adapter';
+import type { ApprovalCauseAdapter } from './cause/approval-cause-adapter';
+import { ApprovalCauseListener } from './cause/approval-cause.listener';
+import { ApprovalCauseReevaluationService } from './cause/approval-cause-reevaluation.service';
+import { CreditCauseAdapter } from './cause/credit-cause.adapter';
 import { RequestSweepService } from './request-sweep.service';
 import { externalApprovalTasks } from './scheduled-tasks';
 import { WorkTasksResolver } from './work-tasks/work-tasks.resolver';
@@ -215,6 +220,14 @@ import type { ExternalApprovalsOptions } from './types';
             ): ApprovalKind[] => [credit, floor, discount],
             inject: [CreditApprovalKind, FloorApprovalKind, DiscountApprovalKind],
         },
+        CreditCauseAdapter,
+        {
+            provide: APPROVAL_CAUSE_ADAPTERS,
+            useFactory: (credit: CreditCauseAdapter): ApprovalCauseAdapter[] => [credit],
+            inject: [CreditCauseAdapter],
+        },
+        ApprovalCauseReevaluationService,
+        ApprovalCauseListener,
         ExternalApprovalRequestService,
         OrderPlacedApprovalListener,
         SqlOrderFlowStore,

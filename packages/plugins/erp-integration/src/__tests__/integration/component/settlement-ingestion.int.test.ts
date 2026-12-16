@@ -89,6 +89,7 @@ beforeAll(async () => {
             connection,
             resolver,
             new SettlementTurnoverRollupService(connection),
+            { publish: () => undefined } as never,
         ),
     );
     balanceHandler = new SettlementBalanceStreamHandler(

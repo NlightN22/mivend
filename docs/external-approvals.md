@@ -243,6 +243,22 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   discount opens no internal request either (see "Discount above the limit").
 - An order over both limits gets two requests; the aggregate order state is described in "Order mechanics".
 
+## Cause removed before a decision (#508)
+
+An open approval whose cause is gone must not wait for a human. `ApprovalCauseReevaluationService.reevaluateOrder` is the one
+entry point; each kind plugs in an `ApprovalCauseAdapter` (`APPROVAL_CAUSE_ADAPTERS`; credit first) that judges with the
+placement's own check code (`DeferredCreditAssessmentService`, read under `order-approval:<id>` and `credit-exposure:<counterparty>`,
+failing closed). Triggers: `CounterpartyCreditFactsChangedEvent` (ERP credit update, settlement document, after commit), a
+5-minute sweep (bounded to 100 orders), and the staff action "recompute checks" (`OrderRecomputeHookRegistry`; it also
+re-judges a hold that has no request yet through `ensureRequested`).
+
+When the verdict is "no cause remains" the request is closed through the cancel intent (`POST /approvals/{id}/cancel`, reason
+a Russian phrase constant per adapter, e.g. "Причина устранена: ..."; work.init.1 confirmed no new contract value is needed), the order
+aggregate is recomputed (nothing left to wait for means `APPROVED`) and `OrderApprovalResolvedEvent` (`approved`) runs the
+normal release. While a cause remains nothing changes (hard bans stay, no override). A result that races the close is
+decided by the order lock: the first writer wins, the other is a no-op. `CreditFactsService.load` treats a placed order
+as not required once the live assessment shows no excess and no overdue (except while it awaits a manager decision).
+
 ## Cancelling open order approvals (#436)
 
 When an edit leaves no kind required (`order-edit-reevaluation`) or the order is cancelled (`applyCancelled`), every open request

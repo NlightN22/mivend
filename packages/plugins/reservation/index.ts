@@ -46,6 +46,7 @@ export { OrderPrepaidPortRegistry } from './src/order-prepaid.port';
 export type { OrderPrepaidPort } from './src/order-prepaid.port';
 export type { CancelSubmission } from './src/order-cancellation.decision';
 export { OrderChecksService } from './src/order-checks.service';
+export { OrderRecomputeHookRegistry } from './src/order-recompute-hook.registry';
 export { OrderCheckStaleService } from './src/order-check-stale.service';
 export { ORDER_SUBJECT_TYPE, pickOrderWarehouse } from './src/order-check-subject';
 export type { OrderCheckLine, OrderCheckSubject, OrderCheckStage } from './src/order-check-subject';

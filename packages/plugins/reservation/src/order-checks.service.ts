@@ -11,6 +11,7 @@ import type { CheckRunResult, ResolvedFinding } from '@mivend/plugin-checks';
 import { randomUUID } from 'node:crypto';
 import { ctxQuery, withSavepoint } from 'shared';
 
+import { OrderRecomputeHookRegistry } from './order-recompute-hook.registry';
 import { ORDER_SUBJECT_TYPE } from './order-check-subject';
 import type { OrderCheckStage } from './order-check-subject';
 import { OrderCheckSubjectRegistrar } from './order-check-subject.registrar';
@@ -33,6 +34,7 @@ export class OrderChecksService {
         private registry: CheckRegistry,
         private registrar: OrderCheckSubjectRegistrar,
         private requestContextService: RequestContextService,
+        private recomputeHooks?: OrderRecomputeHookRegistry,
     ) {}
 
     async run(
@@ -171,6 +173,7 @@ export class OrderChecksService {
     async recompute(ctx: RequestContext, orderId: string): Promise<CheckResult[]> {
         const visible = await this.registrar.visibleIds(ctx, [orderId]);
         if (!visible.has(orderId)) throw new EntityNotFoundError('Order', orderId);
+        await this.recomputeHooks?.run(ctx, orderId);
         await this.run(ctx, orderId, 'on-edit');
         return this.checks.findResults(ctx, ORDER_SUBJECT_TYPE, orderId);
     }

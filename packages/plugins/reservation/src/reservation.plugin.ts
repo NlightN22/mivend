@@ -42,6 +42,7 @@ import { OrderChecksListener } from './order-checks.listener';
 import { OrderChecksResolver } from './order-checks.resolver';
 import { adminOrderChecksSchema } from './order-checks.schema';
 import { OrderChecksService } from './order-checks.service';
+import { OrderRecomputeHookRegistry } from './order-recompute-hook.registry';
 import { OrderContractService } from './order-contract.service';
 import { addReservationCustomFields } from './reservation-custom-fields';
 import { adminApiSchema } from './reservation.schema';
@@ -156,6 +157,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         ReserveRefusedResolverListener,
         OrderWarehouseStockRegistrar,
         OrderChecksService,
+        OrderRecomputeHookRegistry,
         OrderCheckStaleService,
         OrderChecksListener,
         ReservationService,
@@ -197,6 +199,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         OrderLinesEditPortRegistry,
         OrderLineEditService,
         OrderChecksService,
+        OrderRecomputeHookRegistry,
         OrderCheckStaleService,
         ReservationWriteOffSyncService,
         ReservationOrderStateSyncService,

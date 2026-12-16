@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
+import { CounterpartyCreditFactsChangedEvent } from '@mivend/plugin-counterparty';
 import { getRawManyBounded, withAggregateLock } from 'shared';
 
 import { toMinorUnits } from './amount';
@@ -28,6 +29,7 @@ export class SettlementDocumentService {
         private readonly connection: TransactionalConnection,
         private readonly resolver: SettlementReferenceResolver,
         private readonly rollup: SettlementTurnoverRollupService,
+        private readonly eventBus: EventBus,
     ) {}
 
     async apply(
@@ -55,6 +57,11 @@ export class SettlementDocumentService {
                         const touched = [...stored, ...input.entries.map(e => e.counterpartyErpId)];
                         const dates = [storedDate, input.date].filter((d): d is Date => d != null);
                         await this.rollup.recompute(lockedCtx, touched, dates);
+                        for (const erpId of new Set(touched)) {
+                            this.eventBus.publish(
+                                new CounterpartyCreditFactsChangedEvent(lockedCtx, erpId),
+                            );
+                        }
                     }
                     return result;
                 });

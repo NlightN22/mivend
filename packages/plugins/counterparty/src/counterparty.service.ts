@@ -25,6 +25,7 @@ import { PortalPartnerGate } from './portal-partner.gate';
 import { notActingProfileSql } from './acting-profile';
 import { getInnStatus, InnStatus, withInnBindingGuard } from './counterparty-inn-guard';
 import { applyCounterpartyListFilter, CounterpartyListFilter } from './counterparty-list-filter';
+import { CounterpartyCreditFactsChangedEvent } from './counterparty-credit-facts-changed.event';
 import { CounterpartyCreatedEvent } from './counterparty-created.event';
 import { Counterparty } from './entities/counterparty.entity';
 import { selectHighUsage, summarizeCounterparties } from './counterparty-credit-queries';
@@ -118,6 +119,7 @@ export class CounterpartyService {
             );
             return;
         }
+        this.eventBus.publish(new CounterpartyCreditFactsChangedEvent(ctx, erpId));
         Logger.verbose(`Updated creditBalance for erpId=${erpId}`, loggerCtx);
     }
 
@@ -135,6 +137,7 @@ export class CounterpartyService {
     ): Promise<void> {
         const repo = this.connection.getRepository(ctx, Counterparty);
         await repo.update({ erpId }, { creditLimit, creditBalance });
+        this.eventBus.publish(new CounterpartyCreditFactsChangedEvent(ctx, erpId));
         Logger.verbose(`Updated credit for erpId=${erpId}`, loggerCtx);
     }
 

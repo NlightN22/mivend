@@ -110,6 +110,15 @@ export class CreditFactsService {
             return { required: false, reason: 'not an over-limit placement' };
         }
         let reason: CreditRequestReason | undefined;
+        if (order.overLimit && order.approvalState !== 'NEEDS_MANAGER_DECISION') {
+            const live = await this.liveTerms(ctx, order);
+            if (live?.limitControlled && !live.exceeded && !live.overdue) {
+                return {
+                    required: false,
+                    reason: 'cause removed: within the limit, nothing overdue',
+                };
+            }
+        }
         if (!order.overLimit) {
             const terms = await this.liveTerms(ctx, order);
             if (explicitPrepayment && terms && !terms.limitControlled && order.unpaid)

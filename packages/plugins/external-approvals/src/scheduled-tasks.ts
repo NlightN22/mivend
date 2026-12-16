@@ -31,6 +31,7 @@ import { planTaskLists } from './territory-task/plan-task-lists';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
+import { ApprovalCauseReevaluationService } from './cause/approval-cause-reevaluation.service';
 import { RequestResweepService } from './request-resweep.service';
 import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
@@ -337,12 +338,26 @@ export function createHeldOrderReevaluationTask(options: ExternalApprovalsOption
     });
 }
 
+export function createCauseReevaluationTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-cause-reevaluation',
+        description:
+            'Closes open approvals whose cause is gone, a safety net for the fact-change trigger (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return { closed: await injector.get(ApprovalCauseReevaluationService).sweep() };
+        },
+    });
+}
+
 export function externalApprovalTasks(options: ExternalApprovalsOptions): ScheduledTask[] {
     return [
         createApprovalSenderTask(options),
         createApprovalSweepTask(options),
         createFailedRequestResendTask(options),
         createHeldOrderReevaluationTask(options),
+        createCauseReevaluationTask(options),
         createResultRetentionTask(options),
         createPlanApprovalSenderTask(options),
         createTransferApprovalSenderTask(options),
