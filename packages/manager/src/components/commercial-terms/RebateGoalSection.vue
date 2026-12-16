@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvInput, MvNotice, MvSelect } from '@mivend/ui-kit';
 import type { RebateGoalMode } from '../../composables/useRebateGoal';
-import { formatDate } from '../../i18n/format';
+import { formatDate, formatMoney } from '../../i18n/format';
 import type { CommitmentOption } from '../../utils/rebateCommitmentView';
 import type { FieldView } from '../../utils/templateTerms';
 import TemplateHint from './TemplateHint.vue';
@@ -35,7 +35,8 @@ const scopeText = (o: CommitmentOption): string =>
         ? t('rebatePages.goal.scope.contract')
         : `${t(`rebatePages.goal.scope.${o.scope}`)}${o.scopeName ? `: ${o.scopeName}` : ''}`;
 const periodText = (o: CommitmentOption): string => `${formatDate(o.from)} – ${formatDate(o.to)}`;
-const targetText = (o: CommitmentOption): string => `${o.target} ${o.currency}`;
+const targetText = (o: CommitmentOption): string =>
+    formatMoney(Math.round(Number(o.target) * 100), o.currency);
 
 const fixedGoal = computed(
     () => (props.goalRule.locked || props.goalRule.hidden) && !!props.goalRule.value,
