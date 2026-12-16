@@ -74,7 +74,7 @@ describe('partner sweeps run', () => {
     it('a dry run reports the plan and writes nothing', async () => {
         await hiddenFixture();
         const report = await runner.run(f.ctx, { live: false, limits });
-        expect(report).toMatchObject({ mode: 'dry-run', stopped: false, workTasksCreated: 0 });
+        expect(report).toMatchObject({ mode: 'dry-run', stopped: false, workTasksQueued: 0 });
         expect(report.links).toMatchObject({ total: 1, closed: 0 });
         expect(report.empty.deactivated).toBe(1);
         expect(await openLinks()).toBe(1);
@@ -90,6 +90,12 @@ describe('partner sweeps run', () => {
         expect(first.empty.deactivated).toBe(1);
         expect(await openLinks()).toBe(0);
         expect(await statuses()).toEqual(['inactive', 'inactive']);
+        const reasons = await f.dataSource.query(
+            `SELECT reason FROM partner_structure_log WHERE operation <> 'retire-empty'`,
+        );
+        expect(reasons.map((r: { reason: string }) => r.reason)).toContain(
+            'counterparty-inactive-sweep (partner-sweeps script)',
+        );
         const logged = await logRows();
         const second = await runner.run(f.ctx, { live: true, limits });
         expect(second).toMatchObject({ stopped: false, links: { closed: 0, total: 0 } });

@@ -4,13 +4,14 @@ import {
     UserService,
     VendurePlugin,
     type RequestContext,
+    type VendureConfig,
     type SchedulerStrategy,
 } from '@vendure/core';
 import { PartnerSweepsRunService, type SweepsReport } from '@mivend/plugin-partners';
 
-import { config } from '../vendure-config';
 import { withBootstrapLock } from '../bootstrap-lock';
 import { parseArgs, USAGE } from './partner-sweeps-args';
+import { isolateFromBrokers } from './partner-sweeps-env';
 
 const EXIT_STOPPED = 3;
 
@@ -38,6 +39,7 @@ function quietLogger(): void {
 }
 
 async function systemContext(
+    config: VendureConfig,
     app: Awaited<ReturnType<typeof bootstrapWorker>>['app'],
 ): Promise<RequestContext> {
     const anon = await app.get(RequestContextService).create({ apiType: 'admin' });
@@ -59,16 +61,18 @@ async function main(): Promise<number> {
         return 2;
     }
     quietLogger();
+    isolateFromBrokers(process.env);
+    const { config } = await import('../vendure-config');
     const worker = await withBootstrapLock(() =>
         bootstrapWorker({
             ...config,
             plugins: [...(config.plugins ?? []), IdleSchedulerPlugin],
-            jobQueueOptions: { ...(config.jobQueueOptions ?? {}), activeQueues: [] },
+            jobQueueOptions: { ...(config.jobQueueOptions ?? {}), activeQueues: ['send-email'] },
         }),
     );
     let report: SweepsReport | undefined;
     try {
-        const ctx = await systemContext(worker.app);
+        const ctx = await systemContext(config, worker.app);
         report = await worker.app.get(PartnerSweepsRunService, { strict: false }).run(ctx, {
             live: args.live,
             only: args.only,

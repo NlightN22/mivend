@@ -50,7 +50,7 @@ export class PartnerInactiveLinksSweepService {
 
     async run(
         ctx: RequestContext,
-        options: { dryRun: boolean; afterCounterpartyId?: number },
+        options: { dryRun: boolean; afterCounterpartyId?: number; via?: string },
         batchSize = SWEEP_BATCH,
         maxBatches = SWEEP_MAX_BATCHES,
     ): Promise<InactiveLinksSweepResult> {
@@ -92,7 +92,7 @@ export class PartnerInactiveLinksSweepService {
                 const closed = await this.inactive.closeIfInactive(
                     ctx,
                     row.counterpartyId,
-                    `${INACTIVE_LINK_REASON}-sweep`,
+                    `${INACTIVE_LINK_REASON}-sweep${options.via ? ` (${options.via})` : ''}`,
                 );
                 if (closed) result.closed += 1;
                 else result.changedMeanwhile += 1;

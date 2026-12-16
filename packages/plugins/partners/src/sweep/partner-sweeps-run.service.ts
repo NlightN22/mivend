@@ -29,7 +29,7 @@ export interface SweepsReport {
         skipped: number;
         total: number;
     };
-    workTasksCreated: number;
+    workTasksQueued: number;
     errors: string[];
     stopped: false | string;
 }
@@ -60,7 +60,7 @@ export class PartnerSweepsRunService {
             mode: options.live ? 'live' : 'dry-run',
             links: { scanned: 0, closed: 0, changedMeanwhile: 0, total: 0 },
             empty: { ...ZERO_EMPTY },
-            workTasksCreated: 0,
+            workTasksQueued: 0,
             errors: [],
             stopped: false,
         };
@@ -77,8 +77,13 @@ export class PartnerSweepsRunService {
         if (withLinks) await this.closeLinks(ctx, report);
         if (!withEmpty) return report;
         const fresh = await this.dryEmpty(ctx);
-        report.stopped = await this.checkStop(ctx, [], fresh.deactivated, options.limits, false);
-        if (report.stopped) return report;
+        const late = await this.checkStop(ctx, [], fresh.deactivated, options.limits, false);
+        if (late) {
+            report.stopped = withLinks
+                ? `after-links-closed(${report.links.closed}): ${late}`
+                : late;
+            return report;
+        }
         await this.sweepEmpty(ctx, report);
         return report;
     }
@@ -137,7 +142,11 @@ export class PartnerSweepsRunService {
 
     private async closeLinks(ctx: RequestContext, report: SweepsReport): Promise<void> {
         const pages = await collectPages(async cursor => {
-            const r = await this.links.run(ctx, { dryRun: false, afterCounterpartyId: cursor });
+            const r = await this.links.run(ctx, {
+                dryRun: false,
+                afterCounterpartyId: cursor,
+                via: 'partner-sweeps script',
+            });
             return { ...r, nextCursor: r.nextAfterCounterpartyId };
         });
         for (const page of pages) {
@@ -161,6 +170,6 @@ export class PartnerSweepsRunService {
             skipped: sum(p => p.skipped),
             total: sum(p => p.scanned),
         };
-        report.workTasksCreated = report.empty.task;
+        report.workTasksQueued = report.empty.task;
     }
 }
