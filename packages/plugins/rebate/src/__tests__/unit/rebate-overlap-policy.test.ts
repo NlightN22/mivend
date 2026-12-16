@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     applyOverlapPolicy,
     freezeSettled,
+    type OverlapEntry,
     totalPayout,
     type OverlapPolicy,
     type OverlapTarget,
@@ -70,7 +71,7 @@ describe('overlap policy', () => {
 });
 
 describe('a paid amount is frozen', () => {
-    const entries = (...shares: number[]) =>
+    const entries = (...shares: number[]): OverlapEntry[] =>
         shares.map((share, i) => ({ key: `k${i}`, number: `${i}`, target: share, share }));
     const settled = (...paid: number[]): Map<string, number> =>
         new Map(paid.map((p, i) => [`k${i}`, p]));
