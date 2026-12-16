@@ -4,15 +4,15 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
 import PlanTotalsCards from '../../components/plan-totals/PlanTotalsCards.vue';
-import PlanTotalsCustomersTable from '../../components/plan-totals/PlanTotalsCustomersTable.vue';
+import PlanTotalsPartnersTable from '../../components/plan-totals/PlanTotalsPartnersTable.vue';
 import PlanTotalsTeamTable from '../../components/plan-totals/PlanTotalsTeamTable.vue';
 import PlanTotalsToolbar from '../../components/plan-totals/PlanTotalsToolbar.vue';
-import { useCustomerTotalsPage } from '../../composables/useCustomerTotalsPage';
+import { usePartnerTotalsPage } from '../../composables/usePartnerTotalsPage';
 import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
-const state = useCustomerTotalsPage();
+const state = usePartnerTotalsPage();
 const administratorId = authStore.administrator?.id ?? 'anonymous';
 const trail = computed(() => state.level.value?.path ?? []);
 </script>
@@ -61,8 +61,8 @@ const trail = computed(() => state.level.value?.path ?? []);
                 <h2 class="plan-totals-page__subtitle">{{ t('planTotals.teamTitle') }}</h2>
                 <PlanTotalsTeamTable :state="state" :administrator-id="administratorId" />
             </template>
-            <h2 class="plan-totals-page__subtitle">{{ t('planTotals.customersTitle') }}</h2>
-            <PlanTotalsCustomersTable :list="state.customers" :administrator-id="administratorId" />
+            <h2 class="plan-totals-page__subtitle">{{ t('planTotals.partnersTitle') }}</h2>
+            <PlanTotalsPartnersTable :list="state.partners" :administrator-id="administratorId" />
         </template>
     </div>
 </template>

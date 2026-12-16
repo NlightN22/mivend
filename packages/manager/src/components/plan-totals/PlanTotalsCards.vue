@@ -15,7 +15,7 @@ const money = (value: number | null): string => (value === null ? '—' : format
         <MvKpiCard
             :label="t('planTotals.columns.total')"
             :value="money(level.node.totals.total)"
-            :caption="t('planTotals.cards.customers', { n: n(level.node.totals.partners) })"
+            :caption="t('planTotals.cards.partners', { n: n(level.node.totals.partners) })"
         />
         <MvKpiCard
             :label="t('planTotals.columns.primaryAmount')"

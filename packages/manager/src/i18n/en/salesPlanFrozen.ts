@@ -1,7 +1,7 @@
 export default {
     tabs: { lines: 'Plan lines', partners: 'Partners', products: 'Products' },
     columns: {
-        customerTotal: 'Partner total',
+        partnerTotal: 'Partner total',
         partner: 'Partner',
         membership: 'Composition',
         amount: 'Plan',

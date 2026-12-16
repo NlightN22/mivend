@@ -3,15 +3,15 @@ import { useRoute } from 'vue-router';
 import { useLatestRequest } from '@mivend/ui-kit';
 import {
     TOTAL_VIEWS,
-    fetchCustomerTotals,
+    fetchPartnerTotals,
     fetchTotalLevel,
     fetchTotalMetrics,
-    type CustomerTotal,
+    type PartnerTotal,
     type TotalLevel,
     type TotalPeriodInput,
     type TotalView,
 } from '../api/partnerPlanTotals';
-import { buildCustomerTotalColumns } from '../components/plan-totals/planTotalColumns';
+import { buildPartnerTotalColumns } from '../components/plan-totals/planTotalColumns';
 import {
     PERIOD_KINDS,
     isPeriodValue,
@@ -25,7 +25,7 @@ import { useUrlSyncedState } from './useUrlSyncedState';
 export const CHILDREN_PAGE = 10;
 const DEFAULTS = { kind: 'month', period: '', metric: '', basis: 'orders', person: '' };
 
-export interface CustomerTotalsPageState {
+export interface PartnerTotalsPageState {
     kind: Ref<PeriodKind>;
     value: Ref<string>;
     metric: Ref<string>;
@@ -37,12 +37,12 @@ export interface CustomerTotalsPageState {
     levelLoading: Ref<boolean>;
     failed: Ref<boolean>;
     childPage: Ref<number>;
-    customers: PlanCoverageListState<CustomerTotal>;
+    partners: PlanCoverageListState<PartnerTotal>;
     reload: () => void;
 }
 
 // Period, KPI, basis and the chosen person live in the URL, so a level of the totals is a link.
-export function useCustomerTotalsPage(): CustomerTotalsPageState {
+export function usePartnerTotalsPage(): PartnerTotalsPageState {
     const route = useRoute();
     const { fromQuery, toQuery } = useUrlSyncedState(DEFAULTS, '');
     const url = { ...DEFAULTS };
@@ -64,14 +64,14 @@ export function useCustomerTotalsPage(): CustomerTotalsPageState {
             : null,
     );
 
-    const customers = usePlanCoverageList<CustomerTotal>({
+    const partners = usePlanCoverageList<PartnerTotal>({
         urlPrefix: 'ct',
-        columns: buildCustomerTotalColumns(),
+        columns: buildPartnerTotalColumns(),
         defaultSort: { field: 'total', dir: 'DESC' },
         views: TOTAL_VIEWS,
         fetch: async (query, view) =>
             period.value
-                ? fetchCustomerTotals(period.value, person.value, query, view as TotalView)
+                ? fetchPartnerTotals(period.value, person.value, query, view as TotalView)
                 : { items: [], totalItems: 0 },
     });
 
@@ -109,7 +109,7 @@ export function useCustomerTotalsPage(): CustomerTotalsPageState {
                     '';
             } else if (period.value) {
                 void run();
-                customers.reload();
+                partners.reload();
             }
         } catch (e) {
             console.warn('[plan totals] could not load the KPIs:', e);
@@ -121,8 +121,8 @@ export function useCustomerTotalsPage(): CustomerTotalsPageState {
         level.value = null;
         childPage.value = 1;
         void run();
-        customers.page.value = 1;
-        customers.reload();
+        partners.page.value = 1;
+        partners.reload();
     }
     watch([period, person], restart);
     watch(childPage, () => void run());
@@ -161,7 +161,7 @@ export function useCustomerTotalsPage(): CustomerTotalsPageState {
         levelLoading,
         failed: computed(() => levelFailed.value || metricsFailed.value),
         childPage,
-        customers,
+        partners,
         reload: () => {
             if (metrics.value.length === 0) void loadMetrics();
             else restart();

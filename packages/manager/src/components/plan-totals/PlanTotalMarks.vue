@@ -5,10 +5,10 @@ import { MvStatusBadge } from '@mivend/ui-kit';
 
 type Flag = 'missingPrimary' | 'missingProduct' | 'draftOnly' | 'notAdded' | 'otherTerritory';
 
-// One customer: booleans. A level: the numbers of customers, shown beside the mark.
+// One partner: booleans. A level: the numbers of partners, shown beside the mark.
 const props = defineProps<{
     flags: Record<Flag, boolean | number>;
-    // A customer: how many months of the period have no added primary plan.
+    // A partner: how many months of the period have no added primary plan.
     uncovered?: number;
 }>();
 const { t, n } = useI18n();

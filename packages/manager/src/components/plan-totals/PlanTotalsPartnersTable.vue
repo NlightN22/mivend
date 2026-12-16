@@ -9,26 +9,26 @@ import {
     MvFilterChips,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
-import { TOTAL_VIEWS, type CustomerTotal } from '../../api/partnerPlanTotals';
+import { TOTAL_VIEWS, type PartnerTotal } from '../../api/partnerPlanTotals';
 import { withEntityOptions } from '../../api/entityFilters';
 import { useCardTabTable } from '../../composables/useCardTabTable';
 import { useCurrency } from '../../composables/useCurrency';
 import type { PlanCoverageListState } from '../../composables/usePlanCoverageList';
 import TableViewsMenu from '../TableViewsMenu.vue';
-import { buildCustomerTotalColumns } from './planTotalColumns';
+import { buildPartnerTotalColumns } from './planTotalColumns';
 import PlanTotalMarks from './PlanTotalMarks.vue';
 import PlanTotalPartsDialog from './PlanTotalPartsDialog.vue';
 
 const props = defineProps<{
-    list: PlanCoverageListState<CustomerTotal>;
+    list: PlanCoverageListState<PartnerTotal>;
     administratorId: string;
 }>();
 const list = props.list;
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
-const baseColumns = buildCustomerTotalColumns();
+const baseColumns = buildPartnerTotalColumns();
 const columns = computed(() => withEntityOptions(baseColumns));
-const viewsKey = 'plan-totals-customers';
+const viewsKey = 'plan-totals-partners';
 const { tableState, captureView, applyView, openedWithLink } = useCardTabTable({
     storageKey: `${viewsKey}:${props.administratorId}`,
     columns: baseColumns,
@@ -41,7 +41,7 @@ const money = (value: number | null): string => (value === null ? '—' : format
 const rows = computed(() =>
     list.items.value.map(item => ({
         id: item.partnerId,
-        customer: item.partnerName ?? t('planCoverage.partnerHidden'),
+        partner: item.partnerName ?? t('planCoverage.partnerHidden'),
         total: money(item.total),
         primaryAmount: money(item.primaryAmount),
         productAmount: money(item.productAmount),
@@ -52,7 +52,7 @@ type Row = (typeof rows.value)[number];
 const chips = computed(() =>
     TOTAL_VIEWS.map(key => ({ key, label: t(`planTotals.views.${key}`) })),
 );
-const opened = ref<CustomerTotal | null>(null);
+const opened = ref<PartnerTotal | null>(null);
 const open = (event: AdvancedDataTableRowClickPayload<Row>): void => {
     opened.value = event.row.item;
 };
@@ -77,25 +77,25 @@ function clear(): void {
         data-key="id"
         :row-height-px="56"
         :header-height-px="65"
-        :search="{ filterKey: 'search', placeholder: t('planTotals.searchCustomer') }"
+        :search="{ filterKey: 'search', placeholder: t('planTotals.searchPartner') }"
         :conditions="list.conditions.value"
         :default-filters="{ search: '' }"
-        :empty-message="t('planTotals.noCustomers')"
+        :empty-message="t('planTotals.noPartners')"
         @update:conditions="list.conditions.value = $event"
         @update:page="list.page.value = $event"
         @reset-page="list.page.value = 1"
         @clear-filters="clear"
         @row-click="open"
     >
-        <template #cell-customer="{ data }">
+        <template #cell-partner="{ data }">
             <RouterLink
                 v-if="(data as Row).item.partnerName"
                 class="mv-cell-id mv-cell-link"
                 :to="`/partners/${(data as Row).id}`"
                 @click.stop
-                >{{ (data as Row).customer }}</RouterLink
+                >{{ (data as Row).partner }}</RouterLink
             >
-            <template v-else>{{ (data as Row).customer }}</template>
+            <template v-else>{{ (data as Row).partner }}</template>
         </template>
         <template #cell-marks="{ data }">
             <PlanTotalMarks
@@ -115,7 +115,7 @@ function clear(): void {
                 :message="t('planTotals.failedMessage')"
                 @retry="list.reload"
             />
-            <template v-else>{{ list.loading.value ? '' : t('planTotals.noCustomers') }}</template>
+            <template v-else>{{ list.loading.value ? '' : t('planTotals.noPartners') }}</template>
         </template>
         <template #toolbar-end>
             <TableViewsMenu

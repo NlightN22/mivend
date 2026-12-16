@@ -46,7 +46,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 ? [
                       {
                           label: t('shell.nav.planTotals'),
-                          path: '/planning/customer-totals',
+                          path: '/planning/partner-totals',
                           icon: 'planTotals',
                       },
                   ]
@@ -224,7 +224,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
             items.push({
                 key: 'planTotals',
                 label: t('shell.nav.planTotals'),
-                path: '/planning/customer-totals',
+                path: '/planning/partner-totals',
             });
         if (authStore.hasPermission('ReadSalesPlans'))
             items.push({ key: 'planKpis', label: t('shell.nav.planKpis'), path: '/planning/kpis' });

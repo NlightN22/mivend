@@ -15,8 +15,8 @@ import type { CoverageListQuery } from './planCoverage';
 export type TotalPeriodInput = PartnerPlanTotalPeriod;
 export type TotalLevel = PartnerPlanTotalLevelQuery['partnerPlanTotalLevel'];
 export type TotalChild = TotalLevel['children'][number];
-export type CustomerTotal = PartnerPlanTotalsQuery['partnerPlanTotals']['items'][number];
-export type CustomerTotalPlan = CustomerTotal['parts'][number]['plans'][number];
+export type PartnerTotal = PartnerPlanTotalsQuery['partnerPlanTotals']['items'][number];
+export type PartnerTotalPlan = PartnerTotal['parts'][number]['plans'][number];
 
 export const TOTAL_VIEWS = [
     'all',
@@ -51,12 +51,12 @@ export async function fetchTotalLevel(
     return data.partnerPlanTotalLevel;
 }
 
-export async function fetchCustomerTotals(
+export async function fetchPartnerTotals(
     period: TotalPeriodInput,
     person: string,
     query: CoverageListQuery,
     view: TotalView,
-): Promise<{ items: CustomerTotal[]; totalItems: number; hiddenPartners: number }> {
+): Promise<{ items: PartnerTotal[]; totalItems: number; hiddenPartners: number }> {
     const parts = [toVendureFilter(query.conditions, query.columns), VIEW_FILTERS[view]].filter(
         Boolean,
     ) as PartnerPlanTotalFilterParameter[];
@@ -78,7 +78,7 @@ export async function fetchCustomerTotals(
 export async function fetchTotalsFor(
     period: TotalPeriodInput,
     partnerIds: string[],
-): Promise<CustomerTotal[]> {
+): Promise<PartnerTotal[]> {
     return (await adminApi(PartnerPlanTotalsForDocument, { period, partnerIds }))
         .partnerPlanTotalsFor;
 }

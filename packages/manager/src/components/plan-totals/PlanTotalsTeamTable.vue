@@ -6,15 +6,12 @@ import {
     useDataTableState,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
-import {
-    CHILDREN_PAGE,
-    type CustomerTotalsPageState,
-} from '../../composables/useCustomerTotalsPage';
+import { CHILDREN_PAGE, type PartnerTotalsPageState } from '../../composables/usePartnerTotalsPage';
 import { useCurrency } from '../../composables/useCurrency';
 import { buildTeamTotalColumns } from './planTotalColumns';
 import PlanTotalMarks from './PlanTotalMarks.vue';
 
-const props = defineProps<{ state: CustomerTotalsPageState; administratorId: string }>();
+const props = defineProps<{ state: PartnerTotalsPageState; administratorId: string }>();
 const s = props.state;
 const { t, n } = useI18n();
 const { formatMinorExact } = useCurrency();
@@ -37,7 +34,7 @@ const rows = computed(() =>
     (s.level.value?.children ?? []).map(child => ({
         id: child.personErpId ?? '',
         person: child.name ?? t('planTotals.unnamed', { id: child.personErpId }),
-        customers: n(child.totals.partners),
+        partners: n(child.totals.partners),
         total: money(child.totals.total),
         primaryAmount: money(child.totals.primaryAmount),
         productAmount: money(child.totals.productAmount),

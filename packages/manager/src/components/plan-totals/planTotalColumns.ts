@@ -34,10 +34,10 @@ const marks = (): AdvancedDataTableColumn => ({
     filterConfig: NOT_FILTERED,
 });
 
-export function buildCustomerTotalColumns(): AdvancedDataTableColumn[] {
+export function buildPartnerTotalColumns(): AdvancedDataTableColumn[] {
     return [
         {
-            ...name('customer', 'customer'),
+            ...name('partner', 'partner'),
             sortField: 'partnerName',
             filterType: 'string',
             filterField: 'partnerName',
@@ -53,7 +53,7 @@ export function buildCustomerTotalColumns(): AdvancedDataTableColumn[] {
 export function buildTeamTotalColumns(): AdvancedDataTableColumn[] {
     return [
         name('person', 'person'),
-        { ...money('customers', 120, 6) },
+        { ...money('partners', 120, 6) },
         money('total', 150, 9),
         money('primaryAmount', 200, 5),
         money('productAmount', 210, 4),

@@ -119,8 +119,8 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
-                    path: 'planning/customer-totals',
-                    name: 'plan-customer-totals',
+                    path: 'planning/partner-totals',
+                    name: 'plan-partner-totals',
                     component: () => import('../pages/sales-plans/PlanTotalsPage.vue'),
                     meta: { requiresAuth: true },
                 },

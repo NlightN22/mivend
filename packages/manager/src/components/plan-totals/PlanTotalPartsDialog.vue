@@ -2,12 +2,12 @@
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvModal, MvNotice, MvStatusBadge } from '@mivend/ui-kit';
-import type { CustomerTotal } from '../../api/partnerPlanTotals';
+import type { PartnerTotal } from '../../api/partnerPlanTotals';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatDate } from '../../i18n/format';
 import { monthLabel } from '../../utils/totalPeriodLabel';
 
-defineProps<{ partner: CustomerTotal }>();
+defineProps<{ partner: PartnerTotal }>();
 defineEmits<{ close: [] }>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();

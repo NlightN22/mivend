@@ -1,29 +1,25 @@
 import { ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
-import {
-    fetchTotalsFor,
-    type CustomerTotal,
-    type TotalPeriodInput,
-} from '../api/partnerPlanTotals';
+import { fetchTotalsFor, type PartnerTotal, type TotalPeriodInput } from '../api/partnerPlanTotals';
 
 export type PlanPeriod = Omit<TotalPeriodInput, 'metric'>;
 
-export interface PlanCustomerTotals {
-    of: (partnerId: string | null) => CustomerTotal | undefined;
+export interface PlanPartnerTotals {
+    of: (partnerId: string | null) => PartnerTotal | undefined;
     failed: Ref<boolean>;
-    opened: ShallowRef<CustomerTotal | null>;
+    opened: ShallowRef<PartnerTotal | null>;
     open: (partnerId: string | null) => void;
     close: () => void;
 }
 
 // The consolidated totals of the partners on one page of a territory plan, over the plan period.
-export function usePlanCustomerTotals(
+export function usePlanPartnerTotals(
     period: () => TotalPeriodInput | null,
     ids: () => string[],
-): PlanCustomerTotals {
-    const rows = shallowRef(new Map<string, CustomerTotal>());
+): PlanPartnerTotals {
+    const rows = shallowRef(new Map<string, PartnerTotal>());
     const failed = ref(false);
-    const opened = shallowRef<CustomerTotal | null>(null);
+    const opened = shallowRef<PartnerTotal | null>(null);
     const { run } = useLatestRequest(
         async () => {
             const at = period();
@@ -49,7 +45,7 @@ export function usePlanCustomerTotals(
         },
         { immediate: true },
     );
-    const of = (id: string | null): CustomerTotal | undefined =>
+    const of = (id: string | null): PartnerTotal | undefined =>
         id ? rows.value.get(id) : undefined;
     return {
         of,

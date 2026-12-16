@@ -61,7 +61,7 @@ export function buildFrozenPartnerColumns(
         money('proposal', 5, 175),
         money('fact', 8, 120),
         money('gap', 7, 195),
-        ...(withTotal ? [money('customerTotal', 8, 175)] : []),
+        ...(withTotal ? [money('partnerTotal', 8, 175)] : []),
     ];
     return count ? columns.slice(0, 2) : columns;
 }

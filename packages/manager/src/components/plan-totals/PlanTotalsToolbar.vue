@@ -2,12 +2,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvSelect } from '@mivend/ui-kit';
-import type { CustomerTotalsPageState } from '../../composables/useCustomerTotalsPage';
+import type { PartnerTotalsPageState } from '../../composables/usePartnerTotalsPage';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { PERIOD_KINDS, periodValues, type PeriodKind } from '../../utils/totalPeriod';
 import { periodLabel } from '../../utils/totalPeriodLabel';
 
-const props = defineProps<{ state: CustomerTotalsPageState }>();
+const props = defineProps<{ state: PartnerTotalsPageState }>();
 const s = props.state;
 const { t } = useI18n();
 

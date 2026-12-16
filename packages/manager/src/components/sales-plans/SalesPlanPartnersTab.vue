@@ -10,7 +10,7 @@ import {
     type LineFact,
 } from '../../api/salesPlanFrozen';
 import { useFrozenList } from '../../composables/useFrozenList';
-import { usePlanCustomerTotals, type PlanPeriod } from '../../composables/usePlanCustomerTotals';
+import { usePlanPartnerTotals, type PlanPeriod } from '../../composables/usePlanPartnerTotals';
 import PlanTotalPartsDialog from '../plan-totals/PlanTotalPartsDialog.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
@@ -63,7 +63,7 @@ watch(items, () => {
 
 const linesWithoutVat = computed(() => [...facts.value.values()].some(f => f.linesWithoutVat));
 
-const totals = usePlanCustomerTotals(
+const totals = usePlanPartnerTotals(
     () => (withTotal ? { ...props.totalPeriod!, metric: props.metric } : null),
     () => items.value.flatMap(c => (c.partnerId ? [c.partnerId] : [])),
 );
@@ -83,7 +83,7 @@ const rows = computed(() =>
             proposal: money(c.proposalAmount),
             fact: money(figures.fact),
             gap: money(figures.gap),
-            customerTotal: money(totals.of(c.partnerId)?.total),
+            partnerTotal: money(totals.of(c.partnerId)?.total),
             reason: fact && fact.fact === null ? t(factReasonKey(fact.unavailableReason)) : null,
         };
     }),
@@ -129,14 +129,14 @@ type Row = (typeof rows.value)[number];
         <template #cell-fact="{ data }">
             <span :title="(data as Row).reason ?? undefined">{{ (data as Row).fact }}</span>
         </template>
-        <template #cell-customerTotal="{ data }">
+        <template #cell-partnerTotal="{ data }">
             <button
                 v-if="totals.of((data as Row).partnerId)"
                 type="button"
-                class="mv-cell-link plan-customer-total"
+                class="mv-cell-link plan-partner-total"
                 @click.stop="totals.open((data as Row).partnerId)"
             >
-                {{ (data as Row).customerTotal }}
+                {{ (data as Row).partnerTotal }}
             </button>
             <template v-else>—</template>
         </template>
@@ -149,7 +149,7 @@ type Row = (typeof rows.value)[number];
 </template>
 
 <style scoped>
-.plan-customer-total {
+.plan-partner-total {
     background: none;
     border: 0;
     padding: 0;
