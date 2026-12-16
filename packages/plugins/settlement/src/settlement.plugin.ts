@@ -17,6 +17,7 @@ import { SettlementTurnoverDaily } from './entities/settlement-turnover-daily.en
 import { SettlementTurnoverRollupService } from './settlement-turnover-rollup.service';
 import { ManagerCardService } from './manager-card.service';
 import { SettlementOrderLink } from './entities/settlement-order-link.entity';
+import { CounterpartyFinanceService } from './counterparty-finance.service';
 import { CounterpartyMetricsService } from './counterparty-metrics.service';
 import { SettlementBalanceService } from './settlement-balance.service';
 import { SettlementCounterpartyListener } from './settlement-counterparty.listener';
@@ -63,6 +64,7 @@ import { DEFAULT_RETENTION_MONTHS } from './types';
         SettlementAdminListService,
         SettlementSuggestService,
         CounterpartyMetricsService,
+        CounterpartyFinanceService,
         ManagerCardService,
         SettlementTurnoverRollupService,
     ],
@@ -73,6 +75,7 @@ import { DEFAULT_RETENTION_MONTHS } from './types';
         SettlementPendingService,
         SettlementShopService,
         CounterpartyMetricsService,
+        CounterpartyFinanceService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
         config.customFields.GlobalSettings = [

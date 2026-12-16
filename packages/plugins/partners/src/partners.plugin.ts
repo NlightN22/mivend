@@ -11,6 +11,9 @@ import { partnerCreditChangeApiExtensions } from './api/partner-credit-change.sc
 import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
+import { SettlementPlugin } from '@mivend/plugin-settlement';
+import { PartnerFinanceResolver } from './partner-finance.resolver';
+import { PartnerFinanceService } from './partner-finance.service';
 import { PartnerCommitmentSummaryResolver } from './partner-commitment-summary.resolver';
 import { PartnerCommitmentSummaryService } from './partner-commitment-summary.service';
 import { PartnerCandidateService } from './partner-candidate.service';
@@ -18,6 +21,7 @@ import { CounterpartyPartnerLookupService } from './counterparty-partner-lookup.
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
 import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.schema';
 import { partnerSyncSettingsApiExtensions } from './api/partner-sync-settings.schema';
+import { partnerFinanceApiExtensions } from './api/partner-finance.schema';
 import { partnerCommitmentSummaryApiExtensions } from './api/partner-commitment-summary.schema';
 import { partnersApiExtensions } from './api/partners.schema';
 import { partnerCommitmentApiExtensions } from './api/partner-commitment.schema';
@@ -140,6 +144,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         CommitmentTrackingPlugin,
         CounterpartyPlugin,
         NumberingPlugin,
+        SettlementPlugin,
         StaffSearchPlugin,
     ],
     entities: [
@@ -171,6 +176,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         CounterpartyPartnerLookupService,
         PartnerSearchProvider,
         PartnerCommitmentSummaryService,
+        PartnerFinanceService,
         PartnerPortalUsersService,
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
@@ -275,6 +281,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
             partnerCommitmentSummaryApiExtensions,
+            partnerFinanceApiExtensions,
             partnerLifecycleApiExtensions,
             partnerCommitmentApiExtensions,
         ]),
@@ -292,6 +299,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
             PartnerCommitmentSummaryResolver,
+            PartnerFinanceResolver,
             LifecycleResolver,
             PartnerCommitmentResolver,
         ],

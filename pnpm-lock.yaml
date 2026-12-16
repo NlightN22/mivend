@@ -1746,6 +1746,9 @@ importers:
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering
+      '@mivend/plugin-settlement':
+        specifier: workspace:*
+        version: link:../settlement
       '@mivend/plugin-staff-search':
         specifier: workspace:*
         version: link:../staff-search

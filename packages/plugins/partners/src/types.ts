@@ -159,3 +159,47 @@ export interface PartnerCommitmentSummaryDto {
     counterpartiesVisible: number;
     partiallyVisible: boolean;
 }
+
+export interface PartnerFinanceFigureDto {
+    currency: string;
+    balanceMinor: number;
+    debtMinor: number;
+    overdueMinor: number;
+}
+
+export interface PartnerFinanceCounterpartyDto {
+    counterpartyId: string;
+    name: string;
+    inn: string | null;
+    isActive: boolean;
+    hasData: boolean;
+    dataAsOf: Date | null;
+    limitMinor: number | null;
+    usedMinor: number | null;
+    figures: PartnerFinanceFigureDto[];
+}
+
+export interface PartnerFinanceCurrencyDto {
+    currency: string;
+    balanceMinor: number;
+    debtMinor: number;
+    overdueMinor: number;
+    notDueMinor: number;
+    overdue1to30Minor: number;
+    overdue31to60Minor: number;
+    overdueOver60Minor: number;
+}
+
+export interface PartnerFinanceDto {
+    partnerId: string;
+    limitCurrency: string;
+    hasCredit: boolean;
+    creditLimitMinor: number | null;
+    usedMinor: number | null;
+    availableMinor: number | null;
+    currencies: PartnerFinanceCurrencyDto[];
+    counterparties: PartnerFinanceCounterpartyDto[];
+    counterpartiesVisible: number;
+    counterpartiesWithoutData: number;
+    dataAsOf: Date | null;
+}

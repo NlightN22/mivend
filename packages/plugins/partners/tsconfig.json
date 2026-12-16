@@ -13,6 +13,7 @@
         { "path": "../commitment-tracking" },
         { "path": "../counterparty" },
         { "path": "../numbering" },
+        { "path": "../settlement" },
         { "path": "../staff-search" }
     ]
 }

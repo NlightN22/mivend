@@ -31,3 +31,13 @@ export { SettlementTurnoverRollupService } from './src/settlement-turnover-rollu
 export type { CounterpartyOverdue, OverdueDocument } from './src/settlement-shop.types';
 export { CounterpartyMetricsService } from './src/counterparty-metrics.service';
 export type { CounterpartyMetrics } from './src/counterparty-metrics.types';
+export {
+    CounterpartyFinanceService,
+    FINANCE_MAX_COUNTERPARTIES,
+} from './src/counterparty-finance.service';
+export type {
+    AgingBucketsRow,
+    CounterpartyCurrencyFigures,
+    CounterpartyFinanceBatch,
+    CounterpartyFinanceRow,
+} from './src/counterparty-finance.types';
