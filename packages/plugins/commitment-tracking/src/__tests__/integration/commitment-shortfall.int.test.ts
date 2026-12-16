@@ -46,7 +46,7 @@ const TABLES = [
     `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
     `employee_manager ("erpId" varchar, "managerErpIds" varchar[], "isActive" boolean default true, "isDeleted" boolean default false)`,
     `"user" (id serial primary key, "deletedAt" timestamp)`,
-    `customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
+    `customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar, "deletedAt" timestamp)`,
     `contract_commitment_fact (id serial primary key, uuid uuid, "commitmentId" int unique, state varchar, unreachable boolean default false,
         ratio numeric, consumed numeric, "planToDate" numeric, projected numeric, "paceRequired" numeric, "paceActual" numeric,
         "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "decisionResolution" varchar, "updatedAt" timestamp default now())`,
