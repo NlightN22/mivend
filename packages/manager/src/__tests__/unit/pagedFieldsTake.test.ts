@@ -12,6 +12,8 @@ const ALLOWED: Record<string, string> = {
     'settings.graphql:roles': 'looked up by code, a few rows',
     'rebate.graphql:counterpartyCommitments':
         'no take argument; one counterparty, the server reads its commitments with findBounded',
+    'actingSession.graphql:orderReadiness':
+        'one counterparty and one trading point; the findings are a fixed code list of a few items',
     'partnerSites.graphql:linkPartnerSite':
         'the mutation returns the partner sites list, bounded to 200 rows by the server',
     'partnerSites.graphql:unlinkPartnerSite':
