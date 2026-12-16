@@ -58,6 +58,16 @@ describe('CatalogPricingService batching', () => {
         expect(find).toHaveBeenCalledTimes(1);
     });
 
+    it('hands every variant of a page the same preloaded memo, in one facet query', async () => {
+        const { service, find } = build();
+        const ctx = ctxOf('a');
+        const memos = await Promise.all(
+            ['1', '2', '3', '4'].map(id => service.memoAfterBatch(ctx, id)),
+        );
+        expect(new Set(memos).size).toBe(1);
+        expect(find).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects only the failing variant and keeps the others', async () => {
         const { service } = build(['2']);
         const ctx = ctxOf('a');

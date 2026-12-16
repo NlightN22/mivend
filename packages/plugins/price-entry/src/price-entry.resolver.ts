@@ -18,14 +18,12 @@ import { pageArgs, type ListOptions } from './read-batches';
 import { DiscountRule } from './discount-rule.entity';
 import { DiscountRuleInput, DiscountRuleService, DiscountTierVM } from './discount-rule.service';
 import { OrderLineContextService } from './order-line-context.service';
-import { LookupMemo } from './lookup-memo';
 import { CatalogPricingService } from './catalog-pricing.service';
 import { PriceResolutionService } from './price-resolution.service';
 import { TierProgressService, TierProgressVM } from './tier-progress.service';
 
 @Resolver('ProductVariant')
 export class ProductVariantPriceResolver {
-    private memos = new WeakMap<RequestContext, LookupMemo>();
     private activeOrders = new WeakMap<RequestContext, Promise<Order>>();
 
     constructor(
@@ -34,15 +32,6 @@ export class ProductVariantPriceResolver {
         private tierProgressService: TierProgressService,
         private catalogPricing: CatalogPricingService,
     ) {}
-
-    private memoFor(ctx: RequestContext): LookupMemo {
-        let memo = this.memos.get(ctx);
-        if (!memo) {
-            memo = new LookupMemo();
-            this.memos.set(ctx, memo);
-        }
-        return memo;
-    }
 
     // One order load per request, shared by every variant resolved in a catalog list.
     private activeOrderFor(ctx: RequestContext): Promise<Order> {
@@ -78,7 +67,7 @@ export class ProductVariantPriceResolver {
             ctx,
             String(variant.id),
             { order, quantity: line?.quantity ?? 0 },
-            this.memoFor(ctx),
+            await this.catalogPricing.memoAfterBatch(ctx, variant.id),
         );
     }
 

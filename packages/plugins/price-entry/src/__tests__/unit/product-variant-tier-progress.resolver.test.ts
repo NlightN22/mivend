@@ -22,7 +22,7 @@ function setup(order: { lines: unknown[] } | undefined): SetupResult {
         active as never,
         connection as never,
         { resolveTierProgress } as never,
-        {} as never,
+        { memoAfterBatch: async () => ({}) } as never,
     );
     return { resolver, resolveTierProgress, findOne, active };
 }

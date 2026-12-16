@@ -20,6 +20,7 @@ export interface CatalogPricing {
 @Injectable()
 export class CatalogPricingService {
     private loaders = new WeakMap<RequestContext, DataLoader<string, CatalogPricing>>();
+    private memos = new WeakMap<RequestContext, LookupMemo>();
 
     constructor(
         private priceResolutionService: PriceResolutionService,
@@ -32,10 +33,17 @@ export class CatalogPricingService {
         let loader = this.loaders.get(ctx);
         if (!loader) {
             const memo = new LookupMemo();
+            this.memos.set(ctx, memo);
             loader = new DataLoader(ids => this.loadBatch(ctx, memo, ids));
             this.loaders.set(ctx, loader);
         }
         return loader.load(String(variantId));
+    }
+
+    // The request memo after this variant's batch is preloaded, so a per-variant field reads seeded lookups.
+    async memoAfterBatch(ctx: RequestContext, variantId: ID): Promise<LookupMemo> {
+        await this.get(ctx, variantId);
+        return this.memos.get(ctx) as LookupMemo;
     }
 
     // A failing variant rejects only its own key; a failing preload rejects the batch.
