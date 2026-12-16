@@ -14,6 +14,14 @@ query PartnerStructureLog($partnerId: ID!, $take: Int, $skip: Int) {
                 name
             }
             counterpartyIds
+            details {
+                creditLimitFrom
+                creditLimitTo
+                creditTermDaysFrom
+                creditTermDaysTo
+                ownerFromAdministratorId
+                ownerToAdministratorId
+            }
             createdAt
         }
         totalItems

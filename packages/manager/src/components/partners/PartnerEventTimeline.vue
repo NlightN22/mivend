@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvDateTimeCell } from '@mivend/ui-kit';
-import { operationKey, type StructureLogEntry } from '../../api/partnerStructure';
+import { logDetailLines, operationKey, type StructureLogEntry } from '../../api/partnerStructure';
+import { useCurrency } from '../../composables/useCurrency';
+import { formatDecimal } from '../contracts/contractFormat';
 
 defineProps<{
     entries: StructureLogEntry[];
@@ -9,6 +11,11 @@ defineProps<{
     detailed?: boolean;
 }>();
 const { t } = useI18n();
+const { currencyCode } = useCurrency();
+const dash = '—';
+const amount = (v: string | null): string =>
+    v === null ? dash : formatDecimal(v, currencyCode.value);
+const days = (v: number | null): string => (v === null ? dash : String(v));
 </script>
 
 <template>
@@ -16,6 +23,35 @@ const { t } = useI18n();
         <li v-for="e in entries" :key="e.id" class="event-timeline__item">
             <strong class="event-timeline__title">{{ t(operationKey(e.operation)) }}</strong>
             <p v-if="e.reason" class="event-timeline__reason">{{ e.reason }}</p>
+            <p
+                v-for="line in logDetailLines(e)"
+                :key="line.key"
+                class="event-timeline__change"
+                data-testid="timeline-change"
+            >
+                <template v-if="line.limit">{{
+                    t('partners.structure.log.limitChange', {
+                        from: amount(line.limit[0]),
+                        to: amount(line.limit[1]),
+                    })
+                }}</template>
+                <template v-else-if="line.term">{{
+                    t('partners.structure.log.termChange', {
+                        from: days(line.term[0]),
+                        to: days(line.term[1]),
+                    })
+                }}</template>
+                <template v-else-if="line.owner">{{
+                    t('partners.structure.log.ownerChange', {
+                        from: line.owner[0]
+                            ? (actors.get(line.owner[0]) ?? `#${line.owner[0]}`)
+                            : t('partners.structure.log.territoryOwner'),
+                        to: line.owner[1]
+                            ? (actors.get(line.owner[1]) ?? `#${line.owner[1]}`)
+                            : t('partners.structure.log.territoryOwner'),
+                    })
+                }}</template>
+            </p>
             <p v-if="detailed" class="event-timeline__meta" data-testid="timeline-detail">
                 {{ t('partners.structure.log.from', { date: e.effectiveDate }) }} ·
                 {{
@@ -73,6 +109,7 @@ const { t } = useI18n();
 }
 
 .event-timeline__reason,
+.event-timeline__change,
 .event-timeline__meta {
     margin: 2px 0 0;
     font-size: 13px;

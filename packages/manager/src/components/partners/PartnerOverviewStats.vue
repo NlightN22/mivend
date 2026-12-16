@@ -10,6 +10,7 @@ const props = defineProps<{
     linkFor: (tab: PartnerTab) => RouteLocationRaw;
     counterparties: number;
     sites: number | null;
+    contracts: number | null;
     portalUsers: number | null;
     portalUsersPartial: boolean;
 }>();
@@ -18,10 +19,19 @@ const portalValue = computed(() =>
     props.portalUsers === null ? '—' : `${props.portalUsers}${props.portalUsersPartial ? '+' : ''}`,
 );
 const counts = computed(() => [
-    { tab: 'structure' as const, value: String(props.counterparties) },
-    { tab: 'sites' as const, value: props.sites === null ? '—' : String(props.sites) },
+    { tab: 'structure' as const, key: 'structure', value: String(props.counterparties) },
+    {
+        tab: 'structure' as const,
+        key: 'contracts',
+        value: props.contracts === null ? '—' : String(props.contracts),
+    },
+    {
+        tab: 'sites' as const,
+        key: 'sites',
+        value: props.sites === null ? '—' : String(props.sites),
+    },
     ...(props.tabs.includes('portal')
-        ? [{ tab: 'portal' as const, value: portalValue.value }]
+        ? [{ tab: 'portal' as const, key: 'portal', value: portalValue.value }]
         : []),
 ]);
 </script>
@@ -29,10 +39,10 @@ const counts = computed(() => [
 <template>
     <MvPanel :title="t('partners.overview.summary')" data-testid="partner-stats">
         <ul class="partner-stats">
-            <li v-for="c in counts" :key="c.tab">
+            <li v-for="c in counts" :key="c.key">
                 <RouterLink :to="linkFor(c.tab)" class="partner-stats__tile">
                     <strong>{{ c.value }}</strong>
-                    <span>{{ t(`partners.overview.counts.${c.tab}`) }}</span>
+                    <span>{{ t(`partners.overview.counts.${c.key}`) }}</span>
                 </RouterLink>
             </li>
             <li class="partner-stats__tile" data-testid="partner-quality">

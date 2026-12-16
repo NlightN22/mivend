@@ -109,6 +109,7 @@ onMounted(load);
             :tabs="tabs"
             :link-for="linkFor"
             :sites="counts.sites.value"
+            :contracts="counts.contracts.value"
             :portal-users="counts.portalUsers.value"
             :portal-users-partial="counts.portalUsersPartial.value"
             @saved="changed"

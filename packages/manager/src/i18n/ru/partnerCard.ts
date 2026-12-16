@@ -112,6 +112,7 @@ const partnerCard: typeof en = {
             status: 'Статус',
             lastLogin: 'Последний вход',
         },
+        neverLoggedIn: 'Не входил',
         actions: {
             invite: 'Пригласить пользователя',
             configure: 'Настроить доступ',

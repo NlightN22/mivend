@@ -2,6 +2,7 @@ import { onMounted, ref, watch, type Ref } from 'vue';
 import {
     fetchActorNames,
     fetchStructureLog,
+    logActorIds,
     type StructureLogEntry,
 } from '../api/partnerStructure';
 
@@ -38,10 +39,9 @@ export function usePartnerStructureLog(
                 pageSize,
                 (page.value - 1) * pageSize,
             );
-            const ids = [
-                ...new Set(result.items.map(i => i.actorAdministratorId).filter(Boolean)),
-            ] as string[];
-            actors.value = await fetchActorNames(ids).catch(() => new Map<string, string>());
+            actors.value = await fetchActorNames(logActorIds(result.items)).catch(
+                () => new Map<string, string>(),
+            );
             items.value = result.items;
             totalItems.value = result.totalItems;
         } catch (e) {

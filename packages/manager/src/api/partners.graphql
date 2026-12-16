@@ -58,8 +58,10 @@ query PartnerCounterpartiesPage(
             kpp
             isActive
             validFrom
+            contractCount
         }
         totalItems
+        contractCount
     }
 }
 
@@ -123,6 +125,8 @@ query PartnerPortalUsersPage($partnerId: ID!, $take: Int, $skip: Int) {
                 emailAddress
                 portalRole
                 active
+                phoneNumber
+                lastLoginAt
             }
         }
         totalItems

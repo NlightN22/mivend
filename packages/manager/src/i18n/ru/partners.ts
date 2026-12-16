@@ -100,7 +100,12 @@ export default {
     overview: {
         attention: 'Требует внимания',
         summary: 'Сводка',
-        counts: { structure: 'Контрагенты', sites: 'Площадки', portal: 'Пользователи портала' },
+        counts: {
+            structure: 'Контрагенты',
+            contracts: 'Действующие договоры',
+            sites: 'Площадки',
+            portal: 'Пользователи портала',
+        },
         issues: {
             review: 'Требует проверки: {reason}.',
             noManager: 'Не назначен ответственный менеджер.',
@@ -279,6 +284,7 @@ export default {
             split: 'Разделение партнёра',
             merge: 'Объединение партнёров',
             'review-resolve': 'Проверка выполнена',
+            'owner-change': 'Изменён ответственный менеджер',
             'credit-change': 'Изменены кредитные показатели',
             'credit-init': 'Заданы кредитные показатели',
             populate: 'Партнёр сформирован из контрагентов',
@@ -294,6 +300,10 @@ export default {
             counterparties: 'Контрагентов: {n}',
             partner: 'партнёр {id}',
             partnerNamed: '{number} {name}',
+            limitChange: 'Лимит: {from} → {to}',
+            termChange: 'Срок: {from} → {to} дн.',
+            ownerChange: 'Менеджер: {from} → {to}',
+            territoryOwner: 'владелец территории',
         },
     },
 };

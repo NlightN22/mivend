@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvInDevelopment, MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvDateTimeCell,
+    MvInDevelopment,
+    MvNotice,
+    MvPanel,
+    MvStatusBadge,
+} from '@mivend/ui-kit';
 import {
     portalRoleKey,
     portalUserName,
@@ -54,16 +61,10 @@ const actions = ['invite', 'configure', 'assign', 'disable'] as const;
                 <span>{{ t('partners.view.portal.columns.user') }}</span>
                 <span>{{ t('partners.view.portal.columns.role') }}</span>
                 <span>{{ t('partners.view.portal.columns.email') }}</span>
-                <span class="portal-users__marked"
-                    >{{ t('partners.view.portal.columns.phone') }}
-                    <MvInDevelopment :badge="t('common.inDevelopment')" placeholder=""
-                /></span>
+                <span>{{ t('partners.view.portal.columns.phone') }}</span>
                 <span>{{ t('partners.view.portal.columns.counterparty') }}</span>
                 <span>{{ t('partners.view.portal.columns.status') }}</span>
-                <span class="portal-users__marked"
-                    >{{ t('partners.view.portal.columns.lastLogin') }}
-                    <MvInDevelopment :badge="t('common.inDevelopment')" placeholder=""
-                /></span>
+                <span>{{ t('partners.view.portal.columns.lastLogin') }}</span>
             </div>
             <div
                 v-for="r in rows"
@@ -78,7 +79,9 @@ const actions = ['invite', 'configure', 'assign', 'disable'] as const;
                         : (r.user.portalRole ?? '—')
                 }}</span>
                 <span class="portal-users__email">{{ r.user.emailAddress }}</span>
-                <span class="portal-users__muted">—</span>
+                <span class="portal-users__muted" data-testid="portal-user-phone">{{
+                    r.user.phoneNumber || '—'
+                }}</span>
                 <RouterLink
                     :to="counterpartyCardPath(r.counterpartyId, partnerId)"
                     class="portal-users__link"
@@ -91,7 +94,13 @@ const actions = ['invite', 'configure', 'assign', 'disable'] as const;
                             : 'customers.portalUsers.deactivated',
                     )
                 }}</MvStatusBadge>
-                <span class="portal-users__muted">—</span>
+                <span class="portal-users__muted" data-testid="portal-user-last-login">
+                    <MvDateTimeCell
+                        v-if="r.user.lastLoginAt"
+                        :value="r.user.lastLoginAt as string"
+                    />
+                    <template v-else>{{ t('partners.view.portal.neverLoggedIn') }}</template>
+                </span>
             </div>
             <p
                 v-for="c in counterparties.filter(x => unlistedUserCount(x))"
@@ -141,13 +150,6 @@ const actions = ['invite', 'configure', 'assign', 'disable'] as const;
     color: var(--app-text-grey);
     font-size: 13px;
     font-weight: 600;
-}
-
-.portal-users__marked {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
 }
 
 .portal-users__email {

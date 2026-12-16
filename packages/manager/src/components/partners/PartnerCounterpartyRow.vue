@@ -31,7 +31,12 @@ const { t } = useI18n();
             data-testid="counterparty-users"
             >{{ users ?? '—' }}</span
         >
-        <span class="cp-row__cell cp-row__cell--pending">—</span>
+        <span
+            class="cp-row__cell"
+            :data-label="t('partners.view.structure.columns.contracts')"
+            data-testid="counterparty-contracts"
+            >{{ item.contractCount }}</span
+        >
         <MvStatusBadge :variant="item.isActive ? 'success' : 'neutral'">{{
             t(
                 item.isActive

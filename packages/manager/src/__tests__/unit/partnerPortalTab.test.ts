@@ -17,6 +17,8 @@ const user = (id: string, active = true): PartnerPortalCounterparty['users'][num
     emailAddress: `u${id}@example.com`,
     portalRole: 'buyer',
     active,
+    phoneNumber: id === 'a' ? '+10000000000' : null,
+    lastLoginAt: id === 'a' ? '2026-12-01T10:00:00.000Z' : null,
 });
 const items: PartnerPortalCounterparty[] = [
     { counterpartyId: '1', name: 'Counterparty 1', userCount: 3, users: [user('a'), user('b')] },
@@ -58,7 +60,7 @@ describe('partner portal access tab', () => {
         expect(wrapper.get('[data-testid=portal-users-count]').text()).toBe('3');
     });
 
-    it('lists users and marks phone, last login and the user actions as in development', () => {
+    it('lists users with phone and last login, and marks the user actions as in development', () => {
         const wrapper = mount(PartnerPortalUsers, {
             props: {
                 partnerId: '7',
@@ -72,7 +74,12 @@ describe('partner portal access tab', () => {
             global,
         });
         expect(wrapper.findAll('[data-testid=portal-user]')).toHaveLength(2);
-        expect(wrapper.text().match(/In development/g)).toHaveLength(3);
+        expect(wrapper.text().match(/In development/g)).toHaveLength(1);
+        const [first, second] = wrapper.findAll('[data-testid=portal-user]');
+        expect(first.get('[data-testid=portal-user-phone]').text()).toBe('+10000000000');
+        expect(first.get('[data-testid=portal-user-last-login]').text()).not.toBe('Never');
+        expect(second.get('[data-testid=portal-user-phone]').text()).toBe('—');
+        expect(second.get('[data-testid=portal-user-last-login]').text()).toBe('Never');
         for (const b of wrapper.findAll('button')) expect(b.attributes('disabled')).toBeDefined();
         expect(wrapper.text()).toContain('1 more not shown');
     });

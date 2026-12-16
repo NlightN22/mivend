@@ -46,10 +46,7 @@ async function remove(id: string): Promise<void> {
                     <MvInDevelopment :badge="t('common.inDevelopment')" placeholder=""
                 /></span>
                 <span>{{ t('partners.view.structure.columns.users') }}</span>
-                <span class="partner-cp__marked"
-                    >{{ t('partners.view.structure.columns.contracts') }}
-                    <MvInDevelopment :badge="t('common.inDevelopment')" placeholder=""
-                /></span>
+                <span>{{ t('partners.view.structure.columns.contracts') }}</span>
                 <span>{{ t('partners.view.structure.columns.status') }}</span>
                 <span v-if="canEdit" />
             </div>

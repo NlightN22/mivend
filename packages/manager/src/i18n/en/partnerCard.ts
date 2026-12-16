@@ -111,6 +111,7 @@ export default {
             status: 'Status',
             lastLogin: 'Last login',
         },
+        neverLoggedIn: 'Never',
         actions: {
             invite: 'Invite a user',
             configure: 'Configure access',

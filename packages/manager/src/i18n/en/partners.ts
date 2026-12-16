@@ -99,7 +99,12 @@ export default {
     overview: {
         attention: 'Needs attention',
         summary: 'Summary',
-        counts: { structure: 'Counterparties', sites: 'Sites', portal: 'Portal users' },
+        counts: {
+            structure: 'Counterparties',
+            contracts: 'Active contracts',
+            sites: 'Sites',
+            portal: 'Portal users',
+        },
         issues: {
             review: 'Needs review: {reason}.',
             noManager: 'No responsible manager is assigned.',
@@ -278,6 +283,7 @@ export default {
             split: 'Partner split',
             merge: 'Partners merged',
             'review-resolve': 'Review resolved',
+            'owner-change': 'Responsible manager changed',
             'credit-change': 'Credit figures changed',
             'credit-init': 'Credit figures initialised',
             populate: 'Partner formed from counterparties',
@@ -293,6 +299,10 @@ export default {
             counterparties: 'No counterparties | {n} counterparty | {n} counterparties',
             partner: 'partner {id}',
             partnerNamed: '{number} {name}',
+            limitChange: 'Limit: {from} → {to}',
+            termChange: 'Term: {from} → {to} days',
+            ownerChange: 'Manager: {from} → {to}',
+            territoryOwner: 'territory owner',
         },
     },
 };

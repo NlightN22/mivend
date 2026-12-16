@@ -26,6 +26,7 @@ const row = (id: string, over: Record<string, unknown> = {}): Record<string, unk
     kpp: '770101001',
     isActive: true,
     validFrom: '2026-01-01',
+    contractCount: 2,
     ...over,
 });
 
@@ -58,15 +59,16 @@ describe('partner structure counterparties', () => {
         expect(rows).toHaveLength(2);
         expect(rows[0].text()).toContain('7701234567 / 770101001');
         expect(rows[0].get('[data-testid=counterparty-users]').text()).toBe('3');
+        expect(rows[0].get('[data-testid=counterparty-contracts]').text()).toBe('2');
         expect(rows[0].text()).toContain('Active');
         expect(rows[1].get('[data-testid=counterparty-users]').text()).toBe('—');
         expect(rows[1].text()).toContain('Closed');
     });
 
-    it('marks the columns without data as in development and offers no remove without the right', async () => {
+    it('marks the role column as in development and offers no remove without the right', async () => {
         api.list.mockResolvedValue({ items: [row('1')], totalItems: 1 });
         const wrapper = await render(false);
-        expect(wrapper.text().match(/In development/g)).toHaveLength(2);
+        expect(wrapper.text().match(/In development/g)).toHaveLength(1);
         expect(wrapper.text()).not.toContain('Remove');
     });
 

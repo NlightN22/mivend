@@ -24,6 +24,7 @@ const props = defineProps<{
     tabs: readonly PartnerTab[];
     linkFor: (tab: PartnerTab) => RouteLocationRaw;
     sites: number | null;
+    contracts: number | null;
     portalUsers: number | null;
     portalUsersPartial: boolean;
 }>();
@@ -53,6 +54,7 @@ const issues = computed(() => attentionIssues(props.partner, props.sites));
             :link-for="linkFor"
             :counterparties="partner.counterpartyCount"
             :sites="sites"
+            :contracts="contracts"
             :portal-users="portalUsers"
             :portal-users-partial="portalUsersPartial"
         />

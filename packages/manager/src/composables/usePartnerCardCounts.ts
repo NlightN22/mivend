@@ -1,4 +1,5 @@
 import { onMounted, ref, watch, type Ref } from 'vue';
+import { fetchPartnerCounterparties } from '../api/partners';
 import { fetchPartnerPortalUsers } from '../api/partnerPortalUsers';
 import { fetchPartnerSites } from '../api/partnerSites';
 
@@ -6,6 +7,7 @@ const PORTAL_PAGE = 20;
 
 export interface PartnerCardCounts {
     sites: Ref<number | null>;
+    contracts: Ref<number | null>;
     portalUsers: Ref<number | null>;
     portalUsersPartial: Ref<boolean>;
     reload: () => Promise<void>;
@@ -16,6 +18,7 @@ export function usePartnerCardCounts(
     withPortalUsers: boolean,
 ): PartnerCardCounts {
     const sites = ref<number | null>(null);
+    const contracts = ref<number | null>(null);
     const portalUsers = ref<number | null>(null);
     const portalUsersPartial = ref(false);
     let request = 0;
@@ -27,6 +30,12 @@ export function usePartnerCardCounts(
             if (mine === request) sites.value = result.totalItems;
         } catch (e) {
             console.warn('[partners] could not count the sites:', e);
+        }
+        try {
+            const result = await fetchPartnerCounterparties(partnerId.value, 1, 0);
+            if (mine === request) contracts.value = result.contractCount;
+        } catch (e) {
+            console.warn('[partners] could not count the contracts:', e);
         }
         if (!withPortalUsers) return;
         try {
@@ -42,5 +51,5 @@ export function usePartnerCardCounts(
     watch(partnerId, () => void load());
     onMounted(() => void load());
 
-    return { sites, portalUsers, portalUsersPartial, reload: load };
+    return { sites, contracts, portalUsers, portalUsersPartial, reload: load };
 }
