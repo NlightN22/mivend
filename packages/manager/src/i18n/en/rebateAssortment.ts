@@ -10,6 +10,7 @@ export default {
     remove: 'Remove',
     full: 'The list is full.',
     condition: 'Buy {target} of {total}',
+    rateWhenMet: 'Rate when the condition is met: {rate}%',
     progress: 'Bought {bought} of {total}, required {target}',
     met: 'The condition is met.',
     notMet: 'The condition is not met yet.',

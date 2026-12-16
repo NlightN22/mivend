@@ -21,7 +21,7 @@ const { t } = useI18n();
                     total: assortment.items.length,
                 })
             }}
-            · {{ t('partners.rebate.rate', { rate: scale[0]?.ratePercent ?? 0 }) }}
+            · {{ t('rebateAssortment.rateWhenMet', { rate: scale[0]?.ratePercent ?? 0 }) }}
         </p>
         <ul class="assortment-terms__list">
             <li v-for="item in assortment.items" :key="`${item.kind}:${item.erpId}`">

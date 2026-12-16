@@ -10,6 +10,7 @@ export default {
     remove: 'Убрать',
     full: 'Список заполнен.',
     condition: 'Купить {target} из {total}',
+    rateWhenMet: 'Ставка при выполнении условия: {rate}%',
     progress: 'Куплено {bought} из {total}, нужно {target}',
     met: 'Условие выполнено.',
     notMet: 'Условие пока не выполнено.',
