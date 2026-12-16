@@ -25,6 +25,23 @@ export default {
         metric: {
             turnover: 'Turnover',
             assortment: 'Assortment',
+            growth: 'Growth',
+        },
+        growth: {
+            title: 'Growth',
+            formula:
+                'The rate of the highest growth step reached is paid on the turnover of each settlement interval.',
+            source: 'Compared with: {period}',
+            minimum: 'Minimum base: {amount}',
+            basePeriod: {
+                'year-before': 'the same interval a year earlier',
+                previous: 'the interval of the same length right before',
+            },
+            step: 'Growth from {from}%: {rate}',
+            unknown: 'The base is fixed after the interval ends, so it is not known yet.',
+            noBase: 'There is no base to grow from, so there is no reward for this interval.',
+            fixed: 'Base {base} ({from} – {to}), fixed after the interval.',
+            growth: 'Growth over the base: {percent}%',
         },
         assortment: {
             title: 'Assortment',

@@ -15,13 +15,15 @@ export interface RebateReviewRequest {
     text: string;
     // Signed, minor units; only for an adjustment.
     amount: number;
+    // Growth only: read the base again before recalculating.
+    rereadBase?: boolean;
 }
 
 export async function sendRebateReview(request: RebateReviewRequest): Promise<void> {
-    const { action, uuid, revision, text, amount } = request;
+    const { action, uuid, revision, text, amount, rereadBase } = request;
     if (action === 'submit') await adminApi(SubmitRebateSettlementDocument, { uuid, revision });
     else if (action === 'adjust')
         await adminApi(AdjustRebateSettlementDocument, { uuid, revision, amount, reason: text });
     else if (action === 'resend') await adminApi(ResendRebateSettlementDocument, { uuid });
-    else await adminApi(RecalculateRebateSettlementDocument, { uuid, revision });
+    else await adminApi(RecalculateRebateSettlementDocument, { uuid, revision, rereadBase });
 }

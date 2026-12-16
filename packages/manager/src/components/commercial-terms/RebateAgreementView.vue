@@ -84,10 +84,19 @@ const partner = computed(() =>
         </div>
         <PartnerRebateProgress :agreement="agreement" :progress="progress" />
         <h3 class="rebate-view__sub">
-            {{ t(agreement.assortment ? 'rebateAssortment.title' : 'partners.rebate.scale.title') }}
+            {{
+                t(
+                    agreement.assortment
+                        ? 'rebateAssortment.title'
+                        : agreement.growth
+                          ? 'rebateGrowth.title'
+                          : 'partners.rebate.scale.title',
+                )
+            }}
         </h3>
         <RebateRewardTerms
             :assortment="agreement.assortment"
+            :growth="agreement.growth"
             :scale="agreement.scale"
             :currency="agreement.currency"
             :current-step="progress?.currentStep ?? null"

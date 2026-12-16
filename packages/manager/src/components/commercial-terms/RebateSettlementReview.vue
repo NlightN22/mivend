@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvInput, MvNotice, MvTextarea } from '@mivend/ui-kit';
+import { MvButton, MvCheckbox, MvInput, MvNotice, MvTextarea } from '@mivend/ui-kit';
 import type { RebateSettlementCard } from '../../api/rebate';
 import type { RebateReviewAction } from '../../api/rebateReview';
 import { useRebateReview } from '../../composables/useRebateReview';
@@ -10,7 +10,7 @@ import { formatDate, formatMoney } from '../../i18n/format';
 const props = defineProps<{ card: RebateSettlementCard; canReview: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
-const { pending, text, amount, busy, failure, open, submit } = useRebateReview(() =>
+const { pending, text, amount, rereadBase, busy, failure, open, submit } = useRebateReview(() =>
     emit('changed'),
 );
 
@@ -56,6 +56,23 @@ const blocks = (action: RebateReviewAction): boolean =>
         >
             {{ t('rebatePages.review.confirmedOn', { date: formatDate(card.reviewedAt) }) }}
         </p>
+        <p v-if="card.baseFigure" class="rebate-review__meta" data-testid="rebate-growth-base">
+            {{ t('rebateGrowth.settlementBase') }}:
+            {{
+                t('rebateGrowth.settlementBaseValue', {
+                    base: formatMoney(card.baseFigure.base, card.currency),
+                    from: formatDate(card.baseFigure.baseFrom),
+                    to: formatDate(card.baseFigure.baseTo),
+                    date: formatDate(card.baseFigure.dataDate),
+                })
+            }}
+            ·
+            {{
+                t('rebateGrowth.settlementEffective', {
+                    base: formatMoney(card.baseFigure.effective, card.currency),
+                })
+            }}
+        </p>
         <template v-if="card.adjustments.length">
             <h3 class="rebate-review__sub">{{ t('rebatePages.review.adjustments') }}</h3>
             <ul class="rebate-review__list">
@@ -83,6 +100,16 @@ const blocks = (action: RebateReviewAction): boolean =>
             @submit.prevent="submit(card.uuid, card.revision)"
         >
             <MvNotice variant="info">{{ t(`rebatePages.review.hints.${pending}`) }}</MvNotice>
+            <MvCheckbox
+                v-if="pending === 'recalculate' && card.baseFigure"
+                v-model="rereadBase"
+                data-testid="rebate-review-reread"
+            >
+                {{ t('rebateGrowth.reread') }}
+            </MvCheckbox>
+            <p v-if="pending === 'recalculate' && card.baseFigure" class="rebate-review__meta">
+                {{ t('rebateGrowth.rereadHint') }}
+            </p>
             <label v-if="pending === 'adjust'" class="rebate-review__field">
                 {{ t('rebatePages.review.amount', { currency: card.currency }) }}
                 <MvInput v-model="amount" inputmode="decimal" data-testid="rebate-review-amount" />

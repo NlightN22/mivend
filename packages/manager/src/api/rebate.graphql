@@ -17,6 +17,10 @@ fragment RebateAgreementFields on RebateAgreement {
             name
         }
     }
+    growth {
+        basePeriod
+        minimumBase
+    }
     scale {
         threshold
         ratePercent
@@ -53,6 +57,20 @@ query RebateProgress($agreementUuid: String!) {
                 kind
                 erpId
                 name
+            }
+        }
+        growth {
+            state
+            growthPercent
+            base {
+                base
+                minimumBase
+                effective
+                baseFrom
+                baseTo
+                basePeriod
+                dataDate
+                source
             }
         }
     }
@@ -177,6 +195,16 @@ query RebateSettlementCard($uuid: String!) {
         linkedSettlementUuid
         linkedSettlementNumber
         lineCount
+        baseFigure {
+            base
+            minimumBase
+            effective
+            baseFrom
+            baseTo
+            basePeriod
+            dataDate
+            source
+        }
         sendBlockedReason
         recipient {
             ...RebateRecipientFields

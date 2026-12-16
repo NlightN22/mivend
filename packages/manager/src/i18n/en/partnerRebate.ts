@@ -50,7 +50,7 @@ export default {
         suspended: 'Suspended',
         ended: 'Ended',
     },
-    metric: { turnover: 'turnover', assortment: 'assortment' },
+    metric: { turnover: 'turnover', assortment: 'assortment', growth: 'growth' },
     interval: {
         month: 'monthly',
         quarter: 'quarterly',
@@ -193,7 +193,14 @@ export default {
         ASSORTMENT_TARGET_INVALID:
             'the required count must be a whole number from 1 to the number of items',
         ASSORTMENT_SCALE_INVALID: 'an assortment has one rate',
-        GOAL_NOT_APPLICABLE: 'an assortment has no money goal',
+        GOAL_NOT_APPLICABLE: 'an assortment or a growth rebate has no money goal',
+        GROWTH_TERMS_MISSING: 'the growth terms are missing',
+        GROWTH_NOT_APPLICABLE: 'growth terms apply only to the growth metric',
+        BASE_PERIOD_KIND_INVALID: 'choose what the growth is compared with',
+        BASE_PERIOD_OVERLAP:
+            'the comparison period reaches into the interval it is compared with: use a shorter interval',
+        MINIMUM_BASE_INVALID: 'the minimum base must be a whole amount above zero',
+        GROWTH_SCALE_INVALID: 'a growth step starts at 1 percent of growth or more',
         EMPTY: 'the scale needs at least one step',
         NEGATIVE_THRESHOLD: 'a step threshold is negative',
         RATE_OUT_OF_RANGE: 'a rate must be above 0 and at most 100',

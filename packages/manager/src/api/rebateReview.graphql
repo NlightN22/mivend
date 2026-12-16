@@ -15,8 +15,8 @@ mutation AdjustRebateSettlement(
     }
 }
 
-mutation RecalculateRebateSettlement($uuid: String!, $revision: Int!) {
-    recalculateRebateSettlement(uuid: $uuid, revision: $revision) {
+mutation RecalculateRebateSettlement($uuid: String!, $revision: Int!, $rereadBase: Boolean) {
+    recalculateRebateSettlement(uuid: $uuid, revision: $revision, rereadBase: $rereadBase) {
         uuid
     }
 }

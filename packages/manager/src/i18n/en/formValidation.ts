@@ -6,6 +6,7 @@ export default {
         REQUIRED: 'fill in this field',
         AMOUNT_UNREADABLE: 'use digits, up to two decimals',
         RATE_UNREADABLE: 'use digits, up to four decimals',
+        GROWTH_STEP_UNREADABLE: 'use a whole number of percent',
         LIMIT_EMPTY: 'enter the limit or tick "No limit"',
     },
 };

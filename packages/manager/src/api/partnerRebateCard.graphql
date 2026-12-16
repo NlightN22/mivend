@@ -28,6 +28,20 @@ query RebatePartnerCard($partnerUuid: String!) {
                         name
                     }
                 }
+                growth {
+                    state
+                    growthPercent
+                    base {
+                        base
+                        minimumBase
+                        effective
+                        baseFrom
+                        baseTo
+                        basePeriod
+                        dataDate
+                        source
+                    }
+                }
             }
             confirmedAmount
         }

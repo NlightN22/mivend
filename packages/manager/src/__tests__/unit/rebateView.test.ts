@@ -19,6 +19,7 @@ const progress = (over: Partial<RebateProgress>): RebateProgress => ({
     factBase: 3_000_000,
     dataDate: '2026-12-13T00:00:00Z',
     assortment: null,
+    growth: null,
     ...over,
 });
 

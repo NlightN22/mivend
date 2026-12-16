@@ -17,6 +17,7 @@ import RebateAgreementScopes from './RebateAgreementScopes.vue';
 import RebateTermsSummary from './RebateTermsSummary.vue';
 import { AGREEMENT_FIELD_LABELS } from '../../utils/rebateFormLabels';
 import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
+import { GROWTH_METRIC } from '../../utils/rebateGrowth';
 import TemplateHint from './TemplateHint.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
 import RebateGoalSection from './RebateGoalSection.vue';
@@ -134,7 +135,7 @@ async function send(): Promise<void> {
             />
         </MvFormField>
         <RebateGoalSection
-            v-if="form.metric !== ASSORTMENT_METRIC"
+            v-if="form.metric !== ASSORTMENT_METRIC && form.metric !== GROWTH_METRIC"
             :mode="goal.mode.value"
             :commitments="commitments"
             :chosen="goal.chosen.value"
@@ -181,6 +182,7 @@ async function send(): Promise<void> {
         <RebateRewardSection
             :metric="form.metric"
             :assortment="form.assortment"
+            :growth="form.growth"
             :steps="form.steps"
             :currency="currencyCode ?? ''"
             :field-id="fieldId"

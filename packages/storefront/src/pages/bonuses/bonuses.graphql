@@ -15,6 +15,10 @@ query RebateAgreementsForMe {
                 name
             }
         }
+        growth {
+            basePeriod
+            minimumBase
+        }
         scale {
             threshold
             ratePercent
@@ -45,6 +49,17 @@ query RebateProgressForMe($agreementUuid: String!) {
             missing {
                 kind
                 name
+            }
+        }
+        growth {
+            state
+            growthPercent
+            base {
+                base
+                effective
+                baseFrom
+                baseTo
+                basePeriod
             }
         }
     }

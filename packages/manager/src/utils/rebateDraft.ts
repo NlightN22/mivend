@@ -7,6 +7,14 @@ import {
     emptyAssortment,
     type AssortmentForm,
 } from './rebateAssortment';
+import {
+    emptyGrowth,
+    GROWTH_METRIC,
+    growthFormFrom,
+    growthStepInput,
+    growthToInput,
+    type GrowthForm,
+} from './rebateGrowth';
 import { applyAgreementRules } from './templateTerms';
 
 export interface RebateStepForm {
@@ -27,6 +35,7 @@ export interface RebateDraftForm {
     goalAmount: string;
     goalCommitmentUuid: string;
     assortment: AssortmentForm;
+    growth: GrowthForm;
 }
 
 export const emptyDraft = (): RebateDraftForm => ({
@@ -42,6 +51,7 @@ export const emptyDraft = (): RebateDraftForm => ({
     goalAmount: '',
     goalCommitmentUuid: '',
     assortment: emptyAssortment(),
+    growth: emptyGrowth(),
 });
 
 // A single published template is the common case: it is chosen for the person, the others stay a choice.
@@ -81,13 +91,14 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         settlementInterval: a.settlementInterval,
         metric: a.metric,
         steps: a.scale.map(s => ({
-            threshold: fromMinor(s.threshold),
+            threshold: a.metric === GROWTH_METRIC ? String(s.threshold) : fromMinor(s.threshold),
             rate: String(s.ratePercent),
         })),
         limit: fromMinor(a.limitAmount),
         goalAmount: fromMinor(a.goalAmount),
         goalCommitmentUuid: a.goalCommitmentUuid ?? '',
         assortment: assortmentFormFrom(a.assortment),
+        growth: growthFormFrom(a.growth),
     };
 }
 
@@ -100,17 +111,20 @@ export function draftToInput(
     // An assortment pays one rate on the whole turnover and has no money goal.
     const byItems = form.metric === ASSORTMENT_METRIC;
     const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
+    const growing = form.metric === GROWTH_METRIC;
     const scale = steps.map(s => ({
-        threshold: toMinor(s.threshold),
+        threshold: growing ? growthStepInput(s.threshold) : toMinor(s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const limit = form.limit.trim() === '' ? null : toMinor(form.limit);
-    const goalText = byItems ? '' : form.goalAmount.trim();
+    const goalText = byItems || growing ? '' : form.goalAmount.trim();
+    const growth = growing ? growthToInput(form.growth) : null;
     const goal = goalText === '' ? null : toMinor(goalText);
     const unreadable =
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         (form.limit.trim() !== '' && limit === null) ||
-        (goalText !== '' && goal === null);
+        (goalText !== '' && goal === null) ||
+        (growing && growth === null);
     if (unreadable) return null;
     return {
         uuid: form.uuid,
@@ -127,8 +141,9 @@ export function draftToInput(
             ratePercent: s.ratePercent as number,
         })),
         limitAmount: limit,
-        goalCommitmentUuid: byItems ? null : form.goalCommitmentUuid || null,
+        goalCommitmentUuid: byItems || growing ? null : form.goalCommitmentUuid || null,
         goalAmount: goal,
         assortment: byItems ? assortmentToInput(form.assortment) : null,
+        growth,
     };
 }

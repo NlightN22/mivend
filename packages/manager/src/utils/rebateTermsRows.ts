@@ -1,6 +1,7 @@
 import { formatDate } from '../i18n/format';
 import { ASSORTMENT_METRIC } from './rebateAssortment';
 import type { RebateDraftForm } from './rebateDraft';
+import { GROWTH_METRIC } from './rebateGrowth';
 
 export interface TermRow {
     term: string;
@@ -32,11 +33,16 @@ export function agreementTermRows(
           : form.goalAmount
             ? money(form.goalAmount)
             : t('rebateTerms.summary.noGoal');
+    const growing = form.metric === GROWTH_METRIC;
     const scale = items
         ? t('partners.rebate.rate', { rate: form.steps[0].rate })
-        : form.steps
-              .map(s => t('rebateTerms.summary.step', { from: money(s.threshold), rate: s.rate }))
-              .join('; ');
+        : growing
+          ? form.steps
+                .map(s => t('rebateGrowth.step', { from: s.threshold, rate: s.rate }))
+                .join('; ')
+          : form.steps
+                .map(s => t('rebateTerms.summary.step', { from: money(s.threshold), rate: s.rate }))
+                .join('; ');
     const day = (value: string): string => (value ? formatDate(value) : '—');
     return [
         row('rebateTerms.summary.template', names.template),
@@ -45,6 +51,18 @@ export function agreementTermRows(
             'rebateTerms.summary.goal',
             items ? `${goal}: ${items.items.map(i => i.name).join(', ')}` : goal,
         ),
+        ...(growing
+            ? [
+                  row(
+                      'rebateGrowth.compareWith',
+                      `${t(`rebateGrowth.basePeriod.${form.growth.basePeriod}`)}${
+                          form.growth.minimumBase
+                              ? ` · ${t('rebateGrowth.minimum', { amount: money(form.growth.minimumBase) })}`
+                              : ''
+                      }`,
+                  ),
+              ]
+            : []),
         row('rebateTerms.summary.scale', scale),
         row(
             'rebateTerms.summary.metric',

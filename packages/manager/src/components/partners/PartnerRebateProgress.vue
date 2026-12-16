@@ -2,13 +2,14 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
-import { formatDateTime, formatMoney } from '../../i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '../../i18n/format';
 import type { RebateAgreement, RebateProgress } from '../../api/rebate';
 import { rebateProgressView } from '../../utils/rebateView';
 
 const props = defineProps<{
     agreement: Pick<RebateAgreement, 'scale' | 'currency' | 'status'>;
-    progress: RebateProgress | null;
+    // A program's progress carries no growth block.
+    progress: (Omit<RebateProgress, 'growth'> & { growth?: RebateProgress['growth'] }) | null;
 }>();
 const { t } = useI18n();
 const view = computed(() =>
@@ -34,6 +35,31 @@ const view = computed(() =>
             <p v-if="progress.assortment.missing.length" class="rebate-progress__meta">
                 {{ t('rebateAssortment.missing') }}:
                 {{ progress.assortment.missing.map(item => item.name).join(', ') }}
+            </p>
+        </template>
+        <template v-else-if="progress.growth">
+            <p
+                class="rebate-progress__meta"
+                :data-testid="`partner-rebate-growth-${progress.growth.state}`"
+            >
+                {{
+                    t(
+                        `rebateGrowth.state.${progress.growth.state}`,
+                        progress.growth.base
+                            ? {
+                                  base: formatMoney(
+                                      progress.growth.base.effective,
+                                      agreement.currency,
+                                  ),
+                                  from: formatDate(progress.growth.base.baseFrom),
+                                  to: formatDate(progress.growth.base.baseTo),
+                              }
+                            : {},
+                    )
+                }}
+            </p>
+            <p v-if="progress.growth.growthPercent !== null" class="rebate-progress__meta">
+                {{ t('rebateGrowth.growthSoFar', { percent: progress.growth.growthPercent }) }}
             </p>
         </template>
         <MvProgressBar

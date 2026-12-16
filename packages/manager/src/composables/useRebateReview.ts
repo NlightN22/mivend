@@ -18,6 +18,7 @@ export function useRebateReview(onChanged: () => void) {
     const pending = ref<RebateReviewAction | null>(null);
     const text = ref('');
     const amount = ref('');
+    const rereadBase = ref(false);
     const busy = ref(false);
     const failure = ref('');
 
@@ -25,6 +26,7 @@ export function useRebateReview(onChanged: () => void) {
         pending.value = action;
         text.value = '';
         amount.value = '';
+        rereadBase.value = false;
         failure.value = '';
     }
 
@@ -42,7 +44,14 @@ export function useRebateReview(onChanged: () => void) {
         busy.value = true;
         failure.value = '';
         try {
-            await sendRebateReview({ action, uuid, revision, text: text.value, amount: signed });
+            await sendRebateReview({
+                action,
+                uuid,
+                revision,
+                text: text.value,
+                amount: signed,
+                rereadBase: action === 'recalculate' && rereadBase.value,
+            });
             pending.value = null;
             onChanged();
         } catch (e) {
@@ -63,5 +72,5 @@ export function useRebateReview(onChanged: () => void) {
         }
     }
 
-    return { pending, text, amount, busy, failure, open, submit };
+    return { pending, text, amount, rereadBase, busy, failure, open, submit };
 }

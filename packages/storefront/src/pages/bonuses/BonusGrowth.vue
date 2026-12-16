@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { formatDate } from '../../i18n/format';
+import { formatMinor } from '../account/balanceFormat';
+import { formatRate } from './bonusView';
+import type { BonusCard } from './useBonuses';
+
+const props = defineProps<{ card: BonusCard }>();
+const { t } = useI18n();
+const terms = computed(() => props.card.agreement.growth);
+const growth = computed(() => props.card.progress?.growth ?? null);
+const money = (minor: number): string => formatMinor(minor, props.card.agreement.currency);
+</script>
+
+<template>
+    <div v-if="terms" class="bon-section" data-testid="bonus-growth">
+        <h3 class="bon-section__title">{{ t('bonuses.growth.title') }}</h3>
+        <p class="bon-fact">{{ t('bonuses.growth.formula') }}</p>
+        <p class="bon-fact">
+            {{
+                t('bonuses.growth.source', {
+                    period: t(`bonuses.growth.basePeriod.${terms.basePeriod}`),
+                })
+            }}
+            <template v-if="terms.minimumBase">
+                · {{ t('bonuses.growth.minimum', { amount: money(terms.minimumBase) }) }}
+            </template>
+        </p>
+        <ul class="bon-items">
+            <li v-for="step in card.agreement.scale" :key="step.threshold">
+                {{
+                    t('bonuses.growth.step', {
+                        from: step.threshold,
+                        rate: formatRate(step.ratePercent),
+                    })
+                }}
+            </li>
+        </ul>
+        <p v-if="!growth || growth.state === 'unknown'" class="bon-muted">
+            {{ t('bonuses.growth.unknown') }}
+        </p>
+        <p v-else-if="growth.state === 'no-base'" class="bon-muted">
+            {{ t('bonuses.growth.noBase') }}
+        </p>
+        <template v-else-if="growth.base">
+            <p class="bon-muted">
+                {{
+                    t('bonuses.growth.fixed', {
+                        base: money(growth.base.effective),
+                        from: formatDate(growth.base.baseFrom),
+                        to: formatDate(growth.base.baseTo),
+                    })
+                }}
+            </p>
+            <p v-if="growth.growthPercent != null" class="bon-fact">
+                {{ t('bonuses.growth.growth', { percent: growth.growthPercent }) }}
+            </p>
+        </template>
+    </div>
+</template>
+
+<style scoped>
+.bon-items {
+    margin: 0;
+    padding-left: 18px;
+    overflow-wrap: anywhere;
+}
+</style>

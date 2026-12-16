@@ -1,5 +1,6 @@
 import { ASSORTMENT_METRIC, assortmentInputIssues } from './rebateAssortment';
 import type { RebateProgramForm } from './rebateProgramDraft';
+import { GROWTH_METRIC, growthInputIssues, growthStepInput } from './rebateGrowth';
 import { TERM_ISSUE } from './templateTerms';
 import { toDecimal, toMinor, type RebateDraftForm, type RebateStepForm } from './rebateDraft';
 
@@ -35,7 +36,23 @@ const stepInputs = (steps: RebateStepForm[]): FormIssue[] =>
 
 // A money goal belongs to a turnover document only.
 const goalInput = (form: { metric: string; goalAmount: string }): FormIssue[] =>
-    form.metric === ASSORTMENT_METRIC ? [] : amount('goalAmount', form.goalAmount);
+    form.metric === ASSORTMENT_METRIC || form.metric === GROWTH_METRIC
+        ? []
+        : amount('goalAmount', form.goalAmount);
+
+// A growth step starts at a whole percent of growth.
+const growthSteps = (steps: RebateStepForm[]): FormIssue[] =>
+    steps.flatMap((step, i) => [
+        ...(growthStepInput(step.threshold) === null
+            ? [
+                  fill(
+                      `step-${i}-threshold`,
+                      step.threshold.trim() ? 'GROWTH_STEP_UNREADABLE' : 'REQUIRED',
+                  ),
+              ]
+            : []),
+        ...rateInput(step, i),
+    ]);
 
 // Only what the server refuses anyway; the fields that depend on a template wait until one is chosen.
 function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
@@ -51,7 +68,14 @@ function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
                   ...rateInput(form.steps[0]),
                   ...assortmentInputIssues(form.assortment).map(i => fill(i.field, i.code)),
               ]
-            : stepInputs(form.steps)),
+            : form.metric === GROWTH_METRIC
+              ? [
+                    ...growthSteps(form.steps),
+                    ...('growth' in form
+                        ? growthInputIssues(form.growth).map(i => fill(i.field, i.code))
+                        : []),
+                ]
+              : stepInputs(form.steps)),
     ];
 }
 
@@ -113,6 +137,11 @@ const FIELD_OF_CODE: Record<string, string> = {
     ASSORTMENT_ITEM_UNKNOWN: 'assortmentItems',
     ASSORTMENT_TARGET_INVALID: 'assortmentTarget',
     ASSORTMENT_SCALE_INVALID: 'scale',
+    GROWTH_TERMS_MISSING: 'growthBasePeriod',
+    BASE_PERIOD_KIND_INVALID: 'growthBasePeriod',
+    BASE_PERIOD_OVERLAP: 'growthBasePeriod',
+    MINIMUM_BASE_INVALID: 'growthMinimumBase',
+    GROWTH_SCALE_INVALID: 'scale',
 };
 
 function serverIssues(

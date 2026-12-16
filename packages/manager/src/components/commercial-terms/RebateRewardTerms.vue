@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { formatMoney } from '../../i18n/format';
 import type { RebateAgreement } from '../../api/rebate';
 import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
 
 defineProps<{
     scale: RebateAgreement['scale'];
     assortment: RebateAgreement['assortment'];
+    growth?: RebateAgreement['growth'];
     currency: string;
     currentStep: number | null;
 }>();
@@ -29,6 +31,29 @@ const { t } = useI18n();
                     t(`rebateAssortment.kind.${item.kind}`)
                 }}</span>
                 {{ item.name }}
+            </li>
+        </ul>
+    </div>
+    <div v-else-if="growth" class="assortment-terms" data-testid="rebate-growth-terms">
+        <p class="assortment-terms__rule">{{ t('rebateGrowth.formula') }}</p>
+        <p class="assortment-terms__rule">
+            {{
+                t('rebateGrowth.source', {
+                    period: t(`rebateGrowth.basePeriod.${growth.basePeriod}`),
+                })
+            }}
+            <template v-if="growth.minimumBase">
+                ·
+                {{
+                    t('rebateGrowth.minimum', {
+                        amount: formatMoney(growth.minimumBase, currency),
+                    })
+                }}
+            </template>
+        </p>
+        <ul class="assortment-terms__list">
+            <li v-for="step in scale" :key="step.threshold">
+                {{ t('rebateGrowth.step', { from: step.threshold, rate: step.ratePercent }) }}
             </li>
         </ul>
     </div>

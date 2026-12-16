@@ -10,6 +10,8 @@ export const AGREEMENT_FIELD_LABELS: Record<string, string> = {
     goalAmount: 'partners.rebate.form.goal',
     assortmentItems: 'rebateAssortment.items',
     assortmentTarget: 'rebateAssortment.target',
+    growthBasePeriod: 'rebateGrowth.compareWith',
+    growthMinimumBase: 'rebateGrowth.minimumBase',
 };
 
 export const PROGRAM_FIELD_LABELS: Record<string, string> = {

@@ -2,9 +2,11 @@
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
 import { ASSORTMENT_METRIC, type AssortmentForm } from '../../utils/rebateAssortment';
+import { GROWTH_METRIC, type GrowthForm } from '../../utils/rebateGrowth';
 import type { RebateStepForm } from '../../utils/rebateDraft';
 import type { FieldView } from '../../utils/templateTerms';
 import RebateAssortmentEditor from './RebateAssortmentEditor.vue';
+import RebateGrowthEditor from './RebateGrowthEditor.vue';
 import RebateScaleEditor from './RebateScaleEditor.vue';
 import TemplateHint from './TemplateHint.vue';
 
@@ -12,6 +14,7 @@ defineProps<{
     metric: string;
     steps: RebateStepForm[];
     assortment: AssortmentForm;
+    growth?: GrowthForm;
     currency: string;
     fieldId: (field: string) => string;
     errorOf: (field: string) => string;
@@ -45,6 +48,31 @@ const { t } = useI18n();
                 :text="rateHint ? t('rebateTerms.range.rate', { range: rateHint }) : ''"
             />
         </MvFormField>
+    </template>
+    <template v-else-if="metric === GROWTH_METRIC && growth">
+        <RebateGrowthEditor
+            :growth="growth"
+            :currency="currency"
+            :field-id="fieldId"
+            :error-of="errorOf"
+        />
+        <RebateScaleEditor
+            :steps="steps"
+            :currency="currency"
+            :field-id="fieldId"
+            :error-of="errorOf"
+            :warning-of="warningOf"
+            :rate="rate"
+            :rate-hint="rateHint"
+            :labels="{
+                legend: t('rebateGrowth.scaleLegend'),
+                hint: t('rebateGrowth.scaleHint'),
+                threshold: t('rebateGrowth.threshold'),
+                rate: t('rebateGrowth.rate'),
+            }"
+            @add="emit('add')"
+            @remove="emit('remove', $event)"
+        />
     </template>
     <RebateScaleEditor
         v-else

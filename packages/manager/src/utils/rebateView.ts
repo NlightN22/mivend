@@ -27,7 +27,16 @@ export interface RebateProgressView {
 
 // The bar runs from the reached step threshold to the next one; the last step has no next and no bar.
 export function rebateProgressView(
-    progress: RebateProgress,
+    progress: Pick<
+        RebateProgress,
+        | 'nextThreshold'
+        | 'nextRatePercent'
+        | 'missingToNext'
+        | 'currentStep'
+        | 'factBase'
+        | 'ratePercent'
+        | 'goalPercent'
+    >,
     scale: ReadonlyArray<{ threshold: number; ratePercent: number }>,
 ): RebateProgressView {
     const next =
