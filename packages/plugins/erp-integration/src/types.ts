@@ -233,6 +233,8 @@ export interface ErpIntegrationPluginOptions {
     integrationOpsApiKey?: string;
     // Defaults to EXCHANGE_HEALTH_POLL_INTERVAL_DEFAULT.
     exchangeHealthPollIntervalMs?: number;
+    // Days after which a rebate settlement the ERP has not answered is listed as unanswered; informational only.
+    rebateErpUnansweredDays?: number;
     // Read-only GitHub Packages token used only to look up the latest published event-contracts version.
     eventContractsRegistryToken?: string;
     // sourceSystem sent to the resync replay API; required by the replay client.

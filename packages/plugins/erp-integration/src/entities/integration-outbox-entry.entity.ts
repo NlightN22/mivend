@@ -10,6 +10,8 @@ export type IntegrationOutboxStatus = 'pending' | 'published' | 'failed' | 'skip
 @Index('integration_outbox_problem', ['createdAt', 'id'], {
     where: `"status" IN ('failed', 'skipped')`,
 })
+// Serves the rebate settlement reconciliation: the expression index on the settlement uuid exists in the migration only.
+@Index('IDX_integration_outbox_rebate_settlement', { synchronize: false })
 export class IntegrationOutboxEntry {
     @PrimaryGeneratedColumn('increment', { type: 'bigint' })
     id!: number;

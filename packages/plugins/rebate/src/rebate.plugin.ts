@@ -167,6 +167,7 @@ import {
         RebateSettlementResendPort,
         RebateOverlapService,
         RebateOverlapApprovalPort,
+        RebateVisibilityService,
     ],
     adminApiExtensions: {
         schema: gql`

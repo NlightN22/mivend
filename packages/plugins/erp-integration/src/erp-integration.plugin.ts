@@ -85,6 +85,8 @@ import { OrderSubmittedListener } from './order-submitted.listener';
 import { RebateSettlementReadyBuilder } from './rebate-settlement-ready.builder';
 import { RebateSettlementReadyListener } from './rebate-settlement-ready.listener';
 import { RebateSettlementResendSender } from './rebate-settlement-resend.sender';
+import { RebateErpReconciliationService } from './rebate-erp-reconciliation.service';
+import { RebateErpReconciliationResolver } from './rebate-erp-reconciliation.resolver';
 import { RebatePlugin } from '@mivend/plugin-rebate';
 import { VersionedEntityReconciler } from './versioned-entity.reconciler';
 import { createVersionedEntityReconcilerTask } from './versioned-entity-reconciler.scheduled-task';
@@ -225,6 +227,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         OrderSubmittedListener,
         RebateSettlementReadyListener,
         RebateSettlementResendSender,
+        RebateErpReconciliationService,
         VersionedEntityListener,
         VersionedEntityReconciler,
         VersionedEntityBuilders,
@@ -301,6 +304,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
             IntegrationStreamHealthResolver,
             IntegrationEventListResolver,
             IntegrationOutboxRecoveryResolver,
+            RebateErpReconciliationResolver,
             ProductPhotoResolver,
             CharacteristicFilterKeysResolver,
         ],

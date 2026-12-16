@@ -747,6 +747,7 @@ export const config: VendureConfig = {
             integrationOpsApiKey: process.env.INTEGRATION_SERVICE_OPS_API_KEY ?? '',
             exchangeHealthPollIntervalMs:
                 Number(process.env.EXCHANGE_HEALTH_POLL_INTERVAL_MS) || undefined,
+            rebateErpUnansweredDays: Number(process.env.REBATE_ERP_UNANSWERED_DAYS) || undefined,
             consistencySources: consistencySourcesFromEnv(process.env),
             consistencyRetentionDays: Number(process.env.CONSISTENCY_RETENTION_DAYS) || undefined,
             resyncSourceSystem: process.env.INTEGRATION_RESYNC_SOURCE_SYSTEM,

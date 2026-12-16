@@ -169,6 +169,7 @@ server secret under that prefix.
 | `INTEGRATION_RESYNC_SOURCE_SYSTEM` | none | yes | Source system of resync replay. |
 | `INTEGRATION_DEFAULT_VAT_CODE` | unset | yes | ERP VAT code of the default tax category. |
 | `EXCHANGE_HEALTH_POLL_INTERVAL_MS` | `60000` | no | Poll interval of exchange health. |
+| `REBATE_ERP_UNANSWERED_DAYS` | `14` | no | Days after which a rebate settlement the ERP has not answered is listed as unanswered (rebate-erp-reconciliation.md). |
 | `EVENT_CONTRACTS_REGISTRY_TOKEN` | unset | no | Read-only package registry token (secret). |
 | `ANALYTICS_GRPC_ADDRESS` | unset | yes | Analytics service `host:port`. |
 | `ANALYTICS_GRPC_KEY_FILE` | unset | yes | Path of its key file. |

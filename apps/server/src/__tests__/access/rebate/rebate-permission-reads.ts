@@ -16,6 +16,8 @@ export const READS: Array<[string, string]> = [
         'rebateSettlementsRegister',
         `query { rebateSettlementsRegister(options: { take: 1 }) { totalItems items { uuid } } }`,
     ],
+    ['rebateErpSummary', `query { rebateErpSummary { unansweredDays } }`],
+    ['rebateErpAnomalies', `query { rebateErpAnomalies(options: { take: 1 }) { totalItems } }`],
     ['rebateSettlement', `query($u: String!) { rebateSettlement(uuid: $u) { uuid } }`],
     [
         'rebateSettlementLines',

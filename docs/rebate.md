@@ -104,6 +104,8 @@ answer about the new delivery (`accepted` included) applies; `posted` stays fina
 incoming facts, so a double click queues one event. Changing the recipient or other data before a resend is not built
 (owner decision pending).
 
+**ERP reconciliation.** The registry page shows what was handed to the ERP per state and the differences to look at, read only and never a condition of any flow; see `docs/rebate-erp-reconciliation.md`.
+
 ## Rights
 
 Each role of ADR-010 has its own right (actions, not roles; roles are data edited in the admin UI):

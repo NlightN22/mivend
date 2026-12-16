@@ -88,3 +88,10 @@ export { RebateOverlapApprovalPort } from './src/overlap/rebate-overlap-approval
 export type { RebateOverlapSender } from './src/overlap/rebate-overlap-approval.port';
 export { RebateOverlapService } from './src/overlap/rebate-overlap.service';
 export type { OverlapDecision, OverlapDecisionResult } from './src/overlap/rebate-overlap.service';
+export { RebateVisibilityService } from './src/rebate-visibility.service';
+export { recipientLeftSql } from './src/rebate-settlement-recipient';
+export {
+    SETTLEMENT_SOURCE_JOIN,
+    SOURCE_CURRENCY,
+    SOURCE_PARTNER_UUID,
+} from './src/rebate-settlement-source';

@@ -12,6 +12,8 @@ const CARD = `query($u: String!) { rebateSettlement(uuid: $u) { uuid kind lineCo
 const LINES = `query($u: String!) { rebateSettlementLines(uuid: $u, take: 5) { totalItems } }`;
 const BY_PARTNER = `query($u: String!) { rebateAgreementsOfPartner(partnerUuid: $u) { uuid } }`;
 const REGISTER = `query { rebateSettlementsRegister(options: { take: 50 }) { items { uuid } } }`;
+const ERP_ANOMALIES = `query { rebateErpAnomalies(options: { take: 50 }) { items { settlementUuid anomaly } } }`;
+const ERP_SUMMARY = `query { rebateErpSummary { rows { count } } }`;
 const SUBMIT = `mutation($u: String!) { submitRebateSettlement(uuid: $u, revision: 0) { uuid } }`;
 
 type Key = 'own' | 'team' | 'foreign';
@@ -139,6 +141,47 @@ describe('settlement visibility follows the reporting hierarchy', () => {
                 expect(got.has(settlements[key]), `${actor} ${key}`).toBe(
                     seen.includes(key as never),
                 );
+        }
+    });
+
+    it('lists the ERP exchange differences only of the visible settlements', async () => {
+        const ids = Object.values(settlements);
+        await onAccessDb(async db => {
+            await db.query(
+                `UPDATE rebate_settlement SET status = 'confirmed', "erpTransferStatus" = 'rejected' WHERE uuid = ANY($1::uuid[])`,
+                [ids],
+            );
+        });
+        try {
+            for (const [actor, seen] of [
+                ['manager-a', ['own']],
+                ['head-a', ['own', 'team']],
+                ['director', ['own', 'team', 'foreign']],
+            ] as const) {
+                const token = await staffToken(actor);
+                const result = await admin<{
+                    rebateErpAnomalies: { items: { settlementUuid: string }[] };
+                }>(token, ERP_ANOMALIES);
+                expect(result.errors).toEqual([]);
+                const got = new Set(
+                    result.data!.rebateErpAnomalies.items.map(i => i.settlementUuid),
+                );
+                for (const key of ['own', 'team', 'foreign'] as Key[])
+                    expect(got.has(settlements[key]), `${actor} ${key}`).toBe(
+                        seen.includes(key as never),
+                    );
+                const summary = await admin<{
+                    rebateErpSummary: { rows: { count: number }[] };
+                }>(token, ERP_SUMMARY);
+                expect(summary.errors).toEqual([]);
+            }
+        } finally {
+            await onAccessDb(async db => {
+                await db.query(
+                    `UPDATE rebate_settlement SET status = 'created', "erpTransferStatus" = 'not_sent' WHERE uuid = ANY($1::uuid[])`,
+                    [ids],
+                );
+            });
         }
     });
 
