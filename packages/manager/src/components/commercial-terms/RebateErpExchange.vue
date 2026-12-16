@@ -109,7 +109,7 @@ const anomalyColumns = computed<Column<TableRow>[]>(() => [
         width: 190,
         cellRenderer: ({ rowData }) => {
             const row = rowData as TableRow;
-            if (!row.canResend || !props.canReview) return null;
+            if (!row.canResend || !props.canReview) return h('span');
             return h(
                 MvButton,
                 {
