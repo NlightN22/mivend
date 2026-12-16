@@ -51,7 +51,10 @@ export function useRebateOverlapRequest(
         if (!preview.value) return;
         busy.value = true;
         failure.value = '';
-        const capPercent = cap.value.trim() === '' ? null : Number(cap.value.replace(',', '.'));
+        const capPercent =
+            mode.value !== 'cap' || cap.value.trim() === ''
+                ? null
+                : Number(cap.value.replace(',', '.'));
         try {
             const order = preview.value.documents.map(d => `${d.kind}:${d.uuid}`);
             await requestOverlapApproval(

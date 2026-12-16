@@ -31,6 +31,7 @@ export function useRebateTransition(agreementUuid: Ref<string | null>, onChanged
         } catch (e) {
             const parts = rebateErrorParts(e);
             overlap.value = parts?.code === 'OVERLAP';
+            if (overlap.value) pending.value = null;
             const key = parts ? `partners.rebate.errors.${parts.code}` : '';
             failure.value = te(key)
                 ? t(key, { number: parts?.issues[0] ?? '' })

@@ -53,6 +53,7 @@ const options = computed(() =>
                 {{ t('partners.rebate.overlap.priorityHint') }}
             </p>
             <MvFormField
+                v-if="mode === 'cap'"
                 :label="
                     t('partners.rebate.overlap.cap', {
                         max: preview.templateMaxRatePercent ?? '-',
