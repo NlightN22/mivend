@@ -52,6 +52,7 @@ const partnerCard: typeof en = {
         createApproval: 'Создать согласование',
         counterparties: {
             title: 'Финансы контрагентов ({n})',
+            titlePlain: 'Финансы контрагентов',
             balance: 'Текущий баланс',
             limit: 'Кредитный лимит',
             used: 'Использовано',

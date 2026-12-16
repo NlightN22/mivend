@@ -19,9 +19,11 @@ const money = (minor: number | null | undefined, code = currency.value): string 
     <MvPanel data-testid="partner-cp-finance">
         <h2 class="cp-finance__title">
             {{
-                t('partners.view.finance.counterparties.title', {
-                    n: finance?.counterpartiesVisible ?? 0,
-                })
+                finance && !state.failed.value
+                    ? t('partners.view.finance.counterparties.title', {
+                          n: finance.counterpartiesVisible,
+                      })
+                    : t('partners.view.finance.counterparties.titlePlain')
             }}
         </h2>
         <MvSkeleton v-if="state.loading.value && !finance" />
@@ -120,6 +122,13 @@ const money = (minor: number | null | undefined, code = currency.value): string 
 
 .cp-finance__other {
     grid-column: 2 / -1;
+}
+
+.cp-finance__name-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
 }
 
 .cp-finance__name {

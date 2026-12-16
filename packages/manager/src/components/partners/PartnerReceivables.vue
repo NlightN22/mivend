@@ -209,8 +209,19 @@ const variant = computed(() =>
 
 .receivables__list li {
     display: flex;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
     font-size: 13px;
+}
+
+.receivables__list li > span:first-child {
+    color: var(--app-text-grey);
+}
+
+@media (max-width: 600px) {
+    .receivables__list li {
+        flex-direction: row;
+        justify-content: space-between;
+        gap: 8px;
+    }
 }
 </style>

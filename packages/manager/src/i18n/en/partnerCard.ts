@@ -50,6 +50,7 @@ export default {
         createApproval: 'Create an approval',
         counterparties: {
             title: 'Counterparty finances ({n})',
+            titlePlain: 'Counterparty finances',
             balance: 'Current balance',
             limit: 'Credit limit',
             used: 'Used',
