@@ -7,13 +7,16 @@ import {
     type VendureConfig,
     type SchedulerStrategy,
 } from '@vendure/core';
-import { PartnerSweepsRunService, type SweepsReport } from '@mivend/plugin-partners';
+import {
+    PartnerSweepsRunService,
+    heldSummary,
+    sweepExitCode,
+    type SweepsReport,
+} from '@mivend/plugin-partners';
 
 import { withBootstrapLock } from '../bootstrap-lock';
 import { parseArgs, USAGE } from './partner-sweeps-args';
 import { isolateFromBrokers } from './partner-sweeps-env';
-
-const EXIT_STOPPED = 3;
 
 const idle: SchedulerStrategy = {
     executeTask: () => () => undefined,
@@ -79,7 +82,8 @@ async function main(): Promise<number> {
             limits: { maxLinks: args.maxLinks, maxPartners: args.maxPartners },
         });
         process.stdout.write(`${JSON.stringify(report)}\n`);
-        return report.stopped ? EXIT_STOPPED : 0;
+        if (report.held.length > 0) console.error(heldSummary(report.held));
+        return sweepExitCode(report);
     } finally {
         await worker.app.close();
     }

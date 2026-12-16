@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
-import { ceilingStop, collectPages, stopReason } from '../../sweep/partner-sweeps-plan';
+import {
+    ceilingStop,
+    collectPages,
+    heldSummary,
+    stopReason,
+    sweepExitCode,
+} from '../../sweep/partner-sweeps-plan';
 
 const limits = { maxLinks: 200, maxPartners: 60 };
-const clean = { links: 3, partners: 2, activeLinkCounterparties: [], blocked: [] };
+const clean = { links: 3, partners: 2, activeLinkCounterparties: [] };
+const held = {
+    partnerId: 4,
+    partnerNumber: '10000004',
+    counterpartyIds: [9],
+    reasons: ['open-order'],
+};
 
 describe('stopReason', () => {
     it('lets a clean plan through', () => {
@@ -16,23 +28,29 @@ describe('stopReason', () => {
         );
     });
 
-    it('stops on a partner with something attached', () => {
-        const blocked = [{ partnerId: 4, reasons: ['open-order', 'active-counterparty'] }];
-        expect(stopReason({ ...clean, blocked }, limits)).toContain(
-            '4(open-order+active-counterparty)',
-        );
-    });
-
     it.each([
         [{ links: 201 }, '--max-links'],
         [{ partners: 61 }, '--max-partners'],
     ])('stops past a ceiling %j', (over, flag) => {
         expect(stopReason({ ...clean, ...over }, limits)).toContain(flag);
-        expect(ceilingStop({ links: 201, partners: 61 }, limits)).toContain('--max-links');
     });
 
     it('allows exactly the ceiling', () => {
         expect(ceilingStop({ links: 200, partners: 60 }, limits)).toBeNull();
+    });
+});
+
+describe('sweepExitCode', () => {
+    it('is 0 for a clean run, 3 for a stop or any held partner', () => {
+        expect(sweepExitCode({ stopped: false, held: [] })).toBe(0);
+        expect(sweepExitCode({ stopped: 'ceiling', held: [] })).toBe(3);
+        expect(sweepExitCode({ stopped: false, held: [held] })).toBe(3);
+    });
+
+    it('says plainly that nothing was written for held partners', () => {
+        expect(heldSummary([held])).toBe(
+            '1 partner(s) held, nothing written for them: 10000004(open-order)',
+        );
     });
 });
 

@@ -29,7 +29,7 @@ export interface EmptyPartnersSweepResult {
 }
 
 const NEXT = `SELECT p.id AS "partnerId", p.number FROM partner p
-     WHERE p.status = 'active' AND p."retiredIntoPartnerId" IS NULL AND p.id > $1
+     WHERE p.status = 'active' AND p."retiredIntoPartnerId" IS NULL AND p.id > $1 AND p.id <> ALL($3::int[])
        AND NOT EXISTS (SELECT 1 FROM partner_counterparty l WHERE l."partnerId" = p.id AND l."validTo" IS NULL)
      ORDER BY p.id LIMIT $2`;
 
@@ -44,7 +44,7 @@ export class PartnerEmptySweepService {
 
     async run(
         ctx: RequestContext,
-        options: { dryRun: boolean; afterPartnerId?: number },
+        options: { dryRun: boolean; afterPartnerId?: number; excludePartnerIds?: number[] },
         batchSize = EMPTY_SWEEP_BATCH,
         maxBatches = EMPTY_SWEEP_MAX_BATCHES,
     ): Promise<EmptyPartnersSweepResult> {
@@ -61,13 +61,14 @@ export class PartnerEmptySweepService {
             nextAfterPartnerId: null,
             partners: [],
         };
+        const exclude = options.excludePartnerIds ?? [];
         let cursor = options.afterPartnerId ?? 0;
         while (result.batches < maxBatches) {
             const rows = await ctxQuery<Array<{ partnerId: number; number: string }>>(
                 this.connection,
                 ctx,
                 NEXT,
-                [cursor, batchSize],
+                [cursor, batchSize, exclude],
             );
             if (rows.length === 0) break;
             result.batches += 1;
@@ -89,6 +90,7 @@ export class PartnerEmptySweepService {
         const more = await ctxQuery<Array<{ partnerId: number }>>(this.connection, ctx, NEXT, [
             cursor,
             1,
+            exclude,
         ]);
         result.hasMore = more.length > 0;
         result.nextAfterPartnerId = result.hasMore ? cursor : null;

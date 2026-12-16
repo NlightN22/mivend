@@ -55,5 +55,6 @@ export type { CounterpartyPartnerRef } from './src/counterparty-partner-lookup.s
 export { PartnerEmptyPort } from './src/empty/partner-empty.port';
 export type { EmptyDecision, EmptyEvaluation, EmptyOptions } from './src/empty/partner-empty.port';
 export { PartnerSweepsRunService } from './src/sweep/partner-sweeps-run.service';
+export { heldSummary, sweepExitCode } from './src/sweep/partner-sweeps-plan';
 export type { SweepsReport } from './src/sweep/partner-sweeps-run.service';
 export { PartnerDeactivationService } from './src/empty/partner-deactivation.service';

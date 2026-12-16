@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
-import type { PartnerBlocker } from './partner-sweeps-plan';
+import type { HeldPartner } from './partner-sweeps-plan';
 
 const CPS = `(SELECT DISTINCT l."counterpartyId"::text FROM partner_counterparty l WHERE l."partnerId" = p.id)`;
 
-const BLOCKERS = `SELECT p.id AS "partnerId",
+const BLOCKERS = `SELECT p.id AS "partnerId", p.number AS "partnerNumber",
+    COALESCE((SELECT array_agg(DISTINCT l."counterpartyId" ORDER BY l."counterpartyId") FROM partner_counterparty l WHERE l."partnerId" = p.id), '{}') AS "counterpartyIds",
     EXISTS (SELECT 1 FROM partner_counterparty l JOIN counterparty c ON c.id = l."counterpartyId"
              WHERE l."partnerId" = p.id AND c."isActive"
                AND NOT EXISTS (SELECT 1 FROM partner_counterparty o WHERE o."counterpartyId" = c.id AND o."validTo" IS NULL AND o."partnerId" <> p.id)) AS "activeCounterparty",
@@ -51,11 +52,13 @@ export class PartnerSweepGuardService {
         return rows.map(r => r.id);
     }
 
-    async blockers(ctx: RequestContext, partnerIds: number[]): Promise<PartnerBlocker[]> {
+    async held(ctx: RequestContext, partnerIds: number[]): Promise<HeldPartner[]> {
         if (partnerIds.length === 0) return [];
         const rows = await ctxQuery<
             Array<{
                 partnerId: number;
+                partnerNumber: string;
+                counterpartyIds: number[];
                 activeCounterparty: boolean;
                 openOrder: boolean;
                 unpaidProforma: boolean;
@@ -64,10 +67,12 @@ export class PartnerSweepGuardService {
         return rows
             .map(r => ({
                 partnerId: r.partnerId,
+                partnerNumber: r.partnerNumber,
+                counterpartyIds: r.counterpartyIds,
                 reasons: [
                     r.activeCounterparty && 'active-counterparty',
                     r.openOrder && 'open-order',
-                    r.unpaidProforma && 'unpaid-proforma-invoice',
+                    r.unpaidProforma && 'unpaid-proforma',
                 ].filter((x): x is string => Boolean(x)),
             }))
             .filter(b => b.reasons.length > 0)

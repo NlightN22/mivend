@@ -3,8 +3,10 @@ export interface SweepLimits {
     maxPartners: number;
 }
 
-export interface PartnerBlocker {
+export interface HeldPartner {
     partnerId: number;
+    partnerNumber: string;
+    counterpartyIds: number[];
     reasons: string[];
 }
 
@@ -12,7 +14,6 @@ export interface StopInput {
     links: number;
     partners: number;
     activeLinkCounterparties: number[];
-    blocked: PartnerBlocker[];
 }
 
 export interface PageResult {
@@ -30,20 +31,20 @@ export function ceilingStop(
     return null;
 }
 
-// First failing rule wins; ceilings run before the blocker facts so the guard query stays bounded.
+// Whole-run stops only: a partner with something attached is held, not a stop. Ceilings run first so the guard stays bounded.
 export function stopReason(input: StopInput, limits: SweepLimits): string | null {
     if (input.activeLinkCounterparties.length > 0)
         return `active-counterparty-in-close-list: ${input.activeLinkCounterparties.slice(0, 10).join(',')}`;
-    const ceiling = ceilingStop(input, limits);
-    if (ceiling) return ceiling;
-    if (input.blocked.length > 0) {
-        const sample = input.blocked
-            .slice(0, 10)
-            .map(b => `${b.partnerId}(${b.reasons.join('+')})`)
-            .join(',');
-        return `partner-attached: ${input.blocked.length} partner(s) ${sample}`;
-    }
-    return null;
+    return ceilingStop(input, limits);
+}
+
+export function sweepExitCode(report: { stopped: false | string; held: unknown[] }): number {
+    return report.stopped || report.held.length > 0 ? 3 : 0;
+}
+
+export function heldSummary(held: HeldPartner[]): string {
+    const ids = held.map(h => `${h.partnerNumber}(${h.reasons.join('+')})`).join(', ');
+    return `${held.length} partner(s) held, nothing written for them: ${ids}`;
 }
 
 export async function collectPages<R extends PageResult>(

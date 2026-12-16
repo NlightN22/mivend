@@ -5,10 +5,9 @@ import { PartnerEmptySweepService } from '../empty/partner-empty-sweep.service';
 import { PartnerInactiveLinksSweepService } from '../partner-inactive-links-sweep.service';
 import { PartnerSweepGuardService } from './partner-sweep-guard.service';
 import {
-    ceilingStop,
     collectPages,
     stopReason,
-    type PartnerBlocker,
+    type HeldPartner,
     type SweepLimits,
 } from './partner-sweeps-plan';
 
@@ -31,6 +30,7 @@ export interface SweepsReport {
     };
     workTasksQueued: number;
     errors: string[];
+    held: HeldPartner[];
     stopped: false | string;
 }
 
@@ -62,6 +62,7 @@ export class PartnerSweepsRunService {
             empty: { ...ZERO_EMPTY },
             workTasksQueued: 0,
             errors: [],
+            held: [],
             stopped: false,
         };
         const linkIds = withLinks ? await this.listLinks(ctx) : [];
@@ -71,21 +72,26 @@ export class PartnerSweepsRunService {
 
         const emptied = withLinks && withEmpty ? await this.guard.emptiedBy(ctx, linkIds) : [];
         const partnerIds = [...new Set([...(dryEmpty?.deactivated ?? []), ...emptied])];
-        report.stopped = await this.checkStop(ctx, linkIds, partnerIds, options.limits, true);
-        if (report.stopped || !options.live) return report;
+        report.stopped = await this.checkStop(ctx, linkIds, partnerIds, options.limits);
+        if (report.stopped) return report;
+        report.held = await this.guard.held(ctx, partnerIds);
+        if (!options.live) return report;
 
-        if (withLinks) await this.closeLinks(ctx, report);
+        if (withLinks) await this.closeLinks(ctx, report, this.heldIds(report));
         if (!withEmpty) return report;
         const fresh = await this.dryEmpty(ctx);
-        const late = await this.checkStop(ctx, [], fresh.deactivated, options.limits, false);
-        if (late) {
-            report.stopped = withLinks
-                ? `after-links-closed(${report.links.closed}): ${late}`
-                : late;
-            return report;
-        }
-        await this.sweepEmpty(ctx, report);
+        const known = new Set(this.heldIds(report));
+        const late = await this.guard.held(
+            ctx,
+            fresh.deactivated.filter(id => !known.has(id)),
+        );
+        report.held.push(...late);
+        await this.sweepEmpty(ctx, report, this.heldIds(report));
         return report;
+    }
+
+    private heldIds(report: SweepsReport): number[] {
+        return report.held.map(h => h.partnerId);
     }
 
     private async listLinks(ctx: RequestContext): Promise<number[]> {
@@ -129,23 +135,23 @@ export class PartnerSweepsRunService {
         linkIds: number[],
         partnerIds: number[],
         limits: SweepLimits,
-        checkActive: boolean,
     ): Promise<false | string> {
         const counts = { links: linkIds.length, partners: partnerIds.length };
-        const early = ceilingStop(counts, limits);
-        const active = checkActive ? await this.guard.activeAmong(ctx, linkIds) : [];
-        const blocked: PartnerBlocker[] = early ? [] : await this.guard.blockers(ctx, partnerIds);
-        return (
-            stopReason({ ...counts, activeLinkCounterparties: active, blocked }, limits) ?? false
-        );
+        const active = await this.guard.activeAmong(ctx, linkIds);
+        return stopReason({ ...counts, activeLinkCounterparties: active }, limits) ?? false;
     }
 
-    private async closeLinks(ctx: RequestContext, report: SweepsReport): Promise<void> {
+    private async closeLinks(
+        ctx: RequestContext,
+        report: SweepsReport,
+        exclude: number[],
+    ): Promise<void> {
         const pages = await collectPages(async cursor => {
             const r = await this.links.run(ctx, {
                 dryRun: false,
                 afterCounterpartyId: cursor,
                 via: 'partner-sweeps script',
+                excludePartnerIds: exclude,
             });
             return { ...r, nextCursor: r.nextAfterCounterpartyId };
         });
@@ -155,9 +161,17 @@ export class PartnerSweepsRunService {
         }
     }
 
-    private async sweepEmpty(ctx: RequestContext, report: SweepsReport): Promise<void> {
+    private async sweepEmpty(
+        ctx: RequestContext,
+        report: SweepsReport,
+        exclude: number[],
+    ): Promise<void> {
         const pages = await collectPages(async cursor => {
-            const r = await this.empty.run(ctx, { dryRun: false, afterPartnerId: cursor });
+            const r = await this.empty.run(ctx, {
+                dryRun: false,
+                afterPartnerId: cursor,
+                excludePartnerIds: exclude,
+            });
             return { ...r, nextCursor: r.nextAfterPartnerId };
         });
         const sum = (pick: (p: (typeof pages)[number]) => number): number =>

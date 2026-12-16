@@ -4,6 +4,7 @@ import { dropTestSchema } from 'shared';
 import { Partner } from '../../entities/partner.entity';
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
 import { PartnerSweepGuardService } from '../../sweep/partner-sweep-guard.service';
+import { sweepExitCode } from '../../sweep/partner-sweeps-plan';
 import { PartnerSweepsRunService } from '../../sweep/partner-sweeps-run.service';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 import { mk, useFixture } from './partner-structure-helpers';
@@ -133,17 +134,45 @@ describe('partner sweeps run', () => {
                     `INSERT INTO proforma_invoice ("counterpartyId", status) VALUES ($1, 'issued')`,
                     [f2.orphan],
                 ),
-            'unpaid-proforma-invoice',
+            'unpaid-proforma',
         ],
-    ])('stops before any write on %s', async (_name, attach, reason) => {
+    ])('holds an empty partner with %s and sweeps the rest', async (_name, attach, reason) => {
         const fx = await hiddenFixture();
         await attach(fx);
         const report = await runner.run(f.ctx, { live: true, limits });
-        expect(report.stopped).toContain('partner-attached');
-        expect(report.stopped).toContain(reason);
+        expect(report.stopped).toBe(false);
+        expect(report.held).toMatchObject([
+            { partnerId: fx.emptied, counterpartyIds: [fx.orphan], reasons: [reason] },
+        ]);
+        expect(report.links.closed).toBe(1);
+        expect(await statuses()).toEqual(['inactive', 'active']);
+        const again = await runner.run(f.ctx, { live: true, limits });
+        expect(again.held).toEqual(report.held);
+        expect(again.links.closed).toBe(0);
+        expect(await statuses()).toEqual(['inactive', 'active']);
+        expect(sweepExitCode(again)).toBe(3);
+    });
+
+    it('holds a partner that closing would empty, leaving its links and the clean ones', async () => {
+        const fx = await hiddenFixture();
+        await f.dataSource.query(
+            `INSERT INTO "order" ("customFieldsCounterpartyid", "orderPlacedAt", state) VALUES ($1, now(), 'PaymentSettled')`,
+            [String(fx.linked)],
+        );
+        const report = await runner.run(f.ctx, { live: true, limits });
+        expect(report.stopped).toBe(false);
+        expect(report.held.map(h => h.reasons)).toEqual([['open-order']]);
         expect(report.links.closed).toBe(0);
-        expect(report.empty.deactivated).toBe(1);
         expect(await openLinks()).toBe(1);
+        expect(await statuses()).toEqual(['active', 'inactive']);
+        expect(sweepExitCode(report)).toBe(3);
+    });
+
+    it('a dry run reports the held partners and writes nothing', async () => {
+        const fx = await hiddenFixture();
+        await setActive(fx.orphan, true);
+        const report = await runner.run(f.ctx, { live: false, limits });
+        expect(report.held).toHaveLength(1);
         expect(await statuses()).toEqual(['active', 'active']);
         expect(await logRows()).toBe(0);
     });

@@ -36,7 +36,7 @@ const NEXT = `SELECT c.id AS "counterpartyId", l."partnerId",
                     WHERE o."partnerId" = l."partnerId" AND o."validTo" IS NULL AND a."isActive") AS "noActive"
      FROM counterparty c
      JOIN partner_counterparty l ON l."counterpartyId" = c.id AND l."validTo" IS NULL
-     WHERE NOT c."isActive" AND c.id > $1
+     WHERE NOT c."isActive" AND c.id > $1 AND l."partnerId" <> ALL($3::int[])
      ORDER BY c.id LIMIT $2`;
 
 // The one-time fill of what the stream hook does: same writer, bounded batches, each closure commits on its own.
@@ -50,7 +50,12 @@ export class PartnerInactiveLinksSweepService {
 
     async run(
         ctx: RequestContext,
-        options: { dryRun: boolean; afterCounterpartyId?: number; via?: string },
+        options: {
+            dryRun: boolean;
+            afterCounterpartyId?: number;
+            via?: string;
+            excludePartnerIds?: number[];
+        },
         batchSize = SWEEP_BATCH,
         maxBatches = SWEEP_MAX_BATCHES,
     ): Promise<InactiveLinksSweepResult> {
@@ -70,11 +75,12 @@ export class PartnerInactiveLinksSweepService {
         };
         const partners = new Set<number>();
         const emptied = new Set<number>();
+        const exclude = options.excludePartnerIds ?? [];
         let cursor = options.afterCounterpartyId ?? 0;
         while (result.batches < maxBatches) {
             const rows = await ctxQuery<
                 Array<{ counterpartyId: number; partnerId: number; noActive: boolean }>
-            >(this.connection, ctx, NEXT, [cursor, batchSize]);
+            >(this.connection, ctx, NEXT, [cursor, batchSize, exclude]);
             if (rows.length === 0) break;
             result.batches += 1;
             result.scanned += rows.length;
@@ -101,7 +107,11 @@ export class PartnerInactiveLinksSweepService {
         }
         result.partners = partners.size;
         result.partnersWithoutActiveCounterparty = emptied.size;
-        const more = await ctxQuery<Array<{ id: number }>>(this.connection, ctx, NEXT, [cursor, 1]);
+        const more = await ctxQuery<Array<{ id: number }>>(this.connection, ctx, NEXT, [
+            cursor,
+            1,
+            exclude,
+        ]);
         result.hasMore = more.length > 0;
         result.nextAfterCounterpartyId = result.hasMore ? cursor : null;
         return result;
