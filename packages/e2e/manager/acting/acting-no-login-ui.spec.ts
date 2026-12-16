@@ -1,0 +1,101 @@
+import { test, expect } from '@playwright/test';
+import { adminGql } from '../../helpers/api';
+import { adminTokenFor } from '../../helpers/api-tokens';
+import {
+    acting,
+    actingToken,
+    CART,
+    counterpartyIdByErpId,
+    skus,
+    type Cart,
+} from '../../helpers/acting';
+import { MANAGER_ACCOUNTS, SUPERADMIN } from '../../fixtures/accounts';
+import { E2E_OTHER_COUNTERPARTY_ID } from '../../fixtures/seed';
+import { ACTING_NO_LOGIN } from '../../fixtures/seed-acting';
+
+const ADD_BTN = /^\+\s*Add$|^Add to cart$/;
+
+let operator: string;
+let readyId: string;
+let notReadyId: string;
+
+async function emptyActingCart(): Promise<void> {
+    const token = await actingToken(operator, readyId);
+    await acting(token, `mutation { removeAllOrderLines { __typename } }`);
+    await acting(token, `mutation { finishActingSession }`);
+}
+
+test.beforeAll(async () => {
+    operator = await adminTokenFor(
+        MANAGER_ACCOUNTS.operator.username,
+        MANAGER_ACCOUNTS.operator.password,
+    );
+    const superadmin = await adminTokenFor(SUPERADMIN.identifier, SUPERADMIN.password);
+    readyId = await counterpartyIdByErpId(superadmin, ACTING_NO_LOGIN.erpId);
+    notReadyId = await counterpartyIdByErpId(superadmin, E2E_OTHER_COUNTERPARTY_ID);
+});
+
+test.afterAll(async () => {
+    await emptyActingCart();
+});
+
+test.describe('acting for a counterparty without a portal login from the manager card (#506) @on:manager-operator', () => {
+    test('the card shows a clean readiness list; the storefront opens without a login, hides the login address and account security, and takes a cart item', async ({
+        page,
+    }) => {
+        await page.goto(`/customers/${readyId}`);
+        const readiness = page.getByTestId('order-readiness');
+        await expect(readiness.getByTestId('order-readiness-summary')).toBeVisible();
+        await expect(readiness.getByTestId('order-readiness-errors')).toHaveCount(0);
+        const start = page.getByRole('button', { name: 'Act as counterparty' });
+        await expect(start).toBeEnabled();
+
+        const popupPromise = page.waitForEvent('popup');
+        await start.click();
+        const store = await popupPromise;
+        await store.waitForURL(url => !url.pathname.startsWith('/acting'), { timeout: 20000 });
+        await expect(store).not.toHaveURL(/\/login/);
+
+        await store.goto('/account/settings');
+        await expect(store).not.toHaveURL(/\/login/);
+        await expect(store.getByRole('heading', { name: 'Profile' })).toBeVisible();
+        await expect(store.getByText('Email is your login')).toHaveCount(0);
+        await expect(store.getByText(/@acting\.invalid/)).toHaveCount(0);
+        await expect(store.getByRole('heading', { name: 'Security' })).toHaveCount(0);
+        await expect(store.getByRole('heading', { name: 'Sign out' })).toHaveCount(0);
+
+        await store.goto('/catalog');
+        await expect(store.locator('.mv-product-row, .mv-product-card').first()).toBeVisible({
+            timeout: 15000,
+        });
+        await store.getByRole('button', { name: ADD_BTN }).first().click();
+        await store.goto('/checkout');
+        await expect(store).not.toHaveURL(/\/(login|cart)$/);
+        await expect(store.getByRole('button', { name: /^(Place order|Pay .*→)/ })).toBeVisible({
+            timeout: 15000,
+        });
+
+        const token = await actingToken(operator, readyId);
+        expect(skus(await acting<Cart>(token, CART))).toHaveLength(1);
+        await acting(token, `mutation { finishActingSession }`);
+        await store.close();
+    });
+
+    test('a counterparty with no usable contract blocks the start', async ({ page }) => {
+        await page.goto(`/customers/${notReadyId}`);
+        const errors = page.getByTestId('order-readiness-errors');
+        await expect(errors).toBeVisible();
+        await expect(errors).toContainText('no contract an order can be placed under');
+        await expect(page.getByRole('button', { name: 'Act as counterparty' })).toBeDisabled();
+
+        const outcome = await adminGql<{ startActingSession: { ticket: string } | null }>(
+            `mutation($c: ID!) { startActingSession(counterpartyId: $c) { ticket } }`,
+            { c: notReadyId },
+            operator,
+        ).then(
+            () => 'started',
+            (e: unknown) => String(e),
+        );
+        expect(outcome).toContain('ORDER_NOT_READY');
+    });
+});
