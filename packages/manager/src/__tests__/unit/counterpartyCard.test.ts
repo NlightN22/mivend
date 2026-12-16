@@ -31,6 +31,26 @@ vi.mock('../../api/counterpartyTeam', () => ({
     fetchCounterpartyTeam: vi.fn().mockResolvedValue([]),
 }));
 
+// The ui-kit barrel costs seconds to load and the card uses three plain components of it.
+vi.mock('@mivend/ui-kit', () => {
+    const plain = {
+        render() {
+            return null;
+        },
+    };
+    return { MvPanel: plain, MvStatusBadge: plain, MvSkeleton: plain };
+});
+// The tab content pulls in every tab of the card; the address logic needs none of them, so the children are not loaded at all.
+const emptyComponent = { default: { render: () => null } };
+vi.mock('../../components/customers/CustomerMetricsKpis.vue', () => emptyComponent);
+vi.mock('../../components/customers/CustomerInfoRow.vue', () => emptyComponent);
+vi.mock('../../components/customers/CustomerTabBar.vue', () => emptyComponent);
+vi.mock('../../components/customers/CustomerTabContent.vue', () => emptyComponent);
+vi.mock('../../components/customers/CustomerChangeManager.vue', () => emptyComponent);
+vi.mock('../../components/erp-documents/ErpDocumentsLink.vue', () => emptyComponent);
+vi.mock('../../components/partners/CreatePartnerLink.vue', () => emptyComponent);
+vi.mock('../../components/acting/ActAsCustomerButton.vue', () => emptyComponent);
+
 const counterparty = (partnerId: string | null): Record<string, unknown> => ({
     id: '5',
     shortName: 'customer-123',
@@ -38,19 +58,6 @@ const counterparty = (partnerId: string | null): Record<string, unknown> => ({
     tradingPoints: [],
     currentPartner: partnerId ? { id: partnerId, name: 'partner-a' } : { id: null, name: null },
 });
-
-const stubs = Object.fromEntries(
-    [
-        'ActAsCustomerButton',
-        'CreatePartnerLink',
-        'CustomerChangeManager',
-        'ErpDocumentsLink',
-        'CustomerInfoRow',
-        'CustomerMetricsKpis',
-        'CustomerTabBar',
-        'CustomerTabContent',
-    ].map(name => [name, true]),
-);
 
 async function open(url: string): Promise<{ router: Router; wrapper: VueWrapper }> {
     const blank = { render: () => null };
@@ -66,7 +73,7 @@ async function open(url: string): Promise<{ router: Router; wrapper: VueWrapper 
     });
     await router.push(url);
     const wrapper = mount(defineComponent({ render: () => h(RouterView) }), {
-        global: { plugins: [router, i18n], stubs },
+        global: { plugins: [router, i18n] },
     });
     await vi.dynamicImportSettled();
     await flushPromises();
