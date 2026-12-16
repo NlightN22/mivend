@@ -7869,7 +7869,11 @@ type Mutation {
   Rebuilds the event of a skipped outbox row from its source data (issue #200).
   """
   rebuildSkippedIntegrationOutbox(id: ID!): RebuildSkippedOutcome!
-  recalculateRebateSettlement(revision: Int!, uuid: String!): RebateSettlementCard
+
+  """
+  rereadBase asks a growth settlement to read its base again; without it the fixed base is kept.
+  """
+  recalculateRebateSettlement(rereadBase: Boolean, revision: Int!, uuid: String!): RebateSettlementCard
 
   """
   Runs the detection for one product territory now (EditTerritories, territory scope).
@@ -8937,6 +8941,16 @@ enum OrderAnalyticsState {
 enum OrderAnalyticsValueKind {
   ORDER_STATUS
   SHIPMENT_SCHEME
+}
+
+type OrderApprovalCause {
+  """The approval kind, e.g. credit.limit-exceeded."""
+  approvalType: String!
+
+  """
+  Codes of the causes that still hold the approval (limit-exceeded, overdue); the client translates them.
+  """
+  causes: [String!]!
 }
 
 enum OrderCancelOutcome {
@@ -13566,6 +13580,11 @@ type Query {
   orderAnalyticsSuggest(kind: OrderAnalyticsFilterKind!, prefix: String!): [String!]!
 
   """
+  Open approvals of a visible order whose cause still remains (read-only; the recompute action closes the rest).
+  """
+  orderApprovalCauses(orderId: ID!): [OrderApprovalCause!]!
+
+  """
   Orders with a failing ERP-requirement check, per check code and reason (issue #237).
   """
   orderCheckHealth: [OrderCheckHealthRow!]!
@@ -14315,6 +14334,7 @@ type RebateAgreement {
   currency: String!
   goalAmount: Float
   goalCommitmentUuid: String
+  growth: RebateGrowth
   limitAmount: Float
   metric: String!
   number: String!
@@ -14451,6 +14471,45 @@ type RebateAssortmentProgress {
   missing: [RebateAssortmentItem!]!
   target: Int!
   total: Int!
+}
+
+"""
+How the growth rebate is agreed: where the comparison base comes from and the floor under it.
+"""
+type RebateGrowth {
+  """
+  'year-before' (the same interval a year earlier) or 'previous' (the stretch of the same length right before).
+  """
+  basePeriod: String!
+  minimumBase: Float
+}
+
+"""
+The base of one interval as fixed after it ended, with where it came from.
+"""
+type RebateGrowthBase {
+  base: Float!
+  baseFrom: String!
+  basePeriod: String!
+  baseTo: String!
+  dataDate: String!
+  effective: Float!
+  minimumBase: Float
+  source: String!
+}
+
+input RebateGrowthInput {
+  basePeriod: String!
+  minimumBase: Float
+}
+
+"""
+state: 'unknown' (not fixed yet, no figure), 'no-base' (nothing to grow from, no reward) or 'fixed'.
+"""
+type RebateGrowthProgress {
+  base: RebateGrowthBase
+  growthPercent: Float
+  state: String!
 }
 
 type RebateOverlapApproval {
@@ -14617,6 +14676,7 @@ type RebateProgress {
   dataDate: DateTime!
   factBase: Float!
   goalPercent: Int
+  growth: RebateGrowthProgress
   missingToNext: Float
   nextRatePercent: Float
   nextStep: Int
@@ -14647,6 +14707,7 @@ input RebateScaleStepInput {
 type RebateSettlement {
   agreementUuid: String!
   amount: Float!
+  baseFigure: RebateGrowthBase
   erpTransferStatus: String!
   factBase: Float!
   number: String!
@@ -14673,6 +14734,9 @@ type RebateSettlementCard {
   adjustmentAmount: Float!
   adjustments: [RebateSettlementAdjustment!]!
   amount: Float!
+
+  """The fixed base of a growth settlement; null for another metric."""
+  baseFigure: RebateGrowthBase
 
   """Amount of the calculation itself; amount is this plus the adjustments."""
   calculatedAmount: Float!
@@ -16331,6 +16395,7 @@ input SaveRebateAgreementDraftInput {
   expectedVersion: Int
   goalAmount: Float
   goalCommitmentUuid: String
+  growth: RebateGrowthInput
   limitAmount: Float
   metric: String!
   partnerUuid: String!

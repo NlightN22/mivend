@@ -247,6 +247,7 @@ type ClientRebateAgreement {
   assortment: ClientRebateAssortment
   currency: String!
   goalAmount: Float
+  growth: ClientRebateGrowth
   limitAmount: Float
   metric: String!
   number: String!
@@ -274,6 +275,29 @@ type ClientRebateAssortmentProgress {
   missing: [ClientRebateAssortmentItem!]!
   target: Int!
   total: Int!
+}
+
+"""
+Where the comparison base comes from and the floor under it, as agreed.
+"""
+type ClientRebateGrowth {
+  basePeriod: String!
+  minimumBase: Float
+}
+
+"""The fixed base of an ended interval; absent until it is fixed."""
+type ClientRebateGrowthBase {
+  base: Float!
+  baseFrom: String!
+  basePeriod: String!
+  baseTo: String!
+  effective: Float!
+}
+
+type ClientRebateGrowthProgress {
+  base: ClientRebateGrowthBase
+  growthPercent: Float
+  state: String!
 }
 
 type ClientRebateProgram {
@@ -311,6 +335,7 @@ type ClientRebateProgress {
   forecastBonusAmount: Float
   forecastTurnover: Float
   goalPercent: Int
+  growth: ClientRebateGrowthProgress
   missingToNext: Float
   nextRatePercent: Float
   nextStep: Int
