@@ -91,6 +91,8 @@ import { PartnerLinkService } from './partner-link.service';
 import { PartnerDeactivationService } from './empty/partner-deactivation.service';
 import { PartnerEmptyPort } from './empty/partner-empty.port';
 import { PartnerEmptySweepService } from './empty/partner-empty-sweep.service';
+import { PartnerSweepGuardService } from './sweep/partner-sweep-guard.service';
+import { PartnerSweepsRunService } from './sweep/partner-sweeps-run.service';
 import { PartnerInactiveLinksService } from './partner-inactive-links.service';
 import { PartnerInactiveLinksSweepService } from './partner-inactive-links-sweep.service';
 import { PartnerMembershipPort } from './partner-membership.port';
@@ -195,6 +197,8 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerDeactivationService,
         PartnerEmptyPort,
         PartnerEmptySweepService,
+        PartnerSweepGuardService,
+        PartnerSweepsRunService,
         PartnerSiteLinkService,
         PartnerSiteMoveService,
         PartnerSiteReadService,

@@ -28,6 +28,7 @@ export interface InactiveLinksSweepResult {
     hasMore: boolean;
     nextAfterCounterpartyId: number | null;
     sample: InactiveLinkSample[];
+    counterpartyIds: number[];
 }
 
 const NEXT = `SELECT c.id AS "counterpartyId", l."partnerId",
@@ -65,6 +66,7 @@ export class PartnerInactiveLinksSweepService {
             hasMore: false,
             nextAfterCounterpartyId: null,
             sample: [],
+            counterpartyIds: [],
         };
         const partners = new Set<number>();
         const emptied = new Set<number>();
@@ -78,6 +80,7 @@ export class PartnerInactiveLinksSweepService {
             result.scanned += rows.length;
             cursor = rows[rows.length - 1].counterpartyId;
             for (const row of rows) {
+                result.counterpartyIds.push(row.counterpartyId);
                 partners.add(row.partnerId);
                 if (row.noActive) emptied.add(row.partnerId);
                 if (result.sample.length < SAMPLE)
