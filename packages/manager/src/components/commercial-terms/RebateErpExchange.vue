@@ -79,12 +79,12 @@ const resend = async (uuid: string): Promise<void> => {
 };
 
 const anomalyColumns = computed<Column<TableRow>[]>(() => [
-    { key: 'number', title: t('rebateErp.anomalies.number'), dataKey: 'number', width: 150 },
+    { key: 'number', title: t('rebateErp.anomalies.number'), dataKey: 'number', width: 110 },
     {
         key: 'anomaly',
         title: t('rebateErp.anomalies.anomaly'),
         dataKey: 'anomaly',
-        width: 230,
+        width: 200,
         cellRenderer: ({ rowData }) =>
             badge(
                 (rowData as TableRow).anomalyKey as string,
@@ -92,21 +92,21 @@ const anomalyColumns = computed<Column<TableRow>[]>(() => [
                 (rowData as TableRow).anomaly as string,
             ),
     },
-    { key: 'detail', title: t('rebateErp.anomalies.detail'), dataKey: 'detail', width: 220 },
-    { key: 'partner', title: t('rebateErp.anomalies.partner'), dataKey: 'partner', width: 200 },
-    { key: 'periodTo', title: t('rebateErp.anomalies.periodTo'), dataKey: 'periodTo', width: 130 },
+    { key: 'detail', title: t('rebateErp.anomalies.detail'), dataKey: 'detail', width: 200 },
+    { key: 'partner', title: t('rebateErp.anomalies.partner'), dataKey: 'partner', width: 160 },
+    { key: 'periodTo', title: t('rebateErp.anomalies.periodTo'), dataKey: 'periodTo', width: 120 },
     {
         key: 'amount',
         title: t('rebateErp.anomalies.amount'),
         dataKey: 'amount',
-        width: 150,
+        width: 130,
         align: 'right',
     },
     {
         key: 'actions',
         title: '',
         dataKey: 'uuid',
-        width: 190,
+        width: 220,
         cellRenderer: ({ rowData }) => {
             const row = rowData as TableRow;
             if (!row.canResend || !props.canReview) return h('span');
@@ -210,6 +210,11 @@ const height = (rows: number): number => Math.max(rows, 1) * 52 + 56;
 .rebate-erp__sub {
     margin: 10px 0 0;
     font-size: 16px;
+}
+
+.rebate-erp :deep(.mv-status-badge) {
+    max-width: 100%;
+    white-space: normal;
 }
 
 .rebate-erp__hint {
