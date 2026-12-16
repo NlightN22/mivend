@@ -14,13 +14,16 @@ beforeAll(async () => {
     await f.dataSource.query(
         `CREATE TABLE "customer" ("id" serial PRIMARY KEY, "createdAt" timestamp NOT NULL DEFAULT now(),
          "deletedAt" timestamp, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '',
-         "emailAddress" varchar NOT NULL, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar)`,
+         "emailAddress" varchar NOT NULL, "phoneNumber" varchar, "userId" integer, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar)`,
+    );
+    await f.dataSource.query(
+        `CREATE TABLE "user" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "lastLogin" timestamp)`,
     );
     service = new PartnerPortalUsersService(f.connection, f.read);
 });
 beforeEach(async () => {
     await f.reset();
-    await f.dataSource.query('TRUNCATE "customer" RESTART IDENTITY');
+    await f.dataSource.query('TRUNCATE "customer", "user" RESTART IDENTITY');
 });
 afterAll(async () => {
     await f.dataSource.destroy();
@@ -49,6 +52,27 @@ const login = (
     );
 
 describe('partner portal users', () => {
+    it('returns phone and last login batched across counterparties, null for a user who never logged in', async () => {
+        const a = await f.counterparty('A');
+        const b = await f.counterparty('B');
+        const hidden = await f.counterparty('Hidden');
+        const partner = await partnerOf('P', [a, b, hidden]);
+        const at = new Date('2026-12-01T10:00:00Z');
+        await f.dataSource.query(`INSERT INTO "user" ("lastLogin") VALUES ($1), (NULL), ($1)`, [
+            at,
+        ]);
+        await login(a, 'a@example.test');
+        await login(b, 'b@example.test');
+        await login(hidden, 'h@example.test');
+        await f.dataSource.query(`UPDATE customer SET "userId" = id, "phoneNumber" = '+100' || id`);
+        f.state.hiddenCounterparties = [hidden];
+        const users = (await service.list(f.ctx, partner, {})).items.flatMap(i => i.users);
+        expect(users.map(u => [u.emailAddress, u.phoneNumber, u.lastLoginAt])).toEqual([
+            ['a@example.test', '+1001', at],
+            ['b@example.test', '+1002', null],
+        ]);
+    });
+
     it('lists the logins of every counterparty, deactivated ones as inactive, and counts none for a bare one', async () => {
         const second = await f.counterparty('Second');
         const bare = await f.counterparty('Bare');

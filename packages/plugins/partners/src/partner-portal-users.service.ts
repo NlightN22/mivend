@@ -41,10 +41,12 @@ export class PartnerPortalUsersService {
                  SELECT cu.id::text AS id, cu."customFieldsCounterpartyid"::text AS "counterpartyId",
                         cu."firstName", cu."lastName", cu."emailAddress",
                         cu."customFieldsPortalrole" AS "portalRole", cu."deletedAt" IS NULL AS active,
+                        cu."phoneNumber", u."lastLogin" AS "lastLoginAt",
                         count(*) OVER (PARTITION BY cu."customFieldsCounterpartyid") AS total,
                         row_number() OVER (PARTITION BY cu."customFieldsCounterpartyid"
                                            ORDER BY cu."createdAt", cu.id) AS rn
-                 FROM customer cu WHERE cu."customFieldsCounterpartyid"::text = ANY($1::text[])
+                 FROM customer cu LEFT JOIN "user" u ON u.id = cu."userId"
+                 WHERE cu."customFieldsCounterpartyid"::text = ANY($1::text[])
                    AND ${notActingProfileSql('cu')}
              ) t WHERE rn <= $2 ORDER BY "counterpartyId", rn`,
             [ids, USERS_PER_COUNTERPARTY],
@@ -63,6 +65,8 @@ export class PartnerPortalUsersService {
                     emailAddress: r.emailAddress,
                     portalRole: r.portalRole,
                     active: r.active,
+                    phoneNumber: r.phoneNumber,
+                    lastLoginAt: r.lastLoginAt,
                 })),
             };
         });

@@ -4,7 +4,7 @@ import { DENIED, admin, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import { SEED_PARTNER_NAME } from '../seed/partner-seed';
 
-const PORTAL_USERS = `query($id: ID!) { partnerPortalUsers(partnerId: $id, take: 5) { totalItems items { counterpartyId userCount } } }`;
+const PORTAL_USERS = `query($id: ID!) { partnerPortalUsers(partnerId: $id, take: 5) { totalItems items { counterpartyId userCount users { phoneNumber lastLoginAt } } } }`;
 const FIND = `query($n: String!) { partners(options: { take: 1, filter: { name: { eq: $n } } }) { items { id } } }`;
 
 describe('partner portal users', () => {
@@ -77,5 +77,11 @@ describe('partner portal users', () => {
         );
         expect(result.errors).toEqual([]);
         expect(result.data!.partnerPortalUsers.totalItems).toBeGreaterThanOrEqual(0);
+    });
+
+    it('phone and last login are refused without ManageCounterpartyPortalAccess', async () => {
+        const token = await actor('phone', ['ReadPartners']);
+        const result = await admin(token, PORTAL_USERS, { id: partnerId });
+        expect(result.errors.join()).toMatch(DENIED);
     });
 });

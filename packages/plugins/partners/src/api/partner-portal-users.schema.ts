@@ -10,6 +10,9 @@ export const partnerPortalUsersApiExtensions: DocumentNode = gql`
         emailAddress: String!
         portalRole: String
         active: Boolean!
+        phoneNumber: String
+        "The last successful portal login; null when the user never logged in."
+        lastLoginAt: DateTime
     }
 
     type PartnerPortalCounterparty {

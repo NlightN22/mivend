@@ -65,6 +65,8 @@ export interface PartnerPortalUserDto {
     emailAddress: string;
     portalRole: string | null;
     active: boolean;
+    phoneNumber: string | null;
+    lastLoginAt: Date | null;
 }
 
 export interface PartnerPortalCounterpartyDto {
