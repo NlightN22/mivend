@@ -254,3 +254,23 @@ mutation SetTerritoryPosition($territoryId: ID!, $positionId: ID!) {
         id
     }
 }
+
+query PartnerTerritoryConflictsPage($take: Int, $skip: Int) {
+    partnerTerritoryConflicts(take: $take, skip: $skip) {
+        items {
+            partnerId
+            partnerNumber
+            partnerName
+            channelName
+            memberTerritory {
+                name
+            }
+            territories {
+                name
+                counterpartyCount
+            }
+            counterpartyCount
+        }
+        totalItems
+    }
+}
