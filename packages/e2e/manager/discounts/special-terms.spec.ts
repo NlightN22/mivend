@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 import { adminGql } from '../../helpers/api';
-import { directorToken, findSeededContract } from '../../helpers/contracts';
+import { directorToken, findSeededContract, TERMS_COUNTERPARTY_INN } from '../../helpers/contracts';
 import { createPartner, managerId } from '../../fixtures/partners/setup';
 import { TERMS_CONTRACT_ERP_ID, TERMS_COUNTERPARTY } from '../../fixtures/seed-contracts';
 
@@ -11,7 +11,7 @@ let commitmentId = '';
 let contractName = '';
 
 test.beforeAll(async () => {
-    const contract = await findSeededContract(TERMS_CONTRACT_ERP_ID);
+    const contract = await findSeededContract(TERMS_CONTRACT_ERP_ID, TERMS_COUNTERPARTY_INN);
     counterpartyId = contract.counterpartyId;
     const current = await adminGql<{ counterparty: { currentPartner: { id: string } | null } }>(
         `query($c: ID!) { counterparty(id: $c) { currentPartner { id } } }`,

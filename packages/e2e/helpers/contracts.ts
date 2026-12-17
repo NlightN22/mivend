@@ -1,9 +1,9 @@
 import { adminGql } from './api';
 import { adminTokenFor } from './api-tokens';
 import { MANAGER_ACCOUNTS } from '../fixtures/accounts';
-import { CONTRACTS_COUNTERPARTY } from '../fixtures/seed-contracts';
 
 const CONTRACTS_COUNTERPARTY_INN = '5100000077';
+export const TERMS_COUNTERPARTY_INN = '5100000078';
 
 export async function directorToken(): Promise<string> {
     return adminTokenFor(
@@ -18,15 +18,18 @@ export interface SeededContract {
     counterpartyId: string;
 }
 
-export async function findSeededContract(erpId: string): Promise<SeededContract> {
+export async function findSeededContract(
+    erpId: string,
+    inn: string = CONTRACTS_COUNTERPARTY_INN,
+): Promise<SeededContract> {
     const token = await directorToken();
     const found = await adminGql<{ counterparties: { items: { id: string }[] } }>(
         `query($inn: String!) { counterparties(options: { filter: { inn: { eq: $inn } } }) { items { id } } }`,
-        { inn: CONTRACTS_COUNTERPARTY_INN },
+        { inn },
         token,
     );
     const counterpartyId = found.data.counterparties.items[0]?.id;
-    if (!counterpartyId) throw new Error(`${CONTRACTS_COUNTERPARTY.erpId} is not seeded`);
+    if (!counterpartyId) throw new Error(`Counterparty with INN ${inn} is not seeded`);
     const contracts = await adminGql<{
         contracts: { id: string; erpId: string | null; version: number }[];
     }>(
