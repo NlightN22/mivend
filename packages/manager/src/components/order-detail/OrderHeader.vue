@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../GlossaryHint.vue';
 import { formatDate } from '../../i18n/format';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -72,6 +73,7 @@ const customerName = computed(() => {
         <div class="order-header__row">
             <h1 class="order-header__title">
                 {{ t('orderDetail.header.order', { number: formatDocumentNumber(order.code) }) }}
+                <GlossaryHint term="order" />
                 <MvStatusBadge :variant="ORDER_STATE_BADGE_VARIANT[order.state] ?? 'neutral'">
                     {{ ORDER_STATE_LABEL[order.state] ?? order.state }}
                 </MvStatusBadge>

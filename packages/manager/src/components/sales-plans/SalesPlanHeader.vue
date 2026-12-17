@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../GlossaryHint.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -101,6 +102,7 @@ function confirmRevise(): void {
         <div class="sales-plan-header__row">
             <h1 class="sales-plan-header__title">
                 {{ plan.number }}
+                <GlossaryHint term="salesPlan" />
                 <MvStatusBadge :variant="SALES_PLAN_STATUS_VARIANT[status]">{{
                     t(`salesPlans.status.${status}`)
                 }}</MvStatusBadge>

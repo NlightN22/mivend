@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -56,6 +57,7 @@ function onMenu(key: string): void {
                         number: formatDocumentNumber(card.number),
                     })
                 }}
+                <GlossaryHint term="proformaInvoice" />
                 <MvStatusBadge variant="info" data-testid="proforma-version">
                     v{{ card.version }}
                 </MvStatusBadge>

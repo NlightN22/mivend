@@ -33,7 +33,21 @@ const files = readdirSync(pagesDir, { withFileTypes: true })
     )
     .filter(f => !EXEMPT.has(f));
 
+const CARD_HEADERS = [
+    'order-detail/OrderHeader',
+    'payment-detail/PaymentCardHeader',
+    'proforma-detail/ProformaCardHeader',
+    'sales-plans/SalesPlanHeader',
+    'territories/TerritoryHeader',
+    'partners/PartnerCardHeader',
+];
+
 describe('help hints standard', () => {
+    it.each(CARD_HEADERS)('the card header %s carries a hint', header => {
+        const source = readFileSync(join(pagesDir, '../components', `${header}.vue`), 'utf8');
+        expect(source).toContain('<GlossaryHint');
+    });
+
     it('has name, what it is, what it is for and how to work with it, in both languages, for every code', () => {
         for (const glossary of [enGlossary, ruGlossary] as Record<string, unknown>[]) {
             for (const code of GLOSSARY_TERMS) {

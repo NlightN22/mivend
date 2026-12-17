@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -57,6 +58,7 @@ const policyOptions = computed(() => POLICIES.map(value => ({ value, label: poli
             </div>
             <div class="planning-model-page__title-row">
                 <PlanningModelInlineName :card="card" :can-edit="mayChange" />
+                <GlossaryHint term="planningModel" />
                 <MvStatusBadge :variant="card.model.value.active ? 'success' : 'neutral'">{{
                     t(`planningModels.status.${card.model.value.active ? 'active' : 'inactive'}`)
                 }}</MvStatusBadge>

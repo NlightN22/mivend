@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { formatDate } from '../../i18n/format';
 import { MvCopyButton, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
@@ -18,6 +19,7 @@ const { t } = useI18n();
         <div class="payment-card-header__row">
             <h1 class="payment-card-header__title">
                 {{ formatDocumentNumber(payment.number) }}
+                <GlossaryHint term="payment" />
                 <MvStatusBadge :variant="statusVariant(payment.paymentStatus)">{{
                     statusLabel(payment.paymentStatus)
                 }}</MvStatusBadge>
