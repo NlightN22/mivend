@@ -116,6 +116,9 @@ export default {
         RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
         RECIPIENT_LOCKED:
             'A settlement is already calculated for this recipient, so it cannot be changed.',
+        ACCEPTANCE_NOT_REQUIRED: 'This program does not need the partner to accept its terms.',
+        TERMS_VERSION_CHANGED:
+            'The program terms changed since the page was opened. Reload the page and check them again.',
     },
     issues: {
         ASSORTMENT_REQUIRED: 'the assortment list is missing',

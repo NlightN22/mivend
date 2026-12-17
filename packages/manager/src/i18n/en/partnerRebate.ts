@@ -184,6 +184,11 @@ export default {
             'It is not known which counterparties are counted, so the agreement cannot be sent. Try again later.',
         RECIPIENT_NOT_OF_PARTNER: 'The counterparty does not belong to this partner.',
         NO_ERP_ID: 'Your account has no ERP id, so an approval request cannot be sent.',
+        SIGNED_DOCUMENT_REQUIRED:
+            'A covered contract has no signed supplement. Attach it in the signed documents block, then send again.',
+        COVERED_CONTRACTS_REQUIRED: 'Choose at least one covered contract first.',
+        CONTRACT_NOT_OF_PARTNER:
+            'A chosen contract does not belong to a counterparty of this partner.',
     },
     issues: {
         ASSORTMENT_REQUIRED: 'the assortment list is missing',
