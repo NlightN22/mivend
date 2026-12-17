@@ -258,6 +258,38 @@ contract id, unique per pair). One signed document per covered contract. Annex 1
   `rebateAgreementSignedDocuments(uuid)` gives the UI required, attached and missing per contract and whether the policy blocks.
 - Not guarded: removing a signed file after activation, and resuming a suspended agreement.
 
+## Document templates (#484, owner 2026-12-17)
+
+The body of a printed document is **data, not code**: an administrator uploads it as an HTML file through the product, and it is
+stored only in the private files bucket (`${S3_BUCKET}-files`, key `document-templates/<uuid>.html`), never in the repository,
+never in the asset bucket. The repository carries the mechanism, the placeholder check and a neutral sample used by tests
+(`documents/src/__tests__/fixtures/supplement-sample.html`). The text of a real template never enters the repository, a test or a doc.
+
+- **Kinds are a code list** (`TEMPLATE_KINDS`) because a kind carries behaviour: today `rebate-agreement-supplement`. One active
+  template per kind (`document_template`, unique on kind). Uploading a body for a kind replaces the file and **resets the
+  approval** (`approved=false`, approver cleared); the previous file is removed after the commit. Upload and approval run under one
+  lock per kind, and `approveDocumentTemplate(kind, bodySha256)` refuses with `TEMPLATE_CHANGED` when the body is not the one read.
+- **Rights.** `ReadDocumentTemplate` (list, body), `ManageDocumentTemplates` (upload), `ApproveDocumentTemplate` (approve); upload and
+  approve are different rights on purpose. All three: general director and superadmin (release 1.1.189). An unapproved template
+  cannot print.
+- **Placeholders** use `{{name}}`. Validation on upload (`validateTemplateBody`): known names only (`TEMPLATE_UNKNOWN_PLACEHOLDER`
+  with the names), HTML text up to 512 KiB, no script, frame, object, embed, link, base or form markup, no inline event handler,
+  no `javascript:` (`TEMPLATE_FORBIDDEN_MARKUP`), no unbalanced braces. Rendering (`renderTemplate`) escapes every value; a used
+  placeholder without a value is `TEMPLATE_VALUE_MISSING` with its name, never an empty string.
+- **`rebate-agreement-supplement` placeholders:** `partnerName`, `partnerTaxId` (bonus recipient counterparty, else the first
+  counterparty linked today), `organizationLegalName`, `organizationTaxId`, `organizationAddress`, `organizationBankName`,
+  `organizationBankAccount`, `organizationBankBik`, `organizationCorrespondentAccount` (first active organization),
+  `agreementNumber`, `agreementDate` (day the agreement was drafted), `periodFrom`, `periodTo`, `settlementInterval`, `currency`,
+  and `rateScaleRows`: one `<tr>` per scale step with two `<td>` (threshold, percent), to be placed inside a table body. A turnover
+  threshold is shown in major units with two decimals, a growth or assortment threshold as the plain figure; the percent is the
+  rate without a sign.
+- **Print.** `printRebateAgreementSupplement(uuid)` (`ManageRebateAgreement` and `ReadPartners`, the agreement's partner scope)
+  renders the approved body through the existing PDF browser path, stores the PDF in the files bucket
+  (`rebate-agreement-documents/<uuid>.pdf`) and records `rebate_agreement_document` (one row per print: agreement uuid, kind, file
+  key, time, issuer name). The stored PDF is what is shown later and is never rendered again with a newer text.
+  `rebateAgreementDocuments(uuid)` (`ReadRebate`) lists them newest first with `downloadUrl` (`/rebate-agreement-document/<uuid>`,
+  same visibility, otherwise 404). The renderer is registered into the rebate plugin by the documents plugin (`RebateDocumentRenderPort`).
+
 ## Internal agreements and programs
 
 Internal is the default: `publishedToClient` of an agreement, a program and a participation is false until a manager
