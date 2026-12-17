@@ -9821,6 +9821,7 @@ type OrderStatusInfo {
   customerVisible: Boolean!
   delivered: Boolean!
   description: String!
+  externalNoReserve: Boolean!
   name: String!
   rank: Int!
   rejected: Boolean!
@@ -9895,7 +9896,17 @@ type Partner {
   Explicit payment term cap in days; needs ReadCounterpartyCredit; empty when not set.
   """
   creditTermDays: Int
+
+  """
+  Sum of the positive ledger balances of the partner's visible open counterparties; null without ledger data, without ReadCounterpartyCredit or in the limited view.
+  """
+  creditUsedMinor: Money
   id: ID!
+
+  """
+  Currency of creditUsedMinor and turnover12mMinor (the channel default); other currencies are never added.
+  """
+  ledgerCurrency: String!
 
   """
   The caller sees this partner only through counterparties it sees: partner-wide figures are withheld.
@@ -9919,6 +9930,16 @@ type Partner {
 
   """active or inactive."""
   status: String!
+
+  """
+  Territories the partner is a member of now; empty without ReadTerritories or in the limited view.
+  """
+  territories: [PartnerListTerritory!]!
+
+  """
+  Net turnover of the last 12 months over the same counterparties; same masking as creditUsedMinor.
+  """
+  turnover12mMinor: Money
   uuid: String!
 }
 
@@ -10306,6 +10327,14 @@ input PartnerFilterParameter {
   """
   counterpartyName: GroupStringOperators
   createdAt: DateOperators
+
+  """
+  The explicit limit of the partner itself (a partner field, not a sum over counterparties), whole currency units; needs ReadCounterpartyCredit
+  """
+  creditLimitAmount: NumberOperators
+
+  """Minor units of ledgerCurrency; needs ReadCounterpartyCredit"""
+  creditUsedMinor: NumberOperators
   inn: StringOperators
 
   """Computed relationship state; a partner without one matches isNull"""
@@ -10315,6 +10344,14 @@ input PartnerFilterParameter {
   responsibleId: StringOperators
   reviewReason: StringOperators
   status: StringOperators
+
+  """
+  in/notIn the ids of territories the partner is a member of now, of any kind (a partner may have several); needs ReadTerritories
+  """
+  territoryId: StringOperators
+
+  """Minor units of ledgerCurrency; needs ReadCounterpartyCredit"""
+  turnover12mMinor: NumberOperators
 }
 
 """
@@ -10494,6 +10531,11 @@ input PartnerListOptions {
   skip: Int
   sort: PartnerSortParameter
   take: Int
+}
+
+type PartnerListTerritory {
+  id: ID!
+  name: String!
 }
 
 """A counterparty behind a partner member."""
@@ -10803,9 +10845,12 @@ type PartnerSiteList {
 
 input PartnerSortParameter {
   createdAt: SortOrder
+  creditLimitAmount: SortOrder
+  creditUsedMinor: SortOrder
   name: SortOrder
   number: SortOrder
   status: SortOrder
+  turnover12mMinor: SortOrder
 }
 
 """
