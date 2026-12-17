@@ -28,6 +28,7 @@ function normalizeOrderDetail(order: RawOrderDetail): OrderDetail {
             reservationState: null,
             branchId: null,
             isExternal: null,
+            erpContractId: null,
             reservationFailureReason: null,
             reservationFailureDetail: null,
             reservationFailedAt: null,

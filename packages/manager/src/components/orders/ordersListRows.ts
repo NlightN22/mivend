@@ -58,7 +58,8 @@ function lookup<T extends { id: string }>(
 }
 
 // A null placedByAdministratorId means the customer placed the order on the storefront.
-function placedByLabel(order: OrderListItem, managers: ManagerOption[]): string {
+export function placedByLabel(order: OrderListItem, managers: ManagerOption[]): string {
+    if (order.customFields?.isExternal) return tr('orders.list.placedByErp');
     const adminId = order.customFields?.placedByAdministratorId;
     if (adminId) return lookup(managers, adminId, m => m.name);
     return order.customer ? `${order.customer.firstName} ${order.customer.lastName}` : '—';
@@ -106,9 +107,10 @@ export function toOrderRows(items: OrderListItem[], ctx: OrderRowContext): Order
             total: formatMoney(order.totalWithTax, order.currencyCode),
             currencyCode: order.currencyCode,
             placedBy: placedByLabel(order, ctx.managers),
-            placedByMeta: order.customFields?.placedByAdministratorId
-                ? ''
-                : tr('orders.list.placedByCustomer'),
+            placedByMeta:
+                order.customFields?.placedByAdministratorId || order.customFields?.isExternal
+                    ? ''
+                    : tr('orders.list.placedByCustomer'),
             reservation: reservationRaw
                 ? (ORDER_RESERVATION_STATE_OPTIONS.find(o => o.value === reservationRaw)?.label ??
                   reservationRaw)

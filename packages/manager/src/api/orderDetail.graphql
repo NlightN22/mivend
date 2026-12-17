@@ -25,6 +25,7 @@ query OrderDetail($code: String!) {
                 reservationState
                 branchId
                 isExternal
+                erpContractId
                 reservationFailureReason
                 reservationFailureDetail
                 reservationFailedAt

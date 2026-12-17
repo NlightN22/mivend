@@ -111,6 +111,7 @@ export default {
         showBlocked: 'Show which lines the contract does not allow',
         blocked: 'These lines cannot be sent under this contract: {skus}',
         main: 'Main contract',
+        fromErp: 'Contract from the ERP',
         locked: 'Release the reservation to change the contract.',
     },
     summary: {

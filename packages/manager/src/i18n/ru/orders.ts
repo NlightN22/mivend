@@ -75,6 +75,7 @@ const orders: typeof en = {
     },
     list: {
         placedByCustomer: 'пользователь портала',
+        placedByErp: 'ERP',
         inn: 'ИНН {inn}',
         search: 'Поиск заказов…',
         empty: 'Нет заказов, подходящих под фильтры',

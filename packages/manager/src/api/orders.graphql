@@ -14,6 +14,7 @@ fragment OrderListItemFields on Order {
         erpStatus
         hasCheckFindings
         placedByAdministratorId
+        isExternal
     }
     customer {
         firstName

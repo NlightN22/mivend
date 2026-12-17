@@ -31,7 +31,12 @@ defineEmits<{ changed: [] }>();
         <div class="order-fields__cell">
             <dt>{{ t('orderDetail.fields.contract') }}</dt>
             <dd>
+                <span v-if="order.customFields.isExternal" data-testid="order-erp-contract">
+                    {{ t('orderDetail.contract.fromErp') }}:
+                    {{ order.customFields.erpContractId ?? '—' }}
+                </span>
                 <OrderContractPanel
+                    v-else
                     :order-id="order.id"
                     :locked="contractLocked"
                     :blocked-skus="blockedSkus"

@@ -73,6 +73,7 @@ export default {
     },
     list: {
         placedByCustomer: 'portal user',
+        placedByErp: 'ERP',
         inn: 'INN {inn}',
         search: 'Search orders…',
         empty: 'No orders match your filters',
