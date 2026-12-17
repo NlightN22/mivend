@@ -601,9 +601,11 @@ inbox/worker design this event stream feeds into.
 The scheduled recompute (`erp-integration-collection-filters-recompute`) enqueues one `apply-collection-filters` job per
 tick and skips while a recent one is unsettled. It also skips while no product, variant, facet value or collection row has an
 `updatedAt` after the last completed sweep (a full sweep still runs every 15 minutes, because a join-table-only edit leaves no
-timestamp; prod measured a 60 s sweep every 3 minutes before this). A job left `RUNNING` by a worker restart is ignored after 6 hours and logged
-as "Ignoring stale unsettled apply-collection-filters job"; the row itself stays in `job_record`. An operator removes or
-marks it failed only when that log line repeats for a job that is certainly not running (no worker holds it).
+timestamp; prod measured a 60 s sweep every 3 minutes before this). A job left `RUNNING` by a worker restart is failed at the next tick
+(`lost-sweep-recovery.ts`: `RUNNING` and started before this process, error "Lost at a worker restart"), so the sweep resumes in
+minutes after a deploy. A job unsettled for 20 minutes (prod sweeps take 1-1.5 minutes, max 81 s) is a lost job of a crashed worker
+and is ignored and logged as "Ignoring stale unsettled apply-collection-filters job"; the row itself stays in `job_record`.
+Other self-guarded work needs no such step: the inbox expiry pass holds a transaction advisory lock, and its state row resumes from the cursor.
 
 ### Skipped records counted by reconciliation
 

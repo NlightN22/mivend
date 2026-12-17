@@ -463,8 +463,8 @@ export const RETENTION_MIN_SLICE_BUDGET_MS = 2_000;
 // SKIP LOCKED transaction stays reasonably sized; tune by measurement if still insufficient.
 export const INBOX_BULK_BATCH_SIZE_DEFAULT = 500;
 export const COLLECTION_FILTERS_RECOMPUTE_INTERVAL_DEFAULT = 180_000;
-// A sweep unsettled for longer is a job lost to a worker restart, not a running one (sweeps take ~44 min).
-export const COLLECTION_FILTERS_SWEEP_STALE_MS = 6 * 3_600_000;
+// A sweep unsettled for longer is a job lost to a worker crash, not a running one (prod sweeps take 1-1.5 min, max 81 s in Dec 2026).
+export const COLLECTION_FILTERS_SWEEP_STALE_MS = 20 * 60_000;
 // Without a data change the sweep is skipped, but never for longer than this (a join-table-only edit leaves no timestamp).
 export const COLLECTION_FILTERS_FULL_SWEEP_MS = 15 * 60_000;
 export const CATEGORY_TREE_RECOMPUTE_INTERVAL_DEFAULT = 3_600_000;

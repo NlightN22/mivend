@@ -10,6 +10,7 @@ import { JobState, SortOrder } from '@vendure/common/lib/generated-types';
 import { cronEveryMs } from 'shared';
 
 import { collectionDataChangedSince } from './collection-data-changes';
+import { failLostJobs } from './lost-sweep-recovery';
 import {
     COLLECTION_FILTERS_FULL_SWEEP_MS,
     COLLECTION_FILTERS_RECOMPUTE_INTERVAL_DEFAULT,
@@ -20,7 +21,7 @@ import {
 import type { ErpIntegrationPluginOptions } from './types';
 
 // Replaces per-product recompute disabled in KafkaConsumerBootstrapService; remove both together.
-// Skips while a recent sweep is unsettled (an older one is a lost job) or no data changed since the last one.
+// Skips while a recent sweep is unsettled or no data changed; a job an earlier process left RUNNING is failed at once.
 export function createCollectionFiltersRecomputeTask(
     options: ErpIntegrationPluginOptions,
 ): ScheduledTask {
@@ -35,6 +36,18 @@ export function createCollectionFiltersRecomputeTask(
         execute: async ({ injector, scheduledContext }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             if (!(options.kafkaEnabled ?? KAFKA_ENABLED_DEFAULT)) return { skipped: true };
+
+            const lost = await failLostJobs(
+                injector.get(TransactionalConnection),
+                scheduledContext,
+                'apply-collection-filters',
+                new Date(Date.now() - process.uptime() * 1000),
+            );
+            if (lost.length)
+                Logger.warn(
+                    `Marked ${lost.length} apply-collection-filters job(s) lost at a worker restart: ${lost.join(', ')}`,
+                    loggerCtx,
+                );
 
             const staleBefore = new Date(Date.now() - COLLECTION_FILTERS_SWEEP_STALE_MS);
             const strategy = injector.get(ConfigService).jobQueueOptions.jobQueueStrategy;

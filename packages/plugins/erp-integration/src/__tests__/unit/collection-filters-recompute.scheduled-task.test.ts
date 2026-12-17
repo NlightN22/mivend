@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ConfigService, CollectionService, Logger, TransactionalConnection } from '@vendure/core';
 
+import { failLostJobs } from '../../lost-sweep-recovery';
 import { createCollectionFiltersRecomputeTask } from '../../collection-filters-recompute.scheduled-task';
 import { COLLECTION_FILTERS_FULL_SWEEP_MS, COLLECTION_FILTERS_SWEEP_STALE_MS } from '../../types';
 import type { ErpIntegrationPluginOptions } from '../../types';
+
+vi.mock('../../lost-sweep-recovery', () => ({ failLostJobs: vi.fn().mockResolvedValue([]) }));
 
 // A strategy shaped enough to satisfy isInspectableJobQueueStrategy's own duck-typing check
 // (findOne/findMany/findManyById/removeSettledJobs all present).
@@ -202,6 +205,26 @@ describe('createCollectionFiltersRecomputeTask', () => {
         }
         const { after } = findMany.mock.calls[0][0].filter.createdAt as { after: Date };
         expect(before - after.getTime()).toBe(COLLECTION_FILTERS_SWEEP_STALE_MS);
+    });
+
+    it('fails the jobs an earlier process left RUNNING, says so, and sweeps in the same tick', async () => {
+        const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+        vi.mocked(failLostJobs).mockResolvedValueOnce(['40964']);
+        const triggerApplyFiltersJob = vi.fn().mockResolvedValue(undefined);
+        const findMany = vi.fn().mockResolvedValue({ items: [], totalItems: 0 });
+        const before = Date.now();
+        const task = createCollectionFiltersRecomputeTask(makeOptions('central', true));
+        const result = await task.options.execute({
+            injector: makeInjector(triggerApplyFiltersJob, findMany) as never,
+            scheduledContext: {} as never,
+            params: {},
+        });
+        const [, , queue, startedBefore] = vi.mocked(failLostJobs).mock.calls.at(-1)!;
+        expect(queue).toBe('apply-collection-filters');
+        expect(startedBefore.getTime()).toBeLessThanOrEqual(before);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('40964'), expect.anything());
+        expect(result).toEqual({ triggered: true });
+        warn.mockRestore();
     });
 
     it('logs a stale unsettled job and still triggers the sweep', async () => {
