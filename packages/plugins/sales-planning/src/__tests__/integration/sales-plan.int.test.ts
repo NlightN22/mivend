@@ -27,6 +27,7 @@ import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import type { LineDraft } from '../../line-tree';
 import type { DecisionOutcome } from '../../types';
 import { SalesPlanLifecycleService, type DecisionResult } from '../../sales-plan-lifecycle.service';
+import { versionAllocation } from '../../plan-version-allocation';
 import { SalesPlanService, type CreatePlanInput } from '../../sales-plan.service';
 
 // Real Postgres: the partial unique indexes and the plan lock exist only at the database level.
@@ -69,6 +70,7 @@ beforeAll(async () => {
         connection,
         numbering as never,
         new SalesPlanKpiFreezeService(connection),
+        {} as never,
         {} as never,
     );
     lifecycle = new SalesPlanLifecycleService(connection);
@@ -178,7 +180,11 @@ describe('plan creation and lines', () => {
     it('stores the tree and reports the unallocated remainder per line', async () => {
         const { version } = await plans.createPlan(ctx, input());
         await plans.saveLines(ctx, version.id as number, tree);
-        const allocation = await plans.getAllocation(ctx, version.id as number);
+        const allocation = await versionAllocation(
+            createTestConnection(dataSource),
+            ctx,
+            version.id as number,
+        );
         const lines: SalesPlanLine[] = await dataSource.getRepository(SalesPlanLine).find();
         const idOf = (subject: string): number =>
             lines.find(l => l.subjectId === subject)!.id as number;
@@ -224,7 +230,10 @@ describe('plan creation and lines', () => {
             line({ key: 'dept', metric: 'margin' }),
             line({ key: 'm', parentKey: 'dept', kind: 'head', metric: 'margin', amount: 5 }),
         ]);
-        expect((await plans.getAllocation(ctx, version.id as number)).size).toBe(0);
+        expect(
+            (await versionAllocation(createTestConnection(dataSource), ctx, version.id as number))
+                .size,
+        ).toBe(0);
     });
 
     it('replaces the lines of a draft as a whole', async () => {

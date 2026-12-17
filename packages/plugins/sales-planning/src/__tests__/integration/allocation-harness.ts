@@ -120,6 +120,7 @@ export async function startHarness(): Promise<void> {
         numbering as never,
         new SalesPlanKpiFreezeService(connection),
         {} as never,
+        {} as never,
     );
     lifecycle = new SalesPlanLifecycleService(connection);
     const read = new SalesPlanReadService(connection, scopeService, names);

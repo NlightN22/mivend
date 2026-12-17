@@ -14,8 +14,8 @@ export type PlanVersionStatus = (typeof PLAN_VERSION_STATUSES)[number];
 export const PLAN_BASES = ['orders', 'sales'] as const;
 export type PlanBasis = (typeof PLAN_BASES)[number];
 
-// The depth of the planning tree: a department splits into departments and heads, a head into managers, a manager into partners; every line is per KPI.
-export const LINE_KINDS = ['department', 'head', 'manager', 'partner'] as const;
+// The depth of the planning tree: a company line (financial plan) is a leaf; a department splits into departments and heads, a head into managers, a manager into partners; every line is per KPI.
+export const LINE_KINDS = ['company', 'department', 'head', 'manager', 'partner'] as const;
 export type PlanLineKind = (typeof LINE_KINDS)[number];
 
 // What a slice set holds: the entity ids of one master. Product groups and customer groups are our own ids (the analytics
@@ -132,7 +132,7 @@ export function planVersionNumber(planNumber: string, versionNumber: number): st
 export const PLAN_LINE_CEILING = 20_000;
 
 // A part is the unit one person submits for approval: the line they answer for and everything below it.
-export const PART_KINDS = ['department', 'head', 'manager'] as const;
+export const PART_KINDS = ['company', 'department', 'head', 'manager'] as const;
 export type PlanPartKind = (typeof PART_KINDS)[number];
 
 // A part has no row (implicit draft) until it is submitted for the first time.

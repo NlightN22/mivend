@@ -26,7 +26,7 @@ export interface SalesPlanDto {
     number: string;
     periodStart: Date;
     periodEnd: Date;
-    departmentErpId: string;
+    departmentErpId: string | null;
     departmentName: string | null;
     ownerAdministratorId: string | null;
     ownerName: string | null;

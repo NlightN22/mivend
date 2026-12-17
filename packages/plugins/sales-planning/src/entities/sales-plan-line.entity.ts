@@ -9,6 +9,10 @@ import { bigintNumber } from './bigint-number.transformer';
 @Entity()
 @Index('IDX_sales_plan_line_version', ['versionId'])
 @Index('IDX_sales_plan_line_parent', ['parentLineId'])
+@Index('IDX_sales_plan_line_company', ['versionId', 'subjectId', 'metric'], {
+    unique: true,
+    where: `"kind" = 'company'`,
+})
 export class SalesPlanLine extends VendureEntity {
     constructor(input?: DeepPartial<SalesPlanLine>) {
         super(input);

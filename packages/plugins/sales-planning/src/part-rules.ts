@@ -16,7 +16,9 @@ export type SubmitBlock =
     | 'CHILDREN_NOT_APPROVED';
 
 export const partKindOf = (kind: PlanLineKind): PlanPartKind | null =>
-    kind === 'department' || kind === 'head' || kind === 'manager' ? kind : null;
+    kind === 'company' || kind === 'department' || kind === 'head' || kind === 'manager'
+        ? kind
+        : null;
 
 function childrenOf(lines: readonly PartLine[]): Map<number, number[]> {
     const children = new Map<number, number[]>();
@@ -75,7 +77,8 @@ export function submitBlock(input: SubmitInput): SubmitBlock | null {
     if (own === 'submitted') return 'SUBMITTED';
     if (own === 'approved') return 'APPROVED';
     const below = subtree(input.lines, anchor.id, false);
-    if (below.size === 0) return 'EMPTY';
+    // A company line is itself the content: its amount is what goes up.
+    if (below.size === 0 && anchor.kind !== 'company') return 'EMPTY';
     for (const line of input.lines) {
         if (!below.has(line.id) || partKindOf(line.kind) === null) continue;
         const hasContent = subtree(input.lines, line.id, false).size > 0;

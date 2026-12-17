@@ -48,6 +48,9 @@ import { SalesPlanAllocationService } from './sales-plan-allocation.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 import { PartnerLinksService } from './partner-links.service';
+import { CompanyDirectoryService } from './company-directory.service';
+import { CompanyFactService } from './company-fact.service';
+import { CompanyPlanCreateService } from './company-plan-create.service';
 import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
@@ -170,6 +173,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLineWriterService,
         SalesPlanDepartmentsService,
         SalesPlanSubjectsService,
+        CompanyDirectoryService,
+        CompanyFactService,
+        CompanyPlanCreateService,
         SalesPlanPartService,
         SalesPlanPartDecisionService,
         PlanPartRequestPort,

@@ -137,6 +137,7 @@ beforeAll(async () => {
         numbering as never,
         new SalesPlanKpiFreezeService(connection),
         {} as never,
+        {} as never,
     );
     lifecycle = new SalesPlanLifecycleService(connection);
     read = new SalesPlanReadService(connection, scopeService, names);
@@ -185,6 +186,7 @@ beforeAll(async () => {
         {} as never,
         names,
         departments,
+        { createIfCompany: async () => null } as never,
     );
 });
 

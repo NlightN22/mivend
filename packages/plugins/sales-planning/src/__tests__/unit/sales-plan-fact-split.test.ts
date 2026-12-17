@@ -123,6 +123,7 @@ function make(
         { membership: async () => LINKS } as never,
         {} as never,
         {} as never,
+        {} as never,
     );
     return { service, query, visibleScope, orders };
 }

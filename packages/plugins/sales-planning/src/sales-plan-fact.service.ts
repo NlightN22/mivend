@@ -5,6 +5,7 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
+import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
 import { CountFactService } from './count-fact.service';
 import type { CountMonth } from './count-fact-plan';
@@ -77,6 +78,7 @@ export class SalesPlanFactService {
         private readonly links: PartnerLinksService,
         private readonly grossProfit: GrossProfitFactService,
         private readonly counts: CountFactService,
+        private readonly companies: CompanyFactService,
     ) {}
 
     async fact(
@@ -183,6 +185,9 @@ export class SalesPlanFactService {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
         if (!mayReadFact) return noFact('no analytics right');
+        if (kpiLines.some(line => line.kind === 'company')) {
+            return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
+        }
         if (kpi.unit === COUNT_UNIT) {
             return this.counts.read(ctx, { version, plan, code, lines: kpiLines, read });
         }

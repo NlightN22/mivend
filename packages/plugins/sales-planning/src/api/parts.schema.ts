@@ -1,6 +1,7 @@
 // SDL fragment composed in admin.schema.ts.
 export const partsSdl = `
     enum SalesPlanPartKind {
+        company
         department
         head
         manager

@@ -5,6 +5,13 @@ import { findBounded, withAggregateLock } from 'shared';
 
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
+import { COMPANY_MODEL_KIND, assertLinesFitPlan, isCompanyPlan } from './company-plan-rules';
+import {
+    assertCompaniesActive,
+    companyDraftsOf,
+    type CompanyLineInput,
+} from './company-plan-lines';
+import { CompanyDirectoryService } from './company-directory.service';
 import { compositionOf, modelForNewPlan } from './planning-model/plan-model-choice';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
@@ -12,26 +19,23 @@ import { assertCountPlanHasTerritory } from './count-kpi';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
+import { validateLineTree, type LineDraft } from './line-tree';
 import { copyAllocations } from './allocation-copy';
 import { rewriteLines } from './allocation-rewrite';
 import { insertLevels, loadDrafts } from './line-writer';
 import { insertDraftVersion } from './plan-version-insert';
-import { additiveKpis, assertKnownKpis } from './plan-kpi-lines';
+import { assertKnownKpis } from './plan-kpi-lines';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import { claimTerritoryPeriod } from './territory-plan-period';
-import {
-    OPEN_VERSION_STATUSES,
-    PLAN_LINE_CEILING,
-    type PlanBasis,
-    type PlanSnapshot,
-} from './types';
+import { OPEN_VERSION_STATUSES, type PlanBasis, type PlanSnapshot } from './types';
 
 export interface CreatePlanInput {
     periodStart: string;
     periodEnd: string;
-    departmentErpId: string;
+    // Null for a company plan of the financial model.
+    departmentErpId: string | null;
+    companyLines?: readonly CompanyLineInput[];
     ownerAdministratorId: string;
     modelId?: number | null;
     parentPlanId?: number | null;
@@ -43,6 +47,7 @@ export interface CreatePlanInput {
     createdByAdministratorId: string;
 }
 
+export type { CompanyLineInput };
 export const planLockKey = (planId: number): string => `sales-plan:${planId}`;
 
 @Injectable()
@@ -52,6 +57,7 @@ export class SalesPlanService {
         private readonly numbering: NumberingService,
         private readonly kpis: SalesPlanKpiFreezeService,
         private readonly territories: SalesPlanTerritoryService,
+        private readonly companies: CompanyDirectoryService,
     ) {}
 
     async createPlan(
@@ -67,7 +73,15 @@ export class SalesPlanService {
                 input.periodStart,
                 input.periodEnd,
             );
+            const model = await modelForNewPlan(this.connection, txCtx, input.modelId);
             const territoryId = input.territoryId ?? null;
+            const companyDrafts = await companyDraftsOf(this.companies, txCtx, {
+                companyPlan: model?.kindCode === COMPANY_MODEL_KIND,
+                territoryId,
+                period: { from: input.periodStart, to: input.periodEnd },
+                lines: input.companyLines ?? [],
+                frozen,
+            });
             assertCountPlanHasTerritory(frozen.kpis, territoryId);
             if (territoryId !== null) {
                 const period = { from: input.periodStart, to: input.periodEnd };
@@ -83,7 +97,6 @@ export class SalesPlanService {
                           frozen.kpis,
                           frozen.sets,
                       );
-            const model = await modelForNewPlan(this.connection, txCtx, input.modelId);
             const number = await this.numbering.next(txCtx, 'sales-plan');
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
@@ -91,7 +104,10 @@ export class SalesPlanService {
                     modelId: model?.id ?? null,
                     periodStart: input.periodStart,
                     periodEnd: input.periodEnd,
-                    departmentErpId: composed?.composition.departmentErpId ?? input.departmentErpId,
+                    departmentErpId:
+                        model?.kindCode === COMPANY_MODEL_KIND
+                            ? null
+                            : (composed?.composition.departmentErpId ?? input.departmentErpId),
                     territoryId,
                     ownerAdministratorId: input.ownerAdministratorId,
                     parentPlanId: input.parentPlanId ?? null,
@@ -114,6 +130,13 @@ export class SalesPlanService {
                     composition: compositionOf(model, frozen.kpis),
                 },
             });
+            if (companyDrafts.length > 0) {
+                await insertLevels(
+                    this.connection.getRepository(txCtx, SalesPlanLine),
+                    version.id as number,
+                    companyDrafts,
+                );
+            }
             if (composed) {
                 const lines = this.territories.linesFor(frozen.kpis, composed);
                 await this.territories.freezeRanges(
@@ -145,8 +168,13 @@ export class SalesPlanService {
                 .getRepository(txCtx, SalesPlanVersion)
                 .findOneByOrFail({ id: versionId });
             if (version.status !== 'draft') throw new Error('Only a draft version can be edited');
+            const plan = await this.connection
+                .getRepository(txCtx, SalesPlan)
+                .findOneByOrFail({ id: planId });
+            assertLinesFitPlan(isCompanyPlan(plan), lines);
             validateLineTree(lines);
             assertKnownKpis(version.snapshot, lines);
+            await assertCompaniesActive(this.companies, txCtx, lines);
             assertMembersOnly(
                 version.snapshot,
                 await loadDrafts(this.connection, txCtx, versionId),
@@ -155,33 +183,6 @@ export class SalesPlanService {
             assertPartnersOnce(version.snapshot, [], lines);
             await rewriteLines(this.connection, txCtx, versionId, lines);
         });
-    }
-
-    // Allocated sum and unallocated remainder per line; only additive measures are summed.
-    async getAllocation(
-        ctx: RequestContext,
-        versionId: number,
-    ): Promise<Map<number, LineAllocation>> {
-        const lines = await findBounded(
-            this.connection.getRepository(ctx, SalesPlanLine),
-            { where: { versionId } },
-            PLAN_LINE_CEILING,
-        );
-        const version = await this.connection
-            .getRepository(ctx, SalesPlanVersion)
-            .findOneByOrFail({ id: versionId });
-        const additive = additiveKpis(version.snapshot);
-        const result = new Map<number, LineAllocation>();
-        const summable = lines.filter(line => additive.has(line.metric));
-        const allocation = allocateLines(
-            summable.map(line => ({
-                key: String(line.id),
-                parentKey: line.parentLineId === null ? null : String(line.parentLineId),
-                amount: line.amount,
-            })),
-        );
-        for (const [key, value] of allocation) result.set(Number(key), value);
-        return result;
     }
 
     // A new draft from the latest version, whatever closed it; only a revision of an approved plan needs a justification.

@@ -25,10 +25,11 @@ import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { SalesPlanService, planLockKey, type CreatePlanInput } from './sales-plan.service';
+import { CompanyPlanCreateService, type CompanyPlanArgs } from './company-plan-create.service';
 import { PlanPeriodOverlapError } from './territory-plan-period';
 import type { PlanBasis } from './types';
 
-export interface CreateSalesPlanArgs {
+export interface CreateSalesPlanArgs extends CompanyPlanArgs {
     periodStart: Date;
     periodEnd: Date;
     departmentErpId?: string | null;
@@ -39,12 +40,6 @@ export interface CreateSalesPlanArgs {
     basis: PlanBasis;
     kpiCodes: string[];
 }
-
-export type {
-    LineChangeArgs,
-    LineInputArgs,
-    LineUpsertArgs,
-} from './sales-plan-line-writer.service';
 
 const isDay = (value: Date): string => value.toISOString().slice(0, 10);
 const UNIQUE_VIOLATION = '23505';
@@ -64,6 +59,7 @@ export class SalesPlanWriteService {
         private readonly territories: TerritoryReadService,
         private readonly names: SalesPlanNamesService,
         private readonly departments: SalesPlanDepartmentsService,
+        private readonly companyPlans: CompanyPlanCreateService,
     ) {}
 
     // A territory plan follows the territory head, who must be in the caller's team; any other plan the team's departments.
@@ -83,6 +79,8 @@ export class SalesPlanWriteService {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
         const actor = this.actorOf(scope);
+        const company = await this.companyPlans.createIfCompany(ctx, scope, actor, args);
+        if (company !== null) return company;
         const territoryId = args.territoryId ? Number(args.territoryId) : null;
         const territory = territoryId
             ? await this.territoryOf(ctx, territoryId, args.departmentErpId)
@@ -114,6 +112,7 @@ export class SalesPlanWriteService {
             modelId: args.modelId ? Number(args.modelId) : null,
             basis: args.basis,
             kpiCodes: args.kpiCodes,
+            companyLines: args.companyLines ?? [],
             createdByAdministratorId: actor,
         };
         try {

@@ -104,6 +104,7 @@ beforeAll(async () => {
         numbering as never,
         new SalesPlanKpiFreezeService(connection),
         territories,
+        {} as never,
     );
     lifecycle = new SalesPlanLifecycleService(connection);
 });

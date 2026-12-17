@@ -16,6 +16,7 @@ export const planSdl = `
     }
 
     enum SalesPlanLineKind {
+        company
         department
         head
         manager
@@ -51,7 +52,8 @@ export const planSdl = `
         number: String!
         periodStart: DateTime!
         periodEnd: DateTime!
-        departmentErpId: String!
+        "Null for a company plan (financial model): its lines name the companies."
+        departmentErpId: String
         departmentName: String
         "The owner is shown to readers of the whole plan only; null for a person who sees a part of it."
         ownerAdministratorId: String
@@ -104,13 +106,22 @@ export const planSdl = `
         "Only the company-wide scope may name another owner; everyone else owns what they create."
         ownerAdministratorId: String
         parentPlanId: ID
-        "An active planning model of the territory kind; omitted, the system model."
+        "An active planning model of the territory or financial kind; omitted, the system territory model. A financial model makes a company plan (company-wide scope only, exactly one calendar month, no department, territory or parent)."
         modelId: ID
         "Plan of one territory: the department, the manager line and the partner lines come from it (composition on the period start, frozen in the plan)."
         territoryId: ID
         basis: SalesPlanBasis!
         "The KPIs the plan is measured by; their definitions and slice members for the plan period are frozen into the plan."
         kpiCodes: [String!]!
+        "Company plans only: the company lines written with the plan (one per company and KPI)."
+        companyLines: [SalesPlanCompanyLineInput!]
+    }
+
+    "A company (organization ERP id from salesPlanSubjectOptions kind company), a frozen KPI and the amount in minor units; the target equals the amount."
+    input SalesPlanCompanyLineInput {
+        companyErpId: String!
+        metric: String!
+        amount: Money!
     }
 
     type SalesPlanStatusCount {

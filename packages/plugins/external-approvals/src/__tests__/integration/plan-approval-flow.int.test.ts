@@ -69,6 +69,9 @@ beforeAll(async () => {
         `CREATE TABLE department (id serial PRIMARY KEY, "erpId" varchar, name varchar)`,
     );
     await dataSource.query(
+        `CREATE TABLE organization_requisites ("erpId" varchar PRIMARY KEY, "legalName" varchar)`,
+    );
+    await dataSource.query(
         `CREATE TABLE administrator (id serial PRIMARY KEY, "firstName" varchar, "lastName" varchar, "customFieldsErpid" varchar)`,
     );
     await dataSource.query(
@@ -96,7 +99,10 @@ afterAll(async () => {
 beforeEach(async () => {
     await dataSource.query(
         `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_part, external_plan_approval_request,
-         external_approval_result, department, administrator, channel RESTART IDENTITY`,
+         external_approval_result, department, organization_requisites, administrator, channel RESTART IDENTITY`,
+    );
+    await dataSource.query(
+        `INSERT INTO organization_requisites ("erpId", "legalName") VALUES ('org-1', 'Alpha')`,
     );
     await dataSource.query(`INSERT INTO channel ("defaultCurrencyCode") VALUES ('RUB')`);
     await dataSource.query(
@@ -113,11 +119,11 @@ interface Seed {
     versionId: number;
 }
 
-async function submittedPart(submitter = '1', revision = 1): Promise<Seed> {
+async function submittedPart(submitter = '1', revision = 1, company = false): Promise<Seed> {
     const [{ id: planId }] = await dataSource.query(
         `INSERT INTO sales_plan (uuid, number, "periodStart", "periodEnd", "departmentErpId", "ownerAdministratorId")
-         VALUES ($1, '0010000001', '2026-12-01', '2026-12-31', 'dept-1', '1') RETURNING id`,
-        [randomUUID()],
+         VALUES ($1, '0010000001', '2026-12-01', '2026-12-31', $2, '1') RETURNING id`,
+        [randomUUID(), company ? null : 'dept-1'],
     );
     const [{ id: versionId }] = await dataSource.query(
         `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", justification)
@@ -126,14 +132,22 @@ async function submittedPart(submitter = '1', revision = 1): Promise<Seed> {
     );
     const [{ id: lineId }] = await dataSource.query(
         `INSERT INTO sales_plan_line ("versionId", kind, "subjectId", metric, "targetAmount", amount)
-         VALUES ($1, 'department', 'dept-1', 'turnover', 123456789, 123456789) RETURNING id`,
-        [versionId],
+         VALUES ($1, $2, $3, 'turnover', 123456789, 123456789) RETURNING id`,
+        [versionId, company ? 'company' : 'department', company ? 'org-1' : 'dept-1'],
     );
     const partUuid = randomUUID();
     const [{ id: partId }] = await dataSource.query(
         `INSERT INTO sales_plan_part (uuid, "planId", "versionId", "anchorLineId", ordinal, number, kind, revision, status, "submittedByAdministratorId")
-         VALUES ($1, $2, $3, $4, 1, '0010000001-01-01', 'department', $5, 'submitted', $6) RETURNING id`,
-        [partUuid, planId, versionId, lineId, revision, submitter],
+         VALUES ($1, $2, $3, $4, 1, '0010000001-01-01', $7, $5, 'submitted', $6) RETURNING id`,
+        [
+            partUuid,
+            planId,
+            versionId,
+            lineId,
+            revision,
+            submitter,
+            company ? 'company' : 'department',
+        ],
     );
     return { partId, partUuid, versionId };
 }
@@ -171,6 +185,18 @@ describe('requesting an approval for a part', () => {
             number: '0010000001-01-01',
             scope: { kind: 'department', subjectName: 'Department 1' },
             totals: [{ metric: 'turnover', amount: '1234567.89' }],
+        });
+    });
+
+    it('names a company part by the company: department-level scope, the company as the department', async () => {
+        const seed = await submittedPart('1', 1, true);
+        await requests.enqueue(ctx, seed.partId);
+        const [{ requestBody }] = await dataSource.query(
+            `SELECT "requestBody" FROM external_plan_approval_request`,
+        );
+        expect(requestBody.salesPlan).toMatchObject({
+            scope: { kind: 'department', subjectName: 'Alpha' },
+            department: { id: 'org-1', name: 'Alpha' },
         });
     });
 

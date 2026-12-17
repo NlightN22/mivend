@@ -119,6 +119,7 @@ export async function territoryHarness(name: string) {
         { next: async () => `001${String(++sequence).padStart(7, '0')}` } as never,
         new SalesPlanKpiFreezeService(connection),
         territories,
+        {} as never,
     );
     const read = new SalesPlanReadService(connection, scopes, names);
     const lines = new SalesPlanLinesService(

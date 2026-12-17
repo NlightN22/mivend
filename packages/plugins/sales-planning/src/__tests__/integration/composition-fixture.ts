@@ -146,6 +146,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         { next: async () => `001${String(++sequence).padStart(7, '0')}` } as never,
         new SalesPlanKpiFreezeService(connection),
         territories,
+        {} as never,
     );
     const parts = new SalesPlanPartService(
         connection,

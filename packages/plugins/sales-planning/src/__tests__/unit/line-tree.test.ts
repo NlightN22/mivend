@@ -38,7 +38,7 @@ describe('validateLineTree', () => {
         [
             'a manager at the top',
             [line({ key: 'a', kind: 'manager' })],
-            /department line at the top/,
+            /department or company line at the top/,
         ],
         [
             'a customer under a department',
@@ -67,7 +67,11 @@ describe('validateLineTree', () => {
             ],
             /cannot sit under/,
         ],
-        ['a head at the top', [line({ key: 'a', kind: 'head' })], /department line at the top/],
+        [
+            'a head at the top',
+            [line({ key: 'a', kind: 'head' })],
+            /department or company line at the top/,
+        ],
         ['a negative amount', [line({ key: 'a', amount: -1 })], /invalid amount/],
         ['a fractional amount', [line({ key: 'a', targetAmount: 1.5 })], /invalid amount/],
         ['a negative proposal', [line({ key: 'a', proposalAmount: -5 })], /invalid proposal/],

@@ -1,4 +1,5 @@
 export const SYSTEM_MODEL_CODE = 'system-territory';
+export const SYSTEM_FINANCIAL_CODE = 'system-financial';
 
 type Query = (sql: string, params?: unknown[]) => Promise<unknown>;
 
@@ -53,6 +54,13 @@ const SYSTEM_DIMENSIONS: Array<[string, boolean]> = [
     ['territory', false],
 ];
 
+// The shape of a company financial plan: a month of company lines, the brand being a KPI slice (P4.6).
+const FINANCIAL_DIMENSIONS: Array<[string, boolean]> = [
+    ['month', true],
+    ['company', true],
+    ['brand', false],
+];
+
 // Idempotent: the migration and the bootstrap of synchronize contours run the same statements.
 export async function seedPlanningModels(query: Query): Promise<void> {
     await query(
@@ -99,5 +107,22 @@ export async function seedPlanningModels(query: Query): Promise<void> {
     await query(
         `UPDATE "sales_plan" SET "modelId" = (SELECT id FROM "planning_model" WHERE code = $1) WHERE "modelId" IS NULL`,
         [SYSTEM_MODEL_CODE],
+    );
+    await query(
+        `INSERT INTO "planning_model" ("uuid", "code", "kindId", "name", "granularity", "active", "system", "reserveAllowed", "compositionPolicy")
+         SELECT gen_random_uuid(), $1, k.id, 'Financial plan', 'month', true, true, false, 'DYNAMIC' FROM "planning_model_kind" k WHERE k.code = 'financial'
+         ON CONFLICT DO NOTHING`,
+        [SYSTEM_FINANCIAL_CODE],
+    );
+    await query(
+        `INSERT INTO "planning_model_dimension" ("uuid", "modelId", "dimensionKindId", "position", "required")
+         SELECT gen_random_uuid(), m.id, d.id, t.p - 1, t.r FROM unnest($2::text[], $3::bool[]) WITH ORDINALITY AS t(d, r, p)
+         JOIN "planning_model" m ON m.code = $1 JOIN "planning_dimension_kind" d ON d.code = t.d
+         ON CONFLICT DO NOTHING`,
+        [
+            SYSTEM_FINANCIAL_CODE,
+            FINANCIAL_DIMENSIONS.map(d => d[0]),
+            FINANCIAL_DIMENSIONS.map(d => d[1]),
+        ],
     );
 }

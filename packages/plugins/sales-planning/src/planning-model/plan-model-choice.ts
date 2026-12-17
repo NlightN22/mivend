@@ -3,11 +3,13 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { PlanningModel } from '../entities/planning-model.entity';
 import { PlanningModelKind } from '../entities/planning-model-kind.entity';
 import type { FrozenKpi, PlanCompositionSnapshot } from '../types';
+import { COMPANY_MODEL_KIND } from '../company-plan-rules';
 import { SYSTEM_MODEL_CODE } from './planning-model-seed';
 
 export const PLAN_MODEL_KIND = 'territory';
 
 export interface ChosenPlanModel {
+    kindCode: string;
     id: number;
     uuid: string;
     compositionPolicy: string;
@@ -22,7 +24,7 @@ export async function modelForNewPlan(
     const repo = connection.getRepository(ctx, PlanningModel);
     if (modelId === null || modelId === undefined) {
         const system = await repo.findOneBy({ code: SYSTEM_MODEL_CODE });
-        return system ? chosen(system) : null;
+        return system ? chosen(system, PLAN_MODEL_KIND) : null;
     }
     const model = await repo.findOne({
         where: { id: modelId },
@@ -34,12 +36,27 @@ export async function modelForNewPlan(
     const kind = await connection
         .getRepository(ctx, PlanningModelKind)
         .findOneBy({ id: model.kindId });
-    if (kind?.code !== PLAN_MODEL_KIND)
+    if (kind?.code !== PLAN_MODEL_KIND && kind?.code !== COMPANY_MODEL_KIND)
         throw new UserInputError('Plans of this kind of model are not built yet');
-    return chosen(model);
+    return chosen(model, kind.code);
 }
 
-const chosen = (model: PlanningModel): ChosenPlanModel => ({
+// The kind of a model, for the checks that come before the plan is created; null when it does not exist.
+export async function modelKindCode(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    modelId: number,
+): Promise<string | null> {
+    const model = await connection.getRepository(ctx, PlanningModel).findOneBy({ id: modelId });
+    if (!model) return null;
+    const kind = await connection
+        .getRepository(ctx, PlanningModelKind)
+        .findOneBy({ id: model.kindId });
+    return kind?.code ?? null;
+}
+
+const chosen = (model: PlanningModel, kindCode: string): ChosenPlanModel => ({
+    kindCode,
     id: Number(model.id),
     uuid: model.uuid,
     compositionPolicy: model.compositionPolicy,

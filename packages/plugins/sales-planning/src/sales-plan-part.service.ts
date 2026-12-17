@@ -12,6 +12,7 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { isCompanyPlan } from './company-plan-rules';
 import { lineAccess } from './line-scope';
 import {
     lockedLines,
@@ -205,6 +206,9 @@ export class SalesPlanPartService {
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
+        if (isCompanyPlan(plan) && scope.kind !== 'all') {
+            throw new EntityNotFoundError('SalesPlanLine', String(anchorLineId));
+        }
         const lines = await findBounded(
             this.connection.getRepository(ctx, SalesPlanLine),
             { where: { versionId } },
@@ -262,7 +266,7 @@ export class SalesPlanPartService {
 
 function blockMessage(block: SubmitBlock): string {
     const messages: Record<SubmitBlock, string> = {
-        NOT_ANCHOR: 'Only a department, head or manager line can be submitted',
+        NOT_ANCHOR: 'Only a company, department, head or manager line can be submitted',
         NOT_OWNER: 'Not your line',
         NOT_DRAFT: 'Only a draft plan can be submitted',
         SUBMITTED: 'The part is already submitted',

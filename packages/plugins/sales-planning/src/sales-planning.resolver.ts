@@ -21,13 +21,12 @@ import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanSubjectsService, type SubjectOption } from './sales-plan-subjects.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
-import {
-    SalesPlanWriteService,
-    type CreateSalesPlanArgs,
-    type LineChangeArgs,
-    type LineInputArgs,
-    type LineUpsertArgs,
-} from './sales-plan-write.service';
+import { SalesPlanWriteService, type CreateSalesPlanArgs } from './sales-plan-write.service';
+import type {
+    LineChangeArgs,
+    LineInputArgs,
+    LineUpsertArgs,
+} from './sales-plan-line-writer.service';
 import type { PlanLineKind, PlanVersionStatus } from './types';
 
 const READ = CustomPermission.ReadSalesPlans.Permission;

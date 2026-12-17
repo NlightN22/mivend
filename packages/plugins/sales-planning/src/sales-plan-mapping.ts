@@ -57,7 +57,8 @@ export function toPlanDto(
         periodStart: asDate(plan.periodStart),
         periodEnd: asDate(plan.periodEnd),
         departmentErpId: plan.departmentErpId,
-        departmentName: departments.get(plan.departmentErpId) ?? null,
+        departmentName:
+            plan.departmentErpId === null ? null : (departments.get(plan.departmentErpId) ?? null),
         ownerAdministratorId: may.wholeRead ? plan.ownerAdministratorId : null,
         ownerName: may.wholeRead ? (owners.get(plan.ownerAdministratorId) ?? null) : null,
         parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),

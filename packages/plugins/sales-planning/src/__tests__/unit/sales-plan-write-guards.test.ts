@@ -27,6 +27,7 @@ const make = (scope: PlanScope, ownDepartment: string | null = 'dept-1'): SalesP
         {} as never,
         {} as never,
         { teamDepartments: async () => ['dept-1'] } as never,
+        { createIfCompany: async () => null } as never,
     );
 
 const args = {

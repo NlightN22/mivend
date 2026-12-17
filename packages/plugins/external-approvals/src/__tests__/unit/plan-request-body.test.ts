@@ -43,6 +43,24 @@ describe('minorToDecimal', () => {
 });
 
 describe('buildPlanRequestBody', () => {
+    it('sends a company part as a department-level scope named by the company and passes the contract', () => {
+        const body = buildPlanRequestBody(
+            {
+                ...facts,
+                partKind: 'company',
+                departmentErpId: 'org-1',
+                departmentName: 'Alpha',
+                subjectName: 'Alpha',
+            },
+            options,
+        );
+        expect(body.salesPlan).toMatchObject({
+            scope: { kind: 'department', subjectName: 'Alpha' },
+            department: { id: 'org-1', name: 'Alpha' },
+        });
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
     it('keys the approval by the part uuid and its revision, initiated by the submitter', () => {
         const body = buildPlanRequestBody(facts, options);
         expect(body).toMatchObject({

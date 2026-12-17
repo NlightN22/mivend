@@ -4,6 +4,7 @@ import { Department } from '@mivend/plugin-access-control';
 import { getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
+import { CompanyDirectoryService } from './company-directory.service';
 import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 import type { PlanLineKind } from './types';
 
@@ -26,6 +27,7 @@ export class SalesPlanNamesService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly partners: SalesPlanPartnerAccessService,
+        private readonly companies: CompanyDirectoryService,
     ) {}
 
     async departments(
@@ -72,6 +74,12 @@ export class SalesPlanNamesService {
         const put = (kind: PlanLineKind, id: string, name: string | null | undefined): void => {
             if (name) names.set(subjectKey(kind, id), name);
         };
+        const companyIds = by('company');
+        if (companyIds.length > 0) {
+            for (const [id, name] of await this.companies.names(ctx, companyIds)) {
+                put('company', id, name);
+            }
+        }
         for (const [id, name] of await this.departments(ctx, by('department'))) {
             put('department', id, name);
         }

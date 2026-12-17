@@ -3,6 +3,8 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { Partner, PartnerScopeService } from '@mivend/plugin-partners';
 import { partnerOwnerSql } from 'shared';
 
+import { CompanyDirectoryService } from './company-directory.service';
+import { SalesPlanScopeService } from './sales-plan-scope.service';
 import type { PlanLineKind } from './types';
 
 const MAX_TAKE = 20;
@@ -20,6 +22,8 @@ export class SalesPlanSubjectsService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: PartnerScopeService,
+        private readonly planScopes: SalesPlanScopeService,
+        private readonly companies: CompanyDirectoryService,
     ) {}
 
     async options(
@@ -31,7 +35,13 @@ export class SalesPlanSubjectsService {
         const limit = Math.min(Math.max(Math.trunc(take ?? MAX_TAKE), 1), MAX_TAKE);
         const term = search?.trim() ?? '';
         if (kind === 'partner') return this.partners(ctx, term, limit);
-        throw new UserInputError('Only partners have a picker');
+        if (kind === 'company') {
+            // Company plans are company-wide: nobody below the company-wide scope picks a company.
+            return (await this.planScopes.resolve(ctx)).kind === 'all'
+                ? this.companies.options(ctx, term, limit)
+                : [];
+        }
+        throw new UserInputError('Only partners and companies have a picker');
     }
 
     private async partners(

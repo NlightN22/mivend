@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema, partnerOwnerSql } from 'shared';
 
+import { CompanyDirectoryService } from '../../company-directory.service';
 import { SalesPlanNamesService } from '../../sales-plan-names.service';
 import { SalesPlanPartnerAccessService } from '../../sales-plan-partner-access.service';
 import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
@@ -21,8 +22,9 @@ beforeAll(async () => {
     f = await createCompositionFixture('sales_plan_partner_access');
     const scopes = { resolve: async () => scope } as never;
     access = new SalesPlanPartnerAccessService(f.connection, scopes);
-    subjects = new SalesPlanSubjectsService(f.connection, scopes);
-    names = new SalesPlanNamesService(f.connection, access);
+    const companies = new CompanyDirectoryService(f.connection);
+    subjects = new SalesPlanSubjectsService(f.connection, scopes, scopes, companies);
+    names = new SalesPlanNamesService(f.connection, access, companies);
 });
 
 beforeEach(async () => {

@@ -17,7 +17,10 @@ describe('composition policy', () => {
             orders: { definitionVersion: 1 },
         } as unknown as Record<string, FrozenKpi>;
         expect(
-            compositionOf({ id: 1, uuid: 'model-uuid', compositionPolicy: 'HYBRID' }, kpis),
+            compositionOf(
+                { kindCode: 'territory', id: 1, uuid: 'model-uuid', compositionPolicy: 'HYBRID' },
+                kpis,
+            ),
         ).toEqual({
             modelUuid: 'model-uuid',
             policy: 'HYBRID',

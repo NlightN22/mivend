@@ -108,7 +108,13 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
             }),
         } as never;
         // Only revise of a plan without a territory is used, which needs no other collaborator.
-        h.plans = new SalesPlanService(connection, {} as never, {} as never, {} as never);
+        h.plans = new SalesPlanService(
+            connection,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
         h.service = new SalesPlanCancellationService(
             connection,
             scopes,

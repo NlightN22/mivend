@@ -223,6 +223,8 @@ export class SalesPlanReadService {
             params.scopePeople = [...scope.readErpIds];
         }
         qb.andWhere(conditions.length ? `(${conditions.join(' OR ')})` : '1 = 0', params);
+        // A company plan (no department) is company-wide data: the company-wide scope alone sees it.
+        qb.andWhere('"p"."departmentErpId" IS NOT NULL');
     }
 
     private async hydrate(
@@ -248,7 +250,7 @@ export class SalesPlanReadService {
         const latest = new Map<number, SalesPlanVersion>(versions.map(row => [row.planId, row]));
         const departments = await this.names.departments(
             ctx,
-            plans.map(p => p.departmentErpId),
+            plans.flatMap(p => (p.departmentErpId === null ? [] : [p.departmentErpId])),
         );
         const owners = await this.names.administratorsById(
             ctx,

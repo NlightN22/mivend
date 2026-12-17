@@ -1,3 +1,4 @@
+import { isCompanyPlan } from './company-plan-rules';
 import { Injectable } from '@nestjs/common';
 import {
     EntityNotFoundError,
@@ -54,6 +55,7 @@ export class SalesPlanCancellationService {
         const mayAsk =
             maySubmit &&
             writesWholePlan(access) &&
+            !isCompanyPlan(plan) &&
             plan.effectiveVersionId !== null &&
             !pending &&
             stillRunning(plan);
@@ -81,6 +83,8 @@ export class SalesPlanCancellationService {
                 .getRepository(txCtx, SalesPlan)
                 .findOneByOrFail({ id: planId });
             if (!writesWholePlan(accessOf(scope, plan))) throw new ForbiddenError();
+            if (isCompanyPlan(plan))
+                throw new UserInputError('A company plan is revised, not cancelled');
             if (!scope.callerErpId || !scope.administratorId) {
                 throw new UserInputError('Your account has no ERP user id to submit with');
             }

@@ -39,6 +39,17 @@ export interface LineRead {
     clip?: ((slices: SplitSlice[]) => SplitSlice[]) | null;
 }
 
+const ORDER_DIMENSION = {
+    manager: 'COUNTERPARTY_MANAGER',
+    customer: 'CUSTOMER',
+    organization: 'ORGANIZATION',
+} as const;
+const SALES_DIMENSION = {
+    manager: 'COUNTERPARTY_MANAGER',
+    customer: 'COUNTERPARTY',
+    organization: 'ORGANIZATION',
+} as const;
+
 // Customer figures, and the manager figures when managers were asked.
 export type LineTables = FactTable & { managers?: FactTable };
 
@@ -55,7 +66,7 @@ export class KpiFactSourceService {
     async fetch(
         ctx: RequestContext,
         basis: PlanBasis,
-        by: 'manager' | 'customer',
+        by: 'manager' | 'customer' | 'organization',
         period: { from: Date; to: Date },
         filters: FactFilterPlan,
     ): Promise<FactTable | null> {
@@ -63,7 +74,7 @@ export class KpiFactSourceService {
         if (basis === 'orders') {
             const result = await this.orders.query(ctx, {
                 ...common,
-                dimension: by === 'manager' ? 'COUNTERPARTY_MANAGER' : 'CUSTOMER',
+                dimension: ORDER_DIMENSION[by],
                 manufacturerIds: filters.manufacturerIds,
                 organizationIds: filters.organizationIds,
                 groupFilters: filters.groupFilters,
@@ -82,7 +93,7 @@ export class KpiFactSourceService {
         }
         const result = await this.sales.query(ctx, {
             ...common,
-            dimension: by === 'manager' ? 'COUNTERPARTY_MANAGER' : 'COUNTERPARTY',
+            dimension: SALES_DIMENSION[by],
             groupFilters: filters.groupFilters,
         });
         if (result.state !== 'OK') return null;
