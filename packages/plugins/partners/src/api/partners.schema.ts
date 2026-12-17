@@ -93,13 +93,13 @@ export const partnersApiExtensions: DocumentNode = gql`
         "contains by name, inGroup/notInGroup by the group of an open counterparty the caller sees (a group means its subtree)"
         counterpartyName: GroupStringOperators
         createdAt: DateOperators
-        "Whole currency units; needs ReadCounterpartyCredit"
+        "The explicit limit of the partner itself (a partner field, not a sum over counterparties), whole currency units; needs ReadCounterpartyCredit"
         creditLimitAmount: NumberOperators
         "Minor units of ledgerCurrency; needs ReadCounterpartyCredit"
         creditUsedMinor: NumberOperators
         "Minor units of ledgerCurrency; needs ReadCounterpartyCredit"
         turnover12mMinor: NumberOperators
-        "in/notIn the ids of territories the partner is a member of now; needs ReadTerritories"
+        "in/notIn the ids of territories the partner is a member of now, of any kind (a partner may have several); needs ReadTerritories"
         territoryId: StringOperators
         _and: [PartnerFilterParameter!]
         _or: [PartnerFilterParameter!]
