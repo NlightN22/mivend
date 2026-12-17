@@ -59,6 +59,8 @@ import { DiscountSetupResolver } from './discount-setup.resolver';
 import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
 import { orderLineDiscountSchema } from './order-line-discount.schema';
+import { orderBenefitsAdminSchema } from './order-benefits-admin.schema';
+import { OrderBenefitsAdminResolver } from './order-benefits-admin.resolver';
 import { OrderLineDiscountAdminResolver } from './order-line-discount-admin.resolver';
 import { priceDecisionTraceProcess } from './price-decision-trace.process';
 import { PriceDecisionTraceResolver } from './price-decision-trace.resolver';
@@ -132,6 +134,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             specialTermsEconomicsSchema,
             marketingActivityResultsSchema,
             documentTemplateSchema,
+            orderBenefitsAdminSchema,
         ]),
         resolvers: [
             PriceEntryAdminResolver,
@@ -149,6 +152,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
             SpecialTermsEconomicsResolver,
             MarketingActivityResultsResolver,
             DocumentTemplateResolver,
+            OrderBenefitsAdminResolver,
         ],
     },
     providers: [

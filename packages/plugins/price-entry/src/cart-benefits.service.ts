@@ -28,6 +28,8 @@ import { PriceTraceCollector, toLineTrace, type LineTrace } from './price-trace'
 import { shownRuleIds } from './rule-publication';
 
 const MAX_INT4 = 2_147_483_647;
+const EMPTY: CartBenefits = { applied: [], next: [] };
+const DRAFT_STATES = ['Draft', 'AddingItems'];
 // Hints only, so a very large cart simply stops getting more of them.
 const MAX_CONFIRMATIONS = 60;
 
@@ -43,14 +45,56 @@ export class CartBenefitsService {
 
     // Takes no id: only the caller's own active order is ever priced.
     async forActiveOrder(ctx: RequestContext): Promise<CartBenefits> {
-        const empty = { applied: [], next: [] };
-        if (!ctx.activeUserId) return empty;
+        if (!ctx.activeUserId) return EMPTY;
         const active = await this.activeOrders.getActiveOrder(ctx, undefined);
-        if (!active) return empty;
-        const order = await this.connection
+        if (!active) return EMPTY;
+        const order = await this.loadOrder(ctx, active.id);
+        if (!order?.lines.length) return EMPTY;
+        return this.priced(ctx, order, await this.terms.counterpartyOf(ctx));
+    }
+
+    // Stored decisions of a placed order of the caller's own counterparty; anything else answers empty.
+    async forOrder(ctx: RequestContext, orderId: ID): Promise<AppliedBenefit[]> {
+        const counterparty = await this.terms.counterpartyOf(ctx);
+        return counterparty ? this.storedApplied(ctx, orderId, counterparty) : [];
+    }
+
+    // Staff read of an order the caller has already been cleared to see: a draft is priced now, a placed order keeps its stored decisions.
+    async forStaffOrder(ctx: RequestContext, orderId: ID): Promise<CartBenefits> {
+        const order = await this.loadOrder(ctx, orderId);
+        if (!order) return EMPTY;
+        const counterparty = await this.orderCounterparty(ctx, order);
+        if (!counterparty) return EMPTY;
+        if (DRAFT_STATES.includes(order.state)) {
+            return order.lines.length ? this.priced(ctx, order, counterparty) : EMPTY;
+        }
+        return { applied: await this.storedApplied(ctx, order.id, counterparty), next: [] };
+    }
+
+    private loadOrder(ctx: RequestContext, id: ID): Promise<Order | null> {
+        return this.connection
             .getRepository(ctx, Order)
-            .findOne({ where: { id: active.id }, relations: ['lines'] });
-        if (!order?.lines.length) return empty;
+            .findOne({ where: { id }, relations: ['lines'] });
+    }
+
+    private async orderCounterparty(ctx: RequestContext, order: Order): Promise<string | null> {
+        const own = order.customFields?.counterpartyId;
+        if (own) return String(own);
+        if (!order.customerId) return null;
+        const [row] = await ctxQuery<Array<{ id: string | null }>>(
+            this.connection,
+            ctx,
+            `SELECT cu."customFieldsCounterpartyid"::text AS id FROM customer cu WHERE cu."id" = $1 LIMIT 1`,
+            [order.customerId],
+        );
+        return row?.id || null;
+    }
+
+    private async priced(
+        ctx: RequestContext,
+        order: Order,
+        counterparty: string | null,
+    ): Promise<CartBenefits> {
         const traces = await this.orderDiscounts.traceFor(ctx, order);
         const groups = [...traces.values()].map(t => ({
             kind: t.winner?.kind ?? 'none',
@@ -58,19 +102,19 @@ export class CartBenefitsService {
             percent: t.percent,
             lineCount: 1,
         }));
-        const counterparty = await this.terms.counterpartyOf(ctx);
         return {
             applied: appliedBenefits(groups, await this.sources(ctx, groups, counterparty)),
             next: await this.nextSteps(ctx, order, traces, counterparty),
         };
     }
 
-    // Stored decisions of a placed order of the caller's own counterparty; anything else answers empty.
-    async forOrder(ctx: RequestContext, orderId: ID): Promise<AppliedBenefit[]> {
+    private async storedApplied(
+        ctx: RequestContext,
+        orderId: ID,
+        counterparty: string,
+    ): Promise<AppliedBenefit[]> {
         const id = String(orderId);
         if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > MAX_INT4) return [];
-        const counterparty = await this.terms.counterpartyOf(ctx);
-        if (!counterparty) return [];
         const groups = await ctxQuery<WinnerGroup[]>(
             this.connection,
             ctx,

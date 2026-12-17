@@ -19,6 +19,10 @@ Status: agreed with 330 (2026-12-14), code follows. Owners: shop contracts are 3
 - Threshold rules of a grant are visible (hints and catalog tier badges) only to the counterparties of that grant, and only once its special terms or marketing activity is published.
 - A published ladder activity is listed in `myCommercialTerms` with its steps (`ladder`); `percent` is the top step.
 
+## Manager read of order benefits
+
+Admin API `orderBenefits(orderId)` (`ReadOrder`, order scope as `order`; an order outside the scope answers like a missing one) returns `{ applied, next }` with the Shop API field shapes. It reuses `CartBenefitsService`: a draft order (`Draft`, `AddingItems`) is priced now, `next` included; any other order lists its stored decisions and `next` is empty. The counterparty is the order's own, so the staff answer equals the customer's for the same order (published special terms only). `next` carries the quantity to add and the resulting percent per line, no amount or threshold figures.
+
 ## Never reaches the customer
 
 Purchase price, the floor price and whether a line is under it, the rebate reserve, margins, approval state and approvers, the list of other counterparties of a grant,
