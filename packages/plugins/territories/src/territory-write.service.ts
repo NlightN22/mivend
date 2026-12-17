@@ -51,8 +51,8 @@ export class TerritoryWriteService {
             callerId: scope.administratorId,
             currentHead: null,
         });
-        assertResponsible(assigneeId);
         if (!canCreateTerritory(scope, headId)) throw new ForbiddenError();
+        assertResponsible(assigneeId);
         return this.connection.withTransaction(ctx, async txCtx => {
             const department = await this.connection
                 .getRepository(txCtx, Department)
