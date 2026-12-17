@@ -79,6 +79,10 @@ jobs:
             - name: Generate GraphQL types
               run: pnpm codegen
 
+            # The untrusted-render unit tests drive a real Chrome.
+            - name: Install Chrome for the render tests
+              run: pnpm --filter @mivend/plugin-documents exec puppeteer browsers install chrome
+
             - name: Run unit tests
               run: pnpm test
 
