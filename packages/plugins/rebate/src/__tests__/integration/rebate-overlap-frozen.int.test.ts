@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createTestConnection, withAggregateLock } from 'shared';
 
 import { partnerLockKey } from '../../rebate-basis';
@@ -30,13 +30,15 @@ const TURNOVER: Record<string, (to: string) => number> = {
     a: () => 100_000,
     b: to => (to < '2027-04-01' ? 50_000 : 400_000),
 };
-facts.register({
-    turnover: async (_c, _p, _cur, _from, to, filter) => ({
-        amount: TURNOVER[filter?.exclude[0]?.productIds?.[0] ?? 'a'](to),
-        dataDate: new Date('2027-08-01T00:00:00Z'),
+beforeAll(() =>
+    facts.register({
+        turnover: async (_c, _p, _cur, _from, to, filter) => ({
+            amount: TURNOVER[filter?.exclude[0]?.productIds?.[0] ?? 'a'](to),
+            dataDate: new Date('2027-08-01T00:00:00Z'),
+        }),
+        boughtItems: async () => null,
     }),
-    boughtItems: async () => null,
-});
+);
 
 const turnover = (): SaveDraftInput =>
     draft({

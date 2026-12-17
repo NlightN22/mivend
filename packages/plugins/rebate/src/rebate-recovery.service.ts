@@ -5,6 +5,9 @@ import { ctxQuery } from 'shared';
 
 import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
 import { assortmentWithoutReturns } from './rebate-assortment-recovery';
+import { growthDue } from './rebate-growth-recovery';
+import { RebateGrowthBaseService } from './rebate-growth-base.service';
+import { judgedPerInterval } from './rebate-measure';
 import type { RebateBasis } from './rebate-basis';
 import { RebateFactPort } from './rebate-fact-source';
 import type { SalesLine } from './rebate-sales-lines';
@@ -39,6 +42,7 @@ export class RebateRecoveryService {
         private readonly lines: RebateSettlementLinesService,
         private readonly facts: RebateFactPort,
         private readonly overlap?: RebateOverlapShareService,
+        private readonly bases?: RebateGrowthBaseService,
     ) {}
 
     // The slow ListSalesLines reads run before the lock; recover() uses them only while the same original is still the latest.
@@ -47,7 +51,6 @@ export class RebateRecoveryService {
         basis: RebateBasis,
         today: string,
     ): Promise<PrefetchedReturns | null> {
-        if (basis.growth) return null;
         const original = await this.latestOriginal(ctx, basis);
         if (!original) return null;
         const returns = await this.lines.returnLines(
@@ -55,7 +58,7 @@ export class RebateRecoveryService {
             basis,
             original.periodTo,
             today,
-            basis.assortment ? original.periodFrom : undefined,
+            judgedPerInterval(basis) ? original.periodFrom : undefined,
         );
         const assortment =
             basis.assortment && returns?.length
@@ -107,7 +110,7 @@ export class RebateRecoveryService {
         const base = Math.max(0, Number(original.factBase) - returned);
         const assortment = basis.assortment ? prefetched.assortment : null;
         if (basis.assortment && !assortment) return null;
-        // An assortment period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
+        // An assortment or growth period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
         const [paid] = await ctxQuery<Array<{ paid: string; version: number; others: string }>>(
             this.connection,
             ctx,
@@ -115,13 +118,16 @@ export class RebateRecoveryService {
                     COALESCE(MAX("recalculationVersion") FILTER (WHERE "correctsSettlementUuid" = $2), 0) AS version,
                     COALESCE(SUM(amount + "adjustmentAmount") FILTER (WHERE uuid <> $2 AND "correctsSettlementUuid" IS DISTINCT FROM $2), 0)::text AS others
                FROM rebate_settlement WHERE "agreementUuid" = $1`,
-            [basis.uuid, original.uuid, basis.assortment !== null],
+            [basis.uuid, original.uuid, judgedPerInterval(basis)],
         );
         let accrual: Accrual;
-        if (!basis.assortment) {
+        if (!judgedPerInterval(basis)) {
             accrual = accrualDelta(basis.scale, base, 0, basis.limit);
         } else {
-            const raw = accrualDelta(assortment?.met ? basis.scale : [], base, 0, null);
+            const raw = basis.growth
+                ? await this.growthAccrual(ctx, basis, original, base)
+                : accrualDelta(assortment?.met ? basis.scale : [], base, 0, null);
+            if (!raw) return null;
             const room =
                 basis.limit === null ? Infinity : Math.max(0, basis.limit - Number(paid.others));
             accrual = { ...raw, cumulative: Math.min(raw.cumulative, room) };
@@ -140,12 +146,38 @@ export class RebateRecoveryService {
         return { due, paid, assortment };
     }
 
+    // The fixed base of the settled interval is read, never recomputed; without a usable one nothing is created and the log says why.
+    private async growthAccrual(
+        ctx: RequestContext,
+        basis: RebateBasis,
+        original: Original,
+        base: number,
+    ): Promise<Accrual | null> {
+        const figure = await this.bases?.stored(
+            ctx,
+            basis.uuid,
+            original.periodFrom,
+            original.periodTo,
+        );
+        const due = figure ? growthDue(basis.scale, figure, base) : null;
+        if (!due) {
+            const key = `growth-base:${original.uuid}`;
+            if (!WARNED.has(key)) {
+                WARNED.add(key);
+                Logger.error(
+                    `Rebate recovery of growth settlement ${original.uuid} cannot be computed: no usable fixed base (GROWTH_BASE_UNKNOWN)`,
+                    'Rebate',
+                );
+            }
+        }
+        return due;
+    }
+
     async recover(
         ctx: RequestContext,
         basis: RebateBasis,
         prefetched: PrefetchedReturns | null,
     ): Promise<string | null> {
-        if (basis.growth) return null;
         const original = await this.latestOriginal(ctx, basis);
         if (!original || !prefetched || prefetched.originalUuid !== original.uuid) return null;
         const returns = prefetched.returns;

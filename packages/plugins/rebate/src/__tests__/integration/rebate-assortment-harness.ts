@@ -67,15 +67,18 @@ export const setTurnover = (value: Record<string, number | null>): void => {
     turnoverFrom = value;
 };
 export const turnoverReads: string[] = [];
-facts.register({
-    turnover: async (_c, _p, _cur, from) => {
-        turnoverReads.push(from);
-        const amount = from in turnoverFrom ? turnoverFrom[from] : 100_000;
-        return amount === null ? null : { amount, dataDate: new Date('2027-04-01T00:00:00Z') };
-    },
-    boughtItems: async (_c, _p, from, _to, items) =>
-        boughtIn[from] === undefined ? null : items.map((_, i) => i < boughtIn[from]),
-});
+// Shared module caches carry a file's own registration into later files of a worker, so each file starts from these.
+export const registerHarnessFacts = (): void =>
+    facts.register({
+        turnover: async (_c, _p, _cur, from) => {
+            turnoverReads.push(from);
+            const amount = from in turnoverFrom ? turnoverFrom[from] : 100_000;
+            return amount === null ? null : { amount, dataDate: new Date('2027-04-01T00:00:00Z') };
+        },
+        boughtItems: async (_c, _p, from, _to, items) =>
+            boughtIn[from] === undefined ? null : items.map((_, i) => i < boughtIn[from]),
+    });
+registerHarnessFacts();
 
 export const draft = (patch: Record<string, unknown> = {}): SaveDraftInput => ({
     partnerUuid: PARTNER,
@@ -111,6 +114,7 @@ export const booked = (): Promise<Array<{ amount: string; kind: string }>> =>
 
 export function installAssortmentHarness(): void {
     beforeAll(async () => {
+        registerHarnessFacts();
         await createTestSchema(schema);
         db = new DataSource({
             type: 'postgres',
@@ -184,7 +188,14 @@ export function installAssortmentHarness(): void {
             numbering as never,
             facts,
             lines,
-            new RebateRecoveryService(connection, numbering as never, lines, facts as never, share),
+            new RebateRecoveryService(
+                connection,
+                numbering as never,
+                lines,
+                facts as never,
+                share,
+                growthBases,
+            ),
             { publish: async () => undefined } as never,
             share,
             growthBases,
