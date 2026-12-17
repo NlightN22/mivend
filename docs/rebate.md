@@ -231,6 +231,33 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
 - The approver reads it on the card: `rebate.agreement` and `rebate.settlement` send `recipient {id, name}` (Work 6.30.0),
   the id being the counterparty's ERP id.
 
+## Signed documents of an agreement (#484, owner 2026-12-14)
+
+The base document is the supply contract of the counterparty. The signed supplementary agreement is attached to the
+**contract** (file kind `supplementary-agreement`, the existing contract file store and rights `ManageContractFiles`); the
+agreement stays on the partner and lists its **covered contracts** (`rebate_agreement_contract`: uuid, agreement uuid,
+contract id, unique per pair). One signed document per covered contract. Annex 1 and the offset act are not built yet.
+
+- **Covered contracts.** A term of the agreement: `setRebateAgreementCoveredContracts` replaces the list while the agreement is a
+  draft (`NOT_EDITABLE` otherwise). Each contract must be a customer contract of a counterparty linked to the partner today
+  (`CONTRACT_NOT_OF_PARTNER:<ids>` refuses the whole call); at most 200. Without a saved list the agreement covers every
+  active customer contract of the partner's linked counterparties: shown as a preview (`isDefault`), saved when the agreement
+  is filed, so the filed version names its contracts. A partner with none cannot file (`COVERED_CONTRACTS_REQUIRED`).
+- **Attaching.** `uploadContractFile(kind: "supplementary-agreement", subjectType: "rebate-agreement", subjectUuid)` is accepted
+  only for a covered contract of that agreement (`CONTRACT_FILE_SUBJECT_NOT_ATTACHABLE`); a kind that some rule requires needs
+  the object, any other kind takes none (`CONTRACT_FILE_SUBJECT_KIND_MISMATCH`). A new file for the same contract, kind and
+  agreement replaces the previous one; files of other agreements stay.
+- **The rule is data.** `required_signed_document` (object type, file kind) says which kind an object type needs on each
+  contract it covers; the rebate plugin seeds its row at start. The evaluator is pure (`evaluateRequiredDocuments`: rules, covered
+  contracts, attachments of that object give required, attached and missing per contract) and is the one mechanism for every
+  object type (the equipment contract of #492 adds a row and a stage, not a second implementation).
+- **The gate is a check.** `manager.signed-document-required`, stage `activate-rebate-agreement`, default `block`; a policy row
+  can soften it to `warn` or `info`. Filing (`submitRebateAgreement`) refuses with `SIGNED_DOCUMENT_REQUIRED:<contract ids>`
+  under the agreement lock. The agreement activates when the approval arrives; the same gate runs again there, and an agreement
+  whose document went missing meanwhile goes back to a draft as the next version, like an overlap found at that moment.
+  `rebateAgreementSignedDocuments(uuid)` gives the UI required, attached and missing per contract and whether the policy blocks.
+- Not guarded: removing a signed file after activation, and resuming a suspended agreement.
+
 ## Internal agreements and programs
 
 Internal is the default: `publishedToClient` of an agreement, a program and a participation is false until a manager
