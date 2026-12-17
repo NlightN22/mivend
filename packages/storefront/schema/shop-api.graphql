@@ -305,6 +305,9 @@ type ClientRebateProgram {
   currency: String!
   deadline: String!
   goalAmount: Float
+
+  """Cap of the bonus of the partner in this program; null when none."""
+  limitAmount: Float
   number: String!
   periodFrom: String!
   periodTo: String!

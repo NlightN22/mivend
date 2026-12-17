@@ -7805,7 +7805,7 @@ type Mutation {
   One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope).
   """
   initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
-  joinRebateProgram(baseAmount: Float, goalAmount: Float, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
+  joinRebateProgram(baseAmount: Float, goalAmount: Float, goalPartnerCommitmentUuid: String, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
   linkPartnerCounterparty(counterpartyId: ID!, partnerId: ID!): Partner!
 
   """
@@ -13905,6 +13905,8 @@ type Query {
   rebateAgreement(uuid: String!): RebateAgreement
   rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
+  rebateErpAnomalies(options: RebateErpOptions): RebateErpAnomalyList!
+  rebateErpSummary(options: RebateErpOptions): RebateErpSummary!
   rebateOverlapPreview(kind: String!, partnerUuid: String!, uuid: String!): RebateOverlapPreview
   rebateOverlapsOfPartner(partnerUuid: String!): [RebateOverlapApproval!]!
   rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
@@ -14333,7 +14335,13 @@ type RebateAgreement {
   belowFloorAllowed: Boolean!
   currency: String!
   goalAmount: Float
-  goalCommitmentUuid: String
+  goalPartnerCommitmentNumber: String
+
+  """
+  The partner commitment the goal follows; its target is copied into goalSnapshotAmount. Never together with goalAmount.
+  """
+  goalPartnerCommitmentUuid: String
+  goalSnapshotAmount: Float
   growth: RebateGrowth
   limitAmount: Float
   metric: String!
@@ -14471,6 +14479,68 @@ type RebateAssortmentProgress {
   missing: [RebateAssortmentItem!]!
   target: Int!
   total: Int!
+}
+
+type RebateErpAnomaly {
+  amount: Float!
+  anomaly: String!
+
+  """
+  True for a rejected settlement; the resend itself needs ReviewRebateSettlement.
+  """
+  canResend: Boolean!
+  currency: String!
+  detail: String
+  kind: String!
+  number: String!
+  partnerId: ID
+  partnerName: String
+  periodTo: String!
+  sentAt: DateTime
+  settlementUuid: String!
+  state: String!
+}
+
+type RebateErpAnomalyList {
+  items: [RebateErpAnomaly!]!
+  totalItems: Int!
+}
+
+input RebateErpOptions {
+  """unanswered | rejected | versionMismatch | amountChanged | duplicate"""
+  anomaly: String
+
+  """mine | team | all, as the settlements registry."""
+  ownership: String
+
+  """Settlements whose period ends from this date (inclusive)."""
+  periodFrom: String
+  periodTo: String
+  skip: Int
+  take: Int
+}
+
+type RebateErpSummary {
+  oldestUnansweredDays: Int
+  rows: [RebateErpSummaryRow!]!
+  unansweredDays: Int!
+}
+
+"""
+Settlements handed to the ERP grouped by the month their period ends, kind, currency and exchange state.
+"""
+type RebateErpSummaryRow {
+  amount: Float!
+  count: Int!
+  currency: String!
+  kind: String!
+  oldestSentAt: DateTime
+  period: String!
+
+  """
+  notSent | blocked (recipient left the partner) | sent (no answer yet) | accepted | posted | rejected
+  """
+  state: String!
 }
 
 """
@@ -14654,9 +14724,14 @@ type RebateProgramApproval {
 
 type RebateProgramParticipation {
   baseAmount: Float
-  commitmentUuid: String
   exitedOn: String
   goalAmount: Float
+  goalPartnerCommitmentNumber: String
+
+  """
+  The partner commitment the goal follows; goalAmount is then the target copied at joining.
+  """
+  goalPartnerCommitmentUuid: String
   joinedAt: DateTime!
   joiningMode: String!
   partnerId: String
@@ -16394,7 +16469,7 @@ input SaveRebateAgreementDraftInput {
   currency: String!
   expectedVersion: Int
   goalAmount: Float
-  goalCommitmentUuid: String
+  goalPartnerCommitmentUuid: String
   growth: RebateGrowthInput
   limitAmount: Float
   metric: String!
