@@ -42,7 +42,7 @@ const TABLES = [
         target numeric(18,3), mode varchar default 'target', "validFrom" date, "validTo" date, "isActive" boolean default true)`,
     `contract (id serial primary key, "counterpartyId" varchar, "erpId" varchar, "organizationId" varchar default 'org',
         currency varchar default 'RUB', "validFrom" date, "validTo" date, "isActive" boolean default true)`,
-    `counterparty (id serial primary key, "erpId" varchar, name varchar, "assignedManagerId" varchar, "managerErpId" varchar, "isActive" boolean default true)`,
+    `counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "assignedManagerId" varchar, "managerErpId" varchar, "isActive" boolean default true)`,
     `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
     `employee_manager ("erpId" varchar, "managerErpIds" varchar[], "isActive" boolean default true, "isDeleted" boolean default false)`,
     `"user" (id serial primary key, "deletedAt" timestamp)`,
@@ -124,7 +124,7 @@ async function commitment(
     } = {},
 ): Promise<string> {
     const [cp] = await db.query(
-        `INSERT INTO counterparty ("erpId", name, "assignedManagerId", "managerErpId")
+        `INSERT INTO counterparty ("erpId", "shortName", "assignedManagerId", "managerErpId")
          VALUES ($1, $2, $3, $4) RETURNING id`,
         [
             over.counterparty?.erpId ?? `cp-erp-${Math.random()}`,

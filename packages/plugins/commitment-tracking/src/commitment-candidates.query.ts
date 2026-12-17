@@ -17,7 +17,7 @@ const NEXT_SQL = `SELECT cc.id AS "ccId", cc.uuid AS "ccUuid", cc.number, cc.kin
         cc."brandManufacturerId", cc."productCategoryId", ${DAY('cc."validFrom"')} AS "ccFrom", ${DAY('cc."validTo"')} AS "ccTo",
         c.id AS "contractId", c."erpId" AS "contractErpId", c."organizationId", c.currency,
         ${DAY('c."validFrom"')} AS "cFrom", ${DAY('c."validTo"')} AS "cTo",
-        p.id AS "counterpartyId", p."erpId" AS "counterpartyErpId", p.name AS "counterpartyName",
+        p.id AS "counterpartyId", p."erpId" AS "counterpartyErpId", p."shortName" AS "counterpartyName",
         p."assignedManagerId", p."managerErpId"
    FROM contract_commitment cc
    JOIN contract c ON c.id = cc."contractId" AND c."isActive"
