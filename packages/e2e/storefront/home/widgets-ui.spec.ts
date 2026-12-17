@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { admin } from '../checkout-credit/helpers';
+import { setDefaultBranchId } from '../../helpers/default-branch';
 import { gql, clearCart, addItem, orderStep } from '../orders/helpers';
 import { placeViaApi } from '../checkout-credit/helpers';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
@@ -140,6 +142,20 @@ test.describe('Home widgets, customer view', () => {
 
 test.describe('Home widgets, guest view', () => {
     test.use({ storageState: { cookies: [], origins: [] } });
+
+    let savedDefaultBranch: string | null = null;
+
+    test.beforeAll(async () => {
+        const data = await admin<{
+            globalSettings: { customFields: { defaultBranchId: string | null } };
+        }>(`{ globalSettings { customFields { defaultBranchId } } }`);
+        savedDefaultBranch = data.globalSettings.customFields.defaultBranchId;
+        setDefaultBranchId(null);
+    });
+
+    test.afterAll(() => {
+        setDefaultBranchId(savedDefaultBranch);
+    });
 
     test('a guest has no branch, so no stock-scoped widget is offered, only the catalog', async ({
         page,
