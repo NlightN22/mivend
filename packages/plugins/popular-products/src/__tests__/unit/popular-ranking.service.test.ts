@@ -68,7 +68,7 @@ describe('PopularRankingService', () => {
             expect.stringContaining('product_channels_channel'),
             { channelId: 4 },
         );
-        expect(rankQb.limit).toHaveBeenCalledWith(500);
+        expect(rankQb.limit).toHaveBeenCalledWith(2000);
     });
 
     it('computes and stores the ranking when none is stored', async () => {
@@ -88,6 +88,16 @@ describe('PopularRankingService', () => {
         findOne.mockResolvedValue(stored(1000, [1, 2]));
         expect(await service.candidates(ctx)).toEqual([1, 2]);
         expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it('takes the freshness from the options: a short one refreshes what the default keeps', async () => {
+        useStore();
+        const short = new PopularRankingService(connection as unknown as TransactionalConnection, {
+            rankingTtlMs: 500,
+        });
+        findOne.mockResolvedValue(stored(1000, [1, 2]));
+        expect(await short.candidates(ctx)).toEqual([1, 2]);
+        await vi.waitFor(() => expect(storeQb.execute).toHaveBeenCalledTimes(1));
     });
 
     it('serves an expired ranking at once and refreshes it behind the response', async () => {

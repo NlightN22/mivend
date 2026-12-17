@@ -710,7 +710,9 @@ export const config: VendureConfig = {
         CrossReferencePlugin,
         ...searchPlugins,
         ErpOrderPlugin,
-        PopularProductsPlugin,
+        PopularProductsPlugin.init({
+            rankingTtlMs: Number(process.env.POPULAR_RANKING_TTL_MS) || undefined,
+        }),
         SiteLanguagePlugin,
         LegalDocumentsPlugin.init(legalDocumentsOptionsFromEnv(process.env)),
         SyncPlugin.init({

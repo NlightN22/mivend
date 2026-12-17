@@ -87,7 +87,7 @@ test.describe('Popular products ranking reflects real orders', () => {
         // excluded, same as myOrders), so payment does not need to be completed.
         await placeOrderForVariant(page, variantId, 5);
 
-        // The server caches the ranking per channel for up to a minute.
+        // The ranking is stored per channel and refreshed behind the response; the e2e stack sets a 1 s freshness.
         await expect
             .poll(() => popularProductIds(page), { timeout: 90_000, intervals: [2000] })
             .toContain(productId);

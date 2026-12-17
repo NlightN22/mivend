@@ -92,7 +92,7 @@ test.describe.serial('Home widgets only offer products stocked at the viewer bra
         for (const { field, query } of WIDGETS) {
             test(`${field}: ${customer} gets its branch product, not the other branch's`, async () => {
                 test.setTimeout(120_000);
-                // The popular ranking is cached for up to a minute on the server.
+                // The ranking is stored per channel and refreshed behind the response; the e2e stack sets a 1 s freshness.
                 await expect
                     .poll(() => widgetIds(side, query, field), {
                         timeout: 90_000,

@@ -168,6 +168,7 @@ server secret under that prefix.
 | `INTEGRATION_RECONCILIATION_HEAL_API_KEY` | unset (dry run) | yes | Replay-scope key (secret). |
 | `INTEGRATION_RESYNC_SOURCE_SYSTEM` | none | yes | Source system of resync replay. |
 | `INTEGRATION_DEFAULT_VAT_CODE` | unset | yes | ERP VAT code of the default tax category. |
+| `POPULAR_RANKING_TTL_MS` | `3600000` | no | How long the stored popular-products ranking is fresh; a stale one is served while it refreshes. The e2e stack sets 1000. |
 | `EXCHANGE_HEALTH_POLL_INTERVAL_MS` | `60000` | no | Poll interval of exchange health. |
 | `REBATE_ERP_UNANSWERED_DAYS` | `14` | no | Days after which a rebate settlement the ERP has not answered is listed as unanswered (rebate-erp-reconciliation.md). |
 | `EVENT_CONTRACTS_REGISTRY_TOKEN` | unset | no | Read-only package registry token (secret). |

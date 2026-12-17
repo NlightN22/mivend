@@ -50,6 +50,8 @@ export function serverEnv(
         OIDC_CLIENT_SECRET: 'mivend-local-secret',
         OIDC_REDIRECT_URI: `http://localhost:${E2E_PORTS.manager}/oidc/callback`,
         EMAIL_DEV_MAILBOX_ENABLED: 'true',
+        // The specs place orders and wait for the ranking; the default hour would freeze the first read.
+        POPULAR_RANKING_TTL_MS: '1000',
         SESSION_MAX_ACTIVE_CUSTOMER: '20',
         SESSION_MAX_ACTIVE_STAFF: '20',
         SIGN_IN_THROTTLE_ENABLED: 'false',

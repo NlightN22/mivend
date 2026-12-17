@@ -8,6 +8,7 @@ import { HomeWidgetIdsService } from './home-widget-ids.service';
 import { PopularProductsService } from './popular-products.service';
 import { PopularProductsResolver } from './popular-products.resolver';
 import { shopApiExtensions } from './api/shop.schema';
+import { POPULAR_PRODUCTS_OPTIONS, type PopularProductsOptions } from './types';
 
 @VendurePlugin({
     imports: [PluginCommonModule, ReservationPlugin],
@@ -21,7 +22,18 @@ import { shopApiExtensions } from './api/shop.schema';
         PopularRankingService,
         HomeWidgetIdsService,
         StockScopedIdsService,
+        {
+            provide: POPULAR_PRODUCTS_OPTIONS,
+            useFactory: (): PopularProductsOptions => PopularProductsPlugin.options,
+        },
     ],
     compatibility: '>0.0.0',
 })
-export class PopularProductsPlugin {}
+export class PopularProductsPlugin {
+    static options: PopularProductsOptions = {};
+
+    static init(options: PopularProductsOptions): typeof PopularProductsPlugin {
+        this.options = options;
+        return this;
+    }
+}
