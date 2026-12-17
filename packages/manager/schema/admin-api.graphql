@@ -327,6 +327,19 @@ type ApplicabilityScope {
   version: Int!
 }
 
+"""
+A discount in force on some lines of the order; markups and list prices are never listed.
+"""
+type AppliedBenefit {
+  lineCount: Int!
+  percent: Float!
+
+  """list | personal | marketing | volume | promo"""
+  sourceKind: String!
+  sourceNumber: String
+  sourceTitle: String
+}
+
 union ApplyCouponCodeResult = CouponCodeExpiredError | CouponCodeInvalidError | CouponCodeLimitError | Order
 
 type ApprovalRedriveResult {
@@ -8476,6 +8489,16 @@ type NegativeQuantityError implements ErrorResult {
 }
 
 """
+The smallest quantity to add to one draft line that the pricing confirms to lower its price.
+"""
+type NextBenefit {
+  """base units"""
+  addQuantity: Int!
+  orderLineId: ID!
+  percent: Float!
+}
+
+"""
 Returned when invoking a mutation which depends on there being an active Order on the
 current session.
 """
@@ -8951,6 +8974,14 @@ type OrderApprovalCause {
   Codes of the causes that still hold the approval (limit-exceeded, overdue); the client translates them.
   """
   causes: [String!]!
+}
+
+"""
+A draft order is priced now; a placed order lists its stored decisions and has no next steps.
+"""
+type OrderBenefits {
+  applied: [AppliedBenefit!]!
+  next: [NextBenefit!]!
 }
 
 enum OrderCancelOutcome {
@@ -13583,6 +13614,7 @@ type Query {
   Open approvals of a visible order whose cause still remains (read-only; the recompute action closes the rest).
   """
   orderApprovalCauses(orderId: ID!): [OrderApprovalCause!]!
+  orderBenefits(orderId: ID!): OrderBenefits!
 
   """
   Orders with a failing ERP-requirement check, per check code and reason (issue #237).
@@ -14364,6 +14396,11 @@ type RebateAgreement {
 
 input RebateAgreementFilterParameter {
   _and: [RebateAgreementFilterParameter!]
+
+  """
+  Brand (manufacturer) ids; matches a goods scope that names the brand or covers the whole assortment.
+  """
+  brand: StringOperators
   currency: StringOperators
   number: StringOperators
   partnerId: StringOperators
@@ -14373,6 +14410,9 @@ input RebateAgreementFilterParameter {
   responsibleId: StringOperators
   settlementInterval: StringOperators
   status: StringOperators
+
+  """Territory ids; matches the primary territory the partner is in today."""
+  territory: StringOperators
 }
 
 input RebateAgreementListOptions {
@@ -14391,6 +14431,8 @@ input RebateAgreementListOptions {
 One agreement of the registry; a figure without a data source is empty (unknown, not zero).
 """
 type RebateAgreementRow {
+  """Brands the goods scope names; empty when it names none."""
+  brandNames: String
   currency: String!
   currentRatePercent: Float
   currentStep: Int
@@ -14425,7 +14467,13 @@ type RebateAgreementRow {
   responsibleName: String
   settlementInterval: String!
   status: String!
+
+  """The primary territories of the partner today, as on the partner card."""
+  territoryNames: String
   uuid: String!
+
+  """True when the agreement has no product restriction: every brand."""
+  wholeAssortment: Boolean!
 }
 
 type RebateAgreementRowList {
