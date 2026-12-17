@@ -4,7 +4,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 
 import type { Counterparty } from './entities/counterparty.entity';
 
-const ORDER_COUNTERPARTY = `COALESCE(o."customFieldsCounterpartyid", cu."customFieldsCounterpartyid")`;
+export const ORDER_COUNTERPARTY = `COALESCE(o."customFieldsCounterpartyid", cu."customFieldsCounterpartyid")`;
 
 const LAST_ORDER_ALIAS = 'lo';
 

@@ -121,6 +121,9 @@ import { PartnerPortalUsersWorklistService } from './partner-portal-users-workli
 import { PartnerSimilarNamesWorklistService } from './partner-similar-names-worklist.service';
 import { PartnerUnmanagedWorklistService } from './partner-unmanaged-worklist.service';
 import { partnerDefectWorklistsApiExtensions } from './api/partner-defect-worklists.schema';
+import { PartnerNotReadyWorklistResolver } from './partner-not-ready-worklist.resolver';
+import { PartnerNotReadyWorklistService } from './partner-not-ready-worklist.service';
+import { partnerNotReadyWorklistApiExtensions } from './api/partner-not-ready-worklist.schema';
 import { PartnerTaxIdWorklistResolver } from './partner-tax-id-worklist.resolver';
 import { PartnerTaxIdWorklistService } from './partner-tax-id-worklist.service';
 import { partnerTaxIdWorklistApiExtensions } from './api/partner-tax-id-worklist.schema';
@@ -184,6 +187,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerPortalUsersService,
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
+        PartnerNotReadyWorklistService,
         PartnerUnmanagedWorklistService,
         PartnerSimilarNamesWorklistService,
         PartnerPortalUsersWorklistService,
@@ -283,6 +287,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             partnerCreditChangeApiExtensions,
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
+            partnerNotReadyWorklistApiExtensions,
             partnerDefectWorklistsApiExtensions,
             partnerPortalUsersApiExtensions,
             partnerSyncSettingsApiExtensions,
@@ -302,6 +307,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             PartnerCreditChangeResolver,
             PartnerSiteResolver,
             PartnerTaxIdWorklistResolver,
+            PartnerNotReadyWorklistResolver,
             PartnerSyncSettingsResolver,
             PartnerDefectWorklistsResolver,
             PartnerCommitmentSummaryResolver,
