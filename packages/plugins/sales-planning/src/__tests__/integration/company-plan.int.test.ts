@@ -33,6 +33,7 @@ import {
     SYSTEM_FINANCIAL_CODE,
     seedPlanningModels,
 } from '../../planning-model/planning-model-seed';
+import { SalesPlanCancellationService } from '../../sales-plan-cancellation.service';
 import { SalesPlanDepartmentsService } from '../../sales-plan-departments.service';
 import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
@@ -57,6 +58,7 @@ let write: SalesPlanWriteService;
 let parts: SalesPlanPartService;
 let decisions: SalesPlanPartDecisionService;
 let subjects: SalesPlanSubjectsService;
+let cancellations: SalesPlanCancellationService;
 let scope: PlanScope;
 let sequence = 0;
 const enqueued: number[] = [];
@@ -177,6 +179,13 @@ beforeAll(async () => {
         departments,
         new CompanyPlanCreateService(connection, plans),
     );
+    cancellations = new SalesPlanCancellationService(
+        connection,
+        scopeService,
+        read,
+        numbering as never,
+        { enqueue: async () => undefined } as never,
+    );
     subjects = new SalesPlanSubjectsService(connection, {} as never, scopeService, companies);
 });
 
@@ -190,7 +199,7 @@ beforeEach(async () => {
     enqueued.length = 0;
     scope = director();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager, organization_requisites, planning_model_dimension, planning_model, planning_model_kind_dimension, planning_model_kind, planning_dimension_kind RESTART IDENTITY CASCADE',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_allocation, sales_plan_metric, sales_plan_part, sales_plan_cancellation, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager, organization_requisites, planning_model_dimension, planning_model, planning_model_kind_dimension, planning_model_kind, planning_dimension_kind RESTART IDENTITY CASCADE',
     );
     await seedPlanningModels((sql, params) => dataSource.query(sql, params));
     financialId = Number(
@@ -443,55 +452,65 @@ describe('who sees a company plan', () => {
     });
 });
 
-describe('approving and revising a company plan', () => {
-    it('goes up per company line, is approved by the decisions and is revised into a new draft', async () => {
+describe('approval of a company plan is closed until the approvals contract has a company scope', () => {
+    const noRequest = async (): Promise<void> => {
+        expect(enqueued).toEqual([]);
+        expect(await dataSource.query('SELECT 1 FROM sales_plan_part')).toHaveLength(0);
+    };
+
+    it('refuses to submit a company line or the whole plan and stores nothing', async () => {
         const planId = await createCompanyPlan();
         const versionId = await versionOf(planId);
-        const first = await parts.submit(ctx, await lineIdOf('org-1'));
-        expect(enqueued).toEqual([first]);
-        const [part] = await dataSource.query('SELECT kind, number, status FROM sales_plan_part');
-        expect(part.kind).toBe('company');
-        await decisions.applyDecision(ctx, {
-            partId: first,
-            revision: 1,
-            outcome: 'approved',
-            comment: null,
-            decidedBy: 'approver',
-        });
-        expect(
-            (
-                await dataSource.query('SELECT status FROM sales_plan_version WHERE id = $1', [
-                    versionId,
-                ])
-            )[0].status,
-        ).not.toBe('approved');
-        const second = await parts.submit(ctx, await lineIdOf('org-2'));
-        await decisions.applyDecision(ctx, {
-            partId: second,
-            revision: 1,
-            outcome: 'approved',
-            comment: null,
-            decidedBy: 'approver',
-        });
-        expect(
-            (
-                await dataSource.query('SELECT status FROM sales_plan_version WHERE id = $1', [
-                    versionId,
-                ])
-            )[0].status,
-        ).toBe('approved');
+        await expect(parts.submit(ctx, await lineIdOf('org-1'))).rejects.toThrow(
+            /COMPANY_PLAN_APPROVAL_NOT_AVAILABLE/,
+        );
+        await expect(write.submit(ctx, versionId)).rejects.toThrow(
+            /COMPANY_PLAN_APPROVAL_NOT_AVAILABLE/,
+        );
+        await noRequest();
+        const listed = await parts.list(ctx, versionId, true);
+        expect(listed.map(p => [p.kind, p.canSubmit, p.blockedReason])).toEqual([
+            ['company', false, 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE'],
+            ['company', false, 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE'],
+        ]);
+    });
+
+    it('still allows the draft to be read and edited, and an approved version to be revised', async () => {
+        const planId = await createCompanyPlan();
+        const versionId = await versionOf(planId);
+        await writer.updateLines(ctx, versionId, [
+            { lineId: String(await lineIdOf('org-1')), amount: 900 },
+        ]);
+        await dataSource.query(`UPDATE sales_plan_version SET status = 'approved' WHERE id = $1`, [
+            versionId,
+        ]);
+        await dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = $1`, [versionId]);
         const revised = await write.revise(ctx, planId, 'The month moved');
         expect(revised.versionNumber).toBe(2);
-        const next = Number(revised.id);
         expect(
             await dataSource.query(
                 `SELECT "subjectId", amount FROM sales_plan_line WHERE "versionId" = $1 ORDER BY "subjectId"`,
-                [next],
+                [Number(revised.id)],
             ),
         ).toEqual([
-            { subjectId: 'org-1', amount: '1000' },
+            { subjectId: 'org-1', amount: '900' },
             { subjectId: 'org-2', amount: '500' },
         ]);
+        await noRequest();
+    });
+
+    it('refuses to cancel an effective company plan and writes no cancellation', async () => {
+        const planId = await createCompanyPlan();
+        const versionId = await versionOf(planId);
+        await dataSource.query(`UPDATE sales_plan_version SET status = 'approved' WHERE id = $1`, [
+            versionId,
+        ]);
+        await dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = $1`, [versionId]);
+        expect(await cancellations.state(ctx, planId, true)).toMatchObject({ canCancel: false });
+        await expect(cancellations.request(ctx, planId, 'Wrong month')).rejects.toThrow(
+            /revised, not cancelled/,
+        );
+        expect(await dataSource.query('SELECT 1 FROM sales_plan_cancellation')).toHaveLength(0);
     });
 });
 

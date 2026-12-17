@@ -70,7 +70,7 @@ describe('company lines in the plan tree', () => {
         ).not.toThrow();
     });
 
-    it('a company line goes up on its own, a department line without lines below does not', () => {
+    it('refuses to submit a company line until the approvals contract has a company scope', () => {
         expect(partKindOf('company')).toBe('company');
         const input = (kind: 'company' | 'department'): Parameters<typeof submitBlock>[0] => ({
             lines: [{ id: 1, parentLineId: null, kind }],
@@ -79,7 +79,7 @@ describe('company lines in the plan tree', () => {
             versionIsDraft: true,
             statusOf: () => null,
         });
-        expect(submitBlock(input('company'))).toBeNull();
+        expect(submitBlock(input('company'))).toBe('COMPANY_PLAN_APPROVAL_NOT_AVAILABLE');
         expect(submitBlock(input('department'))).toBe('EMPTY');
     });
 });

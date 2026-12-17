@@ -8,6 +8,7 @@ export interface PartLine {
 
 export type SubmitBlock =
     | 'NOT_ANCHOR'
+    | 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE'
     | 'NOT_OWNER'
     | 'NOT_DRAFT'
     | 'SUBMITTED'
@@ -71,14 +72,15 @@ export interface SubmitInput {
 export function submitBlock(input: SubmitInput): SubmitBlock | null {
     const anchor = input.lines.find(line => line.id === input.anchorLineId);
     if (!anchor || partKindOf(anchor.kind) === null) return 'NOT_ANCHOR';
+    // The approvals contract has no company scope yet: nothing of a company plan goes up.
+    if (anchor.kind === 'company') return 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE';
     if (!input.owned) return 'NOT_OWNER';
     if (!input.versionIsDraft) return 'NOT_DRAFT';
     const own = input.statusOf(anchor.id);
     if (own === 'submitted') return 'SUBMITTED';
     if (own === 'approved') return 'APPROVED';
     const below = subtree(input.lines, anchor.id, false);
-    // A company line is itself the content: its amount is what goes up.
-    if (below.size === 0 && anchor.kind !== 'company') return 'EMPTY';
+    if (below.size === 0) return 'EMPTY';
     for (const line of input.lines) {
         if (!below.has(line.id) || partKindOf(line.kind) === null) continue;
         const hasContent = subtree(input.lines, line.id, false).size > 0;

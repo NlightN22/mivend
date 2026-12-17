@@ -1,4 +1,5 @@
 export default {
+    companyPlan: 'Company plan',
     page: {
         breadcrumb: 'Workspace / Sales plans',
         title: 'Sales plans',
@@ -161,6 +162,7 @@ export default {
         kpisFailed: 'Could not load the KPIs of this revision.',
         saveFailed: 'The amount was not saved. Check the value and try again.',
         kind: {
+            company: 'Company',
             head: 'Head',
             department: 'Department',
             manager: 'Manager',

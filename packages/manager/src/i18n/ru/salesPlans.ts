@@ -1,4 +1,5 @@
 export default {
+    companyPlan: 'План компании',
     page: {
         breadcrumb: 'Рабочее место / Планы продаж',
         title: 'Планы продаж',
@@ -162,6 +163,7 @@ export default {
         kpisFailed: 'Не удалось загрузить KPI этой ревизии.',
         saveFailed: 'Сумма не сохранена. Проверьте значение и повторите.',
         kind: {
+            company: 'Компания',
             head: 'Руководитель',
             department: 'Подразделение',
             manager: 'Менеджер',

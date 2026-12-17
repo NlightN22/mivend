@@ -266,7 +266,9 @@ export class SalesPlanPartService {
 
 function blockMessage(block: SubmitBlock): string {
     const messages: Record<SubmitBlock, string> = {
-        NOT_ANCHOR: 'Only a company, department, head or manager line can be submitted',
+        NOT_ANCHOR: 'Only a department, head or manager line can be submitted',
+        COMPANY_PLAN_APPROVAL_NOT_AVAILABLE:
+            'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE: a company plan cannot be sent for approval yet',
         NOT_OWNER: 'Not your line',
         NOT_DRAFT: 'Only a draft plan can be submitted',
         SUBMITTED: 'The part is already submitted',

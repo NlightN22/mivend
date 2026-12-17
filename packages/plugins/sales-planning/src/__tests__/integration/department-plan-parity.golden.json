@@ -1,0 +1,77 @@
+{
+    "plan": {
+        "id": 1,
+        "departmentErpId": "dept-1",
+        "territoryId": null,
+        "parentPlanId": null,
+        "model": "system-territory"
+    },
+    "lines": [
+        [1, null, "department", "dept-1", "turnover", "500", null, "500"],
+        [2, 1, "head", "head-1", "turnover", "500", null, "500"],
+        [3, 2, "manager", "mgr-1", "turnover", "500", null, "500"],
+        [4, 3, "partner", "partner-1", "turnover", "500", null, "500"]
+    ],
+    "levels": [
+        [["department", "dept-1", 500, 500, 0, 0, true, true, true]],
+        [["head", "head-1", 500, 500, 0, 0, true, true, true]],
+        [["manager", "mgr-1", 500, 500, 0, 0, true, true, true]],
+        [["partner", "partner-1", 500, 0, 0, 500, true, false, true]]
+    ],
+    "card": {
+        "departmentErpId": "dept-1",
+        "departmentName": "Sales",
+        "modelName": "Territory plan",
+        "compositionPolicy": "FIXED",
+        "canEdit": true,
+        "canEditLines": true,
+        "canRevise": false,
+        "status": "draft"
+    },
+    "decisions": [
+        {
+            "applied": true
+        },
+        {
+            "applied": true
+        },
+        {
+            "applied": true
+        }
+    ],
+    "parts": [
+        {
+            "id": 1,
+            "anchorLineId": 3,
+            "ordinal": 1,
+            "number": "N-01-01",
+            "kind": "manager",
+            "revision": 1,
+            "status": "approved"
+        },
+        {
+            "id": 2,
+            "anchorLineId": 2,
+            "ordinal": 2,
+            "number": "N-01-02",
+            "kind": "head",
+            "revision": 1,
+            "status": "approved"
+        },
+        {
+            "id": 3,
+            "anchorLineId": 1,
+            "ordinal": 3,
+            "number": "N-01-03",
+            "kind": "department",
+            "revision": 1,
+            "status": "approved"
+        }
+    ],
+    "version": {
+        "status": "approved",
+        "versionNumber": 1,
+        "effectiveVersionId": 1
+    },
+    "duplicate": "The department already has a plan for this period"
+}

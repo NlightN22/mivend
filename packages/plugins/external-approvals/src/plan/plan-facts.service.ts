@@ -15,9 +15,8 @@ interface FactsRow extends Omit<PartFacts, 'submitterErpId' | 'currency' | 'amou
 const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS "partRevision",
         p.number AS "partNumber", p.kind AS "partKind", p.status, p."versionId", pl.id AS "planId",
         pl."periodStart"::text AS "periodStart", pl."periodEnd"::text AS "periodEnd", v.basis,
-        v.justification, COALESCE(pl."departmentErpId", l."subjectId") AS "departmentErpId",
-        COALESCE(d.name, org."legalName") AS "departmentName",
-        CASE l.kind WHEN 'department' THEN ad.name WHEN 'company' THEN org."legalName"
+        v.justification, pl."departmentErpId", d.name AS "departmentName",
+        CASE l.kind WHEN 'department' THEN ad.name
              ELSE NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') END AS "subjectName",
         sub."customFieldsErpid" AS "submitterErpId", l.metric,
         COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') AS unit, l.amount AS "amountMinor",
@@ -27,7 +26,6 @@ const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS 
     JOIN sales_plan_version v ON v.id = p."versionId"
     JOIN sales_plan_line l ON l.id = p."anchorLineId"
     LEFT JOIN department d ON d."erpId" = pl."departmentErpId"
-    LEFT JOIN organization_requisites org ON l.kind = 'company' AND org."erpId" = l."subjectId"
     LEFT JOIN department ad ON l.kind = 'department' AND ad."erpId" = l."subjectId"
     LEFT JOIN administrator a ON l.kind IN ('head', 'manager') AND a."customFieldsErpid" = l."subjectId"
     LEFT JOIN administrator sub ON sub.id::text = p."submittedByAdministratorId"

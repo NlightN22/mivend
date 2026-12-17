@@ -22,17 +22,18 @@ A plan of the `financial` planning model: month x company x brand. It is built o
 
 - Edits go through the same services: `saveSalesPlanLines` (add/remove companies, whole draft), `updateSalesPlanLines` (amounts), proposals, under the
   plan lock; a submitted or approved part locks its lines; revising an approved plan copies the lines into a new draft.
-- Approval: each company line is a part of its own (`SalesPlanPartKind` `company`, no lines below needed). When every company line has an approved part the
-  version is approved. Parts are submitted by the company-wide scope. The approvals contract has no company scope kind yet (`planScope.kind` is
-  manager, head or department), so a company part is sent as scope kind `department` with the company ERP id and legal name as the department. Work must add a
-  `company` kind to route by it; until then routing treats the company like a department it does not know (not verified against the live service).
+- Approval is closed. Submitting a company line or the whole plan is refused with `COMPANY_PLAN_APPROVAL_NOT_AVAILABLE` (the parts list shows
+  `canSubmit` false with that `blockedReason`); no part, request or outbox row is written. The approvals contract has no `company` scope kind
+  (`planScope.kind` is manager, head or department) and a company part must not go up as a department. Submission is switched on in the next commit
+  after the Work `company` kind is pinned; the part, decision and revision machinery for a company line is already in place. A revision of an effective
+  company plan is still allowed.
 - Cancellation of an effective company plan is not offered (`canCancel` false; the request is refused): a company plan is revised instead.
 - Change journal and coverage: no new entity, so the journal and the coverage guard tests are unchanged.
 
 ## Access
 
 Same rights as other plans (`ReadSalesPlans`, `EditSalesPlans`, `SubmitSalesPlans`). Company data is company-wide, not hierarchy-scoped
-(`docs/access-control.md`, plan scope): only the company-wide scope (`scope.kind = all`) creates, sees, edits and submits a company plan. A plan
+(`docs/access-control.md`, plan scope): only the company-wide scope (`scope.kind = all`) creates, sees, edits a company plan (submission is closed). A plan
 head, a manager or the owner of a downgraded account sees no company plan (list, card, lines and fact answer as for a missing plan), and
 `salesPlanSubjectOptions(kind: company)` is empty for them.
 

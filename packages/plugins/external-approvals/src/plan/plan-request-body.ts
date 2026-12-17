@@ -89,9 +89,8 @@ export function buildPlanRequestBody(
             period: { from: facts.periodStart, to: facts.periodEnd },
             basis: facts.basis,
             ...(facts.justification && { justification: facts.justification.slice(0, 4000) }),
-            // The contract has no company scope yet: a company part goes up as a department-level one, named by the company.
             scope: {
-                kind: facts.partKind === 'company' ? 'department' : facts.partKind,
+                kind: facts.partKind,
                 subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
             department: { id: facts.departmentErpId, name: departmentName },
