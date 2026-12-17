@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     CounterpartyService,
     ORDER_COUNTERPARTY,
     applyCounterpartyFilterParameter,
     creditContractSql,
+    loadLastOrderDates,
     type CounterpartyFilterParameter,
 } from '@mivend/plugin-counterparty';
 import { evaluateReadiness } from '@mivend/plugin-acting-session';
@@ -21,11 +22,11 @@ const ERP_ID_BLANK_SQL = `(c."erpId" IS NULL OR btrim(c."erpId") = '')`;
 const NO_USABLE_CONTRACT_SQL = `NOT EXISTS (SELECT 1 FROM contract k WHERE k."counterpartyId" = c.id::text
     AND k."isActive" AND k."erpId" IS NOT NULL AND btrim(k."organizationId") <> '' AND ${creditContractSql('k')})`;
 
-// One grouped pass over the placed orders, joined once, like the counterparty list's last order column.
-const ORDER_ACTIVITY_SQL = `(SELECT ${ORDER_COUNTERPARTY} AS cp, MAX(o."orderPlacedAt") AS "lastOrderAt",
-    COUNT(*) FILTER (WHERE o."orderPlacedAt" >= now() - interval '12 months') AS "orders12"
+// Only the last 12 months, served by the orderPlacedAt index; older orders are read for the page rows alone.
+const RECENT_ORDERS_SQL = `(SELECT ${ORDER_COUNTERPARTY} AS cp, MAX(o."orderPlacedAt") AS "lastOrderAt",
+    COUNT(*) AS "orders12"
     FROM "order" o LEFT JOIN customer cu ON cu.id = o."customerId"
-    WHERE o."orderPlacedAt" IS NOT NULL GROUP BY 1)`;
+    WHERE o."orderPlacedAt" >= now() - interval '12 months' GROUP BY 1)`;
 
 const CURRENT_PARTNER_SQL = `FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
     WHERE pc."counterpartyId" = c.id AND pc."validTo" IS NULL AND p."retiredIntoPartnerId" IS NULL LIMIT 1`;
@@ -67,19 +68,26 @@ export interface NotReadyArgs {
 // Read-only fix list for the ERP: active counterparties an order cannot start for, inside the caller's counterparty scope.
 @Injectable()
 export class PartnerNotReadyWorklistService {
-    constructor(private readonly counterparties: CounterpartyService) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly counterparties: CounterpartyService,
+    ) {}
 
     async list(
         ctx: RequestContext,
         args: NotReadyArgs,
     ): Promise<{ items: NotReadyCounterpartyDto[]; totalItems: number }> {
         const qb = (await this.counterparties.visibleFilteredQb(ctx, {}))
-            .leftJoin(ORDER_ACTIVITY_SQL, 'oa', 'oa.cp = c.id::text')
             .andWhere('c."isActive" = true')
             .andWhere(reasonSql(args.reason));
-        if (args.hadOrders === true) qb.andWhere(`COALESCE(oa."orders12", 0) > 0`);
-        if (args.hadOrders === false) qb.andWhere(`COALESCE(oa."orders12", 0) = 0`);
         applyCounterpartyFilterParameter(qb, args.filter ?? undefined);
+        const joinRecent = (): void => {
+            qb.leftJoin(RECENT_ORDERS_SQL, 'oa', 'oa.cp = c.id::text');
+        };
+        if (args.hadOrders === true || args.hadOrders === false) {
+            joinRecent();
+            qb.andWhere(`COALESCE(oa."orders12", 0) ${args.hadOrders ? '>' : '='} 0`);
+        }
         const counted = await qb
             .clone()
             .select('count(*)', 'total')
@@ -88,6 +96,7 @@ export class PartnerNotReadyWorklistService {
         const totalItems = Number(counted?.total ?? 0);
         const take = Math.min(clampTake(args.take ?? undefined), TAKE_CEILING);
         if (take === 0 || totalItems === 0) return { items: [], totalItems };
+        if (args.hadOrders !== true && args.hadOrders !== false) joinRecent();
         const rows = await qb
             .select('"c"."id"', 'counterpartyId')
             .addSelect('"c"."erpId"', 'erpId')
@@ -105,7 +114,20 @@ export class PartnerNotReadyWorklistService {
             .offset(clampSkip(args.skip ?? undefined))
             .limit(take)
             .getRawMany<Row>();
-        return { items: rows.map(toDto), totalItems };
+        const older = await loadLastOrderDates(
+            this.connection,
+            ctx,
+            rows.filter(r => !r.lastOrderAt).map(r => String(r.counterpartyId)),
+        );
+        return {
+            items: rows.map(r =>
+                toDto({
+                    ...r,
+                    lastOrderAt: r.lastOrderAt ?? older.get(String(r.counterpartyId)) ?? null,
+                }),
+            ),
+            totalItems,
+        };
     }
 }
 
