@@ -3,11 +3,15 @@ import {
     ConfigService,
     Logger,
     ScheduledTask,
+    TransactionalConnection,
     isInspectableJobQueueStrategy,
 } from '@vendure/core';
+import { JobState, SortOrder } from '@vendure/common/lib/generated-types';
 import { cronEveryMs } from 'shared';
 
+import { collectionDataChangedSince } from './collection-data-changes';
 import {
+    COLLECTION_FILTERS_FULL_SWEEP_MS,
     COLLECTION_FILTERS_RECOMPUTE_INTERVAL_DEFAULT,
     COLLECTION_FILTERS_SWEEP_STALE_MS,
     KAFKA_ENABLED_DEFAULT,
@@ -16,7 +20,7 @@ import {
 import type { ErpIntegrationPluginOptions } from './types';
 
 // Replaces per-product recompute disabled in KafkaConsumerBootstrapService; remove both together.
-// Skip enqueue while a recent sweep is unsettled; an older one is a job lost on restart and is ignored.
+// Skips while a recent sweep is unsettled (an older one is a lost job) or no data changed since the last one.
 export function createCollectionFiltersRecomputeTask(
     options: ErpIntegrationPluginOptions,
 ): ScheduledTask {
@@ -68,6 +72,29 @@ export function createCollectionFiltersRecomputeTask(
                         `Ignoring stale unsettled apply-collection-filters job ${job.id}, created ${job.createdAt?.toISOString()}`,
                         loggerCtx,
                     );
+                }
+            }
+
+            if (isInspectableJobQueueStrategy(strategy)) {
+                const done = await strategy.findMany({
+                    filter: {
+                        queueName: { eq: 'apply-collection-filters' },
+                        state: { eq: JobState.COMPLETED },
+                    },
+                    sort: { createdAt: SortOrder.DESC },
+                    take: 1,
+                });
+                const since = done.items[0]?.createdAt;
+                if (
+                    since &&
+                    Date.now() - since.getTime() < COLLECTION_FILTERS_FULL_SWEEP_MS &&
+                    !(await collectionDataChangedSince(
+                        injector.get(TransactionalConnection),
+                        scheduledContext,
+                        since,
+                    ))
+                ) {
+                    return { skipped: true, reason: 'nothing changed since the last sweep' };
                 }
             }
 

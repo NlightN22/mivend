@@ -599,7 +599,9 @@ inbox/worker design this event stream feeds into.
 ## Stuck collection sweep
 
 The scheduled recompute (`erp-integration-collection-filters-recompute`) enqueues one `apply-collection-filters` job per
-tick and skips while a recent one is unsettled. A job left `RUNNING` by a worker restart is ignored after 6 hours and logged
+tick and skips while a recent one is unsettled. It also skips while no product, variant, facet value or collection row has an
+`updatedAt` after the last completed sweep (a full sweep still runs every 15 minutes, because a join-table-only edit leaves no
+timestamp; prod measured a 60 s sweep every 3 minutes before this). A job left `RUNNING` by a worker restart is ignored after 6 hours and logged
 as "Ignoring stale unsettled apply-collection-filters job"; the row itself stays in `job_record`. An operator removes or
 marks it failed only when that log line repeats for a job that is certainly not running (no worker holds it).
 

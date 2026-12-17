@@ -455,8 +455,8 @@ export const INBOX_FLOOR_RETENTION_DAYS = 30;
 // An expiry pass longer than this is logged as a warning: cleanup lags behind arrivals.
 export const INBOX_EXPIRY_LAG_WARN_MS = 6 * 3_600_000;
 export const INBOX_EXPIRY_SLICE_SIZE = 5000;
-// A full pass reads every row older than the horizon (~80 s on 4.4M rows), so it runs hourly, not every tick.
-export const INBOX_EXPIRY_PASS_INTERVAL_MS = 60 * 60_000;
+// A full pass reads every row older than the horizon (~30 min of one core on 8M rows) and deletes few, so it runs daily.
+export const INBOX_EXPIRY_PASS_INTERVAL_MS = 24 * 60 * 60_000;
 // A slice is not started with less budget left than this: it would only be cancelled mid-way.
 export const RETENTION_MIN_SLICE_BUDGET_MS = 2_000;
 // Larger than the critical lane's batch for throughput, but kept small so the SELECT ... FOR UPDATE
@@ -465,6 +465,8 @@ export const INBOX_BULK_BATCH_SIZE_DEFAULT = 500;
 export const COLLECTION_FILTERS_RECOMPUTE_INTERVAL_DEFAULT = 180_000;
 // A sweep unsettled for longer is a job lost to a worker restart, not a running one (sweeps take ~44 min).
 export const COLLECTION_FILTERS_SWEEP_STALE_MS = 6 * 3_600_000;
+// Without a data change the sweep is skipped, but never for longer than this (a join-table-only edit leaves no timestamp).
+export const COLLECTION_FILTERS_FULL_SWEEP_MS = 15 * 60_000;
 export const CATEGORY_TREE_RECOMPUTE_INTERVAL_DEFAULT = 3_600_000;
 export const CREDIT_LIMIT_RECOMPUTE_INTERVAL_DEFAULT = 15 * 60_000;
 // Once daily — no sub-day freshness requirement raised for this (issue #84).

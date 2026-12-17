@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ConfigService, CollectionService, Logger } from '@vendure/core';
+import { ConfigService, CollectionService, Logger, TransactionalConnection } from '@vendure/core';
 
 import { createCollectionFiltersRecomputeTask } from '../../collection-filters-recompute.scheduled-task';
-import { COLLECTION_FILTERS_SWEEP_STALE_MS } from '../../types';
+import { COLLECTION_FILTERS_FULL_SWEEP_MS, COLLECTION_FILTERS_SWEEP_STALE_MS } from '../../types';
 import type { ErpIntegrationPluginOptions } from '../../types';
 
 // A strategy shaped enough to satisfy isInspectableJobQueueStrategy's own duck-typing check
@@ -10,6 +10,7 @@ import type { ErpIntegrationPluginOptions } from '../../types';
 function makeInjector(
     triggerApplyFiltersJob: ReturnType<typeof vi.fn>,
     findMany: ReturnType<typeof vi.fn>,
+    connection: unknown = {},
 ): { get: (token: unknown) => unknown } {
     const services = new Map<unknown, unknown>([
         [
@@ -26,6 +27,7 @@ function makeInjector(
             },
         ],
         [CollectionService, { triggerApplyFiltersJob }],
+        [TransactionalConnection, connection],
     ]);
     return { get: (token: unknown) => services.get(token) };
 }
@@ -211,7 +213,8 @@ describe('createCollectionFiltersRecomputeTask', () => {
             .mockResolvedValueOnce({
                 items: [{ id: 'job-old', createdAt: new Date('2026-10-29T07:06:00Z') }],
                 totalItems: 1,
-            });
+            })
+            .mockResolvedValue({ items: [], totalItems: 0 });
         const task = createCollectionFiltersRecomputeTask(makeOptions('central', true));
         const result = await task.options.execute({
             injector: makeInjector(triggerApplyFiltersJob, findMany) as never,
@@ -238,5 +241,57 @@ describe('createCollectionFiltersRecomputeTask', () => {
         });
         expect(triggerApplyFiltersJob).toHaveBeenCalledTimes(1);
         expect(result).toEqual({ triggered: true });
+    });
+
+    describe('skipping a sweep when nothing changed', () => {
+        const run = async (
+            lastSweepAgeMs: number | null,
+            changed: boolean,
+        ): Promise<{ result: unknown; trigger: ReturnType<typeof vi.fn> }> => {
+            const trigger = vi.fn().mockResolvedValue(undefined);
+            const findMany = vi.fn().mockImplementation(async ({ filter }) => {
+                const done = filter.state !== undefined && lastSweepAgeMs !== null;
+                return done
+                    ? {
+                          items: [{ createdAt: new Date(Date.now() - lastSweepAgeMs!) }],
+                          totalItems: 1,
+                      }
+                    : { items: [], totalItems: 0 };
+            });
+            const query = vi.fn().mockResolvedValue([{ changed }]);
+            const connection = { getRepository: () => ({ query }) };
+            const task = createCollectionFiltersRecomputeTask(makeOptions('central', true));
+            const result = await task.options.execute({
+                injector: makeInjector(trigger, findMany, connection) as never,
+                scheduledContext: {} as never,
+                params: {},
+            });
+            return { result, trigger };
+        };
+
+        it('skips when the last sweep is recent and no product data changed', async () => {
+            const { result, trigger } = await run(60_000, false);
+            expect(trigger).not.toHaveBeenCalled();
+            expect(result).toEqual({
+                skipped: true,
+                reason: 'nothing changed since the last sweep',
+            });
+        });
+
+        it('sweeps when product data changed since the last sweep', async () => {
+            const { result, trigger } = await run(60_000, true);
+            expect(trigger).toHaveBeenCalledTimes(1);
+            expect(result).toEqual({ triggered: true });
+        });
+
+        it('sweeps anyway once the last sweep is older than the full sweep interval', async () => {
+            const { trigger } = await run(COLLECTION_FILTERS_FULL_SWEEP_MS + 1000, false);
+            expect(trigger).toHaveBeenCalledTimes(1);
+        });
+
+        it('sweeps when no sweep ever completed', async () => {
+            const { trigger } = await run(null, false);
+            expect(trigger).toHaveBeenCalledTimes(1);
+        });
     });
 });
