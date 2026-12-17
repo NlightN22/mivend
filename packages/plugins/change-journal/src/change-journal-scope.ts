@@ -118,6 +118,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'append-only record of each print with its issuer, time and the stored PDF, itself the audit record',
     RebateAccrualSlice:
         'append-only accrual rows booked by the accrual run, themselves the audit record',
+    RebateProgramAcceptance:
+        'write-once consent record carrying its own author, channel and time; never updated',
     RebateGrowthBase: 'write-once fixed growth base, copied to the settlement it serves',
     RebateSettlementLine:
         'high volume breakdown of a settlement, written with it and re-split only before approval',

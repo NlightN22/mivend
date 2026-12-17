@@ -14,7 +14,18 @@ interface Participation {
     programUuid: string;
 }
 
-export type AccrualRunResult = Record<AccrualOutcome | 'failed', number>;
+// A participation waiting for the acceptance of its terms counts as skipped and in `termsNotAccepted`.
+export type AccrualRunResult = Record<
+    Exclude<AccrualOutcome, 'terms-not-accepted'> | 'failed' | 'termsNotAccepted',
+    number
+>;
+
+function count(result: AccrualRunResult, outcome: AccrualOutcome | 'failed'): void {
+    if (outcome === 'terms-not-accepted') {
+        result.skipped += 1;
+        result.termsNotAccepted += 1;
+    } else result[outcome] += 1;
+}
 
 // Accrues every active agreement and program participation whose period has started; one failure never stops the others.
 @Injectable()
@@ -33,6 +44,7 @@ export class RebateAccrualRunService {
             unchanged: 0,
             unknown: 0,
             skipped: 0,
+            termsNotAccepted: 0,
             failed: 0,
         };
         await this.eachRow<{ uuid: string }>(
@@ -41,11 +53,12 @@ export class RebateAccrualRunService {
               WHERE status = 'active' AND "periodFrom" <= $1::date AND id > $2 ORDER BY id LIMIT ${BATCH}`,
             [today],
             async row => {
-                result[
+                count(
+                    result,
                     await this.accrue(`agreement ${row.uuid}`, () =>
                         this.accrual.accrue(ctx, row.uuid, today),
-                    )
-                ] += 1;
+                    ),
+                );
             },
         );
         await this.eachRow<Participation>(
@@ -54,11 +67,12 @@ export class RebateAccrualRunService {
               WHERE p.status = 'active' AND p."periodFrom" <= $1::date AND x.id > $2 ORDER BY x.id LIMIT ${BATCH}`,
             [today],
             async row => {
-                result[
+                count(
+                    result,
                     await this.accrue(`participation ${row.uuid}`, () =>
                         this.accrual.accrueParticipation(ctx, row.programUuid, row.uuid, today),
-                    )
-                ] += 1;
+                    ),
+                );
             },
         );
         return result;

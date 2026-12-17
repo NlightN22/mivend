@@ -115,6 +115,7 @@ Each role of ADR-010 has its own right (actions, not roles; roles are data edite
 | `ReadRebate` | rebate reads and registries; whatever names a partner also needs `ReadPartners` | general director, marketer, department head, manager |
 | `ManageRebateAgreement` | individual agreements | general director |
 | `ManageRebateProgram` | mass programs, joining and leaving | general director, marketer |
+| `RecordRebateAcceptance` | record, on behalf of a partner, its acceptance of the terms of a program; needs `ReadPartners` and the partner in the caller's hierarchy | general director, manager (release 1.1.192) |
 | `ReviewRebateSettlement` | prepare and submit a settlement for approval, send a refused one to the ERP again | general director, department head, manager |
 | `ManageMarketingActivity` | marketing activities (creating one also files a grant request, so `RequestDiscountGrantApproval` is needed too) | general director, manager, marketer |
 | `ManageCommercialScope` | applicability scopes and the slice catalogue | general director, marketer |
@@ -375,6 +376,17 @@ after an exit.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
 - **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
+
+## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
+
+A program carries `requiresAcceptance` (default false, set in the draft with `saveRebateProgramDraft`, fixed once approved like every other term) and the integer `termsVersion`, which is the program `version`: it rises each time a refused program returns to a draft, so an acceptance is of one approved text. The approval filing does not carry the flag yet.
+
+- `rebate_program_acceptance` (migration `1791811100000-rebate-program-acceptance`, sequence `mivend_number_seq_rebate_acceptance`): uuid, numeric `number`, program, partner, `termsVersion`, `channel` (`client` or `manager-on-behalf`), the signer name as written at the time (customer or manager), the customer id or manager user id, `acceptedAt`, optional note. Unique per program, partner and version; never updated. It is a record of a consent, numbered like the other registers and excluded from the change journal (the row is its own history).
+- Gate: a participation of a program that requires acceptance and has no acceptance of the current `termsVersion` is not accrued (the run counts it in `skipped` and `termsNotAccepted`) and is not settled. Turnover is recomputed whole from the participation start, so the first accrual after the acceptance books the period from its start and the next settlement run settles every due period; the acceptance date never cuts the period. Nothing is retroactive the other way: booked slices stay.
+- Version rise: a participation stops accruing under the new version until it is accepted. Approved terms cannot change in place, so today a rise happens only before activation; the gate already checks the current version for when an approved program can be edited.
+- Shop API (`Permission.Owner`, the partner of the signed-in customer's counterparty today, as the other rebate queries): `rebateProgramsForMe` adds `requiresAcceptance`, `termsVersion`, `acceptedTermsVersion` (highest accepted, null if never) and `needsAcceptance`. `acceptRebateProgramTerms(programUuid, termsVersion)` returns the acceptance; a repeat returns the stored row (one effect, also for parallel calls: the program lock serializes them and the unique index backs it). Refused with `rebate.NOT_FOUND` when the program is not running, not published to the client, the participation is not joined or not published, or the partner is another one; `rebate.ACCEPTANCE_NOT_REQUIRED`; `rebate.TERMS_VERSION_CHANGED` for a stale version (the client reloads and shows the new terms).
+- Admin API: `rebateProgramAcceptances(programUuid, partnerUuid, take)` (`ReadRebate`, `ReadPartners`, partners of the caller's hierarchy) and `recordRebateProgramAcceptanceOnBehalf(programUuid, partnerUuid, termsVersion, note)` (`RecordRebateAcceptance`; works for a running program with a joined partner whether or not it is published). The participation view carries `acceptedTermsVersion` and `needsAcceptance`.
+- Not built: the Shop and manager screens (other sessions); the signed-paper variant, which a program can later also require through the required-signed-document rule; withdrawing an acceptance.
 
 ## Assortment metric ("bought N of M")
 

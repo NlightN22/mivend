@@ -9,7 +9,13 @@ import { accrualDelta } from './rebate-scale';
 
 export type OverlapAdjust = (cumulative: number, base: number) => Promise<OverlapShare | 'unknown'>;
 
-export type AccrualOutcome = 'accrued' | 'reversed' | 'unchanged' | 'unknown' | 'skipped';
+export type AccrualOutcome =
+    | 'accrued'
+    | 'reversed'
+    | 'unchanged'
+    | 'unknown'
+    | 'skipped'
+    | 'terms-not-accepted';
 
 export interface AccrualWindow {
     from: string;

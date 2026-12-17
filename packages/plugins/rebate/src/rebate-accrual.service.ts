@@ -10,6 +10,7 @@ import {
     type RebateBasis,
     type RebateRef,
 } from './rebate-basis';
+import { termsNotAccepted } from './rebate-acceptance-gate';
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { scopeOwnerOf } from './rebate-turnover-filter';
@@ -63,6 +64,13 @@ export class RebateAccrualService {
                     'Rebate',
                 );
                 return 'skipped';
+            }
+            // The turnover is recomputed whole, so the first run after the acceptance books the period from its start.
+            if (
+                ref.kind === 'participation' &&
+                (await termsNotAccepted(this.connection, txCtx, ref.uuid))
+            ) {
+                return 'terms-not-accepted';
             }
             // The base is fixed only after the interval, so a growth rebate is not accrued; settlement pays it.
             if (basis.growth) return 'unchanged';

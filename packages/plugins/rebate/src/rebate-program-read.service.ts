@@ -10,7 +10,7 @@ import { currentWindow, measureRebate } from './rebate-measure';
 const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
     "periodTo"::text, "settlementInterval", metric, assortment, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
-    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient"`;
+    "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient", "requiresAcceptance", version AS "termsVersion"`;
 
 const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
     WHERE "ad"."userId" = rebate_program."createdByUserId" LIMIT 1)`;
@@ -18,7 +18,12 @@ const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
 const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUuid", x."baseAmount"::float8 AS "baseAmount",
     x."goalAmount"::float8 AS "goalAmount", x."goalPartnerCommitmentUuid",
     (SELECT c.number FROM partner_commitment c WHERE c.uuid = x."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text,
-    pt.id::text AS "partnerId", pt.name AS "partnerName"`;
+    pt.id::text AS "partnerId", pt.name AS "partnerName",
+    (SELECT max(a."termsVersion") FROM rebate_program_acceptance a
+      WHERE a."programUuid" = x."programUuid" AND a."partnerUuid" = x."partnerUuid") AS "acceptedTermsVersion",
+    (SELECT pr."requiresAcceptance" AND NOT EXISTS (SELECT 1 FROM rebate_program_acceptance a
+      WHERE a."programUuid" = pr.uuid AND a."partnerUuid" = x."partnerUuid" AND a."termsVersion" = pr.version)
+       FROM rebate_program pr WHERE pr.uuid = x."programUuid") AS "needsAcceptance"`;
 const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt ON pt.uuid = x."partnerUuid"`;
 
 type ProgramProgress = RebateProgress & {

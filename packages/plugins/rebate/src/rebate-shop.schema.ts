@@ -98,7 +98,24 @@ export const rebateShopSchema: DocumentNode = gql`
         started: Boolean!
         deadline: String!
         assortment: ClientRebateAssortment
+        "The program pays only after the partner accepted its terms."
+        requiresAcceptance: Boolean!
+        "Rises whenever the approved terms change; the acceptance is of one version."
+        termsVersion: Int!
+        "Highest version the partner accepted; null if never."
+        acceptedTermsVersion: Int
+        "True when acceptance is required and the current terms version is not accepted."
+        needsAcceptance: Boolean!
         progress: ClientRebateProgramProgress
+    }
+
+    type ClientRebateProgramAcceptance {
+        uuid: String!
+        number: String!
+        programUuid: String!
+        termsVersion: Int!
+        acceptedAt: DateTime!
+        channel: String!
     }
 
     type ClientRebateProgramProgress {
@@ -121,5 +138,13 @@ export const rebateShopSchema: DocumentNode = gql`
         rebateProgramsForMe: [ClientRebateProgram!]!
         rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
         rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!
+    }
+
+    extend type Mutation {
+        "Accepts the given terms version for the own partner; a repeat returns the stored acceptance, an older version is refused (rebate.TERMS_VERSION_CHANGED)."
+        acceptRebateProgramTerms(
+            programUuid: String!
+            termsVersion: Int!
+        ): ClientRebateProgramAcceptance!
     }
 `;

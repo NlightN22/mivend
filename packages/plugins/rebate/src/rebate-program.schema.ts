@@ -24,6 +24,10 @@ export const rebateProgramSchema: DocumentNode = gql`
         basePeriodTo: String
         zeroBaseAllowed: Boolean!
         budgetPolicy: String!
+        "Participations accrue only after the partner accepted the current terms version."
+        requiresAcceptance: Boolean!
+        "The version the partner has to accept; it rises whenever the approved terms change."
+        termsVersion: Int!
         approval: RebateProgramApproval
         "Partners joined now; the only participant figure for a caller who does not see partners"
         participantCount: Int!
@@ -52,6 +56,10 @@ export const rebateProgramSchema: DocumentNode = gql`
         joinedAt: DateTime!
         status: String!
         exitedOn: String
+        "Highest terms version the partner accepted; null if never."
+        acceptedTermsVersion: Int
+        "True when the program requires acceptance and the current terms version is not accepted."
+        needsAcceptance: Boolean!
     }
 
     input SaveRebateProgramDraftInput {
@@ -73,6 +81,8 @@ export const rebateProgramSchema: DocumentNode = gql`
         basePeriodTo: String
         zeroBaseAllowed: Boolean
         budgetPolicy: String!
+        "Editable only in a draft; false when omitted."
+        requiresAcceptance: Boolean
     }
 
     extend type Query {

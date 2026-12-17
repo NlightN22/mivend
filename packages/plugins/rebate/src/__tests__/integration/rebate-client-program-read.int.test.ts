@@ -64,7 +64,10 @@ beforeAll(async () => {
     );
     await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, assortment jsonb, scale jsonb, "publishedToClient" boolean default false,
-        "limitPerParticipant" bigint, "limitProgram" bigint)`);
+        "limitPerParticipant" bigint, "limitProgram" bigint, version int default 1, "requiresAcceptance" boolean default false)`);
+    await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
+        channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
+        UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, status varchar, "exitedOn" date, "publishedToClient" boolean default false)`);
     const facts = {
@@ -91,7 +94,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE partner, partner_counterparty, customer, rebate_program, rebate_program_participation RESTART IDENTITY`,
+        `TRUNCATE partner, partner_counterparty, customer, rebate_program, rebate_program_participation, rebate_program_acceptance RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO partner (uuid) VALUES ($1), ($2)`, [P1, P2]);
     await db.query(
@@ -110,6 +113,39 @@ beforeEach(async () => {
 });
 
 describe('RebateClientProgramReadService on real Postgres', () => {
+    it('asks for the acceptance of the current terms version until it is accepted, and again after the version rises', async () => {
+        await db.query(`UPDATE rebate_program SET "requiresAcceptance" = true WHERE uuid = $1`, [
+            OWN,
+        ]);
+        const state = async (): Promise<unknown> => {
+            const [row] = await service.list(ctx());
+            return [
+                row.requiresAcceptance,
+                row.termsVersion,
+                row.acceptedTermsVersion,
+                row.needsAcceptance,
+            ];
+        };
+        expect(await state()).toEqual([true, 1, null, true]);
+        await db.query(
+            `INSERT INTO rebate_program_acceptance ("programUuid", "partnerUuid", "termsVersion") VALUES ($1, $2, 1)`,
+            [OWN, P1],
+        );
+        expect(await state()).toEqual([true, 1, 1, false]);
+        await db.query(`UPDATE rebate_program SET version = 2 WHERE uuid = $1`, [OWN]);
+        expect(await state()).toEqual([true, 2, 1, true]);
+    });
+
+    it('never counts the acceptance of another partner', async () => {
+        await db.query(`UPDATE rebate_program SET "requiresAcceptance" = true`);
+        await db.query(
+            `INSERT INTO rebate_program_acceptance ("programUuid", "partnerUuid", "termsVersion") VALUES ($1, $2, 1)`,
+            [OWN, P2],
+        );
+        const [row] = await service.list(ctx());
+        expect([row.acceptedTermsVersion, row.needsAcceptance]).toEqual([null, true]);
+    });
+
     it('gives the progress of the own participation only, without program terms or budget', async () => {
         const [row, ...rest] = await service.list(ctx());
         expect(rest).toEqual([]);
@@ -126,6 +162,10 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             started: true,
             deadline: day(100),
             assortment: null,
+            requiresAcceptance: false,
+            termsVersion: 1,
+            acceptedTermsVersion: null,
+            needsAcceptance: false,
             progress: {
                 ratePercent: 2,
                 factAmount: 120_000,

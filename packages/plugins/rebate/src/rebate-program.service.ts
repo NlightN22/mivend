@@ -72,7 +72,7 @@ export class RebateProgramService {
                 `UPDATE rebate_program SET "templateUuid" = $2, "templateVersion" = $3, currency = $4, "periodFrom" = $5,
                         "periodTo" = $6, "settlementInterval" = $7, metric = $8, scale = $9, "limitPerParticipant" = $10,
                         "limitProgram" = $11, "goalKind" = $12, "goalAmount" = $13, "basePeriodFrom" = $14,
-                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "updatedAt" = now()
+                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "requiresAcceptance" = $19, "updatedAt" = now()
                   WHERE uuid = $1`,
                 [uuid, ...this.columns(input, template.version)],
             );
@@ -128,6 +128,7 @@ export class RebateProgramService {
             input.zeroBaseAllowed,
             input.budgetPolicy,
             input.assortment ? JSON.stringify(input.assortment) : null,
+            input.requiresAcceptance ?? false,
         ];
     }
 
@@ -143,8 +144,8 @@ export class RebateProgramService {
             ctx,
             `INSERT INTO rebate_program (uuid, number, "templateUuid", "templateVersion", currency, "periodFrom", "periodTo",
                     "settlementInterval", metric, scale, "limitPerParticipant", "limitProgram", "goalKind", "goalAmount",
-                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "createdByUserId")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "requiresAcceptance", "createdByUserId")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
              RETURNING uuid`,
             [number, ...this.columns(input, templateVersion), userId],
         );

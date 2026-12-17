@@ -72,7 +72,10 @@ beforeAll(async () => {
         status varchar, "periodFrom" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,
-        "limitProgram" bigint, "budgetPolicy" varchar)`);
+        "limitProgram" bigint, "budgetPolicy" varchar, version int default 1, "requiresAcceptance" boolean default false)`);
+    await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
+        channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
+        UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
     await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
         "programVersion" int, "partnerUuid" uuid, "exitedOn" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
@@ -114,7 +117,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE rebate_program, rebate_program_participation, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, partner RESTART IDENTITY`,
+        `TRUNCATE rebate_program, rebate_program_acceptance, rebate_program_participation, rebate_accrual_slice, rebate_settlement, rebate_settlement_line, partner RESTART IDENTITY`,
     );
     await db.query(
         `INSERT INTO rebate_program (uuid, number, status, currency, "periodFrom", "periodTo", "settlementInterval", scale, "budgetPolicy")
@@ -202,6 +205,46 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         await program(`"budgetPolicy" = 'forecast-only'`);
         expect(await accrue(1)).toBe('accrued');
         expect(await accrued()).toBe(20_000);
+    });
+
+    const accept = (n: number, version = 1): Promise<unknown> =>
+        db.query(
+            `INSERT INTO rebate_program_acceptance ("programUuid", "partnerUuid", "termsVersion") VALUES ($1, $2, $3)`,
+            [PROGRAM, partner(n), version],
+        );
+
+    it('books and settles nothing for a participant who has not accepted the terms, and the whole period once it has', async () => {
+        await program(`"requiresAcceptance" = true`);
+        expect(await runner.run(ctx, '2027-02-10')).toMatchObject({
+            accrued: 0,
+            skipped: 4,
+            termsNotAccepted: 4,
+        });
+        expect(await settle(1)).toEqual([]);
+        expect([await accrued(), await paid(), asked]).toEqual([0, 0, []]);
+        await accept(1);
+        expect(await accrue(1)).toBe('accrued');
+        expect(await accrue(2)).toBe('terms-not-accepted');
+        expect(await settle(1)).toHaveLength(1);
+        expect(await settle(2)).toEqual([]);
+        expect([await accrued(), await paid()]).toEqual([20_000, 20_000]);
+    });
+
+    it('asks for the acceptance again when the terms version rises, and an old acceptance does not count', async () => {
+        await program(`"requiresAcceptance" = true`);
+        await accept(1);
+        expect(await accrue(1)).toBe('accrued');
+        await program(`version = 2`);
+        expect(await accrue(1, '2027-03-10')).toBe('terms-not-accepted');
+        await accept(1, 2);
+        expect(await accrue(1, '2027-03-10')).toBe('unchanged');
+    });
+
+    it('does not gate a program that does not ask for acceptance, nor anything for an acceptance of another partner', async () => {
+        await accept(2);
+        expect(await accrue(1)).toBe('accrued');
+        await program(`"requiresAcceptance" = true`);
+        expect(await accrue(1, '2027-03-10')).toBe('terms-not-accepted');
     });
 
     it('counts the turnover of an exited participant only up to the exit date', async () => {

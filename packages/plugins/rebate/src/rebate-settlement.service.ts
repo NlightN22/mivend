@@ -22,6 +22,7 @@ import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
 import { RebateRecoveryService } from './rebate-recovery.service';
+import { termsNotAccepted } from './rebate-acceptance-gate';
 import { RebateSettlementConfirmedEvent } from './rebate-settlement-confirmed.event';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 
@@ -83,6 +84,13 @@ export class RebateSettlementService {
             const basis = await loadRebateBasis(this.connection, txCtx, ref);
             const none = { created: [] as string[], recovered: null as string | null };
             if (!basis || !['active', 'suspended', 'ended'].includes(basis.status)) return none;
+            // Nothing is settled before the acceptance; the first run after it settles every due period.
+            if (
+                ref.kind === 'participation' &&
+                (await termsNotAccepted(this.connection, txCtx, ref.uuid))
+            ) {
+                return none;
+            }
             if (basis.unsupportedPolicy) {
                 Logger.warn(
                     `Rebate settlement of participation ${basis.uuid} skipped: budget policy ${basis.unsupportedPolicy} is not implemented`,

@@ -11,6 +11,7 @@ describe('client surfaces of rebates', () => {
             .filter((d): d is ObjectTypeExtensionNode => d.kind === Kind.OBJECT_TYPE_EXTENSION)
             .flatMap(d => d.fields?.map(f => f.name.value) ?? []);
         expect(names.sort()).toEqual([
+            'acceptRebateProgramTerms',
             'rebateAgreementsForMe',
             'rebateProgramsForMe',
             'rebateProgressForMe',

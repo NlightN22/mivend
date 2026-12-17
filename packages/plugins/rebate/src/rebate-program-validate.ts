@@ -21,6 +21,7 @@ export interface RebateProgramDraft {
     basePeriodTo: string | null;
     zeroBaseAllowed: boolean;
     budgetPolicy: string;
+    requiresAcceptance?: boolean;
 }
 
 export type ProgramIssue =

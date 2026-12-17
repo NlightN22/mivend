@@ -87,6 +87,10 @@ export class RebateProgram extends UuidEntity {
     @Column({ type: 'boolean', default: false })
     publishedToClient!: boolean;
 
+    // A participation accrues only after the partner accepted the current `version` of the terms.
+    @Column({ type: 'boolean', default: false })
+    requiresAcceptance!: boolean;
+
     @Column({ type: 'int', nullable: true })
     createdByUserId!: number | null;
 }

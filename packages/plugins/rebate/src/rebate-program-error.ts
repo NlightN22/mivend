@@ -20,7 +20,9 @@ export type RebateProgramErrorCode =
     | 'PROGRAM_ENDED'
     | 'NOT_PUBLISHABLE'
     | 'RECIPIENT_NOT_OF_PARTNER'
-    | 'RECIPIENT_LOCKED';
+    | 'RECIPIENT_LOCKED'
+    | 'ACCEPTANCE_NOT_REQUIRED'
+    | 'TERMS_VERSION_CHANGED';
 
 export class RebateProgramError extends Error {
     constructor(

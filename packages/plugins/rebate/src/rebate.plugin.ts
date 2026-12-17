@@ -80,6 +80,10 @@ import { RebatePartnerCardService } from './rebate-partner-card.service';
 import { rebatePartiesSchema } from './rebate-parties.schema';
 import { RebatePartiesResolver } from './rebate-parties.resolver';
 import { RebatePublicationService } from './rebate-publication.service';
+import { RebateProgramAcceptance } from './entities/rebate-program-acceptance.entity';
+import { RebateProgramAcceptanceResolver } from './rebate-program-acceptance.resolver';
+import { rebateProgramAcceptanceSchema } from './rebate-program-acceptance.schema';
+import { RebateProgramAcceptanceService } from './rebate-program-acceptance.service';
 import { RebateOverlapApproval } from './entities/rebate-overlap-approval.entity';
 import { RebateOverlapApprovalPort } from './overlap/rebate-overlap-approval.port';
 import { RebateOverlapResolver } from './overlap/rebate-overlap.resolver';
@@ -124,6 +128,7 @@ import {
         RebateGrowthBase,
         RebateProgram,
         RebateProgramParticipation,
+        RebateProgramAcceptance,
         RebateOverlapApproval,
         RebateAgreementContract,
         RebateAgreementDocument,
@@ -174,6 +179,7 @@ import {
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
         RebateProgramJoinService,
+        RebateProgramAcceptanceService,
         RebateProgramReadService,
         RebateScopePort,
         RebateGoodsScopePort,
@@ -212,6 +218,7 @@ import {
             ${rebateReviewSchema}
             ${rebateSettlementLinesSchema}
             ${rebateProgramSchema}
+            ${rebateProgramAcceptanceSchema}
             ${rebatePartnerCardSchema}
             ${mechanismTemplateSchema}
             ${rebatePartiesSchema}
@@ -225,6 +232,7 @@ import {
             RebateReviewResolver,
             RebateSettlementLinesResolver,
             RebateProgramResolver,
+            RebateProgramAcceptanceResolver,
             RebateProgramApprovalResolver,
             RebatePartnerCardResolver,
             MechanismTemplateResolver,

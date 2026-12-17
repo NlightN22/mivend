@@ -8,6 +8,7 @@ import {
 } from 'shared';
 
 import { RebateFactPort } from '../../rebate-fact-source';
+import { RebateProgramAcceptanceService } from '../../rebate-program-acceptance.service';
 import { RebateProgramError } from '../../rebate-program-error';
 import { RebateProgramJoinService } from '../../rebate-program-join.service';
 import { RebateProgramReadService } from '../../rebate-program-read.service';
@@ -23,6 +24,7 @@ export let db: DataSource;
 export let programs: RebateProgramService;
 export let joins: RebateProgramJoinService;
 export let reads: RebateProgramReadService;
+export let acceptances: RebateProgramAcceptanceService;
 let counter = 0;
 let verdict: 'matched' | 'not_matched' | 'unknown' = 'matched';
 let turnover: { amount: number; dataDate: Date } | null = null;
@@ -119,7 +121,16 @@ export async function startProgramHarness(name: string): Promise<void> {
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,
-        "budgetPolicy" varchar, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+        "budgetPolicy" varchar, "createdByUserId" int, "publishedToClient" boolean default false, "requiresAcceptance" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
+        channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
+        UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
+    await db.query(
+        `CREATE TABLE customer (id serial primary key, "userId" int, "firstName" varchar, "lastName" varchar)`,
+    );
+    await db.query(
+        `CREATE TABLE administrator (id serial primary key, "userId" int, "firstName" varchar, "lastName" varchar)`,
+    );
     await db.query(`CREATE TABLE partner_commitment (id serial primary key, uuid uuid, number varchar, "partnerId" int, kind varchar, currency varchar,
         target numeric(18,3), status varchar, "validFrom" date, "validTo" date)`);
     await db.query(
@@ -149,6 +160,7 @@ export async function startProgramHarness(name: string): Promise<void> {
     programs = new RebateProgramService(connection, numbering as never);
     joins = new RebateProgramJoinService(connection, scopes as never, new RebateFactPort());
     reads = new RebateProgramReadService(connection, facts as never);
+    acceptances = new RebateProgramAcceptanceService(connection, numbering as never);
 }
 
 export async function stopProgramHarness(): Promise<void> {
@@ -160,7 +172,7 @@ export async function resetProgramHarness(): Promise<void> {
     verdict = 'matched';
     turnover = null;
     await db.query(
-        `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation, partner_commitment RESTART IDENTITY`,
+        `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation, rebate_program_acceptance, partner_commitment, customer, administrator RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO partner (uuid, name) VALUES ($1, 'Partner A'), ($2, 'Partner B')`, [
         PARTNER_A,
