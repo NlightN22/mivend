@@ -383,8 +383,10 @@ describe('every request body satisfies the approvals contract table', () => {
 
 describe('action task body', () => {
     const feed = {
-        counterpartyErpId: 'cp-1',
-        counterpartyName: 'Customer 1',
+        partnerUuid: 'pt-1',
+        partnerNumber: '9000001',
+        partnerName: 'Partner 1',
+        counterpartiesCount: 2,
         channelUuid: 'ch-1',
         channelName: 'Channel 1',
         daysWithout: 3,
@@ -401,14 +403,15 @@ describe('action task body', () => {
         ],
         [
             'empty names fall back to ids',
-            () => task({}, [{ ...feed, counterpartyName: '', channelName: ' ' }]),
+            () => task({}, [{ ...feed, partnerName: '', channelName: ' ' }]),
             null,
         ],
         ['negative days', () => task({}, [{ ...feed, daysWithout: -4 }]), null],
         ['no items closes the task', () => task({}, []), null],
         [
             'huge names',
-            () => task({}, [{ ...feed, counterpartyName: huge, channelName: huge }]),
+            () =>
+                task({}, [{ ...feed, partnerName: huge, partnerNumber: huge, channelName: huge }]),
             null,
         ],
         [

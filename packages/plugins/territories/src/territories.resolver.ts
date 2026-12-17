@@ -134,7 +134,7 @@ export class TerritoriesResolver {
 
     @Query()
     @Allow(READ)
-    counterpartiesWithoutTerritory(
+    partnersWithoutTerritory(
         @Ctx() ctx: RequestContext,
         @Args() args: { channelId: ID; options?: UnassignedListOptions },
     ): ReturnType<TerritoryCoverageService['withoutTerritory']> {

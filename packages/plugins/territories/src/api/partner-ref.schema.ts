@@ -9,11 +9,6 @@ export const partnerRefSchema: DocumentNode = gql`
         name: String!
     }
 
-    extend type UnassignedCounterparty {
-        "Null when there is none or it is outside the caller's partner scope."
-        partner: TerritoryRowPartner
-    }
-
     extend type TerritoryProductViolation {
         "Null when there is none or it is outside the caller's partner scope."
         partner: TerritoryRowPartner

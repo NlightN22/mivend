@@ -145,16 +145,15 @@ export interface TerritoryCoverageCardDto {
     withoutTerritory: number;
 }
 
-export type UnassignedReason = 'no-partner' | 'partner-has-no-territory';
-
-export interface UnassignedCounterpartyDto {
+export interface UnassignedPartnerDto {
     id: string;
-    erpId: string;
+    uuid: string;
+    number: string;
     name: string;
-    groupErpId: string | null;
-    groupName: string | null;
+    counterpartiesCount: number;
+    channelId: string;
+    channelName: string;
     daysWithout: number;
-    reason: UnassignedReason;
 }
 
 export interface UnassignedListOptions {

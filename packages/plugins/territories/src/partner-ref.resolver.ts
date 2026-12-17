@@ -9,19 +9,6 @@ interface CounterpartyRow {
     id?: string | number;
 }
 
-@Resolver('UnassignedCounterparty')
-export class UnassignedPartnerResolver {
-    constructor(private readonly loader: PartnerRefLoader) {}
-
-    @ResolveField()
-    partner(
-        @Ctx() ctx: RequestContext,
-        @Parent() row: CounterpartyRow,
-    ): Promise<CounterpartyPartnerRef | null> {
-        return this.loader.load(ctx, row.id ?? null);
-    }
-}
-
 @Resolver('TerritoryProductViolation')
 export class ViolationPartnerResolver {
     constructor(private readonly loader: PartnerRefLoader) {}

@@ -54,7 +54,7 @@ Read-side foundation of the cutover; no reader uses it yet and no write changes.
   intersected `[validFrom, validTo)` (null = open). Touching periods share no day. With a day placeholder only rows valid on
   that day come back. Nothing is stored or materialized. Index `IDX_partner_counterparty_start`
   (`counterpartyId`, `validFrom`) serves the join.
-- **Unassigned reasons**: a counterparty with no link on the day is `no-partner`; a linked partner without a member in the
+- **Unassigned reasons** (parity report only; the coverage list no longer shows a reason, it lists partners, #513): a linked partner without a member in the
   channel is `partner-has-no-territory`; a linked partner sitting in another territory than the stored member is
   `partner-in-other-territory`; the same counterparty and territory held on both sides with a different kind is
   `kind-differs` on both rows (counted in `kindDiffers`, not in the other counters); a derived member without a stored twin is `not-in-stored` (`territory-parity-rules.ts`).
@@ -78,7 +78,7 @@ visible at once; the stored table is read-only history. The readers of the count
 (exported from the territories index). The code has no flag.
 
 - **Switched readers**: the territory member list and member counts, the coverage cards, the "without territory" list and feed
-  (with `reason`: `no-partner` or `partner-has-no-territory`), the composition a plan freezes, the fading base, the product
+  (per partner, #513), the composition a plan freezes, the fading base, the product
   coverage, the range-change summaries, the product-transfer customer preview, the plan coverage, the count-fact members, the
   range rows, the customer totals, and the plan-review facts. The rows of
   the member list are derived: `id` is `<partner member id>:<counterparty id>:<start>` and `uuid` is the partner member's and is shared by all counterparties of that partner, so it is not a row identity.
@@ -100,7 +100,7 @@ visible at once; the stored table is read-only history. The readers of the count
   6. After the backfill, on the prod copy, run `EXPLAIN (ANALYZE)` of the `OPEN_MEMBER_SQL` check (the coverage list) and of the
      without-territory feed query, and read the plans and timings (release and owner step; the derived join is unmeasured at
      prod size).
-  Counterparties without a partner leave their territory at the switch and show as `no-partner` in the "without territory" list.
+  Counterparties without a partner leave their territory at the switch (the coverage control lists partners, #513).
 
 ## Write switch, members (#471, P3.2 package C1)
 
@@ -150,7 +150,7 @@ the number of counterparties behind the partner, which opens a dialog with the f
 - **Add**: a partner picker (active partners the caller may list, by name, number or tax ID); the dialog says that a
   counterparty without a partner cannot be added and links to the partners. Fill by filters adds the partners of the
   matching counterparties; its preview counts partners. The transfer dialog, the transfers list and the coverage views speak
-  of partners; the "without territory" list shows the reason (no partner, or its partner has no territory in the channel).
+  of partners; the "without territory" list lists partners (#513).
 - **Partner card**: the overview shows the territories that hold the partner (`partnerTerritoryMembers`, only territories the caller sees).
 
 ## Package D follow-ups

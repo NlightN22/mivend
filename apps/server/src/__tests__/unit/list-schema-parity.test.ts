@@ -125,9 +125,11 @@ const LISTS: List[] = [
     },
     {
         file: 'territories/src/unassigned-query',
-        configs: built('configFor', '2026-01-01'),
-        sort: 'UnassignedCounterpartySortParameter',
-        filter: 'UnassignedCounterpartyFilterParameter',
+        configs: (m: Module): ListQueryConfig[] => [
+            (m.configFor as (day: string, channelId: number) => ListQueryConfig)('2026-01-01', 1),
+        ],
+        sort: 'UnassignedPartnerSortParameter',
+        filter: 'UnassignedPartnerFilterParameter',
     },
 ];
 

@@ -6,6 +6,7 @@ import { httpsLink } from '../request-links';
 export const TERRITORY_TASK_KIND = 'territory.unassigned';
 export const MAX_TASK_ITEMS = 500;
 
+// Field names are the pinned contract's; they carry a partner (see toTaskItems).
 export interface TerritoryTaskItem {
     counterpartyId: string;
     counterpartyName: string;
@@ -39,10 +40,17 @@ export const businessKeyOf = (subjectId: string, episode: number): string =>
 export const idempotencyKeyOf = (businessKey: string, revision: number): string =>
     createHash('sha256').update(`${businessKey}\n${revision}`).digest('hex');
 
+// The pinned item schema is fixed (counterparty* names, no extra fields): the partner uuid goes in counterpartyId and the
+// number is folded into counterpartyName as "<name> (<number>)", the name clipped so the number always survives.
+export const partnerLabel = (name: string, number: string): string => {
+    const suffix = ` (${number})`.slice(0, 100);
+    return `${name.trim().slice(0, 200 - suffix.length) || number}${suffix}`.slice(0, 200);
+};
+
 export function toTaskItems(items: UnassignedFeedItem[]): TerritoryTaskItem[] {
     return items.slice(0, MAX_TASK_ITEMS).map(item => ({
-        counterpartyId: item.counterpartyErpId,
-        counterpartyName: clip(item.counterpartyName, item.counterpartyErpId),
+        counterpartyId: item.partnerUuid,
+        counterpartyName: partnerLabel(item.partnerName, item.partnerNumber),
         channelId: item.channelUuid,
         channelName: clip(item.channelName, item.channelUuid),
         daysWithoutTerritory: Math.max(0, Math.trunc(item.daysWithout)),

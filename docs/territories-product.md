@@ -57,7 +57,7 @@ the territory scope. Overlaps cannot normally be stored (saves are blocked), so 
 
 ## Coverage KPIs to track
 
-- Active controlled counterparties without a primary territory (the "without territory" list).
+- Controlled partners without a primary territory (the "without territory" list).
 - Product overlap violations (a separate violation type, never mixed with the line above).
 - Counterparties outside an approved plan ("outside the plan" is a different state from "without territory").
 - Share of (counterparty x product) pairs with exactly one responsible territory.

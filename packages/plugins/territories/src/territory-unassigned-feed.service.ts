@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded } from 'shared';
+import { ctxQueryBounded, partnerOwnerSql } from 'shared';
 
 import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
 import { TOP_ERP_ID_SQL } from './hierarchy-top-sql';
-import { derivedMembershipSql } from 'shared';
-import { SINCE_SQL } from './unassigned-query';
 
 export interface UnassignedFeedItem {
-    counterpartyErpId: string;
-    counterpartyName: string;
+    partnerUuid: string;
+    partnerNumber: string;
+    partnerName: string;
+    counterpartiesCount: number;
     channelUuid: string;
     channelName: string;
     daysWithout: number;
@@ -18,30 +18,41 @@ export interface UnassignedFeedItem {
 
 const FEED_CEILING = 50_000;
 
-// Same rows as the coverage "Without territory" list, across all channels and without a caller scope.
-const BASE = `FROM ${CONTROLLED_GROUPS_SQL} cg
+// One row per controlled partner and channel with no open primary member; the same partners as the coverage "Without territory" list, across all channels and without a caller scope.
+const ROWS = `SELECT p.id AS "partnerId", p."uuid"::text AS "partnerUuid", p."number" AS "partnerNumber", p."name" AS "partnerName",
+        ch."uuid"::text AS "channelUuid", ch."name" AS "channelName", COUNT(DISTINCT c.id)::int AS "counterpartiesCount",
+        MIN(c."departmentId") AS "departmentId",
+        ($1::date - GREATEST(p."createdAt"::date, COALESCE(MAX(lm."lastTo"), DATE '1970-01-01')))::int AS "daysWithout"
+    FROM ${CONTROLLED_GROUPS_SQL} cg
     JOIN "sales_channel" ch ON ch."id" = cg."channelId"
-    JOIN "counterparty" c ON c."erpGroupLabel" = cg."groupErpId"
-    LEFT JOIN (SELECT "counterpartyId", "channelId", MAX("validTo") AS "lastTo" FROM (${derivedMembershipSql()}) d
-               WHERE "kind" = 'primary' GROUP BY "counterpartyId", "channelId") lm
-      ON lm."counterpartyId" = c.id AND lm."channelId" = ch.id
-    WHERE c."isActive" = true
-      AND NOT EXISTS (SELECT 1 FROM (${derivedMembershipSql()}) om WHERE om."counterpartyId" = c.id
-            AND om."channelId" = ch.id AND om."kind" = 'primary' AND (om."validTo" IS NULL OR om."validTo" > $1::date))`;
+    JOIN "counterparty" c ON c."erpGroupLabel" = cg."groupErpId" AND c."isActive" = true
+    JOIN "partner_counterparty" pc ON pc."counterpartyId" = c.id AND pc."validFrom" <= $1::date
+        AND (pc."validTo" IS NULL OR pc."validTo" > $1::date)
+    JOIN "partner" p ON p.id = pc."partnerId" AND p."status" = 'active' AND p."retiredIntoPartnerId" IS NULL
+    LEFT JOIN (SELECT "partnerId", "channelId", MAX("validTo") AS "lastTo" FROM "partner_territory_member"
+               WHERE "kind" = 'primary' GROUP BY "partnerId", "channelId") lm
+      ON lm."partnerId" = p.id AND lm."channelId" = ch.id
+    WHERE NOT EXISTS (SELECT 1 FROM "partner_territory_member" om WHERE om."partnerId" = p.id
+            AND om."channelId" = ch.id AND om."kind" = 'primary' AND (om."validTo" IS NULL OR om."validTo" > $1::date))
+    GROUP BY p.id, ch.id`;
+
+const OWNER_ERP_SQL = `(SELECT a."customFieldsErpid" FROM "administrator" a
+    WHERE a."id"::text = ${partnerOwnerSql('r."partnerId"', '$1::date')})`;
+const BASE = `FROM (SELECT r.*, ${OWNER_ERP_SQL} AS "ownerErp" FROM (${ROWS}) r) o`;
 
 export interface UnassignedRecipient {
     kind: 'assignee' | 'department';
     id: string;
 }
 
-// The head one step above the counterparty's ERP manager; with no head the manager's own id (Work then walks up the chain);
-// with no manager the top of the hierarchy (a data error, the owner's rule); with no single top, the department.
-const HEAD_SQL = `(SELECT em."managerErpIds"[1] FROM "employee_manager" em WHERE em."erpId" = c."managerErpId"
+// The head one step above the partner owner; with no head the owner's own id (Work then walks up the chain);
+// with no owner the top of the hierarchy (a data error, the owner's rule); with no single top, the department.
+const HEAD_SQL = `(SELECT em."managerErpIds"[1] FROM "employee_manager" em WHERE em."erpId" = o."ownerErp"
     AND em."isActive" = true AND em."isDeleted" = false AND cardinality(em."managerErpIds") > 0)`;
-const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, c."managerErpId", ${TOP_ERP_ID_SQL})`;
+const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, o."ownerErp", ${TOP_ERP_ID_SQL})`;
 const RECIPIENT_FILTER = (kindParam: string, idParam: string): string =>
-    `AND (CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END) = ${kindParam}
-     AND COALESCE(${ASSIGNEE_SQL}, c."departmentId") = ${idParam}`;
+    `WHERE (CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END) = ${kindParam}
+     AND COALESCE(${ASSIGNEE_SQL}, o."departmentId") = ${idParam}`;
 
 @Injectable()
 export class TerritoryUnassignedFeedService {
@@ -52,8 +63,8 @@ export class TerritoryUnassignedFeedService {
             this.connection,
             ctx,
             `SELECT DISTINCT CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END AS "kind",
-                    COALESCE(${ASSIGNEE_SQL}, c."departmentId") AS "id"
-             ${BASE} AND COALESCE(${ASSIGNEE_SQL}, c."departmentId") IS NOT NULL`,
+                    COALESCE(${ASSIGNEE_SQL}, o."departmentId") AS "id"
+             ${BASE} WHERE COALESCE(${ASSIGNEE_SQL}, o."departmentId") IS NOT NULL`,
             [todayIso()],
             FEED_CEILING,
         );
@@ -74,23 +85,20 @@ export class TerritoryUnassignedFeedService {
         ctx: RequestContext,
         recipient: UnassignedRecipient,
     ): Promise<UnassignedFeedItem[]> {
-        const rows = await ctxQueryBounded<{
-            counterpartyErpId: string;
-            counterpartyName: string;
-            channelUuid: string;
-            channelName: string;
-            daysWithout: number;
-        }>(
+        const rows = await ctxQueryBounded<UnassignedFeedItem>(
             this.connection,
             ctx,
-            `SELECT c."erpId" AS "counterpartyErpId", c."shortName" AS "counterpartyName",
-                    ch."uuid"::text AS "channelUuid", ch."name" AS "channelName",
-                    ($1::date - ${SINCE_SQL})::int AS "daysWithout"
+            `SELECT o."partnerUuid", o."partnerNumber", o."partnerName", o."counterpartiesCount",
+                    o."channelUuid", o."channelName", o."daysWithout"
              ${BASE} ${RECIPIENT_FILTER('$2', '$3')}
-             ORDER BY "daysWithout" DESC, c."erpId", ch."uuid"`,
+             ORDER BY o."daysWithout" DESC, o."partnerNumber", o."channelUuid"`,
             [todayIso(), recipient.kind, recipient.id],
             FEED_CEILING,
         );
-        return rows.map(row => ({ ...row, daysWithout: Number(row.daysWithout) }));
+        return rows.map(row => ({
+            ...row,
+            counterpartiesCount: Number(row.counterpartiesCount),
+            daysWithout: Number(row.daysWithout),
+        }));
     }
 }

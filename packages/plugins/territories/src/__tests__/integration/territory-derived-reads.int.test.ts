@@ -93,12 +93,9 @@ describe('readers derive the counterparty view from partner members', () => {
         );
     });
 
-    it('names why a counterparty has no territory: no partner, or a partner with no territory', async () => {
-        const [covered, gap, orphan] = [
-            await counterparty(),
-            await counterparty(),
-            await counterparty(),
-        ];
+    it('counts partners, not counterparties: a counterparty without a partner is outside the control', async () => {
+        const [covered, gap] = [await counterparty(), await counterparty()];
+        await counterparty();
         const p1 = await partner('p1');
         const p2 = await partner('p2');
         await f.partners.link(p1, covered);
@@ -106,30 +103,28 @@ describe('readers derive the counterparty view from partner members', () => {
         await member(p1, '2026-01-01');
 
         const [card] = await f.coverage.cards(f.ctx);
-        expect(card).toMatchObject({ total: 3, withTerritory: 1, withoutTerritory: 2 });
+        expect(card).toMatchObject({ total: 2, withTerritory: 1, withoutTerritory: 1 });
         const list = await f.coverage.withoutTerritory(f.ctx, channelId, {});
-        const reasons = new Map(list.items.map(i => [i.id, i.reason]));
-        expect(list.totalItems).toBe(2);
-        expect(reasons.get(String(gap))).toBe('partner-has-no-territory');
-        expect(reasons.get(String(orphan))).toBe('no-partner');
+        expect(list.items.map(i => i.id)).toEqual([String(p2)]);
+        expect(list.items[0]).toMatchObject({ name: 'p2', counterpartiesCount: 1 });
         expect(await storedRows()).toBe(0);
     });
 
-    it('a closed link or a closed partner member returns the counterparty to the list with the days since the end', async () => {
+    it('a closed partner member returns the partner to the list with the days since the end; a partner whose link ended is not controlled', async () => {
         const [c1, c2] = [await counterparty(), await counterparty()];
-        await f.dataSource.query(`UPDATE counterparty SET "createdAt" = '2020-01-01'`);
         const p1 = await partner('p1');
         const p2 = await partner('p2');
+        await f.dataSource.query(`UPDATE "partner" SET "createdAt" = '2020-01-01'`);
         await f.partners.link(p1, c1, '2020-01-01', '2026-02-01');
         await f.partners.link(p2, c2, '2020-01-01');
         await member(p1, '2026-01-01');
         await member(p2, '2026-01-01', '2026-02-01');
         const list = await f.coverage.withoutTerritory(f.ctx, channelId, {});
-        expect(list.totalItems).toBe(2);
-        for (const item of list.items) expect(item.daysWithout).toBeGreaterThan(30);
+        expect(list.items.map(i => i.id)).toEqual([String(p2)]);
+        expect(list.items[0].daysWithout).toBeGreaterThan(30);
     });
 
-    it('the unassigned feed lists the same counterparties as the coverage list', async () => {
+    it('the unassigned feed lists the same partners as the coverage list', async () => {
         const [covered, gap] = [await counterparty(), await counterparty()];
         const p1 = await partner('p1');
         await f.partners.link(p1, covered);
@@ -141,9 +136,16 @@ describe('readers derive the counterparty view from partner members', () => {
         const items = (
             await Promise.all(recipients.map(r => feed.listForRecipient(f.ctx, r)))
         ).flat();
-        expect(items.map(i => i.counterpartyErpId)).toEqual([
-            (await f.dataSource.query('SELECT "erpId" FROM counterparty WHERE id = $1', [gap]))[0]
-                .erpId,
+        const row = (
+            await f.dataSource.query('SELECT "uuid", "number" FROM partner WHERE id = $1', [p2])
+        )[0];
+        expect(items).toMatchObject([
+            {
+                partnerUuid: row.uuid,
+                partnerNumber: row.number,
+                partnerName: 'p2',
+                counterpartiesCount: 1,
+            },
         ]);
     });
 

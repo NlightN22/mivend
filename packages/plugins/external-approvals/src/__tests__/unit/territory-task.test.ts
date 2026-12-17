@@ -6,6 +6,7 @@ import {
     buildTerritoryTaskBody,
     contentHash,
     idempotencyKeyOf,
+    partnerLabel,
     toTaskItems,
 } from '../../territory-task/territory-task-body';
 import { parseClosed } from '../../territory-task/territory-task-close.handler';
@@ -72,8 +73,10 @@ describe('planSubject', () => {
 describe('body', () => {
     const feed = (n: number): FeedItem[] =>
         Array.from({ length: n }, (_, i) => ({
-            counterpartyErpId: `cp-${i}`,
-            counterpartyName: 'x'.repeat(300),
+            partnerUuid: `pt-${i}`,
+            partnerNumber: '9000001',
+            partnerName: 'x'.repeat(300),
+            counterpartiesCount: 2,
             channelUuid: 'ch-1',
             channelName: 'Channel',
             daysWithout: i,
@@ -83,6 +86,21 @@ describe('body', () => {
         const items = toTaskItems(feed(MAX_TASK_ITEMS + 5));
         expect(items).toHaveLength(MAX_TASK_ITEMS);
         expect(items[0].counterpartyName).toHaveLength(200);
+        expect(items[0].counterpartyName.endsWith(' (9000001)')).toBe(true);
+    });
+    it('carries the partner uuid and a name with the number, in the pinned item shape', () => {
+        const [item] = toTaskItems([{ ...feed(1)[0], partnerName: 'Partner A' }]);
+        expect(item).toEqual({
+            counterpartyId: 'pt-0',
+            counterpartyName: 'Partner A (9000001)',
+            channelId: 'ch-1',
+            channelName: 'Channel',
+            daysWithoutTerritory: 0,
+        });
+    });
+    it('keeps a long number whole in the label and falls back to it for an empty name', () => {
+        expect(partnerLabel('', '9000001')).toBe('9000001 (9000001)');
+        expect(partnerLabel('y'.repeat(300), '9'.repeat(150))).toHaveLength(200);
     });
     it('builds the agreed body with an https coverage link', () => {
         const body = buildTerritoryTaskBody({

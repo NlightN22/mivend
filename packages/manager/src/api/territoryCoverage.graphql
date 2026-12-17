@@ -10,21 +10,17 @@ query TerritoryCoverage {
     }
 }
 
-query CounterpartiesWithoutTerritory($channelId: ID!, $options: UnassignedCounterpartyListOptions) {
-    counterpartiesWithoutTerritory(channelId: $channelId, options: $options) {
+query PartnersWithoutTerritory($channelId: ID!, $options: UnassignedPartnerListOptions) {
+    partnersWithoutTerritory(channelId: $channelId, options: $options) {
         items {
             id
-            erpId
+            uuid
+            number
             name
-            groupErpId
-            groupName
+            counterpartiesCount
+            channelId
+            channelName
             daysWithout
-            reason
-            partner {
-                id
-                number
-                name
-            }
         }
         totalItems
     }

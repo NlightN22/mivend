@@ -46,8 +46,8 @@ its range instead, "Product range transfers"). Partner-keyed membership (additiv
 - A counterparty is in exactly one current territory per channel. An active counterparty can only be moved (transfer);
   `closeTerritoryPartners` is refused for it and allowed only for a counterparty the source marks inactive (closed).
 - New client: a counterparty that is new or newly active has no territory yet. That is an exception state, not a pool:
-  the query `counterpartiesWithoutTerritory(channelId)` lists active counterparties with no current member record in the
-  channel, inside the caller's counterparty scope. A later stage notifies the head from it; nothing is notified in stage 1.
+  the query `partnersWithoutTerritory(channelId)` lists controlled partners with no current member record in the
+  channel, inside the owner team scope of the caller. A later stage notifies the head from it; nothing is notified in stage 1.
 - Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryPartners`.
 
 ## Effective dates
@@ -181,7 +181,7 @@ when. The territory card Journal tab reads the territory, its members and its as
 
 ## Admin API
 
-Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
+Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `partnersWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
 `addTerritoryPartners`, `closeTerritoryPartners`, `setTerritoryAssignee`, the transfer operations above. Lists are paginated on the server.
 
 ## Fill by filters and settings
@@ -223,16 +223,27 @@ names come from the `counterparty-group` stream). A pair is stored in `territory
 `channelId`; `setTerritoryControl` is a single-statement insert or delete, so a repeat changes nothing). No pair, no
 control: no card, no list row and no Work task. A counterparty that leaves a watched group before it has a territory
 leaves the control; once in a territory it stays there whatever its group.
-A watched group covers all its subgroups at any depth (`counterparty_group_erp.parentId`); a counterparty counts once even when a parent and
+A watched group covers all its subgroups at any depth (`counterparty_group_erp.parentId`); a partner counts once even when a parent and
 a child are both watched. The picker shows each group's ancestor path and the active counterparties in the group and below.
 
 Page "Coverage and control" (`/territory-coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
-one card per watched group and channel (active counterparties, with and without a current territory) and
-`counterpartiesWithoutTerritory(channelId, options)` the list of watched counterparties with `daysWithout`. Both read
-inside the team scope of `ReadTerritories` (counterparties whose assigned manager is in the caller's team; all for the
-general director; nothing for a manager), not the counterparty visibility scope. `daysWithout` counts from the day the
-counterparty's last record in the channel ended, or from its creation. The list uses the shared list filter engine
-(`name`, `groupName`, `daysWithout`). With no active channel the pages say so and link to the directory.
+one card per watched group and channel and `partnersWithoutTerritory(channelId, options)` the list of partners without a
+territory. The control is per partner (the commercial unit, #513), not per counterparty:
+
+- A partner is controlled in a channel while it is active, not retired into another, and has an active counterparty (open
+  `partner_counterparty` link today) in a watched group of the channel or any of its subgroups. A partner with several
+  such counterparties counts once; one with none is not counted.
+- Card `total` = controlled partners of the watched group and channel, `withTerritory` = those with a primary
+  `partner_territory_member` that has not ended (running or scheduled), `withoutTerritory` the rest.
+- Both read inside the team scope of `ReadTerritories`: the partner's derived owner (`partnerOwnerSql`, the owner
+  assignment, else the assignee or head of its territory) is the caller or someone below in the reporting hierarchy; all for the
+  general director; nothing for a manager and nothing for a partner with no owner under a limited scope. It is not the counterparty
+  visibility scope and not the counterparty's ERP manager.
+- The list row is a partner (`id`, `uuid`, `number`, `name`, `counterpartiesCount` of its active counterparties in the watched groups of the
+  channel, `channelId`, `channelName`, `daysWithout`). `daysWithout` counts from the day the partner's last primary member in the
+  channel ended, or from the partner's creation. A counterparty without a partner is outside the control (it cannot be added to a
+  territory; the partner worklists show it). The list uses the shared list filter engine (`name` also matches the number,
+  `counterpartiesCount`, `daysWithout`). With no active channel the pages say so and link to the directory.
 
 ## Product territories in the portal
 
@@ -274,16 +285,16 @@ A range change that takes products from a primary territory with an approved pla
 
 The external Work service owns the task, the head lookup and the escalation (to the general director after its
 configured delay); mivend decides who the task is for and reports the list. One Work task exists per recipient and episode
-(`territory.unassigned`, business key `<recipient>:<episode>`). The recipient of a counterparty without a territory is the head one step above its ERP manager in
-the reporting hierarchy (`assignee {system: erp, id}`); with no head the manager's own id (Work walks up the chain, finally the general director); with no manager at all the top of the hierarchy (the one active root row, the general director), the owner's rule for a data error; the
-counterparty's department only when the hierarchy has no single top. Work answers an unknown or inactive assignee by going up the chain, not with an error. The `external-approvals` plugin keeps the state in
+(`territory.unassigned`, business key `<recipient>:<episode>`). The recipient of a partner without a territory is the head one step above its owner (the derived account owner, by the owner's ERP id) in
+the reporting hierarchy (`assignee {system: erp, id}`); with no head the owner's own id (Work walks up the chain, finally the general director); with no owner at all the top of the hierarchy (the one active root row, the general director), the owner's rule for a data error; the
+department of the partner's counterparties only when the hierarchy has no single top. Work answers an unknown or inactive assignee by going up the chain, not with an error. The `external-approvals` plugin keeps the state in
 `external_territory_task_episode` (episode, last revision, last acknowledged content hash, open or closed, outcome, the
 outbox of the next revision):
 
 - Sending is controlled by the notification type `territory.unassigned` (System settings, Notifications, `docs/external-approvals.md`): no enabling date, nothing is sent and no episode opens; a cleared date stops new sends without closing open tasks.
 - A daily scheduled task (central only) reads, under the lock `territory-task:<recipient>`, the full list of the
-  recipient's active watched counterparties without a current territory in their watched channels (the data of the coverage page,
-  longest wait first, at most 500 rows are sent), and queues the next revision only when the content changed. The send
+  recipient's controlled partners without a current territory in their watched channels (the data of the coverage page, one item per
+  partner and channel, longest wait first, at most 500 items are sent), and queues the next revision only when the content changed. The send
   runs later through the shared Work client (API key, deterministic `Idempotency-Key` per episode and revision, retry
   with backoff) with no lock held.
 - An empty list is sent once to close the task; the episode is then closed on our side.
@@ -293,8 +304,14 @@ outbox of the next revision):
 - Work answers: `409` with a closed outcome closes the episode and opens a new one at once; `400`, `413` and other
   `4xx` stay `failed` and show in the approvals health counts; `5xx` and network errors retry.
 - The task links to `/territory-coverage` on the manager portal base URL.
+- Item shape (#513): the pinned item schema is fixed (`counterpartyId`, `counterpartyName`, `channelId`, `channelName`,
+  `daysWithoutTerritory`, nothing else), so an item carries the partner: `counterpartyId` is the partner uuid and
+  `counterpartyName` is `<partner name> (<partner number>)`, the name cut so the number always fits in 200 characters. The
+  counterparties count is not sent (no field for it). The task title ("Partners without territory") is Work's, set by the
+  task kind. Tasks open for counterparties are not migrated: the next daily pass finds a different content hash and sends the
+  next revision of the same business key with the partner items; an empty list closes it as before.
 
 ## Known follow-ups
 
-- A counterparty without an ERP manager is a data error: its task goes to the top of the hierarchy (#445).
+- A partner without an owner is a data error: its task goes to the top of the hierarchy (#445).
 - Release grants for the new rights use release 1.1.70.

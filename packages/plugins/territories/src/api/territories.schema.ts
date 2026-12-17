@@ -115,19 +115,21 @@ export const territoriesApiExtensions: DocumentNode = gql`
         validTo: String
     }
 
-    type UnassignedCounterparty {
+    "A controlled partner with no current primary territory in the channel."
+    type UnassignedPartner {
         id: ID!
-        erpId: String!
+        uuid: String!
+        number: String!
         name: String!
-        groupErpId: String
-        groupName: String
-        "Days since the counterparty was last in a territory of the channel, or was created."
+        "Active counterparties of the partner in the watched groups of the channel."
+        counterpartiesCount: Int!
+        channelId: ID!
+        channelName: String!
+        "Days since the partner was last in a territory of the channel, or was created."
         daysWithout: Int!
-        "no-partner: the counterparty has no partner on the day; partner-has-no-territory: its partner has no territory in the channel."
-        reason: String!
     }
 
-    "One card of the coverage view: active counterparties of a watched group in a channel."
+    "One card of the coverage view: active partners with an active counterparty in a watched group (subgroups included), in a channel."
     type TerritoryCoverageCard {
         groupErpId: String!
         groupName: String!
@@ -138,30 +140,30 @@ export const territoriesApiExtensions: DocumentNode = gql`
         withoutTerritory: Int!
     }
 
-    input UnassignedCounterpartyFilterParameter {
+    input UnassignedPartnerFilterParameter {
         name: StringOperators
-        groupName: StringOperators
+        counterpartiesCount: NumberOperators
         daysWithout: NumberOperators
-        _and: [UnassignedCounterpartyFilterParameter!]
-        _or: [UnassignedCounterpartyFilterParameter!]
+        _and: [UnassignedPartnerFilterParameter!]
+        _or: [UnassignedPartnerFilterParameter!]
     }
 
-    input UnassignedCounterpartySortParameter {
+    input UnassignedPartnerSortParameter {
         name: SortOrder
-        groupName: SortOrder
+        counterpartiesCount: SortOrder
         daysWithout: SortOrder
     }
 
-    input UnassignedCounterpartyListOptions {
+    input UnassignedPartnerListOptions {
         take: Int
         skip: Int
         search: String
-        filter: UnassignedCounterpartyFilterParameter
-        sort: UnassignedCounterpartySortParameter
+        filter: UnassignedPartnerFilterParameter
+        sort: UnassignedPartnerSortParameter
     }
 
-    type UnassignedCounterpartyList {
-        items: [UnassignedCounterparty!]!
+    type UnassignedPartnerList {
+        items: [UnassignedPartner!]!
         totalItems: Int!
     }
 
@@ -291,11 +293,11 @@ export const territoriesApiExtensions: DocumentNode = gql`
             skip: Int
         ): TerritoryFillPreview!
         territoryCoverage: [TerritoryCoverageCard!]!
-        "Active counterparties with no current territory in the channel, inside the department scope of the caller."
-        counterpartiesWithoutTerritory(
+        "Active partners with no current territory in the channel whose owner is in the caller's team."
+        partnersWithoutTerritory(
             channelId: ID!
-            options: UnassignedCounterpartyListOptions
-        ): UnassignedCounterpartyList!
+            options: UnassignedPartnerListOptions
+        ): UnassignedPartnerList!
     }
 
     extend type Mutation {

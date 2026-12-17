@@ -74,7 +74,6 @@ import { PartnerRefLoader } from './partner-ref.loader';
 import {
     ConflictPartnerResolver,
     TransferCustomerPartnerResolver,
-    UnassignedPartnerResolver,
     UncoveredPartnerResolver,
     ViolationPartnerResolver,
 } from './partner-ref.resolver';
@@ -253,7 +252,6 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryProductPassResolver,
             FadingResolver,
             PartnerTerritoryResolver,
-            UnassignedPartnerResolver,
             ViolationPartnerResolver,
             UncoveredPartnerResolver,
             TransferCustomerPartnerResolver,

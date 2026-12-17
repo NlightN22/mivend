@@ -78,7 +78,12 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(
-        `CREATE TABLE "partner_counterparty" ("id" serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
+        `CREATE TABLE "partner" ("id" serial PRIMARY KEY, "uuid" uuid DEFAULT gen_random_uuid(), "number" varchar, "name" varchar, "status" varchar DEFAULT 'active', "retiredIntoPartnerId" int, "createdAt" timestamp DEFAULT now());
+         CREATE TABLE "administrator" ("id" serial PRIMARY KEY, "customFieldsErpid" varchar);
+         CREATE TABLE "staff_position" ("id" serial PRIMARY KEY, "administratorId" varchar);
+         CREATE TABLE "partner_owner_assignment" ("id" serial PRIMARY KEY, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date);
+         CREATE TABLE "territory_assignee" ("id" serial PRIMARY KEY, "territoryId" int, "administratorId" varchar, "validFrom" date, "validTo" date);
+         CREATE TABLE "partner_counterparty" ("id" serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
          CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "uuid" uuid DEFAULT gen_random_uuid(), "partnerId" int, "territoryId" int, "channelId" int, "kind" varchar DEFAULT 'primary', "validFrom" date, "validTo" date)`,
     );
     const connection = createTestConnection(dataSource);
@@ -109,7 +114,7 @@ afterAll(async () => {
 beforeEach(async () => {
     createActionTask.mockReset();
     await dataSource.query(
-        `TRUNCATE external_territory_task_episode, employee_manager, territory_control, territory_member, partner_territory_member, partner_counterparty, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_territory_task_episode, employee_manager, partner, administrator, staff_position, partner_owner_assignment, territory_assignee, territory_control, territory_member, partner_territory_member, partner_counterparty, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource
         .getRepository(SalesChannel)
@@ -121,13 +126,14 @@ beforeEach(async () => {
     await settings.setEnabledFrom(ctx, 'territory.unassigned', '2000-01-01');
 });
 
+// A counterparty under its own partner; the partner is owned by the administrator whose ERP id is the manager.
 async function addCounterparty(
     erpId: string,
     departmentId = 'dept-1',
     isActive = true,
     managerErpId: string | null = null,
 ): Promise<void> {
-    await dataSource.getRepository(Counterparty).save(
+    const saved = await dataSource.getRepository(Counterparty).save(
         new Counterparty({
             erpId,
             legalName: erpId,
@@ -137,6 +143,27 @@ async function addCounterparty(
             managerErpId,
             erpGroupLabel: 'grp-1',
         } as never),
+    );
+    const [{ id: partnerId }] = await dataSource.query(
+        `INSERT INTO partner ("number", "name") VALUES ($1, $2) RETURNING id`,
+        [`9${erpId.replace(/\D/g, '').padStart(6, '0')}`, `Partner ${erpId}`],
+    );
+    await dataSource.query(
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES ($1, $2, '2020-01-01')`,
+        [partnerId, saved.id],
+    );
+    if (!managerErpId) return;
+    const admin = await dataSource.query(
+        `INSERT INTO administrator ("customFieldsErpid") VALUES ($1) RETURNING id`,
+        [managerErpId],
+    );
+    const position = await dataSource.query(
+        `INSERT INTO staff_position ("administratorId") VALUES ($1) RETURNING id`,
+        [String(admin[0].id)],
+    );
+    await dataSource.query(
+        `INSERT INTO partner_owner_assignment ("partnerId", "positionId", "validFrom") VALUES ($1, $2, '2020-01-01')`,
+        [partnerId, position[0].id],
     );
 }
 
@@ -162,6 +189,55 @@ describe('territory task episodes', () => {
         expect(rows.map(r => r.businessKey).sort()).toEqual(['dept-1:1', 'dept-2:1']);
         const first = rows.find(r => r.businessKey === 'dept-1:1')!;
         expect((first.pendingBody as { items: unknown[] }).items).toHaveLength(2);
+    });
+
+    it('lists a partner once with its uuid, number and channel, however many counterparties it has', async () => {
+        await addCounterparty('cp-1');
+        await dataSource.getRepository(Counterparty).save(
+            new Counterparty({
+                erpId: 'cp-1b',
+                legalName: 'cp-1b',
+                shortName: 'cp-1b',
+                isActive: true,
+                departmentId: 'dept-1',
+                erpGroupLabel: 'grp-1',
+            } as never),
+        );
+        await dataSource.query(
+            `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom")
+             SELECT 1, id, '2020-01-01' FROM counterparty WHERE "erpId" = 'cp-1b'`,
+        );
+        await planner.planAll();
+        const [{ uuid }] = await dataSource.query('SELECT "uuid" FROM partner WHERE id = 1');
+        const [row] = await episodes();
+        expect((row.pendingBody as { items: unknown[] }).items).toEqual([
+            {
+                counterpartyId: uuid,
+                counterpartyName: 'Partner cp-1 (9000001)',
+                channelId: expect.any(String),
+                channelName: 'b2b',
+                daysWithoutTerritory: expect.any(Number),
+            },
+        ]);
+    });
+
+    it('replaces the items of a task opened for counterparties with the partner items in the next revision', async () => {
+        await addCounterparty('cp-1');
+        createActionTask.mockResolvedValue({ status: 201, body: { state: 'open', revision: 1 } });
+        await planner.planAll();
+        await sender.processDue();
+        await dataSource.query(
+            `UPDATE external_territory_task_episode SET "ackedHash" = 'counterparty-items'`,
+        );
+        await planner.planAll();
+        await sender.processDue();
+        expect(createActionTask).toHaveBeenCalledTimes(2);
+        expect(createActionTask.mock.calls[1][0]).toMatchObject({
+            businessKey: 'dept-1:1',
+            revision: 2,
+            items: [{ counterpartyName: 'Partner cp-1 (9000001)' }],
+        });
+        expect(await episodes()).toHaveLength(1);
     });
 
     it('sends the task to the head of the counterparty manager, the manager when there is no head, and the top of the hierarchy when there is no manager', async () => {
@@ -243,9 +319,7 @@ describe('territory task episodes', () => {
         createActionTask.mockResolvedValueOnce({ status: 201, body: { state: 'open' } });
         await planner.planAll();
         await sender.processDue();
-        await dataSource.query(
-            `UPDATE counterparty SET "createdAt" = "createdAt" - interval '1 day'`,
-        );
+        await dataSource.query(`UPDATE partner SET "createdAt" = "createdAt" - interval '1 day'`);
         createActionTask.mockResolvedValueOnce({ status: 409, body: { outcome: 'completed' } });
         await planner.planAll();
         await sender.processDue();

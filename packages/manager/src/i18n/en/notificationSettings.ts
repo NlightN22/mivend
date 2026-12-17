@@ -98,9 +98,9 @@ export default {
         },
         territory: {
             unassigned: {
-                label: 'Heads: counterparties without a territory',
+                label: 'Heads: partners without a territory',
                 description:
-                    "A daily task for the head of the counterparty's manager listing counterparties that have no territory in a channel.",
+                    'A daily task for the head of the partner owner listing partners that have no territory in a channel.',
             },
             'range-gain': {
                 label: 'Heads: products gained by a product territory range',
