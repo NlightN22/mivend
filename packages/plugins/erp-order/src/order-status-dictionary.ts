@@ -11,7 +11,8 @@ export type StatusFlag =
     | 'submitted'
     | 'rejected'
     | 'reservationConfirmed'
-    | 'externalDefault';
+    | 'externalDefault'
+    | 'externalNoReserve';
 
 export interface OrderStatusEntry extends Record<StatusFlag, boolean> {
     code: string;

@@ -99,3 +99,12 @@ export function nextExternalErpStatus(
     if (dictionary.has(derived, 'cancelled')) return derived;
     return dictionary.canAdvance(current, derived) ? derived : null;
 }
+
+// An external order whose status cannot be derived is "unknown" only while the ERP may still hold something for it;
+// with no live reserve and no deadline it has no active reserve, which is not a claim of waiting for shipment.
+export function underivedExternalStatus(
+    dictionary: OrderStatusDictionary,
+    hasReserveSignal: boolean,
+): string {
+    return dictionary.codeWith(hasReserveSignal ? 'externalDefault' : 'externalNoReserve');
+}

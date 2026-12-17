@@ -13,7 +13,11 @@ import { ctxQueryBounded, keysetBatches, KEYSET_BATCH_SIZE, withAggregateLock } 
 import { MoreThan } from 'typeorm';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 
-import { NEW_ORDER_POSTING, planExternalStatus } from './external-order-state';
+import {
+    NEW_ORDER_POSTING,
+    planExternalStatus,
+    underivedExternalStatus,
+} from './external-order-state';
 import {
     batchedLinesSignature,
     buildExternalOrderLines,
@@ -229,9 +233,16 @@ export class ExternalOrderService {
             dictionary,
             input.markedForDeletion,
         );
+        const hasReserveSignal = existing ? await this.hasReserveSignal(ctx, existing.id) : false;
+        const underived = underivedExternalStatus(dictionary, hasReserveSignal);
         const nextStatus = existing
-            ? plan.status
-            : (plan.status ?? input.erpStatus ?? dictionary.codeWith('externalDefault'));
+            ? plan.status === null &&
+              input.erpStatus === null &&
+              dictionary.has(existing.erpStatus, 'externalDefault') &&
+              underived !== existing.erpStatus
+                ? underived
+                : plan.status
+            : (plan.status ?? input.erpStatus ?? underived);
         const counterpartyFields = input.counterpartyErpId
             ? {
                   counterpartyId: counterparty ? String(counterparty.id) : null,
@@ -270,7 +281,7 @@ export class ExternalOrderService {
             return { kind: 'updated', orderId: existing.id, counterpartyPending };
         }
 
-        const createdStatus = nextStatus ?? dictionary.codeWith('externalDefault');
+        const createdStatus = nextStatus ?? underived;
         const placedAt = input.orderDate ?? new Date();
         const order = await repo.save(
             new Order({
@@ -297,6 +308,15 @@ export class ExternalOrderService {
         await this.insertLines(ctx, order, input, variants);
         await this.statusHistory.record(ctx, order.id, createdStatus, input.erpStatusAt);
         return { kind: 'created', orderId: String(order.id), counterpartyPending };
+    }
+
+    private async hasReserveSignal(ctx: RequestContext, orderId: string): Promise<boolean> {
+        const rows: unknown[] = await this.connection.getRepository(ctx, Order).query(
+            `SELECT 1 FROM "order" o WHERE o.id = $1::int AND o."customFieldsErpreserveuntil" IS NOT NULL
+             UNION ALL SELECT 1 FROM erp_order_reserve r WHERE r."orderId" = $2 LIMIT 1`,
+            [orderId, orderId],
+        );
+        return rows.length > 0;
     }
 
     private async loadVariants(

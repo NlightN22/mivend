@@ -12,6 +12,7 @@ const NONE = {
     rejected: false,
     reservationConfirmed: false,
     externalDefault: false,
+    externalNoReserve: false,
 };
 
 // Stages of mivend's own send/registration pipeline, which the ERP never observes; provisioned at boot.
@@ -66,5 +67,16 @@ export const MIVEND_ORDER_STATUSES: readonly OrderStatusEntry[] = [
         customerGroup: 'rejected',
         source: 'mivend',
         rejected: true,
+    },
+    {
+        ...NONE,
+        code: 'NO_ACTIVE_RESERVE',
+        name: 'Нет резерва в ERP',
+        description: 'Учётная система не сообщает ни статуса, ни резерва, ни срока резерва',
+        rank: 2,
+        customerGroup: 'no_reserve',
+        source: 'mivend',
+        terminal: true,
+        externalNoReserve: true,
     },
 ];

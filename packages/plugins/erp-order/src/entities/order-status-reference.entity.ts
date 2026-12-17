@@ -78,6 +78,10 @@ export class OrderStatusReference {
     @Column({ type: 'boolean', default: false })
     externalDefault!: boolean;
 
+    // Status of an external order that cannot be derived and has no live reserve and no reserve deadline.
+    @Column({ type: 'boolean', default: false })
+    externalNoReserve!: boolean;
+
     @Column({ type: 'boolean', default: false })
     isDeleted!: boolean;
 

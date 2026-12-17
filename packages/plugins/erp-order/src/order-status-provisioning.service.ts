@@ -9,9 +9,9 @@ export type SqlQuery = (sql: string, params: unknown[]) => Promise<unknown>;
 const UPSERT = `INSERT INTO "order_status_reference"
     ("code", "name", "rank", "terminal", "customerVisible", "description", "source",
      "customerGroup", "warehouseStarted", "shipped", "delivered", "cancelled",
-     "initial", "submitted", "rejected", "reservationConfirmed", "externalDefault",
+     "initial", "submitted", "rejected", "reservationConfirmed", "externalDefault", "externalNoReserve",
      "isDeleted", "sourceVersion")
- VALUES ($1,$2,$3,$4,$5,$6,'mivend',$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,false,'0')
+ VALUES ($1,$2,$3,$4,$5,$6,'mivend',$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,false,'0')
  ON CONFLICT ("code") DO UPDATE SET
     "name" = EXCLUDED."name", "rank" = EXCLUDED."rank",
     "terminal" = EXCLUDED."terminal", "customerVisible" = EXCLUDED."customerVisible",
@@ -21,7 +21,8 @@ const UPSERT = `INSERT INTO "order_status_reference"
     "initial" = EXCLUDED."initial", "submitted" = EXCLUDED."submitted",
     "rejected" = EXCLUDED."rejected",
     "reservationConfirmed" = EXCLUDED."reservationConfirmed",
-    "externalDefault" = EXCLUDED."externalDefault", "isDeleted" = false
+    "externalDefault" = EXCLUDED."externalDefault",
+    "externalNoReserve" = EXCLUDED."externalNoReserve", "isDeleted" = false
  WHERE "order_status_reference"."source" = 'mivend'`;
 
 // An atomic upsert per row, so a server and a worker booting together cannot collide. Also called by
@@ -45,6 +46,7 @@ export async function provisionMivendOrderStatuses(query: SqlQuery): Promise<voi
             s.rejected,
             s.reservationConfirmed,
             s.externalDefault,
+            s.externalNoReserve,
         ]);
     }
 }

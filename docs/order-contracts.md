@@ -495,6 +495,13 @@ string validated against the dictionary; `erpOrderStatus` stays the ERP's raw `s
   the health page (`rejected`), contract change (`initial`), external order state (`vendureState` from the flags).
 - **API:** Shop and Admin `orderStatuses` return the dictionary; storefront and manager build labels, badge variants
   and filter groups from it. Customer-facing labels are per `customerGroup` (i18n keys per group, none per status); the exact status name stays in the badge tooltip and the history, and an unknown group falls back to the status name.
+- **No active reserve (#511):** an external order whose status cannot be derived, with no live `erp_order_reserve` row and
+  no `erpReserveUntil`, gets the mivend-owned row `NO_ACTIVE_RESERVE` (role `externalNoReserve`, terminal, customer group
+  `no_reserve`, no shipment or warehouse flags) instead of the `externalDefault` row, which keeps meaning "unknown, young".
+  It is not an ERP cancel and releases nothing; its Vendure state stays `PaymentAuthorized` (no flag selects another),
+  so state-based manager counters are unchanged and no reserve figure counts it. A later derived ERP status or live
+  reserve moves it on by the forward-only rule. One migration reclassified the existing cohort, writing one status
+  history row per order.
 - **No backfill:** there is no compatibility layer; an order keeps whatever status string it has.
 
 ### Delivery point of an order (#245)

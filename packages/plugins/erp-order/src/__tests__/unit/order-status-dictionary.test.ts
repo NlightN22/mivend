@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { underivedExternalStatus } from '../../external-order-state';
 import { OrderStatusDictionary } from '../../order-status-dictionary';
 import { testOrderStatusDictionary } from '../../testing/order-status-fixture';
 
@@ -62,6 +63,7 @@ describe('role lookup', () => {
         expect(dictionary.codeWith('rejected')).toBe('REJECTED');
         expect(dictionary.codeWith('cancelled')).toBe('CANCELLED');
         expect(dictionary.codeWith('externalDefault')).toBe('CONFIRMED');
+        expect(dictionary.codeWith('externalNoReserve')).toBe('NO_ACTIVE_RESERVE');
     });
 
     it('fails loudly when a role has no status', () => {
@@ -70,5 +72,28 @@ describe('role lookup', () => {
 
     it('lists the codes of a customer group', () => {
         expect(dictionary.codesInGroup('in_transit').sort()).toEqual(['DELIVERING', 'SHIPPING']);
+    });
+});
+
+describe('no active reserve status', () => {
+    it('is neutral: terminal, no shipment flags, a plain Vendure state, not a cancel', () => {
+        const row = dictionary.get('NO_ACTIVE_RESERVE');
+        expect(row).toMatchObject({
+            terminal: true,
+            customerGroup: 'no_reserve',
+            source: 'mivend',
+        });
+        expect(
+            ['shipped', 'delivered', 'cancelled', 'warehouseStarted', 'reservationConfirmed'].some(
+                flag => dictionary.has('NO_ACTIVE_RESERVE', flag as 'shipped'),
+            ),
+        ).toBe(false);
+        expect(dictionary.vendureState('NO_ACTIVE_RESERVE')).toBe('PaymentAuthorized');
+    });
+
+    it('is picked only without a reserve signal, and a later ERP status moves the order on', () => {
+        expect(underivedExternalStatus(dictionary, false)).toBe('NO_ACTIVE_RESERVE');
+        expect(underivedExternalStatus(dictionary, true)).toBe('CONFIRMED');
+        expect(dictionary.canAdvance('NO_ACTIVE_RESERVE', 'APPROVED')).toBe(true);
     });
 });

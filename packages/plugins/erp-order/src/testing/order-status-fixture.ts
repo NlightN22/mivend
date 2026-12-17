@@ -14,6 +14,7 @@ const BASE = {
     rejected: false,
     reservationConfirmed: false,
     externalDefault: false,
+    externalNoReserve: false,
     description: '',
     source: 'erp' as const,
 };

@@ -105,5 +105,6 @@ export function toEntry(row: OrderStatusReference): OrderStatusEntry {
         rejected: row.rejected,
         reservationConfirmed: row.reservationConfirmed,
         externalDefault: row.externalDefault,
+        externalNoReserve: row.externalNoReserve,
     };
 }
