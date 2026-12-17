@@ -80,6 +80,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageMarketingActivity',
             'ReadRebate',
             'ReviewRebateSettlement',
+            'RecordRebateAcceptance',
         ],
         accessScopeConfig: {
             counterparty: 'own',
@@ -206,6 +207,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadDocumentTemplate',
             'ManageDocumentTemplates',
             'ApproveDocumentTemplate',
+            'RecordRebateAcceptance',
         ],
         accessScopeConfig: {
             counterparty: 'all',

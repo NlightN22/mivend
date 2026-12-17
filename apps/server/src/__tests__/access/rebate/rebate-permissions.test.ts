@@ -128,6 +128,7 @@ describe('rebate API permissions', () => {
     let agreementWriter: string;
     let reviewer: string;
     let settingsOnly: string;
+    let recorder: string;
 
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
         gqlOk<T>(base(), 'admin-api', query, variables, root);
@@ -163,6 +164,7 @@ describe('rebate API permissions', () => {
         agreementWriter = await actorWith('rebate-agreement-writer', ['ManageRebateAgreement']);
         reviewer = await actorWith('rebate-reviewer', ['ReviewRebateSettlement']);
         settingsOnly = await actorWith('rebate-settings', ['ManageCommercialSettings']);
+        recorder = await actorWith('rebate-recorder', ['RecordRebateAcceptance']);
     });
 
     afterAll(async () => {
@@ -233,6 +235,19 @@ describe('rebate API permissions', () => {
         expect(templates.errors).toEqual([]);
         const list = await admin(settingsOnly, `query { rebatePrograms(take: 1) { uuid } }`);
         expect(list.errors.join()).toMatch(DENIED);
+    });
+
+    const ON_BEHALF = `mutation($u: String!) { recordRebateProgramAcceptanceOnBehalf(programUuid: $u, partnerUuid: $u, termsVersion: 1) { uuid } }`;
+
+    it('opens the acceptance on behalf to its own right, and only for a caller who sees partners', async () => {
+        for (const token of [none, readOnly, nameless, agreementWriter]) {
+            const refused = await admin(token, ON_BEHALF, { u: UUID });
+            expect(refused.errors.join()).toMatch(DENIED);
+        }
+        const noPartners = await admin(recorder, ON_BEHALF, { u: UUID });
+        expect(noPartners.errors.join()).toMatch(DENIED);
+        const allowed = await admin(root, ON_BEHALF, { u: UUID });
+        expect(allowed.errors.join()).toContain('rebate.NOT_FOUND');
     });
 
     it.each(REVIEWS)('opens %s to the settlement preparation right only', async (name, query) => {

@@ -42,6 +42,21 @@ describe('rebate client view', () => {
     );
 });
 
+const ACCEPT = `mutation($u: String!) { acceptRebateProgramTerms(programUuid: $u, termsVersion: 1) { uuid } }`;
+
+describe('rebate program acceptance by the client', () => {
+    it('finds no program for a signed-out caller, which has no partner', async () => {
+        const result = await shop<Record<string, unknown>>('', ACCEPT, { u: UUID });
+        expect(result.errors.join()).toContain('rebate.NOT_FOUND');
+    });
+
+    it('finds no program for a customer whose partner has none', async () => {
+        const token = await customerToken('customer-a');
+        const result = await shop<Record<string, unknown>>(token, ACCEPT, { u: UUID });
+        expect(result.errors.join()).toContain('rebate.NOT_FOUND');
+    });
+});
+
 function emptyOf(value: unknown): unknown[] {
     if (Array.isArray(value)) return value;
     return value === null || value === undefined ? [] : [value];

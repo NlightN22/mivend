@@ -246,6 +246,11 @@ export const CustomPermission = {
         description:
             'Draft, suspend and end mass rebate programs and join partners to them or take them out (#484)',
     }),
+    RecordRebateAcceptance: new PermissionDefinition({
+        name: 'RecordRebateAcceptance',
+        description:
+            'Record, on behalf of a partner, its acceptance of the terms of a rebate program (A1)',
+    }),
     ReviewRebateSettlement: new PermissionDefinition({
         name: 'ReviewRebateSettlement',
         description:

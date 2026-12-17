@@ -38,6 +38,10 @@ export const READS: Array<[string, string]> = [
         `query($u: String!) { rebateProgramProgress(programUuid: $u, partnerUuid: $u) { ratePercent } }`,
     ],
     [
+        'rebateProgramAcceptances',
+        `query($u: String!) { rebateProgramAcceptances(programUuid: $u) { uuid } }`,
+    ],
+    [
         'rebateOverlapPreview',
         `query($u: String!) { rebateOverlapPreview(partnerUuid: $u, kind: "agreement", uuid: $u) { currency } }`,
     ],
