@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { adminGql } from '../../helpers/api';
 import { directorToken, findSeededContract } from '../../helpers/contracts';
 import { createPartner, managerId } from '../../fixtures/partners/setup';
-import { CONTRACTS_COUNTERPARTY, LIMIT_CONTRACT_ERP_ID } from '../../fixtures/seed-contracts';
+import { TERMS_CONTRACT_ERP_ID, TERMS_COUNTERPARTY } from '../../fixtures/seed-contracts';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
@@ -11,7 +11,7 @@ let commitmentId = '';
 let contractName = '';
 
 test.beforeAll(async () => {
-    const contract = await findSeededContract(LIMIT_CONTRACT_ERP_ID);
+    const contract = await findSeededContract(TERMS_CONTRACT_ERP_ID);
     counterpartyId = contract.counterpartyId;
     const current = await adminGql<{ counterparty: { currentPartner: { id: string } | null } }>(
         `query($c: ID!) { counterparty(id: $c) { currentPartner { id } } }`,
@@ -20,7 +20,7 @@ test.beforeAll(async () => {
     );
     if (!current.data.counterparty.currentPartner) {
         await createPartner(
-            CONTRACTS_COUNTERPARTY.erpId,
+            TERMS_COUNTERPARTY.erpId,
             `E2E Partner Terms ${Date.now()}`,
             await managerId('Petr', 'Manager'),
         );
@@ -65,7 +65,7 @@ let counterpartyId = '';
 const field = (page: Page, name: string) => page.locator(`#special-terms-field-${name}`);
 const pickedCounterparty = (page: Page) =>
     field(page, 'counterpartyIds').getByRole('checkbox', {
-        name: new RegExp(CONTRACTS_COUNTERPARTY.shortName),
+        name: new RegExp(TERMS_COUNTERPARTY.shortName),
     });
 
 const ddmmyyyy = (offset: number): string =>
@@ -109,7 +109,9 @@ test('a filing with a commitment of the picked counterparty is accepted and open
     page,
 }) => {
     await fillForm(page, 'e2e-with-link');
-    await page.getByRole('button', { name: 'Contract', exact: true }).click();
+    const contractButton = page.getByRole('button', { name: 'Contract', exact: true });
+    await contractButton.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await contractButton.click();
     await page
         .getByTestId('search-select-option')
         .filter({ hasText: contractName })

@@ -4,10 +4,15 @@ export const CONTRACTS_COUNTERPARTY = {
     erpId: 'e2e-cnt-contracts',
     shortName: 'Contracts Test Ltd',
 };
+export const TERMS_COUNTERPARTY = {
+    erpId: 'e2e-cnt-terms',
+    shortName: 'Special Terms Test Ltd',
+};
+export const TERMS_CONTRACT_ERP_ID = 'e2e-contract-terms';
 export const AMENDMENT_CONTRACT_ERP_ID = 'e2e-contract-amend';
 export const LIMIT_CONTRACT_ERP_ID = 'e2e-contract-limit';
 
-// Own counterparty and contracts, so amendments and open limit requests never touch other specs' data.
+// Own counterparties and contracts, so amendments, open limit requests and the special terms partner never touch other specs' data.
 export const contractsSeedRecords = [
     {
         type: 'erpUser' as const,
@@ -53,6 +58,32 @@ export const contractsSeedRecords = [
             priceTypeId: 'WHOLESALE',
             creditLimit: '100000',
             debtDaysLimit: 14,
+            isActive: true,
+        },
+    },
+    {
+        type: 'counterparty' as const,
+        data: {
+            erpId: TERMS_COUNTERPARTY.erpId,
+            legalName: `${TERMS_COUNTERPARTY.shortName} LLC`,
+            shortName: TERMS_COUNTERPARTY.shortName,
+            inn: '5100000078',
+            creditLimit: 100000,
+            creditBalance: 0,
+            paymentDelayDays: 30,
+            priceType: 'WHOLESALE',
+            isActive: true,
+            departmentId: 'dept-sales',
+        },
+    },
+    {
+        type: 'contract' as const,
+        data: {
+            erpId: TERMS_CONTRACT_ERP_ID,
+            counterpartyErpId: TERMS_COUNTERPARTY.erpId,
+            name: 'E2E terms contract',
+            organizationId: 'e2e-org-001',
+            priceTypeId: 'WHOLESALE',
             isActive: true,
         },
     },
