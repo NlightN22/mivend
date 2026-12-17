@@ -110,6 +110,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'every change is a new immutable version row carrying its author and publication time',
     RequiredSignedDocument:
         'rule rows seeded at start by the plugin that owns the object type; no write API',
+    RebateAgreementContract:
+        'covered contracts change only while the agreement is a draft and are frozen with the filed version',
     RebateAccrualSlice:
         'append-only accrual rows booked by the accrual run, themselves the audit record',
     RebateGrowthBase: 'write-once fixed growth base, copied to the settlement it serves',

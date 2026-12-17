@@ -15,6 +15,7 @@ import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
 import { overlappingRebate, sameMetricRebates } from './rebate-live-overlap';
 import { overlapCovered } from './overlap/rebate-overlap-coverage';
 import { keepRecipient } from './rebate-recipient';
+import { RebateSignedDocumentsService } from './signed-documents/rebate-signed-documents.service';
 import { termIssues } from './templates/document-terms';
 
 export type RebateApprovalOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
@@ -47,6 +48,7 @@ export class RebateApprovalService {
         private readonly port: RebateApprovalPort,
         private readonly accessScope: AccessScopeService,
         private readonly facts: RebateFactPort,
+        private readonly signed: RebateSignedDocumentsService,
     ) {}
 
     // Every caller takes the partner lock first, then the agreement lock; both are re-entrant inside one transaction.
@@ -170,6 +172,7 @@ export class RebateApprovalService {
             if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
             const clash = await this.overlapWith(txCtx, agreementUuid);
             if (clash) throw new RebateAgreementError('OVERLAP', [clash]);
+            await this.signed.assertCanFile(txCtx, agreementUuid, row.partnerUuid);
             const recipient = await keepRecipient(
                 this.connection,
                 txCtx,
@@ -224,7 +227,8 @@ export class RebateApprovalService {
             }
             const approved =
                 input.outcome === 'approved' &&
-                (await this.overlapWith(txCtx, input.agreementUuid)) === null;
+                (await this.overlapWith(txCtx, input.agreementUuid)) === null &&
+                !(await this.signed.blocksActivation(txCtx, input.agreementUuid));
             await ctxQuery(
                 this.connection,
                 txCtx,

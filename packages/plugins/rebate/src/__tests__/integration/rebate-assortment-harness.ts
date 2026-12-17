@@ -41,6 +41,13 @@ export let accrual: RebateAccrualService;
 export let settlements: RebateSettlementService;
 export let overlaps: RebateOverlapService;
 export let growthBases: RebateGrowthBaseService;
+export const signedAnswer = { refuse: false, blocked: false };
+const signedGate = {
+    assertCanFile: async (): Promise<void> => {
+        if (signedAnswer.refuse) throw new RebateAgreementError('SIGNED_DOCUMENT_REQUIRED', ['7']);
+    },
+    blocksActivation: async (): Promise<boolean> => signedAnswer.blocked,
+};
 export const overlapPort = new RebateOverlapApprovalPort();
 export const overlapRequests: string[] = [];
 export const source = new FakeSalesLines();
@@ -130,7 +137,7 @@ export function installAssortmentHarness(): void {
             `CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar unique, version int default 1,
             "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
             "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
-            "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, assortment jsonb, growth jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+            "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, "approvalRequestId" varchar, assortment jsonb, growth jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
             `CREATE TABLE partner_commitment (id serial primary key, uuid uuid, number varchar, "partnerId" int, kind varchar, currency varchar,
             target numeric(18,3), status varchar, "validFrom" date, "validTo" date)`,
             `CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
@@ -171,6 +178,7 @@ export function installAssortmentHarness(): void {
             { enqueue: async () => void (enqueued += 1) } as never,
             { getActorErpId: async () => 'erp-1' } as never,
             facts,
+            signedGate as never,
         );
         growthBases = new RebateGrowthBaseService(connection, facts);
         const share = new RebateOverlapShareService(connection, facts, growthBases);
@@ -208,6 +216,8 @@ export function installAssortmentHarness(): void {
     });
 
     beforeEach(async () => {
+        signedAnswer.refuse = false;
+        signedAnswer.blocked = false;
         boughtIn = {};
         turnoverFrom = {};
         turnoverReads.length = 0;

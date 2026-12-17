@@ -6,6 +6,10 @@ export const READS: Array<[string, string]> = [
         'rebateAgreementsOfPartner',
         `query($u: String!) { rebateAgreementsOfPartner(partnerUuid: $u) { uuid } }`,
     ],
+    [
+        'rebateAgreementSignedDocuments',
+        `query($u: String!) { rebateAgreementSignedDocuments(uuid: $u) { agreementUuid } }`,
+    ],
     ['rebateProgress', `query($u: String!) { rebateProgress(agreementUuid: $u) { ratePercent } }`],
     ['rebateSettlements', `query($u: String!) { rebateSettlements(agreementUuid: $u) { uuid } }`],
     [

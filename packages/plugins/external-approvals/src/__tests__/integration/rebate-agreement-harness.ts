@@ -119,6 +119,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         port,
         { getActorErpId: async () => actor.erpId } as never,
         new RebateFactPort(),
+        { assertCanFile: async () => undefined, blocksActivation: async () => false } as never,
     );
     new RebateAgreementApprovalRequestService(connection, port, new RebateFactPort(), {
         instanceType: 'central',

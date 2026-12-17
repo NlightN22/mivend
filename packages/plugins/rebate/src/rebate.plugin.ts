@@ -26,6 +26,8 @@ import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { RebateSettlementService } from './rebate-settlement.service';
 import gql from 'graphql-tag';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { ChecksPlugin } from '@mivend/plugin-checks';
+import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { RebateAgreementService } from './rebate-agreement.service';
 import { MechanismTemplateReadService } from './templates/mechanism-template-read.service';
 import { MechanismTemplateResolver } from './templates/mechanism-template.resolver';
@@ -76,6 +78,15 @@ import { RebateOverlapResolver } from './overlap/rebate-overlap.resolver';
 import { rebateOverlapSchema } from './overlap/rebate-overlap.schema';
 import { RebateOverlapService } from './overlap/rebate-overlap.service';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
+import { RebateAgreementContract } from './entities/rebate-agreement-contract.entity';
+import { RebateCoveredContractsService } from './signed-documents/rebate-covered-contracts.service';
+import { RebateDocumentSubjectService } from './signed-documents/rebate-document-subject.service';
+import {
+    RebateAgreementCoveredContractsResolver,
+    RebateSignedDocumentsResolver,
+} from './signed-documents/rebate-signed-documents.resolver';
+import { rebateSignedDocumentsSchema } from './signed-documents/rebate-signed-documents.schema';
+import { RebateSignedDocumentsService } from './signed-documents/rebate-signed-documents.service';
 import { RebateRecipientService } from './rebate-recipient.service';
 import { RebateRecipientReadService } from './rebate-recipient-read.service';
 import {
@@ -87,7 +98,13 @@ import {
 } from './rebate-recipient-fields.resolver';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin],
+    imports: [
+        PluginCommonModule,
+        NumberingPlugin,
+        AccessControlPlugin,
+        ChecksPlugin,
+        CounterpartyPlugin,
+    ],
     entities: [
         MechanismTemplate,
         RebateAgreement,
@@ -99,8 +116,12 @@ import {
         RebateProgram,
         RebateProgramParticipation,
         RebateOverlapApproval,
+        RebateAgreementContract,
     ],
     providers: [
+        RebateSignedDocumentsService,
+        RebateCoveredContractsService,
+        RebateDocumentSubjectService,
         RebateOverlapService,
         RebateOverlapShareService,
         RebateOverlapApprovalPort,
@@ -180,6 +201,7 @@ import {
             ${mechanismTemplateSchema}
             ${rebatePartiesSchema}
             ${rebateOverlapSchema}
+            ${rebateSignedDocumentsSchema}
         `,
         resolvers: [
             RebateResolver,
@@ -192,6 +214,8 @@ import {
             MechanismTemplateResolver,
             RebatePartiesResolver,
             RebateOverlapResolver,
+            RebateSignedDocumentsResolver,
+            RebateAgreementCoveredContractsResolver,
             RebateAgreementRecipientResolver,
             RebateAgreementRowRecipientResolver,
             RebateSettlementRowRecipientResolver,

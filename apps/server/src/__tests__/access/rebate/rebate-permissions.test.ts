@@ -41,6 +41,11 @@ const WRITES: Array<[string, string, Record<string, unknown>]> = [
         { u: UUID },
     ],
     [
+        'setRebateAgreementCoveredContracts',
+        `mutation($u: String!) { setRebateAgreementCoveredContracts(uuid: $u, contractIds: ["1"]) { uuid } }`,
+        { u: UUID },
+    ],
+    [
         'suspendRebateAgreement',
         `mutation($u: String!) { suspendRebateAgreement(uuid: $u) { uuid } }`,
         { u: UUID },
@@ -259,6 +264,7 @@ describe('rebate API permissions', () => {
     const PARTNER_BOUND = [
         'rebateAgreement',
         'rebateAgreementsOfPartner',
+        'rebateAgreementSignedDocuments',
         'rebateProgress',
         'rebateSettlements',
         'rebateProgramProgress',

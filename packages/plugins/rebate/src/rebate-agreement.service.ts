@@ -37,6 +37,9 @@ export class RebateAgreementError extends Error {
             | 'RECIPIENT_REQUIRED'
             | 'SCOPE_UNKNOWN'
             | 'RECIPIENT_NOT_OF_PARTNER'
+            | 'COVERED_CONTRACTS_REQUIRED'
+            | 'CONTRACT_NOT_OF_PARTNER'
+            | 'SIGNED_DOCUMENT_REQUIRED'
             | 'INVALID',
         readonly issues: Array<DraftIssue | string> = [],
     ) {
