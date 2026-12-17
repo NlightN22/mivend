@@ -217,6 +217,10 @@ describe('territory task episodes', () => {
                 channelId: expect.any(String),
                 channelName: 'b2b',
                 daysWithoutTerritory: expect.any(Number),
+                partnerUuid: uuid,
+                partnerNumber: '9000001',
+                partnerName: 'Partner cp-1',
+                counterpartiesCount: 2,
             },
         ]);
     });
@@ -235,7 +239,7 @@ describe('territory task episodes', () => {
         expect(createActionTask.mock.calls[1][0]).toMatchObject({
             businessKey: 'dept-1:1',
             revision: 2,
-            items: [{ counterpartyName: 'Partner cp-1 (9000001)' }],
+            items: [{ counterpartyName: 'Partner cp-1 (9000001)', partnerName: 'Partner cp-1' }],
         });
         expect(await episodes()).toHaveLength(1);
     });

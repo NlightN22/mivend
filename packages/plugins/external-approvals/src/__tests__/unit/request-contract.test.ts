@@ -105,6 +105,10 @@ const taskInput = {
             channelId: 'ch-1',
             channelName: 'Channel 1',
             daysWithoutTerritory: 3,
+            partnerUuid: '4f1b2c3d-1111-4222-8333-444455556666',
+            partnerNumber: '9000001',
+            partnerName: 'Customer 1',
+            counterpartiesCount: 2,
         },
     ],
 };
@@ -383,7 +387,7 @@ describe('every request body satisfies the approvals contract table', () => {
 
 describe('action task body', () => {
     const feed = {
-        partnerUuid: 'pt-1',
+        partnerUuid: '4f1b2c3d-1111-4222-8333-444455556666',
         partnerNumber: '9000001',
         partnerName: 'Partner 1',
         counterpartiesCount: 2,
@@ -407,6 +411,24 @@ describe('action task body', () => {
             null,
         ],
         ['negative days', () => task({}, [{ ...feed, daysWithout: -4 }]), null],
+        [
+            'a zero counterparties count is omitted',
+            () => task({}, [{ ...feed, counterpartiesCount: 0 }]),
+            null,
+        ],
+        [
+            'a huge counterparties count is capped',
+            () => task({}, [{ ...feed, counterpartiesCount: 5_000_000 }]),
+            null,
+        ],
+        [
+            'a zero counterparties count sent on the wire',
+            () => ({
+                ...(task({}) as { items: object[] }),
+                items: [{ ...(task({}) as { items: object[] }).items[0], counterpartiesCount: 0 }],
+            }),
+            'counterpartiesCount',
+        ],
         ['no items closes the task', () => task({}, []), null],
         [
             'huge names',

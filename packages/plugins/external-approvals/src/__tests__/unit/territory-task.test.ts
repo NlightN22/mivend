@@ -88,7 +88,7 @@ describe('body', () => {
         expect(items[0].counterpartyName).toHaveLength(200);
         expect(items[0].counterpartyName.endsWith(' (9000001)')).toBe(true);
     });
-    it('carries the partner uuid and a name with the number, in the pinned item shape', () => {
+    it('keeps the temporary required mapping and adds the real partner fields', () => {
         const [item] = toTaskItems([{ ...feed(1)[0], partnerName: 'Partner A' }]);
         expect(item).toEqual({
             counterpartyId: 'pt-0',
@@ -96,7 +96,22 @@ describe('body', () => {
             channelId: 'ch-1',
             channelName: 'Channel',
             daysWithoutTerritory: 0,
+            partnerUuid: 'pt-0',
+            partnerNumber: '9000001',
+            partnerName: 'Partner A',
+            counterpartiesCount: 2,
         });
+    });
+    it('cuts the plain name to 200 and the number to 64, without the number suffix', () => {
+        const [item] = toTaskItems([{ ...feed(1)[0], partnerNumber: ` ${'9'.repeat(80)} ` }]);
+        expect(item.partnerName).toBe('x'.repeat(200));
+        expect(item.partnerNumber).toBe('9'.repeat(64));
+    });
+    it('omits the counterparties count when it is below 1 and caps it at one million', () => {
+        const [zero] = toTaskItems([{ ...feed(1)[0], counterpartiesCount: 0 }]);
+        expect(zero).not.toHaveProperty('counterpartiesCount');
+        const [big] = toTaskItems([{ ...feed(1)[0], counterpartiesCount: 2_000_000 }]);
+        expect(big.counterpartiesCount).toBe(1_000_000);
     });
     it('keeps a long number whole in the label and falls back to it for an empty name', () => {
         expect(partnerLabel('', '9000001')).toBe('9000001 (9000001)');

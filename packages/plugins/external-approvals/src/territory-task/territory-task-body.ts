@@ -6,13 +6,16 @@ import { httpsLink } from '../request-links';
 export const TERRITORY_TASK_KIND = 'territory.unassigned';
 export const MAX_TASK_ITEMS = 500;
 
-// Field names are the pinned contract's; they carry a partner (see toTaskItems).
 export interface TerritoryTaskItem {
     counterpartyId: string;
     counterpartyName: string;
     channelId: string;
     channelName: string;
     daysWithoutTerritory: number;
+    partnerUuid: string;
+    partnerNumber: string;
+    partnerName: string;
+    counterpartiesCount?: number;
 }
 
 export interface TerritoryTaskBody {
@@ -40,8 +43,8 @@ export const businessKeyOf = (subjectId: string, episode: number): string =>
 export const idempotencyKeyOf = (businessKey: string, revision: number): string =>
     createHash('sha256').update(`${businessKey}\n${revision}`).digest('hex');
 
-// TEMPORARY: the pinned item schema has no partner fields, so uuid goes in counterpartyId and "<name> (<number>)" in
-// counterpartyName; dropped when the additive Work contract (partnerUuid, partnerNumber, partnerName, counterpartiesCount) lands.
+// TEMPORARY: counterpartyId/counterpartyName (partner uuid, "<name> (<number>)") stay required by Work until it makes
+// them optional; partnerUuid, partnerNumber, partnerName and counterpartiesCount are the real fields.
 export const partnerLabel = (name: string, number: string): string => {
     const suffix = ` (${number})`.slice(0, 100);
     return `${name.trim().slice(0, 200 - suffix.length) || number}${suffix}`.slice(0, 200);
@@ -54,6 +57,12 @@ export function toTaskItems(items: UnassignedFeedItem[]): TerritoryTaskItem[] {
         channelId: item.channelUuid,
         channelName: clip(item.channelName, item.channelUuid),
         daysWithoutTerritory: Math.max(0, Math.trunc(item.daysWithout)),
+        partnerUuid: item.partnerUuid,
+        partnerNumber: item.partnerNumber.trim().slice(0, 64) || item.partnerUuid.slice(0, 64),
+        partnerName: clip(item.partnerName, item.partnerNumber),
+        ...(item.counterpartiesCount >= 1 && {
+            counterpartiesCount: Math.min(Math.trunc(item.counterpartiesCount), 1_000_000),
+        }),
     }));
 }
 
