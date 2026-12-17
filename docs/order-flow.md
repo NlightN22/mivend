@@ -452,8 +452,8 @@ against ERP (a test database) by upstream, not theoretical:
   (`owner_id=null` = shared classifier, `owner_id=<productId>` = product-owned packaging unit):
   `ratio_to_base` (units-per-package, consistent across products), `weight_kg`/`volume_l` (for
   the packaging unit as a whole, not per piece inside it).
-  **`volume_l` actually carries cubic metres** (the contract's name is wrong); mivend stores and
-  shows it as m³ (`UnitRecord.volumeM3`, `unitVolumeM3`) with no conversion.
+  `volume_l` is the package volume in litres (the source carried cubic metres before the 2026-12 fix); mivend
+  stores and shows it as m³ (`UnitRecord.volumeM3`, `unitVolumeM3`), dividing by 1000 on receipt.
 
 **Data model — single variant stays in base units, ERP data is informational, enforcement is
 branch-conditional:**

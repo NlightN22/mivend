@@ -110,7 +110,7 @@ describe('UnitStreamHandler', () => {
                 ownerId: 'product-1',
                 ratioToBase: 12,
                 weightKg: 5.5,
-                volumeM3: 3.2,
+                volumeM3: 0.0032,
             }),
         );
     });
@@ -145,7 +145,7 @@ describe('UnitStreamHandler', () => {
                 unitRatioToBase: 4,
                 unitName: 'Box',
                 unitWeightKg: 16.8,
-                unitVolumeM3: 18.5,
+                unitVolumeM3: 0.0185,
             },
         });
         expect(updateQueryBuilder.where).toHaveBeenCalledWith(
@@ -155,7 +155,7 @@ describe('UnitStreamHandler', () => {
         expect(updateQueryBuilder.andWhere).toHaveBeenCalledWith('"deletedAt" IS NULL');
         expect(updateQueryBuilder.andWhere).toHaveBeenCalledWith(
             expect.stringContaining('IS DISTINCT FROM'),
-            { unitRatioToBase: 4, unitName: 'Box', unitWeightKg: 16.8, unitVolumeM3: 18.5 },
+            { unitRatioToBase: 4, unitName: 'Box', unitWeightKg: 16.8, unitVolumeM3: 0.0185 },
         );
         expect(updateQueryBuilder.execute).toHaveBeenCalled();
     });
@@ -180,7 +180,7 @@ describe('UnitStreamHandler', () => {
             '"customFieldsDefaultsalesunitid" IS NULL',
         );
         expect(updateQueryBuilder.set).toHaveBeenCalledWith({
-            customFields: { unitRatioToBase: 1, unitWeightKg: 0.4, unitVolumeM3: 0.002 },
+            customFields: { unitRatioToBase: 1, unitWeightKg: 0.4, unitVolumeM3: 0.000002 },
         });
     });
 

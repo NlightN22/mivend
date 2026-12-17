@@ -40,8 +40,8 @@ export class UnitStreamHandler implements InboundStreamHandler {
             typeof payload.ownerId === 'string' && payload.ownerId !== '' ? payload.ownerId : null;
         const ratioToBase = typeof payload.ratioToBase === 'number' ? payload.ratioToBase : 0;
         const weightKg = typeof payload.weightKg === 'number' ? payload.weightKg : null;
-        // The contract names this field volume_l, but the ERP sends cubic metres.
-        const volumeM3 = typeof payload.volumeL === 'number' ? payload.volumeL : null;
+        // The contract carries litres; the column stores cubic metres.
+        const volumeM3 = typeof payload.volumeL === 'number' ? payload.volumeL / 1000 : null;
         const isDeleted = payload.isDeleted === true;
 
         const repo = this.connection.getRepository(ctx, UnitRecord);
