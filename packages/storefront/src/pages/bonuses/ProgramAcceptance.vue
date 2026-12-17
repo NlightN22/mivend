@@ -2,7 +2,8 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvModal, MvNotice } from '@mivend/ui-kit';
-import { formatDay } from './bonusView';
+import { formatMinor } from '../account/balanceFormat';
+import { formatDay, formatPeriod } from './bonusView';
 import type { BonusProgram } from './useProgramProgress';
 
 const props = defineProps<{
@@ -65,6 +66,29 @@ const errorText = (code: string): string =>
                     })
                 }}
             </p>
+            <ul class="acc__terms" data-testid="program-accept-terms">
+                <li>
+                    {{
+                        t('bonuses.acceptance.termsPeriod', {
+                            period: formatPeriod(props.program.periodFrom, props.program.periodTo),
+                        })
+                    }}
+                </li>
+                <li v-if="props.program.goalAmount != null">
+                    {{
+                        t('bonuses.acceptance.termsGoal', {
+                            amount: formatMinor(props.program.goalAmount, props.program.currency),
+                        })
+                    }}
+                </li>
+                <li v-if="props.program.limitAmount != null">
+                    {{
+                        t('bonuses.acceptance.termsLimit', {
+                            amount: formatMinor(props.program.limitAmount, props.program.currency),
+                        })
+                    }}
+                </li>
+            </ul>
             <div class="acc__buttons">
                 <MvButton variant="secondary" @click="confirmOpen = false">{{
                     t('bonuses.acceptance.cancel')
@@ -92,6 +116,10 @@ const errorText = (code: string): string =>
     margin: 0;
     font-weight: 700;
     color: var(--app-nav-text-strong);
+}
+.acc__terms {
+    margin: 0 0 12px;
+    padding-left: 20px;
 }
 .acc__buttons {
     display: flex;

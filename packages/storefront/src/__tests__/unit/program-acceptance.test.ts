@@ -12,6 +12,11 @@ const program = (over: Record<string, unknown>): BonusProgram =>
         termsVersion: 3,
         acceptedTermsVersion: null,
         needsAcceptance: true,
+        currency: 'RUB',
+        periodFrom: '2027-01-01',
+        periodTo: '2027-12-31',
+        goalAmount: 500000,
+        limitAmount: null,
         ...over,
     }) as unknown as BonusProgram;
 
@@ -35,6 +40,11 @@ describe('program acceptance card', () => {
         await w.get('[data-testid=program-accept]').trigger('click');
         expect(document.body.textContent).toContain('program 501, version 3');
         expect(w.emitted('accept')).toBeUndefined();
+        const terms =
+            document.querySelector('[data-testid=program-accept-terms]')?.textContent ?? '';
+        expect(terms).toContain('Period:');
+        expect(terms).toContain('Goal:');
+        expect(terms).not.toContain('Bonus cap');
         (document.querySelector('[data-testid=program-accept-confirm]') as HTMLElement).click();
         expect(w.emitted('accept')).toHaveLength(1);
     });

@@ -28,6 +28,9 @@ const ru: typeof en = {
             acceptedOn: 'Принято {date}, версия {version}',
             confirmTitle: 'Принять условия программы',
             confirmText: 'Принять условия программы {number}, версия {version}?',
+            termsPeriod: 'Период: {period}',
+            termsGoal: 'Цель: {amount}',
+            termsLimit: 'Лимит бонуса: {amount}',
             confirm: 'Принять',
             cancel: 'Отмена',
             errors: {

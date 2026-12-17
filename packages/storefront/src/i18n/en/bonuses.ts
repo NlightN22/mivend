@@ -26,6 +26,9 @@ export default {
             acceptedOn: 'Accepted {date}, version {version}',
             confirmTitle: 'Accept the program terms',
             confirmText: 'Accept the terms of program {number}, version {version}?',
+            termsPeriod: 'Period: {period}',
+            termsGoal: 'Goal: {amount}',
+            termsLimit: 'Bonus cap: {amount}',
             confirm: 'Accept',
             cancel: 'Cancel',
             errors: {
