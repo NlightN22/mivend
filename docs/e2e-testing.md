@@ -170,6 +170,7 @@ read by `infrastructure/scripts/e2e-group.sh`. Add a row for every new folder or
 | `exchange-cancel` | integration | order cancel after publish | `02-cancel` |
 | `exchange-cancel-before-publish` | integration | order cancel before publish | `03-cancel-before-publish` |
 | `exchange-cleanup` | integration | run cleanup | `04-cleanup` |
+| `exchange-acting` | integration | staff order for a counterparty without a portal login by acting, ERP status in the manager card | `07-acting-placement` |
 | `category-feed` | integration | category visibility on the real ERP feed: deleted parent, inactive, revive, late parent, move, tombstone (#264); all scenarios passed on the real feed with the ERP owner on 2026-10-27 | `05-category-feed 06-category-feed` |
 
 `category-feed` needs ERP-side fixture categories whose ids sit in the staging env file as `STAGING_FEED_CAT_<KEY>` (keys in
