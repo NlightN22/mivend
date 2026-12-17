@@ -6,6 +6,8 @@ import { i18n, setLocale } from '../../i18n';
 import { placedByLabel } from '../../components/orders/ordersListRows';
 import type { ManagerOption, OrderListItem } from '../../api/orders';
 
+const terms = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock('../../api/contracts', () => ({ fetchCounterpartyContractTerms: terms.fetch }));
 vi.mock('../../api/reservation', () => ({
     fetchOrderContracts: vi.fn().mockResolvedValue([]),
     setOrderContract: vi.fn(),
@@ -39,12 +41,13 @@ describe('order header contract', () => {
     beforeEach(() => {
         setLocale('en');
         setActivePinia(createPinia());
+        terms.fetch.mockReset().mockResolvedValue([{ erpId: 'erp-contract-1', name: 'Supply 1' }]);
     });
 
     const mountHeader = (customFields: Record<string, unknown>) =>
         mount(OrderHeaderFields, {
             props: {
-                order: { id: '1', shippingLines: [], counterparty: null, customFields },
+                order: { id: '1', shippingLines: [], counterparty: { id: 'cp-1' }, customFields },
                 reservedUntil: null,
                 contractLocked: false,
                 blockedSkus: [],
@@ -63,6 +66,7 @@ describe('order header contract', () => {
         });
 
     it('shows the ERP contract read-only and no warning for an external order', async () => {
+        terms.fetch.mockResolvedValue([]);
         const w = mountHeader({ isExternal: true, erpContractId: 'erp-contract-1' });
         await flushPromises();
         expect(w.get('[data-testid="order-erp-contract"]').text()).toBe(
@@ -70,6 +74,25 @@ describe('order header contract', () => {
         );
         expect(w.text()).not.toContain('No active contract');
         expect(w.find('.order-contract').exists()).toBe(false);
+    });
+
+    it('shows the contract name when the counterparty has a matching contract', async () => {
+        const w = mountHeader({ isExternal: true, erpContractId: 'erp-contract-1' });
+        await flushPromises();
+        expect(terms.fetch).toHaveBeenCalledWith('cp-1');
+        expect(w.get('[data-testid="order-erp-contract"]').text()).toBe(
+            'Contract from the ERP: Supply 1',
+        );
+    });
+
+    it('falls back to the id when no contract matches or the load fails', async () => {
+        const noMatch = mountHeader({ isExternal: true, erpContractId: 'other' });
+        await flushPromises();
+        expect(noMatch.get('[data-testid="order-erp-contract"]').text()).toContain('other');
+        terms.fetch.mockRejectedValue(new Error('down'));
+        const failed = mountHeader({ isExternal: true, erpContractId: 'erp-contract-1' });
+        await flushPromises();
+        expect(failed.get('[data-testid="order-erp-contract"]').text()).toContain('erp-contract-1');
     });
 
     it('keeps the contract panel and its warning for a portal order', async () => {

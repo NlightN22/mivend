@@ -4,13 +4,14 @@ import { formatDate } from '../../i18n/format';
 import type { OrderDetail } from '../../api/orderDetail';
 import type { ProblemTone } from '../../utils/problemTone';
 import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
+import { useErpContractName } from '../../composables/useErpContractName';
 import OrderContractPanel from './OrderContractPanel.vue';
 import OrderDeliveryPanel from './OrderDeliveryPanel.vue';
 import OrderErpRegistration from './OrderErpRegistration.vue';
 import ErpDocumentsLink from '../erp-documents/ErpDocumentsLink.vue';
 
 const { t } = useI18n();
-defineProps<{
+const props = defineProps<{
     order: OrderDetail;
     reservedUntil: string | null;
     contractLocked: boolean;
@@ -20,6 +21,10 @@ defineProps<{
     canEditDelivery: boolean;
 }>();
 defineEmits<{ changed: [] }>();
+const erpContractName = useErpContractName(
+    () => (props.order.customFields.isExternal ? props.order.counterparty?.id : null),
+    () => props.order.customFields.erpContractId,
+);
 </script>
 
 <template>
@@ -33,7 +38,7 @@ defineEmits<{ changed: [] }>();
             <dd>
                 <span v-if="order.customFields.isExternal" data-testid="order-erp-contract">
                     {{ t('orderDetail.contract.fromErp') }}:
-                    {{ order.customFields.erpContractId ?? '—' }}
+                    {{ erpContractName ?? order.customFields.erpContractId ?? '—' }}
                 </span>
                 <OrderContractPanel
                     v-else
