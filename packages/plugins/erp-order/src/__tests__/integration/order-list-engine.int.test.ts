@@ -20,6 +20,7 @@ import {
     TestLine,
     TestOrder,
     counterpartySchema,
+    nestOrder,
 } from './order-list.fixtures';
 
 const groupSchema = new EntitySchema({
@@ -107,40 +108,42 @@ beforeEach(async () => {
         .save({ counterpartyId: cps.mine });
     const orders = dataSource.getRepository(TestOrder);
     const base = { counterpartyId: cps.mine, customerId: customer.id };
-    await orders.save([
-        {
-            ...base,
-            code: 'A1',
-            createdAt: day(1),
-            orderPlacedAt: day(1),
-            subTotalWithTax: 100,
-            erpStatus: 'PENDING',
-            reservationState: 'RESERVED',
-            placedBy: '2',
-        },
-        {
-            ...base,
-            code: 'A2',
-            createdAt: day(2),
-            orderPlacedAt: day(2),
-            subTotalWithTax: 300,
-            shippingWithTax: 50,
-            state: 'Cancelled',
-            erpStatus: 'REJECTED',
-            hasCheckFindings: true,
-        },
-        {
-            ...base,
-            code: 'B1',
-            createdAt: day(3),
-            subTotalWithTax: 200,
-            state: 'Delivered',
-            failureReason: 'INSUFFICIENT_STOCK',
-            reservationState: 'FAILED',
-            placedBy: '3',
-        },
-        { code: 'Z9', createdAt: day(4), counterpartyId: cps.other, subTotalWithTax: 50 },
-    ]);
+    await orders.save(
+        [
+            {
+                ...base,
+                code: 'A1',
+                createdAt: day(1),
+                orderPlacedAt: day(1),
+                subTotalWithTax: 100,
+                erpStatus: 'PENDING',
+                reservationState: 'RESERVED',
+                placedBy: '2',
+            },
+            {
+                ...base,
+                code: 'A2',
+                createdAt: day(2),
+                orderPlacedAt: day(2),
+                subTotalWithTax: 300,
+                shippingWithTax: 50,
+                state: 'Cancelled',
+                erpStatus: 'REJECTED',
+                hasCheckFindings: true,
+            },
+            {
+                ...base,
+                code: 'B1',
+                createdAt: day(3),
+                subTotalWithTax: 200,
+                state: 'Delivered',
+                failureReason: 'INSUFFICIENT_STOCK',
+                reservationState: 'FAILED',
+                placedBy: '3',
+            },
+            { code: 'Z9', createdAt: day(4), counterpartyId: cps.other, subTotalWithTax: 50 },
+        ].map(nestOrder),
+    );
     await dataSource.getRepository(TestLine).save([{ orderId: 1 }, { orderId: 1 }]);
     await dataSource.getRepository(TestFulfillment).save([{ orderId: 1 }]);
 });
@@ -166,10 +169,12 @@ describe('visibleOrders on the shared list engine (real Postgres)', () => {
 
     it('applies the department branch clause and its managers, then the filter', async () => {
         await dataSource.query(`INSERT INTO trading_point ("servicingBranchId") VALUES ('b1')`);
-        await dataSource.getRepository(TestOrder).save([
-            { code: 'T1', createdAt: day(5), counterpartyId: cps.mine, tradingPointId: '1' },
-            { code: 'D1', createdAt: day(6), counterpartyId: cps.branchy },
-        ]);
+        await dataSource.getRepository(TestOrder).save(
+            [
+                { code: 'T1', createdAt: day(5), counterpartyId: cps.mine, tradingPointId: '1' },
+                { code: 'D1', createdAt: day(6), counterpartyId: cps.branchy },
+            ].map(nestOrder),
+        );
         scope = { kind: 'department', branchId: 'b1' } as AccessScope;
         expect(await codes({})).toEqual(['D1', 'T1']);
         expect(await codes({ filter: { code: { eq: 'T1' } } })).toEqual(['T1']);
@@ -274,7 +279,7 @@ describe('visibleOrders on the shared list engine (real Postgres)', () => {
     it('matches % and _ in the search literally and rejects an over-long search', async () => {
         await dataSource
             .getRepository(TestOrder)
-            .save({ code: '50%_off', counterpartyId: cps.mine });
+            .save(nestOrder({ code: '50%_off', counterpartyId: cps.mine }));
         expect(await codes({}, '%')).toEqual(['50%_off']);
         expect(await codes({}, '0%_')).toEqual(['50%_off']);
         expect(await codes({}, '_')).toEqual(['50%_off']);
@@ -296,7 +301,14 @@ describe('visibleOrders on the shared list engine (real Postgres)', () => {
     });
 
     it('loads the lines and fulfillments of the page rows', async () => {
-        const r = await service.findVisible(ctx, { filter: { code: { eq: 'A1' } } });
+        const r = await service.findVisible(
+            ctx,
+            { filter: { code: { eq: 'A1' } } },
+            undefined,
+            undefined,
+            undefined,
+            true,
+        );
         expect(r.items[0].lines).toHaveLength(2);
         expect(r.items[0].fulfillments).toHaveLength(1);
     });

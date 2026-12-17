@@ -1,4 +1,5 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Args, Info, Query, Resolver } from '@nestjs/graphql';
+import type { GraphQLResolveInfo } from 'graphql';
 import {
     Allow,
     Ctx,
@@ -13,6 +14,9 @@ import { OrderListOptions } from '@vendure/common/lib/generated-types';
 import { OrderListService, type OrderCountFilter } from './order-list.service';
 import type { OrderListInput } from './order-list-query';
 import { OrderVisibilityService } from './order-visibility.service';
+import { selectsAny } from './selects-any';
+
+const ORDER_TO_MANY_FIELDS = ['lines', 'fulfillments', 'totalQuantity'];
 
 @Resolver()
 export class AdminOrderVisibilityResolver {
@@ -35,6 +39,7 @@ export class AdminOrderVisibilityResolver {
             search?: string;
             list?: OrderListInput;
         },
+        @Info() info: GraphQLResolveInfo,
     ): Promise<PaginatedList<Order>> {
         if (args.list) {
             if (args.options) throw new UserInputError('Pass either options or list');
@@ -44,6 +49,7 @@ export class AdminOrderVisibilityResolver {
                 args.managerId,
                 args.customerId,
                 args.search,
+                selectsAny(info, ORDER_TO_MANY_FIELDS),
             );
         }
         return this.orderVisibilityService.findVisible(

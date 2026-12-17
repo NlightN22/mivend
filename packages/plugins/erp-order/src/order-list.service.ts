@@ -23,6 +23,24 @@ import { OrderVisibilityService } from './order-visibility.service';
 
 const MAX_COUNT_FILTERS = 20;
 
+// Only what the manager list shows; the full order row carries every ERP custom field and is wide.
+const LIST_ORDER_COLUMNS = [
+    'id',
+    'code',
+    'state',
+    'currencyCode',
+    'createdAt',
+    'orderPlacedAt',
+    'subTotalWithTax',
+    'shippingWithTax',
+    'customFields.reservationState',
+    'customFields.reservationFailureReason',
+    'customFields.erpStatus',
+    'customFields.hasCheckFindings',
+    'customFields.placedByAdministratorId',
+].map(column => `order.${column}`);
+const LIST_CUSTOMER_COLUMNS = ['id', 'firstName', 'lastName'].map(column => `customer.${column}`);
+
 export interface OrderCountFilter {
     key: string;
     filter?: OrderListFilter | null;
@@ -42,6 +60,7 @@ export class OrderListService {
         managerId?: string,
         customerId?: string,
         search?: string,
+        withLines = false,
     ): Promise<PaginatedList<Order>> {
         const take = clampTake(list.take);
         const repo = this.connection.getRepository(ctx, Order);
@@ -53,9 +72,12 @@ export class OrderListService {
         const totalItems = Number(counted?.total ?? 0);
         if (take === 0) return { items: [], totalItems };
         applyOrderListSort(qb, list.sort);
-        // Joins are to-one, so offset/limit is exact; the to-many relations load in a second query.
+        // Joins are to-one, so offset/limit is exact; lines and fulfillments load in a second query, only when the request selects them.
+        qb.select(LIST_ORDER_COLUMNS).addSelect(LIST_CUSTOMER_COLUMNS);
         const page = await qb.offset(clampSkip(list.skip)).limit(take).getMany();
-        if (page.length === 0) return { items: [], totalItems };
+        if (page.length === 0 || !withLines) {
+            return { items: page, totalItems };
+        }
         const withRelations = await repo.find({
             where: { id: In(page.map(o => o.id)) },
             relations: ['lines', 'fulfillments'],
@@ -102,7 +124,7 @@ export class OrderListService {
         const qb = this.connection
             .getRepository(ctx, Order)
             .createQueryBuilder('order')
-            .leftJoinAndSelect('order.customer', 'customer')
+            .leftJoin('order.customer', 'customer')
             .leftJoin(Counterparty, 'counterparty', orderCounterpartyJoinSql('order'));
         joinOrderTradingPoint(qb, 'order');
         await this.orderVisibilityService.applyVisibility(qb, ctx, managerId, customerId, search);
