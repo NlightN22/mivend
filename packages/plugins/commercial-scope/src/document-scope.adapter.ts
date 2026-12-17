@@ -61,6 +61,17 @@ export class DocumentScopeAdapter implements DocumentScopeEvaluator, OnApplicati
         return outside;
     }
 
+    async exists(ctx: RequestContext, document: ScopedDocument): Promise<boolean> {
+        const rows = await ctxQuery<Array<{ one: number }>>(
+            this.connection,
+            ctx,
+            `SELECT 1 AS one FROM applicability_scope
+              WHERE "ownerType" = $1 AND "ownerUuid"::text = $2 AND purpose = 'main' LIMIT 1`,
+            [document.ownerType, document.ownerUuid],
+        );
+        return rows.length > 0;
+    }
+
     async inherit(
         ctx: RequestContext,
         fromRuleErpId: string,

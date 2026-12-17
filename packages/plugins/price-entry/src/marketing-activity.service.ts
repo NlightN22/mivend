@@ -54,6 +54,7 @@ export class MarketingActivityService {
             'marketing-activity',
             { ...requested, benefitType: requested.ladder ? 'ladder' : null },
             'submit',
+            !!requested.applicability,
         );
         const { percent, ladder } = validateMechanic(input.percent, input.ladder);
         const title = validateTitle(input.title);

@@ -17,6 +17,8 @@ export interface DocumentScopeEvaluator {
     ): Promise<Set<string>>;
     // Saves the scope of a document being created, in the caller's transaction.
     attach(ctx: RequestContext, document: ScopedDocument, tree: unknown): Promise<void>;
+    // Whether the document already has a saved scope.
+    exists(ctx: RequestContext, document: ScopedDocument): Promise<boolean>;
     // Gives a renewal a copy of the scope of the terms it replaces, in the caller's transaction.
     inherit(ctx: RequestContext, fromRuleErpId: string, toRequestUuid: string): Promise<void>;
 }
@@ -45,6 +47,10 @@ export class DocumentScopePort implements DocumentScopeEvaluator {
     async attach(ctx: RequestContext, document: ScopedDocument, tree: unknown): Promise<void> {
         if (!this.evaluator) throw new Error('No applicability scope plugin is loaded');
         await this.evaluator.attach(ctx, document, tree);
+    }
+
+    async exists(ctx: RequestContext, document: ScopedDocument): Promise<boolean> {
+        return this.evaluator ? this.evaluator.exists(ctx, document) : false;
     }
 
     async inherit(

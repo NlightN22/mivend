@@ -81,6 +81,22 @@ describe('template rules on a document', () => {
     });
 });
 
+describe('a required scope', () => {
+    const rules = [rule('scope', 'required')];
+
+    it('is asked for only when sent, and met by a named partner, counterparty or saved scope', () => {
+        expect(codes(apply(rules, {}))).toEqual(['REQUIRED:scope']);
+        expect(codes(apply(rules, {}, 'draft'))).toEqual([]);
+        expect(codes(apply(rules, { partnerId: '3' }))).toEqual([]);
+        expect(codes(apply(rules, { counterpartyIds: ['7'] }))).toEqual([]);
+        expect(codes(applyRules('special-terms', PERCENT, rules, {}, 'submit', true))).toEqual([]);
+    });
+
+    it('is not asked for when the template does not require it', () => {
+        expect(codes(apply([rule('scope', 'optional')], {}))).toEqual([]);
+    });
+});
+
 describe('the threshold mechanic of a marketing template', () => {
     const steps = [{ threshold: 100, percent: 5 }];
     const rule = {

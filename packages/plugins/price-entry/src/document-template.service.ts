@@ -57,6 +57,7 @@ export class DocumentTemplateService {
         kind: TemplatedKind,
         input: T,
         mode: 'draft' | 'submit',
+        hasScope = false,
     ): Promise<T & { template: DocumentTemplateRef | null }> {
         const { required, templates } = await this.options(ctx, kind);
         if (!input.templateUuid) {
@@ -67,7 +68,14 @@ export class DocumentTemplateService {
         }
         const chosen = templates.find(t => t.uuid === input.templateUuid);
         if (!chosen) throw new UserInputError('documentTemplate.UNAVAILABLE');
-        const checked = applyRules(kind, chosen.mechanics, chosen.fieldRules, input, mode);
+        const checked = applyRules(
+            kind,
+            chosen.mechanics,
+            chosen.fieldRules,
+            input,
+            mode,
+            hasScope,
+        );
         const result =
             input.benefitType === 'ladder'
                 ? applyLadder(chosen.ladder, chosen.fieldRules, checked.input)

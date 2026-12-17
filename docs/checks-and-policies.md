@@ -217,3 +217,13 @@ and checks are registered by the plugins that own them (the one exception is the
 
 `updateCheckPolicy` and `resetCheckPolicyOverride` need `ManageCheckPolicies` for every subject type, `manager` included; no dedicated permission is added. Softening a manager limit (block to warn) is therefore a general-director / portal-admin decision, the same audience that already softens order controls; `docs/access-control.md` records this. A branch override saved without a recipient inherits the global row's recipient, so a branch never loses the credit-term limit role by omission.
 
+
+### Template rules on special terms and marketing activities (#482)
+
+A violation of the published mechanism template (kind, allowed roles, required/hidden/locked fields, ranges, required
+scope) is deliberately **not** a check and has no policy row: it is a validation error of the filing itself (a refused write,
+`documentTemplate.INVALID <CODE:field>` / `CHOICE_REQUIRED` / `UNAVAILABLE`), decided from the document's own input and
+the template, with no stored subject, no stage and no consequence to vary. The template is the owner-changeable policy:
+publishing, retiring or editing it changes what is allowed with no code change. Without a published template of the
+kind the filing is unchanged. The `controlLevel` and `compatibility` of a template are still not applied to these
+documents (`docs/special-terms-and-marketing.md` "Templates").

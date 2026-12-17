@@ -182,6 +182,7 @@ describe('the price an approved below-floor grant allows (real SQL)', () => {
         port.register({
             outside: async (_c, uuids) => new Set(uuids),
             attach: async () => undefined,
+            exists: async () => false,
             inherit: async () => undefined,
         });
         const scoped = new GrantFloorCoverageService(createTestConnection(dataSource), port);

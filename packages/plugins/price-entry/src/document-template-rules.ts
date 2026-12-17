@@ -73,6 +73,8 @@ export interface TemplatedInput {
     justification?: string | null;
     budget?: number | null;
     ladder?: LadderScale | null;
+    counterpartyIds?: ReadonlyArray<unknown> | null;
+    partnerId?: unknown;
 }
 
 interface FieldAccess {
@@ -152,14 +154,22 @@ export function applyRules<T extends TemplatedInput>(
     fieldRules: readonly FieldRule[],
     input: T,
     mode: 'draft' | 'submit',
+    hasScope = false,
 ): { input: T; issues: TemplateIssue[] } {
     const issues: TemplateIssue[] = [];
+    const named = !!input.partnerId || (input.counterpartyIds?.length ?? 0) > 0;
     const next = { ...input } as unknown as Record<string, unknown>;
     const benefitType = input.benefitType ?? 'additional-discount';
     if (!benefitTypesOf(kind, mechanics, fieldRules).includes(benefitType)) {
         issues.push({ code: 'BENEFIT', field: 'benefitType' });
     }
     for (const rule of fieldRules) {
+        if (rule.field === 'scope') {
+            if (rule.presence === 'required' && mode === 'submit' && !named && !hasScope) {
+                issues.push({ code: 'REQUIRED', field: 'scope' });
+            }
+            continue;
+        }
         const access = ACCESS[rule.field];
         if (!access || !SUPPORTED[kind].includes(rule.field) || !access.applies(benefitType)) {
             continue;

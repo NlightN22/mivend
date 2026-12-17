@@ -153,6 +153,7 @@ export class DiscountGrantDraftService {
                 'special-terms',
                 submittedInput(row.draft ?? {}),
                 'submit',
+                await this.scopes.exists(tx, { ownerType: 'special-terms', ownerUuid: uuid }),
             );
             // Access may have been taken away since the draft was saved.
             if (input.priceTypeCode) await assertAllowed(input.priceTypeCode);

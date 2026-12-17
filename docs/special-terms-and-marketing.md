@@ -118,6 +118,9 @@ Special terms and marketing activity forms read the published mechanism template
 - The document stores the version it was made from (`discount_registry_entry.template`) and keeps its own values;
   a newer version changes nothing in it. A draft on a superseded version has to pick the current one.
 - A filing through `requestDiscountGrant` is checked against special terms templates, also when it names no counterparty.
+- A required `scope` field is met by a named partner or counterparty, an applicability scope given with the filing, or
+  one already saved on the draft; it is asked for only when the document is sent. Every filing path applies the rules:
+  the draft save and submit, `requestDiscountGrant` and the marketing activity creation.
 - Compatibility and control level of a template are not applied to these documents.
 
 ## Applicability scope

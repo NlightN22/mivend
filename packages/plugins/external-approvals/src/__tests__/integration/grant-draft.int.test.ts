@@ -54,6 +54,7 @@ describe('the applicability scope of a renewal', () => {
         port.register({
             outside: async () => new Set(),
             attach: async () => undefined,
+            exists: async () => false,
             inherit: async (_c, from, to) => void inherited.push([from, to]),
         });
         Object.assign(h.drafts, { scopes: port });

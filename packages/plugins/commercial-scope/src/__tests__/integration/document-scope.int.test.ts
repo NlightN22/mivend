@@ -58,8 +58,14 @@ beforeEach(async () => {
 
 describe('scope of special terms', () => {
     it('keeps in the counterparties of the chosen partner and leaves out the rest', async () => {
+        const document = { ownerType: 'special-terms', ownerUuid: request } as const;
+        expect(await adapter.exists(ctx, document)).toBe(false);
         expect(await outside('1')).toBe(false);
         await scopes.saver.save(ctx, input());
+        expect(await adapter.exists(ctx, document)).toBe(true);
+        expect(await adapter.exists(ctx, { ...document, ownerType: 'marketing-activity' })).toBe(
+            false,
+        );
         expect(await outside('1')).toBe(false);
         expect(await outside('3')).toBe(true);
         expect(await outside(null)).toBe(true);

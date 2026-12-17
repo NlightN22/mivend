@@ -23,6 +23,7 @@ import { GrantBenefitService } from '../../grant-benefit.service';
 import { GrantRequestPort } from '../../grant-request.port';
 import { MarketingActivity } from '../../marketing-activity.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
+import type { FieldRule } from '../../document-template-values';
 import type { CreateMarketingActivityInput } from '../../marketing-activity.types';
 
 // Real Postgres: a document keeps the template version it was made from, and only published versions are taken.
@@ -60,6 +61,8 @@ const version = async (
     status: 'draft' | 'published' | 'retired',
     max: number,
     allowedRoles: string[] = [],
+    documentKinds: string[] = ['marketing-activity'],
+    extraRules: FieldRule[] = [],
 ): Promise<string> => {
     const uuid = `00000000-0000-4000-8000-00000000000${n}`;
     await dataSource.getRepository(MechanismTemplate).save(
@@ -71,10 +74,11 @@ const version = async (
             name: 'Promo',
             status,
             mechanics: ['extra-discount-percent'],
-            documentKinds: ['marketing-activity'],
+            documentKinds,
             allowedRoles,
             fieldRules: [
                 { field: 'discountPercent', presence: 'required', default: null, min: 1, max },
+                ...extraRules,
             ],
             definition: { metrics: [], intervals: [] },
         }),
@@ -167,5 +171,49 @@ describe('documents made from a published template', () => {
             required: false,
             templates: [],
         });
+    });
+
+    it('holds special terms to their own published template: kind, role, range, scope', async () => {
+        const terms = { percent: 6, benefitType: 'additional-discount' };
+        const apply = (
+            uuid: string | undefined,
+            over: object = {},
+            mode: 'draft' | 'submit' = 'submit',
+        ): ReturnType<typeof templates.apply> =>
+            templates.apply(ctx, 'special-terms', { ...terms, templateUuid: uuid, ...over }, mode);
+        await expect(apply(undefined)).resolves.toMatchObject({ template: null });
+        roles = ['manager'];
+        await retire('00000000-0000-4000-8000-000000000003');
+        const marketingOnly = await version(4, 'published', 10);
+        await expect(apply(undefined)).resolves.toMatchObject({ template: null });
+        await expect(apply(marketingOnly)).rejects.toThrow('UNAVAILABLE');
+        await retire(marketingOnly);
+
+        const scoped = await version(
+            5,
+            'published',
+            10,
+            [],
+            ['special-terms'],
+            [{ field: 'scope', presence: 'required', default: null, min: null, max: null }],
+        );
+        await expect(apply(undefined)).rejects.toThrow('CHOICE_REQUIRED');
+        await expect(apply(scoped, { percent: 11 })).rejects.toThrow('RANGE:discountPercent');
+        await expect(apply(scoped)).rejects.toThrow('REQUIRED:scope');
+        await expect(apply(scoped, {}, 'draft')).resolves.toMatchObject({
+            template: { version: 5 },
+        });
+        await expect(apply(scoped, { counterpartyIds: ['7'] })).resolves.toMatchObject({
+            template: { uuid: scoped },
+        });
+        await retire(scoped);
+
+        const restricted = await version(6, 'published', 10, ['head'], ['special-terms']);
+        await expect(apply(restricted)).rejects.toThrow('UNAVAILABLE');
+        roles = ['head'];
+        await expect(apply(restricted)).resolves.toMatchObject({ template: { uuid: restricted } });
+        roles = ['manager'];
+        await retire(restricted);
+        await expect(apply(undefined)).resolves.toMatchObject({ template: null });
     });
 });
