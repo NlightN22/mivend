@@ -130,6 +130,7 @@ export class DiscountBonusReportService {
             limitedToVisibleCustomers: cut.limited,
             otherCurrencyRows: merged.otherCurrencyRows,
             discountLinesUnknown: merged.discountLinesUnknown,
+            timedOut: false,
         };
     }
 
