@@ -6,6 +6,7 @@ import {
     buildPartnerCreditBody,
     MAX_COUNTERPARTIES,
     type PartnerCreditFacts,
+    type PartnerCreditLineFact,
 } from '../../partner-credit/partner-credit-body';
 
 const GOOD = 'The partner buys more every month and pays on time without delays';
@@ -156,7 +157,7 @@ describe('buildPartnerCreditBody', () => {
 });
 
 describe('buildPartnerCreditBody with levels', () => {
-    const line = (kind: 'counterparty' | 'contract', id: string) => ({
+    const line = (kind: 'counterparty' | 'contract', id: string): PartnerCreditLineFact => ({
         kind,
         externalId: id,
         counterpartyExternalId: 'cp-1',
@@ -191,6 +192,20 @@ describe('buildPartnerCreditBody with levels', () => {
             id: 'k-1',
             counterpartyId: 'cp-1',
         });
+    });
+
+    it('passes the pinned schema and cross rules, which refuse an orphan contract line or a repeated id', () => {
+        const withLines = (lines: PartnerCreditLineFact[]): unknown =>
+            buildPartnerCreditBody({ ...facts, lines }, options);
+        const cp = line('counterparty', 'cp-1');
+        expect(approvalBodyViolations(withLines([cp, line('contract', 'k-1')]))).toEqual([]);
+        expect(approvalBodyViolations(withLines([line('contract', 'k-1')]))).not.toEqual([]);
+        expect(approvalBodyViolations(withLines([cp, cp]))).not.toEqual([]);
+        expect(
+            approvalBodyViolations(
+                withLines([cp, { ...line('contract', 'k-1'), counterpartyExternalId: 'other' }]),
+            ),
+        ).not.toEqual([]);
     });
 
     it('leaves the arrays out for a partner-only request', () => {

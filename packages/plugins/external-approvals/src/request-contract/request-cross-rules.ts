@@ -105,14 +105,43 @@ function limitChangeRules(body: Rec): string[] {
     return problems;
 }
 
+function partnerLineRules(change: Rec): string[] {
+    const counterparties = list(change.counterpartyLines);
+    const contracts = list(change.contractLines);
+    const problems: string[] = [];
+    if (contracts.length > 0 && counterparties.length === 0) {
+        problems.push('partnerCreditChange.contractLines need counterpartyLines');
+    }
+    if (
+        duplicates(counterparties.map(l => text(l.id))) ||
+        duplicates(contracts.map(l => text(l.id)))
+    ) {
+        problems.push('partnerCreditChange lines repeat an id');
+    }
+    const ids = new Set(counterparties.map(l => text(l.id)));
+    if (contracts.some(l => !ids.has(text(l.counterpartyId)))) {
+        problems.push('partnerCreditChange.contractLines name a counterparty that is not listed');
+    }
+    return problems;
+}
+
 function partnerCreditRules(body: Rec): string[] {
     const change = isRec(body.partnerCreditChange) ? body.partnerCreditChange : {};
     const limit = isRec(change.creditLimit) ? change.creditLimit : {};
     const term = isRec(change.termDays) ? change.termDays : {};
     const problems: string[] = [];
-    if (limit.current === limit.requested && term.current === term.requested) {
+    const levelLines = [...list(change.counterpartyLines), ...list(change.contractLines)];
+    const lineChanged = levelLines.some(
+        l =>
+            isRec(l.creditLimit) &&
+            isRec(l.termDays) &&
+            (l.creditLimit.current !== l.creditLimit.requested ||
+                l.termDays.current !== l.termDays.requested),
+    );
+    if (limit.current === limit.requested && term.current === term.requested && !lineChanged) {
         problems.push('partnerCreditChange changes nothing');
     }
+    problems.push(...partnerLineRules(change));
     if (num(change.counterpartiesTotal) < list(change.counterparties).length) {
         problems.push(
             'partnerCreditChange.counterpartiesTotal is less than the listed counterparties',
