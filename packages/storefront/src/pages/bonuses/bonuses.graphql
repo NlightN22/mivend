@@ -90,6 +90,10 @@ query RebateProgramsForMe {
         limitAmount
         started
         deadline
+        requiresAcceptance
+        termsVersion
+        acceptedTermsVersion
+        needsAcceptance
         assortment {
             target
             items {
@@ -115,5 +119,13 @@ query RebateProgramsForMe {
                 }
             }
         }
+    }
+}
+
+mutation AcceptRebateProgramTerms($programUuid: String!, $termsVersion: Int!) {
+    acceptRebateProgramTerms(programUuid: $programUuid, termsVersion: $termsVersion) {
+        uuid
+        acceptedAt
+        termsVersion
     }
 }

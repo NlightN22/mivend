@@ -30,7 +30,11 @@ onMounted(() => {
             <ProgramProgressBlock
                 :programs="bonus.programs.value"
                 :failed="bonus.failed.value"
+                :accepting="bonus.accepting.value"
+                :accept-error="bonus.acceptError.value"
+                :accepted-at="bonus.acceptedAt.value"
                 @retry="bonus.load"
+                @accept="bonus.accept"
             />
 
             <div v-if="loading || bonus.loading.value" class="bon-muted">

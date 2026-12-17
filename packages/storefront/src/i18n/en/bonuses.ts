@@ -17,6 +17,25 @@ export default {
             toNext: 'To the next step ({rate}): {amount}',
             rateAsOf: 'Current rate {rate}, data as of {date}',
         },
+        acceptance: {
+            needs: 'The terms of this program need your acceptance.',
+            accrualStarts:
+                'The bonus starts to accrue after you accept. Your progress is shown as usual.',
+            accept: 'Accept the terms',
+            accepted: 'Terms accepted, version {version}',
+            acceptedOn: 'Accepted {date}, version {version}',
+            confirmTitle: 'Accept the program terms',
+            confirmText: 'Accept the terms of program {number}, version {version}?',
+            confirm: 'Accept',
+            cancel: 'Cancel',
+            errors: {
+                FAILED: 'The terms could not be accepted. Try again in a moment.',
+                NOT_FOUND: 'The program was not found.',
+                ACCEPTANCE_NOT_REQUIRED: 'This program does not require acceptance.',
+                TERMS_VERSION_CHANGED:
+                    'The terms changed. They were reloaded: read the new terms and accept again.',
+            },
+        },
         status: {
             active: 'Active',
             suspended: 'Suspended',

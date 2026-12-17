@@ -4,10 +4,17 @@ import { MvErrorState, MvProgressBar } from '@mivend/ui-kit';
 import { formatMinor } from '../account/balanceFormat';
 import { formatDay, formatRate } from './bonusView';
 import BonusAssortment from './BonusAssortment.vue';
+import ProgramAcceptance from './ProgramAcceptance.vue';
 import type { BonusProgram } from './useProgramProgress';
 
-defineProps<{ programs: BonusProgram[]; failed: boolean }>();
-defineEmits<{ retry: [] }>();
+defineProps<{
+    programs: BonusProgram[];
+    failed: boolean;
+    accepting: string | null;
+    acceptError: Record<string, string>;
+    acceptedAt: Record<string, string>;
+}>();
+defineEmits<{ retry: []; accept: [program: BonusProgram] }>();
 
 const { t, te } = useI18n();
 const statusLabel = (code: string): string =>
@@ -30,6 +37,14 @@ const statusLabel = (code: string): string =>
                     <strong>{{ t('bonuses.programs.program', { number: p.number }) }}</strong>
                     <span class="prog__muted">{{ statusLabel(p.status) }}</span>
                 </div>
+                <ProgramAcceptance
+                    v-if="p.requiresAcceptance"
+                    :program="p"
+                    :accepted-at="acceptedAt[p.uuid] ?? null"
+                    :busy="accepting === p.uuid"
+                    :error="acceptError[p.uuid] ?? null"
+                    @accept="$emit('accept', p)"
+                />
                 <p class="prog__deadline">
                     {{
                         p.started
