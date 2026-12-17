@@ -34,6 +34,8 @@ export interface UseDiscountBonusReport {
     discountsState: Ref<DiscountsState>;
     limited: Ref<boolean>;
     otherCurrencyRows: Ref<number>;
+    discountLinesUnknown: Ref<number>;
+    timedOut: Ref<boolean>;
     loading: Ref<boolean>;
     failed: Ref<boolean>;
     periodValid: Ref<boolean>;
@@ -50,6 +52,8 @@ export function useDiscountBonusReport(urlPrefix = ''): UseDiscountBonusReport {
     const discountsState = ref<DiscountsState>('NOT_CONFIGURED');
     const limited = ref(false);
     const otherCurrencyRows = ref(0);
+    const discountLinesUnknown = ref(0);
+    const timedOut = ref(false);
     const failed = ref(false);
     useAnalyticsUrlFilters({
         filters,
@@ -74,6 +78,8 @@ export function useDiscountBonusReport(urlPrefix = ''): UseDiscountBonusReport {
             discountsState.value = result.discountsState;
             limited.value = result.limitedToVisibleCustomers;
             otherCurrencyRows.value = result.otherCurrencyRows;
+            discountLinesUnknown.value = result.discountLinesUnknown;
+            timedOut.value = result.timedOut;
             failed.value = false;
         },
     );
@@ -101,6 +107,8 @@ export function useDiscountBonusReport(urlPrefix = ''): UseDiscountBonusReport {
         discountsState,
         limited,
         otherCurrencyRows,
+        discountLinesUnknown,
+        timedOut,
         loading,
         failed,
         periodValid,

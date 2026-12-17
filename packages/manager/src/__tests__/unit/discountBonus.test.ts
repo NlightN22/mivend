@@ -27,10 +27,24 @@ describe('discount and retro bonus report', () => {
     });
 
     it('labels a row without an entity as not specified and marks the total row', () => {
-        const rows = toDiscountRows([{ dimensionId: '', label: '', ...figures }], 'Not specified');
+        const rows = toDiscountRows(
+            [{ dimensionId: '', label: '', withoutPartner: false, ...figures }],
+            'Not specified',
+            'No partner',
+        );
 
         expect(rows[0].title).toBe('Not specified');
         expect(toTotalRow(figures, 'Total')).toMatchObject({ title: 'Total', isTotal: true });
+    });
+
+    it('labels the row of counterparties without a partner apart from an unspecified one', () => {
+        const rows = toDiscountRows(
+            [{ dimensionId: '', label: '', withoutPartner: true, ...figures }],
+            'Not specified',
+            'No partner',
+        );
+
+        expect(rows[0]).toMatchObject({ title: 'No partner', key: 'without-partner' });
     });
 
     it('formats shares as percent and leaves an absent discount empty, never zero', () => {

@@ -32,10 +32,11 @@ const figures = (f: DiscountBonusFigures): DiscountBonusFigures => ({
 export function toDiscountRows(
     rows: DiscountBonusRow[],
     labelOfNothing: string,
+    labelWithoutPartner: string,
 ): DiscountBonusTableRow[] {
     return rows.map(row => ({
-        key: row.dimensionId || 'none',
-        title: row.label || labelOfNothing,
+        key: row.withoutPartner ? 'without-partner' : row.dimensionId || 'none',
+        title: row.withoutPartner ? labelWithoutPartner : row.label || labelOfNothing,
         isTotal: false,
         ...figures(row),
     }));

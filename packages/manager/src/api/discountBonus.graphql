@@ -4,6 +4,8 @@ query DiscountBonusReport($input: DiscountBonusInput!) {
         discountsState
         limitedToVisibleCustomers
         otherCurrencyRows
+        discountLinesUnknown
+        timedOut
         total {
             revenueNet
             retroBonus
@@ -19,6 +21,7 @@ query DiscountBonusReport($input: DiscountBonusInput!) {
             discount
             discountShare
             retroBonusShare
+            withoutPartner
         }
     }
 }

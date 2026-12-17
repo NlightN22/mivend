@@ -62,7 +62,11 @@ const { state: tableState } = useDataTableState<{ [key: string]: unknown; title:
 const page = ref(1);
 
 const allRows = computed(() =>
-    toDiscountRows(report.rows.value, t('analytics.discounts.notSpecified')),
+    toDiscountRows(
+        report.rows.value,
+        t('analytics.discounts.notSpecified'),
+        t('analytics.discounts.withoutPartner'),
+    ),
 );
 const matching = computed(() =>
     sortRows<DiscountBonusTableRow>(
@@ -142,6 +146,22 @@ watch([() => tableState.value.filters.title, () => tableState.value.pageSize, re
             data-testid="discounts-other-currency"
         >
             {{ t('analytics.discounts.otherCurrency', { count: report.otherCurrencyRows.value }) }}
+        </MvNotice>
+        <MvNotice
+            v-if="report.state.value === 'OK' && report.timedOut.value"
+            variant="warning"
+            data-testid="discounts-timed-out"
+        >
+            {{ t('analytics.discounts.timedOut') }}
+        </MvNotice>
+        <MvNotice
+            v-if="report.state.value === 'OK' && report.discountLinesUnknown.value > 0"
+            variant="info"
+            data-testid="discounts-lines-unknown"
+        >
+            {{
+                t('analytics.discounts.linesUnknown', { count: report.discountLinesUnknown.value })
+            }}
         </MvNotice>
         <MvNotice variant="info" data-testid="discounts-revenue-note">
             {{ t('analytics.discounts.revenueNote') }}

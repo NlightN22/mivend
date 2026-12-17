@@ -33,6 +33,7 @@ export interface DiscountBonusFigures {
 export interface DiscountBonusRow extends DiscountBonusFigures {
     dimensionId: string;
     label: string;
+    withoutPartner: boolean;
 }
 
 export interface DiscountBonusResult {
@@ -42,6 +43,8 @@ export interface DiscountBonusResult {
     total: DiscountBonusFigures | null;
     limitedToVisibleCustomers: boolean;
     otherCurrencyRows: number;
+    discountLinesUnknown: number;
+    timedOut: boolean;
 }
 
 export interface PartnerFilter {
