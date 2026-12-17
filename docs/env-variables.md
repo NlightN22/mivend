@@ -122,6 +122,7 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 | `SEARCH_SERVICE_API_KEY_PUBLIC` | unset | yes | Key for anonymous shoppers, narrow scope (secret). |
 | `SEARCH_SERVICE_API_KEY_STOREFRONT` | unset | yes | Key for signed-in shoppers (secret). |
 | `SEARCH_SERVICE_API_KEY_MANAGER` | unset | yes | Key for staff (secret). |
+| `SEARCH_STAGE_LOG_MS` | `500` | no | A search slower than this many milliseconds logs a warning with the time of each stage. |
 | `SEARCH_END_USER_ID_SECRET` | unset | yes | HMAC key of the end-user id (secret). |
 | `SEARCH_MAX_OFFSET` | `1900` | no | Deepest search page offset. |
 | `CONSISTENCY_SEARCH_SERVICE_ENABLED` | `false` | yes | Poll the search service drift report (consistency-reports.md). |
