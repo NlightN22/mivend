@@ -32,6 +32,12 @@ const typeOptions = computed(() =>
 const headLabel = computed(
     () => heads.value.find(h => h.value === form.headId.value)?.label ?? auth.fullName,
 );
+// The author is the starting head even when the candidate list does not carry them.
+const headOptions = computed(() =>
+    heads.value.some(h => h.value === form.headId.value) || form.headId.value === ''
+        ? heads.value
+        : [{ value: form.headId.value, label: headLabel.value }, ...heads.value],
+);
 // The head is the starting responsible person, so the head is always offered even when not a candidate.
 const assigneeOptions = computed(() => {
     const head = form.headId.value;
@@ -78,7 +84,7 @@ const required = (flag: boolean, key: string): string | undefined =>
                 <MvSelect
                     v-if="form.canChooseHead.value"
                     v-model="form.headId.value"
-                    :options="heads"
+                    :options="headOptions"
                     data-testid="territory-head-select"
                 />
                 <template v-else>

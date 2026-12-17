@@ -29,7 +29,7 @@ const rows = computed(() =>
             item.responsibleMissing ? t('territories.defects.responsibleMissing') : '',
         ]
             .filter(Boolean)
-            .join(', '),
+            .join(' · '),
     })),
 );
 </script>
