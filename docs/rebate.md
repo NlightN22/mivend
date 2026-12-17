@@ -184,6 +184,7 @@ reverted first attempt did). The brand is read from the goods scope (`purpose = 
 criterion names it; an agreement with no goods scope, or none with a product criterion, is the whole assortment and matches
 every brand (`wildcardSql` of the list engine). Assumption: a scope limited only by categories or products, or by exclusions,
 matches no brand; brands of the assortment metric are not read.
+Known limit: the territory picker lists territories inside the caller's own territory scope, so a manager with a narrow scope may not find their own territory there although the column shows it.
 
 ## Source of truth of the amount
 
