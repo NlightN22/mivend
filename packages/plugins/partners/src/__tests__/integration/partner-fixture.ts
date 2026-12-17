@@ -204,6 +204,8 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
          CREATE TABLE "territory" ("id" integer PRIMARY KEY, "headAdministratorId" varchar NOT NULL, "name" varchar NOT NULL DEFAULT '');
          CREATE TABLE "territory_assignee" ("id" serial PRIMARY KEY, "territoryId" integer NOT NULL, "administratorId" varchar NOT NULL, "validFrom" date NOT NULL, "validTo" date);
          CREATE TABLE "partner_territory_member" ("id" serial PRIMARY KEY, "partnerId" integer NOT NULL, "territoryId" integer NOT NULL, "channelId" integer NOT NULL DEFAULT 1, "kind" varchar NOT NULL DEFAULT 'primary', "validFrom" date NOT NULL, "validTo" date);
+         CREATE TABLE "settlement_balance" ("id" serial PRIMARY KEY, "counterpartyId" varchar, "closingBalance" bigint NOT NULL, "currency" varchar NOT NULL, "isDeleted" boolean NOT NULL DEFAULT false);
+         CREATE TABLE "settlement_turnover_daily" ("counterpartyErpId" varchar NOT NULL, "day" date NOT NULL, "currency" varchar NOT NULL, "turnoverMinor" bigint NOT NULL);
          CREATE SEQUENCE "partner_test_number";
          CREATE SEQUENCE "mivend_number_seq_site";
          INSERT INTO "administrator" ("id", "firstName") SELECT g, 'Admin ' || g FROM generate_series(1, 12) g`,
@@ -403,7 +405,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "partner_credit_change_request", "contract", "contract_amendment", "contract_commitment", "partner_commitment", "partner_commitment_part", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_lifecycle_record", "partner_lifecycle_transition", "partner_lifecycle_state", "partner_lifecycle_reason", "partner_lifecycle_method", "partner_owner_assignment", "staff_position", "partner_territory_member", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
+                'TRUNCATE "partner_credit_change_request", "contract", "contract_amendment", "contract_commitment", "partner_commitment", "partner_commitment_part", "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner_lifecycle_record", "partner_lifecycle_transition", "partner_lifecycle_state", "partner_lifecycle_reason", "partner_lifecycle_method", "partner_owner_assignment", "staff_position", "partner_territory_member", "settlement_balance", "settlement_turnover_daily", "territory_assignee", "territory", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,

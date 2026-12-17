@@ -45,6 +45,10 @@ export interface PartnerDto {
     creditTermDays: number | null;
     counterpartyCount: number;
     createdAt: Date;
+    ledgerCurrency: string;
+    creditUsedMinor: number | null;
+    turnover12mMinor: number | null;
+    territories: Array<{ id: string; name: string }>;
 }
 
 export interface PartnerCounterpartyDto {

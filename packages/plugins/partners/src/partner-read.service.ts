@@ -7,6 +7,7 @@ import {
     ctxQueryBounded,
     getRawManyBounded,
     likeTerm,
+    currencyCodesOf,
     partnerOwnerSql,
 } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
@@ -14,6 +15,17 @@ import type { SelectQueryBuilder } from 'typeorm';
 import { Partner } from './entities/partner.entity';
 import { activeContractCounts } from './partner-contract-count';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
+import {
+    assertPartnerListAccess,
+    canReadPartnerFigures,
+    canReadPartnerTerritories,
+} from './partner-list-access';
+import {
+    LEDGER_CODES_PARAM,
+    creditUsedSql,
+    openTerritoriesJsonSql,
+    turnover12mSql,
+} from './partner-list-figures-sql';
 import { applyPartnerFilter, applyPartnerSort } from './partner-list-query';
 import { PartnerOwnerLookupService } from './owner/partner-owner-lookup.service';
 import { PartnerScopeService } from './partner-scope.service';
@@ -25,6 +37,12 @@ const CANDIDATE_CEILING = 5_000;
 const RETIRED_HOPS_MAX = 50;
 const SEARCH_MAX = 100;
 const LINKS_CEILING = 10_000;
+
+interface FigureRow {
+    used: number | null;
+    turnover: number | null;
+    territories: Array<{ id: string; name: string }>;
+}
 
 // Reads inside the caller's partner scope; an invisible partner answers like a missing one.
 @Injectable()
@@ -40,18 +58,16 @@ export class PartnerReadService {
         ctx: RequestContext,
         options: PartnerListOptions | null | undefined,
     ): Promise<{ items: PartnerDto[]; totalItems: number }> {
+        assertPartnerListAccess(ctx, options?.filter ?? undefined, options?.sort ?? undefined);
         const scope = await this.scopes.resolve(ctx);
         const qb = await this.baseQuery(ctx, scope);
-        applyPartnerFilter(
-            qb,
-            options?.filter ?? undefined,
-            await this.counterpartyService.visibleIdsSql(ctx),
-            scope.linked,
-        );
+        const visible = await this.counterpartyService.visibleIdsSql(ctx);
+        qb.setParameter(LEDGER_CODES_PARAM, currencyCodesOf(ctx.channel.defaultCurrencyCode));
+        applyPartnerFilter(qb, options?.filter ?? undefined, visible, scope.linked);
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };
-        applyPartnerSort(qb, options?.sort ?? undefined);
+        applyPartnerSort(qb, options?.sort ?? undefined, visible, scope.linked);
         const rows = await qb
             .offset(clampSkip(options?.skip ?? undefined))
             .limit(take)
@@ -278,6 +294,7 @@ export class PartnerReadService {
             PAGE_CEILING,
         );
         const { linked } = await this.scopes.resolve(ctx);
+        const figures = linked ? new Map() : await this.figuresOf(ctx, ids);
         const countOf = new Map(counts.map(c => [c.partnerId, Number(c.total)]));
         const nameOf = new Map(names.map(n => [n.id, n.name]));
         return rows.map(row => ({
@@ -299,6 +316,49 @@ export class PartnerReadService {
             limitedView: Boolean(linked),
             counterpartyCount: countOf.get(Number(row.id)) ?? 0,
             createdAt: row.createdAt,
+            ledgerCurrency: ctx.channel.defaultCurrencyCode,
+            creditUsedMinor: figures.get(Number(row.id))?.used ?? null,
+            turnover12mMinor: figures.get(Number(row.id))?.turnover ?? null,
+            territories: figures.get(Number(row.id))?.territories ?? [],
         }));
+    }
+
+    // One batched read for the page; figures and territories stay behind their own rights.
+    private async figuresOf(ctx: RequestContext, ids: number[]): Promise<Map<number, FigureRow>> {
+        const money = canReadPartnerFigures(ctx);
+        const places = canReadPartnerTerritories(ctx);
+        if (!money && !places) return new Map();
+        const visible = await this.counterpartyService.visibleIdsSql(ctx);
+        const qb = this.connection
+            .getRepository(ctx, Partner)
+            .createQueryBuilder('p')
+            .select('"p"."id"', 'id')
+            .where('"p"."id" IN (:...figureIds)', { figureIds: ids })
+            .setParameter(LEDGER_CODES_PARAM, currencyCodesOf(ctx.channel.defaultCurrencyCode));
+        if (visible) qb.setParameters(visible.params);
+        if (money) {
+            qb.addSelect(creditUsedSql('"p"."id"', visible), 'used');
+            qb.addSelect(turnover12mSql('"p"."id"', visible), 'turnover');
+        }
+        if (places) qb.addSelect(openTerritoriesJsonSql('"p"."id"'), 'territories');
+        const rows = await getRawManyBounded<{
+            id: number;
+            used?: string | null;
+            turnover?: string | null;
+            territories?: Array<{ id: number; name: string }>;
+        }>(qb, ids.length);
+        return new Map(
+            rows.map(r => [
+                Number(r.id),
+                {
+                    used: r.used == null ? null : Number(r.used),
+                    turnover: r.turnover == null ? null : Number(r.turnover),
+                    territories: (r.territories ?? []).map(t => ({
+                        id: String(t.id),
+                        name: t.name,
+                    })),
+                },
+            ]),
+        );
     }
 }

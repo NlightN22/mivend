@@ -21,3 +21,12 @@ export function toAlphaCurrency(code: string): string {
     if (/^[A-Za-z]{3}$/.test(trimmed)) return trimmed.toUpperCase();
     return NUMERIC_TO_ALPHA[trimmed.padStart(3, '0')] ?? trimmed;
 }
+
+// Every code a stored amount may carry for one currency: the alphabetic code and the numeric ones the ERP sends.
+export function currencyCodesOf(alpha: string): string[] {
+    const upper = alpha.trim().toUpperCase();
+    const numeric = Object.entries(NUMERIC_TO_ALPHA)
+        .filter(([, a]) => a === upper)
+        .map(([code]) => code);
+    return [upper, ...numeric];
+}

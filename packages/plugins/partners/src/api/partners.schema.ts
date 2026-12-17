@@ -27,6 +27,19 @@ export const partnersApiExtensions: DocumentNode = gql`
         createdAt: DateTime!
         "The caller sees this partner only through counterparties it sees: partner-wide figures are withheld."
         limitedView: Boolean!
+        "Currency of creditUsedMinor and turnover12mMinor (the channel default); other currencies are never added."
+        ledgerCurrency: String!
+        "Sum of the positive ledger balances of the partner's visible open counterparties; null without ledger data, without ReadCounterpartyCredit or in the limited view."
+        creditUsedMinor: Money
+        "Net turnover of the last 12 months over the same counterparties; same masking as creditUsedMinor."
+        turnover12mMinor: Money
+        "Territories the partner is a member of now; empty without ReadTerritories or in the limited view."
+        territories: [PartnerListTerritory!]!
+    }
+
+    type PartnerListTerritory {
+        id: ID!
+        name: String!
     }
 
     type PartnerPerson {
@@ -80,6 +93,14 @@ export const partnersApiExtensions: DocumentNode = gql`
         "contains by name, inGroup/notInGroup by the group of an open counterparty the caller sees (a group means its subtree)"
         counterpartyName: GroupStringOperators
         createdAt: DateOperators
+        "Whole currency units; needs ReadCounterpartyCredit"
+        creditLimitAmount: NumberOperators
+        "Minor units of ledgerCurrency; needs ReadCounterpartyCredit"
+        creditUsedMinor: NumberOperators
+        "Minor units of ledgerCurrency; needs ReadCounterpartyCredit"
+        turnover12mMinor: NumberOperators
+        "in/notIn the ids of territories the partner is a member of now; needs ReadTerritories"
+        territoryId: StringOperators
         _and: [PartnerFilterParameter!]
         _or: [PartnerFilterParameter!]
     }
@@ -89,6 +110,9 @@ export const partnersApiExtensions: DocumentNode = gql`
         name: SortOrder
         status: SortOrder
         createdAt: SortOrder
+        creditLimitAmount: SortOrder
+        creditUsedMinor: SortOrder
+        turnover12mMinor: SortOrder
     }
 
     input PartnerInput {

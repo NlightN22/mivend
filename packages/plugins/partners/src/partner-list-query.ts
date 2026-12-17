@@ -10,6 +10,7 @@ import {
 } from 'shared';
 
 import { partnerGroupIdsSql } from './partner-defect-columns-sql';
+import { creditUsedSql, openTerritoryIdsSql, turnover12mSql } from './partner-list-figures-sql';
 import type { Partner } from './entities/partner.entity';
 
 const P = '"p"';
@@ -60,6 +61,24 @@ export const partnerListFields = (
         group: { sql: partnerGroupIdsSql(`${OPEN_LINK}${seen(visible)}`), array: true },
     },
     createdAt: { kind: 'date', sql: `${P}."createdAt"` },
+    creditLimitAmount: {
+        kind: 'number',
+        sql: limited ? 'NULL::numeric' : `${P}."creditLimitAmount"`,
+    },
+    creditUsedMinor: {
+        kind: 'number',
+        sql: limited ? 'NULL::numeric' : creditUsedSql(`${P}."id"`, visible),
+    },
+    turnover12mMinor: {
+        kind: 'number',
+        sql: limited ? 'NULL::numeric' : turnover12mSql(`${P}."id"`, visible),
+    },
+    territoryId: {
+        kind: 'string',
+        sql: limited ? 'ARRAY[]::text[]' : openTerritoryIdsSql(`${P}."id"`),
+        array: true,
+        operators: ['in', 'notIn'],
+    },
 });
 
 // Filtering on a counterparty the caller cannot see would reveal it, so those rows never match.
@@ -68,7 +87,15 @@ const seen = (visible: VisibleCounterparties | null): string =>
 
 const configOf = (visible: VisibleCounterparties | null, limited = false): ListQueryConfig => ({
     fields: partnerListFields(visible, limited),
-    sortable: ['number', 'name', 'status', 'createdAt'],
+    sortable: [
+        'number',
+        'name',
+        'status',
+        'createdAt',
+        'creditLimitAmount',
+        'creditUsedMinor',
+        'turnover12mMinor',
+    ],
     paramPrefix: 'partnerFilter',
     defaultSql: `${P}."name"`,
     tiebreakerSql: `${P}."id"`,
@@ -89,6 +116,9 @@ export function applyPartnerFilter(
 export function applyPartnerSort(
     qb: SelectQueryBuilder<Partner>,
     sort: ListSort | undefined,
+    visible: VisibleCounterparties | null = null,
+    limited = false,
 ): void {
-    applySort(PARTNER_LIST_CONFIG, qb, sort);
+    if (visible) qb.setParameters(visible.params);
+    applySort(configOf(visible, limited), qb, sort);
 }
