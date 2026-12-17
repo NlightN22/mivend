@@ -46,17 +46,41 @@ export function useAnchoredPanel(options: {
               };
     }
 
+    // The anchor can move without a scroll or resize (content above it changes height): follow it while open.
+    let frame = 0;
+    let seen = '';
+    function follow(): void {
+        const r = options.anchor()?.getBoundingClientRect();
+        const now = r ? `${r.left}|${r.top}|${r.bottom}` : '';
+        if (now !== seen) {
+            seen = now;
+            place();
+        }
+        frame = requestAnimationFrame(follow);
+    }
+    function stopFollowing(): void {
+        cancelAnimationFrame(frame);
+        frame = 0;
+    }
+
     watch(options.open, async value => {
-        if (!value) return;
+        if (!value) {
+            stopFollowing();
+            return;
+        }
         place();
         await nextTick();
         place();
+        seen = '';
+        stopFollowing();
+        frame = requestAnimationFrame(follow);
     });
     onMounted(() => {
         window.addEventListener('resize', place);
         window.addEventListener('scroll', place, true);
     });
     onBeforeUnmount(() => {
+        stopFollowing();
         window.removeEventListener('resize', place);
         window.removeEventListener('scroll', place, true);
     });
