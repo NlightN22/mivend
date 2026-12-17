@@ -272,6 +272,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     } as unknown as CounterpartyService;
     const ctx = {
         ...testRequestContext,
+        channel: { defaultCurrencyCode: 'USD' },
         activeUserId: 1,
         userHasPermissions: () => true,
     } as unknown as RequestContext;
