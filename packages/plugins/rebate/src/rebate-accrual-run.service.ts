@@ -4,6 +4,7 @@ import { ctxQuery } from 'shared';
 
 import { RebateSettlementConfirmedEvent } from './rebate-settlement-confirmed.event';
 
+import { loadAcceptanceGate, type AcceptanceGate } from './rebate-acceptance-gate';
 import { RebateAccrualService, type AccrualOutcome } from './rebate-accrual.service';
 import { RebateSettlementService } from './rebate-settlement.service';
 
@@ -61,6 +62,7 @@ export class RebateAccrualRunService {
                 );
             },
         );
+        const gates = new Map<string, AcceptanceGate>();
         await this.eachRow<Participation>(
             ctx,
             `SELECT x.id, x.uuid, x."programUuid" FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
@@ -69,8 +71,14 @@ export class RebateAccrualRunService {
             async row => {
                 count(
                     result,
-                    await this.accrue(`participation ${row.uuid}`, () =>
-                        this.accrual.accrueParticipation(ctx, row.programUuid, row.uuid, today),
+                    await this.accrue(`participation ${row.uuid}`, async () =>
+                        this.accrual.accrueParticipation(
+                            ctx,
+                            row.programUuid,
+                            row.uuid,
+                            today,
+                            await this.gateOf(ctx, gates, row.programUuid),
+                        ),
                     ),
                 );
             },
@@ -90,6 +98,7 @@ export class RebateAccrualRunService {
                 created += (await this.settlements.settleDue(ctx, row.uuid, today)).length;
             },
         );
+        const gates = new Map<string, AcceptanceGate>();
         await this.eachRow<Participation>(
             ctx,
             `SELECT x.id, x.uuid, x."programUuid" FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
@@ -102,12 +111,26 @@ export class RebateAccrualRunService {
                         row.programUuid,
                         row.uuid,
                         today,
+                        await this.gateOf(ctx, gates, row.programUuid),
                     )
                 ).length;
             },
         );
         await this.republishUnsent(ctx);
         return created;
+    }
+
+    // One read of the acceptances per program and pass.
+    private async gateOf(
+        ctx: RequestContext,
+        cache: Map<string, AcceptanceGate>,
+        programUuid: string,
+    ): Promise<AcceptanceGate> {
+        const known = cache.get(programUuid);
+        if (known) return known;
+        const gate = await loadAcceptanceGate(this.connection, ctx, programUuid);
+        cache.set(programUuid, gate);
+        return gate;
     }
 
     // Keyset walk over the ids; the id is always the last parameter of the query.

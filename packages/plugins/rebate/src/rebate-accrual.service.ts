@@ -10,7 +10,7 @@ import {
     type RebateBasis,
     type RebateRef,
 } from './rebate-basis';
-import { termsNotAccepted } from './rebate-acceptance-gate';
+import { acceptanceMissing, type AcceptanceGate } from './rebate-acceptance-gate';
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { scopeOwnerOf } from './rebate-turnover-filter';
@@ -37,10 +37,11 @@ export class RebateAccrualService {
         programUuid: string,
         participationUuid: string,
         asOf: string,
+        gate?: AcceptanceGate,
     ): Promise<AccrualOutcome> {
         return this.book(
             ctx,
-            { kind: 'participation', uuid: participationUuid, programUuid },
+            { kind: 'participation', uuid: participationUuid, programUuid, gate },
             asOf,
         );
     }
@@ -66,10 +67,7 @@ export class RebateAccrualService {
                 return 'skipped';
             }
             // The turnover is recomputed whole, so the first run after the acceptance books the period from its start.
-            if (
-                ref.kind === 'participation' &&
-                (await termsNotAccepted(this.connection, txCtx, ref.uuid))
-            ) {
+            if (await acceptanceMissing(this.connection, txCtx, ref, basis.partnerUuid)) {
                 return 'terms-not-accepted';
             }
             // The base is fixed only after the interval, so a growth rebate is not accrued; settlement pays it.

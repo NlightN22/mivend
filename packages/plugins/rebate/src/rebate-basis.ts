@@ -1,6 +1,7 @@
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import type { AcceptanceGate } from './rebate-acceptance-gate';
 import type { AssortmentTerms } from './rebate-assortment';
 import type { GrowthTerms } from './rebate-growth';
 import { programLockKey } from './rebate-program-error';
@@ -11,7 +12,7 @@ import type { RebateScaleStep } from './rebate-scale';
 // settlements; for a participation "agreementUuid" holds the participation uuid and "programUuid" the program.
 export type RebateRef =
     | { kind: 'agreement'; uuid: string }
-    | { kind: 'participation'; uuid: string; programUuid: string };
+    | { kind: 'participation'; uuid: string; programUuid: string; gate?: AcceptanceGate };
 
 export interface RebateBasis {
     uuid: string;

@@ -22,7 +22,7 @@ import { scopeOwnerOf } from './rebate-turnover-filter';
 import { accrualDelta } from './rebate-scale';
 import { dueSettlementPeriods } from './rebate-periods';
 import { RebateRecoveryService } from './rebate-recovery.service';
-import { termsNotAccepted } from './rebate-acceptance-gate';
+import { acceptanceMissing, type AcceptanceGate } from './rebate-acceptance-gate';
 import { RebateSettlementConfirmedEvent } from './rebate-settlement-confirmed.event';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 
@@ -50,10 +50,11 @@ export class RebateSettlementService {
         programUuid: string,
         participationUuid: string,
         today: string,
+        gate?: AcceptanceGate,
     ): Promise<string[]> {
         return this.settleRef(
             ctx,
-            { kind: 'participation', uuid: participationUuid, programUuid },
+            { kind: 'participation', uuid: participationUuid, programUuid, gate },
             today,
         );
     }
@@ -85,10 +86,7 @@ export class RebateSettlementService {
             const none = { created: [] as string[], recovered: null as string | null };
             if (!basis || !['active', 'suspended', 'ended'].includes(basis.status)) return none;
             // Nothing is settled before the acceptance; the first run after it settles every due period.
-            if (
-                ref.kind === 'participation' &&
-                (await termsNotAccepted(this.connection, txCtx, ref.uuid))
-            ) {
+            if (await acceptanceMissing(this.connection, txCtx, ref, basis.partnerUuid)) {
                 return none;
             }
             if (basis.unsupportedPolicy) {

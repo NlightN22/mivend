@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataSource } from 'typeorm';
 import {
     createTestConnection,
@@ -228,6 +228,22 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         expect(await settle(1)).toHaveLength(1);
         expect(await settle(2)).toEqual([]);
         expect([await accrued(), await paid()]).toEqual([20_000, 20_000]);
+    });
+
+    it('reads the acceptances once per program in a run, with the same outcome as the single check', async () => {
+        await program(`"requiresAcceptance" = true`);
+        await accept(1);
+        await accept(3);
+        const reads = vi.spyOn(db, 'query');
+        const result = await runner.run(ctx, '2027-02-10');
+        const gateReads = reads.mock.calls.filter(([sql]) =>
+            String(sql).includes('rebate_program_acceptance'),
+        );
+        reads.mockRestore();
+        expect(result).toMatchObject({ accrued: 2, skipped: 2, termsNotAccepted: 2 });
+        expect(gateReads).toHaveLength(1);
+        expect(await accrue(2)).toBe('terms-not-accepted');
+        expect(await accrue(3)).toBe('unchanged');
     });
 
     it('asks for the acceptance again when the terms version rises, and an old acceptance does not count', async () => {
