@@ -51,3 +51,5 @@ export { derivedMembershipSql } from 'shared';
 export { PartnerTerritoryMember } from './src/entities/partner-territory-member.entity';
 export { PartnerTerritoryBackfillLog } from './src/entities/partner-territory-backfill-log.entity';
 export { PartnerTerritoryMemberService } from './src/partner-territory/partner-territory-member.service';
+export { ProductScopeReadService } from './src/product-scope/product-scope-read.service';
+export type { ResolvedProductScope } from './src/product-scope/product-scope-types';

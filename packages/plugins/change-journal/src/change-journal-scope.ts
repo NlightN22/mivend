@@ -353,6 +353,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'TerritoryRangeGainApplication',
     'TerritoryProductControlRule',
     'TerritoryTransferRequest',
+    'ProductScope',
+    'ProductScopeVersion',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
     'NotificationTypeSetting',

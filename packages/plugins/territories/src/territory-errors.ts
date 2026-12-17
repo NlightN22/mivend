@@ -20,6 +20,11 @@ export const TERRITORY_ERROR_CODES = {
     headRequired: 'TERRITORY_HEAD_REQUIRED',
     headNotAllowed: 'TERRITORY_HEAD_NOT_ALLOWED',
     responsibleRequired: 'TERRITORY_RESPONSIBLE_REQUIRED',
+    productScopeNotFound: 'PRODUCT_SCOPE_NOT_FOUND',
+    productScopeRetired: 'PRODUCT_SCOPE_RETIRED',
+    productScopeNoDraft: 'PRODUCT_SCOPE_NO_DRAFT',
+    productScopeVersionStale: 'PRODUCT_SCOPE_VERSION_STALE',
+    productScopeRuleInvalid: 'PRODUCT_SCOPE_RULE_INVALID',
 } as const;
 
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
@@ -43,6 +48,11 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     headNotAllowed:
         'Only a holder of the right to assign territory heads may name or change the head',
     responsibleRequired: 'A territory needs a responsible person',
+    productScopeNotFound: 'The product scope was not found',
+    productScopeRetired: 'The product scope is retired',
+    productScopeNoDraft: 'The product scope has no draft to publish',
+    productScopeVersionStale: 'The draft changed: reload the product scope',
+    productScopeRuleInvalid: 'A product scope needs valid rows with at least one include row',
 };
 
 export class TerritoryRefusalError extends GraphQLError {

@@ -27,6 +27,15 @@ import { GapReportService } from './gaps/gap-report.service';
 import { territoryRangeGainSchema } from './api/range-gain.schema';
 import { productPassSchema } from './api/product-pass.schema';
 import { fadingSchema } from './api/fading.schema';
+import { productScopeSchema } from './api/product-scope.schema';
+import { ProductScope } from './entities/product-scope.entity';
+import { ProductScopeVersion } from './entities/product-scope-version.entity';
+import { ProductScopeReadService } from './product-scope/product-scope-read.service';
+import {
+    ProductScopeResolver,
+    ProductScopeVersionResolver,
+} from './product-scope/product-scope.resolver';
+import { ProductScopeService } from './product-scope/product-scope.service';
 import { partnerTerritorySchema } from './api/partner-territory.schema';
 import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfill-log.entity';
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
@@ -153,6 +162,8 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryRangeGainApplication,
         TerritoryProductControlRefresh,
         TerritoryProductSize,
+        ProductScope,
+        ProductScopeVersion,
     ],
     providers: [
         registerNotificationTypes([PRODUCT_VIOLATION_NOTIFICATION_TYPE]),
@@ -215,6 +226,8 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         FadingBaseService,
         FadingDetailsService,
         FadingService,
+        ProductScopeService,
+        ProductScopeReadService,
     ],
     exports: [
         TerritoryScopeService,
@@ -225,6 +238,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TransferRequestPort,
         TerritoryUnassignedFeedService,
         RangeGainFeedService,
+        ProductScopeReadService,
     ],
     adminApiExtensions: {
         schema: concatAST([
@@ -240,6 +254,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             partnerTerritorySchema,
             staffPositionSchema,
             partnerRefSchema,
+            productScopeSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -258,6 +273,8 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             UncoveredPartnerResolver,
             TransferCustomerPartnerResolver,
             ConflictPartnerResolver,
+            ProductScopeResolver,
+            ProductScopeVersionResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

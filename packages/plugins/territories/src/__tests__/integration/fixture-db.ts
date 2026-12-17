@@ -37,6 +37,8 @@ import { TerritoryProductViolation } from '../../entities/territory-product-viol
 import { TerritoryRangeGainApplication } from '../../entities/territory-range-gain-application.entity';
 import { TerritoryProductControlRefresh } from '../../entities/territory-product-control-refresh.entity';
 import { TerritoryProductSize } from '../../entities/territory-product-size.entity';
+import { ProductScope } from '../../entities/product-scope.entity';
+import { ProductScopeVersion } from '../../entities/product-scope-version.entity';
 
 const ENTITIES = [
     SalesChannel,
@@ -63,6 +65,8 @@ const ENTITIES = [
     TerritoryRangeGainApplication,
     TerritoryProductControlRefresh,
     TerritoryProductSize,
+    ProductScope,
+    ProductScopeVersion,
     Counterparty,
     Department,
     ChangeJournalEntry,

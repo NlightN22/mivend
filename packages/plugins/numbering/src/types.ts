@@ -25,7 +25,8 @@ export type NumberingDocumentType =
     | 'commercial-policy'
     | 'mechanism-template'
     | 'rebate-overlap'
-    | 'rebate-acceptance';
+    | 'rebate-acceptance'
+    | 'product-scope';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).
 export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
@@ -56,6 +57,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'mechanism-template': 'mivend_number_seq_mechanism_template',
     'rebate-overlap': 'mivend_number_seq_rebate_overlap',
     'rebate-acceptance': 'mivend_number_seq_rebate_acceptance',
+    'product-scope': 'mivend_number_seq_product_scope',
 };
 
 export const NUMBERING_PLUGIN_OPTIONS = Symbol('NUMBERING_PLUGIN_OPTIONS');
