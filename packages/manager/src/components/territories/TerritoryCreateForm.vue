@@ -3,12 +3,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { MvButton, MvFormField, MvInput, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
+import { useAuthStore } from '../../stores/auth';
 import { useCreateTerritory } from '../../composables/useCreateTerritory';
 import { useAssigneeCandidates } from '../../composables/useAssigneeCandidates';
 import { useHeadCandidates } from '../../composables/useHeadCandidates';
 
 const { t } = useI18n();
 const router = useRouter();
+const auth = useAuthStore();
 const form = useCreateTerritory();
 const heads = useHeadCandidates();
 const candidates = useAssigneeCandidates();
@@ -27,10 +29,17 @@ const typeOptions = computed(() =>
         label: t(`territories.type.${value}`),
     })),
 );
-const assigneeOptions = computed(() => [
-    { value: '', label: t('territories.create.noAssignee') },
-    ...candidates.value,
-]);
+const headLabel = computed(
+    () => heads.value.find(h => h.value === form.headId.value)?.label ?? auth.fullName,
+);
+// The head is the starting responsible person, so the head is always offered even when not a candidate.
+const assigneeOptions = computed(() => {
+    const head = form.headId.value;
+    const hasHead = head === '' || candidates.value.some(c => c.value === head);
+    return hasHead
+        ? candidates.value
+        : [{ value: head, label: headLabel.value }, ...candidates.value];
+});
 const required = (flag: boolean, key: string): string | undefined =>
     flag ? t(`territories.create.${key}`) : undefined;
 </script>
@@ -65,10 +74,27 @@ const required = (flag: boolean, key: string): string | undefined =>
             >
                 <MvSelect v-model="form.channelId.value" :options="channelOptions" />
             </MvFormField>
-            <MvFormField :label="t('territories.list.columns.head')">
-                <MvSelect v-model="form.headId.value" :options="heads" />
+            <MvFormField :label="t('territories.list.columns.head')" required>
+                <MvSelect
+                    v-if="form.canChooseHead.value"
+                    v-model="form.headId.value"
+                    :options="heads"
+                    data-testid="territory-head-select"
+                />
+                <template v-else>
+                    <MvInput
+                        :model-value="auth.fullName"
+                        disabled
+                        data-testid="territory-head-readonly"
+                    />
+                    <p class="territory-create__hint">{{ t('territories.create.headIsAuthor') }}</p>
+                </template>
             </MvFormField>
-            <MvFormField :label="t('territories.list.columns.assignee')">
+            <MvFormField
+                :label="t('territories.list.columns.assignee')"
+                required
+                :error="required(form.errors.value.assignee, 'assigneeRequired')"
+            >
                 <MvSelect v-model="form.assigneeId.value" :options="assigneeOptions" />
             </MvFormField>
             <MvNotice v-if="form.assigneeId.value" variant="info">{{
@@ -93,6 +119,12 @@ const required = (flag: boolean, key: string): string | undefined =>
 </template>
 
 <style scoped>
+.territory-create__hint {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+
 .territory-create {
     display: flex;
     flex-direction: column;

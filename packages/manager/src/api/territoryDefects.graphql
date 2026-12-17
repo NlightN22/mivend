@@ -1,0 +1,14 @@
+query TerritoryDefects($take: Int, $skip: Int) {
+    territoriesWithoutHeadOrResponsible(take: $take, skip: $skip) {
+        items {
+            id
+            uuid
+            name
+            departmentErpId
+            channelName
+            headMissing
+            responsibleMissing
+        }
+        totalItems
+    }
+}

@@ -81,7 +81,8 @@ export default {
         confirm: 'Save',
     },
     card: {
-        noAssignee: 'Not assigned',
+        headIsAuthor: 'The head is you. Only the general director can name another head.',
+        assigneeRequired: 'Choose the responsible person.',
         loadFailedTitle: 'The territory could not load',
         loadFailedMessage: 'Try again in a moment.',
         notFound: 'Territory not found',
@@ -215,6 +216,17 @@ export default {
         title: 'No sales channel yet',
         hint: 'Territories and coverage are built per sales channel. Create a channel first.',
         action: 'Open sales channels',
+    },
+    defects: {
+        breadcrumb: 'Territories',
+        title: 'Territories without a head or a responsible person',
+        hint: 'Active territories that have no head or no current responsible person. Open one and name the missing person.',
+        empty: 'Every territory has a head and a responsible person',
+        loadFailedTitle: 'The list could not load',
+        loadFailedMessage: 'Try again in a moment.',
+        headMissing: 'No head',
+        responsibleMissing: 'No responsible person',
+        columns: { name: 'Territory', channel: 'Channel', problem: 'Problem' },
     },
     coverage: {
         breadcrumb: 'Territories',

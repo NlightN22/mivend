@@ -382,6 +382,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true, requiresAnyPermission: ['ReadTerritories'] },
                 },
                 {
+                    path: 'territory-defects',
+                    name: 'territory-defects',
+                    component: () => import('../pages/territories/TerritoryDefectsPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadTerritories'] },
+                },
+                {
                     path: 'territory-conflicts',
                     name: 'territory-conflicts',
                     component: () => import('../pages/territories/TerritoryConflictsPage.vue'),

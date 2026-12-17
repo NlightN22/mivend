@@ -8,6 +8,8 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../../stores/auth', () => ({
     useAuthStore: () => ({
         administrator: { id: '5', customFields: { departmentId: 'dept-own' } },
+        hasPermission: () => false,
+        fullName: 'Own Name',
     }),
 }));
 const departments = vi.fn();
@@ -62,5 +64,40 @@ describe('useCreateTerritory', () => {
         expect(form.departmentErpId.value).toBe(department);
         expect(channels).toHaveBeenCalledTimes(ch);
         expect(departments).toHaveBeenCalledTimes(dep);
+    });
+
+    it('starts with the head as the responsible person and follows the head until one is picked', async () => {
+        const form = useCreateTerritory();
+        await flush();
+        expect(form.assigneeId.value).toBe('5');
+        form.headId.value = '7';
+        await flush();
+        expect(form.assigneeId.value).toBe('7');
+        form.assigneeId.value = '9';
+        await flush();
+        form.headId.value = '8';
+        await flush();
+        expect(form.assigneeId.value).toBe('9');
+    });
+
+    it('refuses to send without a responsible person and always sends one otherwise', async () => {
+        create.mockResolvedValue('11');
+        const form = useCreateTerritory();
+        await flush();
+        form.name.value = 'North';
+        form.channelId.value = '1';
+        form.assigneeId.value = '';
+        await form.submit();
+        expect(form.errors.value.assignee).toBe(true);
+        expect(create).not.toHaveBeenCalled();
+        form.assigneeId.value = '9';
+        await form.submit();
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({ headAdministratorId: '5', assigneeAdministratorId: '9' }),
+        );
+    });
+
+    it('lets only a holder of AssignTerritoryHead choose the head', async () => {
+        expect(useCreateTerritory().canChooseHead.value).toBe(false);
     });
 });

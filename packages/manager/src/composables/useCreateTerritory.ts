@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
+import { computed, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import { fetchDepartments, type DepartmentOption } from '../api/team';
@@ -15,7 +15,9 @@ export interface CreateTerritoryForm {
     channelId: Ref<string>;
     headId: Ref<string>;
     assigneeId: Ref<string>;
-    errors: ComputedRef<Record<'name' | 'department' | 'channel', boolean>>;
+    // Only a holder of AssignTerritoryHead picks the head; everyone else is the head themselves.
+    canChooseHead: ComputedRef<boolean>;
+    errors: ComputedRef<Record<'name' | 'department' | 'channel' | 'assignee', boolean>>;
     submitting: Ref<boolean>;
     // Translation key of the refusal; empty when there is none.
     submitError: Ref<string>;
@@ -31,9 +33,19 @@ export function useCreateTerritory(): CreateTerritoryForm {
     const departmentErpId = ref('');
     const channels = ref<SalesChannel[]>([]);
     const channelId = ref('');
-    const own = useAuthStore().administrator;
+    const auth = useAuthStore();
+    const own = auth.administrator;
+    const canChooseHead = computed(() => auth.hasPermission('AssignTerritoryHead'));
     const headId = ref(own?.id ?? '');
-    const assigneeId = ref('');
+    const assigneeId = ref(headId.value);
+    const assigneeTouched = ref(false);
+    // The responsible person starts as the head and follows the head until someone is picked.
+    watch(headId, id => {
+        if (!assigneeTouched.value) assigneeId.value = id;
+    });
+    watch(assigneeId, id => {
+        if (id !== headId.value) assigneeTouched.value = true;
+    });
     const attempted = ref(false);
     const submitting = ref(false);
     const submitError = ref('');
@@ -79,9 +91,13 @@ export function useCreateTerritory(): CreateTerritoryForm {
         name: attempted.value && name.value.trim() === '',
         department: attempted.value && departmentErpId.value === '',
         channel: attempted.value && channelId.value === '',
+        assignee: attempted.value && assigneeId.value === '',
     }));
     const hasErrors = (): boolean =>
-        name.value.trim() === '' || departmentErpId.value === '' || channelId.value === '';
+        name.value.trim() === '' ||
+        departmentErpId.value === '' ||
+        channelId.value === '' ||
+        assigneeId.value === '';
 
     async function submit(): Promise<void> {
         attempted.value = true;
@@ -95,7 +111,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
                 departmentErpId: departmentErpId.value,
                 channelId: channelId.value,
                 headAdministratorId: headId.value || undefined,
-                assigneeAdministratorId: assigneeId.value || undefined,
+                assigneeAdministratorId: assigneeId.value,
             });
             await router.push(
                 type.value === 'product'
@@ -120,6 +136,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
         channelId,
         headId,
         assigneeId,
+        canChooseHead,
         errors,
         submitting,
         submitError,

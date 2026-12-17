@@ -29,6 +29,20 @@ export async function deactivateChannel(id: string): Promise<void> {
     });
 }
 
+// The director may not be responsible himself (no BeTerritoryAssignee), so the manager is.
+async function managerId(): Promise<string> {
+    const token = await adminTokenFor(
+        MANAGER_ACCOUNTS.manager.username,
+        MANAGER_ACCOUNTS.manager.password,
+    );
+    const { data } = await adminGql<{ activeAdministrator: { id: string } }>(
+        'query { activeAdministrator { id } }',
+        undefined,
+        token,
+    );
+    return data.activeAdministrator.id;
+}
+
 export async function createTerritory(
     name: string,
     channelId: string,
@@ -36,7 +50,15 @@ export async function createTerritory(
 ): Promise<string> {
     const data = await director<{ createTerritory: { id: string } }>(
         'mutation($input: CreateTerritoryInput!) { createTerritory(input: $input) { id } }',
-        { input: { name, channelId, type, departmentErpId: DEPARTMENT } },
+        {
+            input: {
+                name,
+                channelId,
+                type,
+                departmentErpId: DEPARTMENT,
+                assigneeAdministratorId: await managerId(),
+            },
+        },
     );
     return data.createTerritory.id;
 }

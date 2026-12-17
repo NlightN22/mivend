@@ -23,6 +23,7 @@ export function territoryNavItems(
         item('territoryProductCoverage', '/territory-product-coverage'),
         item('territoryGaps', '/territory-gaps', 'territoryProductCoverage'),
         item('territoryVacancies', '/territory-vacancies', 'territoryCoverage'),
+        item('territoryDefects', '/territory-defects', 'territoryVacancies'),
         item('territoryConflicts', '/territory-conflicts', 'territoryGaps'),
     ];
 }
