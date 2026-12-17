@@ -176,6 +176,8 @@ describe('DiscountBonusReportService', () => {
             ['7', 'Partner A', '200.00'],
             ['', '', '100.00'],
         ]);
+        expect(result.rows.map(r => r.withoutPartner)).toEqual([false, true]);
+        expect(result.total?.revenueNet).toBe('300.00');
         expect(result.total?.revenueNet).toBe('300.00');
     });
 

@@ -125,7 +125,10 @@ export class DiscountBonusReportService {
         return {
             state: 'OK',
             discountsState,
-            rows: sortedRows(byId.figures, id => names.get(id) ?? ''),
+            rows: sortedRows(byId.figures, id => names.get(id) ?? '').map(row => ({
+                ...row,
+                withoutPartner: input.dimension === 'PARTNER' && row.dimensionId === '',
+            })),
             total: totalOf(byId.figures),
             limitedToVisibleCustomers: cut.limited,
             otherCurrencyRows: merged.otherCurrencyRows,

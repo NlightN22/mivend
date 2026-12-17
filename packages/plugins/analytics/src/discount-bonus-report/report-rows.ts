@@ -90,6 +90,7 @@ export function sortedRows(
         .map(([dimensionId, raw]) => ({
             dimensionId,
             label: label(dimensionId),
+            withoutPartner: false,
             ...figuresOf(raw),
         }))
         .sort(

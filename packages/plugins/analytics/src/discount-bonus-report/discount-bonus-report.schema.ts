@@ -47,6 +47,8 @@ export const discountBonusReportSchema: DocumentNode = gql`
         "Empty when the value is not specified."
         dimensionId: String!
         label: String!
+        "PARTNER breakdown: the row of counterparties without a partner the viewer may see."
+        withoutPartner: Boolean!
         revenueNet: String!
         retroBonus: String!
         discount: String

@@ -18,6 +18,8 @@ export interface DiscountBonusFigures {
 export interface DiscountBonusRow extends DiscountBonusFigures {
     dimensionId: string;
     label: string;
+    // PARTNER breakdown only: counterparties with no partner the viewer may see; id and label are empty.
+    withoutPartner: boolean;
 }
 
 export interface DiscountBonusResult {
