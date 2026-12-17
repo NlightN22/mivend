@@ -130,6 +130,7 @@ const detailText = (anomaly: string, detail: string | null, currency: string): s
     if (detail === null) return '—';
     if (anomaly !== 'amountChanged') return t(`rebateErp.detail.${anomaly}`, { detail });
     const [sent, now] = detail.split('/').map(Number);
+    if (!Number.isFinite(sent) || !Number.isFinite(now)) return '—';
     return t('rebateErp.detail.amountChanged', {
         sent: formatMoney(sent, currency),
         now: formatMoney(now, currency),
