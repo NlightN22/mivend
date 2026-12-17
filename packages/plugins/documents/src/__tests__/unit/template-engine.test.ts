@@ -65,10 +65,47 @@ describe('validateTemplateBody', () => {
         ['plain text', KIND, 'just words', 'TEMPLATE_NOT_HTML'],
         ['script', KIND, '<p>x</p><script>1</script>', 'TEMPLATE_FORBIDDEN_MARKUP'],
         ['event handler', KIND, '<p onclick="x()">x</p>', 'TEMPLATE_FORBIDDEN_MARKUP'],
+        ['slash event handler', KIND, '<img/onerror=alert(1) src=x>', 'TEMPLATE_FORBIDDEN_MARKUP'],
+        ['svg slash onload', KIND, '<svg/onload=alert(1)></svg>', 'TEMPLATE_FORBIDDEN_MARKUP'],
+        [
+            'meta refresh',
+            KIND,
+            '<meta http-equiv=refresh content="0;url=x"><p>x</p>',
+            'TEMPLATE_FORBIDDEN_MARKUP',
+        ],
+        [
+            'style import',
+            KIND,
+            '<style>@import "x.css";</style><p>x</p>',
+            'TEMPLATE_FORBIDDEN_MARKUP',
+        ],
+        [
+            'style url',
+            KIND,
+            '<style>p{background:url(http://x/a.png)}</style><p>x</p>',
+            'TEMPLATE_FORBIDDEN_MARKUP',
+        ],
+        [
+            'style attribute url',
+            KIND,
+            '<p style="background:url(\'file:///etc/hostname\')">x</p>',
+            'TEMPLATE_FORBIDDEN_MARKUP',
+        ],
         ['unbalanced braces', KIND, '<p>{{agreementNumber}</p>', 'TEMPLATE_MALFORMED_PLACEHOLDER'],
         ['too large', KIND, `<p>${'a'.repeat(MAX_TEMPLATE_BYTES)}</p>`, 'TEMPLATE_TOO_LARGE'],
     ])('refuses %s', (_name, kind, html, code) => {
         expect(refusal(() => validateTemplateBody(kind, html)).code).toBe(code);
+    });
+});
+
+describe('validateTemplateBody allowances', () => {
+    it('accepts a data: url in a style', () => {
+        expect(() =>
+            validateTemplateBody(
+                KIND,
+                '<style>p{background:url(data:image/png;base64,AA==)}</style><p>x</p>',
+            ),
+        ).not.toThrow();
     });
 });
 

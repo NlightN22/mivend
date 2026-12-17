@@ -151,3 +151,50 @@ describe('PdfBrowserService', () => {
         expect(browser.close).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('PdfBrowserService untrusted render', () => {
+    it('disables scripts and aborts everything but data: and about:blank', async () => {
+        launch.mockReset();
+        const browser = makeBrowser();
+        const page = Object.assign(browser.page, {
+            setJavaScriptEnabled: vi.fn().mockResolvedValue(undefined),
+            setRequestInterception: vi.fn().mockResolvedValue(undefined),
+            on: vi.fn(),
+        });
+        launch.mockResolvedValue(browser);
+        await new PdfBrowserService().renderUntrustedPdf('<p>a</p>');
+        expect(page.setJavaScriptEnabled).toHaveBeenCalledWith(false);
+        expect(page.setRequestInterception).toHaveBeenCalledWith(true);
+        const handler = page.on.mock.calls.find(c => c[0] === 'request')![1] as (
+            r: unknown,
+        ) => void;
+        const decide = (url: string): string => {
+            const r = { url: () => url, continue: vi.fn(), abort: vi.fn() };
+            handler(r);
+            return r.continue.mock.calls.length ? 'continue' : 'abort';
+        };
+        expect(decide('about:blank')).toBe('continue');
+        expect(decide('data:image/png;base64,AA==')).toBe('continue');
+        for (const url of [
+            'http://127.0.0.1:1/x',
+            'https://a/b',
+            'file:///etc/hostname',
+            'ftp://a',
+            'ws://a',
+        ])
+            expect(decide(url)).toBe('abort');
+    });
+
+    it('leaves the trusted render without restrictions', async () => {
+        launch.mockReset();
+        const browser = makeBrowser();
+        const page = Object.assign(browser.page, {
+            setJavaScriptEnabled: vi.fn(),
+            setRequestInterception: vi.fn(),
+        });
+        launch.mockResolvedValue(browser);
+        await new PdfBrowserService().renderPdf('<p>a</p>');
+        expect(page.setJavaScriptEnabled).not.toHaveBeenCalled();
+        expect(page.setRequestInterception).not.toHaveBeenCalled();
+    });
+});

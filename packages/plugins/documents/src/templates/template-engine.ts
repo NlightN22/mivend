@@ -11,8 +11,18 @@ export type TemplateValue = string | TemplateRows;
 export type TemplateValues = Record<string, TemplateValue | null | undefined>;
 
 const PLACEHOLDER = /\{\{\s*([A-Za-z][A-Za-z0-9]*)\s*\}\}/g;
-const FORBIDDEN_MARKUP =
-    /<\s*\/?\s*(script|iframe|object|embed|link|base|form)\b|\son[a-z]+\s*=|javascript\s*:/i;
+// Defense in depth only: the PDF render blocks scripts and every non-data request, which is the real barrier.
+const FORBIDDEN_MARKUP = new RegExp(
+    [
+        String.raw`<\s*\/?\s*(script|iframe|object|embed|link|base|form)\b`,
+        String.raw`[\s/"']on[a-z]+\s*=`,
+        String.raw`javascript\s*:`,
+        String.raw`<\s*meta\b[^>]*http-equiv\s*=\s*["']?\s*refresh`,
+        String.raw`@import`,
+        String.raw`url\s*\(\s*(?!["']?\s*data:)`,
+    ].join('|'),
+    'i',
+);
 
 export function escapeHtml(value: string): string {
     return value

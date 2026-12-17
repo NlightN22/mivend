@@ -16,6 +16,6 @@ export class DocumentTemplatePdfService implements RebateDocumentRenderer {
     // Refuses a missing or unapproved template and any placeholder without a value, before the browser starts.
     async renderPdf(ctx: RequestContext, kind: string, values: TemplateValues): Promise<Buffer> {
         const html = renderTemplate(kind, await this.templates.approvedBody(ctx, kind), values);
-        return this.browser.renderPdf(html);
+        return this.browser.renderUntrustedPdf(html);
     }
 }

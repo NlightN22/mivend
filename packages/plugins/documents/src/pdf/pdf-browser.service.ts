@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import puppeteer, { Browser } from 'puppeteer';
+import puppeteer, { Browser, Page } from 'puppeteer';
 
 import { loggerCtx } from '../constants';
 
@@ -10,6 +10,19 @@ const DESTROY_DRAIN_MS = 10_000;
 function readIdleMs(): number {
     const parsed = Number(process.env.PDF_BROWSER_IDLE_MS);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_IDLE_MS;
+}
+
+function isAllowedUrl(url: string): boolean {
+    return url === 'about:blank' || url.startsWith('data:');
+}
+
+async function lockDown(page: Page): Promise<void> {
+    await page.setJavaScriptEnabled(false);
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+        if (isAllowedUrl(request.url())) void request.continue();
+        else void request.abort('blockedbyclient');
+    });
 }
 
 // Chromium is launched lazily on the first render and closed after an idle period,
@@ -30,12 +43,22 @@ export class PdfBrowserService implements OnModuleDestroy {
     }
 
     async renderPdf(html: string): Promise<Buffer> {
+        return this.render(html, false);
+    }
+
+    // For uploaded bodies: no scripts, and only data: URLs load, so a template cannot reach a network address or a local file.
+    async renderUntrustedPdf(html: string): Promise<Buffer> {
+        return this.render(html, true);
+    }
+
+    private async render(html: string, untrusted: boolean): Promise<Buffer> {
         this.clearIdleTimer();
         this.activeRenders++;
         try {
             const browser = await this.getBrowser();
             const page = await browser.newPage();
             try {
+                if (untrusted) await lockDown(page);
                 await page.setContent(html, { waitUntil: 'load' });
                 const pdf = await page.pdf({ format: 'A4', printBackground: true });
                 return Buffer.from(pdf);
