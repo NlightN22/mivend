@@ -24,13 +24,20 @@ const { t } = useI18n();
                 data-testid="program-acceptance"
             >
                 <span class="program-acceptances__number">№ {{ a.number }}</span>
-                <RouterLink v-if="partners[a.partnerUuid]?.id" :to="`/partners/${partners[a.partnerUuid].id}`">{{
-                    partners[a.partnerUuid].name
-                }}</RouterLink>
+                <RouterLink
+                    v-if="partners[a.partnerUuid]?.id"
+                    :to="`/partners/${partners[a.partnerUuid].id}`"
+                    >{{ partners[a.partnerUuid].name }}</RouterLink
+                >
                 <span v-else>{{ partners[a.partnerUuid]?.name ?? '—' }}</span>
-                <MvStatusBadge :variant="a.termsVersion === currentVersion ? 'success' : 'neutral'">{{
-                    t('commercialTerms.programs.acceptances.version', { version: a.termsVersion })
-                }}</MvStatusBadge>
+                <MvStatusBadge
+                    :variant="a.termsVersion === currentVersion ? 'success' : 'neutral'"
+                    >{{
+                        t('commercialTerms.programs.acceptances.version', {
+                            version: a.termsVersion,
+                        })
+                    }}</MvStatusBadge
+                >
                 <span class="program-acceptances__meta">
                     {{
                         a.channel === 'client'
