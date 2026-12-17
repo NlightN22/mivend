@@ -13,6 +13,11 @@ export default {
     marketingEmpty: 'No active or pending marketing activities.',
     marketingStatus: { active: 'Active', pending: 'Pending approval' },
     period: '{from} - {to}',
+    historyShow: 'History of special terms',
+    historyHide: 'Hide history',
+    historyEmpty: 'No ended special terms.',
+    historyFailed: 'The history could not load.',
+    historyStatus: { expired: 'Expired', stopped: 'Stopped', rejected: 'Rejected' },
     loadFailedTitle: 'The special terms could not load',
     loadFailedMessage: 'Try again in a moment.',
 };

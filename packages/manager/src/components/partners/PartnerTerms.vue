@@ -11,6 +11,7 @@ import {
     partnerTermsLink,
 } from '../../utils/partnerTermsLinks';
 import PartnerTermsActive from './PartnerTermsActive.vue';
+import PartnerTermsHistory from './PartnerTermsHistory.vue';
 import PartnerTermsMarketing from './PartnerTermsMarketing.vue';
 
 const props = defineProps<{ partnerId: string; partnerName: string }>();
@@ -62,6 +63,7 @@ function create(): void {
             :total="data.activitiesTotal"
             :link="marketingLink"
         />
+        <PartnerTermsHistory :partner-id="partnerId" :partner-name="partnerName" />
     </MvPanel>
 </template>
 

@@ -8,6 +8,7 @@ export const SPECIAL_TERMS_ROUTE = '/commercial-terms/special-terms';
 export const MARKETING_ROUTE = '/commercial-terms/marketing';
 export const SPECIAL_TERMS_NEW_ROUTE_NAME = 'special-terms-new';
 export const LIVE_TERM_STATUSES = ['active', 'expiring-soon'];
+export const ENDED_TERM_STATUSES = ['expired', 'stopped', 'rejected'];
 export const LIVE_MARKETING_STATUSES = ['active', 'expiring-soon', 'pending'];
 
 const conditions = (id: string, name: string, statuses: string[]): FilterCondition[] => [
@@ -17,6 +18,11 @@ const conditions = (id: string, name: string, statuses: string[]): FilterConditi
 
 export function partnerTermsLink(id: string, name: string): string {
     const filters = conditionsToQuery(conditions(id, name, LIVE_TERM_STATUSES));
+    return `${SPECIAL_TERMS_ROUTE}?${new URLSearchParams({ filters }).toString()}`;
+}
+
+export function partnerTermsHistoryLink(id: string, name: string): string {
+    const filters = conditionsToQuery(conditions(id, name, ENDED_TERM_STATUSES));
     return `${SPECIAL_TERMS_ROUTE}?${new URLSearchParams({ filters }).toString()}`;
 }
 

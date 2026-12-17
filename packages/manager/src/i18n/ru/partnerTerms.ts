@@ -13,6 +13,11 @@ export default {
     marketingEmpty: 'Действующих акций и акций на согласовании нет.',
     marketingStatus: { active: 'Действует', pending: 'На согласовании' },
     period: '{from} - {to}',
+    historyShow: 'История особых условий',
+    historyHide: 'Скрыть историю',
+    historyEmpty: 'Завершённых особых условий нет.',
+    historyFailed: 'Не удалось загрузить историю.',
+    historyStatus: { expired: 'Истекло', stopped: 'Остановлено', rejected: 'Отклонено' },
     loadFailedTitle: 'Не удалось загрузить особые условия',
     loadFailedMessage: 'Попробуйте ещё раз через минуту.',
 };
