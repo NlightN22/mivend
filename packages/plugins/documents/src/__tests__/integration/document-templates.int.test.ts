@@ -56,6 +56,10 @@ const upload = (html: string, filename = 'body.html'): Promise<DocumentTemplate>
             },
         }),
     );
+const approveUploaded = async (html: string): Promise<DocumentTemplate> => {
+    const row = await upload(html);
+    return templates.approve(ctx, KIND, row.bodySha256);
+};
 const code = (work: Promise<unknown>): Promise<string> =>
     work.then(
         () => 'ok',
@@ -95,7 +99,7 @@ beforeAll(async () => {
     const connection = createTestConnection(db);
     templates = new DocumentTemplateService(connection, new DocumentTemplateStorageService(store));
     const browser = {
-        renderPdf: vi.fn(async (html: string) => {
+        renderUntrustedPdf: vi.fn(async (html: string) => {
             rendered.push(html);
             return Buffer.from(`%PDF-1.4 ${rendered.length}`);
         }),
@@ -142,8 +146,7 @@ describe('template upload and approval', () => {
     });
 
     it('replaces the body of the kind, resets the approval and removes the old file', async () => {
-        const first = await upload(SAMPLE);
-        await templates.approve(ctx, KIND);
+        const first = await approveUploaded(SAMPLE);
         const second = await upload(`${SAMPLE}<!-- v2 -->`);
         expect(second.uuid).toBe(first.uuid);
         expect(second).toMatchObject({ approved: false, approvedByName: null, approvedAt: null });
@@ -158,9 +161,10 @@ describe('template upload and approval', () => {
         expect(await code(templates.approve(ctx, KIND, 'f'.repeat(64)))).toBe(
             'TEMPLATE_CHANGED:rebate-agreement-supplement',
         );
+        expect(await code(templates.approve(ctx, KIND, ''))).toBe('TEMPLATE_HASH_REQUIRED');
         const done = await templates.approve(ctx, KIND, row.bodySha256);
         expect(done).toMatchObject({ approved: true, approvedByName: 'Alex Reviewer' });
-        const again = await templates.approve(ctx, KIND);
+        const again = await templates.approve(ctx, KIND, row.bodySha256);
         expect(again.approvedAt).toEqual(done.approvedAt);
     });
 
@@ -197,8 +201,7 @@ describe('printing the supplement', () => {
     });
 
     it('is refused with the names of values it cannot fill and keeps nothing', async () => {
-        await upload(`${SAMPLE}<p>{{organizationBankName}}</p>`);
-        await templates.approve(ctx, KIND);
+        await approveUploaded(`${SAMPLE}<p>{{organizationBankName}}</p>`);
         expect(await code(prints.printSupplement(ctx, AGREEMENT))).toBe(
             'TEMPLATE_VALUE_MISSING:organizationBankName',
         );
@@ -207,17 +210,20 @@ describe('printing the supplement', () => {
     });
 
     it('keeps the issued PDF and never re-renders it with a newer template', async () => {
-        await upload(SAMPLE);
-        await templates.approve(ctx, KIND);
+        await approveUploaded(SAMPLE);
         const first = await prints.printSupplement(ctx, AGREEMENT);
         expect(rendered[0]).toContain('Supplement No. 1001');
         expect(rendered[0]).toContain('<tr><td>1000.00</td><td>2</td></tr>');
         expect(rendered[0]).toContain('Example Partner');
-        expect(first).toMatchObject({ agreementUuid: AGREEMENT, issuedByName: 'Alex Reviewer' });
+        expect(first).toMatchObject({
+            agreementUuid: AGREEMENT,
+            issuedByName: 'Alex Reviewer',
+            organizationName: 'Example Seller',
+        });
+        expect((await prints.list(ctx, AGREEMENT))[0].organizationName).toBe('Example Seller');
         expect(await files('rebate-agreement-documents/')).toEqual([first.fileKey]);
 
-        await upload(SAMPLE.replace('Supplement No.', 'Changed No.'));
-        await templates.approve(ctx, KIND);
+        await approveUploaded(SAMPLE.replace('Supplement No.', 'Changed No.'));
         const second = await prints.printSupplement(ctx, AGREEMENT);
         expect(rendered).toHaveLength(2);
         expect(rendered[1]).toContain('Changed No. 1001');
@@ -234,8 +240,7 @@ describe('printing the supplement', () => {
     });
 
     it('answers a download without the read right as missing', async () => {
-        await upload(SAMPLE);
-        await templates.approve(ctx, KIND);
+        await approveUploaded(SAMPLE);
         const doc = await prints.printSupplement(ctx, AGREEMENT);
         expect(
             await prints.readForDownload(

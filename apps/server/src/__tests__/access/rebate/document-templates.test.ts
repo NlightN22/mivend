@@ -7,7 +7,7 @@ import { gqlOk, login } from '../harness/graphql';
 const KIND = 'rebate-agreement-supplement';
 const BODY = '<html><body><p>Supplement {{agreementNumber}}</p></body></html>';
 const UPLOAD = `mutation($k: String!, $f: Upload!) { uploadDocumentTemplate(kind: $k, file: $f) { kind approved approvedByName uploadedByName bodySha256 } }`;
-const APPROVE = `mutation($k: String!, $h: String) { approveDocumentTemplate(kind: $k, bodySha256: $h) { approved approvedByName } }`;
+const APPROVE = `mutation($k: String!, $h: String!) { approveDocumentTemplate(kind: $k, bodySha256: $h) { approved approvedByName } }`;
 const LIST = `query { documentTemplates { kind approved uploaded placeholders { code } } }`;
 const BODY_QUERY = `query($k: String!) { documentTemplateBody(kind: $k) { html bodySha256 } }`;
 const PRINT = `mutation($u: String!) { printRebateAgreementSupplement(uuid: $u) { uuid } }`;
@@ -114,7 +114,9 @@ describe('document template permissions', () => {
 
     it('refuses the approval without ApproveDocumentTemplate, also to the uploader', async () => {
         for (const token of [none, reader, uploader]) {
-            expect((await admin(token, APPROVE, { k: KIND })).errors.join()).toMatch(DENIED);
+            expect(
+                (await admin(token, APPROVE, { k: KIND, h: 'a'.repeat(64) })).errors.join(),
+            ).toMatch(DENIED);
         }
     });
 
@@ -145,7 +147,7 @@ describe('document template permissions', () => {
     it('refuses a body with an unknown placeholder or an unknown kind with a stable code', async () => {
         const refused = await upload(uploader, '<p>{{nope}}</p>');
         expect(refused.errors.join()).toContain('unknown placeholders: nope');
-        const kind = await admin(approver, APPROVE, { k: 'no-such-kind' });
+        const kind = await admin(approver, APPROVE, { k: 'no-such-kind', h: 'a'.repeat(64) });
         expect(kind.errors.join()).toContain('Unknown template kind');
     });
 

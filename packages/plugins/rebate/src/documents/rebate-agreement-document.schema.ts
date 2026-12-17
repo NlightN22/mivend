@@ -9,6 +9,8 @@ export const rebateAgreementDocumentSchema: DocumentNode = gql`
         templateKind: String!
         issuedAt: DateTime!
         issuedByName: String!
+        "Legal name of the organization requisites printed into the document; null when none was found."
+        organizationName: String
         downloadUrl: String!
     }
 

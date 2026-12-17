@@ -268,13 +268,13 @@ never in the asset bucket. The repository carries the mechanism, the placeholder
 - **Kinds are a code list** (`TEMPLATE_KINDS`) because a kind carries behaviour: today `rebate-agreement-supplement`. One active
   template per kind (`document_template`, unique on kind). Uploading a body for a kind replaces the file and **resets the
   approval** (`approved=false`, approver cleared); the previous file is removed after the commit. Upload and approval run under one
-  lock per kind, and `approveDocumentTemplate(kind, bodySha256)` refuses with `TEMPLATE_CHANGED` when the body is not the one read.
+  lock per kind, and `approveDocumentTemplate(kind, bodySha256)` requires the hash of the body that was read (`TEMPLATE_HASH_REQUIRED` when empty) and refuses with `TEMPLATE_CHANGED` when the body is not that one.
 - **Rights.** `ReadDocumentTemplate` (list, body), `ManageDocumentTemplates` (upload), `ApproveDocumentTemplate` (approve); upload and
   approve are different rights on purpose. All three: general director and superadmin (release 1.1.189). An unapproved template
   cannot print.
 - **Placeholders** use `{{name}}`. Validation on upload (`validateTemplateBody`): known names only (`TEMPLATE_UNKNOWN_PLACEHOLDER`
   with the names), HTML text up to 512 KiB, no script, frame, object, embed, link, base or form markup, no inline event handler,
-  no `javascript:` (`TEMPLATE_FORBIDDEN_MARKUP`), no unbalanced braces. Rendering (`renderTemplate`) escapes every value; a used
+  no `javascript:`, no `<meta http-equiv=refresh>`, no `@import` or non-`data:` `url(` (`TEMPLATE_FORBIDDEN_MARKUP`), no unbalanced braces. This filter is defense in depth, not the protection: the PDF of an uploaded body is rendered with JavaScript off and every request except `data:` and `about:blank` aborted (`PdfBrowserService.renderUntrustedPdf`), so a template cannot reach a network address or a local file. Rendering (`renderTemplate`) escapes every value; a used
   placeholder without a value is `TEMPLATE_VALUE_MISSING` with its name, never an empty string.
 - **`rebate-agreement-supplement` placeholders:** `partnerName`, `partnerTaxId` (bonus recipient counterparty, else the first
   counterparty linked today), `organizationLegalName`, `organizationTaxId`, `organizationAddress`, `organizationBankName`,
@@ -286,7 +286,7 @@ never in the asset bucket. The repository carries the mechanism, the placeholder
 - **Print.** `printRebateAgreementSupplement(uuid)` (`ManageRebateAgreement` and `ReadPartners`, the agreement's partner scope)
   renders the approved body through the existing PDF browser path, stores the PDF in the files bucket
   (`rebate-agreement-documents/<uuid>.pdf`) and records `rebate_agreement_document` (one row per print: agreement uuid, kind, file
-  key, time, issuer name). The stored PDF is what is shown later and is never rendered again with a newer text.
+  key, time, issuer name, `organizationName`: the legal name of the organization requisites substituted, shown in the print result). The stored PDF is what is shown later and is never rendered again with a newer text.
   `rebateAgreementDocuments(uuid)` (`ReadRebate`) lists them newest first with `downloadUrl` (`/rebate-agreement-document/<uuid>`,
   same visibility, otherwise 404). The renderer is registered into the rebate plugin by the documents plugin (`RebateDocumentRenderPort`).
 

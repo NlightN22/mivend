@@ -43,6 +43,6 @@ export const documentTemplateSchema: DocumentNode = gql`
         "Replaces the body of the kind and resets its approval; refusals carry TEMPLATE_* codes."
         uploadDocumentTemplate(kind: String!, file: Upload!): PrintTemplate!
         "Approves the stored body; bodySha256 pins the body the approver read (TEMPLATE_CHANGED when it moved)."
-        approveDocumentTemplate(kind: String!, bodySha256: String): PrintTemplate!
+        approveDocumentTemplate(kind: String!, bodySha256: String!): PrintTemplate!
     }
 `;

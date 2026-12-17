@@ -58,7 +58,7 @@ export class DocumentTemplateAdminResolver {
     @Allow(CustomPermission.ApproveDocumentTemplate.Permission)
     async approveDocumentTemplate(
         @Ctx() ctx: RequestContext,
-        @Args() args: { kind: string; bodySha256?: string | null },
+        @Args() args: { kind: string; bodySha256: string },
     ): Promise<Record<string, unknown>> {
         return view(args.kind, await this.templates.approve(ctx, args.kind, args.bodySha256));
     }

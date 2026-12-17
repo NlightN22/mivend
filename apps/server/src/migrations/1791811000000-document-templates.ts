@@ -18,7 +18,7 @@ export class DocumentTemplates1791811000000 implements MigrationInterface {
             `CREATE UNIQUE INDEX "IDX_document_template_kind" ON "document_template" ("kind")`,
         );
         await run(
-            `CREATE TABLE "rebate_agreement_document" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "agreementUuid" uuid NOT NULL, "templateKind" character varying NOT NULL, "fileKey" character varying NOT NULL, "issuedAt" TIMESTAMP NOT NULL, "issuedByName" character varying NOT NULL, CONSTRAINT "PK_rebate_agreement_document" PRIMARY KEY ("id"))`,
+            `CREATE TABLE "rebate_agreement_document" (${STAMPS}, "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "agreementUuid" uuid NOT NULL, "templateKind" character varying NOT NULL, "fileKey" character varying NOT NULL, "issuedAt" TIMESTAMP NOT NULL, "issuedByName" character varying NOT NULL, "organizationName" character varying, CONSTRAINT "PK_rebate_agreement_document" PRIMARY KEY ("id"))`,
         );
         await run(
             `CREATE UNIQUE INDEX "IDX_75a6410cb8aedf9c64d88a97a6" ON "rebate_agreement_document" ("uuid")`,

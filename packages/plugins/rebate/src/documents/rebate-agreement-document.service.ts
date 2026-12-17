@@ -37,11 +37,12 @@ export class RebateAgreementDocumentService {
         agreementUuid: string,
     ): Promise<RebateAgreementDocument> {
         const agreement = await this.visibleAgreement(ctx, agreementUuid);
+        const organization = await this.organization(ctx);
         const values = supplementValues({
             agreement,
             partnerName: await this.partnerName(ctx, agreement.partnerUuid),
             partnerTaxId: await this.partnerTaxId(ctx, agreement),
-            organization: await this.organization(ctx),
+            organization,
         });
         const pdf = await this.renderer.renderPdf(ctx, REBATE_AGREEMENT_SUPPLEMENT_KIND, values);
         const uuid = randomUUID();
@@ -57,6 +58,7 @@ export class RebateAgreementDocumentService {
                     fileKey,
                     issuedAt: new Date(),
                     issuedByName: await administratorName(this.connection, ctx),
+                    organizationName: organization?.legalName ?? null,
                 }),
             );
         } catch (e) {

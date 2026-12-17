@@ -25,4 +25,7 @@ export class RebateAgreementDocument extends UuidEntity {
 
     @Column({ type: 'varchar' })
     issuedByName!: string;
+
+    @Column({ type: 'varchar', nullable: true })
+    organizationName!: string | null;
 }

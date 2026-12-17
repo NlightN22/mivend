@@ -14,6 +14,7 @@ function view(row: RebateAgreementDocument): Record<string, unknown> {
         templateKind: row.templateKind,
         issuedAt: row.issuedAt,
         issuedByName: row.issuedByName,
+        organizationName: row.organizationName,
         downloadUrl: `${REBATE_DOCUMENT_PATH}/${row.uuid}`,
     };
 }

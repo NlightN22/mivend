@@ -128,16 +128,16 @@ export class DocumentTemplateService {
     async approve(
         ctx: RequestContext,
         kind: string,
-        bodySha256?: string | null,
+        bodySha256: string,
     ): Promise<DocumentTemplate> {
         this.assertKind(kind);
+        if (!bodySha256) throw new TemplateError('hashRequired');
         const approverName = await administratorName(this.connection, ctx);
         return withAggregateLock(this.connection, ctx, `document-template:${kind}`, async tx => {
             const repo = this.connection.getRepository(tx, DocumentTemplate);
             const row = await repo.findOne({ where: { kind } });
             if (!row) throw new TemplateError('notFound', [kind]);
-            if (bodySha256 && bodySha256 !== row.bodySha256)
-                throw new TemplateError('changed', [kind]);
+            if (bodySha256 !== row.bodySha256) throw new TemplateError('changed', [kind]);
             if (row.approved) return row;
             row.approved = true;
             row.approvedByName = approverName;

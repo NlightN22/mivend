@@ -17,6 +17,7 @@ export const TEMPLATE_ERRORS = {
     valueMissing: ['TEMPLATE_VALUE_MISSING', 'A placeholder has no value'],
     notFound: ['TEMPLATE_NOT_FOUND', 'No template of this kind is uploaded'],
     notApproved: ['TEMPLATE_NOT_APPROVED', 'The template is not approved'],
+    hashRequired: ['TEMPLATE_HASH_REQUIRED', 'The hash of the body that was read is required'],
     changed: ['TEMPLATE_CHANGED', 'The template body changed since it was read'],
 } as const;
 
