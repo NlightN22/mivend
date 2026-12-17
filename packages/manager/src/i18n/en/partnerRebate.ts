@@ -12,6 +12,7 @@ export default {
     },
     amounts: {
         forecast: 'Forecast at the current rate: {amount}',
+        growthNow: 'Bonus at the current rate: {amount}',
         confirmed: 'Confirmed by settlements: {amount}',
     },
     sections: { agreements: 'Agreements', programs: 'Programs', available: 'Available programs' },

@@ -71,9 +71,14 @@ const forecast = computed(() =>
             data-testid="partner-rebate-forecast"
         >
             {{
-                t('partners.rebate.amounts.forecast', {
-                    amount: formatMoney(forecast, agreement.currency),
-                })
+                t(
+                    agreement.growth
+                        ? 'partners.rebate.amounts.growthNow'
+                        : 'partners.rebate.amounts.forecast',
+                    {
+                        amount: formatMoney(forecast, agreement.currency),
+                    },
+                )
             }}
         </p>
         <p class="rebate-agreement__amount" data-testid="partner-rebate-confirmed">

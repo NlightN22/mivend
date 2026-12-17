@@ -12,6 +12,7 @@ export default {
     },
     amounts: {
         forecast: 'Прогноз по текущей ставке: {amount}',
+        growthNow: 'Бонус по текущей ставке: {amount}',
         confirmed: 'Подтверждено расчётами: {amount}',
     },
     sections: { agreements: 'Соглашения', programs: 'Программы', available: 'Доступные программы' },
