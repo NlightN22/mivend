@@ -38,46 +38,6 @@ query ContractLimitChangeRequests($contractId: ID, $counterpartyId: ID) {
     }
 }
 
-query ContractLimitChangePreview($input: ContractLimitChangeInput!) {
-    contractLimitChangePreview(input: $input) {
-        valid
-        currency
-        lines {
-            ...ContractLimitChangeLineFields
-        }
-        upperLevels {
-            mainContract {
-                contractId
-                requiredDebtDays
-            }
-            daysBlock
-            partner {
-                blockedBy
-                partnerId
-                requiredAmount
-                requiredTermDays
-                openRequestNumber
-            }
-        }
-        violations {
-            code
-            capLevel
-            subjectLevel
-            subjectName
-            figure
-            cap
-            requested
-            exceededBy
-        }
-    }
-}
-
-mutation RequestContractLimitChange($input: ContractLimitChangeInput!) {
-    requestContractLimitChange(input: $input) {
-        ...ContractLimitChangeFields
-    }
-}
-
 query CommitmentCategories($options: CollectionListOptions) {
     collections(options: $options) {
         items {

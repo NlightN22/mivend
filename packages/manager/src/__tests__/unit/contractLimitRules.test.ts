@@ -2,61 +2,14 @@ import { describe, expect, it } from 'vitest';
 import enLimit from '../../i18n/en/contractLimit';
 import ruLimit from '../../i18n/ru/contractLimit';
 import {
-    buildLimitInput,
     justificationProblem,
     LIMIT_STATUSES,
     limitStatusVariant,
-    rowFor,
-    rowProblems,
     validDays,
     validLimit,
-    violationMessage,
-    type LimitRow,
 } from '../../api/contractLimitRules';
 
-const row = (over: Partial<LimitRow> = {}): LimitRow => ({
-    contractId: '1',
-    name: 'A',
-    currentLimit: '1000.00',
-    currentDays: 30,
-    limit: '1000',
-    days: '30',
-    ...over,
-});
-
-describe('limit change input', () => {
-    it('prefills a row with the current figures and sends nothing while untouched', () => {
-        const r = rowFor({ id: '1', name: 'A', creditLimit: '1000.00', debtDaysLimit: 30 });
-        expect(r).toMatchObject({ limit: '1000', days: '30' });
-        expect(buildLimitInput('9', [r], null)).toBeNull();
-    });
-
-    it('sends only the figures that differ and leaves untouched rows out', () => {
-        const input = buildLimitInput(
-            '9',
-            [row({ limit: '1500.5' }), row({ contractId: '2' })],
-            'why',
-        );
-        expect(input).toEqual({
-            counterpartyId: '9',
-            justification: 'why',
-            lines: [{ contractId: '1', requestedLimit: '1500.5', requestedDebtDays: null }],
-        });
-    });
-
-    it('treats a contract without a limit as changed once an amount is entered, and an empty field as keep', () => {
-        const fresh = row({ currentLimit: null, currentDays: null, limit: '0', days: '' });
-        expect(buildLimitInput('9', [fresh], null)?.lines).toEqual([
-            { contractId: '1', requestedLimit: '0', requestedDebtDays: null },
-        ]);
-        expect(buildLimitInput('9', [{ ...fresh, limit: '' }], null)).toBeNull();
-    });
-
-    it('refuses to build while any figure is malformed', () => {
-        expect(buildLimitInput('9', [row({ limit: '12,5' })], null)).toBeNull();
-        expect(rowProblems(row({ limit: 'x', days: '99999' }))).toEqual(['limit', 'days']);
-    });
-
+describe('limit figure formats', () => {
     it('applies the server formats', () => {
         expect(validLimit('10.25')).toBe(true);
         expect(validLimit('10.255')).toBe(false);
@@ -67,7 +20,7 @@ describe('limit change input', () => {
     });
 });
 
-describe('statuses and violations', () => {
+describe('statuses', () => {
     it('maps every status to a chip variant and an unknown one to neutral', () => {
         expect(limitStatusVariant('approved')).toBe('success');
         expect(limitStatusVariant('rejected')).toBe('danger');
@@ -76,34 +29,14 @@ describe('statuses and violations', () => {
         expect(limitStatusVariant('cancelled')).toBe('neutral');
         expect(limitStatusVariant('something-new')).toBe('neutral');
     });
-
-    it('keys the text by the violation code and keeps a partner breach without cap or name', () => {
-        const m = violationMessage({
-            code: 'PARTNER_AMOUNT_EXCEEDED',
-            cap: null,
-            requested: null,
-            exceededBy: 500,
-            subjectName: 'partner',
-        });
-        expect(m.key).toBe('contracts.limit.violation.PARTNER_AMOUNT_EXCEEDED');
-        expect(m.params).toMatchObject({ cap: null, requested: null, excess: 500 });
-    });
 });
 
 describe('limit change texts', () => {
     it.each([
         ['en', enLimit],
         ['ru', ruLimit],
-    ])('%s names every request status and every violation code', (_lang, catalogue) => {
+    ])('%s names every request status', (_lang, catalogue) => {
         for (const status of LIMIT_STATUSES) expect(catalogue.status[status]).toBeTruthy();
-        for (const code of [
-            'PARTNER_AMOUNT_EXCEEDED',
-            'PARTNER_TERM_EXCEEDED',
-            'COUNTERPARTY_DAYS_EXCEEDED',
-            'OTHER',
-        ]) {
-            expect(catalogue.violation[code as keyof typeof catalogue.violation]).toBeTruthy();
-        }
     });
 });
 
