@@ -1,5 +1,6 @@
 import { adminApi } from './client';
 import { fetchTaxIdDefects } from './taxIdDefects';
+import { fetchNotReadyCounterparties } from './notReadyCounterparties';
 import { fetchSiteDefects } from './partnerSites';
 import {
     PortalUsersWithoutPartnerPageDocument,
@@ -19,12 +20,13 @@ export type PortalUserWithoutPartnerItem =
     PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']['items'][number];
 export type SimilarNamePartnerItem =
     SimilarNamePartnersPageQuery['similarNamePartners']['items'][number];
-export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id' | 'sites' | 'similar';
+export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id' | 'not-ready' | 'sites' | 'similar';
 
 export const DEFECT_TABS: readonly DefectTab[] = [
     'unmanaged',
     'portal-users',
     'tax-id',
+    'not-ready',
     'sites',
     'similar',
 ];
@@ -33,7 +35,7 @@ export const DEFECT_TABS: readonly DefectTab[] = [
 export function visibleDefectTabs(has: (permission: string) => boolean): DefectTab[] {
     return DEFECT_TABS.filter(tab => {
         if (tab === 'portal-users') return has('ManageCounterpartyPortalAccess');
-        if (tab === 'tax-id') return has('ReadCounterparty');
+        if (tab === 'tax-id' || tab === 'not-ready') return has('ReadCounterparty');
         return true;
     });
 }
@@ -98,6 +100,14 @@ export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
         if (tab === 'portal-users')
             return (await fetchPortalUsersWithoutPartner({}, 0, 0)).totalItems;
         if (tab === 'similar') return (await fetchSimilarNamePartners({}, 0, 0)).totalItems;
+        if (tab === 'not-ready')
+            return (
+                await fetchNotReadyCounterparties(
+                    { filter: {}, reason: null, hadOrders: null },
+                    0,
+                    0,
+                )
+            ).totalItems;
         if (tab === 'sites') return (await fetchSiteDefects({}, 0, 0)).totalItems;
         return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
     } catch (e) {

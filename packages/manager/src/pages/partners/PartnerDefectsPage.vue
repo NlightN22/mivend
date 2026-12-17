@@ -8,6 +8,7 @@ import { usePartnerDefectCounts } from '../../composables/usePartnerDefectCounts
 import UnmanagedPartnersTab from '../../components/partners/UnmanagedPartnersTab.vue';
 import PortalUsersWithoutPartnerTab from '../../components/partners/PortalUsersWithoutPartnerTab.vue';
 import SimilarNamePartnersTab from '../../components/partners/SimilarNamePartnersTab.vue';
+import NotReadyCounterpartiesTab from '../../components/partners/NotReadyCounterpartiesTab.vue';
 import SiteDefectsTab from '../../components/partners/SiteDefectsTab.vue';
 import TaxIdDefectsTab from '../../components/partners/TaxIdDefectsTab.vue';
 
@@ -22,6 +23,7 @@ const KEYS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.tabs.unmanaged',
     'portal-users': 'partners.defects.tabs.portalUsers',
     'tax-id': 'partners.defects.tabs.taxId',
+    'not-ready': 'partners.defects.tabs.notReady',
     sites: 'partners.defects.tabs.sites',
     similar: 'partners.defects.tabs.similar',
 };
@@ -29,6 +31,7 @@ const HINTS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.unmanaged.hint',
     'portal-users': 'partners.defects.portalUsers.hint',
     'tax-id': 'partners.taxIdDefects.hint',
+    'not-ready': 'partners.notReady.hint',
     sites: 'partners.sites.defects.hint',
     similar: 'partners.defects.similar.hint',
 };
@@ -65,6 +68,10 @@ const HINTS: Record<DefectTab, string> = {
         />
         <SimilarNamePartnersTab
             v-else-if="active === 'similar'"
+            :administrator-id="administratorId"
+        />
+        <NotReadyCounterpartiesTab
+            v-else-if="active === 'not-ready'"
             :administrator-id="administratorId"
         />
         <SiteDefectsTab v-else-if="active === 'sites'" :administrator-id="administratorId" />

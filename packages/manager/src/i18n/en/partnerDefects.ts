@@ -9,6 +9,7 @@ export default {
         portalUsers: 'Portal users without a partner',
         taxId: 'Counterparties without a tax id',
         sites: 'Sites without an address or coordinates',
+        notReady: 'Counterparties not ready for orders',
         similar: 'Partners with similar names',
     },
     unmanaged: {

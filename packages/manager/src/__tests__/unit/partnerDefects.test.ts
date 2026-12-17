@@ -14,6 +14,7 @@ describe('visibleDefectTabs', () => {
             'unmanaged',
             'portal-users',
             'tax-id',
+            'not-ready',
             'sites',
             'similar',
         ]);

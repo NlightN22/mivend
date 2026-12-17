@@ -9,6 +9,7 @@ export function usePartnerDefectCounts(tabs: readonly DefectTab[]): Ref<DefectCo
         unmanaged: null,
         'portal-users': null,
         'tax-id': null,
+        'not-ready': null,
         sites: null,
         similar: null,
     });

@@ -1,0 +1,29 @@
+query NotReadyCounterpartiesPage(
+    $filter: CounterpartyFilterParameter
+    $reason: String
+    $hadOrders: Boolean
+    $take: Int
+    $skip: Int
+) {
+    counterpartiesNotReadyForOrder(
+        filter: $filter
+        reason: $reason
+        hadOrders: $hadOrders
+        take: $take
+        skip: $skip
+    ) {
+        items {
+            counterpartyId
+            erpId
+            name
+            taxId
+            partnerId
+            partnerNumber
+            partnerName
+            reasons
+            lastOrderAt
+            ordersLast12Months
+        }
+        totalItems
+    }
+}

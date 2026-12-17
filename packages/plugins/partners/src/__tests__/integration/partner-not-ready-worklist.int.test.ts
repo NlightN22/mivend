@@ -58,7 +58,8 @@ const order = async (counterpartyId: number, monthsAgo: number): Promise<void> =
         [String(counterpartyId), String(monthsAgo)],
     );
 };
-const list = (args: NotReadyArgs = {}) => worklist.list(f.ctx, args);
+const list = (args: NotReadyArgs = {}): ReturnType<PartnerNotReadyWorklistService['list']> =>
+    worklist.list(f.ctx, args);
 const names = async (args: NotReadyArgs = {}): Promise<string[]> =>
     (await list(args)).items.map(i => i.name);
 

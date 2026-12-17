@@ -8,6 +8,7 @@ import lifecycle from './partnerLifecycle';
 import sites from './partnerSites';
 import wizard from './partnerWizard';
 import taxIdDefects from './partnerTaxIdDefects';
+import notReady from './partnerNotReady';
 
 export default {
     page: { breadcrumb: 'Partners', title: 'Partners' },
@@ -194,6 +195,7 @@ export default {
     sites,
     wizard,
     taxIdDefects,
+    notReady,
     defects,
     commitments,
     terms,
