@@ -20,6 +20,7 @@ export interface LineAllocation {
 
 const ALLOWED_CHILD_KINDS: Record<PlanLineKind, readonly PlanLineKind[]> = {
     company: [],
+    distribution: [],
     department: ['department', 'head'],
     head: ['manager'],
     manager: ['partner'],
@@ -56,7 +57,11 @@ export function validateLineTree(lines: readonly LineDraft[]): void {
             if (parent.metric !== line.metric) {
                 throw new Error(`Line ${line.key} has another metric than its parent`);
             }
-        } else if (line.kind !== 'department' && line.kind !== 'company') {
+        } else if (
+            line.kind !== 'department' &&
+            line.kind !== 'company' &&
+            line.kind !== 'distribution'
+        ) {
             throw new Error(`Line ${line.key} must be a department or company line at the top`);
         }
         const identity = [line.parentKey, line.kind, line.subjectId, line.metric].join('|');

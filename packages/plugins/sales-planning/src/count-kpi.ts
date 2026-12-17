@@ -81,7 +81,7 @@ export function totalBaseOf(
     pointsBase: number | null = null,
 ): number | null {
     const kpi = snapshot?.kpis[line.metric];
-    if (kpi?.unit !== COUNT_UNIT) return null;
+    if (kpi?.unit !== COUNT_UNIT || line.kind === 'distribution') return null;
     if (!snapshot || !inComposedChain(snapshot, line)) return 0;
     if (kpi.count?.countingUnit === 'delivery-point') return pointsBase ?? 0;
     return snapshot.members?.length ?? 0;

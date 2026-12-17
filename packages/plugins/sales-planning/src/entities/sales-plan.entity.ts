@@ -4,7 +4,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { PlanningModel } from './planning-model.entity';
 
-// The logical plan of one org unit, one territory or (financial model) the companies for one period; its revisions are SalesPlanVersion rows.
+// The logical plan of one org unit, one territory or (financial or distribution model) the companies, or the territories and brands, for one period; its revisions are SalesPlanVersion rows.
 @Entity()
 @Index('IDX_sales_plan_number', ['number'], { unique: true })
 @Index('IDX_sales_plan_department_period', ['departmentErpId', 'periodStart', 'periodEnd'], {
@@ -33,7 +33,7 @@ export class SalesPlan extends UuidEntity {
     @Column({ type: 'date' })
     periodEnd!: string;
 
-    // Null for a company (financial) plan: its lines name the companies, no department owns it.
+    // Null for a company (financial) or distribution plan: no department owns it; the model kind tells them apart.
     @Column({ type: 'varchar', nullable: true })
     departmentErpId!: string | null;
 

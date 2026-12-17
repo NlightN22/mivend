@@ -1,5 +1,6 @@
 export default {
     companyPlan: 'Company plan',
+    distributionPlan: 'Distribution plan',
     page: {
         breadcrumb: 'Workspace / Sales plans',
         title: 'Sales plans',
@@ -163,6 +164,7 @@ export default {
         saveFailed: 'The amount was not saved. Check the value and try again.',
         kind: {
             company: 'Company',
+            distribution: 'Territory and brand',
             head: 'Head',
             department: 'Department',
             manager: 'Manager',

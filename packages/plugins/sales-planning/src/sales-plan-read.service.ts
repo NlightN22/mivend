@@ -4,6 +4,7 @@ import { Department } from '@mivend/plugin-access-control';
 import { clampSkip, clampTake, ctxQueryBounded, findBounded, getRawManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
+import { COMPANY_MODEL_KIND } from './company-plan-rules';
 import { plansAwaitingCancellation } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
@@ -143,6 +144,12 @@ export class SalesPlanReadService {
             params.push([...scope.readErpIds]);
             parts.push(`("kind" IN ('head', 'manager') AND "subjectId" = ANY($${params.length}))`);
         }
+        if (scope.territoryIds?.size) {
+            params.push([...scope.territoryIds]);
+            parts.push(
+                `("kind" = 'distribution' AND split_part("subjectId", ':', 1) = ANY($${params.length}))`,
+            );
+        }
         if (parts.length === 0) return new Set();
         const rows = await ctxQueryBounded<{ versionId: number }>(
             this.connection,
@@ -222,9 +229,21 @@ export class SalesPlanReadService {
             );
             params.scopePeople = [...scope.readErpIds];
         }
+        if (scope.territoryIds?.size) {
+            conditions.push(
+                lineIn(
+                    `"sl"."kind" = 'distribution' AND split_part("sl"."subjectId", ':', 1) IN (:...scopeTerritories)`,
+                ),
+            );
+            params.scopeTerritories = [...scope.territoryIds];
+        }
         qb.andWhere(conditions.length ? `(${conditions.join(' OR ')})` : '1 = 0', params);
-        // A company plan (no department) is company-wide data: the company-wide scope alone sees it.
-        qb.andWhere('"p"."departmentErpId" IS NOT NULL');
+        // A company plan (financial model) is company-wide data: the company-wide scope alone sees it.
+        qb.andWhere(
+            `NOT EXISTS (SELECT 1 FROM "planning_model" "cm" JOIN "planning_model_kind" "ck" ON "ck"."id" = "cm"."kindId"
+            WHERE "cm"."id" = "p"."modelId" AND "ck"."code" = :companyKind)`,
+            { companyKind: COMPANY_MODEL_KIND },
+        );
     }
 
     private async hydrate(

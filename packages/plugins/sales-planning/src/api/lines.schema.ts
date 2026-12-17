@@ -7,6 +7,9 @@ export const linesSdl = `
         kind: SalesPlanLineKind!
         subjectId: String!
         subjectName: String
+        "Distribution lines only: the territory and the brand ERP id of the subject."
+        territoryId: ID
+        brandErpId: String
         metric: String!
         targetAmount: Money!
         proposalAmount: Money

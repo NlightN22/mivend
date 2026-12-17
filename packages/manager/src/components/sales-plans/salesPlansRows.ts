@@ -28,7 +28,14 @@ export function toSalesPlanRows(items: SalesPlanListItem[]): SalesPlanRow[] {
         number: item.number,
         createdAt: item.createdAt,
         period: formatPeriod(item.periodStart, item.periodEnd),
-        department: item.departmentName ?? item.departmentErpId ?? tr('salesPlans.companyPlan'),
+        department:
+            item.departmentName ??
+            item.departmentErpId ??
+            tr(
+                item.modelKindCode === 'distribution'
+                    ? 'salesPlans.distributionPlan'
+                    : 'salesPlans.companyPlan',
+            ),
         owner: item.ownerName ?? '',
         basis: tr(`salesPlans.basis.${item.latestVersion.basis}`),
         status: tr(`salesPlans.status.${item.latestVersion.status}`),

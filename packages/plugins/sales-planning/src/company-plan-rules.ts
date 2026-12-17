@@ -4,9 +4,9 @@ import type { PlanLineKind } from './types';
 
 export const COMPANY_MODEL_KIND = 'financial';
 
-// A company plan has no department: its lines name the companies (P4.6).
-export const isCompanyPlan = (plan: { departmentErpId: string | null }): boolean =>
-    plan.departmentErpId === null;
+// A company plan is a plan of the financial model; a distribution plan has no department either, so the model kind decides.
+export const isCompanyPlan = (modelKindCode: string | null): boolean =>
+    modelKindCode === COMPANY_MODEL_KIND;
 
 // A company plan holds company lines only and a department plan never holds one.
 export function assertLinesFitPlan(

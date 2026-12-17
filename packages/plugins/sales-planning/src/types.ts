@@ -14,8 +14,15 @@ export type PlanVersionStatus = (typeof PLAN_VERSION_STATUSES)[number];
 export const PLAN_BASES = ['orders', 'sales'] as const;
 export type PlanBasis = (typeof PLAN_BASES)[number];
 
-// The depth of the planning tree: a company line (financial plan) is a leaf; a department splits into departments and heads, a head into managers, a manager into partners; every line is per KPI.
-export const LINE_KINDS = ['company', 'department', 'head', 'manager', 'partner'] as const;
+// The depth of the planning tree: a company or distribution line is a leaf of its own kind of plan; a department splits into departments and heads, a head into managers, a manager into partners; every line is per KPI.
+export const LINE_KINDS = [
+    'company',
+    'distribution',
+    'department',
+    'head',
+    'manager',
+    'partner',
+] as const;
 export type PlanLineKind = (typeof LINE_KINDS)[number];
 
 // What a slice set holds: the entity ids of one master. Product groups and customer groups are our own ids (the analytics

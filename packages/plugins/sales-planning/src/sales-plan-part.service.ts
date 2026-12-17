@@ -8,6 +8,8 @@ import {
 } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
+import { DISTRIBUTION_MODEL_KIND } from './distribution-plan-rules';
+import { planModelKindCode } from './plan-model-kind';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
@@ -178,6 +180,7 @@ export class SalesPlanPartService {
             .findOneBy({ id: versionId });
         if (!version) throw new EntityNotFoundError('SalesPlanVersion', String(versionId));
         await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
+            await this.refuseDistribution(txCtx, version.planId);
             const tops = await findBounded(
                 this.connection.getRepository(txCtx, SalesPlanLine),
                 { where: { versionId }, order: { id: 'ASC' } },
@@ -190,6 +193,13 @@ export class SalesPlanPartService {
         });
     }
 
+    // Nothing of a distribution plan goes to approval until the contract has its scope kind.
+    private async refuseDistribution(ctx: RequestContext, planId: number): Promise<void> {
+        if ((await planModelKindCode(this.connection, ctx, planId)) === DISTRIBUTION_MODEL_KIND) {
+            throw new UserInputError(blockMessage('DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE'));
+        }
+    }
+
     private async submitLocked(
         ctx: RequestContext,
         scope: PlanScope,
@@ -197,16 +207,20 @@ export class SalesPlanPartService {
         anchorLineId: number,
         acknowledged: readonly string[],
     ): Promise<number> {
-        if (!scope.callerErpId || !scope.administratorId) {
-            throw new UserInputError('Your account has no ERP user id to submit with');
-        }
         const version = await this.connection
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: versionId });
+        await this.refuseDistribution(ctx, version.planId);
+        if (!scope.callerErpId || !scope.administratorId) {
+            throw new UserInputError('Your account has no ERP user id to submit with');
+        }
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
-        if (isCompanyPlan(plan) && scope.kind !== 'all') {
+        if (
+            isCompanyPlan(await planModelKindCode(this.connection, ctx, plan.id as number)) &&
+            scope.kind !== 'all'
+        ) {
             throw new EntityNotFoundError('SalesPlanLine', String(anchorLineId));
         }
         const lines = await findBounded(
@@ -266,6 +280,8 @@ export class SalesPlanPartService {
 
 function blockMessage(block: SubmitBlock): string {
     const messages: Record<SubmitBlock, string> = {
+        DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE:
+            'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE: a distribution plan cannot be sent for approval yet',
         NOT_ANCHOR: 'Only a department, head or manager line can be submitted',
         COMPANY_PLAN_APPROVAL_NOT_AVAILABLE:
             'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE: a company plan cannot be sent for approval yet',

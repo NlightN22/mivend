@@ -5,7 +5,7 @@ import { toSalesPlanRows } from '../../components/sales-plans/salesPlansRows';
 import { setLocale } from '../../i18n';
 import type { SalesPlanListItem } from '../../api/salesPlans';
 
-const item = (over: Partial<SalesPlanListItem>): SalesPlanListItem =>
+const item = (over: Record<string, unknown>): SalesPlanListItem =>
     ({
         id: '1',
         number: '0010000001',
@@ -37,5 +37,10 @@ describe('sales plan rows of a plan without a department', () => {
             ).toBe(label);
         }
         expect(bare.department).not.toBe('');
+        await setLocale('en');
+        const [distribution] = toSalesPlanRows([
+            item({ departmentErpId: null, departmentName: null, modelKindCode: 'distribution' }),
+        ]);
+        expect(distribution.department).toBe('Distribution plan');
     }, 30_000);
 });

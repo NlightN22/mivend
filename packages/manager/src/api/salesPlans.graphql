@@ -6,6 +6,7 @@ fragment SalesPlanListFields on SalesPlan {
     departmentErpId
     departmentName
     territoryId
+    modelKindCode
     warnings
     ownerName
     effectiveVersionId
@@ -79,7 +80,6 @@ query SalesPlanCard($id: ID!) {
         parentPlanId
         modelId
         modelName
-        modelKindCode
         modelGranularity
         compositionPolicy
     }

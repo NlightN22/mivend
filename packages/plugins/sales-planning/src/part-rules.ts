@@ -7,6 +7,7 @@ export interface PartLine {
 }
 
 export type SubmitBlock =
+    | 'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE'
     | 'NOT_ANCHOR'
     | 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE'
     | 'NOT_OWNER'
@@ -71,6 +72,8 @@ export interface SubmitInput {
 // A part goes up only when everything it contains has gone up before it: the parts below are approved, or have no content.
 export function submitBlock(input: SubmitInput): SubmitBlock | null {
     const anchor = input.lines.find(line => line.id === input.anchorLineId);
+    // The approvals contract has no distribution scope kind yet: nothing of a distribution plan goes up.
+    if (anchor?.kind === 'distribution') return 'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE';
     if (!anchor || partKindOf(anchor.kind) === null) return 'NOT_ANCHOR';
     // The approvals contract has no company scope yet: nothing of a company plan goes up.
     if (anchor.kind === 'company') return 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE';

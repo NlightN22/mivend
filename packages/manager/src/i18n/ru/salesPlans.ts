@@ -1,5 +1,6 @@
 export default {
     companyPlan: 'План компании',
+    distributionPlan: 'План дистрибуции',
     page: {
         breadcrumb: 'Рабочее место / Планы продаж',
         title: 'Планы продаж',
@@ -164,6 +165,7 @@ export default {
         saveFailed: 'Сумма не сохранена. Проверьте значение и повторите.',
         kind: {
             company: 'Компания',
+            distribution: 'Территория и бренд',
             head: 'Руководитель',
             department: 'Подразделение',
             manager: 'Менеджер',

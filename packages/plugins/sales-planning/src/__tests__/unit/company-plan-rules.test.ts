@@ -24,8 +24,9 @@ const line = (
 
 describe('company plan rules', () => {
     it('a plan without a department is a company plan', () => {
-        expect(isCompanyPlan({ departmentErpId: null })).toBe(true);
-        expect(isCompanyPlan({ departmentErpId: 'dept-1' })).toBe(false);
+        expect(isCompanyPlan('financial')).toBe(true);
+        expect(isCompanyPlan('territory')).toBe(false);
+        expect(isCompanyPlan('distribution')).toBe(false);
     });
 
     it('a company plan holds company lines only and a department plan never one', () => {

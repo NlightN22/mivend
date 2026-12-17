@@ -8,6 +8,7 @@ import { COUNT_UNIT } from './count-kpi';
 import { CompanyFactService } from './company-fact.service';
 import { GrossProfitFactService } from './gross-profit-fact.service';
 import { CountFactService } from './count-fact.service';
+import { DistributionFactService } from './distribution-fact.service';
 import type { CountMonth } from './count-fact-plan';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
@@ -79,6 +80,7 @@ export class SalesPlanFactService {
         private readonly grossProfit: GrossProfitFactService,
         private readonly counts: CountFactService,
         private readonly companies: CompanyFactService,
+        private readonly distribution?: DistributionFactService,
     ) {}
 
     async fact(
@@ -187,6 +189,9 @@ export class SalesPlanFactService {
         if (!mayReadFact) return noFact('no analytics right');
         if (kpiLines.some(line => line.kind === 'company')) {
             return this.companies.read(ctx, { version, plan, code, lines: kpiLines });
+        }
+        if (this.distribution && kpiLines.some(line => line.kind === 'distribution')) {
+            return this.distribution.read(ctx, { version, plan, code, lines: kpiLines, read });
         }
         if (kpi.unit === COUNT_UNIT) {
             return this.counts.read(ctx, { version, plan, code, lines: kpiLines, read });

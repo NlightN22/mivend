@@ -11,6 +11,10 @@ import { TerritoryReadService } from '@mivend/plugin-territories';
 import { withAggregateLock } from 'shared';
 
 import { CompositionDropsLinesError } from './composition-errors';
+import {
+    DistributionPlanCreateService,
+    type DistributionPlanArgs,
+} from './distribution-plan-create.service';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { writesWholePlan } from './line-scope';
@@ -27,18 +31,11 @@ import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-sc
 import { SalesPlanService, planLockKey, type CreatePlanInput } from './sales-plan.service';
 import { CompanyPlanCreateService, type CompanyPlanArgs } from './company-plan-create.service';
 import { PlanPeriodOverlapError } from './territory-plan-period';
-import type { PlanBasis } from './types';
 
-export interface CreateSalesPlanArgs extends CompanyPlanArgs {
-    periodStart: Date;
-    periodEnd: Date;
+export interface CreateSalesPlanArgs extends CompanyPlanArgs, DistributionPlanArgs {
     departmentErpId?: string | null;
     territoryId?: string | null;
     ownerAdministratorId?: string | null;
-    parentPlanId?: string | null;
-    modelId?: string | null;
-    basis: PlanBasis;
-    kpiCodes: string[];
 }
 
 const isDay = (value: Date): string => value.toISOString().slice(0, 10);
@@ -60,6 +57,7 @@ export class SalesPlanWriteService {
         private readonly names: SalesPlanNamesService,
         private readonly departments: SalesPlanDepartmentsService,
         private readonly companyPlans: CompanyPlanCreateService,
+        private readonly distribution?: DistributionPlanCreateService,
     ) {}
 
     // A territory plan follows the territory head, who must be in the caller's team; any other plan the team's departments.
@@ -81,6 +79,8 @@ export class SalesPlanWriteService {
         const actor = this.actorOf(scope);
         const company = await this.companyPlans.createIfCompany(ctx, scope, actor, args);
         if (company !== null) return company;
+        const distributed = await this.distribution?.createIfDistribution(ctx, scope, actor, args);
+        if (distributed != null) return distributed;
         const territoryId = args.territoryId ? Number(args.territoryId) : null;
         const territory = territoryId
             ? await this.territoryOf(ctx, territoryId, args.departmentErpId)
@@ -172,6 +172,7 @@ export class SalesPlanWriteService {
             if (await this.parts.hasParts(txCtx, versionId)) {
                 throw new UserInputError('Parts were submitted: change the lines one by one');
             }
+            await this.distribution?.assertLines(txCtx, version.planId, lines);
             await this.plans.saveLines(
                 txCtx,
                 versionId,

@@ -6,6 +6,7 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { totalBaseOf } from './count-kpi';
+import { parseDistributionSubject } from './distribution-plan-rules';
 import { partnerPointBase } from './count-fact-points';
 import { allocateLines, type LineAllocation } from './line-tree';
 import { levelOf, lineAccess, type LineAccess } from './line-scope';
@@ -68,12 +69,16 @@ export class SalesPlanLinesService {
             const sums = allocation.get(line.id as number);
             const id = line.id as number;
             const totalBase = totalBaseOf(version.snapshot, line, pointsBase);
+            const distribution =
+                line.kind === 'distribution' ? parseDistributionSubject(line.subjectId) : null;
             return {
                 id: String(line.id),
                 parentLineId: line.parentLineId === null ? null : String(line.parentLineId),
                 kind: line.kind,
                 subjectId: line.subjectId,
                 subjectName: names.get(subjectKey(line.kind, line.subjectId)) ?? null,
+                territoryId: distribution ? String(distribution.territoryId) : null,
+                brandErpId: distribution?.brandErpId ?? null,
                 metric: line.metric,
                 targetAmount: line.targetAmount,
                 proposalAmount: line.proposalAmount,
@@ -94,6 +99,7 @@ export class SalesPlanLinesService {
                 canAddChildren:
                     draft &&
                     canEditRight &&
+                    line.kind !== 'distribution' &&
                     access.attachable.has(id) &&
                     !(line.kind === 'manager' && totalBase !== null),
                 totalBase,

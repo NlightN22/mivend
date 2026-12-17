@@ -55,6 +55,9 @@ import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { CountFactService } from './count-fact.service';
+import { DistributionDirectoryService } from './distribution-directory.service';
+import { DistributionFactService } from './distribution-fact.service';
+import { DistributionPlanCreateService } from './distribution-plan-create.service';
 import { CountFactMembersService } from './count-fact-members.service';
 import { CountSplitNamesService } from './count-split-names.service';
 import { CountSplitResolver } from './count-split.resolver';
@@ -149,6 +152,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
         CountFactService,
+        DistributionDirectoryService,
+        DistributionFactService,
+        DistributionPlanCreateService,
         CountFactMembersService,
         CountSplitService,
         CountSplitNamesService,

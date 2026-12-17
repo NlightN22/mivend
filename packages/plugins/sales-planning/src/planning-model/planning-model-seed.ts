@@ -1,5 +1,6 @@
 export const SYSTEM_MODEL_CODE = 'system-territory';
 export const SYSTEM_FINANCIAL_CODE = 'system-financial';
+export const SYSTEM_DISTRIBUTION_CODE = 'system-distribution';
 
 type Query = (sql: string, params?: unknown[]) => Promise<unknown>;
 
@@ -61,6 +62,13 @@ const FINANCIAL_DIMENSIONS: Array<[string, boolean]> = [
     ['brand', false],
 ];
 
+// The shape of a distribution plan: a month of territory and brand lines (P4.5).
+const DISTRIBUTION_DIMENSIONS: Array<[string, boolean]> = [
+    ['month', true],
+    ['territory', true],
+    ['brand', true],
+];
+
 // Idempotent: the migration and the bootstrap of synchronize contours run the same statements.
 export async function seedPlanningModels(query: Query): Promise<void> {
     await query(
@@ -115,14 +123,23 @@ export async function seedPlanningModels(query: Query): Promise<void> {
         [SYSTEM_FINANCIAL_CODE],
     );
     await query(
-        `INSERT INTO "planning_model_dimension" ("uuid", "modelId", "dimensionKindId", "position", "required")
+        `INSERT INTO "planning_model" ("uuid", "code", "kindId", "name", "granularity", "active", "system", "reserveAllowed", "compositionPolicy")
+         SELECT gen_random_uuid(), $1, k.id, 'Distribution plan', 'month', true, true, false, 'FIXED' FROM "planning_model_kind" k WHERE k.code = 'distribution'
+         ON CONFLICT DO NOTHING`,
+        [SYSTEM_DISTRIBUTION_CODE],
+    );
+    const dimensions = `INSERT INTO "planning_model_dimension" ("uuid", "modelId", "dimensionKindId", "position", "required")
          SELECT gen_random_uuid(), m.id, d.id, t.p - 1, t.r FROM unnest($2::text[], $3::bool[]) WITH ORDINALITY AS t(d, r, p)
          JOIN "planning_model" m ON m.code = $1 JOIN "planning_dimension_kind" d ON d.code = t.d
-         ON CONFLICT DO NOTHING`,
-        [
-            SYSTEM_FINANCIAL_CODE,
-            FINANCIAL_DIMENSIONS.map(d => d[0]),
-            FINANCIAL_DIMENSIONS.map(d => d[1]),
-        ],
-    );
+         ON CONFLICT DO NOTHING`;
+    await query(dimensions, [
+        SYSTEM_FINANCIAL_CODE,
+        FINANCIAL_DIMENSIONS.map(d => d[0]),
+        FINANCIAL_DIMENSIONS.map(d => d[1]),
+    ]);
+    await query(dimensions, [
+        SYSTEM_DISTRIBUTION_CODE,
+        DISTRIBUTION_DIMENSIONS.map(d => d[0]),
+        DISTRIBUTION_DIMENSIONS.map(d => d[1]),
+    ]);
 }

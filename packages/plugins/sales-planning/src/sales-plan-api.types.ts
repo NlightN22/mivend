@@ -54,6 +54,8 @@ export interface SalesPlanLineDto {
     kind: PlanLineKind;
     subjectId: string;
     subjectName: string | null;
+    territoryId: string | null;
+    brandErpId: string | null;
     metric: string;
     targetAmount: number;
     proposalAmount: number | null;

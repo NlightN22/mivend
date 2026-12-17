@@ -6,20 +6,17 @@ import { findBounded, withAggregateLock } from 'shared';
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { COMPANY_MODEL_KIND, assertLinesFitPlan, isCompanyPlan } from './company-plan-rules';
-import {
-    assertCompaniesActive,
-    companyDraftsOf,
-    type CompanyLineInput,
-} from './company-plan-lines';
+import { assertCompaniesActive, type CompanyLineInput } from './company-plan-lines';
 import { CompanyDirectoryService } from './company-directory.service';
 import { compositionOf, modelForNewPlan } from './planning-model/plan-model-choice';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertPartnersOnce, assertMembersOnly } from './composition-rules';
-import { assertCountPlanHasTerritory } from './count-kpi';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { validateLineTree, type LineDraft } from './line-tree';
+import { planModelKindCode } from './plan-model-kind';
+import { newPlanTopLines } from './new-plan-lines';
 import { copyAllocations } from './allocation-copy';
 import { rewriteLines } from './allocation-rewrite';
 import { insertLevels, loadDrafts } from './line-writer';
@@ -33,9 +30,9 @@ import { OPEN_VERSION_STATUSES, type PlanBasis, type PlanSnapshot } from './type
 export interface CreatePlanInput {
     periodStart: string;
     periodEnd: string;
-    // Null for a company plan of the financial model.
     departmentErpId: string | null;
     companyLines?: readonly CompanyLineInput[];
+    distributionDrafts?: readonly LineDraft[];
     ownerAdministratorId: string;
     modelId?: number | null;
     parentPlanId?: number | null;
@@ -75,14 +72,15 @@ export class SalesPlanService {
             );
             const model = await modelForNewPlan(this.connection, txCtx, input.modelId);
             const territoryId = input.territoryId ?? null;
-            const companyDrafts = await companyDraftsOf(this.companies, txCtx, {
-                companyPlan: model?.kindCode === COMPANY_MODEL_KIND,
+            const topLines = await newPlanTopLines(this.companies, txCtx, {
+                kindCode: model?.kindCode,
                 territoryId,
+                parentPlanId: input.parentPlanId ?? null,
                 period: { from: input.periodStart, to: input.periodEnd },
-                lines: input.companyLines ?? [],
                 frozen,
+                companyLines: input.companyLines ?? [],
+                distributionLines: input.distributionDrafts,
             });
-            assertCountPlanHasTerritory(frozen.kpis, territoryId);
             if (territoryId !== null) {
                 const period = { from: input.periodStart, to: input.periodEnd };
                 await claimTerritoryPeriod(this.connection, txCtx, { territoryId, ...period });
@@ -130,11 +128,11 @@ export class SalesPlanService {
                     composition: compositionOf(model, frozen.kpis),
                 },
             });
-            if (companyDrafts.length > 0) {
+            if (topLines.length > 0) {
                 await insertLevels(
                     this.connection.getRepository(txCtx, SalesPlanLine),
                     version.id as number,
-                    companyDrafts,
+                    topLines,
                 );
             }
             if (composed) {
@@ -168,10 +166,10 @@ export class SalesPlanService {
                 .getRepository(txCtx, SalesPlanVersion)
                 .findOneByOrFail({ id: versionId });
             if (version.status !== 'draft') throw new Error('Only a draft version can be edited');
-            const plan = await this.connection
-                .getRepository(txCtx, SalesPlan)
-                .findOneByOrFail({ id: planId });
-            assertLinesFitPlan(isCompanyPlan(plan), lines);
+            assertLinesFitPlan(
+                isCompanyPlan(await planModelKindCode(this.connection, txCtx, planId)),
+                lines,
+            );
             validateLineTree(lines);
             assertKnownKpis(version.snapshot, lines);
             await assertCompaniesActive(this.companies, txCtx, lines);

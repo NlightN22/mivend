@@ -4,6 +4,7 @@ import { PlanningModel } from '../entities/planning-model.entity';
 import { PlanningModelKind } from '../entities/planning-model-kind.entity';
 import type { FrozenKpi, PlanCompositionSnapshot } from '../types';
 import { COMPANY_MODEL_KIND } from '../company-plan-rules';
+import { DISTRIBUTION_MODEL_KIND } from '../distribution-plan-rules';
 import { SYSTEM_MODEL_CODE } from './planning-model-seed';
 
 export const PLAN_MODEL_KIND = 'territory';
@@ -36,7 +37,11 @@ export async function modelForNewPlan(
     const kind = await connection
         .getRepository(ctx, PlanningModelKind)
         .findOneBy({ id: model.kindId });
-    if (kind?.code !== PLAN_MODEL_KIND && kind?.code !== COMPANY_MODEL_KIND)
+    if (
+        kind?.code !== PLAN_MODEL_KIND &&
+        kind?.code !== COMPANY_MODEL_KIND &&
+        kind?.code !== DISTRIBUTION_MODEL_KIND
+    )
         throw new UserInputError('Plans of this kind of model are not built yet');
     return chosen(model, kind.code);
 }

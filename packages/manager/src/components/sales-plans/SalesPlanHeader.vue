@@ -143,7 +143,16 @@ function confirmRevise(): void {
             <template v-if="part"
                 >{{ t(`salesPlans.lines.kind.${part.kind}`) }} {{ part.name }} ·
             </template>
-            {{ plan.departmentName ?? plan.departmentErpId ?? t('salesPlans.companyPlan') }} ·
+            {{
+                plan.departmentName ??
+                plan.departmentErpId ??
+                t(
+                    plan.modelKindCode === 'distribution'
+                        ? 'salesPlans.distributionPlan'
+                        : 'salesPlans.companyPlan',
+                )
+            }}
+            ·
             {{ formatPeriod(plan.periodStart, plan.periodEnd) }} ·
             {{ t(`salesPlans.basis.${latest.basis}`) }}
             <template v-if="plan.ownerName && !part"> · {{ plan.ownerName }}</template>

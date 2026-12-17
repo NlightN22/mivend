@@ -9,6 +9,7 @@ import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-ac
 import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
+import { territoryIdsOfHeads } from './distribution-directory.service';
 import type { PlanAccess } from './line-scope';
 
 const GRANT_CEILING = 1_000;
@@ -23,6 +24,8 @@ export interface PlanScope {
     // The caller and all subordinates at any depth, whatever department or branch; empty outside the team scope.
     teamErpIds: Set<string>;
     teamAdministratorIds: string[];
+    // Territories the caller heads or whose head is in the caller's team: the distribution plan lines the caller reads.
+    territoryIds?: Set<string>;
 }
 
 export const accessOf = (scope: PlanScope, plan: { ownerAdministratorId: string }): PlanAccess => ({
@@ -30,6 +33,7 @@ export const accessOf = (scope: PlanScope, plan: { ownerAdministratorId: string 
     readErpIds: scope.readErpIds,
     writeErpId: scope.callerErpId,
     teamErpIds: scope.teamErpIds,
+    territoryIds: scope.territoryIds,
     ownerInTeam: scope.teamAdministratorIds.includes(plan.ownerAdministratorId),
     isOwner: scope.administratorId !== null && plan.ownerAdministratorId === scope.administratorId,
 });
@@ -77,10 +81,24 @@ export class SalesPlanScopeService {
                 readErpIds: new Set([...readErpIds, ...team.erpIds]),
                 teamErpIds: new Set(team.erpIds),
                 teamAdministratorIds: team.administratorIds,
+                territoryIds: await territoryIdsOfHeads(this.connection, ctx, [
+                    administratorId,
+                    ...team.administratorIds,
+                ]),
             };
         }
         const kind = scope.kind === 'all' ? 'all' : 'own';
-        return { ...base, kind, readErpIds, teamErpIds: new Set(), teamAdministratorIds: [] };
+        return {
+            ...base,
+            kind,
+            readErpIds,
+            teamErpIds: new Set(),
+            teamAdministratorIds: [],
+            territoryIds:
+                kind === 'own' && administratorId
+                    ? await territoryIdsOfHeads(this.connection, ctx, [administratorId])
+                    : new Set(),
+        };
     }
 
     // The scope of a superadmin carries no administrator id, so it is read from the signed-in user.

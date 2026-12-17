@@ -5,6 +5,7 @@ import { getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { CompanyDirectoryService } from './company-directory.service';
+import { DistributionDirectoryService } from './distribution-directory.service';
 import { SalesPlanPartnerAccessService } from './sales-plan-partner-access.service';
 import type { PlanLineKind } from './types';
 
@@ -28,6 +29,7 @@ export class SalesPlanNamesService {
         private readonly connection: TransactionalConnection,
         private readonly partners: SalesPlanPartnerAccessService,
         private readonly companies: CompanyDirectoryService,
+        private readonly distribution?: DistributionDirectoryService,
     ) {}
 
     async departments(
@@ -90,6 +92,12 @@ export class SalesPlanNamesService {
         }
         for (const [id, name] of await this.partners.names(ctx, by('partner')))
             put('partner', id, name);
+        const distributionIds = by('distribution');
+        if (this.distribution && distributionIds.length > 0) {
+            for (const [id, name] of await this.distribution.names(ctx, distributionIds)) {
+                put('distribution', id, name);
+            }
+        }
         return names;
     }
 

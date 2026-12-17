@@ -17,6 +17,8 @@ export const planSdl = `
 
     enum SalesPlanLineKind {
         company
+        "A territory and a brand of a distribution plan; subjectId is <territory id>:<brand ERP id>."
+        distribution
         department
         head
         manager
@@ -52,7 +54,7 @@ export const planSdl = `
         number: String!
         periodStart: DateTime!
         periodEnd: DateTime!
-        "Null for a company plan (financial model): its lines name the companies."
+        "Null for a company plan (financial model) or a distribution plan: their lines name companies, or territories and brands."
         departmentErpId: String
         departmentName: String
         "The owner is shown to readers of the whole plan only; null for a person who sees a part of it."
@@ -106,7 +108,7 @@ export const planSdl = `
         "Only the company-wide scope may name another owner; everyone else owns what they create."
         ownerAdministratorId: String
         parentPlanId: ID
-        "An active planning model of the territory or financial kind; omitted, the system territory model. A financial model makes a company plan (company-wide scope only, exactly one calendar month, no department, territory or parent)."
+        "An active planning model of the territory, financial or distribution kind; omitted, the system territory model. A financial model makes a company plan, a distribution model a distribution plan (company-wide scope only, exactly one calendar month, no department, territory or parent)."
         modelId: ID
         "Plan of one territory: the department, the manager line and the partner lines come from it (composition on the period start, frozen in the plan)."
         territoryId: ID
@@ -115,6 +117,8 @@ export const planSdl = `
         kpiCodes: [String!]!
         "Company plans only: the company lines written with the plan (one per company and KPI)."
         companyLines: [SalesPlanCompanyLineInput!]
+        "Distribution plans only: the lines written with the plan (one per territory, brand and KPI)."
+        distributionLines: [SalesPlanDistributionLineInput!]
     }
 
     "A company (organization ERP id from salesPlanSubjectOptions kind company), a frozen KPI and the amount in minor units; the target equals the amount."
@@ -122,6 +126,14 @@ export const planSdl = `
         companyErpId: String!
         metric: String!
         amount: Money!
+    }
+
+    "A primary active territory, a brand (manufacturer ERP id) and the planned number of partners that buy the brand there in the month; the KPI is a count KPI of partners without slice sets."
+    input SalesPlanDistributionLineInput {
+        territoryId: ID!
+        brandErpId: String!
+        metric: String!
+        count: Int!
     }
 
     type SalesPlanStatusCount {

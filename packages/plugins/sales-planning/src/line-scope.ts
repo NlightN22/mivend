@@ -16,6 +16,8 @@ export interface PlanAccess {
     writeErpId: string | null;
     // The caller and every subordinate at any depth (ERP ids): their lines are the caller's to plan; empty outside the team scope.
     teamErpIds: ReadonlySet<string>;
+    // Territory ids whose distribution lines the caller reads; absent means none.
+    territoryIds?: ReadonlySet<string>;
     // The plan owner is the caller or in the caller's reporting team.
     ownerInTeam: boolean;
     isOwner: boolean;
@@ -89,9 +91,12 @@ export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): Lin
             .filter(isPerson);
         return people.length > 0 && people.every(inTeam) && people.some(mine);
     };
+    const sees = (line: ScopeLine): boolean =>
+        line.kind === 'distribution' &&
+        (access.territoryIds?.has(line.subjectId.split(':', 1)[0]) ?? false);
     const anchors = readsWholePlan(access)
         ? tops
-        : lines.filter(line => reads(line) || headed(line)).map(line => line.id);
+        : lines.filter(line => reads(line) || headed(line) || sees(line)).map(line => line.id);
     const own = lines.filter(line => mine(line) || headed(line)).map(line => line.id);
     const team =
         access.kind === 'team'
