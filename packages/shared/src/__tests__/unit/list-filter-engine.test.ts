@@ -92,6 +92,13 @@ describe('"Not specified" members of in/notIn lists', () => {
             manager: { kind: 'string', sql: 'x.manager' },
             branch: { kind: 'id', sql: 'x.branch' },
             names: { kind: 'string', sql: 'x.names', array: true, operators: ['in', 'notIn'] },
+            tags: {
+                kind: 'string',
+                sql: 'x.tags',
+                array: true,
+                wildcardSql: 'x.open',
+                operators: ['in', 'notIn'],
+            },
         },
         sortable: [],
         paramPrefix: 'q',
@@ -160,6 +167,15 @@ describe('"Not specified" members of in/notIn lists', () => {
             '(NOT coalesce(x.names && CAST(:q0 AS text[]), false) AND NOT coalesce(cardinality(x.names), 0) = 0)',
         );
         expect(() => sqlOf({ names: { eq: 'a' } })).toThrow(/Unsupported filter operator/);
+    });
+
+    it('a wildcard row matches every picked value and is dropped by none of them', () => {
+        expect(sqlOf({ tags: { in: ['a'] } }).sql).toBe(
+            '(coalesce(x.open, false) OR coalesce(x.tags && CAST(:q0 AS text[]), false))',
+        );
+        expect(sqlOf({ tags: { notIn: ['a'] } }).sql).toBe(
+            '(NOT coalesce(x.open, false) AND NOT coalesce(x.tags && CAST(:q0 AS text[]), false))',
+        );
     });
 
     it('still rejects a list that is not an array and a member that is not a number', () => {

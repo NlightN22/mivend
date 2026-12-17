@@ -36,6 +36,8 @@ export interface FieldSpec {
     containsAlsoSql?: string;
     // `sql` is a text[] (an entry with several values): in/notIn match when it overlaps the picked values.
     array?: boolean;
+    // Fixed boolean SQL, array fields only: true when the row applies to every value (no restriction of its own).
+    wildcardSql?: string;
     // Typeahead whitelist: absent means the field offers no suggestions.
     suggest?: SuggestSpec;
     // Enables inGroup/notInGroup: `sql` is the row's group id (NULL or empty means no group); `suggest` looks groups up.
@@ -137,12 +139,21 @@ function listValue(value: unknown, b: ClauseBuilder): unknown[] {
 
 const NO_VALUES = (sql: string): string => `coalesce(cardinality(${sql}), 0) = 0`;
 
-function arrayClause(sql: string, op: 'in' | 'notIn', param: string, missing: boolean): string {
+function arrayClause(
+    sql: string,
+    op: 'in' | 'notIn',
+    param: string,
+    missing: boolean,
+    wildcard?: string,
+): string {
+    const any = wildcard ? `coalesce(${wildcard}, false)` : null;
     if (op === 'in') {
-        const hit = `coalesce(${sql} && CAST(${param} AS text[]), false)`;
+        const overlap = `coalesce(${sql} && CAST(${param} AS text[]), false)`;
+        const hit = any ? `(${any} OR ${overlap})` : overlap;
         return missing ? `(${hit} OR ${NO_VALUES(sql)})` : hit;
     }
-    const miss = `NOT coalesce(${sql} && CAST(${param} AS text[]), false)`;
+    const overlap = `NOT coalesce(${sql} && CAST(${param} AS text[]), false)`;
+    const miss = any ? `(NOT ${any} AND ${overlap})` : overlap;
     return missing ? `(${miss} AND NOT ${NO_VALUES(sql)})` : miss;
 }
 
@@ -198,7 +209,7 @@ function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder
                     const p = spec.subtree
                         ? `ARRAY${groupSubtreeSql(`CAST(${chosen} AS text[])`)}`
                         : chosen;
-                    if (spec.array) return arrayClause(sql, op, p, missing);
+                    if (spec.array) return arrayClause(sql, op, p, missing, spec.wildcardSql);
                     if (op === 'in') {
                         return missing
                             ? `(${sql} = ANY(${p}) OR ${sql} IS NULL OR (${sql})::text = '')`
