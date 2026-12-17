@@ -65,6 +65,8 @@ export class ProductScopeService {
                     await this.versions(txCtx).save(
                         Object.assign(draft, { rules: clean, note: text }),
                     );
+                } else if (note != null) {
+                    await this.versions(txCtx).save(Object.assign(draft, { note: text }));
                 }
                 return uuid;
             }

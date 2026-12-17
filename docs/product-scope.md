@@ -43,6 +43,16 @@ no new right. The directory is shared and has no owner or department scope, so t
 are journaled. Refusals carry the codes `PRODUCT_SCOPE_NOT_FOUND`, `_RETIRED`, `_NO_DRAFT`, `_VERSION_STALE`, `_RULE_INVALID`
 (texts in `territories.errors`, ru and en).
 
+## Who may edit a scope that other territories or plans reference
+
+Today `ReadTerritories` and `EditTerritories`, with no hierarchy binding, gate the whole directory. Once territory rules and
+plan lines adopt a scope (next slice) the rule is fixed now as a design note, built in the adoption slice:
+
+- A published scope is edited only by a new version; a published version is never changed.
+- A published version already pinned by territory rules or plans keeps resolving through its pinned version.
+- A new version affects a consumer only when that consumer moves its pin.
+- Retiring a scope that is referenced is refused.
+
 ## Adoption plan (not in this slice)
 
 1. Territory product rules and plan lines get an optional `productScopeUuid` + pinned `version`; the rows come from `resolve`.

@@ -66,6 +66,18 @@ describe('product scope lifecycle', () => {
         });
     });
 
+    it('updates only the note of the open draft when no rows are sent, and keeps it when no note is sent', async () => {
+        const uuid = await service.create(ctx, 'A');
+        await service.saveDraft(ctx, uuid, brand(1), 'first');
+        await service.saveDraft(ctx, uuid, null, 'second');
+        let draft = (await read.byUuid(ctx, uuid))?.versions[0];
+        expect(draft).toMatchObject({ note: 'second' });
+        expect(draft?.rules[0].filter).toEqual({ manufacturerIds: [1] });
+        await service.saveDraft(ctx, uuid, null, null);
+        draft = (await read.byUuid(ctx, uuid))?.versions[0];
+        expect(draft?.note).toBe('second');
+    });
+
     it('keeps one published version: the next publish retires the previous one', async () => {
         const uuid = await service.create(ctx, 'A');
         await service.saveDraft(ctx, uuid, brand(1), null);
