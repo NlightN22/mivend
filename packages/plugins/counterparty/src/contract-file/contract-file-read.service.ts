@@ -17,6 +17,8 @@ export interface ContractFileRow {
     contractName: string | null;
     amendmentId: string | null;
     kind: string;
+    subjectType: string | null;
+    subjectUuid: string | null;
     fileName: string;
     sizeBytes: number;
     uploadedBy: string | null;
@@ -41,7 +43,7 @@ export interface ContractRow {
 }
 
 const FILE_SELECT = `SELECT f.id::text AS id, f.uuid::text AS uuid, f."contractId"::text AS "contractId",
-    k.name AS "contractName", f."amendmentId"::text AS "amendmentId", f.kind, f."fileName",
+    k.name AS "contractName", f."amendmentId"::text AS "amendmentId", f.kind, f."subjectType", f."subjectUuid"::text AS "subjectUuid", f."fileName",
     f."sizeBytes", f."createdAt",
     NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') AS "uploadedBy"
     FROM contract_file f JOIN contract k ON k.id = f."contractId"

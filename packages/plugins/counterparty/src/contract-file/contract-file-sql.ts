@@ -1,10 +1,12 @@
 export const SCAN_KIND = 'scan';
 export const AMENDMENT_KIND = 'amendment';
+export const SUPPLEMENTARY_AGREEMENT_KIND = 'supplementary-agreement';
 export const CONTRACT_FILE_KINDS = [
     SCAN_KIND,
     'power-of-attorney-scan',
     'other',
     AMENDMENT_KIND,
+    SUPPLEMENTARY_AGREEMENT_KIND,
 ] as const;
 export type ContractFileKind = (typeof CONTRACT_FILE_KINDS)[number];
 

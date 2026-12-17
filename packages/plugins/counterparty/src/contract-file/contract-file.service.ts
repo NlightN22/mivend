@@ -17,6 +17,7 @@ import {
     type ContractFileKind,
 } from './contract-file-sql';
 import { ContractFileStorageService } from './contract-file-storage.service';
+import { SignedDocumentAttachGuard } from '../signed-documents/signed-document-attach.guard';
 
 export interface UploadedFile {
     filename?: string;
@@ -28,6 +29,8 @@ export interface ContractFileUploadInput {
     contractId: string;
     kind: string;
     amendmentId?: string | null;
+    subjectType?: string | null;
+    subjectUuid?: string | null;
     file: Promise<UploadedFile>;
 }
 
@@ -63,6 +66,7 @@ export class ContractFileService {
         private readonly connection: TransactionalConnection,
         private readonly counterparties: CounterpartyService,
         private readonly storage: ContractFileStorageService,
+        private readonly attachGuard: SignedDocumentAttachGuard,
     ) {}
 
     // Not found and not visible answer the same, so a hidden contract is not revealed.
@@ -84,6 +88,12 @@ export class ContractFileService {
         assertAmendmentKind(input.kind, amendmentId);
         const contract = await this.findWritableContract(ctx, input.contractId);
         if (amendmentId !== null) await this.assertAmendmentOf(ctx, contract.id, amendmentId);
+        const subject = await this.attachGuard.assert(ctx, {
+            kind: input.kind,
+            contractId: Number(contract.id),
+            subjectType: input.subjectType,
+            subjectUuid: input.subjectUuid,
+        });
         const upload = await input.file;
         const data = await readBounded(upload);
         const mimeType = detectMime(data);
@@ -100,19 +110,25 @@ export class ContractFileService {
                 `contract-file:${contract.id}`,
                 async tx => {
                     const repo = this.connection.getRepository(tx, ContractFile);
-                    const old =
-                        input.kind === SCAN_KIND
-                            ? await repo.find({
-                                  where: { contractId: Number(contract.id), kind: SCAN_KIND },
-                                  take: 50,
-                              })
-                            : [];
+                    const replaces = subject
+                        ? { kind: input.kind, ...subject }
+                        : input.kind === SCAN_KIND
+                          ? { kind: SCAN_KIND }
+                          : null;
+                    const old = replaces
+                        ? await repo.find({
+                              where: { contractId: Number(contract.id), ...replaces },
+                              take: 50,
+                          })
+                        : [];
                     const row = await repo.save(
                         repo.create({
                             uuid,
                             contractId: Number(contract.id),
                             amendmentId: amendmentId === null ? null : Number(amendmentId),
                             kind: input.kind,
+                            subjectType: subject?.subjectType ?? null,
+                            subjectUuid: subject?.subjectUuid ?? null,
                             fileName: upload.filename || uuid,
                             mimeType,
                             sizeBytes: data.length,

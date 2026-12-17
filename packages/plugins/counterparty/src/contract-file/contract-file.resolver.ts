@@ -36,6 +36,8 @@ export class ContractFileAdminResolver {
             contractId: string;
             kind: string;
             amendmentId?: string | null;
+            subjectType?: string | null;
+            subjectUuid?: string | null;
             file: Promise<UploadedFile>;
         },
     ): Promise<unknown> {
@@ -43,6 +45,8 @@ export class ContractFileAdminResolver {
             contractId: String(args.contractId),
             kind: args.kind,
             amendmentId: args.amendmentId,
+            subjectType: args.subjectType,
+            subjectUuid: args.subjectUuid,
             file: args.file,
         });
         const own = (await this.reads.filesOfContracts(ctx, [saved.contractId], true)).find(

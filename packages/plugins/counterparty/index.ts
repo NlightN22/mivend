@@ -37,6 +37,16 @@ export { CounterpartySite } from './src/entities/counterparty-site.entity';
 export { noLocationSql } from './src/trading-point-location';
 export { tradingPointDefects } from './src/trading-point-usability';
 export { Contract } from './src/entities/contract.entity';
+export { SignedDocumentService } from './src/signed-documents/signed-document.service';
+export { SignedDocumentAttachGuard } from './src/signed-documents/signed-document-attach.guard';
+export { SignedDocumentSubjectRegistry } from './src/signed-documents/signed-document-subject.registry';
+export type { SignedDocumentSubject } from './src/signed-documents/signed-document-subject.registry';
+export {
+    SIGNED_DOCUMENT_CHECK_CODE,
+    SignedDocumentCheck,
+} from './src/signed-documents/signed-document.check';
+export type { SignedDocumentParams } from './src/signed-documents/signed-document.check';
+export type { TargetDocuments } from './src/signed-documents/required-documents';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
 export { ContractTypeSetting } from './src/entities/contract-type-setting.entity';
 export { creditContractSql, nonCreditContractTypes } from './src/contract-credit-types';

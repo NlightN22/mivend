@@ -8,8 +8,11 @@ export const contractFileAdminSchema = gql`
         contractId: ID!
         "Set on a file of an amendment (kind amendment); the contract's own file list leaves such files out"
         amendmentId: ID
-        "scan | power-of-attorney-scan | other"
+        "scan | power-of-attorney-scan | other | amendment | supplementary-agreement"
         kind: String!
+        "The object a signed document belongs to (for example rebate-agreement) and its uuid; null for other kinds"
+        subjectType: String
+        subjectUuid: String
         fileName: String!
         sizeBytes: Int!
         uploadedBy: String
@@ -45,12 +48,14 @@ export const contractFileAdminSchema = gql`
     }
 
     extend type Mutation {
-        "A new scan replaces the contract's previous scan."
+        "A new scan replaces the contract's previous scan. A signed-document kind names the object it was signed for (subjectType and subjectUuid) and replaces the previous file of the same object."
         uploadContractFile(
             contractId: ID!
             kind: String!
             file: Upload!
             amendmentId: ID
+            subjectType: String
+            subjectUuid: String
         ): ContractFile!
         deleteContractFile(uuid: String!): Boolean!
     }

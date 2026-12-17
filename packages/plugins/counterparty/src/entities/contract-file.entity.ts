@@ -24,6 +24,14 @@ export class ContractFile extends VendureEntity {
     @Column({ type: 'varchar' })
     kind!: string;
 
+    // The object the file was signed for (for example a rebate agreement); null for a file of the contract itself.
+    @Column({ type: 'varchar', nullable: true })
+    subjectType!: string | null;
+
+    @Index('IDX_contract_file_subject', { where: '"subjectUuid" IS NOT NULL' })
+    @Column({ type: 'uuid', nullable: true })
+    subjectUuid!: string | null;
+
     @Column({ type: 'varchar' })
     fileName!: string;
 

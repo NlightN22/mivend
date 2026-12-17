@@ -21,6 +21,7 @@ import { ContractFileService } from '../../contract-file/contract-file.service';
 import { ContractFileReadService } from '../../contract-file/contract-file-read.service';
 import { ContractFileStorageService } from '../../contract-file/contract-file-storage.service';
 import { UNSCANNED_ACTIVE_CONTRACT_SQL } from '../../contract-file/contract-file-sql';
+import type { SignedDocumentAttachGuard } from '../../signed-documents/signed-document-attach.guard';
 import type { CounterpartyService } from '../../counterparty.service';
 import type { TradingPointService } from '../../trading-point.service';
 
@@ -46,6 +47,8 @@ class ContractFile {
     @Column({ type: 'int' }) contractId!: number;
     @Column({ type: 'int', nullable: true }) amendmentId!: number | null;
     @Column({ type: 'varchar' }) kind!: string;
+    @Column({ type: 'varchar', nullable: true }) subjectType!: string | null;
+    @Column({ type: 'uuid', nullable: true }) subjectUuid!: string | null;
     @Column({ type: 'varchar' }) fileName!: string;
     @Column({ type: 'varchar' }) mimeType!: string;
     @Column({ type: 'int' }) sizeBytes!: number;
@@ -68,6 +71,10 @@ class TestCounterparty {
     @Column({ type: 'varchar' }) shortName!: string;
 }
 
+let guardSubject: { subjectType: string; subjectUuid: string } | null = null;
+const noSubjects = {
+    assert: async () => guardSubject,
+} as unknown as SignedDocumentAttachGuard;
 let dataSource: DataSource;
 let service: ContractFileService;
 let reader: ContractFileReadService;
@@ -155,6 +162,7 @@ beforeAll(async () => {
         connectionOver(dataSource),
         { findOneVisible: visible } as unknown as CounterpartyService,
         new ContractFileStorageService(store),
+        noSubjects,
     );
     reader = new ContractFileReadService(
         connectionOver(dataSource),
@@ -170,6 +178,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+    guardSubject = null;
     visible.mockResolvedValue({});
     for (const key of store.keys()) await store.delete(key);
     await dataSource.query('TRUNCATE contract_file, contract, counterparty RESTART IDENTITY');
@@ -283,5 +292,53 @@ describe('ContractFileService', () => {
             await dataSource.query('ALTER TABLE contract_file_off RENAME TO contract_file');
         }
         expect(storedUuids()).toEqual([]);
+    });
+});
+
+describe('signed documents bound to an object', () => {
+    const FIRST = {
+        subjectType: 'rebate-agreement',
+        subjectUuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    };
+    const SECOND = {
+        subjectType: 'rebate-agreement',
+        subjectUuid: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    };
+    const filesOf = (
+        contractId: number,
+    ): Promise<Array<{ kind: string; subjectUuid: string | null }>> =>
+        dataSource.query(
+            `SELECT kind, "subjectUuid" FROM contract_file WHERE "contractId" = $1 ORDER BY id`,
+            [contractId],
+        );
+
+    it('stores the object, replaces only the earlier file of the same object and leaves other objects and scans', async () => {
+        const contract = await oneContract();
+        await upload('scan', String(contract.id));
+        guardSubject = FIRST;
+        const first = await upload('supplementary-agreement', String(contract.id), 'a1.pdf');
+        guardSubject = SECOND;
+        await upload('supplementary-agreement', String(contract.id), 'b1.pdf');
+        guardSubject = FIRST;
+        await upload('supplementary-agreement', String(contract.id), 'a2.pdf');
+        expect(await filesOf(contract.id)).toEqual([
+            { kind: 'scan', subjectUuid: null },
+            { kind: 'supplementary-agreement', subjectUuid: SECOND.subjectUuid },
+            { kind: 'supplementary-agreement', subjectUuid: FIRST.subjectUuid },
+        ]);
+        expect(storedUuids()).not.toContain(first.uuid);
+        expect(storedUuids()).toHaveLength(3);
+    });
+
+    it('lists the object on the file', async () => {
+        const contract = await oneContract();
+        guardSubject = FIRST;
+        await upload('supplementary-agreement', String(contract.id));
+        const [row] = await reader.filesOfContracts({} as never, [contract.id]);
+        expect([row.kind, row.subjectType, row.subjectUuid]).toEqual([
+            'supplementary-agreement',
+            FIRST.subjectType,
+            FIRST.subjectUuid,
+        ]);
     });
 });

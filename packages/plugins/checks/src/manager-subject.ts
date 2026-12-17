@@ -5,6 +5,7 @@ export const MANAGER_STAGES = {
     adjustPrice: 'adjust-price',
     addLine: 'add-line',
     fileSpecialTerms: 'file-special-terms',
+    activateRebateAgreement: 'activate-rebate-agreement',
 } as const;
 
 // An action a manager is requesting right now; `params` are the action's own inputs.

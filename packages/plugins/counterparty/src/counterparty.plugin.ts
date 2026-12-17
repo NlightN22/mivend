@@ -157,6 +157,11 @@ import { shopApiSchema } from './trading-point.schema';
 import { myContractsSchema } from './my-contracts.schema';
 import { MyContractsResolver } from './my-contracts.resolver';
 import { ContractFile } from './entities/contract-file.entity';
+import { RequiredSignedDocument } from './entities/required-signed-document.entity';
+import { SignedDocumentAttachGuard } from './signed-documents/signed-document-attach.guard';
+import { SignedDocumentCheck } from './signed-documents/signed-document.check';
+import { SignedDocumentService } from './signed-documents/signed-document.service';
+import { SignedDocumentSubjectRegistry } from './signed-documents/signed-document-subject.registry';
 import { ContractFileController } from './contract-file/contract-file.controller';
 import { ContractFileReadService } from './contract-file/contract-file-read.service';
 import { ContractFileService } from './contract-file/contract-file.service';
@@ -259,6 +264,7 @@ const adminResolvers = [
         ContractErp,
         ContractTypeSetting,
         ContractFile,
+        RequiredSignedDocument,
         ContractPowerOfAttorneyErp,
         CreditTermRequest,
     ],
@@ -354,6 +360,10 @@ const adminResolvers = [
         ContractMovementsPort,
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         ContractFileStorageService,
+        SignedDocumentService,
+        SignedDocumentSubjectRegistry,
+        SignedDocumentAttachGuard,
+        SignedDocumentCheck,
         ContractFileService,
         ContractFileReadService,
         PowerOfAttorneyErpService,
@@ -393,6 +403,8 @@ const adminResolvers = [
         ContractService,
         ContractEditService,
         ContractMovementsPort,
+        SignedDocumentService,
+        SignedDocumentSubjectRegistry,
         PowerOfAttorneyErpService,
         PowerOfAttorneyListService,
         CreditLimitCheckService,

@@ -22,6 +22,7 @@ import { ContractFileService } from '../../contract-file/contract-file.service';
 import { ContractFileReadService } from '../../contract-file/contract-file-read.service';
 import { ContractFileStorageService } from '../../contract-file/contract-file-storage.service';
 import { UNSCANNED_ACTIVE_CONTRACT_SQL } from '../../contract-file/contract-file-sql';
+import type { SignedDocumentAttachGuard } from '../../signed-documents/signed-document-attach.guard';
 import type { CounterpartyService } from '../../counterparty.service';
 import type { TradingPointService } from '../../trading-point.service';
 
@@ -48,6 +49,8 @@ class ContractFile {
     @Column({ type: 'int' }) contractId!: number;
     @Column({ type: 'int', nullable: true }) amendmentId!: number | null;
     @Column({ type: 'varchar' }) kind!: string;
+    @Column({ type: 'varchar', nullable: true }) subjectType!: string | null;
+    @Column({ type: 'uuid', nullable: true }) subjectUuid!: string | null;
     @Column({ type: 'varchar' }) fileName!: string;
     @Column({ type: 'varchar' }) mimeType!: string;
     @Column({ type: 'int' }) sizeBytes!: number;
@@ -147,7 +150,9 @@ beforeAll(async () => {
     await dataSource.initialize();
     const counterparties = { findOneVisible: visible } as unknown as CounterpartyService;
     const storage = new ContractFileStorageService(store);
-    service = new ContractFileService(connectionOver(dataSource), counterparties, storage);
+    service = new ContractFileService(connectionOver(dataSource), counterparties, storage, {
+        assert: async () => null,
+    } as unknown as SignedDocumentAttachGuard);
     reader = new ContractFileReadService(
         connectionOver(dataSource),
         counterparties,

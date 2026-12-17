@@ -18,6 +18,14 @@ export const CONTRACT_FILE_ERRORS = {
         'CONTRACT_FILE_AMENDMENT_NOT_FOUND',
         'Amendment not found on this contract',
     ],
+    subjectKindMismatch: [
+        'CONTRACT_FILE_SUBJECT_KIND_MISMATCH',
+        'This file kind needs the object it was signed for, and other kinds take none',
+    ],
+    subjectNotAttachable: [
+        'CONTRACT_FILE_SUBJECT_NOT_ATTACHABLE',
+        'The document cannot be attached to this contract for that object',
+    ],
     fileNotFound: ['CONTRACT_FILE_NOT_FOUND', 'Contract file not found'],
 } as const;
 
