@@ -6,6 +6,7 @@ import type { RebateProgramParticipation, RebateProgramProgress } from '../../ap
 import { formatDate, formatMoney } from '../../i18n/format';
 import { codeLabel } from '../../utils/rebateProgramView';
 import RebateParticipationParties from './RebateParticipationParties.vue';
+import RebateProgramParticipantAcceptance from './RebateProgramParticipantAcceptance.vue';
 import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
 
 defineProps<{
@@ -17,11 +18,15 @@ defineProps<{
     currency: string;
     canJoin: boolean;
     canManage: boolean;
+    requiresAcceptance: boolean;
+    termsVersion: number;
+    canRecordAcceptance: boolean;
 }>();
 const emit = defineEmits<{
     join: [partnerUuid: string];
     exit: [partnerUuid: string];
     progress: [partnerUuid: string];
+    accept: [partnerUuid: string, note: string];
 }>();
 const { t, te } = useI18n();
 const picked = ref<PickedPartner | null>(null);
@@ -116,6 +121,13 @@ function confirmExit(partnerUuid: string): void {
                         </template>
                     </template>
                 </div>
+                <RebateProgramParticipantAcceptance
+                    v-if="requiresAcceptance && p.status === 'joined'"
+                    :participation="p"
+                    :terms-version="termsVersion"
+                    :can-record="canRecordAcceptance"
+                    @accept="note => emit('accept', p.partnerUuid, note)"
+                />
                 <RebateParticipationParties :participation="p" :can-manage="canManage" />
                 <p
                     v-if="p.partnerUuid in progress"

@@ -231,6 +231,12 @@ async function save(): Promise<void> {
                 <TemplateHint :text="hint('goalAmount')" />
             </MvFormField>
         </div>
+        <MvCheckbox
+            v-model="form.requiresAcceptance"
+            :label="t('commercialTerms.programs.acceptance.formRequires')"
+            data-testid="program-requires-acceptance"
+        />
+        <p class="program-form__hint">{{ t('commercialTerms.programs.acceptance.formHint') }}</p>
         <MvFormField
             :id="fieldId('budgetPolicy')"
             :label="t('commercialTerms.programs.form.budgetPolicy')"
@@ -260,6 +266,12 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
+.program-form__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--app-text-grey);
+}
+
 .program-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

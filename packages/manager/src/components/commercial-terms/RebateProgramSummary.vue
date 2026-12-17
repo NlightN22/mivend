@@ -60,6 +60,16 @@ const template = props.templates.find(x => x.uuid === props.program.templateUuid
         </dd>
         <dt>{{ t('commercialTerms.programs.form.budgetPolicy') }}</dt>
         <dd>{{ label('commercialTerms.programs.budgetPolicy', program.budgetPolicy) }}</dd>
+        <dt>{{ t('commercialTerms.programs.acceptance.summaryLabel') }}</dt>
+        <dd data-testid="program-acceptance-summary">
+            {{
+                program.requiresAcceptance
+                    ? t('commercialTerms.programs.acceptance.summaryRequired', {
+                          version: program.termsVersion,
+                      })
+                    : t('commercialTerms.programs.acceptance.summaryNotRequired')
+            }}
+        </dd>
         <dt>{{ t('commercialTerms.programs.scope.title') }}</dt>
         <dd data-testid="program-scope">
             {{

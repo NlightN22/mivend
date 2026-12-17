@@ -31,6 +31,8 @@ fragment RebateProgramFields on RebateProgram {
     zeroBaseAllowed
     publishedToClient
     participantCount
+    requiresAcceptance
+    termsVersion
 }
 
 fragment RebateProgramParticipationFields on RebateProgramParticipation {
@@ -44,6 +46,8 @@ fragment RebateProgramParticipationFields on RebateProgramParticipation {
     status
     exitedOn
     publishedToClient
+    acceptedTermsVersion
+    needsAcceptance
     recipient {
         ...RebateRecipientFields
     }
@@ -173,5 +177,36 @@ mutation JoinRebateProgram($programUuid: String!, $partnerUuid: String!) {
 mutation ExitRebateProgram($programUuid: String!, $partnerUuid: String!) {
     exitRebateProgram(programUuid: $programUuid, partnerUuid: $partnerUuid) {
         ...RebateProgramParticipationFields
+    }
+}
+
+query RebateProgramAcceptances($programUuid: String!, $take: Int) {
+    rebateProgramAcceptances(programUuid: $programUuid, take: $take) {
+        uuid
+        number
+        programUuid
+        partnerUuid
+        termsVersion
+        channel
+        acceptedByName
+        acceptedAt
+        note
+    }
+}
+
+mutation RecordRebateProgramAcceptanceOnBehalf(
+    $programUuid: String!
+    $partnerUuid: String!
+    $termsVersion: Int!
+    $note: String
+) {
+    recordRebateProgramAcceptanceOnBehalf(
+        programUuid: $programUuid
+        partnerUuid: $partnerUuid
+        termsVersion: $termsVersion
+        note: $note
+    ) {
+        uuid
+        number
     }
 }

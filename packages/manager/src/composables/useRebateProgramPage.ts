@@ -2,14 +2,17 @@ import { onMounted, ref } from 'vue';
 import { rebateErrorParts } from '../api/rebate';
 import {
     exitProgram,
+    fetchProgramAcceptances,
     fetchProgramParticipants,
     fetchProgramProgress,
     fetchProgramScopeVersion,
     fetchProgramTemplates,
     fetchRebateProgram,
     joinProgram,
+    recordAcceptanceOnBehalf,
     transitionProgram,
     type ProgramTransition,
+    type RebateProgramAcceptance,
     type RebateProgramCard,
     type RebateProgramParticipation,
     type RebateProgramProgress,
@@ -28,6 +31,7 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
     const program = ref<RebateProgramCard | null>(null);
     const templates = ref<RebateProgramTemplate[]>([]);
     const participants = ref<RebateProgramParticipation[]>([]);
+    const acceptances = ref<RebateProgramAcceptance[]>([]);
     const scopeVersion = ref<number | null>(null);
     const progress = ref<Record<string, RebateProgramProgress | null>>({});
     // Participants now outside the program scope, told apart from an unknown turnover.
@@ -40,6 +44,11 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
         if (uuid && seesPartners()) participants.value = await fetchProgramParticipants(uuid);
     }
 
+    async function loadAcceptances(): Promise<void> {
+        if (uuid && seesPartners() && program.value?.requiresAcceptance)
+            acceptances.value = await fetchProgramAcceptances(uuid);
+    }
+
     async function load(): Promise<void> {
         loading.value = true;
         failed.value = false;
@@ -49,6 +58,7 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
                 program.value = await fetchRebateProgram(uuid);
                 if (program.value) {
                     await loadParticipants();
+                    await loadAcceptances();
                     scopeVersion.value = await fetchProgramScopeVersion(uuid).catch(() => null);
                 }
             }
@@ -92,6 +102,17 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
             await loadParticipants();
     }
 
+    async function acceptOnBehalf(partnerUuid: string, note: string): Promise<boolean> {
+        const current = program.value;
+        if (!uuid || !current) return false;
+        const done = await act(() =>
+            recordAcceptanceOnBehalf(uuid, partnerUuid, current.termsVersion, note),
+        );
+        if (done) await Promise.all([loadParticipants(), loadAcceptances()]);
+        else if (actionError.value?.key === 'TERMS_VERSION_CHANGED') await load();
+        return done;
+    }
+
     async function loadProgress(partnerUuid: string): Promise<void> {
         if (!uuid) return;
         await act(async () => {
@@ -107,6 +128,7 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
         program,
         templates,
         participants,
+        acceptances,
         scopeVersion,
         progress,
         outside,
@@ -117,6 +139,7 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
         transition,
         join,
         exit,
+        acceptOnBehalf,
         loadProgress,
     };
 }

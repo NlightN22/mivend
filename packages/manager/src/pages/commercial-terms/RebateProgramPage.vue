@@ -11,6 +11,7 @@ import RebateProgramApprovalNotice from '../../components/commercial-terms/Rebat
 import RebateProgramActions from '../../components/commercial-terms/RebateProgramActions.vue';
 import RebateProgramPublication from '../../components/commercial-terms/RebateProgramPublication.vue';
 import RebateProgramForm from '../../components/commercial-terms/RebateProgramForm.vue';
+import RebateProgramAcceptances from '../../components/commercial-terms/RebateProgramAcceptances.vue';
 import RebateProgramParticipants from '../../components/commercial-terms/RebateProgramParticipants.vue';
 import RebateProgramSummary from '../../components/commercial-terms/RebateProgramSummary.vue';
 
@@ -23,6 +24,15 @@ const seesPartners = computed(() => authStore.hasPermission('ReadPartners'));
 const page = useRebateProgramPage(uuid, () => seesPartners.value);
 const canManage = computed(() => authStore.hasPermission('ManageRebateProgram'));
 const program = page.program;
+const canRecordAcceptance = computed(() => authStore.hasPermission('RecordRebateAcceptance'));
+const partnerNames = computed(() =>
+    Object.fromEntries(
+        page.participants.value.map(p => [
+            p.partnerUuid,
+            { id: p.partnerId ?? null, name: p.partnerName ?? p.partnerUuid },
+        ]),
+    ),
+);
 const title = computed(() =>
     program.value
         ? t('commercialTerms.programs.cardTitle', { number: program.value.number })
@@ -101,9 +111,19 @@ function onSaved(savedUuid: string): void {
                 :currency="program.currency"
                 :can-join="canJoinProgram(program.status)"
                 :can-manage="canManage"
+                :requires-acceptance="program.requiresAcceptance"
+                :terms-version="program.termsVersion"
+                :can-record-acceptance="canRecordAcceptance"
                 @join="page.join"
                 @exit="page.exit"
                 @progress="page.loadProgress"
+                @accept="page.acceptOnBehalf"
+            />
+            <RebateProgramAcceptances
+                v-if="program.requiresAcceptance && seesPartners"
+                :acceptances="page.acceptances.value"
+                :partners="partnerNames"
+                :current-version="program.termsVersion"
             />
         </template>
     </CommercialTermsShell>

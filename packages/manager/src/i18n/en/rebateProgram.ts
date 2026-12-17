@@ -78,6 +78,29 @@ export default {
         exitedOn: 'left {date}',
         status: { joined: 'Joined', exited: 'Exited' },
     },
+    acceptance: {
+        formRequires: 'The partner must accept the terms before the program pays',
+        formHint:
+            'Until a partner accepts the current terms version, nothing accrues and nothing is settled for them.',
+        summaryLabel: 'Acceptance of terms',
+        summaryRequired: 'Required, terms version {version}',
+        summaryNotRequired: 'Not required',
+        waiting: 'Waiting for acceptance',
+        accepted: 'Terms accepted',
+        neverAccepted: 'Never accepted',
+        acceptedVersion: 'accepted version {version}',
+        record: 'Record acceptance on behalf',
+        recordConfirm:
+            'Record that the partner accepted terms version {version}. The record shows your name.',
+        note: 'Note (how the acceptance was received)',
+    },
+    acceptances: {
+        title: 'Acceptances',
+        empty: 'Nobody has accepted the terms yet.',
+        version: 'version {version}',
+        byClient: 'Accepted by the client',
+        onBehalf: 'Recorded by {name} on behalf of the client',
+    },
     progress: {
         rate: 'Rate now: {rate}%',
         base: 'Turnover to date: {amount}',
@@ -88,6 +111,9 @@ export default {
         unknown: 'The turnover is unknown right now.',
     },
     errors: {
+        ACCEPTANCE_NOT_REQUIRED: 'This program does not require acceptance.',
+        TERMS_VERSION_CHANGED:
+            'The terms changed. The page was reloaded: read the new terms and try again.',
         FAILED: 'The action failed. Try again in a moment.',
         NUMBER_UNREADABLE: 'An amount or a rate cannot be read: use digits, up to two decimals.',
         LIMIT_EMPTY: 'Enter the limit or tick "No limit".',

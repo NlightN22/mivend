@@ -3,7 +3,9 @@ import {
     EndRebateProgramDocument,
     ExitRebateProgramDocument,
     JoinRebateProgramDocument,
+    RebateProgramAcceptancesDocument,
     RebateProgramByUuidDocument,
+    RecordRebateProgramAcceptanceOnBehalfDocument,
     RebateProgramParticipantsDocument,
     RebateProgramProgressDocument,
     RebateProgramScopeDocument,
@@ -13,6 +15,7 @@ import {
     SaveRebateProgramDraftDocument,
     SubmitRebateProgramDocument,
     SuspendRebateProgramDocument,
+    type RebateProgramAcceptancesQuery,
     type RebateProgramByUuidQuery,
     type RebateProgramParticipantsQuery,
     type RebateProgramProgressQuery,
@@ -29,10 +32,13 @@ export type RebateProgramParticipation =
 export type RebateProgramProgress = NonNullable<
     RebateProgramProgressQuery['rebateProgramProgress']
 >;
+export type RebateProgramAcceptance =
+    RebateProgramAcceptancesQuery['rebateProgramAcceptances'][number];
 export type RebateProgramTemplate = RebateProgramTemplatesQuery['rebateTemplates'][number];
 
 export const REBATE_PROGRAM_TAKE = 100;
 export const REBATE_PARTICIPANT_TAKE = 200;
+export const REBATE_ACCEPTANCE_TAKE = 200;
 
 export async function fetchRebatePrograms(ownership?: string): Promise<RebateProgram[]> {
     const variables = { take: REBATE_PROGRAM_TAKE, ownership };
@@ -106,4 +112,28 @@ export async function exitProgram(
 ): Promise<RebateProgramParticipation> {
     return (await adminApi(ExitRebateProgramDocument, { programUuid, partnerUuid }))
         .exitRebateProgram;
+}
+
+export async function fetchProgramAcceptances(
+    programUuid: string,
+): Promise<RebateProgramAcceptance[]> {
+    const data = await adminApi(RebateProgramAcceptancesDocument, {
+        programUuid,
+        take: REBATE_ACCEPTANCE_TAKE,
+    });
+    return data.rebateProgramAcceptances;
+}
+
+export async function recordAcceptanceOnBehalf(
+    programUuid: string,
+    partnerUuid: string,
+    termsVersion: number,
+    note: string,
+): Promise<void> {
+    await adminApi(RecordRebateProgramAcceptanceOnBehalfDocument, {
+        programUuid,
+        partnerUuid,
+        termsVersion,
+        note: note.trim() || null,
+    });
 }

@@ -27,6 +27,7 @@ export interface RebateProgramForm {
     goalAmount: string;
     budgetPolicy: string;
     assortment: AssortmentForm;
+    requiresAcceptance: boolean;
     // Stored by the server but not enforced and not shown: carried through a save unchanged.
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
@@ -50,6 +51,7 @@ export const emptyProgramForm = (): RebateProgramForm => ({
     goalAmount: '',
     budgetPolicy: '',
     assortment: emptyAssortment(),
+    requiresAcceptance: false,
     basePeriodFrom: null,
     basePeriodTo: null,
     zeroBaseAllowed: false,
@@ -72,6 +74,7 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     goalAmount: fromMinor(p.goalAmount),
     budgetPolicy: p.budgetPolicy,
     assortment: assortmentFormFrom(p.assortment),
+    requiresAcceptance: p.requiresAcceptance,
     basePeriodFrom: p.basePeriodFrom,
     basePeriodTo: p.basePeriodTo,
     zeroBaseAllowed: p.zeroBaseAllowed,
@@ -145,6 +148,7 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
             basePeriodTo: form.basePeriodTo,
             zeroBaseAllowed: form.zeroBaseAllowed,
             budgetPolicy: form.budgetPolicy,
+            requiresAcceptance: form.requiresAcceptance,
         },
     };
 }
