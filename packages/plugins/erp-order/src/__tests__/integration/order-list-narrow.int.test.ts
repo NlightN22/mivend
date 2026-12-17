@@ -48,8 +48,8 @@ class TestCustomFields {
     hasCheckFindings!: boolean;
     @Column({ name: 'customFieldsTradingpointid', type: 'varchar', nullable: true })
     tradingPointId!: string | null;
-    @Column({ name: 'customFieldsWide', type: 'varchar', nullable: true })
-    wide!: string | null;
+    @Column({ name: 'customFieldsErppaidamount', type: 'int', nullable: true })
+    wide!: number | null;
 }
 
 @Entity('order')
@@ -147,8 +147,8 @@ beforeAll(async () => {
         `INSERT INTO customer ("firstName", "lastName") VALUES ('First', 'Last')`,
     );
     await dataSource.query(`INSERT INTO "order" (code, "customerId", "subTotalWithTax", "shippingWithTax",
-            "customFieldsCounterpartyid", "customFieldsErpstatus", "customFieldsWide")
-        SELECT 'O' || i, 1, i, 10, (i % 50 + 1)::text, 'NEW', repeat('x', 500)
+            "customFieldsCounterpartyid", "customFieldsErpstatus", "customFieldsErppaidamount")
+        SELECT 'O' || i, 1, i, 10, (i % 50 + 1)::text, 'NEW', 12345
         FROM generate_series(1, ${ORDERS}) i`);
     await dataSource.query(
         `INSERT INTO order_line ("orderId") SELECT id FROM "order"; INSERT INTO fulfillment ("orderId") SELECT id FROM "order";`,
