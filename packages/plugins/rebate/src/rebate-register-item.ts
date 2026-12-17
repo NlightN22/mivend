@@ -8,6 +8,9 @@ export interface AgreementRow {
     partnerUuid: string;
     partnerId: string | null;
     partnerName: string | null;
+    territoryNames: string | null;
+    brandNames: string | null;
+    wholeAssortment: boolean;
     status: string;
     metric: string;
     currency: string;

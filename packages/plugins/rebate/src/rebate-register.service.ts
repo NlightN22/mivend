@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { CAPPED_COUNT_CEILING, clampSkip, clampTake, ctxQuery, QueryTooLargeError } from 'shared';
+import {
+    CAPPED_COUNT_CEILING,
+    clampSkip,
+    clampTake,
+    ctxQuery,
+    partnerPrimaryTerritoryNamesSql,
+    QueryTooLargeError,
+} from 'shared';
 
+import { agreementBrandNamesSql, agreementWholeAssortmentSql } from './rebate-register-brand-sql';
 import {
     AGREEMENT_CONFIG,
     SETTLEMENT_CONFIG,
@@ -49,6 +57,9 @@ export class RebateRegisterService {
         const rows = await this.page<AgreementRow>(
             ctx,
             `SELECT "a"."uuid", "a"."number", "a"."partnerUuid", "p"."id"::text AS "partnerId", "p"."name" AS "partnerName",
+                    ${partnerPrimaryTerritoryNamesSql('"p"."id"')} AS "territoryNames",
+                    ${agreementBrandNamesSql('"a"')} AS "brandNames",
+                    ${agreementWholeAssortmentSql('"a"')} AS "wholeAssortment",
                     "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
                     "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a".metric, "a"."scale", ${agreementGoalSql('"a"')}::float8 AS "goalAmount",
                     "sl"."factBase"::float8 AS "factBase", "ac"."accrued"::float8 AS "expectedBonus",

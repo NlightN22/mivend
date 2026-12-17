@@ -175,6 +175,16 @@ agreement or program period to period end), rebate amount and ERP transfer statu
 (`/commercial-terms/rebate-agreements/:uuid`; a new one is `/new`, with `partner` and `partnerId` when the partner card
 starts it), a settlement row the settlement page (`/commercial-terms/rebate-settlements/:uuid`, read by `rebateSettlement`).
 
+Territory and brand filters of the agreements register (A5, #487): rows are visible per partner (the owner chain), and the
+filters run after that scope in the same `WHERE`, so totals and items only ever narrow what the caller may see (`in` and
+`notIn` alike; an unknown territory and one holding only hidden partners answer the same). The territory is the partner's own
+current primary `partner_territory_member`, the fact that derives its owner and that the partner card shows to everyone who
+sees the partner (`partnerPrimaryTerritoryIdsSql`); it is never taken from counterparties, whose visibility differs (the
+reverted first attempt did). The brand is read from the goods scope (`purpose = 'goods'`): an included `product.brand`
+criterion names it; an agreement with no goods scope, or none with a product criterion, is the whole assortment and matches
+every brand (`wildcardSql` of the list engine). Assumption: a scope limited only by categories or products, or by exclusions,
+matches no brand; brands of the assortment metric are not read.
+
 ## Source of truth of the amount
 
 mivend computes the amount (owner, 2026-12-13). The ERP does not recalculate an agreement of this kind; how the posting

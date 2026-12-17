@@ -7,9 +7,11 @@ import {
     type ListQueryConfig,
     type ListSort,
     partnerOwnerSql,
+    partnerPrimaryTerritoryIdsSql,
     ownershipClause,
 } from 'shared';
 
+import { agreementBrandIdsSql, agreementWholeAssortmentSql } from './rebate-register-brand-sql';
 import { SOURCE_NUMBER } from './rebate-settlement-source';
 
 export interface RegisterListInput {
@@ -48,6 +50,19 @@ const AGREEMENT_FIELDS: Record<string, FieldSpec> = {
     partnerName: PARTNER_NAME,
     partnerId: PARTNER_ID,
     responsibleId: select(partnerOwnerSql(`${P}."id"`)),
+    territory: {
+        kind: 'string',
+        sql: partnerPrimaryTerritoryIdsSql(`${P}."id"`),
+        array: true,
+        operators: ['in', 'notIn'],
+    },
+    brand: {
+        kind: 'string',
+        sql: agreementBrandIdsSql(A),
+        array: true,
+        wildcardSql: agreementWholeAssortmentSql(A),
+        operators: ['in', 'notIn'],
+    },
     status: select(`${A}."status"`),
     currency: select(`${A}."currency"`),
     settlementInterval: select(`${A}."settlementInterval"`),

@@ -22,7 +22,15 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
     await db.query(
         `CREATE TABLE partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,
     );
-    await db.query(`CREATE TABLE territory (id serial primary key, "headAdministratorId" varchar)`);
+    await db.query(
+        `CREATE TABLE territory (id serial primary key, name varchar, "headAdministratorId" varchar)`,
+    );
+    await db.query(`CREATE TABLE manufacturer (id serial primary key, name varchar)`);
+    await db.query(
+        `CREATE TABLE applicability_scope (id serial primary key, "ownerType" varchar, "ownerUuid" uuid, purpose varchar)`,
+    );
+    await db.query(`CREATE TABLE scope_criterion (id serial primary key, "scopeId" int, "sliceKey" varchar,
+        operator varchar, "valueJson" jsonb, exclude boolean default false)`);
     await db.query(
         `CREATE TABLE territory_assignee (id serial primary key, "territoryId" int, "administratorId" varchar, "validFrom" date, "validTo" date)`,
     );

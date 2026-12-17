@@ -20,6 +20,9 @@ query RebateAgreementsRegister($options: RebateAgreementListOptions) {
             factBase
             expectedBonus
             responsibleName
+            territoryNames
+            brandNames
+            wholeAssortment
             lastSettlementNumber
             lastSettlementPeriodFrom
             lastSettlementPeriodTo

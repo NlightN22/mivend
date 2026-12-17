@@ -9,6 +9,12 @@ export const rebateRegisterSchema: DocumentNode = gql`
         partnerUuid: String!
         partnerId: ID
         partnerName: String
+        "The primary territories of the partner today, as on the partner card."
+        territoryNames: String
+        "Brands the goods scope names; empty when it names none."
+        brandNames: String
+        "True when the agreement has no product restriction: every brand."
+        wholeAssortment: Boolean!
         status: String!
         currency: String!
         periodFrom: String!
@@ -106,6 +112,10 @@ export const rebateRegisterSchema: DocumentNode = gql`
         partnerName: StringOperators
         partnerId: StringOperators
         responsibleId: StringOperators
+        "Territory ids; matches the primary territory the partner is in today."
+        territory: StringOperators
+        "Brand (manufacturer) ids; matches a goods scope that names the brand or covers the whole assortment."
+        brand: StringOperators
         status: StringOperators
         currency: StringOperators
         settlementInterval: StringOperators
