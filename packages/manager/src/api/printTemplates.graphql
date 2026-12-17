@@ -1,0 +1,42 @@
+query PrintTemplates {
+    documentTemplates {
+        kind
+        label
+        uploaded
+        approved
+        fileName
+        bodySha256
+        approvedByName
+        approvedAt
+        uploadedByName
+        uploadedAt
+        maxBytes
+        placeholders {
+            code
+            label
+            source
+            kind
+        }
+    }
+}
+
+query PrintTemplateBody($kind: String!) {
+    documentTemplateBody(kind: $kind) {
+        kind
+        html
+        bodySha256
+    }
+}
+
+mutation UploadPrintTemplate($kind: String!, $file: Upload!) {
+    uploadDocumentTemplate(kind: $kind, file: $file) {
+        kind
+    }
+}
+
+mutation ApprovePrintTemplate($kind: String!, $bodySha256: String!) {
+    approveDocumentTemplate(kind: $kind, bodySha256: $bodySha256) {
+        kind
+        approved
+    }
+}

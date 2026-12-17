@@ -83,6 +83,14 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
         group: 'configuration',
     },
     {
+        key: 'printTemplates',
+        path: '/commercial-terms/print-templates',
+        right: 'ReadDocumentTemplate',
+        labelKey: 'commercialTerms.tabs.printTemplates',
+        icon: 'settings',
+        group: 'configuration',
+    },
+    {
         key: 'compatibility',
         path: '/commercial-terms/compatibility',
         right: 'ManageCommercialSettings',

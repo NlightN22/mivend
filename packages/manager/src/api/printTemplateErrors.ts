@@ -1,0 +1,42 @@
+import { AdminApiError } from './client';
+
+const KEYS: Record<string, string> = {
+    TEMPLATE_UNKNOWN_KIND: 'printTemplates.errors.unknownKind',
+    TEMPLATE_NOT_RECEIVED: 'printTemplates.errors.notReceived',
+    TEMPLATE_EMPTY: 'printTemplates.errors.empty',
+    TEMPLATE_TOO_LARGE: 'printTemplates.errors.tooLarge',
+    TEMPLATE_NOT_TEXT: 'printTemplates.errors.notText',
+    TEMPLATE_NOT_HTML: 'printTemplates.errors.notHtml',
+    TEMPLATE_FORBIDDEN_MARKUP: 'printTemplates.errors.forbiddenMarkup',
+    TEMPLATE_MALFORMED_PLACEHOLDER: 'printTemplates.errors.malformedPlaceholder',
+    TEMPLATE_UNKNOWN_PLACEHOLDER: 'printTemplates.errors.unknownPlaceholder',
+    TEMPLATE_NOT_FOUND: 'printTemplates.errors.notFound',
+    TEMPLATE_CHANGED: 'printTemplates.errors.changed',
+    TEMPLATE_HASH_REQUIRED: 'printTemplates.errors.hashRequired',
+    TEMPLATE_NOT_APPROVED: 'printTemplates.errors.notApproved',
+    TEMPLATE_VALUE_MISSING: 'printTemplates.errors.valueMissing',
+};
+
+export const PRINT_TEMPLATE_ERROR_KEYS = Object.values(KEYS);
+
+export type PrintTemplateErrorParams = { limitKb: number; names: string };
+
+// An unknown code keeps the server's own text.
+export function printTemplateErrorMessage(
+    e: unknown,
+    translate: (key: string, params: PrintTemplateErrorParams) => string,
+): string {
+    const key = e instanceof AdminApiError && e.code ? KEYS[e.code] : undefined;
+    if (!key) return e instanceof Error ? e.message : String(e);
+    const ext = e instanceof AdminApiError ? e.extensions : undefined;
+    const maxBytes = typeof ext?.maxBytes === 'number' ? ext.maxBytes : 0;
+    const names = Array.isArray(ext?.names) ? ext.names.map(String).join(', ') : '';
+    return translate(key, { limitKb: Math.round(maxBytes / 1024), names });
+}
+
+export function isTemplateMissingOrUnapproved(e: unknown): boolean {
+    return (
+        e instanceof AdminApiError &&
+        (e.code === 'TEMPLATE_NOT_FOUND' || e.code === 'TEMPLATE_NOT_APPROVED')
+    );
+}

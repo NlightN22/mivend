@@ -243,6 +243,12 @@ export const router = createRouter({
                     },
                 },
                 {
+                    path: 'commercial-terms/print-templates',
+                    name: 'commercial-terms-print-templates',
+                    component: () => import('../pages/commercial-terms/PrintTemplatesPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadDocumentTemplate'] },
+                },
+                {
                     path: 'commercial-terms/templates/:uuid',
                     name: 'commercial-terms-template',
                     component: () => import('../pages/commercial-terms/MechanismTemplatePage.vue'),

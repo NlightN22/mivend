@@ -48,9 +48,9 @@ export async function deleteContractFile(uuid: string): Promise<void> {
 }
 
 // GraphQL multipart request: the generic client only sends JSON.
-async function uploadMultipart(
+export async function uploadMultipart(
     document: unknown,
-    variables: Record<string, string>,
+    variables: Record<string, string | null>,
     file: File,
 ): Promise<void> {
     const query = String(document);

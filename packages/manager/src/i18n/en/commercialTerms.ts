@@ -16,6 +16,7 @@ export default {
         rebates: 'Retro bonuses',
         rebateSettlements: 'Retro bonus settlements',
         templates: 'Templates',
+        printTemplates: 'Document templates',
         compatibility: 'Compatibility rules',
         limits: 'Limits',
         authority: 'Authority',

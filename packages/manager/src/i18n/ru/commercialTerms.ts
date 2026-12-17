@@ -16,6 +16,7 @@ export default {
         rebates: 'Ретробонусы',
         rebateSettlements: 'Расчёты по ретробонусам',
         templates: 'Шаблоны',
+        printTemplates: 'Шаблоны документов',
         compatibility: 'Правила совместимости',
         limits: 'Лимиты',
         authority: 'Полномочия',
