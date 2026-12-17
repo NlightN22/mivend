@@ -14,6 +14,11 @@ vi.mock('../../api/partners', () => ({
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
 import PartnerStructureSummary from '../../components/partners/PartnerStructureSummary.vue';
 
+vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+);
+
 const global = {
     plugins: [i18n],
     stubs: { RouterLink: { template: '<a><slot /></a>' }, CounterpartyPicker: true },

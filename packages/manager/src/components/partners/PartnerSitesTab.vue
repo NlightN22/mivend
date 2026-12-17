@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import GlossaryHint from '../GlossaryHint.vue';
 import { MvNotice } from '@mivend/ui-kit';
 import { usePartnerSiteCounts } from '../../composables/usePartnerSiteCounts';
 import PartnerSites from './PartnerSites.vue';
@@ -17,6 +18,7 @@ const site = usePartnerSiteCounts(toRef(props, 'partnerId'));
         <PartnerSites :partner-id="partnerId" :can-edit="canEdit" @changed="site.reload()" />
         <MvNotice variant="info">
             <strong>{{ t('partners.view.sites.about.title') }}.</strong>
+            <GlossaryHint term="site" />
             {{ t('partners.view.sites.about.text') }}
         </MvNotice>
     </div>

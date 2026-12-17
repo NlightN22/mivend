@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import GlossaryHint from '../GlossaryHint.vue';
 import { MvActionMenu, MvButton, MvNotice, MvStatusBadge } from '@mivend/ui-kit';
 import { structureOperations } from '../../api/partnerCardTabs';
 import type { PartnerCardData } from '../../api/partners';
@@ -39,7 +40,10 @@ const canResolve = computed(() => props.canStructure && !!props.partner.reviewRe
         </div>
         <div class="partner-header__row">
             <div class="partner-header__main">
-                <h1 class="partner-header__title">{{ partner.name }}</h1>
+                <h1 class="partner-header__title">
+                    {{ partner.name }}
+                    <GlossaryHint term="partner" />
+                </h1>
                 <p class="partner-header__meta">
                     <span>{{ t('partners.card.number', { n: partner.number }) }}</span>
                     <MvStatusBadge :variant="partner.status === 'active' ? 'success' : 'neutral'">{{

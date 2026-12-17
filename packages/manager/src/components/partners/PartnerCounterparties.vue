@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import GlossaryHint from '../GlossaryHint.vue';
 import { MvInDevelopment, MvNotice, MvPagination, MvPanel } from '@mivend/ui-kit';
 import CounterpartyPicker from './CounterpartyPicker.vue';
 import PartnerCounterpartyRow from './PartnerCounterpartyRow.vue';
@@ -32,6 +33,7 @@ async function remove(id: string): Promise<void> {
                     ? t('partners.counterparties.title', { n: state.totalItems.value })
                     : t('partners.counterparties.titleBare')
             }}
+            <GlossaryHint term="counterparty" />
         </h2>
         <MvNotice v-if="state.error.value" variant="warning">{{ t(state.error.value) }}</MvNotice>
         <p v-if="!state.loading.value && !state.items.value.length" class="partner-cp__empty">
