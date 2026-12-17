@@ -54,6 +54,7 @@ export interface DiscountBonusInput {
 const ENTITY_KINDS = ['CUSTOMER', 'MANUFACTURER'];
 const GROUP_KINDS: GroupFilter['kind'][] = ['CUSTOMER_GROUP', 'MANUFACTURER_GROUP'];
 const PARALLEL_CALLS = 4;
+export const REPORT_BUDGET_MS = 3000;
 
 const intersect = (lists: string[][]): string[] =>
     lists.reduce((left, right) => {
@@ -141,6 +142,7 @@ export class DiscountBonusReportService {
             limitedToVisibleCustomers: limited,
             otherCurrencyRows: 0,
             discountLinesUnknown: 0,
+            timedOut: false,
         };
     }
 
@@ -219,7 +221,10 @@ export class DiscountBonusReportService {
             orgGroups.map(organizationIds => ({ counterpartyIds, organizationIds })),
         );
         if (calls.length > MAX_CALLS_PER_READ) throw new QueryTooLargeError(MAX_CALLS_PER_READ);
+        const deadline = Date.now() + REPORT_BUDGET_MS;
         const answers = await runBounded(calls, PARALLEL_CALLS, call => {
+            const left = deadline - Date.now();
+            if (left <= 0) throw new OrderMetricsError('TIMEOUT', 'The report budget ran out');
             const request: GrossProfitRequest = {
                 ...cut.request,
                 ...call,
@@ -229,7 +234,7 @@ export class DiscountBonusReportService {
                 includeDiscounts: true,
             };
             return this.cache.through(ReportCache.key(request), () =>
-                this.client.getGrossProfit(request),
+                this.client.getGrossProfit(request, left),
             );
         });
         const rows = answers.flat();
@@ -282,7 +287,7 @@ export class DiscountBonusReportService {
             if (error.kind === 'NOT_CONFIGURED') return state('NOT_CONFIGURED');
             if (error.kind === 'TOO_LARGE') return state('TOO_LARGE');
             Logger.warn(`Discount and bonus report: ${error.message}`, loggerCtx);
-            return state('UNAVAILABLE');
+            return { ...state('UNAVAILABLE'), timedOut: error.kind === 'TIMEOUT' };
         }
         throw error;
     }

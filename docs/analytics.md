@@ -292,7 +292,7 @@ Catalog report `discounts-bonuses` (right `ReadAnalytics`; the partner breakdown
 admin query `discountBonusReport`, page `/analytics/discounts-bonuses`. Net revenue and the retro bonus come from
 `GetGrossProfit` with granularity `NONE` and one dimension (manufacturer, or counterparty rolled up to partners in code); only
 `revenue_net` and `retro_bonus` are read, never the cost or the profit (distorted for some products). The bonus share is
-`retro_bonus / revenue_net`. The revenue is net revenue from the analytics service and excludes sales corrections, so it can differ from the Sales report (the page says so in a caption). A row of another currency has no retro bonus: it is counted (`otherCurrencyRows`) and left out.
+`retro_bonus / revenue_net`; the discount share is `discount / (revenue_net + discount)`, the list revenue base of the Analytics `discount_percent`. The revenue is net revenue from the analytics service and excludes sales corrections, so it can differ from the Sales report (the page says so in a caption). A row of another currency has no retro bonus: it is counted (`otherCurrencyRows`) and left out.
 
 - **Scope.** The counterparty list sent is the viewer's visible counterparties (`visibleErpIds`, the reporting hierarchy and
   grants) narrowed by the typed names, the picked partners' members and the filters; a filter that matches nothing answers
@@ -300,7 +300,7 @@ admin query `discountBonusReport`, page `/analytics/discounts-bonuses`. Net reve
   The partners plugin registers `ReportPartnerAdapter` into `ReportPartnerPort`; both answers (members of a partner,
   partner of a counterparty) are cut to the partners the viewer may see, and a missing source fails closed.
 - **Speed.** Raw Analytics answers are cached 10 minutes by the exact request sent (the cut customer list is part of the key,
-  so viewers never share an answer); up to 4 calls run in parallel, more than 25 calls is `TOO_LARGE`.
+  so viewers never share an answer); up to 4 calls run in parallel, more than 25 calls is `TOO_LARGE`. The whole read has a 3 s budget: each call gets the time left, and when it runs out the answer is `UNAVAILABLE` with `timedOut: true` (never partial figures).
 - **Discounts.** Contract v0.31.0 adds `include_discounts` to `GetGrossProfit`; the report sets it on every call and reads
   `discount` (without VAT, negative on returns, in the row currency) from the same rows as the revenue and the retro bonus,
   so filters, buckets and the customer cut are identical. An analytics service that has no such field answers with empty

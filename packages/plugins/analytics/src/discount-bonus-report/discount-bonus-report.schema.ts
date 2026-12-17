@@ -37,7 +37,9 @@ export const discountBonusReportSchema: DocumentNode = gql`
         retroBonus: String!
         "Null until the discounts method is wired."
         discount: String
+        "Percent of the list revenue (net revenue plus discount)."
         discountShare: String
+        "Percent of the net revenue."
         retroBonusShare: String
     }
 
@@ -60,6 +62,7 @@ export const discountBonusReportSchema: DocumentNode = gql`
         limitedToVisibleCustomers: Boolean!
         otherCurrencyRows: Int!
         discountLinesUnknown: Int!
+        timedOut: Boolean!
     }
 
     extend type Query {

@@ -67,7 +67,10 @@ export function figuresOf(raw: Raw): DiscountBonusFigures {
         revenueNet: raw.revenueNet,
         retroBonus: raw.retroBonus,
         discount: raw.discount,
-        discountShare: raw.discount === null ? null : percentOf(raw.discount, raw.revenueNet),
+        discountShare:
+            raw.discount === null
+                ? null
+                : percentOf(raw.discount, addMoney(raw.revenueNet, raw.discount)),
         retroBonusShare: percentOf(raw.retroBonus, raw.revenueNet),
     };
 }

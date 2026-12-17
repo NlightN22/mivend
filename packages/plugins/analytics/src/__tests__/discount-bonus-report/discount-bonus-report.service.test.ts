@@ -2,8 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryTooLargeError } from 'shared';
 import type { RequestContext } from '@vendure/core';
 
-import { DiscountBonusReportService } from '../../discount-bonus-report/discount-bonus-report.service';
+import {
+    DiscountBonusReportService,
+    REPORT_BUDGET_MS,
+} from '../../discount-bonus-report/discount-bonus-report.service';
 import type { DiscountBonusInput } from '../../discount-bonus-report/discount-bonus-report.service';
+import { OrderMetricsError } from '../../order-analytics/order-metrics.types';
 import { ReportPartnerPort } from '../../discount-bonus-report/report-ports';
 import type { GrossProfitRow } from '../../gross-profit/gross-profit.types';
 
@@ -95,6 +99,14 @@ describe('DiscountBonusReportService', () => {
         expect(result.rows.every(r => r.discount === null && r.discountShare === null)).toBe(true);
     });
 
+    it('answers a timeout as unavailable with the timed-out flag, within the budget', async () => {
+        getGrossProfit.mockRejectedValue(new OrderMetricsError('TIMEOUT', 'deadline'));
+        const result = await build().query(ctx, input());
+
+        expect(result).toMatchObject({ state: 'UNAVAILABLE', timedOut: true, rows: [] });
+        expect(getGrossProfit.mock.calls[0][1]).toBeLessThanOrEqual(REPORT_BUDGET_MS);
+    });
+
     it('asks for the discounts and sums the discount of the rows with its share of the revenue', async () => {
         getGrossProfit.mockResolvedValue([
             row('c1', '100.00', '5.00', '10.00'),
@@ -104,7 +116,7 @@ describe('DiscountBonusReportService', () => {
 
         expect(getGrossProfit.mock.calls[0][0]).toMatchObject({ includeDiscounts: true });
         expect(result.discountsState).toBe('OK');
-        expect(result.total).toMatchObject({ discount: '7.50', discountShare: '1.88' });
+        expect(result.total).toMatchObject({ discount: '7.50', discountShare: '1.84' });
         expect(result.discountLinesUnknown).toBe(4);
     });
 

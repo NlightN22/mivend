@@ -77,7 +77,10 @@ export class GrossProfitClient {
         @Inject(ANALYTICS_PLUGIN_OPTIONS) private readonly options: AnalyticsPluginOptions,
     ) {}
 
-    async getGrossProfit(request: GrossProfitRequest): Promise<GrossProfitRow[]> {
+    async getGrossProfit(
+        request: GrossProfitRequest,
+        timeoutMs: number = CALL_TIMEOUT_MS,
+    ): Promise<GrossProfitRow[]> {
         const key = await readBearerKey(this.options);
         const metadata = new grpc.Metadata();
         metadata.set('authorization', `Bearer ${key}`);
@@ -93,7 +96,7 @@ export class GrossProfitClient {
                     basis: 'GROSS_PROFIT_BASIS_SALES',
                 },
                 metadata,
-                { deadline: Date.now() + CALL_TIMEOUT_MS },
+                { deadline: Date.now() + timeoutMs },
                 (error, result) =>
                     error ? reject(toClientError(error)) : resolve(result ?? { rows: [] }),
             );

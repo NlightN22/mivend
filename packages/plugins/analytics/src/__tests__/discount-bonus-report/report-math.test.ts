@@ -55,11 +55,11 @@ describe('rawFigures', () => {
         expect(totalOf(rawFigures([row({})], false).byId)?.discountShare).toBeNull();
     });
 
-    it('adds discount figures and their share of the revenue', () => {
+    it('adds discount figures and its share of the list revenue', () => {
         const total = totalOf(rawFigures([row({ discount: '10.00' })], true).byId);
         expect(total).toMatchObject({
             discount: '10.00',
-            discountShare: '10.00',
+            discountShare: '9.09',
             retroBonusShare: '5.00',
         });
     });

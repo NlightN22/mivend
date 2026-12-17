@@ -9,7 +9,8 @@ export interface DiscountBonusFigures {
     revenueNet: string;
     retroBonus: string;
     discount: string | null;
-    // Percent of net revenue with two fraction digits; null when the revenue is not above zero.
+    // Percents with two fraction digits, null when the base is not above zero: the discount share is of the list revenue
+    // (net revenue plus discount, as Analytics discount_percent), the retro bonus share is of the net revenue.
     discountShare: string | null;
     retroBonusShare: string | null;
 }
@@ -29,6 +30,8 @@ export interface DiscountBonusResult {
     otherCurrencyRows: number;
     // Sales lines whose discount could not be derived; they are not in the discount figures.
     discountLinesUnknown: number;
+    // The 3 s budget of the read ran out; the figures are not partial.
+    timedOut: boolean;
 }
 
 export interface ReportPartner {
