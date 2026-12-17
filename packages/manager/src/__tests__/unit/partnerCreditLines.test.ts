@@ -5,7 +5,12 @@ import {
     lineProblems,
     type ContractLineDraft,
 } from '../../api/partnerCreditLines';
-import { buildPartnerCreditInput, partnerStaleParts } from '../../api/partnerCreditRules';
+import {
+    buildPartnerCreditInput,
+    contractFromQuery,
+    partnerStaleParts,
+} from '../../api/partnerCreditRules';
+import { creditChangeLocation } from '../../utils/creditChangeLocation';
 
 const contract = {
     id: '11',
@@ -67,5 +72,16 @@ describe('partner credit contract lines', () => {
                 contractNumber: 'C-1',
             }),
         ]);
+    });
+
+    it('hands a contract over to the partner request through the address', () => {
+        const to = creditChangeLocation('7', '11');
+
+        expect(to).toEqual({
+            path: '/partners/7',
+            query: { tab: 'finance', creditContract: '11' },
+        });
+        expect(contractFromQuery(to.query)).toBe('11');
+        expect(contractFromQuery({})).toBeNull();
     });
 });

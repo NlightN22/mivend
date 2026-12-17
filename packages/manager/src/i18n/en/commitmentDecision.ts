@@ -47,7 +47,7 @@ export default {
         text: '{resolution}, {date}.',
         reason: 'Reason: {reason}',
     },
-    requestLimit: 'Request limit change',
+    requestLimit: 'Change the limit in the partner request',
     errors: {
         notFound: 'The commitment was not found',
         notUnreachable: 'The commitment is not judged unreachable, nothing to decide',

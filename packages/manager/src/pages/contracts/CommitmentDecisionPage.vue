@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { computed } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { creditChangeLocation } from '../../utils/creditChangeLocation';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvErrorState, MvNotice, MvPageHeader, MvSkeleton } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
-import { fetchCounterpartyContractTerms, type ContractView } from '../../api/contracts';
 import { useCommitmentDecision } from '../../composables/useCommitmentDecision';
 import { useContractCard } from '../../composables/useContractCard';
 import { counterpartyCrumbs } from '../../utils/counterpartyCrumbs';
@@ -13,10 +13,10 @@ import CommitmentFulfilment from '../../components/contracts/CommitmentFulfilmen
 import CommitmentDecisionFigures from '../../components/contracts/decision/CommitmentDecisionFigures.vue';
 import CommitmentDecisionForm from '../../components/contracts/decision/CommitmentDecisionForm.vue';
 import CommitmentDecisionRecorded from '../../components/contracts/decision/CommitmentDecisionRecorded.vue';
-import LimitChangeModal from '../../components/contracts/limit/LimitChangeModal.vue';
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 const canRequestLimit = computed(
     () => auth.hasPermission('ManageContracts') && auth.hasPermission('ReadCounterpartyCredit'),
@@ -27,20 +27,10 @@ const card = useContractCard(contractId);
 const decision = useCommitmentDecision(contractId, () => String(route.params.commitmentId));
 const commitment = decision.commitment;
 
-const limitOpen = ref(false);
-const siblings = ref<ContractView[]>([]);
-const notice = ref('');
-
-async function openLimit(): Promise<void> {
+function openLimit(): void {
     const c = card.contract.value;
-    if (!c) return;
-    siblings.value = await fetchCounterpartyContractTerms(c.counterpartyId).catch(() => []);
-    limitOpen.value = true;
-}
-
-function limitSent(request: { number: string }): void {
-    limitOpen.value = false;
-    notice.value = t('contracts.limit.sent', { number: request.number });
+    const partner = card.partner.value;
+    if (c && partner) void router.push(creditChangeLocation(partner.id, c.id));
 }
 </script>
 
@@ -86,7 +76,6 @@ function limitSent(request: { number: string }): void {
             />
             <CommitmentFulfilment :commitment="commitment" />
             <CommitmentDecisionRecorded :commitment="commitment" />
-            <MvNotice v-if="notice" variant="success">{{ notice }}</MvNotice>
             <MvNotice
                 v-if="!decision.open.value && !commitment.fulfilment?.decisionResolution"
                 variant="info"
@@ -103,7 +92,7 @@ function limitSent(request: { number: string }): void {
             />
             <div class="decision-page__actions">
                 <MvButton
-                    v-if="canRequestLimit"
+                    v-if="canRequestLimit && card.partner.value"
                     variant="secondary"
                     data-testid="decision-request-limit"
                     @click="openLimit"
@@ -113,13 +102,6 @@ function limitSent(request: { number: string }): void {
                     t('commitmentDecision.back')
                 }}</RouterLink>
             </div>
-            <LimitChangeModal
-                v-if="limitOpen"
-                :contract="card.contract.value"
-                :siblings="siblings"
-                @close="limitOpen = false"
-                @sent="limitSent"
-            />
         </template>
     </div>
 </template>

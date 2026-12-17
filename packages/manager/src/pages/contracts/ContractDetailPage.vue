@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { creditChangeLocation } from '../../utils/creditChangeLocation';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
-import type { LimitChangeRequestView } from '../../api/contractLimitChange';
 import { fetchCounterpartyContractTerms, type ContractView } from '../../api/contracts';
 import { fetchManagerOptions, type ManagerOption } from '../../api/orders';
 import { useContractAmendments } from '../../composables/useContractAmendments';
@@ -20,12 +20,12 @@ import ContractHeader from '../../components/contracts/ContractHeader.vue';
 import ContractRenewModal from '../../components/contracts/ContractRenewModal.vue';
 import { formatDay } from '../../components/contracts/contractFormat';
 import ContractLimitRequestsPanel from '../../components/contracts/limit/ContractLimitRequestsPanel.vue';
-import LimitChangeModal from '../../components/contracts/limit/LimitChangeModal.vue';
 import ContractTermsPanel from '../../components/contracts/ContractTermsPanel.vue';
 import EntityChangeJournalTable from '../../components/change-journal/EntityChangeJournalTable.vue';
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 const canManage = computed(() => auth.hasPermission('ManageContracts'));
 const canManageFiles = computed(() => auth.hasPermission('ManageContractFiles'));
@@ -42,7 +42,7 @@ const limitRequests = useContractLimitRequests(id, () => canManage.value);
 const lookups = useContractLookups();
 const brandName = useContractBrandName(() => card.contract.value?.brandManufacturerId ?? null);
 
-const dialog = ref<'edit' | 'renew' | 'limit' | null>(null);
+const dialog = ref<'edit' | 'renew' | null>(null);
 const siblings = ref<ContractView[]>([]);
 const managers = ref<ManagerOption[]>([]);
 const notice = ref('');
@@ -54,17 +54,10 @@ async function openEdit(): Promise<void> {
     dialog.value = 'edit';
 }
 
-async function openLimit(): Promise<void> {
+function openLimit(): void {
     const c = card.contract.value;
-    if (!c) return;
-    siblings.value = await fetchCounterpartyContractTerms(c.counterpartyId).catch(() => []);
-    dialog.value = 'limit';
-}
-
-async function limitSent(request: LimitChangeRequestView): Promise<void> {
-    dialog.value = null;
-    notice.value = t('contracts.limit.sent', { number: request.number });
-    await limitRequests.reload();
+    const partner = card.partner.value;
+    if (c && partner) void router.push(creditChangeLocation(partner.id, c.id));
 }
 
 async function changed(next: ContractView, message = ''): Promise<void> {
@@ -96,7 +89,7 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :partner="card.partner.value"
                 :organization-name="lookups.organizationName(card.contract.value.organizationId)"
                 :can-manage="canManage"
-                :can-request-limit="canRequestLimit"
+                :can-request-limit="canRequestLimit && !!card.partner.value"
                 @edit="openEdit"
                 @renew="dialog = 'renew'"
                 @limit="openLimit"
@@ -136,13 +129,6 @@ if (canReadJournal.value) void fetchManagerOptions().then(list => (managers.valu
                 :lookups="lookups"
                 @close="dialog = null"
                 @saved="changed($event)"
-            />
-            <LimitChangeModal
-                v-if="dialog === 'limit'"
-                :contract="card.contract.value"
-                :siblings="siblings"
-                @close="dialog = null"
-                @sent="limitSent"
             />
             <ContractRenewModal
                 v-if="dialog === 'renew'"

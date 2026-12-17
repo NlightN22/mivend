@@ -42,7 +42,7 @@ export default {
         daysAgo: 'Ended {count} day ago | Ended {count} days ago',
         edit: 'Edit',
         renew: 'Renew',
-        requestLimit: 'Request limit change',
+        requestLimit: 'Change the limit in the partner request',
         erpOwned: 'From the ERP',
         erpOwnedHint: 'Maintained in the ERP, read only here',
         fixed: 'Fixed after creation',

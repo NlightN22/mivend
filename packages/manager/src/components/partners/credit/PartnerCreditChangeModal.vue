@@ -4,6 +4,8 @@ import { MvButton, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-ki
 import type { PartnerCreditRequestView } from '../../../api/partnerCreditChange';
 import type { PartnerCreditCurrent, PartnerCreditForm } from '../../../api/partnerCreditRules';
 import { usePartnerCreditChangeForm } from '../../../composables/usePartnerCreditChangeForm';
+import { fetchContract } from '../../../api/contracts';
+import { draftFor } from '../../../api/partnerCreditLines';
 import PartnerCreditLevels from './PartnerCreditLevels.vue';
 import PartnerCreditLines from './PartnerCreditLines.vue';
 import LimitJustification from '../../contracts/limit/LimitJustification.vue';
@@ -14,6 +16,7 @@ const props = defineProps<{
     current: PartnerCreditCurrent;
     currency: string | null;
     prefill?: Partial<PartnerCreditForm> | null;
+    prefillContractId?: string | null;
 }>();
 const emit = defineEmits<{ close: []; sent: [request: PartnerCreditRequestView] }>();
 const { t, te } = useI18n();
@@ -27,6 +30,11 @@ function violationText(v: { code: string; figure: string; exceededBy: number }):
     const excess =
         v.figure === 'amount' ? formatDecimal(String(v.exceededBy), props.currency) : v.exceededBy;
     return te(key) ? t(key, { excess }) : t('partners.credit.change.violation.OTHER', { excess });
+}
+if (props.prefillContractId) {
+    fetchContract(props.prefillContractId)
+        .then(contract => contract && state.addLine(draftFor(contract, '')))
+        .catch(e => console.warn('[partners] could not load the contract to prefill:', e));
 }
 async function send(): Promise<void> {
     const sent = await state.submit();

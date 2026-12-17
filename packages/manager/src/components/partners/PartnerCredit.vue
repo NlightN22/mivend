@@ -11,7 +11,7 @@ import {
     MvSkeleton,
     MvStatusBadge,
 } from '@mivend/ui-kit';
-import { prefillFromQuery } from '../../api/partnerCreditRules';
+import { contractFromQuery, prefillFromQuery } from '../../api/partnerCreditRules';
 import { hasNoCreditFigures } from '../../api/partnerCreditView';
 import { useCurrency } from '../../composables/useCurrency';
 import { usePartnerCredit } from '../../composables/usePartnerCredit';
@@ -34,10 +34,14 @@ const canChange = computed(
 );
 // No router in component tests and stories.
 const prefill = ref(prefillFromQuery(useRoute()?.query ?? {}));
-const modalOpen = ref(canChange.value && prefill.value !== null);
+const prefillContract = ref(contractFromQuery(useRoute()?.query ?? {}));
+const modalOpen = ref(
+    canChange.value && (prefill.value !== null || prefillContract.value !== null),
+);
 function closeModal(): void {
     modalOpen.value = false;
     prefill.value = null;
+    prefillContract.value = null;
 }
 const hasOpen = computed(() => requests.items.value.some(r => r.status === 'submitted'));
 const hint = computed(() =>
@@ -121,6 +125,7 @@ const marked = ['percent', 'basis'] as const;
                 :current="credit.figures.value"
                 :currency="currencyCode"
                 :prefill="prefill"
+                :prefill-contract-id="prefillContract"
                 @close="closeModal"
                 @sent="sent"
             />

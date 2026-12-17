@@ -39,6 +39,12 @@ export function prefillFromQuery(
     return Object.keys(out).length ? out : null;
 }
 
+export function contractFromQuery(query: Record<string, unknown>): string | null {
+    return typeof query.creditContract === 'string' && query.creditContract
+        ? query.creditContract
+        : null;
+}
+
 export type FormProblem = 'amount' | 'days';
 
 export function formProblems(f: PartnerCreditForm): FormProblem[] {

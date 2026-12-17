@@ -29,7 +29,9 @@ const daysText = (value: number | null): string =>
         <div v-for="line in lines" :key="line.contractId" class="credit-lines__line">
             <div class="credit-lines__name">
                 <strong>{{ line.number }}</strong> {{ line.name }}
-                <span class="credit-lines__muted">{{ line.counterpartyName }}</span>
+                <span v-if="line.counterpartyName" class="credit-lines__muted">{{
+                    line.counterpartyName
+                }}</span>
                 <span class="credit-lines__muted">{{
                     t('partners.credit.lines.now', {
                         limit: limitText(line.currentLimit),

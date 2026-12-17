@@ -48,7 +48,7 @@ const commitmentDecision: typeof en = {
         text: '{resolution}, {date}.',
         reason: 'Причина: {reason}',
     },
-    requestLimit: 'Запросить изменение лимита',
+    requestLimit: 'Изменить лимит в заявке партнёра',
     errors: {
         notFound: 'Обязательство не найдено',
         notUnreachable: 'Обязательство не признано невыполнимым, решать нечего',
