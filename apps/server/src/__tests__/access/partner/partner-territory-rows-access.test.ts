@@ -167,6 +167,7 @@ beforeAll(async () => {
                 name: `probe rows ${suffix}`,
                 departmentErpId: DEPARTMENTS.root,
                 channelId: channel.createSalesChannel.id,
+                assigneeAdministratorId: seed().admins['manager-a'],
             },
         },
     );

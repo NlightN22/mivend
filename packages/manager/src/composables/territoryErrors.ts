@@ -18,6 +18,9 @@ const REASONS = new Map<string, string>(
         TERRITORY_POSITION_NOT_HELD: 'territories.errors.positionNotHeld',
         TERRITORY_POSITION_NOT_VISIBLE: 'territories.errors.positionNotVisible',
         TERRITORY_HOLDER_IN_ANOTHER_POSITION: 'territories.errors.holderInAnotherPosition',
+        TERRITORY_HEAD_REQUIRED: 'territories.errors.headRequired',
+        TERRITORY_HEAD_NOT_ALLOWED: 'territories.errors.headNotAllowed',
+        TERRITORY_RESPONSIBLE_REQUIRED: 'territories.errors.responsibleRequired',
         FORBIDDEN: 'territories.errors.forbidden',
     }),
 );

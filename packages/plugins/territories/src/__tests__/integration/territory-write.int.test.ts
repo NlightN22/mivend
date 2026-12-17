@@ -100,7 +100,12 @@ describe('territory head', () => {
         f.state.scope = { kind: 'department', administratorId: '1' };
         f.state.teams.set('1', ['1', '10', '11']);
         const channelId = String((await f.channel('b2b')).id);
-        const base = { name: 'H', departmentErpId: 'dept-1', channelId };
+        const base = {
+            name: 'H',
+            departmentErpId: 'dept-1',
+            channelId,
+            assigneeAdministratorId: '10',
+        };
         expect((await f.write.create(f.ctx, base)).headAdministratorId).toBe('1');
         expect(
             (await f.write.create(f.ctx, { ...base, headAdministratorId: '11' }))
@@ -116,13 +121,19 @@ describe('territory head', () => {
 });
 
 describe('createTerritory', () => {
-    let input: { name: string; departmentErpId: string; channelId: string };
+    let input: {
+        name: string;
+        departmentErpId: string;
+        channelId: string;
+        assigneeAdministratorId: string;
+    };
 
     beforeEach(async () => {
         input = {
             name: 'New',
             departmentErpId: 'dept-1',
             channelId: String((await f.channel('b2b')).id),
+            assigneeAdministratorId: '10',
         };
     });
 
@@ -153,6 +164,7 @@ describe('createTerritory', () => {
 
     it('a head leads only a person of the own team, whatever the department, and refuses an unknown department', async () => {
         f.state.scope = { kind: 'department', administratorId: '2' };
+        f.state.teams.set('2', ['2', '10']);
         f.state.departments.set('2', null);
         await expect(f.write.create(f.ctx, { ...input, headAdministratorId: '9' })).rejects.toThrow(
             ForbiddenError,
@@ -187,6 +199,7 @@ describe('sales channels', () => {
                 name: 'N',
                 departmentErpId: 'dept-1',
                 channelId: String(closed.id),
+                assigneeAdministratorId: '10',
             }),
         ).rejects.toThrow(/not active/);
         await f.channels.setActive(f.ctx, Number(closed.id), true);
@@ -195,6 +208,7 @@ describe('sales channels', () => {
                 name: 'N',
                 departmentErpId: 'dept-1',
                 channelId: String(closed.id),
+                assigneeAdministratorId: '10',
             }),
         ).resolves.toMatchObject({ channelId: Number(closed.id) });
         await f.channels.setActive(f.ctx, Number(closed.id), false);
@@ -203,7 +217,12 @@ describe('sales channels', () => {
 
     it('refuses an unknown channel', async () => {
         await expect(
-            f.write.create(f.ctx, { name: 'N', departmentErpId: 'dept-1', channelId: '99999' }),
+            f.write.create(f.ctx, {
+                name: 'N',
+                departmentErpId: 'dept-1',
+                channelId: '99999',
+                assigneeAdministratorId: '10',
+            }),
         ).rejects.toThrow(/Unknown sales channel/);
     });
 

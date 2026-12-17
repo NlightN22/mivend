@@ -26,6 +26,7 @@ import { ManufacturerLookupService } from '../../product/manufacturer-lookup.ser
 import { ProductSliceService } from '../../product/product-slice.service';
 import { SalesChannelService } from '../../sales-channel.service';
 import { TerritoryControlService } from '../../territory-control.service';
+import type { TerritoryDefectService } from '../../territory-defect.service';
 import { TerritoryCoverageService } from '../../territory-coverage.service';
 import { TerritoryPeopleService } from '../../territory-people.service';
 import { TerritoryReadService } from '../../territory-read.service';
@@ -72,6 +73,7 @@ export interface Fixture {
     facetValue: (productIds: number[]) => Promise<number>;
     fill: DatedFill;
     coverage: TerritoryCoverageService;
+    defects: TerritoryDefectService;
     channels: SalesChannelService;
     controls: TerritoryControlService;
     write: DatedWrite;

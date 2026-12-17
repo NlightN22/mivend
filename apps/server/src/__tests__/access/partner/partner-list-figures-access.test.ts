@@ -114,6 +114,7 @@ describe('partner list figures', () => {
                     name: `probe figures ${suffix}`,
                     departmentErpId: DEPARTMENTS.root,
                     channelId: channel.createSalesChannel.id,
+                    assigneeAdministratorId: seed().admins['manager-a'],
                 },
             },
         );

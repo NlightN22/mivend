@@ -9,6 +9,7 @@ import { PartnerTerritoryMemberService } from './partner-territory/partner-terri
 import { PartnerTerritoryReadService } from './partner-territory/partner-territory-read.service';
 import type { PartnerTerritoryMemberDto } from './partner-territory/partner-territory-types';
 import { TerritoryCoverageService } from './territory-coverage.service';
+import { TerritoryDefectService } from './territory-defect.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryLifecycleService } from './territory-lifecycle.service';
@@ -39,6 +40,7 @@ export class TerritoriesResolver {
         private readonly partnerRead: PartnerTerritoryReadService,
         private readonly fill: TerritoryFillService,
         private readonly coverage: TerritoryCoverageService,
+        private readonly defects: TerritoryDefectService,
         private readonly journal: TerritoryJournalService,
         private readonly lifecycle: TerritoryLifecycleService,
         private readonly people: TerritoryPeopleService,
@@ -124,6 +126,15 @@ export class TerritoriesResolver {
         },
     ): Promise<TerritoryFillPreviewDto> {
         return this.fill.preview(ctx, entityId(args.territoryId), args.criteria, args);
+    }
+
+    @Query()
+    @Allow(READ)
+    territoriesWithoutHeadOrResponsible(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { take?: number; skip?: number },
+    ): ReturnType<TerritoryDefectService['withoutHeadOrResponsible']> {
+        return this.defects.withoutHeadOrResponsible(ctx, args);
     }
 
     @Query()

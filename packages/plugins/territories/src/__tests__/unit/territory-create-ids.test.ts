@@ -48,7 +48,7 @@ function setup(): { write: TerritoryWriteService; saved: Row[] } {
 }
 
 const input = { name: 'T', departmentErpId: 'dept-1', channelId: '3' };
-const ctx = {} as RequestContext;
+const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
 
 describe('createTerritory with decoded (numeric) ids', () => {
     it('accepts a subordinate as head and assignee and stores string ids', async () => {

@@ -262,7 +262,25 @@ export const territoriesApiExtensions: DocumentNode = gql`
         type: String
     }
 
+    "An active territory saved without a head or without a responsible person (data quality, read only)."
+    type TerritoryDefect {
+        id: ID!
+        uuid: String!
+        name: String!
+        departmentErpId: String!
+        channelName: String!
+        headMissing: Boolean!
+        responsibleMissing: Boolean!
+    }
+
+    type TerritoryDefectList {
+        items: [TerritoryDefect!]!
+        totalItems: Int!
+    }
+
     extend type Query {
+        "Active territories with no head or no current responsible person inside the caller's territory scope (ReadTerritories), at most 50 per page."
+        territoriesWithoutHeadOrResponsible(take: Int, skip: Int): TerritoryDefectList!
         salesChannels(options: SalesChannelListOptions): SalesChannelList!
         territoryControls: [TerritoryControl!]!
         counterpartyGroups(search: String, take: Int): [CounterpartyGroup!]!

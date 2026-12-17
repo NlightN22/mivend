@@ -61,6 +61,7 @@ import {
 import { createFixtureDatabase } from './fixture-db';
 import { partnerFixture } from './fixture-partner';
 import { fixtureSeeders } from './fixture-data';
+import { TerritoryDefectService } from '../../territory-defect.service';
 import { initialState, resetFixture } from './fixture-state';
 import type { Fixture } from './fixture-types';
 
@@ -240,6 +241,7 @@ export async function createFixture(
         sent,
         ...fixtureSeeders(dataSource),
         coverage: new TerritoryCoverageService(connection, scopes),
+        defects: new TerritoryDefectService(connection, scopes),
         fill: datedFill(
             dates,
             new TerritoryFillService(connection, scopes, counterparties, partnerScopes, members),

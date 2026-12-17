@@ -5,7 +5,7 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { Department } from '@mivend/plugin-access-control';
+import { CustomPermission, Department } from '@mivend/plugin-access-control';
 import { STAFF_POSITION_LOCK_KEY } from '@mivend/plugin-partners';
 import { withAggregateLock } from 'shared';
 
@@ -16,6 +16,7 @@ import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { AdministratorDirectory, type AssigneeCandidate } from './administrator-directory';
+import { assertHead, assertResponsible } from './head-rules';
 import { canCreateTerritory } from './scope-rules';
 import { PositionAccessService } from './positions/position-access.service';
 import { assertInTeam, assertMayBeAssignee } from './positions/team-guard';
@@ -44,7 +45,13 @@ export class TerritoryWriteService {
         // The API decodes ID inputs to numbers; team ids and stored ids are strings.
         const headId = String(input.headAdministratorId || scope.administratorId || '');
         const assigneeId = String(input.assigneeAdministratorId || '');
-        if (!headId) throw new UserInputError('The head is required');
+        assertHead({
+            requested: headId,
+            mayAssign: this.mayAssignHead(ctx),
+            callerId: scope.administratorId,
+            currentHead: null,
+        });
+        assertResponsible(assigneeId);
         if (!canCreateTerritory(scope, headId)) throw new ForbiddenError();
         return this.connection.withTransaction(ctx, async txCtx => {
             const department = await this.connection
@@ -68,9 +75,7 @@ export class TerritoryWriteService {
                     type,
                 }),
             );
-            if (assigneeId) {
-                await this.assign(txCtx, Number(territory.id), assigneeId, scope);
-            }
+            await this.assign(txCtx, Number(territory.id), assigneeId, scope);
             return territory;
         });
     }
@@ -82,14 +87,23 @@ export class TerritoryWriteService {
     ): Promise<Territory> {
         await this.scopes.loadWritable(ctx, territoryId);
         const scope = await this.scopes.resolve(ctx);
+        const mayAssign = this.mayAssignHead(ctx);
         return withAggregateLock(
             this.connection,
             ctx,
             assigneeLockKey(territoryId),
             async txCtx => {
-                await assertInTeam(this.directory, txCtx, scope, administratorId);
                 const repo = this.connection.getRepository(txCtx, Territory);
                 const locked = await repo.findOneByOrFail({ id: territoryId });
+                assertHead({
+                    requested: administratorId,
+                    mayAssign,
+                    callerId: scope.administratorId,
+                    currentHead: locked.headAdministratorId,
+                });
+                if (administratorId !== locked.headAdministratorId) {
+                    await assertInTeam(this.directory, txCtx, scope, administratorId);
+                }
                 locked.headAdministratorId = administratorId;
                 return repo.save(locked);
             },
@@ -101,6 +115,7 @@ export class TerritoryWriteService {
         territoryId: number,
         administratorId: string,
     ): Promise<TerritoryAssignee> {
+        assertResponsible(administratorId);
         await this.scopes.loadWritable(ctx, territoryId);
         const scope = await this.scopes.resolve(ctx);
         return this.assign(ctx, territoryId, administratorId, scope);
@@ -117,6 +132,10 @@ export class TerritoryWriteService {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
         return this.directory.people(ctx, scope.teamAdministratorIds);
+    }
+
+    private mayAssignHead(ctx: RequestContext): boolean {
+        return ctx.userHasPermissions([CustomPermission.AssignTerritoryHead.Permission]);
     }
 
     private assign(

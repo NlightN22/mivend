@@ -25,6 +25,9 @@ describe('territoryErrorKey', () => {
         ['TERRITORY_FILL_NOTHING', 'fillNothing'],
         ['TERRITORY_FILL_SET_CHANGED', 'fillSetChanged'],
         ['TERRITORY_FILL_PRODUCT_REFUSED', 'fillProductRefused'],
+        ['TERRITORY_HEAD_REQUIRED', 'headRequired'],
+        ['TERRITORY_HEAD_NOT_ALLOWED', 'headNotAllowed'],
+        ['TERRITORY_RESPONSIBLE_REQUIRED', 'responsibleRequired'],
         ['FORBIDDEN', 'forbidden'],
     ] as const)('explains %s in both languages', (code, name) => {
         expect(territoryErrorKey(refused(code), 'fallback')).toBe(`territories.errors.${name}`);

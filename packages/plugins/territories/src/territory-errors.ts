@@ -17,6 +17,9 @@ export const TERRITORY_ERROR_CODES = {
     positionNotHeld: 'TERRITORY_POSITION_NOT_HELD',
     positionNotVisible: 'TERRITORY_POSITION_NOT_VISIBLE',
     holderInAnotherPosition: 'TERRITORY_HOLDER_IN_ANOTHER_POSITION',
+    headRequired: 'TERRITORY_HEAD_REQUIRED',
+    headNotAllowed: 'TERRITORY_HEAD_NOT_ALLOWED',
+    responsibleRequired: 'TERRITORY_RESPONSIBLE_REQUIRED',
 } as const;
 
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
@@ -36,6 +39,10 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     positionNotHeld: 'The position is already vacant',
     positionNotVisible: 'The position is outside your area',
     holderInAnotherPosition: 'The person holds another position on that day',
+    headRequired: 'A territory needs a head',
+    headNotAllowed:
+        'Only a holder of the right to assign territory heads may name or change the head',
+    responsibleRequired: 'A territory needs a responsible person',
 };
 
 export class TerritoryRefusalError extends GraphQLError {

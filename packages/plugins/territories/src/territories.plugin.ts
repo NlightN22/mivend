@@ -105,6 +105,7 @@ import { TerritoryUnassignedFeedService } from './territory-unassigned-feed.serv
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryReadService } from './territory-read.service';
+import { TerritoryDefectService } from './territory-defect.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
 import { TerritoryTransferReadService } from './territory-transfer-read.service';
@@ -160,6 +161,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryControlService,
         TerritoryScopeService,
         TerritoryReadService,
+        TerritoryDefectService,
         TerritoryWriteService,
         TerritoryLifecycleService,
         PartnerTerritoryMemberService,

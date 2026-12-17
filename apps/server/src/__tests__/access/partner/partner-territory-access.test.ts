@@ -1,7 +1,7 @@
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { DENIED, admin, staffToken } from '../harness/actors';
+import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import { testDbConnection } from '../harness/test-database';
 import { DEPARTMENTS, counterpartyErpId } from '../seed/fixture-plan';
@@ -78,6 +78,7 @@ beforeAll(async () => {
                 name: `probe ${suffix}`,
                 departmentErpId: DEPARTMENTS.root,
                 channelId: channel.createSalesChannel.id,
+                assigneeAdministratorId: seed().admins['manager-a'],
             },
         },
     );

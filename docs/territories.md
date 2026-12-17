@@ -245,6 +245,25 @@ territory. The control is per partner (the commercial unit, #513), not per count
   territory; the partner worklists show it). The list uses the shared list filter engine (`name` also matches the number,
   `counterpartiesCount`, `daysWithout`). With no active channel the pages say so and link to the directory.
 
+## Head and responsible are required (#513)
+
+A territory always has a head and a responsible person. The server refuses, with typed codes the portal translates (ru and en):
+`TERRITORY_HEAD_REQUIRED` (create or `setTerritoryHead` with no head), `TERRITORY_RESPONSIBLE_REQUIRED` (create without
+`assigneeAdministratorId`, `setTerritoryAssignee` with an empty id) and `TERRITORY_HEAD_NOT_ALLOWED`. The head defaults to the author;
+only a holder of `AssignTerritoryHead` (general director by default, any role that holds it substitutes, superadmin has every right) may
+name another head or change it. For everybody else a create takes the caller as the head and an update passes only when the head is
+unchanged. A vacant staff position as the responsible (`setTerritoryPosition`) stays allowed: it is the position model's own state, listed by
+`territoryVacancies`. Territories saved before the rule are not backfilled: `territoriesWithoutHeadOrResponsible(take, skip)` (data-quality
+worklist, `ReadTerritories`, territory scope, read only) lists active ones with a blank head or no current assignee record, with `headMissing`
+and `responsibleMissing`. Read-only count for a database check:
+
+```sql
+SELECT count(*) FILTER (WHERE btrim(coalesce(t."headAdministratorId", '')) = '') AS no_head,
+       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM territory_assignee ta WHERE ta."territoryId" = t.id
+           AND ta."validFrom" <= CURRENT_DATE AND (ta."validTo" IS NULL OR ta."validTo" > CURRENT_DATE))) AS no_responsible
+FROM territory t WHERE t.status = 'active';
+```
+
 ## Product territories in the portal
 
 Details and the server design: `territories-product.md`. The create form has a type choice (primary by default, product); a
