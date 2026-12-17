@@ -43,7 +43,6 @@ export function buildUnassignedColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'number',
             filterOperators: ['eq', 'gt', 'gte', 'lt', 'lte', 'between'],
-            mobile: { badge: true },
         },
     ];
 }
