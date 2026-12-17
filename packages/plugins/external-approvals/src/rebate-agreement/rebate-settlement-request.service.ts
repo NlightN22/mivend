@@ -20,7 +20,7 @@ type FactsRow = Omit<RebateSettlementFacts, 'initiatorErpId' | 'recipient'> & {
 
 const FACTS_SQL = `SELECT s.uuid AS "settlementUuid", s.number, s.revision,
         COALESCE(pr.currency, a.currency) AS currency, p.uuid AS "partnerUuid", p.id AS "partnerId",
-        p.name AS "partnerName", r."erpId" AS "recipientId", r.name AS "recipientName",
+        p.name AS "partnerName", r."erpId" AS "recipientId", r."shortName" AS "recipientName",
         CASE WHEN s."programUuid" IS NULL THEN 'agreement' ELSE 'program' END AS "basisKind",
         COALESCE(pr.uuid, a.uuid) AS "basisUuid", COALESCE(pr.number, a.number) AS "basisNumber",
         t.key AS "templateKey", t.name AS "ownTemplateName",

@@ -42,7 +42,7 @@ const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.curr
         a."goalSnapshotAmount"::float8 AS "goalSnapshotAmount", a.assortment, a.growth, a."belowFloorAllowed",
         (a."goalPartnerCommitmentUuid" IS NOT NULL OR EXISTS (SELECT 1 FROM partner_commitment pcm
            WHERE pcm."partnerId" = p.id AND pcm.status = 'effective' AND pcm."validTo" >= CURRENT_DATE)) AS "hasCommitments",
-        r."erpId" AS "recipientId", r.name AS "recipientName",
+        r."erpId" AS "recipientId", r."shortName" AS "recipientName",
         (SELECT count(*) FROM partner_counterparty pc WHERE pc."partnerId" = p.id AND pc."validTo" IS NULL) AS "scopeSize"
     FROM rebate_agreement a
     JOIN partner p ON p.uuid = a."partnerUuid"
