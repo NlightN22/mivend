@@ -27,6 +27,7 @@ import { SearchPriceTypeService } from './search-price-type.service';
 import { assertSearchDepth, searchEndUserId } from './search-end-user-id';
 import { searchAccessOf } from './search-access';
 import { SearchServiceClient } from './search-service.client';
+import { createStageTimer, stageThresholdMs, type StageTimer } from './stage-timer';
 
 interface SearchResultAssetVM {
     id: string;
@@ -89,14 +90,30 @@ export class ExternalSearchService {
         input: SearchInput,
         includeDisabled = false,
     ): Promise<ExternalSearchResponse> {
+        const timer = createStageTimer(stageThresholdMs());
+        try {
+            return await this.searchTimed(ctx, input, includeDisabled, timer);
+        } finally {
+            timer.report('search');
+        }
+    }
+
+    private async searchTimed(
+        ctx: RequestContext,
+        input: SearchInput,
+        includeDisabled: boolean,
+        timer: StageTimer,
+    ): Promise<ExternalSearchResponse> {
         assertSearchDepth(input.skip);
-        const resolved = await this.filterResolver.resolve(ctx, input);
-        const priceTypeId = hasPriceCriteria(input)
-            ? await this.priceTypes.resolveExternalId(ctx)
-            : null;
-        const excludeCategoryIds = includeDisabled
-            ? []
-            : await this.hidden.hiddenCategoryErpIds(ctx);
+        const [resolved, priceTypeId, excludeCategoryIds] = await Promise.all([
+            timer.time('filters', () => this.filterResolver.resolve(ctx, input)),
+            hasPriceCriteria(input)
+                ? timer.time('priceType', () => this.priceTypes.resolveExternalId(ctx))
+                : null,
+            includeDisabled
+                ? []
+                : timer.time('hiddenCategories', () => this.hidden.hiddenCategoryErpIds(ctx)),
+        ]);
         const request = {
             ...mapSearchInputToResolveQueryRequest(input, resolved, priceTypeId),
             ...(includeDisabled ? {} : { requireOrganization: true }),
@@ -112,10 +129,8 @@ export class ExternalSearchService {
             return this.browseLocally(ctx, input, includeDisabled, resolved.warehouseIds);
         }
 
-        const response = await this.client.resolveQuery(
-            request,
-            searchAccessOf(ctx),
-            searchEndUserId(ctx),
+        const response = await timer.time('searchService', () =>
+            this.client.resolveQuery(request, searchAccessOf(ctx), searchEndUserId(ctx)),
         );
 
         const groups = {
@@ -129,11 +144,21 @@ export class ExternalSearchService {
             ...Object.values(groups).flatMap(group => group?.items ?? []),
             ...response.items,
         ];
-        const products = await this.productLookup.findByExternalIds(
-            ctx,
-            hits.map(item => item.partOrProductId),
-            includeDisabled,
-        );
+        const [products, facetValues, collections] = await Promise.all([
+            timer.time('productLookup', () =>
+                this.productLookup.findByExternalIds(
+                    ctx,
+                    hits.map(item => item.partOrProductId),
+                    includeDisabled,
+                ),
+            ),
+            timer.time('facetValues', () =>
+                mapFacetsToFacetValues(this.connection, ctx, response.facets),
+            ),
+            timer.time('collections', () =>
+                mapFacetsToCollections(this.connection, ctx, response.facets),
+            ),
+        ]);
         // search-service keeps the parts disjoint; the guard keeps a card from ever showing twice.
         const seen = new Set<string>();
         const toResults = (source: ResolveQueryResponseItem[]): ExternalSearchResult[] => {
@@ -167,8 +192,8 @@ export class ExternalSearchService {
             // search-service's total, so pagination works; hits not synced into this instance
             // are skipped from `items`, which can leave a page shorter than `take`.
             totalItems: response.total,
-            facetValues: await mapFacetsToFacetValues(this.connection, ctx, response.facets),
-            collections: await mapFacetsToCollections(this.connection, ctx, response.facets),
+            facetValues,
+            collections,
             characteristicKinds: response.facets?.characteristicKinds ?? [],
         };
     }
