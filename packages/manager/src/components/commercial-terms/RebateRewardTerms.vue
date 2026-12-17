@@ -11,7 +11,7 @@ defineProps<{
     currency: string;
     currentStep: number | null;
 }>();
-const { t } = useI18n();
+const { t, te } = useI18n();
 </script>
 
 <template>
@@ -39,7 +39,9 @@ const { t } = useI18n();
         <p class="assortment-terms__rule">
             {{
                 t('rebateGrowth.source', {
-                    period: t(`rebateGrowth.basePeriod.${growth.basePeriod}`),
+                    period: te(`rebateGrowth.basePeriod.${growth.basePeriod}`)
+                        ? t(`rebateGrowth.basePeriod.${growth.basePeriod}`)
+                        : t('rebateGrowth.basePeriodUnknown'),
                 })
             }}
             <template v-if="growth.minimumBase">

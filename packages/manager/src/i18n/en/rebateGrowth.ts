@@ -9,6 +9,7 @@ export default {
         'year-before': 'The same interval a year earlier',
         previous: 'The interval of the same length right before',
     },
+    basePeriodUnknown: 'The earlier interval',
     scaleLegend: 'Growth steps',
     scaleHint:
         'Each step starts at a whole percent of growth over the base; its rate applies to the turnover of the interval.',
