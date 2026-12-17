@@ -203,6 +203,9 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReviewRebateSettlement',
             'ManageMarketingActivity',
             'ManageCommercialSettings',
+            'ReadDocumentTemplate',
+            'ManageDocumentTemplates',
+            'ApproveDocumentTemplate',
         ],
         accessScopeConfig: {
             counterparty: 'all',

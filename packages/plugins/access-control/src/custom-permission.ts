@@ -260,6 +260,20 @@ export const CustomPermission = {
         description:
             'Commercial settings: create, publish and retire compatibility rules, limits and mechanism templates (#484)',
     }),
+    ReadDocumentTemplate: new PermissionDefinition({
+        name: 'ReadDocumentTemplate',
+        description: 'See the print templates of documents, their state and their body (#484)',
+    }),
+    ManageDocumentTemplates: new PermissionDefinition({
+        name: 'ManageDocumentTemplates',
+        description:
+            'Upload the body of a document print template; a new body is not approved until another right approves it (#484)',
+    }),
+    ApproveDocumentTemplate: new PermissionDefinition({
+        name: 'ApproveDocumentTemplate',
+        description:
+            'Approve the uploaded body of a document print template so it can be printed; separate from uploading (#484)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

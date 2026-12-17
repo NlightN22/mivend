@@ -120,6 +120,9 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
             permission,
         })),
     ),
+    ...['ReadDocumentTemplate', 'ManageDocumentTemplates', 'ApproveDocumentTemplate'].map(
+        permission => ({ release: '1.1.189', roleCode: 'general-director', permission }),
+    ),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
