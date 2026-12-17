@@ -19,6 +19,20 @@ function lookup(tree: unknown, key: string): unknown {
 }
 
 describe('print template errors', () => {
+    it('names the missing values with the given labels', () => {
+        const missing = new AdminApiError('x', {
+            code: 'TEMPLATE_VALUE_MISSING',
+            names: ['a', 'b'],
+        });
+        expect(
+            printTemplateErrorMessage(
+                missing,
+                (_k, p) => p.names,
+                c => c.toUpperCase(),
+            ),
+        ).toBe('A, B');
+    });
+
     it('has every key in both languages', () => {
         for (const key of PRINT_TEMPLATE_ERROR_KEYS) {
             expect(typeof lookup(en, key), key).toBe('string');

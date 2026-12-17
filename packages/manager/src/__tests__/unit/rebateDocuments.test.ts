@@ -169,7 +169,8 @@ describe('supplement print block', () => {
         );
         await wrapper.get('[data-testid="print-supplement"]').trigger('click');
         await flushPromises();
-        expect(wrapper.text()).toContain('partnerTaxId');
+        expect(wrapper.text()).toContain('Partner tax id');
+        expect(wrapper.text()).not.toContain('partnerTaxId');
         expect(wrapper.find('a[href="/commercial-terms/print-templates"]').exists()).toBe(false);
     });
 

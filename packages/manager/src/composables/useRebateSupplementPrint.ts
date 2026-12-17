@@ -13,7 +13,11 @@ import {
 
 // Printed supplements of the agreement, newest first, and the print of a new one from the approved template.
 export function useRebateSupplementPrint(agreementUuid: Ref<string>) {
-    const { t } = useI18n();
+    const { t, te } = useI18n();
+    const placeholderName = (code: string): string =>
+        te(`printTemplates.placeholders.names.${code}`)
+            ? t(`printTemplates.placeholders.names.${code}`)
+            : code;
     const documents = shallowRef<RebateDocument[]>([]);
     const failed = ref(false);
     const printing = ref(false);
@@ -44,7 +48,11 @@ export function useRebateSupplementPrint(agreementUuid: Ref<string>) {
             await printRebateSupplement(agreementUuid.value);
             await run();
         } catch (e) {
-            error.value = printTemplateErrorMessage(e, (key, params) => t(key, params));
+            error.value = printTemplateErrorMessage(
+                e,
+                (key, params) => t(key, params),
+                placeholderName,
+            );
             needsTemplate.value = isTemplateMissingOrUnapproved(e);
         } finally {
             printing.value = false;

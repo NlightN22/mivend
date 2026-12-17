@@ -25,12 +25,13 @@ export type PrintTemplateErrorParams = { limitKb: number; names: string };
 export function printTemplateErrorMessage(
     e: unknown,
     translate: (key: string, params: PrintTemplateErrorParams) => string,
+    nameOf: (code: string) => string = code => code,
 ): string {
     const key = e instanceof AdminApiError && e.code ? KEYS[e.code] : undefined;
     if (!key) return e instanceof Error ? e.message : String(e);
     const ext = e instanceof AdminApiError ? e.extensions : undefined;
     const maxBytes = typeof ext?.maxBytes === 'number' ? ext.maxBytes : 0;
-    const names = Array.isArray(ext?.names) ? ext.names.map(String).join(', ') : '';
+    const names = Array.isArray(ext?.names) ? ext.names.map(n => nameOf(String(n))).join(', ') : '';
     return translate(key, { limitKb: Math.round(maxBytes / 1024), names });
 }
 
