@@ -9,6 +9,7 @@ import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
 import { useCustomerKpiData } from '../../composables/useCustomerKpiData';
 import { useFindingConsequences } from '../../composables/useFindingConsequences';
 import { useOrderApprovalCauses } from '../../composables/useOrderApprovalCauses';
+import { useOrderBenefits } from '../../composables/useOrderBenefits';
 import { useOrderChecks } from '../../composables/useOrderChecks';
 import { useOrderDetail } from '../../composables/useOrderDetail';
 import { useOrderHeaderCommands } from '../../composables/useOrderHeaderCommands';
@@ -25,6 +26,7 @@ import {
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
 import OrderApprovalCauses from '../../components/order-detail/OrderApprovalCauses.vue';
+import OrderBenefits from '../../components/order-detail/OrderBenefits.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
@@ -43,6 +45,10 @@ const { order, reservations } = data;
 const orderId = computed(() => order.value?.id ?? '');
 const checks = useOrderChecks(orderId);
 const approvalCauses = useOrderApprovalCauses(orderId);
+const orderBenefits = useOrderBenefits(orderId);
+const benefitLines = computed(() =>
+    (order.value?.lines ?? []).map(line => ({ id: line.id, name: line.productVariant.name })),
+);
 const canSeeChecks = computed(() => authStore.hasPermission('ReadCheckResults'));
 const findings = computed(() => (canSeeChecks.value ? checks.findings.value : []));
 const { consequences } = useFindingConsequences(
@@ -130,6 +136,15 @@ function onTotalFlagAction(action: string): void {
     else commands.cancelOpen.value = true;
 }
 
+watch(
+    () => [
+        orderId.value,
+        order.value?.state,
+        order.value?.lines.map(line => `${line.id}:${line.quantity}`).join(),
+    ],
+    () => void orderBenefits.refresh(),
+);
+
 watch([orderId, reservations], () => {
     if (orderId.value && canSeeChecks.value) void checks.load();
 });
@@ -165,6 +180,12 @@ watch([orderId, reservations], () => {
             :credit="data.credit.value"
             :outstanding="kpiData.outstanding.value"
             :overdue="kpiData.overdue.value"
+        />
+
+        <OrderBenefits
+            :benefits="orderBenefits.benefits.value"
+            :failed="orderBenefits.failed.value"
+            :lines="benefitLines"
         />
 
         <OrderExternalApproval
