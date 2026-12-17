@@ -143,6 +143,7 @@ test.describe('Home widgets, customer view', () => {
 test.describe('Home widgets, guest view', () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
+    // Changes a global setting: must stay out of the read-only phase.
     let savedDefaultBranch: string | null = null;
 
     test.beforeAll(async () => {
