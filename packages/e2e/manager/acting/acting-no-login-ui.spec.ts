@@ -83,20 +83,24 @@ test.describe('acting for a counterparty without a portal login from the manager
             timeout: 15000,
         });
 
-        const finished = store.waitForResponse(
-            r =>
-                r.url().includes('/shop-api') &&
-                (r.request().postData() ?? '').includes('finishActingSession'),
-        );
+        // The popup closes itself once the session ends, so the body is read inside the route.
+        let finishBody = null as { data: { finishActingSession: boolean } } | null;
+        await store.context().route('**/shop-api*', async route => {
+            if (!(route.request().postData() ?? '').includes('finishActingSession')) {
+                await route.fallback();
+                return;
+            }
+            const response = await route.fetch();
+            finishBody = (await response.json()) as { data: { finishActingSession: boolean } };
+            await route.fulfill({ response });
+        });
         await store
             .getByRole('button', { name: /Account/ })
             .first()
             .click();
         await store.getByText('Sign out', { exact: true }).first().click();
-        const finishBody = (await (await finished).json()) as {
-            data: { finishActingSession: boolean };
-        };
-        expect(finishBody.data.finishActingSession).toBe(true);
+        await expect.poll(() => finishBody !== null, { timeout: 15000 }).toBe(true);
+        expect(finishBody?.data.finishActingSession).toBe(true);
         await store.close();
     });
 
