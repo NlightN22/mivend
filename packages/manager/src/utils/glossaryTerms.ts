@@ -10,6 +10,7 @@ export const GLOSSARY_TERMS = [
     'rebateAgreement',
     'rebateProgram',
     'rebateSettlement',
+    'printTemplate',
     'marketingActivity',
     'mechanismTemplate',
     'analytics',

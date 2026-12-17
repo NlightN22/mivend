@@ -72,6 +72,12 @@ export default {
             'It supports a campaign: the discount applies to new orders while the activity runs.',
         how: 'Set the products, the discount and the dates, then send it for approval; the activity ends by itself on the end date.',
     },
+    printTemplate: {
+        name: 'Print template',
+        short: 'The blank of a printed document, such as an agreement supplement, uploaded as an HTML file.',
+        purpose: 'It makes every printed document of one kind look and read the same.',
+        how: 'Upload the file; it is used for printing only after someone with the approval right has read and approved it.',
+    },
     mechanismTemplate: {
         name: 'Template',
         short: 'A ready set of rules for a kind of commercial terms: which documents, mechanics and approvals it needs.',

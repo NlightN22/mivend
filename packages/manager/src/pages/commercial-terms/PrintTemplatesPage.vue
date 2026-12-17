@@ -13,7 +13,11 @@ const { items, loading, failed, reload } = useSettingsCatalog(fetchPrintTemplate
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('printTemplates.title')" :hint="t('printTemplates.hint')">
+    <CommercialTermsShell
+        term="printTemplate"
+        :title="t('printTemplates.title')"
+        :hint="t('printTemplates.hint')"
+    >
         <MvSkeleton v-if="loading && !items.length" />
         <MvErrorState
             v-else-if="failed"
