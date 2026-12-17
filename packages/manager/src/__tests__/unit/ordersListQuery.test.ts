@@ -14,6 +14,18 @@ function filters(patch: Partial<OrdersListFilters>): OrdersListFilters {
 }
 
 describe('buildOrdersListQuery', () => {
+    it('keeps no-active-reserve orders out of the processing view only', () => {
+        const processing = buildOrdersListQuery(filters({ view: 'processing' }), [], NOW, ['NR']);
+        expect(processing.filter).toEqual({
+            state: { eq: 'PaymentAuthorized' },
+            erpStatus: { notIn: ['NR'] },
+        });
+        expect(buildOrdersListQuery(filters({ view: 'all' }), [], NOW, ['NR']).filter).toEqual({});
+        expect(buildOrdersListQuery(filters({ view: 'processing' }), [], NOW).filter).toEqual({
+            state: { eq: 'PaymentAuthorized' },
+        });
+    });
+
     it('sends no filter and no search for the blank list', () => {
         expect(buildOrdersListQuery(BLANK_ORDERS_FILTERS, [], NOW)).toEqual({
             filter: {},

@@ -31,5 +31,10 @@ export const useOrderStatusesStore = defineStore('orderStatuses', () => {
 
     const rejectedCodes = computed(() => statuses.value.filter(s => s.rejected).map(s => s.code));
 
-    return { statuses, loaded, load, isRejected, rejectedCodes };
+    // Old external orders the ERP reports nothing for: never counted as waiting work.
+    const noReserveCodes = computed(() =>
+        statuses.value.filter(s => s.externalNoReserve).map(s => s.code),
+    );
+
+    return { statuses, loaded, load, isRejected, rejectedCodes, noReserveCodes };
 });

@@ -1,17 +1,28 @@
 query DashboardOrders(
     $excludedStates: [String!]!
+    $excludedErpStatuses: [String!]!
     $since24h: DateTime!
     $overdueBefore: DateTime!
 ) {
     activeOrders: visibleOrders(
-        options: { take: 0, filter: { state: { notIn: $excludedStates } } }
+        options: {
+            take: 0
+            filter: {
+                state: { notIn: $excludedStates }
+                erpStatus: { notIn: $excludedErpStatuses }
+            }
+        }
     ) {
         totalItems
     }
     activeOrdersLast24h: visibleOrders(
         options: {
             take: 0
-            filter: { state: { notIn: $excludedStates }, orderPlacedAt: { after: $since24h } }
+            filter: {
+                state: { notIn: $excludedStates }
+                erpStatus: { notIn: $excludedErpStatuses }
+                orderPlacedAt: { after: $since24h }
+            }
         }
     ) {
         totalItems

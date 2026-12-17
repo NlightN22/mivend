@@ -1,6 +1,7 @@
 import { computed, ComputedRef, Ref, ref } from 'vue';
 import type { NotificationItem } from '@mivend/ui-kit';
 import { useAuthStore } from '../stores/auth';
+import { useOrderStatusesStore } from '../stores/orderStatuses';
 import { useBlockLoad } from './useBlockLoad';
 import {
     DashboardSection,
@@ -94,8 +95,13 @@ export function useDashboard(): UseDashboard {
             }
             const wantsReconciliationPanels =
                 authStore.hasPermission('ReadOrder') || authStore.hasPermission('ReadPayment');
+            const orderStatuses = useOrderStatusesStore();
+            const noReserveCodes = await orderStatuses
+                .load()
+                .then(() => orderStatuses.noReserveCodes)
+                .catch((): string[] => []);
             const [dashboard] = await Promise.all([
-                fetchDashboardData(authStore.hasPermission('ReadPartners')),
+                fetchDashboardData(authStore.hasPermission('ReadPartners'), noReserveCodes),
                 grants.load(),
                 authStore.hasPermission('ManageAccessControl') ? inboxEvents.load() : undefined,
                 // Both reconciliation panels read one generic unread-notifications query, split by sourceType.

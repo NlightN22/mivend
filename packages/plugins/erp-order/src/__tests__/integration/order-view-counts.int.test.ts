@@ -192,4 +192,45 @@ describe('visible orders counts in one scan (real Postgres)', () => {
         const many = Array.from({ length: 21 }, (_, i) => ({ key: `k${i}` }));
         await expect(list.countFilters(ctx, many)).rejects.toThrow(/At most 20/);
     });
+
+    it('drops a no-active-reserve order from processing and active counts, keeping it in all and findable', async () => {
+        scope = scopes[2][1];
+        const processing = (codes: string[]): OrderCountFilter => ({
+            key: 'processing',
+            filter: {
+                state: { eq: 'PaymentAuthorized' },
+                ...(codes.length ? { erpStatus: { notIn: codes } } : {}),
+            },
+        });
+        const active = (codes: string[]): OrderCountFilter => ({
+            key: 'active',
+            filter: {
+                state: { notIn: ['AddingItems', 'Draft', 'Cancelled', 'Delivered'] },
+                erpStatus: { notIn: codes },
+            },
+        });
+        await dataSource.query(`INSERT INTO "order" (code, state, "customFieldsErpstatus", "customFieldsCounterpartyid")
+            VALUES ('NOCOHORT1', 'PaymentAuthorized', 'NO_ACTIVE_RESERVE', '1'),
+                   ('NOSTATUS1', 'PaymentAuthorized', NULL, '1')`);
+        const count = async (filter: OrderCountFilter): Promise<number> =>
+            (await list.countFilters(ctx, [filter]))[0].count;
+
+        const before = [await count(processing([])), await count(active([]))];
+        const after = [
+            await count(processing(['NO_ACTIVE_RESERVE'])),
+            await count(active(['NO_ACTIVE_RESERVE'])),
+        ];
+        expect(after).toEqual([before[0] - 1, before[1] - 1]);
+        expect(await count({ key: 'all' })).toBe(ORDERS + 2);
+        const found = await list.findVisible(ctx, {
+            take: 0,
+            filter: { code: { eq: 'NOCOHORT1' } },
+        });
+        expect(found.totalItems).toBe(1);
+        const byStatus = await list.findVisible(ctx, {
+            take: 0,
+            filter: { erpStatus: { in: ['NO_ACTIVE_RESERVE'] } },
+        });
+        expect(byStatus.totalItems).toBe(1);
+    });
 });

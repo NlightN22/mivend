@@ -2,8 +2,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Reclassifies external orders the ERP never moved on (status cannot be derived, no reserve, no deadline) from the
 // "confirmed" fallback to the neutral dictionary row; one history row each, the Vendure state is unchanged.
-export class OrderNoActiveReserveStatus1791810700000 implements MigrationInterface {
-    name = 'OrderNoActiveReserveStatus1791810700000';
+export class OrderNoActiveReserveStatus1791810900000 implements MigrationInterface {
+    name = 'OrderNoActiveReserveStatus1791810900000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

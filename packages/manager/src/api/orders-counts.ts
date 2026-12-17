@@ -26,17 +26,23 @@ export function countsQueryVariables(
     rejectedCodes: string[],
     now: Date,
     presetManagerId?: string,
+    noReserveCodes: string[] = [],
 ): OrdersViewCountsQueryVariables {
     const effective = presetManagerId
         ? { ...filters, conditions: withoutManagerCondition(filters.conditions) }
         : filters;
     const forView = (view: OrdersView): OrderCountFilterInput => {
-        const { filter } = buildOrdersListQuery({ ...effective, view }, rejectedCodes, now);
+        const { filter } = buildOrdersListQuery(
+            { ...effective, view },
+            rejectedCodes,
+            now,
+            noReserveCodes,
+        );
         return Object.keys(filter).length
             ? { key: view, filter: filter as OrderListFilter }
             : { key: view };
     };
-    const { search } = buildOrdersListQuery(effective, rejectedCodes, now);
+    const { search } = buildOrdersListQuery(effective, rejectedCodes, now, noReserveCodes);
     return {
         customerId,
         managerId: presetManagerId,
@@ -52,10 +58,18 @@ export async function fetchOrdersViewCounts(
     rejectedCodes: string[],
     now: Date = new Date(),
     presetManagerId?: string,
+    noReserveCodes: string[] = [],
 ): Promise<OrdersViewCountsResult> {
     const result = await adminApi(
         OrdersViewCountsDocument,
-        countsQueryVariables(filters, customerId, rejectedCodes, now, presetManagerId),
+        countsQueryVariables(
+            filters,
+            customerId,
+            rejectedCodes,
+            now,
+            presetManagerId,
+            noReserveCodes,
+        ),
     );
     const counts = Object.fromEntries(ORDERS_VIEWS.map(chip => [chip.key, 0])) as OrdersViewCounts;
     for (const { key, count } of result.visibleOrdersCounts) counts[key as OrdersView] = count;

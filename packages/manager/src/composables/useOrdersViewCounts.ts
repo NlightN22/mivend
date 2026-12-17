@@ -27,6 +27,7 @@ export function useOrdersViewCounts(
                 statuses.rejectedCodes,
                 new Date(),
                 presetManagerId,
+                statuses.noReserveCodes,
             );
         },
         result => {

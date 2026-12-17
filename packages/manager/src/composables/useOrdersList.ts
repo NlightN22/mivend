@@ -63,6 +63,7 @@ export function useOrdersList(preset: OrdersListPreset, urlPrefix = ''): OrdersL
                     page.value,
                     pageSize.value,
                     { [sort.value.field]: sort.value.dir },
+                    statuses.noReserveCodes,
                 );
             } catch (e) {
                 console.warn('[orders] could not load the list:', e);

@@ -58,6 +58,7 @@ export const adminApiSchema = gql`
         delivered: Boolean!
         cancelled: Boolean!
         rejected: Boolean!
+        externalNoReserve: Boolean!
     }
 
     type OrderStatusHistoryEntry {

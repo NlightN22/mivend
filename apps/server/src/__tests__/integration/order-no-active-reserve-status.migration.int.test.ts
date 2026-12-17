@@ -7,7 +7,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { OrderNoActiveReserveStatus1791810700000 } from '../../migrations/1791810700000-order-no-active-reserve-status';
+import { OrderNoActiveReserveStatus1791810900000 } from '../../migrations/1791810900000-order-no-active-reserve-status';
 
 const { schema, extra } = testSchemaOptions('no_active_reserve_migration');
 let dataSource: DataSource;
@@ -15,7 +15,7 @@ let dataSource: DataSource;
 const run = async (): Promise<void> => {
     const runner = dataSource.createQueryRunner();
     try {
-        await new OrderNoActiveReserveStatus1791810700000().up(runner);
+        await new OrderNoActiveReserveStatus1791810900000().up(runner);
     } finally {
         await runner.release();
     }

@@ -10,5 +10,6 @@ query OrderStatuses {
         delivered
         cancelled
         rejected
+        externalNoReserve
     }
 }

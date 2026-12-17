@@ -92,10 +92,12 @@ function applyView(
     view: OrdersView,
     rejectedCodes: string[],
     now: Date,
+    noReserveCodes: string[],
 ): void {
     switch (view) {
         case 'processing':
             filter.state = { eq: 'PaymentAuthorized' };
+            if (noReserveCodes.length) filter.erpStatus = { notIn: noReserveCodes };
             break;
         case 'awaiting-shipment':
             filter.state = { eq: 'PaymentSettled' };
@@ -127,10 +129,11 @@ export function buildOrdersListQuery(
     filters: OrdersListFilters,
     rejectedCodes: string[],
     now: Date = new Date(),
+    noReserveCodes: string[] = [],
 ): OrdersListQuery {
     const built = conditionsToOrdersFilter(filters.conditions);
     const viewFilter: Record<string, unknown> = {};
-    applyView(viewFilter, filters.view, rejectedCodes, now);
+    applyView(viewFilter, filters.view, rejectedCodes, now, noReserveCodes);
     return {
         filter: mergeFilters(built, viewFilter),
         search: filters.search || undefined,
@@ -145,12 +148,15 @@ export async function fetchOrdersList(
     pageSize: number,
     // Key insertion order is the ORDER BY clause order.
     sort: Partial<Record<OrderSortField, 'ASC' | 'DESC'>>,
+    noReserveCodes: string[] = [],
 ): Promise<{ items: OrderListItem[]; totalItems: number }> {
     const query = buildOrdersListQuery(
         preset.managerId
             ? { ...filters, conditions: withoutManagerCondition(filters.conditions) }
             : filters,
         rejectedCodes,
+        new Date(),
+        noReserveCodes,
     );
     const result = await adminApi(OrdersPageDocument, {
         list: {

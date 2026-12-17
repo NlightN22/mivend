@@ -80,7 +80,7 @@ export interface DashboardLoadResult {
 const IN_PROGRESS_STATES_EXCLUDED = ['AddingItems', 'Draft', 'Cancelled', 'Delivered'];
 const OVERDUE_AFTER_DAYS = 3;
 
-async function fetchOrdersSection(): Promise<Partial<DashboardData>> {
+async function fetchOrdersSection(noReserveCodes: string[]): Promise<Partial<DashboardData>> {
     const now = new Date();
     const since24h = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
     const overdueBefore = new Date(
@@ -88,6 +88,7 @@ async function fetchOrdersSection(): Promise<Partial<DashboardData>> {
     ).toISOString();
     const result = await adminApi(DashboardOrdersDocument, {
         excludedStates: IN_PROGRESS_STATES_EXCLUDED,
+        excludedErpStatuses: noReserveCodes,
         since24h,
         overdueBefore,
     });
@@ -137,8 +138,8 @@ async function fetchApprovalsSection(): Promise<Partial<DashboardData>> {
 
 type SectionFetchers = Record<DashboardSection, () => Promise<Partial<DashboardData>>>;
 
-const sectionFetchers = (partners: boolean): SectionFetchers => ({
-    orders: fetchOrdersSection,
+const sectionFetchers = (partners: boolean, noReserveCodes: string[]): SectionFetchers => ({
+    orders: () => fetchOrdersSection(noReserveCodes),
     clients: partners ? fetchPartnersSection : fetchClientsSection,
     approvals: fetchApprovalsSection,
 });
@@ -160,8 +161,11 @@ function emptyDashboardData(): DashboardData {
 }
 
 // One query per section so a single failing query (permission, resolver error) blanks only its own tiles.
-export async function fetchDashboardData(partners = false): Promise<DashboardLoadResult> {
-    const fetchers = sectionFetchers(partners);
+export async function fetchDashboardData(
+    partners = false,
+    noReserveCodes: string[] = [],
+): Promise<DashboardLoadResult> {
+    const fetchers = sectionFetchers(partners, noReserveCodes);
     const sections = Object.keys(fetchers) as DashboardSection[];
     const settled = await Promise.allSettled(sections.map(section => fetchers[section]()));
     const data = emptyDashboardData();
