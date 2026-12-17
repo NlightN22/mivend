@@ -83,5 +83,8 @@ describe('partner credit contract lines', () => {
         });
         expect(contractFromQuery(to.query)).toBe('11');
         expect(contractFromQuery({})).toBeNull();
+        for (const junk of ['x', '1 or 1', '../1', '', '1'.repeat(30)])
+            expect(contractFromQuery({ creditContract: junk })).toBeNull();
+        expect(contractFromQuery({ creditContract: ['1'] })).toBeNull();
     });
 });

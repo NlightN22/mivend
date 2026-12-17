@@ -40,9 +40,8 @@ export function prefillFromQuery(
 }
 
 export function contractFromQuery(query: Record<string, unknown>): string | null {
-    return typeof query.creditContract === 'string' && query.creditContract
-        ? query.creditContract
-        : null;
+    const value = query.creditContract;
+    return typeof value === 'string' && /^\d{1,18}$/.test(value) ? value : null;
 }
 
 export type FormProblem = 'amount' | 'days';
