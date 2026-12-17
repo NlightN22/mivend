@@ -28,7 +28,11 @@ describe('rebate ERP exchange view maps', () => {
             expect(ERP_ANOMALY_VARIANT[anomaly]).toBeTruthy();
             for (const locale of [en, ru]) {
                 expect(locale.anomaly[anomaly as keyof typeof en.anomaly]).toBeTruthy();
-                expect(locale.detail[anomaly as keyof typeof en.detail]).toContain('{detail}');
+                const template = locale.detail[anomaly as keyof typeof en.detail];
+                if (anomaly === 'amountChanged') {
+                    expect(template).toContain('{sent}');
+                    expect(template).toContain('{now}');
+                } else expect(template).toContain('{detail}');
             }
         }
         expect(Object.keys(ERP_ANOMALY_VARIANT).sort()).toEqual([...SERVER_ANOMALIES].sort());

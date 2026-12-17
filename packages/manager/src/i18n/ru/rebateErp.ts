@@ -43,7 +43,7 @@ const ru: typeof en = {
         unanswered: 'Отправлен {detail} дн. назад',
         rejected: 'Причина: {detail}',
         versionMismatch: 'Ответ / отправлено: {detail}',
-        amountChanged: 'Отправлено / сейчас (в минимальных единицах): {detail}',
+        amountChanged: 'Отправлено {sent}, сейчас {now}',
         duplicate: 'Разных сумм: {detail}',
     },
 };

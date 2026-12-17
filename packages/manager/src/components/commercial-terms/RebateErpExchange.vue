@@ -126,8 +126,15 @@ const anomalyColumns = computed<Column<TableRow>[]>(() => [
     },
 ]);
 
-const detailText = (anomaly: string, detail: string | null): string =>
-    detail === null ? '—' : t(`rebateErp.detail.${anomaly}`, { detail });
+const detailText = (anomaly: string, detail: string | null, currency: string): string => {
+    if (detail === null) return '—';
+    if (anomaly !== 'amountChanged') return t(`rebateErp.detail.${anomaly}`, { detail });
+    const [sent, now] = detail.split('/').map(Number);
+    return t('rebateErp.detail.amountChanged', {
+        sent: formatMoney(sent, currency),
+        now: formatMoney(now, currency),
+    });
+};
 
 const anomalyRows = computed<TableRow[]>(() =>
     state.anomalies.value.map(a => ({
@@ -135,7 +142,7 @@ const anomalyRows = computed<TableRow[]>(() =>
         number: a.number,
         anomalyKey: a.anomaly,
         anomaly: t(`rebateErp.anomaly.${a.anomaly}`),
-        detail: detailText(a.anomaly, a.detail),
+        detail: detailText(a.anomaly, a.detail, a.currency),
         partner: a.partnerName ?? '—',
         periodTo: formatDate(a.periodTo),
         amount: formatMoney(a.amount, a.currency),

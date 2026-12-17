@@ -41,7 +41,7 @@ export default {
         unanswered: 'Sent {detail} days ago',
         rejected: 'Reason: {detail}',
         versionMismatch: 'Answered / sent: {detail}',
-        amountChanged: 'Sent / now (minor units): {detail}',
+        amountChanged: 'Sent {sent}, now {now}',
         duplicate: '{detail} different amounts',
     },
 };
