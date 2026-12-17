@@ -1,0 +1,82 @@
+query RebateCoveredContracts($uuid: String!) {
+    rebateAgreement(uuid: $uuid) {
+        uuid
+        coveredContracts {
+            contractId
+            number
+            name
+            counterpartyId
+            isDefault
+        }
+    }
+}
+
+mutation SetRebateCoveredContracts($uuid: String!, $contractIds: [ID!]!) {
+    setRebateAgreementCoveredContracts(uuid: $uuid, contractIds: $contractIds) {
+        uuid
+    }
+}
+
+query RebateSignedDocuments($uuid: String!) {
+    rebateAgreementSignedDocuments(uuid: $uuid) {
+        agreementUuid
+        defaulted
+        complete
+        blocking
+        contracts {
+            contractId
+            contractNumber
+            contractName
+            required
+            attached {
+                uuid
+                kind
+                fileName
+                downloadUrl
+            }
+            missing
+        }
+    }
+}
+
+mutation UploadRebateSignedDocument(
+    $contractId: ID!
+    $kind: String!
+    $file: Upload!
+    $subjectType: String!
+    $subjectUuid: String!
+) {
+    uploadContractFile(
+        contractId: $contractId
+        kind: $kind
+        file: $file
+        subjectType: $subjectType
+        subjectUuid: $subjectUuid
+    ) {
+        uuid
+    }
+}
+
+query RebateAgreementDocuments($uuid: String!) {
+    rebateAgreementDocuments(uuid: $uuid) {
+        uuid
+        agreementUuid
+        templateKind
+        issuedAt
+        issuedByName
+        organizationName
+        downloadUrl
+    }
+}
+
+mutation PrintRebateAgreementSupplement($uuid: String!) {
+    printRebateAgreementSupplement(uuid: $uuid) {
+        uuid
+        agreementUuid
+        templateKind
+        issuedAt
+        issuedByName
+        organizationName
+        downloadUrl
+    }
+}

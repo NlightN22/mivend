@@ -156,6 +156,7 @@ export default {
         requireApproval: 'Needs approval',
     },
     checkTitles: {
+        signedDocumentMissing: 'A covered contract has no signed supplement',
         priceApprovalWaiting: 'A price below the floor waits for an approval',
         discountApprovalWaiting: 'A manual discount waits for an approval',
         creditApprovalWaiting: 'Credit limit or overdue debt waits for an approval',
@@ -180,6 +181,7 @@ export default {
         noFloor: 'The product has no known floor price',
     },
     checkDetail: {
+        signedDocument: 'Contract {contract}: {kind} is missing',
         warehouseStock: '{sku}: {available} available, {needed} needed',
         line: 'Line',
         multiplicity: '{sku}: {quantity} is not a multiple of {multiple}',

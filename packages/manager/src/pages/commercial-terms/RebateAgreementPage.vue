@@ -12,6 +12,7 @@ import type { RebatePartnerRef } from '../../composables/useRebateAgreementPage'
 import { useRebateCommitments } from '../../composables/useRebateCommitments';
 import { rebateAgreementLink } from '../../utils/relatedDocuments';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
+import RebateDocumentsPanel from '../../components/rebate-documents/RebateDocumentsPanel.vue';
 import RebateAgreementRecipient from '../../components/commercial-terms/RebateAgreementRecipient.vue';
 import RebateAgreementForm from '../../components/commercial-terms/RebateAgreementForm.vue';
 import RebateAgreementView from '../../components/commercial-terms/RebateAgreementView.vue';
@@ -146,6 +147,14 @@ const open = (id: string): void => {
                     :settlements="page.data.value.settlements"
                 />
             </template>
+            <RebateDocumentsPanel
+                v-if="agreement"
+                :key="`docs-${agreement.uuid}`"
+                :uuid="agreement.uuid"
+                :partner-id="agreement.partnerId"
+                :status="agreement.status"
+                @changed="page.reload"
+            />
         </template>
     </CommercialTermsShell>
 </template>

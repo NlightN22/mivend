@@ -25,6 +25,8 @@ export interface OrderCheckFacts {
     availableCredit?: number;
     orderAmount?: number;
     overpaidMinor?: number;
+    contractNumber?: string;
+    fileKind?: string;
 }
 
 export interface OrderCheckFinding {
@@ -62,6 +64,7 @@ const TITLE_KEYS: Record<string, string> = {
     'order.below-floor-price.no-floor': 'noFloor',
     'manager.line-without-customer-price.missing': 'lineWithoutCustomerPrice',
     'manager.line-without-organization.missing': 'lineWithoutOrganization',
+    'manager.signed-document-required.missing': 'signedDocumentMissing',
 };
 
 // The facts that explain a finding in one line, for the list in the header card and under a line.
@@ -85,6 +88,12 @@ export function findingDetail(f: OrderCheckFinding): string | null {
         return tr('orderLines.checkDetail.credit', {
             amount: facts.orderAmount,
             credit: facts.availableCredit,
+        });
+    }
+    if (f.messageKey === 'manager.signed-document-required.missing') {
+        return tr('orderLines.checkDetail.signedDocument', {
+            contract: facts.contractNumber ?? '',
+            kind: facts.fileKind ? tr(`rebateDocuments.kinds.${facts.fileKind}`) : '',
         });
     }
     return facts.sku ? String(facts.sku) : null;

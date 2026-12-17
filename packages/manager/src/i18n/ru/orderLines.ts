@@ -159,6 +159,7 @@ const orderLines: typeof en = {
         requireApproval: 'Нужно согласование',
     },
     checkTitles: {
+        signedDocumentMissing: 'У охваченного договора нет подписанного приложения',
         priceApprovalWaiting: 'Цена ниже минимальной ждёт согласования',
         discountApprovalWaiting: 'Ручная скидка ждёт согласования',
         creditApprovalWaiting: 'Превышение лимита или просрочка ждёт согласования',
@@ -183,6 +184,7 @@ const orderLines: typeof en = {
         noFloor: 'Для товара не известна минимальная цена',
     },
     checkDetail: {
+        signedDocument: 'Договор {contract}: не хватает — {kind}',
         warehouseStock: '{sku}: доступно {available}, нужно {needed}',
         line: 'Позиция',
         multiplicity: '{sku}: {quantity} не кратно {multiple}',
