@@ -10,7 +10,7 @@ export default {
         taxId: 'ИНН',
         partner: 'Партнёр',
         reason: 'Причина',
-        lastOrder: 'Последний заказ',
+        lastOrder: 'Последний заказ за 12 месяцев',
         orders12: 'Заказов за 12 месяцев',
         hadOrders: 'Есть заказы за 12 месяцев',
     },

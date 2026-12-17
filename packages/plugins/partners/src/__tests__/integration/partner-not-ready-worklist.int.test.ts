@@ -19,7 +19,7 @@ beforeAll(async () => {
          CREATE TABLE "order" ("id" serial PRIMARY KEY, "customerId" integer,
             "customFieldsCounterpartyid" varchar, "orderPlacedAt" timestamp)`,
     );
-    worklist = new PartnerNotReadyWorklistService(f.connection, f.counterpartyService);
+    worklist = new PartnerNotReadyWorklistService(f.counterpartyService);
 });
 beforeEach(async () => {
     await f.reset();
@@ -131,7 +131,7 @@ describe('counterparties not ready for an order', () => {
         const items = (await list()).items;
         expect(items.map(i => i.name)).toEqual(['Recent', 'Earlier', 'Never', 'Old order']);
         expect(items.map(i => i.ordersLast12Months)).toEqual([1, 2, 0, 0]);
-        expect(items[3].lastOrderAt).not.toBeNull();
+        expect(items[3].lastOrderAt).toBeNull();
         expect(items[2].lastOrderAt).toBeNull();
         expect(never).toBeGreaterThan(0);
         expect(await names({ hadOrders: true })).toEqual(['Recent', 'Earlier']);

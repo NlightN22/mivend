@@ -14,6 +14,7 @@ export const partnerNotReadyWorklistApiExtensions: DocumentNode = gql`
         partnerName: String!
         "Readiness error codes: no-usable-contract, counterparty-without-erp-id."
         reasons: [String!]!
+        "Latest order of the last 12 months; null when there is none."
         lastOrderAt: DateTime
         ordersLast12Months: Int!
     }

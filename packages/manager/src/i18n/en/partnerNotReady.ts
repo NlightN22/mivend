@@ -10,7 +10,7 @@ export default {
         taxId: 'Tax id',
         partner: 'Partner',
         reason: 'Reason',
-        lastOrder: 'Last order',
+        lastOrder: 'Last order in 12 months',
         orders12: 'Orders in 12 months',
         hadOrders: 'Has orders in 12 months',
     },
