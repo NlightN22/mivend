@@ -65,7 +65,7 @@ describe('order benefits block', () => {
                             sourceKind: 'promo',
                             sourceNumber: null,
                             sourceTitle: null,
-                            percent: 3,
+                            percent: 2.5,
                             lineCount: 3,
                         },
                     ],
@@ -74,7 +74,7 @@ describe('order benefits block', () => {
             },
             'ru',
         );
-        expect(ru.text()).toContain('Акция −3%');
+        expect(ru.text()).toContain('Акция −2,5%');
         expect(ru.text()).toContain('3 позиции');
         expect(Object.keys(ruBenefits.kind).sort()).toEqual(Object.keys(enBenefits.kind).sort());
     });

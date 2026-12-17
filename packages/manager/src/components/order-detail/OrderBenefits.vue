@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPanel } from '@mivend/ui-kit';
 import { benefitKindKey, roundedPercent, type OrderBenefits } from '../../api/orderBenefits';
+import { formatPercent } from '../../i18n/format';
 
 const props = defineProps<{
     benefits: OrderBenefits | null;
@@ -33,7 +34,7 @@ const visible = computed(
                 >
                     {{
                         t(benefitKindKey(item.sourceKind), {
-                            percent: roundedPercent(item.percent),
+                            percent: formatPercent(roundedPercent(item.percent)),
                         })
                     }}
                     <template v-if="item.sourceTitle || item.sourceNumber">
@@ -54,7 +55,7 @@ const visible = computed(
                     {{
                         t('orderBenefits.next', {
                             qty: step.addQuantity,
-                            percent: roundedPercent(step.percent),
+                            percent: formatPercent(roundedPercent(step.percent)),
                             name: nameOf(step.orderLineId),
                         })
                     }}
