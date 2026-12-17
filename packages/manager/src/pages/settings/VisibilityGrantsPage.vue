@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice } from '@mivend/ui-kit';
@@ -71,7 +72,10 @@ onMounted(() => {
 
     <div v-else class="visibility-grants-page">
         <div class="visibility-grants-page__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="visibility-grants-page__title">{{ t('settingsAccess.grants.title') }}</h1>
+        <h1 class="visibility-grants-page__title">
+            {{ t('settingsAccess.grants.title') }}
+            <GlossaryHint term="visibilityGrant" />
+        </h1>
 
         <MvNotice variant="info">
             {{ t('settingsAccess.grants.info') }}

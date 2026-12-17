@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
@@ -13,7 +14,10 @@ const authStore = useAuthStore();
         <div class="approvals-page__header">
             <div>
                 <div class="approvals-page__breadcrumb">{{ t('approvals.page.breadcrumb') }}</div>
-                <h1 class="approvals-page__title">{{ t('approvals.page.title') }}</h1>
+                <h1 class="approvals-page__title">
+                    {{ t('approvals.page.title') }}
+                    <GlossaryHint term="approvals" />
+                </h1>
             </div>
             <MvStatusBadge variant="info">{{
                 authStore.roleLabel ?? authStore.roleCode

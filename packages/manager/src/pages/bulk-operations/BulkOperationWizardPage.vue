@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -37,7 +38,10 @@ onMounted(() => {
             <RouterLink class="bulk-wizard-page__back" to="/bulk-operations">{{
                 t('bulkOperations.title')
             }}</RouterLink>
-            <h1 class="bulk-wizard-page__title">{{ title }}</h1>
+            <h1 class="bulk-wizard-page__title">
+                {{ title }}
+                <GlossaryHint term="bulkOperations" />
+            </h1>
         </div>
 
         <MvNotice v-if="!ui || !wizard" variant="warning">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SettlementsList from '../../components/settlements/SettlementsList.vue';
@@ -14,7 +15,10 @@ const canReadPayments = computed(() => authStore.hasPermission('ReadPayment'));
         <div class="settlements-page__header">
             <div class="settlements-page__breadcrumb">{{ t('settlements.page.breadcrumb') }}</div>
             <div class="settlements-page__title-row">
-                <h1 class="settlements-page__title">{{ t('settlements.page.title') }}</h1>
+                <h1 class="settlements-page__title">
+                    {{ t('settlements.page.title') }}
+                    <GlossaryHint term="settlement" />
+                </h1>
                 <RouterLink
                     v-if="canReadPayments"
                     to="/payments"

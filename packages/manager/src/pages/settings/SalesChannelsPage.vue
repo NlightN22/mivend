@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -15,7 +16,10 @@ const canManage = computed(() => useAuthStore().hasPermission('ManageSalesChanne
         <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
     </div>
     <div v-else class="sales-channels-page">
-        <h1 class="sales-channels-page__title">{{ t('salesChannels.title') }}</h1>
+        <h1 class="sales-channels-page__title">
+            {{ t('salesChannels.title') }}
+            <GlossaryHint term="salesChannel" />
+        </h1>
         <p class="sales-channels-page__hint">{{ t('salesChannels.hint') }}</p>
         <SalesChannelsTable />
         <TerritoryControlPanel />

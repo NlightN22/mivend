@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -54,7 +55,10 @@ const siblings = computed(() => [
                 {{ t('erpDocuments.page.breadcrumb') }}
             </div>
             <div class="erp-documents-page__title-row">
-                <h1 class="erp-documents-page__title">{{ t(`erpDocuments.${kind}.title`) }}</h1>
+                <h1 class="erp-documents-page__title">
+                    {{ t(`erpDocuments.${kind}.title`) }}
+                    <GlossaryHint term="erpDocument" />
+                </h1>
                 <nav class="erp-documents-page__links">
                     <RouterLink
                         v-for="s in siblings"

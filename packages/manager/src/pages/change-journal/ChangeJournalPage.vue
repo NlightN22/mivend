@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { MvPanel } from '@mivend/ui-kit';
@@ -81,7 +82,10 @@ onMounted(async () => {
 <template>
     <div class="change-journal-page">
         <div class="change-journal-page__breadcrumb">{{ L.breadcrumb }}</div>
-        <h1 class="change-journal-page__title">{{ L.pageTitle }}</h1>
+        <h1 class="change-journal-page__title">
+            {{ L.pageTitle }}
+            <GlossaryHint term="changeJournal" />
+        </h1>
         <p class="change-journal-page__subtitle">{{ L.pageSubtitle }}</p>
 
         <MvPanel>

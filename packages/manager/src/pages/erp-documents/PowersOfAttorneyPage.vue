@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -29,6 +30,7 @@ const siblings = computed(() =>
             <div class="erp-documents-page__title-row">
                 <h1 class="erp-documents-page__title">
                     {{ t('erpDocuments.powerOfAttorney.title') }}
+                    <GlossaryHint term="powerOfAttorney" />
                 </h1>
                 <nav class="erp-documents-page__links">
                     <RouterLink

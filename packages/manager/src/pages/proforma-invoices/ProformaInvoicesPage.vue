@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import ProformaInvoicesList from '../../components/proforma-invoices/ProformaInvoicesList.vue';
 
@@ -13,6 +14,7 @@ const { t } = useI18n();
             </div>
             <h1 class="proforma-invoices-page__title">
                 {{ t('proformaInvoices.list.page.title') }}
+                <GlossaryHint term="proformaInvoice" />
             </h1>
         </div>
 

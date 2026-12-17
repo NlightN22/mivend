@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { useTerritoriesList } from '../../composables/useTerritoriesList';
@@ -16,7 +17,10 @@ const hasChannel = useHasActiveChannel();
     <div class="territories-page">
         <div class="territories-page__header">
             <div class="territories-page__breadcrumb">{{ t('territories.page.breadcrumb') }}</div>
-            <h1 class="territories-page__title">{{ t('territories.page.title') }}</h1>
+            <h1 class="territories-page__title">
+                {{ t('territories.page.title') }}
+                <GlossaryHint term="territory" />
+            </h1>
         </div>
         <NoChannelsNotice v-if="hasChannel === false" />
         <TerritoriesTable

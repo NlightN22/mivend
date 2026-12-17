@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel } from '@mivend/ui-kit';
@@ -66,7 +67,10 @@ onMounted(() => {
 
     <div v-else class="system-health-page">
         <div class="system-health-page__breadcrumb">{{ t('settingsSystem.breadcrumb') }}</div>
-        <h1 class="system-health-page__title">{{ t('settingsSystem.health.title') }}</h1>
+        <h1 class="system-health-page__title">
+            {{ t('settingsSystem.health.title') }}
+            <GlossaryHint term="systemHealth" />
+        </h1>
 
         <MvPanel
             v-if="authStore.hasPermission('ManageAccessControl') && !loading"

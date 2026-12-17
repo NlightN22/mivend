@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
@@ -20,7 +21,10 @@ const trail = computed(() => state.level.value?.path ?? []);
     <div class="plan-totals-page">
         <div>
             <div class="plan-totals-page__breadcrumb">{{ t('planTotals.breadcrumb') }}</div>
-            <h1 class="plan-totals-page__title">{{ t('planTotals.title') }}</h1>
+            <h1 class="plan-totals-page__title">
+                {{ t('planTotals.title') }}
+                <GlossaryHint term="planTotals" />
+            </h1>
             <p class="plan-totals-page__hint">{{ t('planTotals.hint') }}</p>
         </div>
         <PlanTotalsToolbar :state="state" />

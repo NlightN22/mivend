@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -13,7 +14,10 @@ const canRead = computed(() => useAuthStore().hasPermission('ReadSalesPlans'));
         <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
     </div>
     <div v-else class="planning-models-page">
-        <h1 class="planning-models-page__title">{{ t('planningModels.title') }}</h1>
+        <h1 class="planning-models-page__title">
+            {{ t('planningModels.title') }}
+            <GlossaryHint term="planningModel" />
+        </h1>
         <p class="planning-models-page__hint">{{ t('planningModels.hint') }}</p>
         <PlanningModelsTable />
     </div>

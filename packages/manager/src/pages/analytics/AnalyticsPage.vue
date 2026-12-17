@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import { REPORT_STATUS_VARIANT } from '../../api/analytics';
@@ -11,7 +12,10 @@ const { reports, loading, failed, load } = useAnalyticsReports();
 
 <template>
     <div class="analytics-page">
-        <h1 class="analytics-page__title">{{ t('analytics.title') }}</h1>
+        <h1 class="analytics-page__title">
+            {{ t('analytics.title') }}
+            <GlossaryHint term="analytics" />
+        </h1>
         <CatalogList
             :operations="reports"
             base-path="/analytics"

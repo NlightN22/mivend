@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -68,7 +69,10 @@ async function saveRename(): Promise<void> {
                 / {{ card.set.value.code }}
             </div>
             <div class="slice-set-page__title-row">
-                <h1 class="slice-set-page__title">{{ card.set.value.name }}</h1>
+                <h1 class="slice-set-page__title">
+                    {{ card.set.value.name }}
+                    <GlossaryHint term="sliceSet" />
+                </h1>
                 <MvStatusBadge :variant="BADGE_VARIANT[badge]">{{
                     t(`salesKpis.sets.state.${badge}`)
                 }}</MvStatusBadge>

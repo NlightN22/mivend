@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { fetchBulkCatalog, type BulkOperationInfo } from '../../api/bulkOperations';
@@ -31,7 +32,10 @@ onMounted(() => void load());
 
 <template>
     <div class="bulk-page">
-        <h1 class="bulk-page__title">{{ t('bulkOperations.title') }}</h1>
+        <h1 class="bulk-page__title">
+            {{ t('bulkOperations.title') }}
+            <GlossaryHint term="bulkOperations" />
+        </h1>
         <BulkOperationsTabs />
         <CatalogList
             :operations="operations"

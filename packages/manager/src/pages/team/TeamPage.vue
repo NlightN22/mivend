@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -115,7 +116,10 @@ onMounted(async () => {
     <div class="team-page">
         <div class="team-page__header">
             <div class="team-page__breadcrumb">{{ t('team.page.breadcrumb') }}</div>
-            <h1 class="team-page__title">{{ t('team.page.title') }}</h1>
+            <h1 class="team-page__title">
+                {{ t('team.page.title') }}
+                <GlossaryHint term="team" />
+            </h1>
         </div>
 
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>

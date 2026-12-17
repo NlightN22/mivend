@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { usePartnersList } from '../../composables/usePartnersList';
@@ -14,7 +15,10 @@ const list = usePartnersList();
     <div>
         <div class="partners-page__header">
             <div class="partners-page__breadcrumb">{{ t('partners.page.breadcrumb') }}</div>
-            <h1 class="partners-page__title">{{ t('partners.page.title') }}</h1>
+            <h1 class="partners-page__title">
+                {{ t('partners.page.title') }}
+                <GlossaryHint term="partner" />
+            </h1>
         </div>
         <PartnerTaxIdOverlaps v-if="authStore.hasPermission('ManagePartnerStructure')" />
         <PartnersTable

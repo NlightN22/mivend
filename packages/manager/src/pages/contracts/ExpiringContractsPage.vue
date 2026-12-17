@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import ExpiringContractsList from '../../components/contracts/ExpiringContractsList.vue';
 
@@ -7,7 +8,10 @@ const { t } = useI18n();
 
 <template>
     <div class="expiring-page">
-        <h1 class="expiring-page__title">{{ t('contracts.expiring.title') }}</h1>
+        <h1 class="expiring-page__title">
+            {{ t('contracts.expiring.title') }}
+            <GlossaryHint term="contract" />
+        </h1>
         <ExpiringContractsList />
     </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFilterChips } from '@mivend/ui-kit';
@@ -21,7 +22,10 @@ const showList = computed(() => coverage.cards.value.length > 0);
     <div class="coverage-page">
         <div class="coverage-page__header">
             <div class="coverage-page__breadcrumb">{{ t('territories.coverage.breadcrumb') }}</div>
-            <h1 class="coverage-page__title">{{ t('territories.coverage.title') }}</h1>
+            <h1 class="coverage-page__title">
+                {{ t('territories.coverage.title') }}
+                <GlossaryHint term="territoryCoverage" />
+            </h1>
         </div>
         <NoChannelsNotice v-if="hasChannel === false" />
         <template v-else>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
@@ -16,7 +17,10 @@ const departmentName = useDepartmentName();
         <div class="orders-page__header">
             <div>
                 <div class="orders-page__breadcrumb">{{ t('orders.page.breadcrumb') }}</div>
-                <h1 class="orders-page__title">{{ t('orders.page.title') }}</h1>
+                <h1 class="orders-page__title">
+                    {{ t('orders.page.title') }}
+                    <GlossaryHint term="order" />
+                </h1>
             </div>
             <div class="orders-page__context">
                 <MvStatusBadge variant="info">{{

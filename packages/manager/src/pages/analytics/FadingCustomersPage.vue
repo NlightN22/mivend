@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState } from '@mivend/ui-kit';
@@ -17,7 +18,10 @@ const blocked = computed(() => state.outcome.value !== 'OK');
     <div class="fading-page">
         <div>
             <div class="fading-page__breadcrumb">{{ t('fadingCustomers.breadcrumb') }}</div>
-            <h1 class="fading-page__title">{{ t('fadingCustomers.title') }}</h1>
+            <h1 class="fading-page__title">
+                {{ t('fadingCustomers.title') }}
+                <GlossaryHint term="fadingCustomers" />
+            </h1>
             <p class="fading-page__hint">{{ t('fadingCustomers.hint') }}</p>
         </div>
         <MvErrorState

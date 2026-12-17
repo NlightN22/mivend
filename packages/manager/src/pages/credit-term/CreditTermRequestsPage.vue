@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import CreditTermList from '../../components/credit-term/CreditTermList.vue';
 
@@ -7,7 +8,10 @@ const { t } = useI18n();
 
 <template>
     <div class="credit-term-page">
-        <h1 class="credit-term-page__title">{{ t('creditTerm.title') }}</h1>
+        <h1 class="credit-term-page__title">
+            {{ t('creditTerm.title') }}
+            <GlossaryHint term="creditTermRequest" />
+        </h1>
         <CreditTermList />
     </div>
 </template>

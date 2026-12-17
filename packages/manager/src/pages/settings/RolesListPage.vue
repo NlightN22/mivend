@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -56,7 +57,10 @@ onMounted(load);
 
     <div v-else class="roles-list">
         <div class="roles-list__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="roles-list__title">{{ t('settingsAccess.roles.title') }}</h1>
+        <h1 class="roles-list__title">
+            {{ t('settingsAccess.roles.title') }}
+            <GlossaryHint term="role" />
+        </h1>
 
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
 

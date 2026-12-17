@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -18,7 +19,10 @@ const territoryId = computed(() =>
                 <RouterLink to="/sales-plans">{{ t('salesPlans.card.breadcrumb') }}</RouterLink> /
                 {{ t('salesPlans.create.title') }}
             </div>
-            <h1 class="sales-plan-create-page__title">{{ t('salesPlans.create.title') }}</h1>
+            <h1 class="sales-plan-create-page__title">
+                {{ t('salesPlans.create.title') }}
+                <GlossaryHint term="salesPlan" />
+            </h1>
         </div>
         <SalesPlanCreateForm :key="territoryId ?? ''" :territory-id="territoryId" />
     </div>

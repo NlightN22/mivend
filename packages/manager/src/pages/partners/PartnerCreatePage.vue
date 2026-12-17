@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -42,7 +43,10 @@ async function submit(): Promise<void> {
             <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
             {{ t('partners.create.title') }}
         </div>
-        <h1 class="partner-create__title">{{ t('partners.create.title') }}</h1>
+        <h1 class="partner-create__title">
+            {{ t('partners.create.title') }}
+            <GlossaryHint term="partner" />
+        </h1>
         <MvPanel>
             <MvWizard
                 :steps="steps"

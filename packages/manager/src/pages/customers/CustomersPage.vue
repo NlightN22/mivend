@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { formatDate } from '../../i18n/format';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -112,7 +113,10 @@ onMounted(async () => {
     <div class="customers-page">
         <div class="customers-page__header">
             <div class="customers-page__breadcrumb">{{ t('customers.page.breadcrumb') }}</div>
-            <h1 class="customers-page__title">{{ title }}</h1>
+            <h1 class="customers-page__title">
+                {{ title }}
+                <GlossaryHint term="counterparty" />
+            </h1>
         </div>
 
         <MvKpiCarousel v-if="summary" class="customers-page__kpis">

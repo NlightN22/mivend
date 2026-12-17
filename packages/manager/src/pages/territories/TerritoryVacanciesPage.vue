@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -43,7 +44,10 @@ function openAppoint(id: string): void {
     <div>
         <div class="vacancies__header">
             <div class="vacancies__breadcrumb">{{ t('positions.vacancies.breadcrumb') }}</div>
-            <h1 class="vacancies__title">{{ t('positions.vacancies.title') }}</h1>
+            <h1 class="vacancies__title">
+                {{ t('positions.vacancies.title') }}
+                <GlossaryHint term="vacancy" />
+            </h1>
             <p class="vacancies__hint">{{ t('positions.vacancies.hint') }}</p>
         </div>
         <TerritoryVacanciesTable

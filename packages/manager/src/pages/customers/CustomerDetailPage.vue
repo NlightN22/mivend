@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPanel, MvStatusBadge, MvSkeleton } from '@mivend/ui-kit';
@@ -151,6 +152,7 @@ watch(
             >
                 {{ customer.erpGroupLabel }}
             </MvStatusBadge>
+            <GlossaryHint term="counterparty" />
         </h1>
         <p v-if="customer.inn" class="customer-detail__subtitle">
             {{ t('customers.detail.inn', { inn: customer.inn }) }}

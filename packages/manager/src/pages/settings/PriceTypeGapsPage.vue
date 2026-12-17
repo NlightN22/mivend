@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
@@ -19,7 +20,10 @@ onMounted(() => void g.load());
 <template>
     <div class="price-type-gaps-page">
         <div class="price-type-gaps-page__breadcrumb">{{ t('settingsSystem.breadcrumb') }}</div>
-        <h1 class="price-type-gaps-page__title">{{ t('settingsSystem.priceTypeGaps.title') }}</h1>
+        <h1 class="price-type-gaps-page__title">
+            {{ t('settingsSystem.priceTypeGaps.title') }}
+            <GlossaryHint term="priceTypeGaps" />
+        </h1>
 
         <MvNotice variant="info">
             {{ t('settingsSystem.priceTypeGaps.notice') }}

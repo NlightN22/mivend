@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
@@ -66,7 +67,10 @@ onMounted(loadAll);
 
     <div v-else class="category-visibility-page">
         <div class="category-visibility-page__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="category-visibility-page__title">{{ t('settingsAccess.categories.title') }}</h1>
+        <h1 class="category-visibility-page__title">
+            {{ t('settingsAccess.categories.title') }}
+            <GlossaryHint term="categoryVisibility" />
+        </h1>
 
         <MvNotice v-if="loadError" variant="error">{{ loadError }}</MvNotice>
 

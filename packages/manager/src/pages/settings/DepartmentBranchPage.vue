@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel, MvSwitch } from '@mivend/ui-kit';
@@ -34,7 +35,10 @@ onMounted(() => {
 
     <div v-else class="department-branch">
         <div class="department-branch__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="department-branch__title">{{ t('settingsAccess.departments.title') }}</h1>
+        <h1 class="department-branch__title">
+            {{ t('settingsAccess.departments.title') }}
+            <GlossaryHint term="departmentBranch" />
+        </h1>
 
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
 

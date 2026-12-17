@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -13,7 +14,10 @@ const canManage = computed(() => useAuthStore().hasPermission('ManageSalesPlanKp
         <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
     </div>
     <div v-else class="slice-sets-page">
-        <h1 class="slice-sets-page__title">{{ t('salesKpis.sets.title') }}</h1>
+        <h1 class="slice-sets-page__title">
+            {{ t('salesKpis.sets.title') }}
+            <GlossaryHint term="sliceSet" />
+        </h1>
         <p class="slice-sets-page__hint">{{ t('salesKpis.sets.hint') }}</p>
         <SliceSetsList />
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFormField, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
@@ -45,7 +46,10 @@ onMounted(() => {
 
     <div v-else class="check-policies">
         <div class="check-policies__breadcrumb">{{ t('settingsSystem.breadcrumb') }}</div>
-        <h1 class="check-policies__title">{{ t('settingsSystem.policies.title') }}</h1>
+        <h1 class="check-policies__title">
+            {{ t('settingsSystem.policies.title') }}
+            <GlossaryHint term="checkPolicy" />
+        </h1>
 
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
 

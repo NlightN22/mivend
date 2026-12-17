@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
@@ -83,7 +84,10 @@ onMounted(loadAll);
 
     <div v-else class="organizations-page">
         <div class="organizations-page__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="organizations-page__title">{{ t('settingsAccess.organizations.title') }}</h1>
+        <h1 class="organizations-page__title">
+            {{ t('settingsAccess.organizations.title') }}
+            <GlossaryHint term="organization" />
+        </h1>
 
         <MvNotice v-if="loadError" variant="error">{{ loadError }}</MvNotice>
 

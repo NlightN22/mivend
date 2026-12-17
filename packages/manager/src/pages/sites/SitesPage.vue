@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { useSitesList } from '../../composables/useSitesList';
@@ -15,7 +16,10 @@ const list = useSitesList();
             <div class="sites-page__breadcrumb">
                 {{ t('shell.nav.clientBase') }} / {{ t('sites.page.breadcrumb') }}
             </div>
-            <h1 class="sites-page__title">{{ t('sites.page.title') }}</h1>
+            <h1 class="sites-page__title">
+                {{ t('sites.page.title') }}
+                <GlossaryHint term="site" />
+            </h1>
         </div>
         <SitesTable :list="list" :administrator-id="authStore.administrator?.id ?? 'anonymous'" />
     </div>

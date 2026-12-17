@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvPanel } from '@mivend/ui-kit';
@@ -36,7 +37,10 @@ onMounted(() => {
 
     <div v-else class="unsorted-page">
         <div class="unsorted-page__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="unsorted-page__title">{{ t('settingsAccess.unsorted.title') }}</h1>
+        <h1 class="unsorted-page__title">
+            {{ t('settingsAccess.unsorted.title') }}
+            <GlossaryHint term="unsortedData" />
+        </h1>
 
         <MvNotice variant="info">
             {{ t('settingsAccess.unsorted.info') }}

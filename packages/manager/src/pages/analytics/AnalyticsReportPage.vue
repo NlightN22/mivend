@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -32,7 +33,10 @@ const report = computed(() => reports.value.find(r => r.key === key) ?? null);
             {{ t('analytics.report.notFound') }}
         </MvNotice>
         <template v-else>
-            <h1 class="report-page__title">{{ report.title }}</h1>
+            <h1 class="report-page__title">
+                {{ report.title }}
+                <GlossaryHint term="analyticsReport" />
+            </h1>
             <MvStatusBadge :variant="REPORT_STATUS_VARIANT[report.status] ?? 'neutral'">
                 {{ t(`analytics.status.${report.status}`) }}
             </MvStatusBadge>

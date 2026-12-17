@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import PlanCoverageSection from '../../components/territories/PlanCoverageSection.vue';
@@ -25,6 +26,7 @@ const uncovered = useProductUncovered();
             </div>
             <h1 class="product-coverage-page__title">
                 {{ t('territoryProduct.productCoverage.title') }}
+                <GlossaryHint term="productCoverage" />
             </h1>
             <p class="product-coverage-page__hint">
                 {{ t('territoryProduct.productCoverage.hint') }}

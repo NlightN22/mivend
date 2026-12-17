@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import PartnerSyncPanel from '../../components/partners/PartnerSyncPanel.vue';
 
@@ -11,7 +12,10 @@ const { t } = useI18n();
             <div class="partner-sync-page__breadcrumb">
                 {{ t('settingsSystem.breadcrumb') }} / {{ t('partnerSync.breadcrumb') }}
             </div>
-            <h1 class="partner-sync-page__title">{{ t('partnerSync.title') }}</h1>
+            <h1 class="partner-sync-page__title">
+                {{ t('partnerSync.title') }}
+                <GlossaryHint term="partnerSync" />
+            </h1>
             <p class="partner-sync-page__hint">{{ t('partnerSync.hint') }}</p>
         </div>
         <PartnerSyncPanel />

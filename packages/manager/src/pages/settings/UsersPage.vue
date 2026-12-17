@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLatestRequest, MvFilterChips, MvNotice, type FilterChip } from '@mivend/ui-kit';
@@ -281,7 +282,10 @@ onMounted(async () => {
 
     <div v-else class="users-page">
         <div class="users-page__breadcrumb">{{ t('settingsAccess.breadcrumb') }}</div>
-        <h1 class="users-page__title">{{ t('settingsAccess.users.title') }}</h1>
+        <h1 class="users-page__title">
+            {{ t('settingsAccess.users.title') }}
+            <GlossaryHint term="staffUser" />
+        </h1>
 
         <MvNotice v-if="actionError" variant="error">{{ actionError }}</MvNotice>
         <MvNotice v-else-if="actionNotice" variant="success">{{ actionNotice }}</MvNotice>

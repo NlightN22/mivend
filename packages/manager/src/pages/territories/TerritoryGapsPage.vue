@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -70,7 +71,10 @@ const overlapRows = computed(() =>
     <div class="territory-gaps-page">
         <div>
             <div class="territory-gaps-page__breadcrumb">{{ t('territoryGaps.breadcrumb') }}</div>
-            <h1 class="territory-gaps-page__title">{{ t('territoryGaps.title') }}</h1>
+            <h1 class="territory-gaps-page__title">
+                {{ t('territoryGaps.title') }}
+                <GlossaryHint term="territoryGap" />
+            </h1>
             <p class="territory-gaps-page__hint">{{ t('territoryGaps.hint') }}</p>
         </div>
         <h2 class="territory-gaps-page__subtitle">{{ t('territoryGaps.overlaps.title') }}</h2>

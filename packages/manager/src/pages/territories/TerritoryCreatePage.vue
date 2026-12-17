@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import TerritoryCreateForm from '../../components/territories/TerritoryCreateForm.vue';
 
@@ -11,7 +12,10 @@ const { t } = useI18n();
             <RouterLink to="/territories">{{ t('territories.page.breadcrumb') }}</RouterLink> /
             {{ t('territories.create.title') }}
         </div>
-        <h1 class="territory-create-page__title">{{ t('territories.create.title') }}</h1>
+        <h1 class="territory-create-page__title">
+            {{ t('territories.create.title') }}
+            <GlossaryHint term="territory" />
+        </h1>
         <TerritoryCreateForm />
     </div>
 </template>

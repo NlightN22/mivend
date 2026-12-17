@@ -6,12 +6,32 @@ import ruGlossary from '../../i18n/ru/glossary';
 import { GLOSSARY_TERMS } from '../../utils/glossaryTerms';
 
 const pagesDir = join(__dirname, '../../pages');
-const HINTED_AREAS = ['commercial-terms', 'special-terms', 'marketing'];
-const files = HINTED_AREAS.flatMap(area =>
-    readdirSync(join(pagesDir, area))
-        .filter(f => f.endsWith('Page.vue'))
-        .map(f => `${area}/${f}`),
-);
+// Pages whose title is not an entity or a screen of the work: sign-in, errors, the dashboard, partner and order cards (hint sits in their header components).
+const EXEMPT = new Set([
+    'auth/LoginPage.vue',
+    'auth/SetPasswordPage.vue',
+    'auth/OidcCallbackPage.vue',
+    'auth/TwoFactorRecoveryPage.vue',
+    'error/ComingSoonPage.vue',
+    'error/NotFoundPage.vue',
+    'dashboard/DashboardPage.vue',
+    'partners/PartnerPage.vue',
+    'orders/OrderDetailPage.vue',
+    'payments/PaymentDetailPage.vue',
+    'proforma-invoices/ProformaInvoiceDetailPage.vue',
+    'sales-plans/SalesPlanDetailPage.vue',
+    'territories/TerritoryPage.vue',
+    'settings/PlanningModelDetailPage.vue',
+    'partners/PartnerCommitmentPage.vue',
+]);
+const files = readdirSync(pagesDir, { withFileTypes: true })
+    .filter(d => d.isDirectory())
+    .flatMap(d =>
+        readdirSync(join(pagesDir, d.name))
+            .filter(f => f.endsWith('Page.vue'))
+            .map(f => `${d.name}/${f}`),
+    )
+    .filter(f => !EXEMPT.has(f));
 
 describe('help hints standard', () => {
     it('has name, what it is, what it is for and how to work with it, in both languages, for every code', () => {

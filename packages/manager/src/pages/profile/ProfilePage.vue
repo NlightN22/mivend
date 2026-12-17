@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvPanel, setThemePreference, themePreference } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
@@ -14,7 +15,10 @@ const authStore = useAuthStore();
 <template>
     <div class="profile-page">
         <div class="profile-page__breadcrumb">{{ t('profile.breadcrumb') }}</div>
-        <h1 class="profile-page__title">{{ t('profile.title') }}</h1>
+        <h1 class="profile-page__title">
+            {{ t('profile.title') }}
+            <GlossaryHint term="profile" />
+        </h1>
 
         <MvPanel :title="t('profile.account.title')">
             <dl class="profile-page__facts">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, useLatestRequest, MvFilterChips, type FilterChip } from '@mivend/ui-kit';
@@ -155,7 +156,10 @@ onMounted(() => {
 <template>
     <div class="notifications-page">
         <div class="notifications-page__breadcrumb">{{ t('notifications.page.breadcrumb') }}</div>
-        <h1 class="notifications-page__title">{{ t('notifications.page.title') }}</h1>
+        <h1 class="notifications-page__title">
+            {{ t('notifications.page.title') }}
+            <GlossaryHint term="notifications" />
+        </h1>
 
         <MvNotice v-if="actionError" variant="error">{{ actionError }}</MvNotice>
         <MvNotice v-if="notificationsStore.error" variant="error">

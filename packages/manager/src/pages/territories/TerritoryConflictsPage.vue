@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -37,7 +38,10 @@ const rows = computed(() =>
     <div>
         <div class="conflicts__header">
             <div class="conflicts__breadcrumb">{{ t('territoryConflicts.breadcrumb') }}</div>
-            <h1 class="conflicts__title">{{ t('territoryConflicts.title') }}</h1>
+            <h1 class="conflicts__title">
+                {{ t('territoryConflicts.title') }}
+                <GlossaryHint term="territoryConflict" />
+            </h1>
             <p class="conflicts__hint">{{ t('territoryConflicts.hint') }}</p>
         </div>
         <TerritoryConflictsTable

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -171,7 +172,10 @@ async function save(): Promise<void> {
             <RouterLink to="/settings/roles">{{ t('settingsAccess.roleDetail.crumb') }}</RouterLink>
             / {{ roleName(role.code) }}
         </div>
-        <h1 class="role-detail__title">{{ roleName(role.code) }}</h1>
+        <h1 class="role-detail__title">
+            {{ roleName(role.code) }}
+            <GlossaryHint term="role" />
+        </h1>
         <p class="role-detail__description">{{ roleDescription(role.code, role.description) }}</p>
 
         <MvPanel :title="t('settingsAccess.roleDetail.scope')">

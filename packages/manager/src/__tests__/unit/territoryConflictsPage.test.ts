@@ -23,6 +23,11 @@ vi.mock('../../composables/useUrlSyncedState', () => ({
     useUrlSyncedState: () => ({ fromQuery: () => undefined, toQuery: () => undefined }),
 }));
 
+vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+);
+
 describe('territory conflicts page', () => {
     it('shows one row per partner and channel with the territories of its counterparties', async () => {
         fetchPage.mockResolvedValue({

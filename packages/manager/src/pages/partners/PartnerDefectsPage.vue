@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -43,7 +44,10 @@ const HINTS: Record<DefectTab, string> = {
             <div class="partner-defects__breadcrumb">
                 {{ t('shell.nav.clientBase') }} / {{ t('partners.defects.breadcrumb') }}
             </div>
-            <h1 class="partner-defects__title">{{ t('partners.defects.title') }}</h1>
+            <h1 class="partner-defects__title">
+                {{ t('partners.defects.title') }}
+                <GlossaryHint term="dataQuality" />
+            </h1>
         </div>
         <nav class="partner-defects__tabs" :aria-label="t('partners.defects.title')">
             <RouterLink

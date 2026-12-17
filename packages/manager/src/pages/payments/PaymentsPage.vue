@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import PaymentsList from '../../components/payments/PaymentsList.vue';
 
@@ -9,7 +10,10 @@ const { t } = useI18n();
     <div class="payments-page">
         <div class="payments-page__header">
             <div class="payments-page__breadcrumb">{{ t('payments.page.breadcrumb') }}</div>
-            <h1 class="payments-page__title">{{ t('payments.page.title') }}</h1>
+            <h1 class="payments-page__title">
+                {{ t('payments.page.title') }}
+                <GlossaryHint term="payment" />
+            </h1>
         </div>
 
         <PaymentsList />

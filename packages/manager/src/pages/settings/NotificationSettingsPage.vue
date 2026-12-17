@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
@@ -18,7 +19,10 @@ const { types, loading, loadFailed, saveFailedCode, save } = useNotificationType
         <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
     </div>
     <div v-else class="notification-settings">
-        <h1 class="notification-settings__title">{{ t('notificationSettings.title') }}</h1>
+        <h1 class="notification-settings__title">
+            {{ t('notificationSettings.title') }}
+            <GlossaryHint term="notificationSettings" />
+        </h1>
         <p class="notification-settings__hint">{{ t('notificationSettings.hint') }}</p>
         <MvNotice v-if="loadFailed" variant="warning">{{
             t('notificationSettings.loadFailed')
