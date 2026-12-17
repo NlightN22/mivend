@@ -12,6 +12,7 @@ import {
     VendurePlugin,
 } from '@vendure/core';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { RebateDocumentRenderPort, RebatePlugin } from '@mivend/plugin-rebate';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import {
     AcquiringPlugin,
@@ -19,6 +20,7 @@ import {
     ProformaInvoiceIssuedEvent,
     ProformaInvoiceService,
 } from '@mivend/plugin-acquiring';
+import gql from 'graphql-tag';
 import { createObjectStore, OBJECT_STORE, subscribeAndLog } from 'shared';
 
 import { loggerCtx } from './constants';
@@ -29,6 +31,12 @@ import { DocumentPdfStorageService } from './pdf/document-pdf-storage.service';
 import { Document } from './entities/document.entity';
 import { OrganizationRequisites } from './entities/organization-requisites.entity';
 import { LegalNameAbbreviation } from './entities/legal-name-abbreviation.entity';
+import { DocumentTemplate } from './entities/document-template.entity';
+import { DocumentTemplateAdminResolver } from './templates/document-template.resolver';
+import { documentTemplateSchema } from './templates/document-template.schema';
+import { DocumentTemplatePdfService } from './templates/document-template-pdf.service';
+import { DocumentTemplateService } from './templates/document-template.service';
+import { DocumentTemplateStorageService } from './templates/document-template-storage.service';
 import { LegalNameAbbreviationService } from './legal-name-abbreviation.service';
 import { LegalNameAbbreviationAdminResolver } from './legal-name-abbreviation.resolver';
 import { DocumentsService } from './documents.service';
@@ -63,16 +71,26 @@ const OFFLINE_TERMS_METHOD = 'offline-terms';
 const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, CounterpartyPlugin, AccessControlPlugin, AcquiringPlugin],
-    entities: [Document, OrganizationRequisites, LegalNameAbbreviation],
+    imports: [
+        PluginCommonModule,
+        CounterpartyPlugin,
+        AccessControlPlugin,
+        AcquiringPlugin,
+        RebatePlugin,
+    ],
+    entities: [Document, OrganizationRequisites, LegalNameAbbreviation, DocumentTemplate],
     shopApiExtensions: {
         schema: shopApiExtensions,
         resolvers: [DocumentsResolver, DocumentFieldResolver, ProformaInvoiceDocumentFieldResolver],
     },
     adminApiExtensions: {
-        schema: adminApiExtensions,
+        schema: gql`
+            ${adminApiExtensions}
+            ${documentTemplateSchema}
+        `,
         resolvers: [
             DocumentsAdminResolver,
+            DocumentTemplateAdminResolver,
             LegalNameAbbreviationAdminResolver,
             DocumentFieldResolver,
             OrganizationFieldResolver,
@@ -88,6 +106,9 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
         DocumentPdfAccessService,
         DocumentPdfStorageService,
         DocumentsService,
+        DocumentTemplateService,
+        DocumentTemplateStorageService,
+        DocumentTemplatePdfService,
         LegalNameAbbreviationService,
         SupersededProformaRerenderService,
         PdfBrowserService,
@@ -99,6 +120,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
     ],
     exports: [
         DocumentsService,
+        DocumentTemplatePdfService,
         PdfGeneratorService,
         ProformaRequeueService,
         OrganizationEventService,
@@ -130,9 +152,12 @@ export class DocumentsPlugin implements OnApplicationBootstrap {
         private pdfGeneratorService: PdfGeneratorService,
         private proformaInvoiceService: ProformaInvoiceService,
         private supersededRerender: SupersededProformaRerenderService,
+        private rebateRenderPort: RebateDocumentRenderPort,
+        private templatePdf: DocumentTemplatePdfService,
     ) {}
 
     onApplicationBootstrap(): void {
+        this.rebateRenderPort.register(this.templatePdf);
         subscribeAndLog(
             this.eventBus,
             OrderStateTransitionEvent,

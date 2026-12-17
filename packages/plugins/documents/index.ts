@@ -10,3 +10,6 @@ export type { OrganizationEventInput, RequisiteFields } from './src/organization
 export type { OrganizationSignatory } from './src/entities/organization-requisites.entity';
 export { ProformaRequeueService } from './src/proforma-requeue.service';
 export { LegalNameAbbreviation } from './src/entities/legal-name-abbreviation.entity';
+export { DocumentTemplate } from './src/entities/document-template.entity';
+export { TemplateError } from './src/templates/template-errors';
+export { TEMPLATE_KINDS } from './src/templates/template-kinds';

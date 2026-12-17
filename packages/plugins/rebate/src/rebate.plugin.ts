@@ -28,6 +28,14 @@ import gql from 'graphql-tag';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChecksPlugin } from '@mivend/plugin-checks';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { createObjectStore, OBJECT_STORE } from 'shared';
+import { RebateAgreementDocument } from './entities/rebate-agreement-document.entity';
+import { RebateAgreementDocumentController } from './documents/rebate-agreement-document.controller';
+import { RebateAgreementDocumentResolver } from './documents/rebate-agreement-document.resolver';
+import { rebateAgreementDocumentSchema } from './documents/rebate-agreement-document.schema';
+import { RebateAgreementDocumentService } from './documents/rebate-agreement-document.service';
+import { RebateDocumentRenderPort } from './documents/rebate-document-render.port';
+import { RebateDocumentStorageService } from './documents/rebate-document-storage.service';
 import { RebateAgreementService } from './rebate-agreement.service';
 import { MechanismTemplateReadService } from './templates/mechanism-template-read.service';
 import { MechanismTemplateResolver } from './templates/mechanism-template.resolver';
@@ -105,6 +113,7 @@ import {
         ChecksPlugin,
         CounterpartyPlugin,
     ],
+    controllers: [RebateAgreementDocumentController],
     entities: [
         MechanismTemplate,
         RebateAgreement,
@@ -117,8 +126,13 @@ import {
         RebateProgramParticipation,
         RebateOverlapApproval,
         RebateAgreementContract,
+        RebateAgreementDocument,
     ],
     providers: [
+        { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
+        RebateAgreementDocumentService,
+        RebateDocumentStorageService,
+        RebateDocumentRenderPort,
         RebateSignedDocumentsService,
         RebateCoveredContractsService,
         RebateDocumentSubjectService,
@@ -170,6 +184,7 @@ import {
         RebatePublicationService,
     ],
     exports: [
+        RebateDocumentRenderPort,
         MechanismTemplateReadService,
         RebateAccrualService,
         RebateSettlementService,
@@ -202,6 +217,7 @@ import {
             ${rebatePartiesSchema}
             ${rebateOverlapSchema}
             ${rebateSignedDocumentsSchema}
+            ${rebateAgreementDocumentSchema}
         `,
         resolvers: [
             RebateResolver,
@@ -215,6 +231,7 @@ import {
             RebatePartiesResolver,
             RebateOverlapResolver,
             RebateSignedDocumentsResolver,
+            RebateAgreementDocumentResolver,
             RebateAgreementCoveredContractsResolver,
             RebateAgreementRecipientResolver,
             RebateAgreementRowRecipientResolver,

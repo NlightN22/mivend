@@ -97,3 +97,14 @@ export {
     SOURCE_CURRENCY,
     SOURCE_PARTNER_UUID,
 } from './src/rebate-settlement-source';
+export { RebateAgreementDocument } from './src/entities/rebate-agreement-document.entity';
+export {
+    RebateDocumentRenderPort,
+    REBATE_AGREEMENT_SUPPLEMENT_KIND,
+} from './src/documents/rebate-document-render.port';
+export type {
+    RebateDocumentRenderer,
+    RebateDocumentValue,
+} from './src/documents/rebate-document-render.port';
+export { RebateAgreementDocumentService } from './src/documents/rebate-agreement-document.service';
+export { RebateDocumentStorageService } from './src/documents/rebate-document-storage.service';

@@ -1,0 +1,62 @@
+import type { RebateDocumentValue } from './rebate-document-render.port';
+
+export interface SupplementAgreement {
+    number: string;
+    createdAt: Date;
+    periodFrom: string;
+    periodTo: string;
+    settlementInterval: string;
+    currency: string;
+    metric: string;
+    scale: Array<{ threshold: number; ratePercent: number }>;
+}
+
+export interface SupplementOrganization {
+    legalName: string;
+    inn: string | null;
+    legalAddress: string | null;
+    bankName: string | null;
+    bankAccount: string | null;
+    bankBik: string | null;
+    correspondentAccount: string | null;
+}
+
+export interface SupplementSources {
+    agreement: SupplementAgreement;
+    partnerName: string | null;
+    partnerTaxId: string | null;
+    organization: SupplementOrganization | null;
+}
+
+// Turnover thresholds are minor units, shown as major units; growth and assortment thresholds are plain figures.
+export function thresholdText(metric: string, threshold: number): string {
+    if (metric !== 'turnover') return String(threshold);
+    const sign = threshold < 0 ? '-' : '';
+    const abs = Math.abs(threshold);
+    return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+// A source without data leaves its placeholder without a value, so a template that uses it is refused at print.
+export function supplementValues(source: SupplementSources): Record<string, RebateDocumentValue> {
+    const { agreement: a, organization: o } = source;
+    return {
+        partnerName: source.partnerName,
+        partnerTaxId: source.partnerTaxId,
+        organizationLegalName: o?.legalName,
+        organizationTaxId: o?.inn,
+        organizationAddress: o?.legalAddress,
+        organizationBankName: o?.bankName,
+        organizationBankAccount: o?.bankAccount,
+        organizationBankBik: o?.bankBik,
+        organizationCorrespondentAccount: o?.correspondentAccount,
+        agreementNumber: a.number,
+        agreementDate: a.createdAt.toISOString().slice(0, 10),
+        periodFrom: a.periodFrom,
+        periodTo: a.periodTo,
+        settlementInterval: a.settlementInterval,
+        currency: a.currency,
+        rateScaleRows: {
+            rows: a.scale.map(s => [thresholdText(a.metric, s.threshold), String(s.ratePercent)]),
+        },
+    };
+}

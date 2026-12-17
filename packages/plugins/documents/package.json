@@ -15,6 +15,7 @@
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-acquiring": "workspace:*",
+        "@mivend/plugin-rebate": "workspace:*",
         "@nestjs/common": "^11.0.0",
         "@nestjs/core": "^11.0.0",
         "@nestjs/graphql": "^13.0.0",

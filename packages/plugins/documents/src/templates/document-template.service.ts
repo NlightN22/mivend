@@ -1,0 +1,170 @@
+import { Injectable } from '@nestjs/common';
+import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
+import { randomUUID } from 'node:crypto';
+import { administratorName, sha256Hex, withAggregateLock } from 'shared';
+
+import { loggerCtx } from '../constants';
+import { DocumentTemplate } from '../entities/document-template.entity';
+import { MAX_TEMPLATE_BYTES, validateTemplateBody } from './template-engine';
+import { TemplateError } from './template-errors';
+import {
+    DOCUMENT_TEMPLATE_KEY_PREFIX,
+    DocumentTemplateStorageService,
+} from './document-template-storage.service';
+import { findTemplateKind, TEMPLATE_KINDS } from './template-kinds';
+
+export interface UploadedTemplateFile {
+    filename?: string;
+    createReadStream?: () => AsyncIterable<Buffer | string>;
+}
+
+async function readBounded(file: UploadedTemplateFile): Promise<Buffer> {
+    if (!file.createReadStream) throw new TemplateError('notReceived');
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of file.createReadStream()) {
+        const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        size += part.length;
+        if (size > MAX_TEMPLATE_BYTES) throw new TemplateError('tooLarge', [], MAX_TEMPLATE_BYTES);
+        chunks.push(part);
+    }
+    return Buffer.concat(chunks);
+}
+
+function decodeUtf8(data: Buffer): string {
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(data);
+    } catch {
+        throw new TemplateError('notText');
+    }
+}
+
+@Injectable()
+export class DocumentTemplateService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly storage: DocumentTemplateStorageService,
+    ) {}
+
+    async list(
+        ctx: RequestContext,
+    ): Promise<Array<{ kind: string; row: DocumentTemplate | null }>> {
+        const rows = await this.connection.getRepository(ctx, DocumentTemplate).find({ take: 100 });
+        return TEMPLATE_KINDS.map(k => ({
+            kind: k.kind,
+            row: rows.find(r => r.kind === k.kind) ?? null,
+        }));
+    }
+
+    async body(
+        ctx: RequestContext,
+        kind: string,
+    ): Promise<{ row: DocumentTemplate; html: string }> {
+        this.assertKind(kind);
+        const row = await this.find(ctx, kind);
+        if (!row) throw new TemplateError('notFound', [kind]);
+        return { row, html: await this.readHtml(row) };
+    }
+
+    // The one door for printing: only an approved body is returned.
+    async approvedBody(ctx: RequestContext, kind: string): Promise<string> {
+        const { row, html } = await this.body(ctx, kind);
+        if (!row.approved) throw new TemplateError('notApproved', [kind]);
+        return html;
+    }
+
+    // The file is written under a new key first; the row switches to it under the kind lock and the old file is removed after the commit.
+    async upload(
+        ctx: RequestContext,
+        kind: string,
+        file: Promise<UploadedTemplateFile>,
+    ): Promise<DocumentTemplate> {
+        this.assertKind(kind);
+        const upload = await file;
+        const data = await readBounded(upload);
+        if (data.length === 0) throw new TemplateError('empty');
+        validateTemplateBody(kind, decodeUtf8(data));
+        const uploadedByName = await administratorName(this.connection, ctx);
+        const fileKey = `${DOCUMENT_TEMPLATE_KEY_PREFIX}${randomUUID()}.html`;
+        await this.storage.write(fileKey, data);
+        let result: { saved: DocumentTemplate; replacedKey: string | null };
+        try {
+            result = await withAggregateLock(
+                this.connection,
+                ctx,
+                `document-template:${kind}`,
+                async tx => {
+                    const repo = this.connection.getRepository(tx, DocumentTemplate);
+                    const current = await repo.findOne({ where: { kind } });
+                    const previousKey = current?.fileKey ?? null;
+                    const fields = {
+                        fileKey,
+                        fileName: upload.filename || `${kind}.html`,
+                        bodySha256: sha256Hex(data),
+                        approved: false,
+                        approvedByName: null,
+                        approvedAt: null,
+                        uploadedByName,
+                        uploadedAt: new Date(),
+                    };
+                    const saved = await repo.save(
+                        current ? Object.assign(current, fields) : repo.create({ kind, ...fields }),
+                    );
+                    return {
+                        saved,
+                        replacedKey: previousKey,
+                    };
+                },
+            );
+        } catch (e) {
+            await this.removeFile(fileKey);
+            throw e;
+        }
+        if (result.replacedKey) await this.removeFile(result.replacedKey);
+        return result.saved;
+    }
+
+    // Idempotent; bodySha256 pins the body the approver read, so a body uploaded meanwhile is never approved unseen.
+    async approve(
+        ctx: RequestContext,
+        kind: string,
+        bodySha256?: string | null,
+    ): Promise<DocumentTemplate> {
+        this.assertKind(kind);
+        const approverName = await administratorName(this.connection, ctx);
+        return withAggregateLock(this.connection, ctx, `document-template:${kind}`, async tx => {
+            const repo = this.connection.getRepository(tx, DocumentTemplate);
+            const row = await repo.findOne({ where: { kind } });
+            if (!row) throw new TemplateError('notFound', [kind]);
+            if (bodySha256 && bodySha256 !== row.bodySha256)
+                throw new TemplateError('changed', [kind]);
+            if (row.approved) return row;
+            row.approved = true;
+            row.approvedByName = approverName;
+            row.approvedAt = new Date();
+            return repo.save(row);
+        });
+    }
+
+    private find(ctx: RequestContext, kind: string): Promise<DocumentTemplate | null> {
+        return this.connection.getRepository(ctx, DocumentTemplate).findOne({ where: { kind } });
+    }
+
+    private async readHtml(row: DocumentTemplate): Promise<string> {
+        const data = await this.storage.read(row.fileKey);
+        if (!data) throw new TemplateError('notFound', [row.kind]);
+        return data.toString('utf8');
+    }
+
+    private assertKind(kind: string): void {
+        if (!findTemplateKind(kind)) throw new TemplateError('unknownKind', [kind]);
+    }
+
+    private async removeFile(key: string): Promise<void> {
+        try {
+            await this.storage.remove(key);
+        } catch (e) {
+            Logger.error(`Could not remove template file ${key}: ${String(e)}`, loggerCtx);
+        }
+    }
+}

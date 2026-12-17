@@ -229,3 +229,4 @@ export * from './derived-territory-membership-sql';
 export * from './ownership-filter';
 export * from './partner-owner-sql';
 export * from './partner-primary-territory-sql';
+export * from './administrator-name';
