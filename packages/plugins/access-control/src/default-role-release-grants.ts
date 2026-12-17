@@ -128,6 +128,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'RecordRebateAcceptance',
     })),
+    { release: '1.1.193', roleCode: 'general-director', permission: 'AssignTerritoryHead' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

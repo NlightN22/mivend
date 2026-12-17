@@ -192,6 +192,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'SubmitSalesPlans',
             'ReadTerritories',
             'EditTerritories',
+            'AssignTerritoryHead',
             'ReadPartners',
             'EditPartners',
             'ManagePartnerStructure',

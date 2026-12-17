@@ -202,6 +202,11 @@ export const CustomPermission = {
         description:
             'May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433)',
     }),
+    AssignTerritoryHead: new PermissionDefinition({
+        name: 'AssignTerritoryHead',
+        description:
+            'Name or change the head of a sales territory; without it the head of a new territory is its author and cannot be changed (#513)',
+    }),
     EditTerritories: new PermissionDefinition({
         name: 'EditTerritories',
         description:

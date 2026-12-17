@@ -115,3 +115,16 @@ describe('default roles: partner structure log (#474)', () => {
             expect(role.permissions, role.code).toContain('ReadAdministrator');
     });
 });
+
+describe('default roles: the territory head right (#513)', () => {
+    it('only the general director names or changes a territory head, and a release grant delivers it', async () => {
+        const holders = DEFAULT_ROLES.filter(r => r.permissions.includes('AssignTerritoryHead'));
+        expect(holders.map(r => r.code)).toEqual(['general-director']);
+        const { PERMISSIONS_ADDED_BY_RELEASE } = await import('../../default-role-release-grants');
+        expect(
+            PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.permission === 'AssignTerritoryHead'),
+        ).toEqual([
+            { release: '1.1.193', roleCode: 'general-director', permission: 'AssignTerritoryHead' },
+        ]);
+    });
+});
