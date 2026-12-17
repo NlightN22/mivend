@@ -72,6 +72,14 @@ class TestOrderCustomFields {
     branchId!: string | null;
     @Column({ name: 'customFieldsExternallinesincomplete', type: 'boolean', default: false })
     externalLinesIncomplete!: boolean;
+    @Column({ name: 'customFieldsErpreserveuntil', type: 'timestamp', nullable: true })
+    erpReserveUntil!: Date | null;
+}
+
+@Entity('erp_order_reserve')
+class TestOrderReserve {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) orderId!: string;
 }
 
 @Entity('order')
@@ -156,6 +164,7 @@ beforeAll(async () => {
         entities: [
             TestOrder,
             TestOrderLine,
+            TestOrderReserve,
             TestProduct,
             TestVariant,
             TestCounterparty,
@@ -277,7 +286,7 @@ const addCounterparty = (
     dataSource.getRepository(TestCounterparty).save({ erpId, branchId });
 
 describe('order-changed without orderUuid (component, real Postgres)', () => {
-    it('creates an external order for a known counterparty with an empty status', async () => {
+    it('creates an external order for a known counterparty with an empty status and no reserve signal as no active reserve', async () => {
         const cp = await addCounterparty('cp-1');
 
         const outcome = await handler.apply(ctx, ERP_ORDER, payload());
@@ -294,7 +303,7 @@ describe('order-changed without orderUuid (component, real Postgres)', () => {
         expect(order.customFields).toMatchObject({
             isExternal: true,
             erpOrderId: ERP_ORDER,
-            erpStatus: 'CONFIRMED',
+            erpStatus: 'NO_ACTIVE_RESERVE',
             erpOrderStatus: '',
             counterpartyId: String(cp.id),
             pendingCounterpartyErpId: null,
@@ -385,6 +394,46 @@ describe('order-changed without orderUuid (component, real Postgres)', () => {
         expect(foreign.customFields).toMatchObject({
             counterpartyId: null,
             pendingCounterpartyErpId: 'cp-2',
+        });
+    });
+
+    describe('an empty ERP status on an order already stored as the unknown default', () => {
+        const stored = async (): Promise<TestOrder> => {
+            await addCounterparty('cp-1');
+            await handler.apply(ctx, ERP_ORDER, payload());
+            const [order] = await orders();
+            await dataSource.getRepository(TestOrder).update(order.id, {
+                customFields: { ...order.customFields, erpStatus: 'CONFIRMED' },
+            });
+            return order;
+        };
+        const refresh = (): Promise<unknown> =>
+            handler.apply(ctx, ERP_ORDER, payload({ documentNumber: 'DOC-2' }));
+
+        it('moves to no active reserve when there is neither a reserve row nor a deadline', async () => {
+            await stored();
+            await refresh();
+            expect((await orders())[0].customFields.erpStatus).toBe('NO_ACTIVE_RESERVE');
+        });
+
+        it('stays confirmed while a live reserve row exists', async () => {
+            const order = await stored();
+            await dataSource.getRepository(TestOrderReserve).save({ orderId: String(order.id) });
+            await refresh();
+            expect((await orders())[0].customFields.erpStatus).toBe('CONFIRMED');
+        });
+
+        it('stays confirmed while the reserve deadline is set', async () => {
+            const order = await stored();
+            await dataSource.getRepository(TestOrder).update(order.id, {
+                customFields: {
+                    ...order.customFields,
+                    erpStatus: 'CONFIRMED',
+                    erpReserveUntil: new Date('2030-01-01'),
+                },
+            });
+            await refresh();
+            expect((await orders())[0].customFields.erpStatus).toBe('CONFIRMED');
         });
     });
 
