@@ -226,7 +226,7 @@ export default {
         loadFailedTitle: 'Не удалось загрузить список',
         loadFailedMessage: 'Повторите через минуту.',
         headMissing: 'Нет руководителя',
-        responsibleMissing: 'нет ответственного',
+        responsibleMissing: 'Нет ответственного',
         columns: { name: 'Территория', channel: 'Канал', problem: 'Что не так' },
     },
     coverage: {

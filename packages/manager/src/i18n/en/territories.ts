@@ -224,7 +224,7 @@ export default {
         loadFailedTitle: 'The list could not load',
         loadFailedMessage: 'Try again in a moment.',
         headMissing: 'No head',
-        responsibleMissing: 'no responsible person',
+        responsibleMissing: 'No responsible person',
         columns: { name: 'Territory', channel: 'Channel', problem: 'Problem' },
     },
     coverage: {
