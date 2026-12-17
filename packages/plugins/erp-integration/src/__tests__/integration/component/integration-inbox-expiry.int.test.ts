@@ -15,7 +15,7 @@ import { IntegrationInboxService } from '../../../integration-inbox.service';
 import { drainExpiry } from './expiry-drain';
 import { makeInboxProcessor } from './inbox-processor-helpers';
 import { IntegrationInboxExpiryService } from '../../../integration-inbox-expiry.service';
-import { INBOX_EXPIRY_SLICE_SIZE } from '../../../types';
+import { INBOX_EXPIRY_PASS_INTERVAL_MS, INBOX_EXPIRY_SLICE_SIZE } from '../../../types';
 import { testRequestContextService } from '../../test-request-context-service';
 
 // Real Postgres: the id-ordered slice, the advisory try-lock and the statement timeout exist only at the DB level.
@@ -318,5 +318,16 @@ describe('IntegrationInboxExpiryService (integration, real Postgres)', () => {
         expect((await expiry.deleteExpiredTombstones(5000)).outcome).toBe('skipped');
         await dataSource.query(`UPDATE integration_inbox_expiry_state SET "nextPassAt" = now()`);
         expect((await expiry.deleteExpiredTombstones(5000)).deleted).toBe(1);
+    });
+
+    it('waits a day after a finished pass before reading the whole table again', async () => {
+        await insert('old', 'processed', '{}', 40);
+        await expiry.deleteExpiredTombstones(5000);
+        const [row] = await dataSource.query(
+            `SELECT extract(epoch from ("nextPassAt" - now())) * 1000 AS wait_ms FROM integration_inbox_expiry_state`,
+        );
+        expect(INBOX_EXPIRY_PASS_INTERVAL_MS).toBe(24 * 60 * 60_000);
+        expect(Number(row.wait_ms)).toBeGreaterThan(INBOX_EXPIRY_PASS_INTERVAL_MS - 60_000);
+        expect(Number(row.wait_ms)).toBeLessThanOrEqual(INBOX_EXPIRY_PASS_INTERVAL_MS);
     });
 });
