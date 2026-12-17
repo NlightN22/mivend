@@ -55,6 +55,8 @@ controlled channel that sit in no territory of it or have controlled products no
 Both show a partner only inside the caller's partner scope (the owner's reporting chain); the overlap list also needs
 the territory scope. Overlaps cannot normally be stored (saves are blocked), so a row there means drift from outside.
 
+Named product scopes (shared, versioned selections of brands, categories and SKUs): `docs/product-scope.md`. Not yet used by territory rules.
+
 ## Coverage KPIs to track
 
 - Controlled partners without a primary territory (the "without territory" list).

@@ -28,6 +28,11 @@ describe('territoryErrorKey', () => {
         ['TERRITORY_HEAD_REQUIRED', 'headRequired'],
         ['TERRITORY_HEAD_NOT_ALLOWED', 'headNotAllowed'],
         ['TERRITORY_RESPONSIBLE_REQUIRED', 'responsibleRequired'],
+        ['PRODUCT_SCOPE_NOT_FOUND', 'productScopeNotFound'],
+        ['PRODUCT_SCOPE_RETIRED', 'productScopeRetired'],
+        ['PRODUCT_SCOPE_NO_DRAFT', 'productScopeNoDraft'],
+        ['PRODUCT_SCOPE_VERSION_STALE', 'productScopeVersionStale'],
+        ['PRODUCT_SCOPE_RULE_INVALID', 'productScopeRuleInvalid'],
         ['FORBIDDEN', 'forbidden'],
     ] as const)('explains %s in both languages', (code, name) => {
         expect(territoryErrorKey(refused(code), 'fallback')).toBe(`territories.errors.${name}`);

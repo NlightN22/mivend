@@ -21,6 +21,11 @@ const REASONS = new Map<string, string>(
         TERRITORY_HEAD_REQUIRED: 'territories.errors.headRequired',
         TERRITORY_HEAD_NOT_ALLOWED: 'territories.errors.headNotAllowed',
         TERRITORY_RESPONSIBLE_REQUIRED: 'territories.errors.responsibleRequired',
+        PRODUCT_SCOPE_NOT_FOUND: 'territories.errors.productScopeNotFound',
+        PRODUCT_SCOPE_RETIRED: 'territories.errors.productScopeRetired',
+        PRODUCT_SCOPE_NO_DRAFT: 'territories.errors.productScopeNoDraft',
+        PRODUCT_SCOPE_VERSION_STALE: 'territories.errors.productScopeVersionStale',
+        PRODUCT_SCOPE_RULE_INVALID: 'territories.errors.productScopeRuleInvalid',
         FORBIDDEN: 'territories.errors.forbidden',
     }),
 );

@@ -33,6 +33,12 @@ export default {
         holderInAnotherPosition: 'This person holds another position: vacate it first.',
         rangeGainNothing: 'There are no new products left to apply.',
         rangeGainChanged: 'The date or the set of products changed. Check them and apply again.',
+        productScopeNotFound: 'The product scope was not found.',
+        productScopeRetired: 'The product scope is retired and cannot be changed.',
+        productScopeNoDraft: 'There is no draft to publish.',
+        productScopeVersionStale: 'The draft changed. Reload the product scope and try again.',
+        productScopeRuleInvalid:
+            'Check the rows: each needs valid ids, and at least one row must include products.',
     },
     dateInvalid: 'Use a valid date',
     list: {
