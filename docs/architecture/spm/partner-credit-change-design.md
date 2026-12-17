@@ -52,7 +52,7 @@ Principle: same shape as the contract flow, a separate request kind, no change t
    core of `ContractLimitRequestSenderService` is extracted into a small shared helper used by both senders; the result handler is a sibling of
    `ContractLimitResultHandler` and `ApprovalResultService` tries it next to the others.
 4. **Filing** (`PartnerCreditChangeService.request`): needs `EditPartners` + `ReadCounterpartyCredit` and the partner scope; justification 40..4000; initiator ERP id;
-   under lock `partner-credit-change:<partnerId>` in one transaction: re-read the partner and the pools, validate (below), refuse when a request is open,
+   under lock `contract-limit-partner:<partnerId>` in one transaction: re-read the partner and the pools, validate (below), refuse when a request is open,
    save the row, `port.enqueue`. `preview` runs the same validation with no write.
 5. **Validation** (pure function in `partner-credit-caps.ts`, reusing `poolOf`, `parseLimitMinor`):
    - amount: decimal, at most 2 digits, `>= 0`, within numeric(18,2); term: integer days `0..36500` (the contract limits' bounds);
