@@ -19,6 +19,11 @@ export function moneyTag(locale: string = i18n.global.locale.value): string {
     return locale === 'ru' ? 'ru-RU' : 'en-US';
 }
 
+// A rate or percent keeps the decimal separator of the language: 1,5 (ru), 1.5 (en).
+export function formatPercent(value: number, locale: string = moneyTag()): string {
+    return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+}
+
 export function formatMoney(
     minor: number,
     currency: string,

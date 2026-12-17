@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { formatMoney } from '../../i18n/format';
+import { formatMoney, formatPercent } from '../../i18n/format';
 import type { RebateAgreement } from '../../api/rebate';
 import PartnerRebateScale from '../partners/PartnerRebateScale.vue';
 
@@ -34,7 +34,11 @@ const { t, te } = useI18n();
             </li>
         </ul>
     </div>
-    <div v-else-if="growth" class="assortment-terms" data-testid="rebate-growth-terms">
+    <div
+        v-else-if="growth"
+        class="assortment-terms assortment-terms--growth"
+        data-testid="rebate-growth-terms"
+    >
         <p class="assortment-terms__rule">{{ t('rebateGrowth.formula') }}</p>
         <p class="assortment-terms__rule">
             {{
@@ -55,7 +59,12 @@ const { t, te } = useI18n();
         </p>
         <ul class="assortment-terms__list">
             <li v-for="step in scale" :key="step.threshold">
-                {{ t('rebateGrowth.step', { from: step.threshold, rate: step.ratePercent }) }}
+                {{
+                    t('rebateGrowth.step', {
+                        from: formatPercent(step.threshold),
+                        rate: formatPercent(step.ratePercent),
+                    })
+                }}
             </li>
         </ul>
     </div>
@@ -65,6 +74,15 @@ const { t, te } = useI18n();
 <style scoped>
 .assortment-terms__rule {
     margin: 0 0 8px;
+}
+
+.assortment-terms--growth {
+    margin-top: 8px;
+}
+
+.assortment-terms--growth .assortment-terms__rule {
+    font-size: 13px;
+    color: var(--app-text-grey);
 }
 
 .assortment-terms__list {

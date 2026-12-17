@@ -89,4 +89,21 @@ describe('growth agreement figures on the client card', () => {
             growthAgreement.growth = { basePeriod: 'year-before', minimumBase: null };
         }
     });
+
+    it('shows the rate now only once the base is fixed', () => {
+        expect(textOf({ state: 'unknown', growthPercent: null, base: null })).not.toMatch(
+            /rate now/i,
+        );
+        const base = {
+            base: 80000000,
+            minimumBase: null,
+            effective: 80000000,
+            baseFrom: '2025-01-01',
+            baseTo: '2025-12-31',
+            basePeriod: 'year-before',
+            dataDate: '2026-01-05T00:00:00.000Z',
+            source: 'sales',
+        };
+        expect(textOf({ state: 'fixed', growthPercent: 12.5, base })).toMatch(/rate now: 0%/i);
+    });
 });

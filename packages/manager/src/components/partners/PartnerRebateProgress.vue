@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
-import { formatDate, formatDateTime, formatMoney } from '../../i18n/format';
+import { formatDate, formatDateTime, formatMoney, formatPercent } from '../../i18n/format';
 import type { RebateAgreement, RebateProgress } from '../../api/rebate';
 import { rebateProgressView } from '../../utils/rebateView';
 import { growthPending } from '../../utils/partnerRebateCard';
@@ -25,7 +25,7 @@ const view = computed(() =>
             class="rebate-progress__rate"
             data-testid="partner-rebate-rate"
         >
-            {{ t('partners.rebate.rate', { rate: view.ratePercent }) }}
+            {{ t('partners.rebate.rate', { rate: formatPercent(view.ratePercent) }) }}
             <span
                 v-if="view.stepLabel.current && !progress.assortment"
                 class="rebate-progress__step"
@@ -64,7 +64,11 @@ const view = computed(() =>
                 }}
             </p>
             <p v-if="progress.growth.growthPercent !== null" class="rebate-progress__meta">
-                {{ t('rebateGrowth.growthSoFar', { percent: progress.growth.growthPercent }) }}
+                {{
+                    t('rebateGrowth.growthSoFar', {
+                        percent: formatPercent(progress.growth.growthPercent),
+                    })
+                }}
             </p>
         </template>
         <MvProgressBar
@@ -74,7 +78,7 @@ const view = computed(() =>
             :label="
                 t('partners.rebate.toNext', {
                     missing: formatMoney(view.next?.missing ?? 0, agreement.currency),
-                    rate: view.next?.ratePercent ?? 0,
+                    rate: formatPercent(view.next?.ratePercent ?? 0),
                 })
             "
         />

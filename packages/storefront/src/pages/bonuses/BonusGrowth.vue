@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { formatDate } from '../../i18n/format';
+import { formatDate, formatNumber } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import { formatRate } from './bonusView';
 import type { BonusCard } from './useBonuses';
+
+const percent = (value: number): string => formatNumber(value, { maximumFractionDigits: 2 });
 
 const props = defineProps<{ card: BonusCard }>();
 const { t, te } = useI18n();
@@ -33,7 +35,7 @@ const money = (minor: number): string => formatMinor(minor, props.card.agreement
             <li v-for="step in card.agreement.scale" :key="step.threshold">
                 {{
                     t('bonuses.growth.step', {
-                        from: step.threshold,
+                        from: percent(step.threshold),
                         rate: formatRate(step.ratePercent),
                     })
                 }}
@@ -55,8 +57,11 @@ const money = (minor: number): string => formatMinor(minor, props.card.agreement
                     })
                 }}
             </p>
+            <p v-if="card.progress" class="bon-fact" data-testid="bonus-growth-rate">
+                {{ t('bonuses.growth.rateNow', { rate: formatRate(card.progress.ratePercent) }) }}
+            </p>
             <p v-if="growth.growthPercent != null" class="bon-fact">
-                {{ t('bonuses.growth.growth', { percent: growth.growthPercent }) }}
+                {{ t('bonuses.growth.growth', { percent: percent(growth.growthPercent) }) }}
             </p>
         </template>
     </div>
