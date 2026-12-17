@@ -131,6 +131,35 @@ export default {
                 amount: 'Enter a non-negative amount with up to 2 decimals.',
                 days: 'Enter a whole number of days from 0 to 36500.',
             },
+            lines: {
+                title: 'Contract limits',
+                hint: 'Add contracts of the partner counterparties to change their limit or term in the same request. The counterparty figures are derived from the contracts.',
+                counterparty: 'Counterparty',
+                search: 'Search by name…',
+                add: 'Add',
+                remove: 'Remove',
+                newLimit: 'New limit',
+                newDays: 'New term, days',
+                now: 'Now: limit {limit}, term {days}.',
+                noContracts: 'This counterparty has no active contracts.',
+                loadFailed: 'The contracts could not load. Try again in a moment.',
+                levelsTitle: 'Figures after the change',
+                kind: { counterparty: 'Counterparty', contract: 'Contract' },
+            },
+            refusal: {
+                CREDIT_LINE_DUPLICATE_CONTRACT: 'A contract is listed twice in the request.',
+                CREDIT_LINE_CONTRACT_NOT_FOUND: 'A contract in the request was not found.',
+                CREDIT_LINE_OTHER_PARTNER: 'A contract in the request belongs to another partner.',
+                CREDIT_LINE_CONTRACT_NOT_CREDIT: 'A contract in the request has no credit terms.',
+                CREDIT_LINE_NO_ERP_ID:
+                    'A contract in the request is not yet registered in the ERP.',
+                CREDIT_LINE_CURRENCY_MIXED:
+                    'The contracts in the request are in different currencies.',
+                CREDIT_LINE_TOO_MANY: 'The request has too many contract lines. Split it.',
+                CREDIT_LINE_INVALID_FIGURE: 'A contract figure in the request is not valid.',
+                CREDIT_REQUEST_ALREADY_OPEN:
+                    'A credit change request for this partner is already waiting for approval.',
+            },
             violationsTitle: 'The request cannot be sent',
             violation: {
                 PARTNER_AMOUNT_BELOW_POOLS:
@@ -166,6 +195,7 @@ export default {
             staleHint: 'Not applied, file a new request.',
             figure: { limit: 'Limit {from} → {to}', days: 'Term {from} → {to} days' },
             stale: {
+                CONTRACT_MISSING: 'Contract {number} no longer exists.',
                 PARTNER_RETIRED: 'The partner is no longer active.',
                 BASELINE_CHANGED: {
                     amount: 'The partner limit changed after the request was filed.',

@@ -23,17 +23,34 @@ import {
     type FormProblem,
     type PartnerCreditForm,
 } from '../api/partnerCreditRules';
+import { linesHaveProblems, type ContractLineDraft } from '../api/partnerCreditLines';
 import { i18n } from '../i18n';
+
+const REFUSALS = [
+    'CREDIT_LINE_DUPLICATE_CONTRACT',
+    'CREDIT_LINE_CONTRACT_NOT_FOUND',
+    'CREDIT_LINE_OTHER_PARTNER',
+    'CREDIT_LINE_CONTRACT_NOT_CREDIT',
+    'CREDIT_LINE_NO_ERP_ID',
+    'CREDIT_LINE_CURRENCY_MIXED',
+    'CREDIT_LINE_TOO_MANY',
+    'CREDIT_LINE_INVALID_FIGURE',
+    'CREDIT_REQUEST_ALREADY_OPEN',
+];
 
 export const PREVIEW_DELAY_MS = 400;
 
 export interface PartnerCreditChangeFormState {
     form: Ref<PartnerCreditForm>;
+    lines: Ref<ContractLineDraft[]>;
+    addLine: (line: ContractLineDraft) => void;
+    removeLine: (contractId: string) => void;
     justification: Ref<string>;
     preview: Ref<PartnerCreditPreviewView | null>;
     previewing: Ref<boolean>;
     previewFailed: Ref<boolean>;
     problems: ComputedRef<FormProblem[]>;
+    linesInvalid: ComputedRef<boolean>;
     changed: ComputedRef<boolean>;
     canSend: ComputedRef<boolean>;
     saving: Ref<boolean>;
@@ -47,6 +64,7 @@ export function usePartnerCreditChangeForm(
     prefill: Partial<PartnerCreditForm> = {},
 ): PartnerCreditChangeFormState {
     const form = ref<PartnerCreditForm>({ ...formFor(current), ...prefill });
+    const lines = ref<ContractLineDraft[]>([]);
     const justification = ref('');
     const preview = ref<PartnerCreditPreviewView | null>(null);
     const previewedKey = ref('');
@@ -56,8 +74,9 @@ export function usePartnerCreditChangeForm(
     const failure = ref('');
 
     const problems = computed(() => formProblems(form.value));
+    const linesInvalid = computed(() => linesHaveProblems(lines.value));
     const previewInput = computed(() =>
-        buildPartnerCreditInput(partnerId, form.value, current, null),
+        buildPartnerCreditInput(partnerId, form.value, current, null, lines.value),
     );
     const key = computed(() => JSON.stringify(previewInput.value));
     const changed = computed(() => previewInput.value !== null);
@@ -95,6 +114,12 @@ export function usePartnerCreditChangeForm(
         previewing.value = previewInput.value !== null;
         timer = setTimeout(() => void runPreview(), PREVIEW_DELAY_MS);
     }
+    function addLine(line: ContractLineDraft): void {
+        if (!lines.value.some(l => l.contractId === line.contractId)) lines.value.push(line);
+    }
+    function removeLine(contractId: string): void {
+        lines.value = lines.value.filter(l => l.contractId !== contractId);
+    }
     watch(key, schedulePreview);
     if (previewInput.value !== null) schedulePreview();
     if (getCurrentInstance()) onBeforeUnmount(() => clearTimeout(timer));
@@ -121,6 +146,7 @@ export function usePartnerCreditChangeForm(
             form.value,
             current,
             justification.value.trim(),
+            lines.value,
         );
         if (!input || !canSend.value) return null;
         saving.value = true;
@@ -129,9 +155,11 @@ export function usePartnerCreditChangeForm(
             return await requestPartnerCreditChange(input);
         } catch (e) {
             failure.value =
-                e instanceof AdminApiError
-                    ? e.message
-                    : i18n.global.t('partners.credit.change.sendFailed');
+                e instanceof AdminApiError && e.code && REFUSALS.includes(e.code)
+                    ? i18n.global.t(`partners.credit.change.refusal.${e.code}`)
+                    : e instanceof AdminApiError
+                      ? e.message
+                      : i18n.global.t('partners.credit.change.sendFailed');
             return null;
         } finally {
             saving.value = false;
@@ -140,6 +168,10 @@ export function usePartnerCreditChangeForm(
 
     return {
         form,
+        lines,
+        addLine,
+        removeLine,
+        linesInvalid,
         justification,
         preview,
         previewing,

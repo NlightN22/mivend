@@ -132,6 +132,33 @@ export default {
                 amount: 'Введите неотрицательную сумму не более чем с двумя знаками после запятой.',
                 days: 'Введите целое число дней от 0 до 36500.',
             },
+            lines: {
+                title: 'Лимиты договоров',
+                hint: 'Добавьте договоры контрагентов партнёра, чтобы изменить их лимит или срок в той же заявке. Цифры контрагентов выводятся из договоров.',
+                counterparty: 'Контрагент',
+                search: 'Поиск по названию…',
+                add: 'Добавить',
+                remove: 'Убрать',
+                newLimit: 'Новый лимит',
+                newDays: 'Новый срок, дней',
+                now: 'Сейчас: лимит {limit}, срок {days}.',
+                noContracts: 'У контрагента нет действующих договоров.',
+                loadFailed: 'Не удалось загрузить договоры. Повторите чуть позже.',
+                levelsTitle: 'Цифры после изменения',
+                kind: { counterparty: 'Контрагент', contract: 'Договор' },
+            },
+            refusal: {
+                CREDIT_LINE_DUPLICATE_CONTRACT: 'Договор указан в заявке дважды.',
+                CREDIT_LINE_CONTRACT_NOT_FOUND: 'Договор из заявки не найден.',
+                CREDIT_LINE_OTHER_PARTNER: 'Договор из заявки относится к другому партнёру.',
+                CREDIT_LINE_CONTRACT_NOT_CREDIT: 'У договора из заявки нет кредитных условий.',
+                CREDIT_LINE_NO_ERP_ID: 'Договор из заявки ещё не зарегистрирован в ERP.',
+                CREDIT_LINE_CURRENCY_MIXED: 'Договоры в заявке в разных валютах.',
+                CREDIT_LINE_TOO_MANY: 'В заявке слишком много строк договоров. Разделите её.',
+                CREDIT_LINE_INVALID_FIGURE: 'Цифра договора в заявке недопустима.',
+                CREDIT_REQUEST_ALREADY_OPEN:
+                    'Заявка на изменение кредита этого партнёра уже ожидает согласования.',
+            },
             violationsTitle: 'Запрос нельзя отправить',
             violation: {
                 PARTNER_AMOUNT_BELOW_POOLS:
@@ -167,6 +194,7 @@ export default {
             staleHint: 'Не применён, подайте новый запрос.',
             figure: { limit: 'Лимит {from} → {to}', days: 'Срок {from} → {to} дн.' },
             stale: {
+                CONTRACT_MISSING: 'Договор {number} больше не существует.',
                 PARTNER_RETIRED: 'Партнёр больше не действует.',
                 BASELINE_CHANGED: {
                     amount: 'Лимит партнёра изменился после подачи запроса.',

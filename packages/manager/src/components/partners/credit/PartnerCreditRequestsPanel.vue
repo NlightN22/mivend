@@ -42,6 +42,7 @@ function staleLines(r: Row): string[] | null {
     const currency = toAlphaCurrency(r.currency);
     return parts.map(p =>
         t(p.key, {
+            number: p.contractNumber ?? '—',
             excess:
                 p.excess === null
                     ? '—'

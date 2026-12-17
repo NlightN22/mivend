@@ -1,6 +1,11 @@
 import type { PartnerCreditChangeInput } from './generated/graphql';
 import { validDays, validLimit } from './contractLimitRules';
 import type { PartnerCreditRequestView } from './partnerCreditChange';
+import {
+    buildContractLines,
+    linesHaveProblems,
+    type ContractLineDraft,
+} from './partnerCreditLines';
 
 export interface PartnerCreditForm {
     amount: string;
@@ -49,25 +54,29 @@ export function buildPartnerCreditInput(
     f: PartnerCreditForm,
     c: PartnerCreditCurrent,
     justification: string | null,
+    lines: ContractLineDraft[] = [],
 ): PartnerCreditChangeInput | null {
-    if (formProblems(f).length > 0) return null;
+    if (formProblems(f).length > 0 || linesHaveProblems(lines)) return null;
     const amount = amountChanged(f, c);
     const days = daysChanged(f, c);
-    if (!amount && !days) return null;
+    const contractLines = buildContractLines(lines);
+    if (!amount && !days && contractLines.length === 0) return null;
     return {
         partnerId,
         requestedAmount: amount ? f.amount.trim() : null,
         requestedTermDays: days ? Number(f.days) : null,
+        ...(contractLines.length ? { contractLines } : {}),
         justification,
     };
 }
 
-const KNOWN = ['PARTNER_RETIRED', 'BASELINE_CHANGED', 'CAP_EXCEEDED'];
+const KNOWN = ['PARTNER_RETIRED', 'BASELINE_CHANGED', 'CAP_EXCEEDED', 'CONTRACT_MISSING'];
 
 export interface StalePart {
     key: string;
     excess: number | null;
     money: boolean;
+    contractNumber?: string | null;
 }
 
 // Null for a code this client does not know: the stored English text is shown instead.
@@ -79,6 +88,17 @@ export function partnerStaleParts(
     if (code === 'PARTNER_RETIRED') {
         return [
             { key: 'partners.credit.change.stale.PARTNER_RETIRED', excess: null, money: false },
+        ];
+    }
+    if (code === 'CONTRACT_MISSING') {
+        const fact = request.statusReasonFacts?.[0];
+        return [
+            {
+                key: 'partners.credit.change.stale.CONTRACT_MISSING',
+                excess: null,
+                money: false,
+                contractNumber: fact?.contractNumber ?? null,
+            },
         ];
     }
     if (!request.statusReasonFacts?.length) return null;

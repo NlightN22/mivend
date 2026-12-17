@@ -4,6 +4,8 @@ import { MvButton, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-ki
 import type { PartnerCreditRequestView } from '../../../api/partnerCreditChange';
 import type { PartnerCreditCurrent, PartnerCreditForm } from '../../../api/partnerCreditRules';
 import { usePartnerCreditChangeForm } from '../../../composables/usePartnerCreditChangeForm';
+import PartnerCreditLevels from './PartnerCreditLevels.vue';
+import PartnerCreditLines from './PartnerCreditLines.vue';
 import LimitJustification from '../../contracts/limit/LimitJustification.vue';
 import { formatDecimal } from '../../contracts/contractFormat';
 
@@ -73,6 +75,18 @@ async function send(): Promise<void> {
                     />
                 </MvFormField>
             </div>
+            <PartnerCreditLines
+                :partner-id="partnerId"
+                :currency="currency"
+                :lines="state.lines.value"
+                @add="state.addLine"
+                @remove="state.removeLine"
+            />
+            <PartnerCreditLevels
+                v-if="state.preview.value?.lines.length"
+                :preview="state.preview.value"
+                :currency="currency"
+            />
             <MvNotice
                 v-if="state.preview.value?.violations.length"
                 variant="error"
