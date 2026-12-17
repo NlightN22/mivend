@@ -9,6 +9,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { readDueReserves } from '../../reminders/due-reminders.query';
 import { OrderManagerService } from '../../reminders/order-manager.service';
 import { ReservationDigestService } from '../../reminders/reservation-digest.service';
 import { ReservationReminderLedger } from '../../reminders/reservation-reminder.ledger';
@@ -215,5 +216,42 @@ describe('reservation reminders', () => {
 
         expect(to('1')).toHaveLength(1);
         expect(await managers.managerOf(ctx, orphan)).toBe('1');
+    });
+});
+
+function relationsScannedSequentially(node: Record<string, unknown>): string[] {
+    const own = node['Node Type'] === 'Seq Scan' ? [String(node['Relation Name'])] : [];
+    const children = (node.Plans as Array<Record<string, unknown>> | undefined) ?? [];
+    return [...own, ...children.flatMap(relationsScannedSequentially)];
+}
+
+describe('order lookups by a text order id use the order primary key', () => {
+    it('finds the manager of one order', async () => {
+        const id = await reserve('1001', -1);
+        await expect(managers.managerOf(ctx, id)).resolves.toBe('1');
+    });
+
+    it('plans the due-reserve read without scanning the order table', async () => {
+        await db.query(`INSERT INTO "order" (code, "customFieldsCounterpartyid")
+            SELECT 'bulk-' || i, '1' FROM generate_series(1, 5000) i`);
+        await reserve('1001', -1);
+        await db.query('ANALYZE "order"; ANALYZE reservation');
+        const explain = {
+            getRepository: () => ({
+                query: (sql: string, params: unknown[]) =>
+                    db.query(`EXPLAIN (FORMAT JSON) ${sql}`, params),
+            }),
+        };
+        const window = {
+            kind: 'overdue' as const,
+            endsAfter: null,
+            endsUntil: new Date(),
+            afterId: 0,
+            limit: 10,
+        };
+        const rows = (await readDueReserves(explain as never, ctx, window)) as unknown as Array<{
+            'QUERY PLAN': Array<{ Plan: Record<string, unknown> }>;
+        }>;
+        expect(relationsScannedSequentially(rows[0]['QUERY PLAN'][0].Plan)).not.toContain('order');
     });
 });

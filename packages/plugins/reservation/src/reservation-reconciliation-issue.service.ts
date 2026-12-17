@@ -89,7 +89,11 @@ export class ReservationReconciliationIssueService {
             .where('issue.status = :status', { status: 'open' });
 
         if (scope.kind !== 'all') {
-            qb.leftJoin('order', 'o', 'o.id::text = issue."orderId"').leftJoin(
+            qb.leftJoin(
+                'order',
+                'o',
+                `o.id = CASE WHEN issue."orderId" ~ '^[1-9][0-9]{0,8}$' THEN issue."orderId"::int END`,
+            ).leftJoin(
                 Counterparty,
                 'counterparty',
                 'o."customFieldsCounterpartyid" = counterparty.id::text',

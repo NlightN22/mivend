@@ -96,7 +96,7 @@ export class ReservationTermCancelService implements OnApplicationBootstrap {
             this.connection,
             ctx,
             `SELECT t."orderId" FROM reservation_term_request t
-               JOIN "order" o ON o.id::text = t."orderId"
+               JOIN "order" o ON o.id = CASE WHEN t."orderId" ~ '^[1-9][0-9]{0,8}$' THEN t."orderId"::int END
               WHERE t.status = 'submitted' AND o.state = 'Cancelled' ORDER BY t.id LIMIT ${BATCH_SIZE}`,
         );
         for (const row of missed) await this.cancelForOrder(ctx, row.orderId);

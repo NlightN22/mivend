@@ -36,7 +36,7 @@ const FACTS_SQL = `SELECT r.uuid, r.number, r.version, r.status,
         counterparty.id AS "counterpartyId", counterparty."erpId" AS "counterpartyErpId",
         COALESCE(NULLIF(counterparty."shortName", ''), counterparty."legalName") AS name
     FROM reservation_term_request r
-    JOIN "order" o ON o.id::text = r."orderId"
+    JOIN "order" o ON o.id = CASE WHEN r."orderId" ~ '^[1-9][0-9]{0,8}$' THEN r."orderId"::int END
     LEFT JOIN "customer" customer ON customer.id = o."customerId"
     LEFT JOIN "counterparty" counterparty ON ${orderCounterpartyJoinSql('o')}
     WHERE r.id = $1`;

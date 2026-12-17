@@ -37,7 +37,7 @@ export function readDueReserves(
         `SELECT r.id, o.code AS "orderCode", r."expiresAt" AS "endsAt", a.id::text AS "managerId",
                 COALESCE(a."customFieldsErpid", c."managerErpId") AS "managerErpId"
            FROM reservation r
-           JOIN "order" o ON o.id::text = r."orderId" ${ORDER_MANAGER_JOIN}
+           JOIN "order" o ON o.id = CASE WHEN r."orderId" ~ '^[1-9][0-9]{0,8}$' THEN r."orderId"::int END ${ORDER_MANAGER_JOIN}
           WHERE r.status = 'active' AND r.id > $1
             AND r."expiresAt" <= $2 AND ($3::timestamp IS NULL OR r."expiresAt" > $3::timestamp)
             AND ${recipient}

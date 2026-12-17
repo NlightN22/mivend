@@ -15,7 +15,7 @@ export class OrderManagerService {
         const rows = await ctxQueryBounded<{ id: string | null }>(
             this.connection,
             ctx,
-            `SELECT a.id::text AS id FROM "order" o ${ORDER_MANAGER_JOIN} WHERE o.id::text = $1`,
+            `SELECT a.id::text AS id FROM "order" o ${ORDER_MANAGER_JOIN} WHERE o.id = $1::int`,
             [orderId],
             1,
         );
