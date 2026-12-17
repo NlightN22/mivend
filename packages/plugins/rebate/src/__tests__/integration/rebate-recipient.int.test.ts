@@ -66,7 +66,7 @@ beforeAll(async () => {
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
     await db.query(
-        `CREATE TABLE counterparty (id int primary key, "erpId" varchar, name varchar, "mainContractId" varchar)`,
+        `CREATE TABLE counterparty (id int primary key, "erpId" varchar, "shortName" varchar, "mainContractId" varchar)`,
     );
     await db.query(
         `CREATE TABLE contract (id serial primary key, "counterpartyId" varchar, "organizationId" varchar, "erpId" varchar)`,

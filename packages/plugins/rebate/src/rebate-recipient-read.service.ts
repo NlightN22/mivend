@@ -55,7 +55,7 @@ export class RebateRecipientReadService {
         const rows = await ctxQuery<Array<RebateRecipientView & { uuid: string }>>(
             this.connection,
             ctx,
-            `SELECT o.uuid, c.id AS "counterpartyId", c."erpId", c.name,
+            `SELECT o.uuid, c.id AS "counterpartyId", c."erpId", c."shortName" AS name,
                     EXISTS (SELECT 1 FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
                              WHERE p.uuid = o."partnerUuid" AND pc."counterpartyId" = c.id AND pc."validFrom" <= current_date
                                AND (pc."validTo" IS NULL OR pc."validTo" > current_date)) AS linked
