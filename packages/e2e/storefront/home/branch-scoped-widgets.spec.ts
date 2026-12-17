@@ -60,7 +60,21 @@ async function placeOrder(side: Side, customer: CustomerKey): Promise<void> {
             id: [pickup.id],
         },
     );
+    await shop(
+        `mutation { setOrderShippingAddress(input: { fullName: "E2E Widgets", streetLine1: "Test Street 1", city: "Test City", countryCode: "RU" }) { __typename } }`,
+    );
     await shop(`mutation { transitionOrderToState(state: "ArrangingPayment") { __typename } }`);
+    const payment = await shop<{ eligiblePaymentMethods: { code: string; isEligible: boolean }[] }>(
+        `{ eligiblePaymentMethods { code isEligible } }`,
+    );
+    const method = payment.eligiblePaymentMethods.find(m => m.isEligible);
+    if (!method) throw new Error(`No eligible payment method for ${customer}`);
+    const paid = await shop<{ addPaymentToOrder: { __typename: string; message?: string } }>(
+        `mutation($m: String!) { addPaymentToOrder(input: { method: $m, metadata: {} }) { __typename ... on ErrorResult { message } } }`,
+        { m: method.code },
+    );
+    if (paid.addPaymentToOrder.__typename !== 'Order')
+        throw new Error(`addPaymentToOrder: ${JSON.stringify(paid)}`);
 }
 
 async function widgetIds(side: Side, query: string, field: string): Promise<string[]> {

@@ -48,8 +48,23 @@ async function placeOrderForVariant(
     }
     await gql(
         page,
+        `mutation { setOrderShippingAddress(input: { fullName: "E2E Popular", streetLine1: "Test Street 1", city: "Test City", countryCode: "RU" }) { __typename } }`,
+    );
+    await gql(
+        page,
         `mutation { transitionOrderToState(state: "ArrangingPayment") { __typename } }`,
     );
+    const payment = await gql(page, `{ eligiblePaymentMethods { code isEligible } }`);
+    const method = (payment.eligiblePaymentMethods as { code: string; isEligible: boolean }[]).find(
+        m => m.isEligible,
+    );
+    if (!method) throw new Error('No eligible payment method');
+    const paid = await gql(
+        page,
+        `mutation($m: String!) { addPaymentToOrder(input: { method: $m, metadata: {} }) { __typename ... on ErrorResult { message } } }`,
+        { m: method.code },
+    );
+    expect((paid.addPaymentToOrder as { __typename: string }).__typename).toBe('Order');
 }
 
 // Exact rank can't be asserted: popularProductIds sums OrderLine quantities across all
@@ -83,8 +98,7 @@ test.describe('Popular products ranking reflects real orders', () => {
         const rankBefore = before.indexOf(productId);
         const positionBefore = rankBefore === -1 ? Infinity : rankBefore;
 
-        // ArrangingPayment already counts as a sale for ranking (only AddingItems/Cancelled are
-        // excluded, same as myOrders), so payment does not need to be completed.
+        // Only a placed order (orderPlacedAt set) counts for the ranking, so the payment is added.
         await placeOrderForVariant(page, variantId, 5);
 
         // The ranking is stored per channel and refreshed behind the response; the e2e stack sets a 1 s freshness.

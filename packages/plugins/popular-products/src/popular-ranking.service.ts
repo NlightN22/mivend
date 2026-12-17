@@ -5,8 +5,7 @@ import { PopularRanking } from './entities/popular-ranking.entity';
 import { POPULAR_PRODUCTS_OPTIONS, type PopularProductsOptions } from './types';
 import { IN_CHANNEL_SQL } from './stock-scoped-ids.service';
 
-// Exclusion list must match myOrders in packages/plugins/erp-order/src/erp-order.resolver.ts;
-// otherwise popularity ranking and the order history disagree on what counts as a sale.
+// A sale is a placed order (orderPlacedAt set, see loadRanking) outside these states.
 const EXCLUDED_STATES = ['AddingItems', 'Cancelled'];
 
 // Popular is ranked among the top sellers of the channel before the stock filter: a branch with
