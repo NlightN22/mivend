@@ -323,11 +323,13 @@ outbox of the next revision):
 - Work answers: `409` with a closed outcome closes the episode and opens a new one at once; `400`, `413` and other
   `4xx` stay `failed` and show in the approvals health counts; `5xx` and network errors retry.
 - The task links to `/territory-coverage` on the manager portal base URL.
-- Item shape (#513): the pinned item schema is fixed (`counterpartyId`, `counterpartyName`, `channelId`, `channelName`,
+- Item shape (#513, TEMPORARY): the pinned item schema is fixed (`counterpartyId`, `counterpartyName`, `channelId`, `channelName`,
   `daysWithoutTerritory`, nothing else), so an item carries the partner: `counterpartyId` is the partner uuid and
   `counterpartyName` is `<partner name> (<partner number>)`, the name cut so the number always fits in 200 characters. The
   counterparties count is not sent (no field for it). The task title ("Partners without territory") is Work's, set by the
-  task kind. Tasks open for counterparties are not migrated: the next daily pass finds a different content hash and sends the
+  task kind. This mapping is a stopgap: the follow-up is an additive Work contract version with `partnerUuid`,
+  `partnerNumber`, `partnerName` and `counterpartiesCount` (requested from the Work session); after it the producer switches
+  and the `counterpartyId`/`counterpartyName` fields are dropped from the mapping. Tasks open for counterparties are not migrated: the next daily pass finds a different content hash and sends the
   next revision of the same business key with the partner items; an empty list closes it as before.
 
 ## Known follow-ups

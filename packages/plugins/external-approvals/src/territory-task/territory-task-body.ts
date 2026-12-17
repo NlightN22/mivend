@@ -40,8 +40,8 @@ export const businessKeyOf = (subjectId: string, episode: number): string =>
 export const idempotencyKeyOf = (businessKey: string, revision: number): string =>
     createHash('sha256').update(`${businessKey}\n${revision}`).digest('hex');
 
-// The pinned item schema is fixed (counterparty* names, no extra fields): the partner uuid goes in counterpartyId and the
-// number is folded into counterpartyName as "<name> (<number>)", the name clipped so the number always survives.
+// TEMPORARY: the pinned item schema has no partner fields, so uuid goes in counterpartyId and "<name> (<number>)" in
+// counterpartyName; dropped when the additive Work contract (partnerUuid, partnerNumber, partnerName, counterpartiesCount) lands.
 export const partnerLabel = (name: string, number: string): string => {
     const suffix = ` (${number})`.slice(0, 100);
     return `${name.trim().slice(0, 200 - suffix.length) || number}${suffix}`.slice(0, 200);
