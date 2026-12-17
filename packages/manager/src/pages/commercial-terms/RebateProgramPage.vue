@@ -49,7 +49,7 @@ function onSaved(savedUuid: string): void {
 </script>
 
 <template>
-    <CommercialTermsShell :title="title">
+    <CommercialTermsShell term="rebateProgram" :title="title">
         <p>
             <RouterLink to="/commercial-terms/rebate-programs">{{
                 t('commercialTerms.programs.back')

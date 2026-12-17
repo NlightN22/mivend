@@ -32,7 +32,7 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('marketing.page.title')">
+    <CommercialTermsShell term="marketingActivity" :title="t('marketing.page.title')">
         <MvErrorState
             v-if="failed"
             :retry-label="t('common.retry')"

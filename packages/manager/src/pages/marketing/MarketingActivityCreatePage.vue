@@ -13,7 +13,7 @@ const LIST = '/commercial-terms/marketing';
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('marketing.form.title')">
+    <CommercialTermsShell term="marketingActivity" :title="t('marketing.form.title')">
         <div class="marketing-create">
             <div>
                 <RouterLink class="marketing-create__back" :to="LIST">{{

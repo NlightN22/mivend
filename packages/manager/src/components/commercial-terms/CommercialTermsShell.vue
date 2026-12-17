@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import CommercialTermsTabs from './CommercialTermsTabs.vue';
+import GlossaryHint from '../GlossaryHint.vue';
+import type { GlossaryTerm } from '../../utils/glossaryTerms';
 import CommercialTermsCreateMenu from './CommercialTermsCreateMenu.vue';
 
-defineProps<{ title: string; hint?: string }>();
+defineProps<{ title: string; term: GlossaryTerm; hint?: string }>();
 const { t } = useI18n();
 </script>
 
@@ -12,7 +14,10 @@ const { t } = useI18n();
         <div class="commercial-shell__header">
             <div class="commercial-shell__breadcrumb">{{ t('commercialTerms.title') }}</div>
             <div class="commercial-shell__row">
-                <h1 class="commercial-shell__title">{{ title }}</h1>
+                <h1 class="commercial-shell__title">
+                    {{ title }}
+                    <GlossaryHint :term="term" />
+                </h1>
                 <CommercialTermsCreateMenu />
             </div>
         </div>

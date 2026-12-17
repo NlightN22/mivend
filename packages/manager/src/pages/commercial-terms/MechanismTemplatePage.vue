@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -56,7 +57,10 @@ const retire = async (): Promise<void> => {
         <MvSkeleton v-else-if="loading || !options || (!template && uuid !== NEW_TEMPLATE)" />
         <template v-else>
             <header>
-                <h1 class="template-page__title">{{ title }}</h1>
+                <h1 class="template-page__title">
+                    {{ title }}
+                    <GlossaryHint term="mechanismTemplate" />
+                </h1>
                 <p v-if="template" class="template-page__meta" data-testid="template-meta">
                     {{ t('mechanismTemplate.page.number', { number: template.number ?? '—' }) }} ·
                     {{ t('mechanismTemplate.page.version', { version: template.version }) }} ·

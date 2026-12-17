@@ -46,7 +46,7 @@ function setCustomers(ids: string[]): void {
 </script>
 
 <template>
-    <CommercialTermsShell
+    <CommercialTermsShell term="specialTerms"
         :title="
             draftId
                 ? t('specialTerms.form.editTitle')

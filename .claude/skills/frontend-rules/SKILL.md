@@ -157,8 +157,16 @@ needs `min-width: 0` plus `overflow-wrap`, wide tables scroll inside their own c
 the same scoped style file as the element they style. `make e2e-group G=storefront-layout` checks every
 storefront route at 360px; run it after any storefront layout change.
 
+## Help hints on every title
+
+Every page and entity title carries the (i) hint: `MvHelpHint` through the manager's `GlossaryHint` and a code in
+`utils/glossaryTerms.ts`, texts in i18n `glossary.<code>` (`name`, `short`, `purpose`, `how`, ru and en). No second
+component, no hardcoded text; `glossaryGuard.test.ts` enforces it. Details: `docs/ui-standards.md` "Help hints on every
+title". Checklist of pages: issue #510.
+
 ## Final checklist (before calling frontend work done)
 
+- [ ] Every new page or entity title has its glossary hint (ru and en texts).
 - [ ] Every control that can fail validation shows the error on the control and in words (see "Field errors"); checkboxes are `MvCheckbox`.
 - [ ] Only ui-kit components/tokens used; no parallel local component. No color literal and no `--palette-*` outside `ui-kit/src/styles/` (`make lint` is green).
 - [ ] Both themes checked by screenshot, with hover/active/selected/disabled states; any new role exists in light and dark.

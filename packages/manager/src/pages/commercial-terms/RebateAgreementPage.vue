@@ -76,7 +76,7 @@ const open = (id: string): void => {
 </script>
 
 <template>
-    <CommercialTermsShell :title="title">
+    <CommercialTermsShell term="rebateAgreement" :title="title">
         <MvSkeleton v-if="page.loading.value && !agreement && uuid" />
         <MvErrorState
             v-else-if="page.failed.value"

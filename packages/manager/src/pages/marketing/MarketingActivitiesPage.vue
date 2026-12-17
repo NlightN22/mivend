@@ -44,7 +44,7 @@ function openCreate(): void {
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('marketing.page.title')">
+    <CommercialTermsShell term="marketingActivity" :title="t('marketing.page.title')">
         <OwnershipSwitch v-model="list.ownership.value" />
         <MarketingActivitiesTable
             :list="list"

@@ -16,7 +16,7 @@ const list = useRebateSettlementsList();
 </script>
 
 <template>
-    <CommercialTermsShell
+    <CommercialTermsShell term="rebateSettlement"
         :title="t('commercialTerms.settlements.title')"
         :hint="t('commercialTerms.settlements.hint')"
     >

@@ -25,7 +25,7 @@ onMounted(load);
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('commercialTerms.programs.newTitle')">
+    <CommercialTermsShell term="rebateProgram" :title="t('commercialTerms.programs.newTitle')">
         <p>
             <RouterLink to="/commercial-terms/rebate-programs">{{
                 t('commercialTerms.programs.back')

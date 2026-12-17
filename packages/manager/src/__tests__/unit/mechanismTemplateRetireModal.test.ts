@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { i18n } from '../../i18n';
 import MechanismTemplatePage from '../../pages/commercial-terms/MechanismTemplatePage.vue';
 
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { uuid: 'tpl-1' } }) }));
+vi.mock('vue-router', () => ({
+    useRoute: () => ({ path: '/commercial-terms/templates/tpl-1', params: { uuid: 'tpl-1' } }),
+}));
 vi.mock('../../stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => true }) }));
 vi.mock('../../composables/useMechanismTemplatePage', () => ({
     NEW_TEMPLATE: 'new',
@@ -29,6 +31,11 @@ vi.mock('../../composables/useMechanismTemplatePage', () => ({
 }));
 
 const dialog = (): Element | null => document.body.querySelector('[role="dialog"]');
+
+vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+);
 
 describe('mechanism template retire confirmation', () => {
     it('is absent until Retire is clicked, then shown, and closes on cancel', async () => {

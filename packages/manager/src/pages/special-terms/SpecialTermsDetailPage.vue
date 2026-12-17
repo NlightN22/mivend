@@ -87,7 +87,7 @@ onMounted(load);
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('specialTerms.page.title')">
+    <CommercialTermsShell term="specialTerms" :title="t('specialTerms.page.title')">
         <div class="special-terms-detail">
             <RouterLink class="special-terms-detail__back" to="/commercial-terms/special-terms">{{
                 t('specialTerms.detail.back')

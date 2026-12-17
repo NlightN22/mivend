@@ -23,7 +23,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('specialTerms.page.title')">
+    <CommercialTermsShell term="specialTerms" :title="t('specialTerms.page.title')">
         <DiscountsList
             variant="special-terms"
             @new="create()"

@@ -20,7 +20,7 @@ function show(result: CountResult | null, failed: boolean): string {
 </script>
 
 <template>
-    <CommercialTermsShell :title="t('commercialTerms.overview.title')">
+    <CommercialTermsShell term="commercialOverview" :title="t('commercialTerms.overview.title')">
         <MvKpiCarousel>
             <MvKpiCard
                 v-for="c in counters"

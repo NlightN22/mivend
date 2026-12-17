@@ -90,6 +90,21 @@ Colors written outside the template, each approved by the user after the two-ste
 | File | Value | Reason |
 | ---- | ----- | ------ |
 
+## Help hints on every title (#510)
+
+Every page title and entity title (page h1, card header, list title) carries the small (i) hint that says in two or
+three lines what the thing is, what it is for and how to work with it.
+
+- One component: `MvHelpHint` (ui-kit); the manager wraps it as `GlossaryHint` with a registered code. Never a
+  second hint component and never a hardcoded text.
+- Texts are vue-i18n `glossary.<code>` with `name`, `short` (what it is), `purpose` (what it is for) and `how` (how to
+  work with it), in ru and en. The code is registered once in `packages/manager/src/utils/glossaryTerms.ts`.
+- A page in a hinted area uses `<CommercialTermsShell term="...">`, `<GlossaryHint term="...">` or `<PolicyHelp>`;
+  `glossaryGuard.test.ts` fails on a title without one and on a code without all four texts in both languages.
+- Wording follows `docs/terminology.md`; the storefront uses plain client wording; ERP-owned data (discounts) gets an
+  information-only hint.
+- Screenshots of a changed title in both languages and both color modes, as for any UI change.
+
 ## Notifications and popups (#348)
 
 One system: a popup and a bell entry are the same notification. Decisions:

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -43,7 +44,10 @@ const open = (id: string): void => void router.push(`/commercial-terms/templates
     <div>
         <CommercialTermsTabs />
         <div class="catalog-head">
-            <h1 class="catalog-title">{{ t('settingsCommercial.templates.title') }}</h1>
+            <h1 class="catalog-title">
+                {{ t('settingsCommercial.templates.title') }}
+                <GlossaryHint term="mechanismTemplate" />
+            </h1>
             <MvButton v-if="auth.hasPermission('ManageCommercialSettings')" @click="open('new')">{{
                 t('mechanismTemplate.actions.create')
             }}</MvButton>

@@ -28,7 +28,7 @@ const statusName = (code: string): string =>
 </script>
 
 <template>
-    <CommercialTermsShell
+    <CommercialTermsShell term="rebateSettlement"
         :title="card ? t('rebatePages.settlement.title', { number: card.number }) : ''"
     >
         <MvSkeleton v-if="loading && !card" />
