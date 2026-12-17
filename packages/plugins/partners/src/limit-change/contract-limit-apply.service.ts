@@ -121,10 +121,10 @@ export class ContractLimitApplyService {
         });
     }
 
-    private applyLine(
+    applyLine(
         ctx: RequestContext,
         line: ContractLimitChangeLine,
-        request: ContractLimitChangeRequest,
+        request: { number: string },
     ): Promise<void> {
         return withAggregateLock(this.connection, ctx, `contract:${line.contractId}`, async tx => {
             const repo = this.connection.getRepository(tx, Contract);

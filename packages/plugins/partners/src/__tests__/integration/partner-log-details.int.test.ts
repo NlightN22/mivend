@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { PartnerCreditApplyService } from '../../credit-change/partner-credit-apply.service';
+import { PartnerCreditLevelsService } from '../../credit-change/partner-credit-levels.service';
 import { PartnerCreditStateService } from '../../credit-change/partner-credit-state.service';
 import { PartnerCreditChangeRequest } from '../../entities/partner-credit-change-request.entity';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
@@ -17,6 +18,8 @@ beforeAll(async () => {
         f.connection,
         new PartnerCreditStateService(f.connection),
         f.log,
+        new PartnerCreditLevelsService(f.connection, {} as never),
+        {} as never,
     );
 });
 beforeEach(async () => {

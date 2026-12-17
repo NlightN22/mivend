@@ -10,12 +10,30 @@ export type PartnerCreditChangeStatus =
     | 'cancelled'
     | 'stale';
 
-export type PartnerCreditStaleCode = 'PARTNER_RETIRED' | 'BASELINE_CHANGED' | 'CAP_EXCEEDED';
+export type PartnerCreditStaleCode =
+    | 'PARTNER_RETIRED'
+    | 'BASELINE_CHANGED'
+    | 'CAP_EXCEEDED'
+    | 'CONTRACT_MISSING';
 
 export interface PartnerCreditStaleFact {
     figure?: 'amount' | 'days';
-    capLevel?: 'counterparty';
+    capLevel?: 'partner' | 'counterparty';
     exceededBy?: number;
+    contractNumber?: string;
+}
+
+export interface PartnerCreditChangeLine {
+    kind: 'counterparty' | 'contract';
+    subjectId: number;
+    externalId: string;
+    counterpartyExternalId: string;
+    number: string;
+    name: string;
+    currentAmount: string;
+    requestedAmount: string;
+    currentTermDays: number;
+    requestedTermDays: number;
 }
 
 export interface PartnerCreditChangePayload {
@@ -27,6 +45,7 @@ export interface PartnerCreditChangePayload {
     requestedAmount: string | null;
     currentTermDays: number | null;
     requestedTermDays: number | null;
+    lines?: PartnerCreditChangeLine[];
     stale?: { code: PartnerCreditStaleCode; facts: PartnerCreditStaleFact[] };
 }
 

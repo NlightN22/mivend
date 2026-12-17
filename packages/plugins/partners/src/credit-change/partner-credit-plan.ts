@@ -1,6 +1,8 @@
 import { UserInputError } from '@vendure/core';
 
+import type { PartnerCreditChangeLine } from '../entities/partner-credit-change-request.entity';
 import { parseLimitMinor } from '../limit-change/contract-limit-caps';
+import type { PartnerCreditContractLineInput } from './partner-credit-lines-plan';
 import { evaluatePartnerCreditChange } from './partner-credit-caps';
 import type { PartnerCreditState, PartnerCreditViolation } from './partner-credit-caps';
 
@@ -11,6 +13,7 @@ export interface PartnerCreditChangeInput {
     partnerId: string;
     requestedAmount?: string | null;
     requestedTermDays?: number | null;
+    contractLines?: PartnerCreditContractLineInput[] | null;
     justification?: string | null;
 }
 
@@ -20,6 +23,7 @@ export interface PartnerCreditPlan {
     requestedAmount: string | null;
     currentTermDays: number | null;
     requestedTermDays: number | null;
+    lines: PartnerCreditChangeLine[];
     violations: PartnerCreditViolation[];
 }
 
@@ -31,10 +35,11 @@ export function buildPartnerCreditPlan(
     stored: { amount: string | null; termDays: number | null },
     input: PartnerCreditChangeInput,
     currency: string,
+    withLines = false,
 ): PartnerCreditPlan {
     const amount = input.requestedAmount ?? null;
     const days = input.requestedTermDays ?? null;
-    if (amount === null && days === null) {
+    if (amount === null && days === null && !withLines) {
         throw new UserInputError('Request an amount or a term');
     }
     if (amount !== null && !AMOUNT_FORMAT.test(amount)) {
@@ -51,24 +56,27 @@ export function buildPartnerCreditPlan(
         amount !== null &&
         (stored.amount === null || minorOf(amount) !== parseLimitMinor(stored.amount));
     const termChanged = days !== null && days !== stored.termDays;
-    if (!amountChanged && !termChanged) {
+    if (!amountChanged && !termChanged && !withLines) {
         throw new UserInputError('The request changes nothing');
     }
     // The approvals contract sends an absent figure as 0 and refuses a request whose sent figures are equal.
     const sentChanged =
         minorOf(requestedAmount ?? '0') !== parseLimitMinor(stored.amount) ||
         (requestedTermDays ?? 0) !== (stored.termDays ?? 0);
-    if (!sentChanged) throw new UserInputError('The request changes nothing');
-    const violations = evaluatePartnerCreditChange(state, {
-        ...(amountChanged && amount !== null && { amountMinor: minorOf(amount) }),
-        ...(termChanged && days !== null && { termDays: days }),
-    });
+    if (!sentChanged && !withLines) throw new UserInputError('The request changes nothing');
+    const violations = withLines
+        ? []
+        : evaluatePartnerCreditChange(state, {
+              ...(amountChanged && amount !== null && { amountMinor: minorOf(amount) }),
+              ...(termChanged && days !== null && { termDays: days }),
+          });
     return {
         currency,
         currentAmount: stored.amount,
         requestedAmount,
         currentTermDays: stored.termDays,
         requestedTermDays,
+        lines: [],
         violations,
     };
 }

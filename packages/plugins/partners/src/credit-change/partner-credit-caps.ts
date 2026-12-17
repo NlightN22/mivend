@@ -1,6 +1,9 @@
+import type { LevelViolationCode } from './partner-credit-levels';
+
 export type PartnerCreditViolationCode =
     | 'PARTNER_AMOUNT_BELOW_POOLS'
-    | 'PARTNER_TERM_BELOW_COUNTERPARTY';
+    | 'PARTNER_TERM_BELOW_COUNTERPARTY'
+    | LevelViolationCode;
 
 export interface PartnerCreditState {
     partnerId: number;

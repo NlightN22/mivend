@@ -33,6 +33,7 @@ export { PartnerCreditApplyService } from './src/credit-change/partner-credit-ap
 export { PartnerCreditChangeService } from './src/credit-change/partner-credit-change.service';
 export { PartnerCreditRequestPort } from './src/credit-change/partner-credit-request.port';
 export type { PartnerCreditOutcome } from './src/credit-change/partner-credit-apply.service';
+export { PartnerCreditLevelsService } from './src/credit-change/partner-credit-levels.service';
 export { PartnerCreditStateService } from './src/credit-change/partner-credit-state.service';
 export { PartnerStructureLogService } from './src/partner-structure-log.service';
 export { PartnerMembershipPort } from './src/partner-membership.port';

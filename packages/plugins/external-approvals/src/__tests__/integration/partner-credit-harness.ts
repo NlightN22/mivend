@@ -2,12 +2,21 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Contract, ContractTypeSetting, Counterparty } from '@mivend/plugin-counterparty';
+import {
+    Contract,
+    ContractAmendment,
+    ContractAmendmentService,
+    ContractTypeSetting,
+    Counterparty,
+} from '@mivend/plugin-counterparty';
 import { NumberingService } from '@mivend/plugin-numbering';
 import {
     Partner,
     PartnerCounterparty,
+    ContractLimitApplyService,
+    ContractLimitStateService,
     PartnerCreditApplyService,
+    PartnerCreditLevelsService,
     PartnerCreditChangeRequest,
     PartnerCreditChangeService,
     PartnerCreditRequestPort,
@@ -28,7 +37,7 @@ import { ExternalPartnerCreditApprovalRequest } from '../../entities/external-pa
 import { PartnerCreditApprovalRequestService } from '../../partner-credit/partner-credit-request.service';
 import { PartnerCreditRequestSenderService } from '../../partner-credit/partner-credit-request-sender.service';
 import { PartnerCreditResultHandler } from '../../partner-credit/partner-credit-result.handler';
-import { ContractRow } from './contract-limit-tables';
+import { AmendmentRow, ContractRow } from './contract-limit-tables';
 
 export const ctx = {
     ...testRequestContext,
@@ -57,6 +66,8 @@ export interface PartnerCreditHarness {
     sender: PartnerCreditRequestSenderService;
     answer: { status: number; body: unknown };
     actor: { erpId: string | null; visible: boolean };
+    hidden: Set<number>;
+    published: unknown[];
 }
 
 export async function startPartnerCreditHarness(name: string): Promise<PartnerCreditHarness> {
@@ -74,17 +85,30 @@ export async function startPartnerCreditHarness(name: string): Promise<PartnerCr
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [...ENTITIES, ContractRow],
+        entities: [...ENTITIES, ContractRow, AmendmentRow],
         synchronize: true,
     });
     await dataSource.initialize();
     await dataSource.query(`CREATE SEQUENCE mivend_number_seq_partner_credit_change START 1`);
+    await dataSource.query(`CREATE SEQUENCE mivend_number_seq_contract_amendment START 1`);
     const base = createTestConnection(dataSource);
+    const mapped = new Map<unknown, unknown>([
+        [Contract, ContractRow],
+        [ContractAmendment, AmendmentRow],
+    ]);
     const connection = {
         withTransaction: base.withTransaction.bind(base),
         getRepository: (c: never, entity: unknown) =>
-            base.getRepository(c, (entity === Contract ? ContractRow : entity) as never),
+            base.getRepository(c, (mapped.get(entity) ?? entity) as never),
     } as unknown as TransactionalConnection;
+    const published: unknown[] = [];
+    const hidden = new Set<number>();
+    const numbering = new NumberingService(connection, { instanceNumberCode: '100' });
+    const levels = new PartnerCreditLevelsService(connection, {
+        writableCounterparty: async (_c: unknown, id: number) => {
+            if (hidden.has(Number(id))) throw new Error('Counterparty not found');
+        },
+    } as never);
     const actor = { erpId: 'staff-1' as string | null, visible: true };
     const answer = { status: 201, body: {} as unknown };
     const port = new PartnerCreditRequestPort();
@@ -97,6 +121,13 @@ export async function startPartnerCreditHarness(name: string): Promise<PartnerCr
         connection,
         states,
         new PartnerStructureLogService(connection, scopes),
+        levels,
+        new ContractLimitApplyService(
+            connection,
+            new ContractAmendmentService(connection, numbering),
+            { publish: (e: unknown) => published.push(e) } as never,
+            new ContractLimitStateService(connection),
+        ),
     );
     const requests = new PartnerCreditApprovalRequestService(connection, port, {
         instanceType: 'central',
@@ -110,17 +141,20 @@ export async function startPartnerCreditHarness(name: string): Promise<PartnerCr
         requests,
         answer,
         actor,
+        hidden,
+        published,
         apply,
         service: new PartnerCreditChangeService(
             connection,
             { getActorErpId: async () => actor.erpId } as never,
             scopes,
             states,
-            new NumberingService(connection, { instanceNumberCode: '100' }),
+            numbering,
             port,
             {
                 ownersOf: async (_c: unknown, ids: number[]) => new Map(ids.map(i => [i, null])),
             } as never,
+            levels,
         ),
         results: new PartnerCreditResultHandler(connection, apply),
         sender: new PartnerCreditRequestSenderService(

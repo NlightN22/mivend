@@ -154,3 +154,48 @@ describe('buildPartnerCreditBody', () => {
         ).not.toEqual([]);
     });
 });
+
+describe('buildPartnerCreditBody with levels', () => {
+    const line = (kind: 'counterparty' | 'contract', id: string) => ({
+        kind,
+        externalId: id,
+        counterpartyExternalId: 'cp-1',
+        number: `N-${id}`,
+        name: `Name ${id}`,
+        currentAmount: '1000.00',
+        requestedAmount: '1500.5',
+        currentTermDays: 30,
+        requestedTermDays: 45,
+    });
+
+    it('appends counterparty and contract lines last, the contract line naming its counterparty', () => {
+        const { partnerCreditChange } = buildPartnerCreditBody(
+            { ...facts, lines: [line('counterparty', 'cp-1'), line('contract', 'k-1')] },
+            options,
+        );
+        expect(Object.keys(partnerCreditChange).slice(-3)).toEqual([
+            'justification',
+            'counterpartyLines',
+            'contractLines',
+        ]);
+        expect(partnerCreditChange.counterpartyLines).toEqual([
+            {
+                id: 'cp-1',
+                number: 'N-cp-1',
+                name: 'Name cp-1',
+                creditLimit: { current: '1000.00', requested: '1500.50' },
+                termDays: { current: 30, requested: 45 },
+            },
+        ]);
+        expect(partnerCreditChange.contractLines?.[0]).toMatchObject({
+            id: 'k-1',
+            counterpartyId: 'cp-1',
+        });
+    });
+
+    it('leaves the arrays out for a partner-only request', () => {
+        const { partnerCreditChange } = buildPartnerCreditBody(facts, options);
+        expect(partnerCreditChange).not.toHaveProperty('counterpartyLines');
+        expect(partnerCreditChange).not.toHaveProperty('contractLines');
+    });
+});

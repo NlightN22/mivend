@@ -14,6 +14,7 @@ const view = (over: Partial<PartnerCreditChangeView> = {}): PartnerCreditChangeV
     requestedAmount: '6000.00',
     currentTermDays: 60,
     requestedTermDays: 90,
+    lines: [],
     statusReason: 'The counterparty limits exceed the partner amount by 300',
     statusReasonCode: 'CAP_EXCEEDED',
     statusReasonFacts: [{ figure: 'amount', capLevel: 'counterparty', exceededBy: 300 }],

@@ -47,6 +47,7 @@ export function partnerCreditStaleReason(
             facts: [{ figure: 'days' }],
         };
     }
+    if (payload.lines?.length) return null;
     const violations = evaluatePartnerCreditChange(state, {
         ...(amountChanged &&
             payload.requestedAmount !== null && {

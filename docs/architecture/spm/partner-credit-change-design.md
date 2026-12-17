@@ -61,7 +61,7 @@ Principle: same shape as the contract flow, a separate request kind, no change t
    - `PARTNER_TERM_BELOW_COUNTERPARTY`: a new term lower than the largest counterparty main-contract term. Judged only when the request lowers the term, so the
      known 180-day clamp case (partner term below counterparty terms) does not block a request that keeps or raises it, mirroring `PARTNER_TERM_EXCEEDED`;
    - raising the partner figures never violates a cap (the counterparty level is below);
-   - v1 never edits counterparty or contract limits in the same request: to go below pools the counterparties are lowered first (open question 4).
+   - v1 never edits counterparty or contract limits in the same request: to go below pools the counterparties are lowered first (open question 4). Superseded by #495: the request may carry contract lines, see `adr-008-credit.md` "Three-level request".
 6. **Apply** (`PartnerCreditApplyService.applyDecision`, from the result handler): lock `partner-credit-request:<id>`, then `contract-limit-partner:<partnerId>`
    (the same lock the contract apply uses, so pools and the partner figure are judged against one consistent state), then `SELECT ... FOR UPDATE` on the partner row. Under
    the locks: partner retired or inactive gives `stale` (`PARTNER_RETIRED`); stored figures differ from the request baseline gives `stale` (`BASELINE_CHANGED`, for

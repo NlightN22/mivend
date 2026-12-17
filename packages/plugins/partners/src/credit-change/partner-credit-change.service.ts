@@ -16,15 +16,16 @@ import { entityId } from '../entity-id';
 import { MAX_JUSTIFICATION, MIN_JUSTIFICATION } from '../limit-change/contract-limit-plan';
 import { canSeePartner } from '../partner-rules';
 import { PartnerScopeService } from '../partner-scope.service';
+import { partnerCreditPartnerLockKey } from './partner-credit-apply.service';
+import { PartnerCreditLineError, PartnerCreditViolationError } from './partner-credit-errors';
+import { PartnerCreditLevelsService } from './partner-credit-levels.service';
+import { buildLinesPlan, parseContractLines } from './partner-credit-lines-plan';
 import { buildPartnerCreditPlan } from './partner-credit-plan';
+import { parseLimitMinor } from '../limit-change/contract-limit-caps';
 import type { PartnerCreditChangeInput, PartnerCreditPlan } from './partner-credit-plan';
 import { PartnerCreditRequestPort } from './partner-credit-request.port';
 import { PartnerOwnerLookupService } from '../owner/partner-owner-lookup.service';
 import { PartnerCreditStateService } from './partner-credit-state.service';
-
-export function partnerCreditChangeLockKey(partnerId: number): string {
-    return `partner-credit-change:${partnerId}`;
-}
 
 // The partner figures change only through this request; nothing is written until the approval completes.
 @Injectable()
@@ -37,6 +38,7 @@ export class PartnerCreditChangeService {
         private readonly numbering: NumberingService,
         private readonly port: PartnerCreditRequestPort,
         private readonly owners: PartnerOwnerLookupService,
+        private readonly levels: PartnerCreditLevelsService,
     ) {}
 
     async preview(
@@ -65,42 +67,49 @@ export class PartnerCreditChangeService {
         }
         const { id } = await this.writable(ctx, input.partnerId);
         const currency = ctx.channel.defaultCurrencyCode;
-        return withAggregateLock(this.connection, ctx, partnerCreditChangeLockKey(id), async tx => {
-            const { partner } = await this.states.load(tx, id);
-            this.assertActive(partner);
-            const plan = await this.plan(tx, partner, input, currency);
-            if (plan.violations.length > 0) {
-                throw new UserInputError(plan.violations.map(v => v.message).join('; '));
-            }
-            const repo = this.connection.getRepository(tx, PartnerCreditChangeRequest);
-            if ((await repo.count({ where: { partnerId: id, status: 'submitted' } })) > 0) {
-                throw new UserInputError(
-                    'A credit change request for this partner is already open',
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            partnerCreditPartnerLockKey(id),
+            async tx => {
+                const { partner } = await this.states.load(tx, id);
+                this.assertActive(partner);
+                const plan = await this.plan(tx, partner, input, currency);
+                if (plan.violations.length > 0) {
+                    throw new PartnerCreditViolationError(plan.violations);
+                }
+                const repo = this.connection.getRepository(tx, PartnerCreditChangeRequest);
+                if ((await repo.count({ where: { partnerId: id, status: 'submitted' } })) > 0) {
+                    throw new PartnerCreditLineError(
+                        'CREDIT_REQUEST_ALREADY_OPEN',
+                        'A credit change request for this partner is already open',
+                    );
+                }
+                const saved = await repo.save(
+                    new PartnerCreditChangeRequest({
+                        uuid: randomUUID(),
+                        number: await this.numbering.next(tx, 'partner-credit-change'),
+                        version: 1,
+                        status: 'submitted',
+                        partnerId: id,
+                        initiatorErpId,
+                        payload: {
+                            currency: plan.currency,
+                            justification,
+                            partnerName: partner.name,
+                            partnerNumber: partner.number,
+                            currentAmount: plan.currentAmount,
+                            requestedAmount: plan.requestedAmount,
+                            currentTermDays: plan.currentTermDays,
+                            requestedTermDays: plan.requestedTermDays,
+                            ...(plan.lines.length > 0 && { lines: plan.lines }),
+                        },
+                    }),
                 );
-            }
-            const saved = await repo.save(
-                new PartnerCreditChangeRequest({
-                    uuid: randomUUID(),
-                    number: await this.numbering.next(tx, 'partner-credit-change'),
-                    version: 1,
-                    status: 'submitted',
-                    partnerId: id,
-                    initiatorErpId,
-                    payload: {
-                        currency: plan.currency,
-                        justification,
-                        partnerName: partner.name,
-                        partnerNumber: partner.number,
-                        currentAmount: plan.currentAmount,
-                        requestedAmount: plan.requestedAmount,
-                        currentTermDays: plan.currentTermDays,
-                        requestedTermDays: plan.requestedTermDays,
-                    },
-                }),
-            );
-            await this.port.enqueue(tx, Number(saved.id));
-            return saved;
-        });
+                await this.port.enqueue(tx, Number(saved.id));
+                return saved;
+            },
+        );
     }
 
     private async plan(
@@ -110,13 +119,38 @@ export class PartnerCreditChangeService {
         currency: string,
     ): Promise<PartnerCreditPlan> {
         this.assertActive(partner);
-        const { state } = await this.states.load(ctx, Number(partner.id));
-        return buildPartnerCreditPlan(
-            state,
-            { amount: partner.creditLimitAmount, termDays: partner.creditTermDays },
-            input,
-            currency,
+        const partnerId = Number(partner.id);
+        const { state } = await this.states.load(ctx, partnerId);
+        const requests = parseContractLines(input.contractLines ?? []);
+        const stored = { amount: partner.creditLimitAmount, termDays: partner.creditTermDays };
+        const base = buildPartnerCreditPlan(state, stored, input, currency, requests.length > 0);
+        if (requests.length === 0) return base;
+        const ids = await this.levels.counterpartiesOf(
+            ctx,
+            partnerId,
+            requests.map(r => r.contractId),
         );
+        const loaded = await this.levels.load(ctx, partnerId, ids);
+        const now = { amountMinor: state.amountMinor, termDays: state.termDays };
+        const requested = {
+            amountMinor:
+                base.requestedAmount === null ? null : parseLimitMinor(base.requestedAmount),
+            termDays: base.requestedTermDays,
+        };
+        const plan = buildLinesPlan(loaded, requests, now, requested);
+        if (
+            !plan.changesContract &&
+            requested.amountMinor === now.amountMinor &&
+            requested.termDays === now.termDays
+        ) {
+            throw new UserInputError('The request changes nothing');
+        }
+        return {
+            ...base,
+            currency: plan.currency ?? base.currency,
+            lines: plan.lines,
+            violations: plan.violations,
+        };
     }
 
     private assertActive(partner: Partner): void {

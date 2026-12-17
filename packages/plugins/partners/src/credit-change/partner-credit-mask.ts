@@ -10,6 +10,7 @@ export function maskPartnerCreditView(view: PartnerCreditChangeView): PartnerCre
         requestedAmount: null,
         currentTermDays: null,
         requestedTermDays: null,
+        lines: [],
         statusReason: hidden ? null : view.statusReason,
         statusReasonFacts:
             view.statusReasonFacts?.map(f => ({ ...f, exceededBy: undefined })) ?? null,

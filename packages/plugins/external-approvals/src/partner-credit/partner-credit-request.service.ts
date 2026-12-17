@@ -100,6 +100,7 @@ export class PartnerCreditApprovalRequestService implements OnApplicationBootstr
                 counterpartiesTotal: rows.length ? Number(rows[0].total) : 0,
                 justification: payload.justification,
                 initiatorErpId: row.initiatorErpId,
+                lines: payload.lines,
             },
             {
                 sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,

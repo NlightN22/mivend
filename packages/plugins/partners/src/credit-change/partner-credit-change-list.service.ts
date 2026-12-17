@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { PartnerCreditChangeRequest } from '../entities/partner-credit-change-request.entity';
-import type { PartnerCreditStaleFact } from '../entities/partner-credit-change-request.entity';
+import type {
+    PartnerCreditChangeLine,
+    PartnerCreditStaleFact,
+} from '../entities/partner-credit-change-request.entity';
 import { Partner } from '../entities/partner.entity';
 import { entityId } from '../entity-id';
 import { canSeePartner } from '../partner-rules';
@@ -20,6 +23,7 @@ export interface PartnerCreditChangeView {
     requestedAmount: string | null;
     currentTermDays: number | null;
     requestedTermDays: number | null;
+    lines: PartnerCreditChangeLine[];
     statusReason: string | null;
     statusReasonCode: string | null;
     statusReasonFacts: PartnerCreditStaleFact[] | null;
@@ -42,6 +46,7 @@ export function toPartnerCreditChangeView(r: PartnerCreditChangeRequest): Partne
         requestedAmount: payload.requestedAmount,
         currentTermDays: payload.currentTermDays,
         requestedTermDays: payload.requestedTermDays,
+        lines: payload.lines ?? [],
         statusReason: r.statusReason,
         statusReasonCode: payload.stale?.code ?? null,
         statusReasonFacts: payload.stale?.facts ?? null,

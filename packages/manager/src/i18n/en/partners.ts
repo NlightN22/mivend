@@ -137,6 +137,18 @@ export default {
                     'The partner limit would be {excess} below the sum of the counterparty limits. Lower the counterparty limits first.',
                 PARTNER_TERM_BELOW_COUNTERPARTY:
                     'The partner term would be {excess} days below the largest counterparty term. Lower the counterparty terms first.',
+                CONTRACT_AMOUNT_ABOVE_COUNTERPARTY:
+                    'A contract limit would be {excess} above the counterparty limit.',
+                CONTRACT_DAYS_ABOVE_COUNTERPARTY:
+                    'A contract term would be {excess} days above the counterparty term.',
+                COUNTERPARTY_AMOUNT_ABOVE_PARTNER:
+                    'The counterparty limits would be {excess} above the partner limit.',
+                COUNTERPARTY_DAYS_ABOVE_PARTNER:
+                    'A counterparty term would be {excess} days above the partner term.',
+                PARTNER_AMOUNT_REQUIRED:
+                    'The partner has no limit; set the partner limit in the same request.',
+                PARTNER_TERM_REQUIRED:
+                    'The partner has no payment term; set the partner term in the same request.',
                 OTHER: 'The request breaks a limit of a lower level by {excess}.',
             },
             checking: 'Checking the figures…',

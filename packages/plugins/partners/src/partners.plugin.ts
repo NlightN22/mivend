@@ -83,6 +83,7 @@ import { PartnerCreditChangeListService } from './credit-change/partner-credit-c
 import { PartnerCreditChangeResolver } from './credit-change/partner-credit-change.resolver';
 import { PartnerCreditChangeService } from './credit-change/partner-credit-change.service';
 import { PartnerCreditRequestPort } from './credit-change/partner-credit-request.port';
+import { PartnerCreditLevelsService } from './credit-change/partner-credit-levels.service';
 import { PartnerCreditStateService } from './credit-change/partner-credit-state.service';
 import { PartnerCreditBackfillService } from './partner-credit-backfill.service';
 import { PartnerCreditInitService } from './partner-credit-init.service';
@@ -227,6 +228,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         ContractLimitApplyService,
         ContractLimitRequestPort,
         PartnerCreditStateService,
+        PartnerCreditLevelsService,
         PartnerCreditChangeService,
         PartnerCreditChangeListService,
         PartnerCreditApplyService,

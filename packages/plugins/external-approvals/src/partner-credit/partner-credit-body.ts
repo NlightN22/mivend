@@ -16,6 +16,26 @@ export interface PartnerCreditCounterpartyFact {
     mainContractId?: number | null;
 }
 
+export interface PartnerCreditLineFact {
+    kind: 'counterparty' | 'contract';
+    externalId: string;
+    counterpartyExternalId: string;
+    number: string;
+    name: string;
+    currentAmount: string;
+    requestedAmount: string;
+    currentTermDays: number;
+    requestedTermDays: number;
+}
+
+export interface PartnerCreditLine {
+    id: string;
+    number: string;
+    name: string;
+    creditLimit: { current: string; requested: string };
+    termDays: { current: number; requested: number };
+}
+
 export interface PartnerCreditFacts {
     requestUuid: string;
     number: string;
@@ -33,6 +53,7 @@ export interface PartnerCreditFacts {
     counterpartiesTotal: number;
     justification: string;
     initiatorErpId: string;
+    lines?: PartnerCreditLineFact[];
 }
 
 export interface PartnerCreditBody {
@@ -57,12 +78,22 @@ export interface PartnerCreditBody {
         }>;
         counterpartiesTotal: number;
         justification: string;
+        counterpartyLines?: PartnerCreditLine[];
+        contractLines?: Array<PartnerCreditLine & { counterpartyId: string }>;
     };
 }
 
 const amountOf = (value: string | null): string =>
     nonNegative(value === null ? 0 : Number(value)).toFixed(2);
 const daysOf = (value: number | null): number => boundedDays(value ?? 0);
+
+const lineOf = (l: PartnerCreditLineFact): PartnerCreditLine => ({
+    id: l.externalId.slice(0, 128),
+    number: l.number.slice(0, 64),
+    name: l.name.slice(0, 200) || l.number.slice(0, 200),
+    creditLimit: { current: amountOf(l.currentAmount), requested: amountOf(l.requestedAmount) },
+    termDays: { current: daysOf(l.currentTermDays), requested: daysOf(l.requestedTermDays) },
+});
 
 // A first figure is sent with the current one as 0; routing and approvers are the service's, none is named here.
 export function buildPartnerCreditBody(
@@ -73,6 +104,8 @@ export function buildPartnerCreditBody(
     const partnerUrl =
         facts.partnerId === undefined ? undefined : partnerUrlFor(base, facts.partnerId);
     const listed = facts.counterparties.slice(0, MAX_COUNTERPARTIES);
+    const counterpartyLines = (facts.lines ?? []).filter(l => l.kind === 'counterparty');
+    const contractLines = (facts.lines ?? []).filter(l => l.kind === 'contract');
     return {
         source: options.sourceId,
         approvalType: PARTNER_CREDIT_CHANGE_APPROVAL_TYPE,
@@ -115,6 +148,15 @@ export function buildPartnerCreditBody(
             }),
             counterpartiesTotal: Math.max(listed.length, Math.round(facts.counterpartiesTotal)),
             justification: facts.justification.trim().slice(0, 4000),
+            ...(counterpartyLines.length > 0 && {
+                counterpartyLines: counterpartyLines.map(lineOf),
+            }),
+            ...(contractLines.length > 0 && {
+                contractLines: contractLines.map(l => ({
+                    ...lineOf(l),
+                    counterpartyId: l.counterpartyExternalId.slice(0, 128),
+                })),
+            }),
         },
     };
 }

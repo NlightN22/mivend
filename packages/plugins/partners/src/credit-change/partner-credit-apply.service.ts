@@ -5,9 +5,14 @@ import { withAggregateLock } from 'shared';
 import { PartnerCreditChangeRequest } from '../entities/partner-credit-change-request.entity';
 import { Partner } from '../entities/partner.entity';
 import { PartnerStructureLogService } from '../partner-structure-log.service';
+import { ContractLimitApplyService } from '../limit-change/contract-limit-apply.service';
+import { parseLimitMinor } from '../limit-change/contract-limit-caps';
+import { PartnerCreditLevelsService } from './partner-credit-levels.service';
+import { partnerCreditLinesStaleReason } from './partner-credit-lines-stale';
 import { PartnerCreditStateService } from './partner-credit-state.service';
 import { partnerCreditStaleReason } from './partner-credit-stale-check';
 import type { PartnerCreditStaleOutcome } from './partner-credit-stale-check';
+import type { PartnerCreditState } from './partner-credit-caps';
 
 export type PartnerCreditOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
@@ -35,6 +40,8 @@ export class PartnerCreditApplyService {
         private readonly connection: TransactionalConnection,
         private readonly states: PartnerCreditStateService,
         private readonly log: PartnerStructureLogService,
+        private readonly levels: PartnerCreditLevelsService,
+        private readonly contractApply: ContractLimitApplyService,
     ) {}
 
     withRequestLock<T>(
@@ -96,10 +103,59 @@ export class PartnerCreditApplyService {
                 const { partner, state } = await this.states.load(tx, row.partnerId, true);
                 const stale = partnerCreditStaleReason(partner, state, row.payload);
                 if (stale) return stale;
+                const lineStale = await this.judgeLines(tx, row, state);
+                if (lineStale) return lineStale;
                 await this.write(tx, partner, row);
+                await this.writeContracts(tx, row);
                 return null;
             },
         );
+    }
+
+    private async judgeLines(
+        ctx: RequestContext,
+        row: PartnerCreditChangeRequest,
+        state: PartnerCreditState,
+    ): Promise<PartnerCreditStaleOutcome | null> {
+        const ids = (row.payload.lines ?? [])
+            .filter(l => l.kind === 'counterparty')
+            .map(l => l.subjectId);
+        if (ids.length === 0) return null;
+        const loaded = await this.levels.load(ctx, row.partnerId, ids);
+        const members = await this.levels.memberCount(ctx, row.partnerId, ids);
+        return partnerCreditLinesStaleReason(
+            loaded,
+            members,
+            ids.length,
+            { amountMinor: state.amountMinor, termDays: state.termDays },
+            row.payload,
+        );
+    }
+
+    // Contract locks are taken in id order, inside the partner lock held by the caller.
+    private async writeContracts(
+        ctx: RequestContext,
+        row: PartnerCreditChangeRequest,
+    ): Promise<void> {
+        const lines = (row.payload.lines ?? [])
+            .filter(l => l.kind === 'contract')
+            .sort((a, b) => a.subjectId - b.subjectId);
+        for (const l of lines) {
+            await this.contractApply.applyLine(
+                ctx,
+                {
+                    level: 'contract',
+                    subjectId: l.externalId,
+                    contractId: l.subjectId,
+                    name: l.name,
+                    currentLimit: parseLimitMinor(l.currentAmount) / 100,
+                    requestedLimit: parseLimitMinor(l.requestedAmount) / 100,
+                    currentDebtDays: l.currentTermDays,
+                    requestedDebtDays: l.requestedTermDays,
+                },
+                row,
+            );
+        }
     }
 
     // Only the figures the request changes are assigned; the other keeps the value read under the lock, and the entity save writes the changed columns.
@@ -120,7 +176,9 @@ export class PartnerCreditApplyService {
             operation: 'credit-change',
             reason: `Approved partner credit change ${row.number}`,
             partnerIds: [row.partnerId],
-            counterpartyIds: [],
+            counterpartyIds: (payload.lines ?? [])
+                .filter(l => l.kind === 'counterparty')
+                .map(l => l.subjectId),
             details: {
                 creditLimitFrom: payload.currentAmount,
                 creditLimitTo: payload.requestedAmount,
