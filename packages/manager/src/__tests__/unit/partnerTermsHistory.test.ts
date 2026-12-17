@@ -19,6 +19,7 @@ const term = (id: string, status: string) => ({
     title: `Terms ${id}`,
     status,
     benefitType: 'additional-discount',
+    percent: 5,
     validTo: '2026-06-30T00:00:00.000Z',
 });
 
@@ -56,6 +57,7 @@ describe('partner terms history', () => {
         expect(wrapper.text()).toContain('Terms 1');
         expect(wrapper.text()).toContain('Expired');
         expect(wrapper.text()).toContain('Rejected');
+        expect(wrapper.text()).toContain('extra discount 5%');
         expect(wrapper.get('[data-testid=partner-terms-history-more]').text()).toContain('12');
     });
 

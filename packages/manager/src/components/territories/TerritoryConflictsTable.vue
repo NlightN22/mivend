@@ -91,5 +91,10 @@ watch(
                 }"
             />
         </template>
+        <template #cell-territories="{ data }">
+            <span :title="(data as ConflictRow).territories">{{
+                (data as ConflictRow).territories
+            }}</span>
+        </template>
     </MvAdvancedDataTable>
 </template>

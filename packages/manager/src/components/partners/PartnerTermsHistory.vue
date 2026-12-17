@@ -73,7 +73,11 @@ async function toggle(): Promise<void> {
                             :variant="item.status === 'rejected' ? 'danger' : 'neutral'"
                             >{{ t(`partners.terms.historyStatus.${item.status}`) }}</MvStatusBadge
                         >
-                        {{ `${benefitTypeLabel(item.benefitType)} ${benefitText(item)}` }}
+                        {{
+                            item.benefitType === 'additional-discount'
+                                ? t('partners.terms.benefit', { percent: item.percent })
+                                : `${benefitTypeLabel(item.benefitType)} ${benefitText(item)}`
+                        }}
                         · {{ t('partners.terms.until', { date: formatDate(item.validTo) }) }}
                     </span>
                 </li>
