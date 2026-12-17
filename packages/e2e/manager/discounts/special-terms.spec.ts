@@ -109,15 +109,10 @@ test('a filing with a commitment of the picked counterparty is accepted and open
     page,
 }) => {
     await fillForm(page, 'e2e-with-link');
-    const contractButton = page.getByRole('button', { name: 'Contract', exact: true });
-    await contractButton.evaluate(el => el.scrollIntoView({ block: 'start' }));
-    await contractButton.click();
-    await page
-        .getByTestId('search-select-option')
-        .filter({ hasText: contractName })
-        .first()
-        .click();
-    const commitments = page.locator('.discount-grant-commitment select');
+    const contractSelect = page.getByRole('combobox', { name: 'Contract', exact: true });
+    const option = contractSelect.getByRole('option', { name: new RegExp(`· ${contractName}$`) });
+    await contractSelect.selectOption({ label: (await option.textContent()) ?? '' });
+    const commitments = page.getByRole('combobox', { name: /^Commitment/ });
     await expect(commitments).toBeVisible({ timeout: 15000 });
     await commitments.selectOption(commitmentId);
     await page.getByRole('button', { name: 'Send for approval' }).click();
