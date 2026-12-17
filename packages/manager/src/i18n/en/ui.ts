@@ -119,6 +119,8 @@ export default {
     entityFilter_warehouse: 'Warehouse',
     entityFilter_branch: 'Branch',
     entityFilter_department: 'Department',
+    entityFilter_brand: 'Brand',
+    entityFilter_territory: 'Territory',
     entityFilter_salesChannel: 'Sales channel',
     entityFilter_territoryHead: 'Territory head',
     entityFilter_territoryAssignee: 'Territory assignee',

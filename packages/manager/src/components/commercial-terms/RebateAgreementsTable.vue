@@ -60,6 +60,10 @@ const rows = computed(() =>
     list.items.value.map(item => ({
         ...item,
         partner: item.partnerName ?? '',
+        partnerTerritory: item.territoryNames ?? '—',
+        brand: item.wholeAssortment
+            ? t('commercialTerms.rebates.allBrands')
+            : (item.brandNames ?? '—'),
         rate: registerRateView(item),
         goal: registerGoalView(item),
         lastSettlement: registerLastSettlement(item),

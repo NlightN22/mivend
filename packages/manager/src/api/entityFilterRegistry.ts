@@ -18,7 +18,9 @@ import {
     useTerritoryHeadFilterOptions,
 } from '../composables/useTerritoryFilterPeople';
 import { customerGroupSuggest, customerSuggest } from './customersSuggest';
+import { brandSuggest } from './brandSuggest';
 import { partnerSuggest } from './partnerSuggest';
+import { territorySuggest } from './territorySuggest';
 import { tradingPointSuggest } from './tradingPointSuggest';
 
 export type EntityKey =
@@ -33,10 +35,12 @@ export type EntityKey =
     | 'organizationByErpId'
     | 'product'
     | 'manufacturer'
+    | 'brand'
     | 'warehouse'
     | 'branch'
     | 'department'
     | 'salesChannel'
+    | 'territory'
     | 'territoryHead'
     | 'territoryAssignee'
     | 'orderStatus';
@@ -182,6 +186,13 @@ export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
         true,
         true,
     ),
+    brand: spec(
+        'brand',
+        { kind: 'lookup', lookup: brandSuggest, tokenValues: true },
+        'brand',
+        ['brand'],
+        false,
+    ),
     warehouse: spec('warehouse', { kind: 'report' }, 'warehouse', ['warehouse'], true),
     branch: spec('branch', options(useBranchFilterOptions), 'branchId', ['branch'], true),
     department: spec(
@@ -196,6 +207,13 @@ export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
         options(useSalesChannelFilterOptions),
         'channelId',
         ['salesChannel'],
+        false,
+    ),
+    territory: spec(
+        'territory',
+        { kind: 'lookup', lookup: territorySuggest, tokenValues: true },
+        'territory',
+        ['partnerTerritory'],
         false,
     ),
     territoryHead: spec(

@@ -24,6 +24,7 @@ describe('entity filter registry', () => {
         expect([...ENTITIES].sort()).toEqual(
             [
                 'administrator',
+                'brand',
                 'branch',
                 'customer',
                 'customerGroup',
@@ -37,6 +38,7 @@ describe('entity filter registry', () => {
                 'partner',
                 'product',
                 'salesChannel',
+                'territory',
                 'territoryAssignee',
                 'territoryHead',
                 'tradingPoint',
@@ -98,6 +100,21 @@ describe('entity filter registry', () => {
         });
         expect(filter.filterSuggest).toBeTypeOf('function');
         expect(filter.filterGroupSuggest).toBeTypeOf('function');
+    });
+
+    it.each([
+        ['territory', 'territory'],
+        ['brand', 'brand'],
+    ] as const)('the %s filter is a bounded name lookup carrying the id', (entity, field) => {
+        const filter = entityFilter(entity, { serverField: field });
+        expect(filter).toMatchObject({
+            filterType: 'reference',
+            filterField: field,
+            filterOperators: ['in', 'notIn'],
+            filterTokenValues: true,
+        });
+        expect(filter.filterSuggest).toBeTypeOf('function');
+        expect(filter.filterNullable).toBeUndefined();
     });
 
     it('takes nullability from the registry, a label key, or an explicit opt-out', () => {
