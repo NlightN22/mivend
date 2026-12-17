@@ -605,6 +605,7 @@ timestamp; prod measured a 60 s sweep every 3 minutes before this). A job left `
 (`lost-sweep-recovery.ts`: `RUNNING` and started before this process, error "Lost at a worker restart"), so the sweep resumes in
 minutes after a deploy. A job unsettled for 20 minutes (prod sweeps take 1-1.5 minutes, max 81 s) is a lost job of a crashed worker
 and is ignored and logged as "Ignoring stale unsettled apply-collection-filters job"; the row itself stays in `job_record`.
+Assumption: if two worker processes ever hold the queue together (a rollout overlap), the new one fails the old one's live sweep as lost; the old one overwrites the state when it ends, so the cost is one duplicate sweep.
 Other self-guarded work needs no such step: the inbox expiry pass holds a transaction advisory lock, and its state row resumes from the cursor.
 
 ### Skipped records counted by reconciliation
