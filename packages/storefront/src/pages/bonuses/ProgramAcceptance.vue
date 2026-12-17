@@ -80,6 +80,7 @@ const errorText = (code: string): string =>
 <style scoped>
 .acc {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     margin: 10px 0;
 }
