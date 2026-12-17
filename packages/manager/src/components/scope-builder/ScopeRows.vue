@@ -5,6 +5,7 @@ import { MvButton, MvEntityActionButton, MvSelect } from '@mivend/ui-kit';
 import type { SettingsScopeSlice } from '../../api/commercialSettings';
 import { newRow, type DraftRow } from '../../utils/scopeDraft';
 import ScopeValueInput from './ScopeValueInput.vue';
+import SliceHelp from './SliceHelp.vue';
 
 const props = defineProps<{
     rows: DraftRow[];
@@ -42,13 +43,16 @@ const remove = (index: number): void =>
 <template>
     <div class="scope-rows">
         <div v-for="(row, index) in rows" :key="index" class="scope-rows__row">
-            <MvSelect
-                class="scope-rows__slice"
-                :model-value="row.sliceKey"
-                :options="sliceOptions"
-                :title="t('scopeBuilder.attribute')"
-                @update:model-value="set(index, rowFor($event))"
-            />
+            <div class="scope-rows__slice">
+                <MvSelect
+                    class="scope-rows__slice-select"
+                    :model-value="row.sliceKey"
+                    :options="sliceOptions"
+                    :title="t('scopeBuilder.attribute')"
+                    @update:model-value="set(index, rowFor($event))"
+                />
+                <SliceHelp :slice="slices.find(s => s.key === row.sliceKey)" />
+            </div>
             <MvSelect
                 class="scope-rows__operator"
                 :model-value="row.operator"
@@ -87,6 +91,17 @@ const remove = (index: number): void =>
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.scope-rows__slice {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.scope-rows__slice-select {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .scope-rows__row {

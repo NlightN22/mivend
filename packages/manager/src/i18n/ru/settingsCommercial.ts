@@ -38,6 +38,19 @@ const settingsCommercial: typeof en = {
             version: 'Версия',
         },
     },
+    sliceHelp: {
+        ask: 'Что означает «{name}»?',
+        intro: 'Что это за признак и откуда берётся его значение.',
+        upTo: 'не старше {n} ч',
+        field: {
+            subject: 'Выбирает',
+            context: 'Источник',
+            valueType: 'Тип значения',
+            unit: 'Единица',
+            freshness: 'Свежесть данных',
+            missingMeaning: 'Если значения нет',
+        },
+    },
     slice: {
         counterparty: {
             group: 'Группа контрагентов',

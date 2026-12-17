@@ -36,6 +36,19 @@ export default {
             version: 'Version',
         },
     },
+    sliceHelp: {
+        ask: 'What does "{name}" mean?',
+        intro: 'What this attribute is and where its value comes from.',
+        upTo: 'up to {n} h old',
+        field: {
+            subject: 'Selects',
+            context: 'Source',
+            valueType: 'Value type',
+            unit: 'Unit',
+            freshness: 'Data freshness',
+            missingMeaning: 'If there is no value',
+        },
+    },
     slice: {
         counterparty: {
             group: 'Counterparty group',

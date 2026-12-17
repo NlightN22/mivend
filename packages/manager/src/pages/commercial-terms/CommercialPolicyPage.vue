@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
+import PolicyHelp from '../../components/settings/policies/PolicyHelp.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -96,6 +97,7 @@ onMounted(load);
                     ? `${t(`commercialPolicies.card.${kind}`)} № ${card.number}`
                     : t(`commercialPolicies.create.${kind}`)
             }}
+            <PolicyHelp :kind="kind" />
         </h1>
         <MvErrorState
             v-if="failed"

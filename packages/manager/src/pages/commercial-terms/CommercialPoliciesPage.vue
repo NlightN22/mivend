@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
+import PolicyHelp from '../../components/settings/policies/PolicyHelp.vue';
 import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -70,8 +71,10 @@ const rows = computed(() => items.value.map(v => ({ ...v })));
 <template>
     <div class="policies-page">
         <CommercialTermsTabs />
-        <h1 class="policies-page__title">{{ t(`commercialPolicies.title.${kind}`) }}</h1>
-        <p class="policies-page__hint">{{ t(`commercialPolicies.hint.${kind}`) }}</p>
+        <h1 class="policies-page__title">
+            {{ t(`commercialPolicies.title.${kind}`) }}
+            <PolicyHelp :kind="kind" />
+        </h1>
         <p>
             <MvButton
                 native-type="button"
@@ -143,12 +146,5 @@ const rows = computed(() => items.value.map(v => ({ ...v })));
     margin: 0 0 6px;
     font-size: 24px;
     letter-spacing: -0.03em;
-}
-
-.policies-page__hint {
-    margin: 0 0 14px;
-    color: var(--app-text-body2);
-    font-size: 14px;
-    max-width: 720px;
 }
 </style>

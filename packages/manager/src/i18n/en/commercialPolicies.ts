@@ -37,6 +37,9 @@ export default {
         applied: 'Used in prices',
         'not-applied': 'Not used in prices',
     },
+    help: {
+        ask: 'What are "{name}"?',
+    },
     enforcementNote: {
         applied:
             'A published version is taken into account in automatic price calculation for the catalogue, cart and order while its period lasts. Manual price changes are not affected. The quantity discount scale shown on product pages is not adjusted.',
