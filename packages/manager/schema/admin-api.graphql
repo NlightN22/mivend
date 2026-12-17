@@ -1576,9 +1576,17 @@ type ContractFile {
   fileName: String!
   id: ID!
 
-  """scan | power-of-attorney-scan | other"""
+  """
+  scan | power-of-attorney-scan | other | amendment | supplementary-agreement
+  """
   kind: String!
   sizeBytes: Int!
+
+  """
+  The object a signed document belongs to (for example rebate-agreement) and its uuid; null for other kinds
+  """
+  subjectType: String
+  subjectUuid: String
   uploadedBy: String
   uuid: String!
 }
@@ -7404,6 +7412,11 @@ type Mutation {
   """
   applyTerritoryRangeGain(confirmation: String!, effectiveDate: String!, territoryId: ID!): TerritoryRangeGainApplied!
 
+  """
+  Approves the stored body; bodySha256 pins the body the approver read (TEMPLATE_CHANGED when it moved).
+  """
+  approveDocumentTemplate(bodySha256: String!, kind: String!): PrintTemplate!
+
   """Assign assets to channel"""
   assignAssetsToChannel(input: AssignAssetsToChannelInput!): [Asset!]!
 
@@ -7858,6 +7871,11 @@ type Mutation {
   previewBulkBatch(parameters: JSON, selection: BulkSelectionInput!, type: String!): BulkBatch!
 
   """
+  Prints the supplement from the approved template and keeps the PDF; refusals carry TEMPLATE_NOT_FOUND, TEMPLATE_NOT_APPROVED or TEMPLATE_VALUE_MISSING (with the placeholder names).
+  """
+  printRebateAgreementSupplement(uuid: String!): RebateAgreementDocument!
+
+  """
   Bottom-up: a line owner proposes an amount for an own line of a draft version.
   """
   proposeSalesPlanLines(proposals: [SalesPlanLineProposalInput!]!, versionId: ID!): SalesPlanVersion!
@@ -7917,6 +7935,11 @@ type Mutation {
   Records a real PaymentRefund row (the external-integration-rules skill: a refund is its own entity, never a negative payment record), modeled on Robokassa's RefundOperation API — providerRefundId mirrors Robokassa's OpKey.
   """
   recordPaymentRefund(amount: Int!, paymentId: ID!, providerRefundId: String, reason: String!, status: String): PaymentRefund!
+
+  """
+  Records the acceptance of the current terms version for a partner; a repeat returns the stored row.
+  """
+  recordRebateProgramAcceptanceOnBehalf(note: String, partnerUuid: String!, programUuid: String!, termsVersion: Int!): RebateProgramAcceptance!
   recordWitnessedPayment(amount: Int!, method: String!, orderId: ID!, organizationId: Int, outcome: String, proformaInvoiceId: Int, rrn: String): Boolean!
 
   """
@@ -8204,6 +8227,11 @@ type Mutation {
   Closes the current control rules of the channel on the day, opens the given ones and rebuilds the range.
   """
   setProductControlRules(channelId: ID!, rules: [TerritoryProductRuleInput!]!, validFrom: String): [ProductControlRule!]!
+
+  """
+  Replaces the covered contracts of a draft; each must be a customer contract of a counterparty linked to the partner.
+  """
+  setRebateAgreementCoveredContracts(contractIds: [ID!]!, uuid: String!): RebateAgreement!
   setRebateAgreementRecipient(counterpartyId: ID!, uuid: String!): RebateAgreement!
   setRebateParticipationRecipient(counterpartyId: ID!, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
   setRoleAccessScopeConfig(accessScopeConfig: String!, roleCode: String!): Boolean!
@@ -8444,8 +8472,15 @@ type Mutation {
   """Update an existing Zone"""
   updateZone(input: UpdateZoneInput!): Zone!
 
-  """A new scan replaces the contract's previous scan."""
-  uploadContractFile(amendmentId: ID, contractId: ID!, file: Upload!, kind: String!): ContractFile!
+  """
+  A new scan replaces the contract's previous scan. A signed-document kind names the object it was signed for (subjectType and subjectUuid) and replaces the previous file of the same object.
+  """
+  uploadContractFile(amendmentId: ID, contractId: ID!, file: Upload!, kind: String!, subjectType: String, subjectUuid: String): ContractFile!
+
+  """
+  Replaces the body of the kind and resets its approval; refusals carry TEMPLATE_* codes.
+  """
+  uploadDocumentTemplate(file: Upload!, kind: String!): PrintTemplate!
   upsertCounterparty(creditBalance: Int!, creditLimit: Int!, departmentId: String, erpGroupLabel: String, erpId: String!, inn: String, isActive: Boolean!, legalName: String!, paymentDelayDays: Int!, priceType: String!, shortName: String!): Counterparty!
   upsertDiscountRule(input: DiscountRuleInput!): DiscountRule!
 
@@ -11414,6 +11449,11 @@ enum Permission {
   """
   AdjustPriceWithinLimit
 
+  """
+  Approve the uploaded body of a document print template so it can be printed; separate from uploading (#484)
+  """
+  ApproveDocumentTemplate
+
   """Authenticated means simply that the user is logged in"""
   Authenticated
 
@@ -11645,6 +11685,11 @@ enum Permission {
   ManageCounterpartyTeam
 
   """
+  Upload the body of a document print template; a new body is not approved until another right approves it (#484)
+  """
+  ManageDocumentTemplates
+
+  """
   Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84)
   """
   ManageErpIntegration
@@ -11769,6 +11814,11 @@ enum Permission {
   ReadDeletedContractPowerOfAttorney
 
   """
+  See the print templates of documents, their state and their body (#484)
+  """
+  ReadDocumentTemplate
+
+  """
   Read the generic entity-version audit trail (who changed what, when) — leadership roles only, distinct from the operational edit permissions on the versioned entities themselves
   """
   ReadEntityHistory
@@ -11864,6 +11914,11 @@ enum Permission {
   Change a counterparty's assignedManagerId — department-head only within their own department, portal-admin unrestricted (see manager-portal-concept.md §3.3)
   """
   ReassignCounterpartyManager
+
+  """
+  Record, on behalf of a partner, its acceptance of the terms of a rebate program (A1)
+  """
+  RecordRebateAcceptance
 
   """
   Requeue failed and rebuild skipped outbound integration events (issue #200); a write action, separate from the read-only ManageErpIntegration health views
@@ -12308,6 +12363,40 @@ type PrintForm {
   Authorized download path of this form's PDF; null until the document is ready.
   """
   pdfUrl: String
+}
+
+"""
+State of the print template of one kind; uploaded is false until a body exists.
+"""
+type PrintTemplate {
+  approved: Boolean!
+  approvedAt: DateTime
+  approvedByName: String
+  bodySha256: String
+  fileName: String
+  kind: String!
+  label: String!
+  maxBytes: Int!
+  placeholders: [PrintTemplatePlaceholder!]!
+  uploaded: Boolean!
+  uploadedAt: DateTime
+  uploadedByName: String
+}
+
+type PrintTemplateBody {
+  bodySha256: String!
+  html: String!
+  kind: String!
+}
+
+"""
+A value a print fills into a template: kind is text or rows (rows build table rows, place it inside a table body).
+"""
+type PrintTemplatePlaceholder {
+  code: String!
+  kind: String!
+  label: String!
+  source: String!
 }
 
 type Product implements Node {
@@ -13483,8 +13572,16 @@ type Query {
   discountSetupCounts(counterpartyId: ID): DiscountSetupCounts!
   discountSetups(options: DiscountSetupListOptions): DiscountSetupList!
 
+  """
+  The uploaded body for the editor and preview; TEMPLATE_NOT_FOUND when none.
+  """
+  documentTemplateBody(kind: String!): PrintTemplateBody!
+
   """documentKind: special-terms | marketing-activity"""
   documentTemplateOptions(documentKind: String!): DocumentTemplateOptions!
+
+  """One entry per template kind of the code list."""
+  documentTemplates: [PrintTemplate!]!
   documentTypes(counterpartyId: ID): [String!]!
   documents(counterpartyId: ID, options: DocumentListOptions, orderId: ID): DocumentList!
 
@@ -13980,6 +14077,12 @@ type Query {
   province(id: ID!): Province
   provinces(options: ProvinceListOptions): ProvinceList!
   rebateAgreement(uuid: String!): RebateAgreement
+
+  """Newest first, at most 200."""
+  rebateAgreementDocuments(uuid: String!): [RebateAgreementDocument!]!
+
+  """Null when the agreement does not exist."""
+  rebateAgreementSignedDocuments(uuid: String!): RebateSignedDocuments
   rebateAgreements(options: RebateAgreementListOptions): RebateAgreementRowList!
   rebateAgreementsOfPartner(partnerUuid: String!, take: Int): [RebateAgreement!]!
   rebateErpAnomalies(options: RebateErpOptions): RebateErpAnomalyList!
@@ -13988,6 +14091,11 @@ type Query {
   rebateOverlapsOfPartner(partnerUuid: String!): [RebateOverlapApproval!]!
   rebatePartnerCard(partnerUuid: String!): RebatePartnerCard!
   rebateProgram(uuid: String!): RebateProgram
+
+  """
+  Acceptances of a program, narrowed to the partners the caller sees; one partner when given.
+  """
+  rebateProgramAcceptances(partnerUuid: String, programUuid: String!, take: Int): [RebateProgramAcceptance!]!
 
   """
   True when the partner is definitely outside the program scope now, so it is not participating.
@@ -14410,6 +14518,7 @@ type Query {
 type RebateAgreement {
   assortment: RebateAssortment
   belowFloorAllowed: Boolean!
+  coveredContracts: [RebateCoveredContract!]!
   currency: String!
   goalAmount: Float
   goalPartnerCommitmentNumber: String
@@ -14437,6 +14546,23 @@ type RebateAgreement {
   templateVersion: Int!
   uuid: String!
   version: Int!
+}
+
+"""
+A printed document of an agreement; the stored PDF is what downloadUrl serves, whatever the template says now.
+"""
+type RebateAgreementDocument {
+  agreementUuid: String!
+  downloadUrl: String!
+  issuedAt: DateTime!
+  issuedByName: String!
+
+  """
+  Legal name of the organization requisites printed into the document; null when none was found.
+  """
+  organizationName: String
+  templateKind: String!
+  uuid: String!
 }
 
 input RebateAgreementFilterParameter {
@@ -14572,6 +14698,17 @@ type RebateAssortmentProgress {
   missing: [RebateAssortmentItem!]!
   target: Int!
   total: Int!
+}
+
+"""
+A contract the agreement is signed against; isDefault is true for the preview of an unsaved list, saved when the agreement is filed.
+"""
+type RebateCoveredContract {
+  contractId: ID!
+  counterpartyId: ID!
+  isDefault: Boolean!
+  name: String
+  number: String!
 }
 
 type RebateErpAnomaly {
@@ -14798,14 +14935,38 @@ type RebateProgram {
   periodFrom: String!
   periodTo: String!
   publishedToClient: Boolean!
+
+  """
+  Participations accrue only after the partner accepted the current terms version.
+  """
+  requiresAcceptance: Boolean!
   scale: [RebateScaleStep!]!
   settlementInterval: String!
   status: String!
   templateUuid: String!
   templateVersion: Int!
+
+  """
+  The version the partner has to accept; it rises whenever the approved terms change.
+  """
+  termsVersion: Int!
   uuid: String!
   version: Int!
   zeroBaseAllowed: Boolean!
+}
+
+type RebateProgramAcceptance {
+  acceptedAt: DateTime!
+  acceptedByName: String!
+
+  """client, or manager-on-behalf when a manager recorded it"""
+  channel: String!
+  note: String
+  number: String!
+  partnerUuid: String!
+  programUuid: String!
+  termsVersion: Int!
+  uuid: String!
 }
 
 type RebateProgramApproval {
@@ -14816,6 +14977,8 @@ type RebateProgramApproval {
 }
 
 type RebateProgramParticipation {
+  """Highest terms version the partner accepted; null if never."""
+  acceptedTermsVersion: Int
   baseAmount: Float
   exitedOn: String
   goalAmount: Float
@@ -14827,6 +14990,11 @@ type RebateProgramParticipation {
   goalPartnerCommitmentUuid: String
   joinedAt: DateTime!
   joiningMode: String!
+
+  """
+  True when the program requires acceptance and the current terms version is not accepted.
+  """
+  needsAcceptance: Boolean!
   partnerId: String
   partnerName: String
   partnerUuid: String!
@@ -15055,6 +15223,36 @@ input RebateSettlementSortParameter {
   number: SortOrder
   periodTo: SortOrder
   status: SortOrder
+}
+
+"""
+Required, attached and missing signed document kinds of one covered contract.
+"""
+type RebateSignedDocumentContract {
+  attached: [RebateSignedDocumentFile!]!
+  contractId: ID!
+  contractName: String
+  contractNumber: String!
+  missing: [String!]!
+  required: [String!]!
+}
+
+type RebateSignedDocumentFile {
+  downloadUrl: String!
+  fileName: String!
+  kind: String!
+  uuid: String!
+}
+
+"""
+blocking: the control policy refuses filing and activation while a document is missing (consequence block).
+"""
+type RebateSignedDocuments {
+  agreementUuid: String!
+  blocking: Boolean!
+  complete: Boolean!
+  contracts: [RebateSignedDocumentContract!]!
+  defaulted: Boolean!
 }
 
 type RebateTemplate {
@@ -16589,6 +16787,9 @@ input SaveRebateProgramDraftInput {
   metric: String!
   periodFrom: String!
   periodTo: String!
+
+  """Editable only in a draft; false when omitted."""
+  requiresAcceptance: Boolean
   scale: [RebateScaleStepInput!]!
   settlementInterval: String!
   templateUuid: String!

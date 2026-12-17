@@ -301,6 +301,8 @@ type ClientRebateGrowthProgress {
 }
 
 type ClientRebateProgram {
+  """Highest version the partner accepted; null if never."""
+  acceptedTermsVersion: Int
   assortment: ClientRebateAssortment
   currency: String!
   deadline: String!
@@ -308,13 +310,35 @@ type ClientRebateProgram {
 
   """Cap of the bonus of the partner in this program; null when none."""
   limitAmount: Float
+
+  """
+  True when acceptance is required and the current terms version is not accepted.
+  """
+  needsAcceptance: Boolean!
   number: String!
   periodFrom: String!
   periodTo: String!
   progress: ClientRebateProgramProgress
+
+  """The program pays only after the partner accepted its terms."""
+  requiresAcceptance: Boolean!
   settlementInterval: String!
   started: Boolean!
   status: String!
+
+  """
+  Rises whenever the approved terms change; the acceptance is of one version.
+  """
+  termsVersion: Int!
+  uuid: String!
+}
+
+type ClientRebateProgramAcceptance {
+  acceptedAt: DateTime!
+  channel: String!
+  number: String!
+  programUuid: String!
+  termsVersion: Int!
   uuid: String!
 }
 
@@ -2532,6 +2556,11 @@ type Mutation {
   acceptLegalDocuments(input: [LegalAcceptanceInput!]!, locale: String): [LegalDocumentStatus!]!
 
   """
+  Accepts the given terms version for the own partner; a repeat returns the stored acceptance, an older version is refused (rebate.TERMS_VERSION_CHANGED).
+  """
+  acceptRebateProgramTerms(programUuid: String!, termsVersion: Int!): ClientRebateProgramAcceptance!
+
+  """
   Adds an item to the Order. If custom fields are defined on the OrderLine entity, a third argument 'customFields' will be available.
   """
   addItemToOrder(customFields: OrderLineCustomFieldsInput = null, productVariantId: ID!, quantity: Int!): UpdateOrderItemsResult!
@@ -3588,6 +3617,11 @@ enum Permission {
   """
   AdjustPriceWithinLimit
 
+  """
+  Approve the uploaded body of a document print template so it can be printed; separate from uploading (#484)
+  """
+  ApproveDocumentTemplate
+
   """Authenticated means simply that the user is logged in"""
   Authenticated
 
@@ -3819,6 +3853,11 @@ enum Permission {
   ManageCounterpartyTeam
 
   """
+  Upload the body of a document print template; a new body is not approved until another right approves it (#484)
+  """
+  ManageDocumentTemplates
+
+  """
   Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84)
   """
   ManageErpIntegration
@@ -3943,6 +3982,11 @@ enum Permission {
   ReadDeletedContractPowerOfAttorney
 
   """
+  See the print templates of documents, their state and their body (#484)
+  """
+  ReadDocumentTemplate
+
+  """
   Read the generic entity-version audit trail (who changed what, when) — leadership roles only, distinct from the operational edit permissions on the versioned entities themselves
   """
   ReadEntityHistory
@@ -4038,6 +4082,11 @@ enum Permission {
   Change a counterparty's assignedManagerId — department-head only within their own department, portal-admin unrestricted (see manager-portal-concept.md §3.3)
   """
   ReassignCounterpartyManager
+
+  """
+  Record, on behalf of a partner, its acceptance of the terms of a rebate program (A1)
+  """
+  RecordRebateAcceptance
 
   """
   Requeue failed and rebuild skipped outbound integration events (issue #200); a write action, separate from the read-only ManageErpIntegration health views
