@@ -20,12 +20,12 @@ afterAll(async () => {
     await dropTestSchema(f.schema);
 });
 
-const iso = (date: Date): string => new Intl.DateTimeFormat('en-CA').format(date);
+const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const now = new Date();
 const today = iso(now);
 const period = {
-    from: iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-    to: iso(new Date(now.getFullYear(), now.getMonth() + 2, 0)),
+    from: iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))),
+    to: iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0))),
 };
 
 async function targetTerritory(channelId = f.channel): Promise<number> {

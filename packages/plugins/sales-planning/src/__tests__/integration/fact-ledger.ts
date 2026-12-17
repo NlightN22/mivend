@@ -13,11 +13,11 @@ import type { CompositionFixture } from './composition-fixture';
 export const SOLD_PER_DAY: Record<string, number> = { 'p-bolt': 1000, 'p-nut': 100 };
 
 const DAY = 86_400_000;
-const iso = (date: Date): string => new Intl.DateTimeFormat('en-CA').format(date);
+const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const now = new Date();
-const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-const last = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0));
+const midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 const daysBetween = (from: Date, to: Date): number => Math.round((+to - +from) / DAY);
 
 export const today = iso(now);

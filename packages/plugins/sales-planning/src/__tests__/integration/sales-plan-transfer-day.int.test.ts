@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { channelLockKey, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
+import {
+    channelLockKey,
+    Territory,
+    TerritoryTransferRequest,
+    todayIso,
+} from '@mivend/plugin-territories';
 import { dropTestSchema, mirrorPartnerOf, withAggregateLock } from 'shared';
 
 import { COMPOSITION_CHANGED } from '../../composition-errors';
@@ -21,7 +26,7 @@ afterAll(async () => {
     await dropTestSchema(f.schema);
 });
 
-const today = new Intl.DateTimeFormat('en-CA').format(new Date());
+const today = todayIso();
 
 async function submittedMove(): Promise<number> {
     const target = await f.dataSource.getRepository(Territory).save(
