@@ -55,7 +55,9 @@ export class PartnerWriteService {
             name: input.name?.trim() || counterparty.shortName || counterparty.legalName,
             status: input.status,
         });
-        const owner = input.responsibleAdministratorId ?? creatorId;
+        // Vendure decodes ID inputs to numbers; the team is a list of strings.
+        const chosen = input.responsibleAdministratorId;
+        const owner = chosen == null ? creatorId : String(chosen);
         await this.scopes.assertCanOwn(ctx, owner);
         return withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
             await this.links.assertFree(tx, counterpartyId);

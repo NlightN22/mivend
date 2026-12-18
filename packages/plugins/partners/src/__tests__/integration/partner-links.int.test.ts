@@ -200,6 +200,20 @@ describe('partner status', () => {
 });
 
 describe('partner visibility and ownership', () => {
+    it('a head creates a partner for a subordinate although the id arrives decoded as a number', async () => {
+        const counterpartyId = String(await f.counterparty('Decoded'));
+        f.state.scope = { kind: 'department', administratorId: 3, teamManagerIds: ['4'] };
+        const create = (responsibleAdministratorId: unknown): Promise<unknown> =>
+            f.write.createManual(f.ctx, {
+                counterpartyId,
+                responsibleAdministratorId: responsibleAdministratorId as string,
+            });
+        await expect(create(9)).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_RESPONSIBLE_OUT_OF_SCOPE' },
+        });
+        await expect(create(4)).resolves.toMatchObject({ id: expect.anything() });
+    });
+
     it('a manager sees and edits only owned or subtree partners and cannot hand one outside the team', async () => {
         const mine = await partner('Mine', '3');
         const team = await partner('Team', '4');
