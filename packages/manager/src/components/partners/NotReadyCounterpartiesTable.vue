@@ -171,7 +171,7 @@ function applyView(state: TableViewState): void {
                 v-for="code in (data as Row).reasons"
                 :key="code"
                 variant="warning"
-                clamp
+                class="not-ready-reason"
                 >{{ t(notReadyReasonKey(code)) }}</MvStatusBadge
             >
         </template>
@@ -182,6 +182,11 @@ function applyView(state: TableViewState): void {
 </template>
 
 <style scoped>
+.mv-status-badge.not-ready-reason {
+    white-space: normal;
+    line-height: 16px;
+}
+
 a {
     color: var(--app-nav-accent);
     text-decoration: none;
