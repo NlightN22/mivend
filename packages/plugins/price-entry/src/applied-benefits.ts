@@ -19,6 +19,16 @@ export interface CartBenefits {
     next: NextBenefit[];
 }
 
+export interface SecuredLine {
+    orderLineId: string;
+    orderedQuantity: number;
+    securedQuantity: number;
+}
+
+export interface OrderBenefits extends CartBenefits {
+    lines: SecuredLine[];
+}
+
 export interface WinnerGroup {
     kind: string;
     ruleId: string | null;

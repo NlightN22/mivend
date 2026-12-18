@@ -135,11 +135,10 @@ export class LineDiscountService {
     ): Promise<number | null> {
         const memo = new LookupMemo();
         await this.priceResolution.preload(ctx, order, memo);
-        const documentAmount = order.lines.reduce((sum, l) => sum + l.linePriceWithTax, 0);
         const { customerPrice } = await this.priceResolution.resolve(
             ctx,
             String(line.productVariantId),
-            { order, quantity: line.quantity, documentAmount },
+            { order, quantity: line.quantity, lineId: String(line.id) },
             { memo },
         );
         return customerPrice;

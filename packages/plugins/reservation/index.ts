@@ -19,6 +19,9 @@ export type {
 export { ReservationExpiryService } from './src/reservation-expiry.service';
 export { freeQuantity } from './src/free-stock';
 export { ReservationAvailabilityService } from './src/reservation-availability.service';
+export { SecuredStockService } from './src/secured-stock.service';
+export { secureLines } from './src/secured-quantity';
+export type { DemandLine, StockSnapshot } from './src/secured-quantity';
 export {
     OrderReservedEvent,
     OrderStaffConfirmedEvent,

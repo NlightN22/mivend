@@ -50,7 +50,7 @@ describe('ProductVariant.tierProgress', () => {
     it("uses the quantity of the variant's own line in the active order", async () => {
         const order = {
             lines: [
-                { productVariantId: 1, quantity: 7 },
+                { id: 5, productVariantId: 1, quantity: 7 },
                 { productVariantId: 2, quantity: 3 },
             ],
         };
@@ -60,7 +60,7 @@ describe('ProductVariant.tierProgress', () => {
         expect(resolveTierProgress).toHaveBeenCalledWith(
             ctx,
             '1',
-            { order, quantity: 7 },
+            { order, quantity: 7, lineId: '5' },
             expect.anything(),
         );
     });

@@ -16,7 +16,12 @@ export const shopApiSchema: DocumentNode = gql`
     type TierProgress {
         facetName: String!
         metric: TierMetric!
+        "Counts only the secured quantity (in stock or reserved)"
         current: Float!
+        "The same metric over the ordered quantity"
+        ordered: Float!
+        "What the secured quantity lacks to the next threshold; null without one"
+        missing: Float
         currentPercent: Int
         nextThreshold: Float
         nextPercent: Int
@@ -31,6 +36,8 @@ export const shopApiSchema: DocumentNode = gql`
 
     extend type OrderLine {
         compareAtPrice: Int
+        "Part of the ordered quantity that is in stock or reserved"
+        securedQuantity: Int
         tierProgress: TierProgress
     }
 `;

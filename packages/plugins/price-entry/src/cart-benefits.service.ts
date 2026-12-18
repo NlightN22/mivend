@@ -15,6 +15,8 @@ import {
     type AppliedBenefit,
     type CartBenefits,
     type NextBenefit,
+    type OrderBenefits,
+    type SecuredLine,
     type WinnerGroup,
 } from './applied-benefits';
 import { ClientTermsReadService, OWN_COUNTERPARTY, SHOWN } from './client-terms-read.service';
@@ -25,6 +27,7 @@ import { OrderDiscountService } from './order-discount.service';
 import type { PublishedSource } from './price-explanation';
 import { PriceResolutionService } from './price-resolution.service';
 import { PriceTraceCollector, toLineTrace, type LineTrace } from './price-trace';
+import { QualifyingLinesService } from './qualifying-lines';
 import { shownRuleIds } from './rule-publication';
 
 const MAX_INT4 = 2_147_483_647;
@@ -41,6 +44,7 @@ export class CartBenefitsService {
         private readonly orderDiscounts: OrderDiscountService,
         private readonly prices: PriceResolutionService,
         private readonly terms: ClientTermsReadService,
+        private readonly qualifying: QualifyingLinesService,
     ) {}
 
     // Takes no id: only the caller's own active order is ever priced.
@@ -60,15 +64,32 @@ export class CartBenefitsService {
     }
 
     // Staff read of an order the caller has already been cleared to see: a draft is priced now, a placed order keeps its stored decisions.
-    async forStaffOrder(ctx: RequestContext, orderId: ID): Promise<CartBenefits> {
+    async forStaffOrder(ctx: RequestContext, orderId: ID): Promise<OrderBenefits> {
+        const none = { ...EMPTY, lines: [] };
         const order = await this.loadOrder(ctx, orderId);
-        if (!order) return EMPTY;
+        if (!order) return none;
         const counterparty = await this.orderCounterparty(ctx, order);
-        if (!counterparty) return EMPTY;
+        if (!counterparty) return none;
+        const lines = await this.securedLines(ctx, order);
         if (DRAFT_STATES.includes(order.state)) {
-            return order.lines.length ? this.priced(ctx, order, counterparty) : EMPTY;
+            return order.lines.length
+                ? { ...(await this.priced(ctx, order, counterparty)), lines }
+                : none;
         }
-        return { applied: await this.storedApplied(ctx, order.id, counterparty), next: [] };
+        const applied = await this.storedApplied(ctx, order.id, counterparty);
+        return { applied, next: [], lines };
+    }
+
+    private async securedLines(ctx: RequestContext, order: Order): Promise<SecuredLine[]> {
+        // ERP orders are never repriced here, so they have no threshold quantities.
+        if ((order.customFields as { isExternal?: boolean })?.isExternal || !order.lines.length)
+            return [];
+        const lines = await this.qualifying.forOrder(ctx, order);
+        return lines.map(l => ({
+            orderLineId: l.lineId!,
+            orderedQuantity: l.ordered,
+            securedQuantity: l.quantity,
+        }));
     }
 
     private loadOrder(ctx: RequestContext, id: ID): Promise<Order | null> {
@@ -175,13 +196,12 @@ export class CartBenefitsService {
     ): Promise<NextBenefit[]> {
         const memo = new LookupMemo();
         await this.prices.preload(ctx, order, memo);
-        const total = order.lines.reduce((sum, l) => sum + l.linePriceWithTax, 0);
         const next: NextBenefit[] = [];
         let budget = MAX_CONFIRMATIONS;
         for (const line of order.lines) {
             const trace = traces.get(String(line.id));
             if (!trace || budget <= 0) continue;
-            const step = await this.confirmedStep(ctx, order, line, trace, total, memo, {
+            const step = await this.confirmedStep(ctx, order, line, trace, memo, {
                 spend: () => {
                     budget -= 1;
                     return budget >= 0;
@@ -211,7 +231,6 @@ export class CartBenefitsService {
         order: Order,
         line: OrderLine,
         trace: LineTrace,
-        total: number,
         memo: LookupMemo,
         hint: { spend: () => boolean; offerable: (ruleId: string) => Promise<boolean> },
     ): Promise<NextBenefit | null> {
@@ -220,17 +239,16 @@ export class CartBenefitsService {
         const unitPrice = line.quantity > 0 ? line.linePriceWithTax / line.quantity : 0;
         for (const add of quantitySteps(trace, { weightKg: weight, unitPrice })) {
             if (!hint.spend()) return null;
+            const lineId = String(line.id);
+            const hinted = { order, quantity: line.quantity + add, lineId };
+            const lines = await this.prices.qualifyingLines(ctx, hinted, variantId, memo);
+            // Only goods in stock are offered.
+            if (lines.find(l => l.lineId === lineId)?.quantity !== hinted.quantity) continue;
             const collector = new PriceTraceCollector();
-            const { customerPrice } = await this.prices.resolve(
-                ctx,
-                variantId,
-                {
-                    order,
-                    quantity: line.quantity + add,
-                    documentAmount: total + Math.round(add * unitPrice),
-                },
-                { memo, trace: collector },
-            );
+            const { customerPrice } = await this.prices.resolve(ctx, variantId, hinted, {
+                memo,
+                trace: collector,
+            });
             const after = toLineTrace(collector, customerPrice);
             const percent = after?.percent ?? 0;
             if (after && after.customerPrice < trace.customerPrice && percent > 0) {

@@ -25,6 +25,7 @@ import {
     mapSetupEntities,
     resetSetupTables,
 } from './discount-setup-harness';
+import { stubQualifyingLines } from '../stock-stub';
 
 const variant = {
     id: 1,
@@ -80,6 +81,7 @@ beforeAll(async () => {
         { getBestPromoPercent: async () => null } as never,
         new DiscountSetupRulesService(connection),
         { priceRules: async () => ({ priority: null, cap: null }) } as never,
+        stubQualifyingLines(),
     );
     setups = new DiscountSetupService(connection);
     vi.spyOn(resolution, 'preload').mockResolvedValue(undefined);

@@ -13,7 +13,6 @@ import {
 import { DiscountRuleService } from '../../discount-rule.service';
 import { buildAggregates, VariantLookups } from '../../order-aggregates';
 import { toFacetsAndWeight } from '../../order-preload';
-import type { OrderPricingContext } from '../../price-resolution.service';
 
 const bigintToNumber = {
     to: (v: number | null) => v,
@@ -125,24 +124,8 @@ async function percentFor(lines: CartLine[], priced: string): Promise<number | n
             return toFacetsAndWeight(languageCtx, variantOf(l.maker, l.weight));
         },
     };
-    const line = byId.get(priced)!;
-    const { facetValues, weight } = await lookups.getVariantFacetsAndWeight(ctx, priced);
-    const orderContext = {
-        quantity: line.quantity,
-        order: {
-            lines: lines.map(l => ({ productVariantId: l.variantId, quantity: l.quantity })),
-        },
-    } as unknown as OrderPricingContext;
-    const { weightByFacet, amountByFacet } = await buildAggregates(
-        lookups,
-        ctx,
-        priced,
-        facetValues,
-        weight,
-        line.price,
-        PRICE_TYPE,
-        orderContext,
-    );
+    const { facetValues } = await lookups.getVariantFacetsAndWeight(ctx, priced);
+    const { weightByFacet, amountByFacet } = await buildAggregates(lookups, ctx, PRICE_TYPE, lines);
     return service.getBestPercent(
         ctx,
         PRICE_TYPE,

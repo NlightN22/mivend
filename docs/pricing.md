@@ -438,12 +438,12 @@ price" action instead of a dash; guests see "Log in to see prices".
 
 Special terms give one of four benefits (`benefitType` on the request, registry row and `DiscountRule`):
 
-| Benefit | Price of a unit |
-| --- | --- |
+| Benefit               | Price of a unit                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `additional-discount` | `round(customer base price x (1 - percent/100))`, only for the rule's price type; the highest percent of all sources wins |
-| `final-discount` | `round(list price of the rule's price type x (1 - percent/100))`, whatever the customer's own price type |
-| `fixed-price` | `fixedPrice` (minor units per unit, channel currency), for 1 to 100 chosen products or one product group value |
-| `markup` | the negative-percent form of an additional discount (`percent` -100 to -1): `round(base price x (1 - percent/100))` |
+| `final-discount`      | `round(list price of the rule's price type x (1 - percent/100))`, whatever the customer's own price type                  |
+| `fixed-price`         | `fixedPrice` (minor units per unit, channel currency), for 1 to 100 chosen products or one product group value            |
+| `markup`              | the negative-percent form of an additional discount (`percent` -100 to -1): `round(base price x (1 - percent/100))`       |
 
 A markup (#499) is given to named counterparties only (never company-wide, and a rule without a customer grant applies to
 nobody), has no thresholds and no below-floor request, and competes by max like every percent, so it applies only when
@@ -502,6 +502,22 @@ Vendure promotion, not part of the line's list price:
   Supported: at least 200 lines.
 - Progress (`tierProgress`) is derived from the order's quantities, independent of prices.
 - Catalog progress: `ProductVariant.tierProgress` reads the caller's own active order (null for a guest, 0 of N for an empty cart). It considers only the nearest unreached rung, so a rung weaker than the current discount hides a stronger later one; the storefront also hides the ladder in that case (`useTierProgressView`).
+
+## Qualifying quantity (#514, ADR-010 "qualifying quantity")
+
+A threshold inside one order (weight or amount ladder, promo trigger quantity, setup quantity or amount condition,
+tier progress, the next-step hint) counts per line `min(ordered, secured)`. `QualifyingLinesService.forOrder` is the
+only source of those lines; no evaluator reads `OrderLine.quantity` for a threshold.
+
+- Before a reservation the secured quantity is the free stock of the servicing branch's warehouses, one location per
+  line as reservation allocates it, consumed in line order (`secureLines`); a soft hold is added back. Organization
+  stock and goods in transit are not counted. No servicing branch or branch warehouse means nothing is secured.
+- After a reservation (an active row or a current ERP hand-over) it is the line's reserved quantity; a line added
+  later counts nothing until reserved.
+- Only thresholds are limited: a reached discount applies to the whole ordered quantity of the line.
+- Prices are re-evaluated on order mutations only; a stock change alone does not reprice the order.
+- API: `OrderLine.securedQuantity` (Shop), `OrderBenefits.lines` (Admin), `TierProgress.current` (secured),
+  `ordered` and `missing`. The next-step hint offers only a quantity that is in stock.
 
 ## Decision trace (#481, ADR-010)
 

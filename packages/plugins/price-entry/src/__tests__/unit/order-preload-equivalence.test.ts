@@ -5,6 +5,7 @@ import { LookupMemo } from '../../lookup-memo';
 import { DiscountSetupRulesService } from '../../discount-setup-rules.service';
 import { PromoDiscountRuleService } from '../../promo-discount-rule.service';
 import { PriceResolutionService } from '../../price-resolution.service';
+import { stubQualifyingLines } from '../stock-stub';
 
 const ctx = { languageCode: 'en' } as unknown as RequestContext;
 
@@ -89,6 +90,7 @@ const service = new PriceResolutionService(
     new PromoDiscountRuleService(connection),
     new DiscountSetupRulesService(connection),
     { priceRules: async () => ({ priority: null, cap: null }) } as never,
+    stubQualifyingLines(),
 );
 
 // two lines of v1, a variant without a price for the customer's type, a product without externalId

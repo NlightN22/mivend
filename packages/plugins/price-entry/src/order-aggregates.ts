@@ -1,9 +1,7 @@
 import { RequestContext } from '@vendure/core';
 
-import { VariantFacetValue } from './discount-rule.service';
 import { LookupMemo } from './lookup-memo';
 import { VariantFacetsAndWeight } from './order-preload';
-import type { OrderPricingContext } from './price-resolution.service';
 
 export interface FacetAggregates {
     weightByFacet: Map<string, number>;
@@ -28,49 +26,25 @@ export function facetKey(facetCode: string, valueCode: string): string {
     return `${facetCode}:${valueCode}`;
 }
 
-// Skips the variant's own existing line: on adjustOrderLine orderContext.quantity is already
-// the post-change value, so counting that line too would double-count it.
 export async function buildAggregates(
     lookups: VariantLookups,
     ctx: RequestContext,
-    variantId: string,
-    thisFacetValues: VariantFacetValue[],
-    thisWeight: number,
-    thisBasePrice: number,
     priceTypeCode: string,
-    orderContext: OrderPricingContext,
+    lines: Array<{ variantId: string; quantity: number }>,
     memo?: LookupMemo,
 ): Promise<FacetAggregates> {
     const weightByFacet = new Map<string, number>();
     const amountByFacet = new Map<string, number>();
-    const addContribution = (
-        facetValues: VariantFacetValue[],
-        weightKg: number,
-        amount: number,
-    ): void => {
+    for (const line of lines) {
+        const [{ facetValues, weight }, price] = await Promise.all([
+            lookups.getVariantFacetsAndWeight(ctx, line.variantId, memo),
+            lookups.forVariant(ctx, line.variantId, priceTypeCode, memo),
+        ]);
         for (const fv of facetValues) {
             const key = facetKey(fv.facetCode, fv.valueCode);
-            weightByFacet.set(key, (weightByFacet.get(key) ?? 0) + weightKg);
-            amountByFacet.set(key, (amountByFacet.get(key) ?? 0) + amount);
+            weightByFacet.set(key, (weightByFacet.get(key) ?? 0) + weight * line.quantity);
+            amountByFacet.set(key, (amountByFacet.get(key) ?? 0) + (price ?? 0) * line.quantity);
         }
-    };
-
-    // orderContext.quantity is already the post-change value for both addItemToOrder and adjustOrderLine.
-    addContribution(
-        thisFacetValues,
-        thisWeight * orderContext.quantity,
-        thisBasePrice * orderContext.quantity,
-    );
-
-    for (const line of orderContext.order.lines) {
-        const lineVariantId = String(line.productVariantId);
-        if (lineVariantId === variantId) continue;
-        const [{ facetValues, weight }, price] = await Promise.all([
-            lookups.getVariantFacetsAndWeight(ctx, lineVariantId, memo),
-            lookups.forVariant(ctx, lineVariantId, priceTypeCode, memo),
-        ]);
-        addContribution(facetValues, weight * line.quantity, (price ?? 0) * line.quantity);
     }
-
     return { weightByFacet, amountByFacet };
 }

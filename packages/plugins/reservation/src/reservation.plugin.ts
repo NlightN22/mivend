@@ -49,6 +49,7 @@ import { adminApiSchema } from './reservation.schema';
 import { ReservationSettings } from './reservation-settings';
 import { ReservationAccessService } from './reservation-access.service';
 import { ReservationAvailabilityService } from './reservation-availability.service';
+import { SecuredStockService } from './secured-stock.service';
 import { ProductVariantStockResolver } from './product-variant-stock.resolver';
 import { AllowOrderOverStockService } from './over-stock/allow-order-over-stock.service';
 import { OrderLineShortOfStockResolver } from './over-stock/order-line-short-of-stock.resolver';
@@ -179,6 +180,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         OrderCancelSerialService,
         OrderErpStatusService,
         ReservationAvailabilityService,
+        SecuredStockService,
         StockLevelService,
         AllowOrderOverStockService,
         ErpOrderReserveService,
@@ -194,6 +196,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         ReservationService,
         SoftReservationService,
         ReservationAvailabilityService,
+        SecuredStockService,
         OrderCheckSubjectLoader,
         OrderLineAvailabilityPortRegistry,
         OrderLinesEditPortRegistry,

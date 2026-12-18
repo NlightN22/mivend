@@ -4,7 +4,7 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, EntityNotFoundError, RequestContext } from '@vendure/core';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 
-import type { CartBenefits } from './applied-benefits';
+import type { OrderBenefits } from './applied-benefits';
 import { CartBenefitsService } from './cart-benefits.service';
 
 @Resolver()
@@ -19,7 +19,7 @@ export class OrderBenefitsAdminResolver {
     async orderBenefits(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
-    ): Promise<CartBenefits> {
+    ): Promise<OrderBenefits> {
         if (
             !(await this.orderVisibility.visibleIds(ctx, [args.orderId])).has(String(args.orderId))
         ) {

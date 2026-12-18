@@ -105,6 +105,22 @@ export class ErpOrderService {
         Object.assign(order.customFields, changed);
     }
 
+    // The branch the order is, or on placement would be, served by.
+    async servicingBranchOf(ctx: RequestContext, order: Order): Promise<string | null> {
+        const stored = order.customFields?.branchId;
+        if (stored) return stored;
+        const chosen = order.customFields?.tradingPointId;
+        const point = chosen
+            ? await this.tradingPointService.findById(ctx, chosen)
+            : order.customerId
+              ? await this.tradingPointService.getPreferredForCustomer(ctx, order.customerId)
+              : null;
+        const counterparty = order.customerId
+            ? await this.counterpartyService.getForCustomer(ctx, order.customerId)
+            : null;
+        return this.servicingBranchId(ctx, point, counterparty?.branchId);
+    }
+
     // Null means the order cannot be routed to any branch and must not enter placement.
     async findUnroutableReason(ctx: RequestContext, order: Order): Promise<string | null> {
         if (!order.customerId) return null;

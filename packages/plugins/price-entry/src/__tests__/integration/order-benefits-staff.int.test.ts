@@ -23,6 +23,7 @@ import {
     seedCatalog,
 } from './catalog-pricing-harness';
 import { TestRegistryEntry } from './discount-registry-harness';
+import { stubQualifyingLines } from '../stock-stub';
 
 const { schema, extra } = testSchemaOptions('order_benefits_staff');
 let ds: DataSource;
@@ -104,6 +105,7 @@ beforeAll(async () => {
         new OrderDiscountService(services.resolution),
         services.resolution,
         new ClientTermsReadService(connection),
+        stubQualifyingLines(),
     );
 });
 

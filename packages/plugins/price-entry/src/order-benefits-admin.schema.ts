@@ -20,10 +20,18 @@ export const orderBenefitsAdminSchema: DocumentNode = gql`
         percent: Float!
     }
 
+    "Only the secured quantity (in stock or reserved) counts towards thresholds"
+    type SecuredLine {
+        orderLineId: ID!
+        orderedQuantity: Int!
+        securedQuantity: Int!
+    }
+
     "A draft order is priced now; a placed order lists its stored decisions and has no next steps."
     type OrderBenefits {
         applied: [AppliedBenefit!]!
         next: [NextBenefit!]!
+        lines: [SecuredLine!]!
     }
 
     extend type Query {

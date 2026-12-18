@@ -3,7 +3,7 @@ import { RequestContext } from '@vendure/core';
 
 import { DiscountRuleService } from './discount-rule.service';
 import { LookupMemo, memoized } from './lookup-memo';
-import { buildAggregates, facetKey } from './order-aggregates';
+import { FacetAggregates, buildAggregates, facetKey } from './order-aggregates';
 import { PriceEntryService } from './price-entry.service';
 import { OrderPricingContext, PriceResolutionService } from './price-resolution.service';
 
@@ -11,6 +11,8 @@ export interface TierProgressVM {
     facetName: string;
     metric: 'WEIGHT' | 'AMOUNT';
     current: number;
+    ordered: number;
+    missing: number | null;
     currentPercent: number | null;
     nextThreshold: number | null;
     nextPercent: number | null;
@@ -44,7 +46,7 @@ export class TierProgressService {
         );
         if (basePrice === null) return null;
 
-        const { facetValues, weight } = await this.priceResolutionService.getVariantFacetsAndWeight(
+        const { facetValues } = await this.priceResolutionService.getVariantFacetsAndWeight(
             ctx,
             variantId,
             memo,
@@ -59,16 +61,16 @@ export class TierProgressService {
         );
         if (tiers.length === 0) return null;
 
-        const { weightByFacet, amountByFacet } = await buildAggregates(
-            this.priceResolutionService,
+        const lines = await this.priceResolutionService.qualifyingLines(
             ctx,
-            variantId,
-            facetValues,
-            weight,
-            basePrice,
-            priceTypeCode,
             orderContext,
+            variantId,
             memo,
+        );
+        const [secured, ordered] = await Promise.all(
+            [lines, lines.map(l => ({ ...l, quantity: l.ordered }))].map(counted =>
+                buildAggregates(this.priceResolutionService, ctx, priceTypeCode, counted, memo),
+            ),
         );
 
         // A ladder is always scoped to one facetCode+facetValueCode (see docs/pricing.md) —
@@ -80,8 +82,9 @@ export class TierProgressService {
         );
         if (!facetValue) return null;
         const key = facetKey(facetCode, facetValueCode);
-        const current =
-            metric === 'WEIGHT' ? (weightByFacet.get(key) ?? 0) : (amountByFacet.get(key) ?? 0);
+        const valueIn = (totals: FacetAggregates): number =>
+            (metric === 'WEIGHT' ? totals.weightByFacet : totals.amountByFacet).get(key) ?? 0;
+        const current = valueIn(secured);
 
         // Another ladder on the same value may use the other metric; its rungs are not comparable.
         const rungs = tiers.filter(
@@ -99,12 +102,18 @@ export class TierProgressService {
         const currentPercent = reached.length > 0 ? Math.max(...reached.map(t => t.percent)) : null;
         const next = unreached[0] ?? null;
 
+        const nextThreshold = next
+            ? (metric === 'WEIGHT' ? next.minWeightKg : next.minAmount)!
+            : null;
+
         return {
             facetName: facetValue.name,
             metric,
             current,
+            ordered: valueIn(ordered),
+            missing: nextThreshold === null ? null : nextThreshold - current,
             currentPercent,
-            nextThreshold: next ? (metric === 'WEIGHT' ? next.minWeightKg : next.minAmount) : null,
+            nextThreshold,
             nextPercent: next ? next.percent : null,
         };
     }

@@ -124,23 +124,13 @@ describe('OrderDiscountService', () => {
         expect(resolve).not.toHaveBeenCalled();
     });
 
-    it('prices every line against the pre-promotion order total and the live quantities', async () => {
+    it('prices every line by its id and live quantity', async () => {
         const { service, resolve } = setup({ 'v-a': 900, 'v-b': 900 });
         const order = orderOf(line('a', 1000, 2), line('b', 1000, 3));
         await service.stateFor(ctx, order);
         const memo = { memo: expect.any(LookupMemo) };
-        expect(resolve).toHaveBeenCalledWith(
-            ctx,
-            'v-a',
-            { order, quantity: 2, documentAmount: 5000 },
-            memo,
-        );
-        expect(resolve).toHaveBeenCalledWith(
-            ctx,
-            'v-b',
-            { order, quantity: 3, documentAmount: 5000 },
-            memo,
-        );
+        expect(resolve).toHaveBeenCalledWith(ctx, 'v-a', { order, quantity: 2, lineId: 'a' }, memo);
+        expect(resolve).toHaveBeenCalledWith(ctx, 'v-b', { order, quantity: 3, lineId: 'b' }, memo);
     });
 
     it('computes once per order snapshot and again after a quantity change', async () => {

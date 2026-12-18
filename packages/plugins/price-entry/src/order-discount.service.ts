@@ -55,8 +55,6 @@ export class OrderDiscountService {
         traces?: Map<string, OrderLineTrace>,
     ): Promise<OrderDiscountState> {
         const state: OrderDiscountState = new Map();
-        // Before any promotion of this pass: the persisted total still carries the previous discounts.
-        const documentAmount = order.lines.reduce((sum, l) => sum + l.linePriceWithTax, 0);
         const memo = new LookupMemo();
         await this.priceResolution.preload(ctx, order, memo);
         for (const line of order.lines) {
@@ -65,7 +63,7 @@ export class OrderDiscountService {
             const { customerPrice } = await this.priceResolution.resolve(
                 ctx,
                 String(line.productVariantId),
-                { order, quantity: line.quantity, documentAmount },
+                { order, quantity: line.quantity, lineId: String(line.id) },
                 { memo, trace: collector },
             );
             const lineTrace = collector && toLineTrace(collector, customerPrice);

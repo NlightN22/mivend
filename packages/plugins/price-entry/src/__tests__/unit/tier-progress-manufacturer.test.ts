@@ -20,6 +20,7 @@ describe('tier progress for a manufacturer-scoped ladder', () => {
         const resolution = {
             forVariant: async () => 50_000,
             counterpartyId: async () => null,
+            qualifyingLines: async () => [{ variantId: 'v1', ordered: 3, quantity: 3 }],
             getVariantFacetsAndWeight: async () => toFacetsAndWeight(ctx, variant),
         };
         const rules = {
@@ -59,6 +60,8 @@ describe('tier progress for a manufacturer-scoped ladder', () => {
             facetName: 'Maker One',
             metric: 'AMOUNT',
             current: 150_000,
+            ordered: 150_000,
+            missing: 50_000,
             currentPercent: 5,
             nextThreshold: 200_000,
             nextPercent: 10,

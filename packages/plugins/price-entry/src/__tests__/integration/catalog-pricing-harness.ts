@@ -32,6 +32,7 @@ import {
     TestSetup,
     resetSetupTables,
 } from './discount-setup-harness';
+import { stubQualifyingLines } from '../stock-stub';
 
 export class CatalogProductFields {
     @Column({ type: 'varchar', name: 'externalid', nullable: true })
@@ -294,6 +295,7 @@ export function buildCatalogServices(
         new PromoDiscountRuleService(connection),
         setupRules,
         { priceRules: async () => ({ priority: null, cap: null }) } as never,
+        stubQualifyingLines(),
     );
     const catalog = new CatalogPricingService(resolution, priceEntry, setupRules, connection);
     return { connection, priceEntry, resolution, catalog };

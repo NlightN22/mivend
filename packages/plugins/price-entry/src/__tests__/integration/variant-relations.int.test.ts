@@ -22,6 +22,7 @@ import {
     resetVariantGraph,
     seedVariants,
 } from './variant-relations-harness';
+import { stubQualifyingLines } from '../stock-stub';
 
 const { schema, extra } = testSchemaOptions('variant_relations');
 const counter = { count: 0 };
@@ -67,6 +68,7 @@ async function catalogQueries(ids: number[]): Promise<number> {
         {} as never,
         {} as never,
         { priceRules: async () => ({ priority: null, cap: null }) } as never,
+        stubQualifyingLines(),
     );
     const memo = new LookupMemo();
     counter.count = 0;

@@ -13,6 +13,7 @@ import { LookupMemo, memoized } from './lookup-memo';
 import { VariantFacetsAndWeight, loadFacetsAndWeight, preloadOrderLookups } from './order-preload';
 import type { PriceTraceCollector } from './price-trace';
 import { buildAggregates } from './order-aggregates';
+import { QualifyingLine, QualifyingLinesService } from './qualifying-lines';
 import { priceWithBenefits } from './price-benefit-resolution';
 import './types';
 
@@ -30,8 +31,8 @@ export interface CatalogPricingScope {
 export interface OrderPricingContext {
     order: Order;
     quantity: number;
-    // Pre-promotion order total for the counterparty amount rules; defaults to the persisted order total.
-    documentAmount?: number;
+    // The order line being priced; `quantity` replaces its quantity.
+    lineId?: string;
 }
 
 export interface ResolveOptions {
@@ -55,7 +56,18 @@ export class PriceResolutionService {
         private promoDiscountRuleService: PromoDiscountRuleService,
         private discountSetupRulesService: DiscountSetupRulesService,
         private commercialPolicies: CommercialPolicyReadService,
+        private qualifying: QualifyingLinesService,
     ) {}
+
+    qualifyingLines(
+        ctx: RequestContext,
+        orderContext: OrderPricingContext,
+        variantId: string,
+        memo?: LookupMemo,
+    ): Promise<QualifyingLine[]> {
+        const { order, quantity, lineId } = orderContext;
+        return this.qualifying.forOrder(ctx, order, { variantId, quantity, lineId }, memo);
+    }
 
     preload(ctx: RequestContext, order: Order, memo: LookupMemo): Promise<void> {
         return preloadOrderLookups(
@@ -121,23 +133,16 @@ export class PriceResolutionService {
         }
         const priceTypeCodeForDiscount = effectivePriceTypeCode;
 
-        const { facetValues, weight, productId } = await this.getVariantFacetsAndWeight(
+        const { facetValues, productId } = await this.getVariantFacetsAndWeight(
             ctx,
             variantId,
             memo,
         );
-        const { weightByFacet, amountByFacet } = ruleContext
-            ? await buildAggregates(
-                  this,
-                  ctx,
-                  variantId,
-                  facetValues,
-                  weight,
-                  basePrice,
-                  priceTypeCodeForDiscount,
-                  ruleContext,
-                  memo,
-              )
+        const lines = ruleContext
+            ? await this.qualifyingLines(ctx, ruleContext, variantId, memo)
+            : null;
+        const { weightByFacet, amountByFacet } = lines
+            ? await buildAggregates(this, ctx, priceTypeCodeForDiscount, lines, memo)
             : {
                   weightByFacet: new Map<string, number>(),
                   amountByFacet: new Map<string, number>(),
@@ -158,15 +163,8 @@ export class PriceResolutionService {
             options.trace.base = { priceTypeCode: priceTypeCodeForDiscount, basePrice };
 
         // Promo and counterparty rules need the line quantities of a real order.
-        const productErpQuantities = ruleContext
-            ? await buildProductErpQuantities(
-                  this.connection,
-                  ctx,
-                  variantId,
-                  ruleContext.order,
-                  ruleContext.quantity,
-                  memo,
-              )
+        const productErpQuantities = lines
+            ? await buildProductErpQuantities(this.connection, ctx, lines, memo)
             : null;
         const productErpId = await getProductErpId(this.connection, ctx, variantId, memo);
         const promoPercent = ruleContext
@@ -187,7 +185,7 @@ export class PriceResolutionService {
             priceTypeCodeForDiscount,
             productErpId,
             productErpQuantities ?? new Map<string, number>(),
-            ruleContext ? (ruleContext.documentAmount ?? ruleContext.order.totalWithTax) : 0,
+            (lines ?? []).reduce((sum, l) => sum + l.amount, 0),
             new Date(),
             memo,
             options?.trace,

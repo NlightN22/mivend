@@ -5,6 +5,7 @@ import { TierProgressService } from '../../tier-progress.service';
 import { LookupMemo } from '../../lookup-memo';
 import type { PriceEntryService } from '../../price-entry.service';
 import type { DiscountRuleService } from '../../discount-rule.service';
+import { freeStock, stubQualifyingLines } from '../stock-stub';
 
 interface FakeFacetValue {
     code: string;
@@ -119,6 +120,7 @@ describe('PriceResolutionService', () => {
             promoDiscountRuleService as unknown as import('../../promo-discount-rule.service').PromoDiscountRuleService,
             counterpartyDiscountRuleService as unknown as import('../../discount-setup-rules.service').DiscountSetupRulesService,
             commercialPolicies as never,
+            stubQualifyingLines(),
         );
         tierProgress = new TierProgressService(
             priceEntryService as unknown as PriceEntryService,
@@ -204,11 +206,17 @@ describe('PriceResolutionService', () => {
         );
     });
 
-    it('uses documentAmount instead of the persisted order total for counterparty amount rules (#196)', async () => {
+    it('sums the pre-promotion line totals of the secured quantity for amount rules (#514)', async () => {
         variantsById.v1 = brandVariant('v1', 'lukoil', 100);
-        const order = { customerId: 'cust-42', totalWithTax: 99, lines: [] } as unknown as Order;
+        const order = {
+            customerId: 'cust-42',
+            totalWithTax: 99,
+            lines: [{ id: '1', productVariantId: 'v1', quantity: 4, linePriceWithTax: 4000 }],
+        } as unknown as Order;
+        freeStock.set('v1', 3);
 
-        await service.resolve(mockCtx, 'v1', { order, quantity: 1, documentAmount: 5000 });
+        await service.resolve(mockCtx, 'v1', { order, quantity: 5, lineId: '1' });
+        freeStock.clear();
 
         expect(counterpartyDiscountRuleService.getBestPercent).toHaveBeenCalledWith(
             mockCtx,
@@ -217,7 +225,7 @@ describe('PriceResolutionService', () => {
             expect.any(String),
             expect.any(String),
             expect.any(Map),
-            5000,
+            3000,
             expect.any(Date),
             undefined,
             undefined,
@@ -509,9 +517,39 @@ describe('PriceResolutionService', () => {
                 facetName: 'Lukoil',
                 metric: 'WEIGHT',
                 current: 600,
+                ordered: 600,
+                missing: 400,
                 currentPercent: 15,
                 nextThreshold: 1000,
                 nextPercent: 20,
+            });
+        });
+
+        it('shows ordered, secured and missing when part of the order is not in stock (#514)', async () => {
+            variantsById.v1 = brandVariant('v1', 'lukoil', 100, 1000, 'Lukoil');
+            discountRuleService.getTiers.mockResolvedValue([
+                {
+                    percent: 15,
+                    minWeightKg: 500,
+                    minAmount: null,
+                    facetCode: 'brand',
+                    facetValueCode: 'lukoil',
+                },
+            ]);
+            freeStock.set('v1', 2);
+
+            const result = await tierProgress.resolveTierProgress(mockCtx, 'v1', {
+                order: { lines: [] } as unknown as Order,
+                quantity: 6,
+            });
+            freeStock.clear();
+
+            expect(result).toMatchObject({
+                current: 200,
+                ordered: 600,
+                missing: 300,
+                currentPercent: null,
+                nextPercent: 15,
             });
         });
 
@@ -544,6 +582,8 @@ describe('PriceResolutionService', () => {
                 facetName: 'Lukoil',
                 metric: 'WEIGHT',
                 current: 1200,
+                ordered: 1200,
+                missing: null,
                 currentPercent: 20,
                 nextThreshold: null,
                 nextPercent: null,

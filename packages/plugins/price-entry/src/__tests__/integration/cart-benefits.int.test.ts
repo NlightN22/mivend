@@ -24,6 +24,7 @@ import {
 } from './catalog-pricing-harness';
 import { QUANTITY_KIND, TestProduct, TestRecipient, TestSetup } from './discount-setup-harness';
 import { TestRegistryEntry } from './discount-registry-harness';
+import { freeStock, stubQualifyingLines } from '../stock-stub';
 
 const { schema, extra } = testSchemaOptions('cart_benefits');
 let ds: DataSource;
@@ -124,6 +125,7 @@ beforeAll(async () => {
         new OrderDiscountService(services.resolution),
         services.resolution,
         new ClientTermsReadService(connection),
+        stubQualifyingLines(),
     );
 });
 
@@ -134,6 +136,7 @@ beforeEach(async () => {
     );
     grants.length = 0;
     cart = cartOf([1, 2]);
+    freeStock.clear();
 });
 
 afterAll(async () => {
@@ -149,6 +152,19 @@ describe('cart benefits: what is missing (real Postgres)', () => {
         expect(await next()).toEqual([]);
         expect((await benefits.forActiveOrder(PLAIN_CTX(ME))).applied).toEqual([
             expect.objectContaining({ sourceKind: 'volume', percent: 8, lineCount: 1 }),
+        ]);
+    });
+
+    it('counts and offers only goods in stock (#514)', async () => {
+        await rule({ minWeightKg: 10, percent: 8 });
+        freeStock.set('1', 4);
+        expect(await next()).toEqual([]);
+        cart = cartOf([1, 5]);
+        freeStock.set('1', 4);
+        expect((await benefits.forActiveOrder(PLAIN_CTX(ME))).applied).toEqual([]);
+        freeStock.set('1', 5);
+        expect((await benefits.forActiveOrder(PLAIN_CTX(ME))).applied).toEqual([
+            expect.objectContaining({ percent: 8 }),
         ]);
     });
 

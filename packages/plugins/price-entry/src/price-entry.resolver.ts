@@ -66,7 +66,7 @@ export class ProductVariantPriceResolver {
         return this.tierProgressService.resolveTierProgress(
             ctx,
             String(variant.id),
-            { order, quantity: line?.quantity ?? 0 },
+            { order, quantity: line?.quantity ?? 0, lineId: line && String(line.id) },
             await this.catalogPricing.memoAfterBatch(ctx, variant.id),
         );
     }
@@ -115,10 +115,27 @@ export class OrderLineDiscountResolver {
         const { compareAtPrice } = await this.priceResolutionService.resolve(
             ctx,
             line.productVariantId,
-            { order: line.order, quantity: line.quantity },
+            { order: line.order, quantity: line.quantity, lineId: String(orderLine.id) },
             { memo: this.lineContext.memoFor(ctx) },
         );
         return compareAtPrice;
+    }
+
+    // The part of the line that counts towards thresholds; the rest of the ordered quantity is not in stock.
+    @ResolveField()
+    async securedQuantity(
+        @Ctx() ctx: RequestContext,
+        @Parent() orderLine: { id: string },
+    ): Promise<number | null> {
+        const line = await this.lineContext.get(ctx, orderLine.id);
+        if (!line) return null;
+        const lines = await this.priceResolutionService.qualifyingLines(
+            ctx,
+            { order: line.order, quantity: line.quantity, lineId: String(orderLine.id) },
+            line.productVariantId,
+            this.lineContext.memoFor(ctx),
+        );
+        return lines.find(l => l.lineId === String(orderLine.id))?.quantity ?? null;
     }
 
     // Progress toward the next unreached weight/amount tier for this line's facet —
@@ -133,7 +150,7 @@ export class OrderLineDiscountResolver {
         return this.tierProgressService.resolveTierProgress(
             ctx,
             line.productVariantId,
-            { order: line.order, quantity: line.quantity },
+            { order: line.order, quantity: line.quantity, lineId: String(orderLine.id) },
             this.lineContext.memoFor(ctx),
         );
     }
