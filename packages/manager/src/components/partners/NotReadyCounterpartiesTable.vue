@@ -167,9 +167,13 @@ function applyView(state: TableViewState): void {
             <template v-else>—</template>
         </template>
         <template #cell-reason="{ data }">
-            <MvStatusBadge v-for="code in (data as Row).reasons" :key="code" variant="warning">{{
-                t(notReadyReasonKey(code))
-            }}</MvStatusBadge>
+            <MvStatusBadge
+                v-for="code in (data as Row).reasons"
+                :key="code"
+                variant="warning"
+                clamp
+                >{{ t(notReadyReasonKey(code)) }}</MvStatusBadge
+            >
         </template>
         <template #cell-lastOrder="{ data }">{{
             (data as Row).lastOrder ? formatDate((data as Row).lastOrder as string) : '—'
