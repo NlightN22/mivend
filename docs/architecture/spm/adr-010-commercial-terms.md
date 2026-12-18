@@ -193,6 +193,25 @@ They replace open decision 1 below wherever the two differ.
 
 10. **Legal documents of a rebate agreement, slice 1 (owner 2026-12-14; shapes decided in #484).** The signed supplementary agreement is a file of kind `supplementary-agreement` on the contract, bound to the agreement it was signed for (`subjectType`, `subjectUuid` on the contract file, so several agreements can use one contract). Assumptions: the covered contracts are explicit rows of the agreement, defaulting to the active customer contracts of the partner's linked counterparties and saved at filing; the "required signed document" rule is a row per object type and file kind with one pure evaluator for every object type (#492 reuses it), the control is the check `manager.signed-document-required` with default consequence `block`, run at filing and again when the approval arrives; the Work approval body is unchanged. Print forms (Annex 1, offset act) and the model gaps of the sample are later slices. Details: `docs/rebate.md` "Signed documents of an agreement".
 
+## Owner decisions (2026-12-18): qualifying quantity
+
+A threshold inside one order (ladder step by weight or amount, amount or weight discount rule, quantity tier) counts only the
+secured quantity, not the ordered one. Ordering goods that are out of stock stays allowed: demand and shortage are recorded as today.
+
+- **One core rule.** Every threshold evaluator takes the same qualifying lines: per line the smaller of the ordered and the
+  secured quantity. No mechanic, document or screen calculates its own.
+- **Secured quantity.** Before a reservation it is the free stock of the warehouses the order would reserve from; after the
+  reservation it is the reserved quantity. Goods in transit or expected do not count.
+- **Visibility.** The cart and the order show ordered, secured and missing to the next step; the "add more" hint offers only
+  goods that are in stock.
+- **Shortage on our side.** When the reserved goods are not shipped in full by our fault, the granted discount stays. When the
+  client removes or reduces lines, the order is repriced. The cost of our short shipment is charged to the responsible staff
+  through a separate accountability process (its own issue).
+- **No manual exception.** A manager cannot count missing goods towards a threshold.
+
+Period rebates and commitments are unchanged: they already count shipped sales net of returns. Today the thresholds count the
+ordered quantity; this section is not implemented yet.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12), superseded for the goal source by the decision of 2026-12-14 (a rebate goal follows a partner commitment or a typed figure): the contractual commitment stays on the contract and is entered once. A rebate agreement belongs to the partner and takes its goal from a partner commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.
