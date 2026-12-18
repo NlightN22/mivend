@@ -99,6 +99,11 @@ test.describe.serial('Legal documents acceptance (#272)', () => {
     test('a customer who already accepted signs in without any box and never sees the form again', async ({
         page,
     }) => {
+        // Slowed answers keep the short "signing in" state on screen long enough to be seen.
+        await page.route('**/shop-api**', async route => {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            await route.continue();
+        });
         await signIn(page);
         await expect(page.getByTestId('login-progress')).toBeVisible();
         await expect(page.locator('input[type="password"]')).toHaveCount(0);
