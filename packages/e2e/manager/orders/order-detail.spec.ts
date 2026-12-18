@@ -184,7 +184,7 @@ test.describe('reservation term of an own e2e order', () => {
     });
 });
 
-test.describe('adding and deleting positions of the shared e2e order', () => {
+test.describe('adding and deleting positions of the shared e2e order @on:manager-operator @on:manager-manager', () => {
     const SKU = 'E2E-OIL-002';
     let token: string;
 
