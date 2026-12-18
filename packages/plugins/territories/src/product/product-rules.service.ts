@@ -23,7 +23,10 @@ import {
     MAX_PAIRS_PER_TERRITORY,
 } from './product-limits';
 import { ProductListPreviewService, type ProductListItemDto } from './product-list-preview.service';
+import { assertRuleShapes } from '../product-scope/scope-pin-rules';
+import { ScopePinService } from '../product-scope/scope-pin.service';
 import { ProductRangeService } from './product-range.service';
+import { ProductRuleRowsService } from './product-rule-rows.service';
 import { assertPairsWithinLimit, assertProductsWithinLimit } from './product-rule-validation';
 import type { ProductRulesPreviewDto, TerritoryProductRuleDto } from './product-rule-types';
 import { ProductSliceService } from './product-slice.service';
@@ -36,6 +39,8 @@ const toDto = (row: TerritoryProductRule): TerritoryProductRuleDto => ({
     validFrom: row.validFrom,
     validTo: row.validTo,
     filter: row.filter,
+    productScopeUuid: row.productScopeUuid,
+    scopeVersion: row.scopeVersion,
 });
 
 const toStored = (row: TerritoryProductRule): StoredRule => ({
@@ -44,6 +49,8 @@ const toStored = (row: TerritoryProductRule): StoredRule => ({
     validFrom: row.validFrom,
     validTo: row.validTo,
     filter: row.filter,
+    productScopeUuid: row.productScopeUuid,
+    scopeVersion: row.scopeVersion,
 });
 
 // Product rules of a product territory: versioned, previewed against the limits, and rebuilt into the range and the slices.
@@ -57,6 +64,8 @@ export class ProductRulesService {
         private readonly slices: ProductSliceService,
         private readonly lists: ProductListPreviewService,
         private readonly dates: EffectiveDateService,
+        private readonly pins: ScopePinService,
+        private readonly ruleRows: ProductRuleRowsService,
     ) {}
 
     async list(
@@ -81,11 +90,13 @@ export class ProductRulesService {
         const day = this.dates.today();
         const change = planRuleChange(
             (await this.stored(ctx, territoryId, day)).map(toStored),
-            normalizeRules(inputs),
+            this.normalized(inputs),
             day,
         );
-        const measure = await this.ranges.measure(ctx, territoryId, change.rows, day);
-        const conflicts = await this.ranges.conflicts(ctx, territoryId, change.rows, day);
+        await this.pins.assertPinnable(ctx, change.added, false);
+        const rows = await this.ruleRows.expand(ctx, change.rows);
+        const measure = await this.ranges.measure(ctx, territoryId, rows, day);
+        const conflicts = await this.ranges.conflicts(ctx, territoryId, rows, day);
         return {
             effectiveDate: day,
             effectiveProducts: measure.effectiveProducts,
@@ -114,10 +125,12 @@ export class ProductRulesService {
         const day = this.dates.today();
         const change = planRuleChange(
             (await this.stored(ctx, territoryId, day)).map(toStored),
-            normalizeRules(inputs),
+            this.normalized(inputs),
             day,
         );
-        return this.lists.list(ctx, territoryId, change.rows, day, paging);
+        await this.pins.assertPinnable(ctx, change.added, false);
+        const rows = await this.ruleRows.expand(ctx, change.rows);
+        return this.lists.list(ctx, territoryId, rows, day, paging);
     }
 
     async set(
@@ -126,7 +139,7 @@ export class ProductRulesService {
         inputs: readonly ProductRuleInput[],
     ): Promise<TerritoryProductRuleDto[]> {
         const territory = await this.writableProduct(ctx, territoryId);
-        const normalized = normalizeRules(inputs);
+        const normalized = this.normalized(inputs);
         return withAggregateLock(
             this.connection,
             ctx,
@@ -140,7 +153,9 @@ export class ProductRulesService {
                 const day = this.dates.today();
                 const stored = await this.stored(txCtx, territoryId, day);
                 const change = planRuleChange(stored.map(toStored), normalized, day);
-                const measure = await this.ranges.measure(txCtx, territoryId, change.rows, day);
+                await this.pins.assertPinnable(txCtx, change.added, true);
+                const rows = await this.ruleRows.expand(txCtx, change.rows);
+                const measure = await this.ranges.measure(txCtx, territoryId, rows, day);
                 assertProductsWithinLimit(measure.effectiveProducts);
                 assertPairsWithinLimit(measure.pairs);
                 const repo = this.connection.getRepository(txCtx, TerritoryProductRule);
@@ -156,15 +171,22 @@ export class ProductRulesService {
                                 validFrom: day,
                                 validTo: input.validTo ?? null,
                                 filter: input.filter,
+                                productScopeUuid: input.productScopeUuid ?? null,
+                                scopeVersion: input.scopeVersion ?? null,
                             }),
                     ),
                 );
-                await this.ranges.rebuild(txCtx, territoryId, change.rows, day);
+                await this.ranges.rebuild(txCtx, territoryId, rows, day);
                 await this.slices.refresh(txCtx, territoryId, null);
                 const kept = stored.filter(rule => change.kept.includes(Number(rule.id)));
                 return [...kept, ...saved].map(toDto);
             },
         );
+    }
+
+    private normalized(inputs: readonly ProductRuleInput[]): ProductRuleInput[] {
+        assertRuleShapes(inputs);
+        return normalizeRules(inputs, 'The territory', true);
     }
 
     private async stored(

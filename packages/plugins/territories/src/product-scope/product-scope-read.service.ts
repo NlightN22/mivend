@@ -103,6 +103,23 @@ export class ProductScopeReadService {
         return hit ? resolvedRows(scope.uuid, hit, hit.rules) : null;
     }
 
+    // The rows of one pinned version; a draft or an unknown version never resolves.
+    async resolveVersion(
+        ctx: RequestContext,
+        scopeUuid: string,
+        version: number,
+    ): Promise<ResolvedProductScope | null> {
+        if (!isUuid(scopeUuid)) return null;
+        const scope = await this.connection
+            .getRepository(ctx, ProductScope)
+            .findOne({ where: { uuid: scopeUuid } });
+        if (!scope) return null;
+        const hit = (await this.versionsOf(ctx, scope)).find(
+            v => v.version === version && v.state !== 'draft' && v.validFrom !== null,
+        );
+        return hit ? resolvedRows(scope.uuid, hit, hit.rules) : null;
+    }
+
     private versionsOf(ctx: RequestContext, scope: ProductScope): Promise<ProductScopeVersion[]> {
         return findBounded(this.connection.getRepository(ctx, ProductScopeVersion), {
             where: { scopeId: Number(scope.id) },

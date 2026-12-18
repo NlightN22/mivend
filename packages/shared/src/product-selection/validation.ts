@@ -56,15 +56,28 @@ export function normalizeFilter(filter: ProductRuleFilter): ProductRuleFilter {
 export function normalizeRules(
     rules: readonly ProductRuleInput[],
     owner = 'The territory',
+    allowScopePin = false,
 ): ProductRuleInput[] {
     if (rules.length > MAX_RULES_PER_TERRITORY) {
         throw new UserInputError(
             `${owner} has ${rules.length} rules, at most ${MAX_RULES_PER_TERRITORY}`,
         );
     }
-    return rules.map(rule => ({
-        exclude: rule.exclude,
-        validTo: rule.validTo ?? null,
-        filter: normalizeFilter(rule.filter),
-    }));
+    return rules.map(rule => {
+        if (rule.productScopeUuid) {
+            if (!allowScopePin) throw new UserInputError(`${owner} cannot pin a product scope`);
+            return {
+                exclude: false,
+                validTo: rule.validTo ?? null,
+                filter: {},
+                productScopeUuid: rule.productScopeUuid,
+                scopeVersion: rule.scopeVersion ?? null,
+            };
+        }
+        return {
+            exclude: rule.exclude,
+            validTo: rule.validTo ?? null,
+            filter: normalizeFilter(rule.filter),
+        };
+    });
 }

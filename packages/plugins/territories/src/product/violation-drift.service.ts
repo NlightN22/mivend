@@ -11,6 +11,7 @@ import {
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from './product-limits';
 import { ProductRangeService } from './product-range.service';
+import { ProductRuleRowsService } from './product-rule-rows.service';
 import { finalRangeCte, pairsSelectSql } from './product-rule-sql';
 import { RangeGainReadService } from './range-gain-read.service';
 import type { DriftMeasure } from './violation-rules';
@@ -24,6 +25,7 @@ export class ViolationDriftService {
         private readonly connection: TransactionalConnection,
         private readonly ranges: ProductRangeService,
         private readonly gains: RangeGainReadService,
+        private readonly ruleRows: ProductRuleRowsService,
     ) {}
 
     async measure(ctx: RequestContext, territoryId: number, day: string): Promise<DriftMeasure> {
@@ -47,12 +49,15 @@ export class ViolationDriftService {
         day: string,
     ): Promise<ProductRuleRow[]> {
         const repo = this.connection.getRepository(ctx, TerritoryProductRule);
-        return (await rulesFrom(repo, 'territoryId', territoryId, day)).map(row => ({
+        const stored = (await rulesFrom(repo, 'territoryId', territoryId, day)).map(row => ({
             exclude: row.exclude,
             validFrom: row.validFrom,
             validTo: row.validTo,
             filter: row.filter,
+            productScopeUuid: row.productScopeUuid,
+            scopeVersion: row.scopeVersion,
         }));
+        return this.ruleRows.expand(ctx, stored);
     }
 
     // Products whose stored periods from `day` on are not fully inside the fresh periods.

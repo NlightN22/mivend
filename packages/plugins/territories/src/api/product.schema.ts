@@ -55,6 +55,9 @@ export const territoryProductSchema: DocumentNode = gql`
         filter: TerritoryProductRuleFilterInput!
         "Optional end day; open by default."
         validTo: String
+        "Pins a published version of a product scope; then the filter stays empty and the rule does not exclude."
+        productScopeUuid: String
+        scopeVersion: Int
     }
 
     type TerritoryProductRule {
@@ -65,6 +68,8 @@ export const territoryProductSchema: DocumentNode = gql`
         validFrom: String!
         validTo: String
         filter: TerritoryProductRuleFilter!
+        productScopeUuid: String
+        scopeVersion: Int
     }
 
     "Where one counterparty would hold products already held by another product territory."

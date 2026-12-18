@@ -19,6 +19,7 @@ export { ProductSliceService } from './src/product/product-slice.service';
 export { ProductTransferApplyService } from './src/product/product-transfer-apply.service';
 export { ProductTransferPlanService } from './src/product/product-transfer-plan.service';
 export { ProductTransferSqlService } from './src/product/product-transfer-sql.service';
+export { ProductRuleRowsService } from './src/product/product-rule-rows.service';
 export { todayIso } from './src/date-rules';
 export { EffectiveDateService } from './src/effective-date.service';
 export { channelLockKey } from './src/member-limits';
@@ -52,4 +53,5 @@ export { PartnerTerritoryMember } from './src/entities/partner-territory-member.
 export { PartnerTerritoryBackfillLog } from './src/entities/partner-territory-backfill-log.entity';
 export { PartnerTerritoryMemberService } from './src/partner-territory/partner-territory-member.service';
 export { ProductScopeReadService } from './src/product-scope/product-scope-read.service';
+export { ScopePinService } from './src/product-scope/scope-pin.service';
 export type { ResolvedProductScope } from './src/product-scope/product-scope-types';

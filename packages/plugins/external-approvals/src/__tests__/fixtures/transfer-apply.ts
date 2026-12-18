@@ -3,6 +3,8 @@ import {
     EffectiveDateService,
     PartnerTerritoryMemberService,
     ProductRangeService,
+    ProductRuleRowsService,
+    ProductScopeReadService,
     ProductSliceService,
     ProductTransferApplyService,
     ProductTransferPlanService,
@@ -15,7 +17,10 @@ export function transferApply(connection: TransactionalConnection): TerritoryTra
     const dates = new EffectiveDateService();
     const ranges = new ProductRangeService(connection);
     const plans = new ProductTransferPlanService(
-        new ProductTransferSqlService(connection),
+        new ProductTransferSqlService(
+            connection,
+            new ProductRuleRowsService(new ProductScopeReadService(connection)),
+        ),
         ranges,
         dates,
     );

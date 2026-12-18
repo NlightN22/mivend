@@ -8,6 +8,8 @@ export interface TerritoryProductRuleDto {
     validFrom: string;
     validTo: string | null;
     filter: ProductRuleFilter;
+    productScopeUuid: string | null;
+    scopeVersion: number | null;
 }
 
 export interface ProductConflictDto {

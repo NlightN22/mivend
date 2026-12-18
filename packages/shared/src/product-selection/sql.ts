@@ -67,6 +67,9 @@ export function effectiveRangeCte(
 ): string {
     const ctes: string[] = [];
     const sides: Record<'inc' | 'exc', string[]> = { inc: [], exc: [] };
+    if (rules.some(rule => rule.productScopeUuid)) {
+        throw new Error('A pinned product scope rule must be resolved to its rows first');
+    }
     activeRules(rules, fromDay).forEach((rule, index) => {
         const name = `rule_${index}`;
         ctes.push(`${name} AS (SELECT p.id AS "productId",

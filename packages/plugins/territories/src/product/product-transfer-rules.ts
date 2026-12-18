@@ -38,7 +38,8 @@ export function planTransferRules(
     const closed: RulePlan['closed'] = [];
     const rows: ProductRuleRow[] = stored.map(rule => {
         const open = rule.validTo === null || rule.validTo > day;
-        if (!open || rule.exclude !== closes || !moved.has(keyOf(rule.filter))) return rule;
+        if (rule.fromScope || !open || rule.exclude !== closes || !moved.has(keyOf(rule.filter)))
+            return rule;
         // A rule that has not started yet ends on its own start day.
         const validTo = rule.validFrom > day ? rule.validFrom : day;
         closed.push({ id: rule.id, validTo });

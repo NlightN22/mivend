@@ -13,6 +13,9 @@ import {
 } from '@mivend/plugin-territories';
 import { AdministratorDirectory } from '@mivend/plugin-territories/dist/src/administrator-directory';
 import { ProductRangeService } from '@mivend/plugin-territories/dist/src/product/product-range.service';
+import { ProductRuleRowsService } from '@mivend/plugin-territories/dist/src/product/product-rule-rows.service';
+import { ScopePinService } from '@mivend/plugin-territories/dist/src/product-scope/scope-pin.service';
+import { ProductScopeReadService } from '@mivend/plugin-territories/dist/src/product-scope/product-scope-read.service';
 import { ProductRulesService } from '@mivend/plugin-territories/dist/src/product/product-rules.service';
 import { ProductSliceService } from '@mivend/plugin-territories/dist/src/product/product-slice.service';
 import {
@@ -123,6 +126,8 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         slices,
         {} as never,
         dates,
+        new ScopePinService(connection),
+        new ProductRuleRowsService(new ProductScopeReadService(connection)),
     );
     const administrators = {
         getRepository: (_c: unknown, entity: unknown) =>

@@ -36,6 +36,8 @@ import {
     ProductScopeVersionResolver,
 } from './product-scope/product-scope.resolver';
 import { ProductScopeService } from './product-scope/product-scope.service';
+import { ScopePinService } from './product-scope/scope-pin.service';
+import { ProductRuleRowsService } from './product/product-rule-rows.service';
 import { partnerTerritorySchema } from './api/partner-territory.schema';
 import { PartnerTerritoryBackfillLog } from './entities/partner-territory-backfill-log.entity';
 import { PartnerTerritoryMember } from './entities/partner-territory-member.entity';
@@ -228,6 +230,8 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         FadingService,
         ProductScopeService,
         ProductScopeReadService,
+        ScopePinService,
+        ProductRuleRowsService,
     ],
     exports: [
         TerritoryScopeService,

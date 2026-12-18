@@ -25,6 +25,9 @@ export const TERRITORY_ERROR_CODES = {
     productScopeNoDraft: 'PRODUCT_SCOPE_NO_DRAFT',
     productScopeVersionStale: 'PRODUCT_SCOPE_VERSION_STALE',
     productScopeRuleInvalid: 'PRODUCT_SCOPE_RULE_INVALID',
+    productScopeVersionNotPublished: 'PRODUCT_SCOPE_VERSION_NOT_PUBLISHED',
+    productScopeInUse: 'PRODUCT_SCOPE_IN_USE',
+    productRuleScopeConflict: 'PRODUCT_RULE_SCOPE_CONFLICT',
 } as const;
 
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
@@ -53,10 +56,18 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     productScopeNoDraft: 'The product scope has no draft to publish',
     productScopeVersionStale: 'The draft changed: reload the product scope',
     productScopeRuleInvalid: 'A product scope needs valid rows with at least one include row',
+    productScopeVersionNotPublished: 'Only a published version of a product scope can be pinned',
+    productScopeInUse: 'The product scope is used by territory rules: move or close them first',
+    productRuleScopeConflict:
+        'A territory rule either has its own conditions or pins a product scope, and a pinned rule cannot exclude',
 };
 
 export class TerritoryRefusalError extends GraphQLError {
-    constructor(reason: keyof typeof TERRITORY_ERROR_CODES, message = MESSAGES[reason]) {
-        super(message, { extensions: { code: TERRITORY_ERROR_CODES[reason] } });
+    constructor(
+        reason: keyof typeof TERRITORY_ERROR_CODES,
+        message = MESSAGES[reason],
+        extensions: Record<string, unknown> = {},
+    ) {
+        super(message, { extensions: { ...extensions, code: TERRITORY_ERROR_CODES[reason] } });
     }
 }

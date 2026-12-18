@@ -29,6 +29,9 @@ export interface ProductRuleInput {
     filter: ProductRuleFilter;
     // Optional end of the rule; open by default.
     validTo?: string | null;
+    // A rule either carries its own filter or pins a published version of a named product scope.
+    productScopeUuid?: string | null;
+    scopeVersion?: number | null;
 }
 
 export interface ProductRuleRow {
@@ -36,4 +39,8 @@ export interface ProductRuleRow {
     validFrom: string;
     validTo: string | null;
     filter: ProductRuleFilter;
+    productScopeUuid?: string | null;
+    scopeVersion?: number | null;
+    // A row copied from a pinned scope; it is never matched or closed on its own.
+    fromScope?: boolean;
 }

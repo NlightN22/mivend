@@ -63,6 +63,7 @@ import { partnerFixture } from './fixture-partner';
 import { fixtureSeeders } from './fixture-data';
 import { TerritoryDefectService } from '../../territory-defect.service';
 import { initialState, resetFixture } from './fixture-state';
+import { scopeServices } from './fixture-scope';
 import type { Fixture } from './fixture-types';
 
 export type { Fixture } from './fixture-types';
@@ -124,6 +125,7 @@ export async function createFixture(
         scopes,
         new AdministratorDirectory(connection),
     );
+    const { scopes: scopeService, scopeRead, pins, ruleRows } = scopeServices(connection);
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const dates = new PinnedDates();
@@ -149,6 +151,8 @@ export async function createFixture(
         slices,
         new ProductListPreviewService(connection),
         dates,
+        pins,
+        ruleRows,
     );
     const controlUncovered = new ControlUncoveredService(connection, scopes);
     const controlRefresh = new ControlRefreshService(connection, ranges);
@@ -161,7 +165,7 @@ export async function createFixture(
     );
     const gainReads = new RangeGainReadService(
         connection,
-        new ProductTransferSqlService(connection),
+        new ProductTransferSqlService(connection, ruleRows),
         ranges,
     );
     const sent: Fixture['sent'] = [];
@@ -170,7 +174,7 @@ export async function createFixture(
     } as never;
     const detection = new ViolationDetectionService(
         connection,
-        new ViolationDriftService(connection, ranges, gainReads),
+        new ViolationDriftService(connection, ranges, gainReads, ruleRows),
         new ViolationNotificationService(connection, sender),
         dates,
     );
@@ -194,7 +198,7 @@ export async function createFixture(
     const numbering = {
         next: async () => `001${String(++transferNumber).padStart(7, '0')}`,
     } as never;
-    const transferSql = new ProductTransferSqlService(connection);
+    const transferSql = new ProductTransferSqlService(connection, ruleRows);
     const transferPlans = new ProductTransferPlanService(transferSql, ranges, dates);
     const productApply = new ProductTransferApplyService(connection, transferPlans, ranges, slices);
     const transferApply = new TerritoryTransferApplyService(
@@ -223,6 +227,8 @@ export async function createFixture(
             counterparties,
         ),
         productRules: datedRules(dates, productRules),
+        scopes: scopeService,
+        scopeRead,
         rangeChanges: new TerritoryRangeChangeService(connection),
         brands: new ManufacturerLookupService(connection),
         slices,

@@ -6,6 +6,7 @@ import type { ProductRuleRow, StoredRule } from 'shared';
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { derivedMembershipSql } from 'shared';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
+import { ProductRuleRowsService } from './product-rule-rows.service';
 import type { ProductPeriods } from './product-transfer-periods';
 import {
     MAX_SHOWN_PRODUCTS,
@@ -30,17 +31,23 @@ const CURRENT = (alias: string, day: string): string =>
 // The bounded reads of a product transfer: rules, product sets from the day on and the customers of both sides.
 @Injectable()
 export class ProductTransferSqlService {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly ruleRows: ProductRuleRowsService,
+    ) {}
 
     async rules(ctx: RequestContext, territoryId: number, day: string): Promise<StoredRule[]> {
         const repo = this.connection.getRepository(ctx, TerritoryProductRule);
-        return (await rulesFrom(repo, 'territoryId', territoryId, day)).map(row => ({
+        const stored = (await rulesFrom(repo, 'territoryId', territoryId, day)).map(row => ({
             id: Number(row.id),
             exclude: row.exclude,
             validFrom: row.validFrom,
             validTo: row.validTo,
             filter: row.filter,
+            productScopeUuid: row.productScopeUuid,
+            scopeVersion: row.scopeVersion,
         }));
+        return this.ruleRows.expand(ctx, stored);
     }
 
     stored(ctx: RequestContext, territoryId: number, day: string): Promise<ProductPeriods> {

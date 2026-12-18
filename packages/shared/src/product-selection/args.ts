@@ -5,6 +5,8 @@ type IdLike = string | number;
 export interface RuleInputArgs {
     exclude: boolean;
     validTo?: string | null;
+    productScopeUuid?: string | null;
+    scopeVersion?: number | null;
     filter: {
         collectionIds?: IdLike[] | null;
         manufacturerIds?: IdLike[] | null;
@@ -28,6 +30,12 @@ export function toRuleInputs(args: readonly RuleInputArgs[]): ProductRuleInput[]
             characteristics: rule.filter.characteristics ?? undefined,
             productIds: nums(rule.filter.productIds),
         };
-        return { exclude: rule.exclude, validTo: rule.validTo ?? null, filter };
+        return {
+            exclude: rule.exclude,
+            validTo: rule.validTo ?? null,
+            filter,
+            productScopeUuid: rule.productScopeUuid ?? null,
+            scopeVersion: rule.scopeVersion ?? null,
+        };
     });
 }

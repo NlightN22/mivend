@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { findBounded, withAggregateLock } from 'shared';
+import { ctxQuery, findBounded, withAggregateLock } from 'shared';
 import type { Repository } from 'typeorm';
 
 import { todayIso } from '../date-rules';
@@ -116,6 +116,21 @@ export class ProductScopeService {
     async retire(ctx: RequestContext, uuid: string): Promise<string> {
         return withAggregateLock(this.connection, ctx, lockKey(uuid), async txCtx => {
             const scope = await this.activeScope(txCtx, uuid);
+            const [{ n }] = await ctxQuery<Array<{ n: number }>>(
+                this.connection,
+                txCtx,
+                `SELECT count(*)::int AS n FROM territory_product_rule
+                 WHERE "productScopeUuid" = $1
+                   AND ("validTo" IS NULL OR ("validTo" > $2::date AND "validTo" > "validFrom"))`,
+                [uuid, todayIso()],
+            );
+            if (n > 0) {
+                throw new TerritoryRefusalError(
+                    'productScopeInUse',
+                    `The product scope is used by ${n} territory rule(s): move or close them first`,
+                    { count: n },
+                );
+            }
             const current = (await this.versionsOf(txCtx, scope)).find(
                 v => v.state === 'published',
             );

@@ -1,3 +1,5 @@
+import type { ProductScopeReadService } from '../../product-scope/product-scope-read.service';
+import type { ProductScopeService } from '../../product-scope/product-scope.service';
 import type { StaffPositionReadService } from '../../positions/staff-position-read.service';
 import type { StaffPositionWriteService } from '../../positions/staff-position-write.service';
 import type { TerritoryWriteService } from '../../territory-write.service';
@@ -51,6 +53,8 @@ export interface Fixture {
     members: DatedMembers;
     partners: PartnerFixture;
     productRules: DatedRules;
+    scopes: ProductScopeService;
+    scopeRead: ProductScopeReadService;
     brands: ManufacturerLookupService;
     slices: ProductSliceService;
     rangeChanges: TerritoryRangeChangeService;

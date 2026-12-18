@@ -29,8 +29,13 @@ const canonical = (value: unknown): string => {
         .join(',')}}`;
 };
 
-const meaning = (exclude: boolean, filter: ProductRuleFilter, validTo: string | null): string =>
-    `${exclude}|${validTo ?? ''}|${canonical(filter)}`;
+const meaning = (
+    exclude: boolean,
+    filter: ProductRuleFilter,
+    validTo: string | null,
+    pin: { productScopeUuid?: string | null; scopeVersion?: number | null },
+): string =>
+    `${exclude}|${validTo ?? ''}|${canonical(filter)}|${pin.productScopeUuid ?? ''}@${pin.scopeVersion ?? ''}`;
 
 export function planRuleChange(
     stored: readonly StoredRule[],
@@ -42,7 +47,12 @@ export function planRuleChange(
         if (validTo !== null && validTo <= day) {
             throw new UserInputError('A rule must end after the day the change starts');
         }
-        return { input, validTo, key: meaning(input.exclude, input.filter, validTo), kept: false };
+        return {
+            input,
+            validTo,
+            key: meaning(input.exclude, input.filter, validTo, input),
+            kept: false,
+        };
     });
     const closed: RuleChange['closed'] = [];
     const kept: number[] = [];
@@ -56,7 +66,9 @@ export function planRuleChange(
         const same =
             rule.validFrom <= day
                 ? wanted.find(
-                      w => !w.kept && w.key === meaning(rule.exclude, rule.filter, rule.validTo),
+                      w =>
+                          !w.kept &&
+                          w.key === meaning(rule.exclude, rule.filter, rule.validTo, rule),
                   )
                 : undefined;
         if (same) {
@@ -73,7 +85,14 @@ export function planRuleChange(
     for (const { input, validTo, kept: stays } of wanted) {
         if (stays) continue;
         added.push(input);
-        rows.push({ exclude: input.exclude, validFrom: day, validTo, filter: input.filter });
+        rows.push({
+            exclude: input.exclude,
+            validFrom: day,
+            validTo,
+            filter: input.filter,
+            productScopeUuid: input.productScopeUuid ?? null,
+            scopeVersion: input.scopeVersion ?? null,
+        });
     }
     return { closed, kept, added, rows };
 }
