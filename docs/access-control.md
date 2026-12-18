@@ -713,6 +713,7 @@ Rules:
 | Gap with no managers above | The people below have no head; the chain cannot be bridged and the gap is listed. |
 | Several heads | All of them count; a person is counted once. Cycles end the walk. |
 | Top | The one active `ROOT_ROW`; none when there are zero or several. |
+| Task with one recipient (unassigned territory) | Documented exception: the first active head in ERP order, account not required (`nearestHeadSql`); Work walks up from them. |
 
 API: `ReportingHierarchyService.team` (subtree), `heads` (nearest active heads with an account), `graph` (active edges:
 `subtree`, `directs`, `tops`, `path`), `departmentsOf`; SQL fragments `nearestHeadSql` (nearest active head, account not
