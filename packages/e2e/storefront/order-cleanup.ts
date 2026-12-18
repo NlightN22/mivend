@@ -10,6 +10,7 @@ interface TouchedOrder {
     id: string;
     code: string;
     state: string;
+    customFields: { actingAdministratorId: string | null } | null;
 }
 
 async function admin<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -29,12 +30,17 @@ async function ordersTouchedSince(email: string, since: Date): Promise<TouchedOr
         customers: { items: { orders: { items: TouchedOrder[] } }[] };
     }>(
         `query($e: String!, $s: DateTime!) { customers(options: { filter: { emailAddress: { eq: $e } } }) {
-            items { orders(options: { take: 100, filter: { updatedAt: { after: $s } } }) { items { id code state } } } } }`,
+            items { orders(options: { take: 100, filter: { updatedAt: { after: $s } } }) { items { id code state customFields { actingAdministratorId } } } } } }`,
         { e: email, s: since.toISOString() },
     );
     const keep = readE2eOrder().code;
+    // A staff-placed order belongs to the spec that placed it, which finishes it itself (workers share the customer).
     return (data.customers.items[0]?.orders.items ?? []).filter(
-        o => o.code !== keep && o.state !== 'AddingItems' && o.state !== 'Draft',
+        o =>
+            o.code !== keep &&
+            o.state !== 'AddingItems' &&
+            o.state !== 'Draft' &&
+            !o.customFields?.actingAdministratorId,
     );
 }
 
@@ -45,8 +51,7 @@ async function finishOrder(order: TouchedOrder): Promise<void> {
     );
 }
 
-// Workers run serially (playwright.config), so every order of this customer updated during the
-// test was placed or touched by it.
+// Orders of this customer updated during the test, except those staff placed in a parallel spec.
 export function finishOrdersPlacedInEachTest(): void {
     let since = new Date();
     test.beforeEach(() => {
