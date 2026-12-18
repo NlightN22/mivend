@@ -283,3 +283,18 @@ test.describe('adding and deleting positions of the shared e2e order @on:manager
         await expect(row).toHaveCount(0);
     });
 });
+
+test('a department head sees the order actions inactive, with who can do them @on:manager-department-head @read-only', async ({
+    page,
+}) => {
+    await page.goto(`/orders/${readE2eOrder().code}`);
+
+    await expect(page.getByRole('button', { name: 'Confirm order' })).toBeDisabled({
+        timeout: 15000,
+    });
+    await expect(page.getByText('Orders are confirmed by a manager or operator.')).toBeVisible();
+    const note = page.getByTestId('order-rights-note');
+    await expect(note.getByRole('button', { name: 'Add position' })).toBeDisabled();
+    await expect(note).toContainText('Order lines are changed by a manager or operator.');
+    await expect(note).toContainText('Prices are changed by a manager or operator.');
+});
