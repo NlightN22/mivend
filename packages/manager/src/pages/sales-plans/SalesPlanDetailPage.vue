@@ -8,6 +8,8 @@ import { useSalesPlanCard } from '../../composables/useSalesPlanCard';
 import { useSalesPlanDiff } from '../../composables/useSalesPlanDiff';
 import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeChanges';
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
+import { useSalesPlanParts } from '../../composables/useSalesPlanParts';
+import SalesPlanParts from '../../components/sales-plans/SalesPlanParts.vue';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { isCountKpi, isPointsKpi } from '../../utils/salesPlanCount';
@@ -83,6 +85,19 @@ async function applySuggestion(lineId: string, minor: number): Promise<void> {
     await editing.setAmount(lineId, minor);
     rangeChanges.reload();
 }
+// The header speaks about the latest revision, so another opened one shows its parts in the panel only.
+const parts = useSalesPlanParts(
+    () => state.version.value?.id ?? null,
+    () => state.card.value,
+);
+const onLatest = computed(
+    () => state.version.value?.id === state.card.value?.plan.latestVersion.id,
+);
+// The sent lines are locked, so the tables are read again.
+async function submit(): Promise<void> {
+    await state.submit(rangeChanges.ticked.value);
+    await tree.value?.reload();
+}
 const metricChips = computed(() =>
     state.kpis.value.map(m => ({
         key: m.code,
@@ -127,7 +142,9 @@ const part = computed(() => {
             :part="part"
             @revise="state.revise"
             :submit-blocked="canWrite && !rangeChanges.allTicked.value"
-            @submit="state.submit(rangeChanges.ticked.value)"
+            :parts-pending="onLatest && parts.pending.value"
+            :nothing-to-submit="onLatest && parts.nothingToSubmit.value"
+            @submit="submit"
             @withdraw="state.withdraw"
             @refresh="refreshComposition()"
             @cancelled="state.reload"
@@ -224,6 +241,8 @@ const part = computed(() => {
                     @roots="topLines = $event"
                 />
             </MvPanel>
+
+            <SalesPlanParts :parts="parts.shown.value" :failed="parts.failed.value" />
 
             <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
 

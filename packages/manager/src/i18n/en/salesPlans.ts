@@ -136,6 +136,8 @@ export default {
         reviseConfirm: 'Create revision',
         justification: 'Reason for the revision',
         justificationRequired: 'An approved plan needs a reason to be revised.',
+        partsSent:
+            'Sent for approval. The sent lines cannot be changed until the approvals service decides.',
         submittedNote:
             'The plan is with the approvals service and cannot be changed until it decides.',
         actionFailed: 'The action could not be completed. Check the connection and try again.',
@@ -170,6 +172,12 @@ export default {
             manager: 'Manager',
             partner: 'Partner',
         },
+    },
+    parts: {
+        title: 'Approval',
+        sentAt: 'Sent {date}',
+        decidedAt: 'Decided {date}',
+        loadFailed: 'Could not load the approval state.',
     },
     editor: {
         title: { partner: 'Partners of {name}' },

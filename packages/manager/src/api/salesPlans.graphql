@@ -182,6 +182,21 @@ mutation RefreshSalesPlanComposition($versionId: ID!, $confirmDrop: String) {
     }
 }
 
+query SalesPlanParts($versionId: ID!) {
+    salesPlanParts(versionId: $versionId) {
+        anchorLineId
+        kind
+        anchorName
+        topLevel
+        number
+        revision
+        status
+        submittedAt
+        decidedAt
+        returnComment
+    }
+}
+
 mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [String!]) {
     submitSalesPlanVersion(
         versionId: $versionId

@@ -37,6 +37,9 @@ const props = defineProps<{
     part?: { kind: string; name: string } | null;
     // Range changes the author has not ticked yet; the plan cannot go up meanwhile.
     submitBlocked?: boolean;
+    // Parts of the latest revision already with the approvals service, and whether none is left to send.
+    partsPending?: boolean;
+    nothingToSubmit?: boolean;
 }>();
 const emit = defineEmits<{
     revise: [justification: string];
@@ -107,6 +110,9 @@ function confirmRevise(): void {
                 <MvStatusBadge :variant="SALES_PLAN_STATUS_VARIANT[status]">{{
                     t(`salesPlans.status.${status}`)
                 }}</MvStatusBadge>
+                <MvStatusBadge v-if="isDraft && partsPending" variant="info">{{
+                    t('salesPlans.status.submitted')
+                }}</MvStatusBadge>
             </h1>
             <div class="sales-plan-header__actions">
                 <MvCopyButton :value="plan.number" :label="t('salesPlans.card.copyNumber')" />
@@ -131,7 +137,7 @@ function confirmRevise(): void {
                 >
                 <SalesPlanCancelAction :cancellation="cancellation" @changed="emit('cancelled')" />
                 <MvButton
-                    v-if="isDraft && maySubmit"
+                    v-if="isDraft && maySubmit && !nothingToSubmit"
                     :loading="busy"
                     :disabled="submitBlocked"
                     @click="emit('submit')"
@@ -176,6 +182,9 @@ function confirmRevise(): void {
             }}</MvNotice>
             <MvNotice v-if="status === 'submitted'" variant="info">{{
                 t('salesPlans.card.submittedNote')
+            }}</MvNotice>
+            <MvNotice v-if="isDraft && partsPending" variant="info">{{
+                t('salesPlans.card.partsSent')
             }}</MvNotice>
             <SalesPlanOverlapNotice v-if="actionOverlap" :overlap="actionOverlap" />
             <MvNotice v-if="actionError" variant="warning">{{ t(actionErrorKey) }}</MvNotice>

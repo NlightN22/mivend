@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { MvNotice, MvPanel, MvStatusBadge } from '@mivend/ui-kit';
+import { formatDateTime } from '../../i18n/format';
+import {
+    SALES_PLAN_STATUS_VARIANT,
+    type SalesPlanPart,
+    type SalesPlanStatus,
+} from '../../api/salesPlans';
+
+defineProps<{ parts: SalesPlanPart[]; failed: boolean }>();
+const { t } = useI18n();
+</script>
+
+<template>
+    <MvPanel v-if="failed || parts.length" :title="t('salesPlans.parts.title')">
+        <MvNotice v-if="failed" variant="warning">{{ t('salesPlans.parts.loadFailed') }}</MvNotice>
+        <ul class="sales-plan-parts">
+            <li v-for="part in parts" :key="part.anchorLineId" class="sales-plan-parts__item">
+                <span class="sales-plan-parts__name"
+                    >{{ t(`salesPlans.lines.kind.${part.kind}`) }} {{ part.anchorName }}</span
+                >
+                <strong v-if="part.number">{{ part.number }}</strong>
+                <MvStatusBadge
+                    :variant="SALES_PLAN_STATUS_VARIANT[part.status as SalesPlanStatus]"
+                    >{{ t(`salesPlans.status.${part.status}`) }}</MvStatusBadge
+                >
+                <span v-if="part.decidedAt" class="sales-plan-parts__date">{{
+                    t('salesPlans.parts.decidedAt', { date: formatDateTime(part.decidedAt) })
+                }}</span>
+                <span v-else-if="part.submittedAt" class="sales-plan-parts__date">{{
+                    t('salesPlans.parts.sentAt', { date: formatDateTime(part.submittedAt) })
+                }}</span>
+                <p v-if="part.returnComment" class="sales-plan-parts__comment">
+                    {{ part.returnComment }}
+                </p>
+            </li>
+        </ul>
+    </MvPanel>
+</template>
+
+<style scoped>
+.sales-plan-parts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sales-plan-parts__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+}
+.sales-plan-parts__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.sales-plan-parts__date {
+    color: var(--app-text-grey);
+    font-size: 12px;
+}
+.sales-plan-parts__comment {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--app-text-body2);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+</style>

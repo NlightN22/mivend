@@ -50,7 +50,13 @@ describe('approval of a company plan', () => {
         ]);
         expect(enqueued).toEqual(parts.map(p => p.id));
         const listed = await f.parts.list(ctx, versionId, true);
-        expect(listed).toHaveLength(2);
+        expect(listed.map(p => [p.status, p.topLevel])).toEqual([
+            ['submitted', true],
+            ['submitted', true],
+        ]);
+        // A second whole-plan submit is the same requests, not new ones.
+        await f.write.submit(ctx, versionId);
+        expect(enqueued).toHaveLength(2);
         // Any KPI line of the company answers with the company's part, and all of them are locked.
         const second = await f.dataSource.query(
             `SELECT id FROM sales_plan_line WHERE "subjectId" = 'org-1' ORDER BY id DESC LIMIT 1`,
@@ -71,6 +77,24 @@ describe('approval of a company plan', () => {
         expect(await status()).toBe('draft');
         await approve(parts[1].id);
         expect(await status()).toBe('approved');
+    });
+
+    it('sends only the returned company again when another one is approved', async () => {
+        const planId = await createCompanyPlan();
+        const versionId = await versionOf(planId);
+        await f.write.submit(ctx, versionId);
+        const [first, second] = await partRows();
+        await approve(first.id);
+        await f.decisions.applyDecision(ctx, {
+            partId: second.id,
+            revision: 1,
+            outcome: 'returned',
+            comment: 'Too low',
+            decidedBy: 'external approvals',
+        });
+        await f.write.submit(ctx, versionId);
+        expect((await partRows()).map(p => p.status)).toEqual(['approved', 'submitted']);
+        expect(enqueued).toEqual([first.id, second.id, second.id]);
     });
 
     it('asks to cancel an effective company plan', async () => {

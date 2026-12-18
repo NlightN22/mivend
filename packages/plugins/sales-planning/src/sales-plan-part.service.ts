@@ -120,6 +120,7 @@ export class SalesPlanPartService {
                 kind: partKindOf(line.kind) as SalesPlanPartDto['kind'],
                 anchorSubjectId: line.subjectId,
                 anchorName: names.get(subjectKey(line.kind, line.subjectId)) ?? null,
+                topLevel: line.parentLineId === null,
                 revision: row?.revision ?? 0,
                 status: row?.status ?? 'draft',
                 submittedAt: row?.submittedAt ?? null,
@@ -204,7 +205,14 @@ export class SalesPlanPartService {
                     (companies.get(line.id as number) ?? line.id) === line.id,
             );
             if (roots.length === 0) throw new UserInputError('An empty plan cannot be submitted');
-            for (const root of roots)
+            const approved = await findBounded(
+                this.connection.getRepository(txCtx, SalesPlanPart),
+                { where: { versionId, status: 'approved' } },
+                PARTS_CEILING,
+            );
+            const done = new Set(approved.map(part => part.anchorLineId));
+            // Approved parts stay as they are, so the returned ones can go up again.
+            for (const root of roots.filter(line => !done.has(line.id as number)))
                 await this.submitLocked(txCtx, scope, versionId, root.id as number, acknowledged);
         });
     }

@@ -13,6 +13,8 @@ import {
     SalesPlanLinesDocument,
     SalesPlanVersionDiffDocument,
     SubmitSalesPlanVersionDocument,
+    SalesPlanPartsDocument,
+    type SalesPlanPartsQuery,
     UpdateSalesPlanLinesDocument,
     type SalesPlanCardQuery,
     type SalesPlanLineChangeInput,
@@ -147,6 +149,12 @@ export async function reviseSalesPlan(
         justification: justification || undefined,
     });
     return data.reviseSalesPlan;
+}
+
+export type SalesPlanPart = SalesPlanPartsQuery['salesPlanParts'][number];
+
+export async function fetchSalesPlanParts(versionId: string): Promise<SalesPlanPart[]> {
+    return (await adminApi(SalesPlanPartsDocument, { versionId })).salesPlanParts;
 }
 
 export async function submitSalesPlanVersion(

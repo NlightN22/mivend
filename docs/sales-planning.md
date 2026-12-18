@@ -349,7 +349,8 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
 - **Number:** `<plan number>-<NN of the plan revision>-<ordinal of the part in the revision, two digits or more>`, digits and dashes only (docs/identifiers.md:
   documents of a document are `<number>-NN`); the part keeps its number across revisions, the revision is `documentVersion`.
 - **Plan version:** it stays a draft while parts go up; when every top line has an approved department part it becomes approved at once
-  and supersedes the previous approved version. `submitSalesPlanVersion` submits the department package of every top line the caller owns.
+  and supersedes the previous approved version. `submitSalesPlanVersion` submits the department package of every top line the caller owns that is not approved yet.
+  The version stays a draft meanwhile: the plan card shows the parts' statuses and offers no submit when every top part is sent or approved.
 - **One metric tree per part:** a part is anchored on one line, so a department with two metrics (two top lines) needs two approvals, one per metric tree, and the plan version is approved only when both department parts are.
 - GraphQL: `salesPlanParts(versionId)` (visible parts, with `canSubmit` and `blockedReason`), `submitSalesPlanPart(anchorLineId)`;
   submitting needs `SubmitSalesPlans`, which managers now have too.
