@@ -127,18 +127,13 @@ export function latestOrderRequests(items: ExternalApprovalItem[]): ExternalAppr
     return [...latest.values()].sort((a, b) => rank(a) - rank(b));
 }
 
-// Empty when there is none or the caller cannot read the list.
 export async function fetchOrderApprovalItems(orderId: string): Promise<ExternalApprovalItem[]> {
-    try {
-        const page = await fetchExternalApprovals({
-            take: 20,
-            filter: { documentId: { eq: orderId }, type: { in: ['order', 'reservation'] } },
-            sort: { createdAt: 'DESC' },
-        });
-        return latestOrderRequests(page.items);
-    } catch {
-        return [];
-    }
+    const page = await fetchExternalApprovals({
+        take: 20,
+        filter: { documentId: { eq: orderId }, type: { in: ['order', 'reservation'] } },
+        sort: { createdAt: 'DESC' },
+    });
+    return latestOrderRequests(page.items);
 }
 
 export async function fetchWaitingApprovalsCount(): Promise<number> {
