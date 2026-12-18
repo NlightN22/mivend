@@ -136,6 +136,7 @@ export default {
                 hint: 'Add contracts of the partner counterparties to change their limit or term in the same request. The counterparty figures are derived from the contracts.',
                 counterparty: 'Counterparty',
                 search: 'Search by name…',
+                choose: 'Choose a counterparty',
                 add: 'Add',
                 remove: 'Remove',
                 newLimit: 'New limit',

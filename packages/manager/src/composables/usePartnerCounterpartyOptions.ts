@@ -36,11 +36,16 @@ export function usePartnerCounterpartyOptions(selected: () => string[], partnerI
         const term = customerSearch.value.trim();
         timer = setTimeout(() => void run(partner, term), delay);
     }
-    watch(partnerId, () => {
-        results.value = [];
-        customerSearch.value = '';
-        load(0);
-    });
+    // Immediate: a caller whose partner is fixed from the start would otherwise list nothing until typed.
+    watch(
+        partnerId,
+        () => {
+            results.value = [];
+            customerSearch.value = '';
+            load(0);
+        },
+        { immediate: true },
+    );
     watch(customerSearch, () => load(DELAY_MS));
     onBeforeUnmount(() => clearTimeout(timer));
 
