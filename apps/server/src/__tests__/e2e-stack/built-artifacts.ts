@@ -25,6 +25,12 @@ const BUILDS: Array<{ label: string; args: string[]; env?: Record<string, string
     { label: 'manager', args: ['--filter', '@mivend/manager', 'exec', 'vite', 'build'] },
 ];
 
+const ARTIFACTS = [
+    'apps/server/dist/main.js',
+    'packages/storefront/dist/index.html',
+    'packages/manager/dist/index.html',
+].map(file => resolve(REPO_ROOT, file));
+
 function sourceHash(): string {
     const files = execFileSync(
         'git',
@@ -53,13 +59,17 @@ function sourceHash(): string {
 export async function ensureBuilt(follower: boolean, waitMs: number): Promise<void> {
     const marker = resolve(STACK_DIR, `built2-${sourceHash()}`);
     if (follower) {
-        for (let waited = 0; !existsSync(marker); waited += 2_000) {
+        for (
+            let waited = 0;
+            !(existsSync(marker) && ARTIFACTS.every(existsSync));
+            waited += 2_000
+        ) {
             if (waited > waitMs) throw new Error('the first shard never finished the build');
             await new Promise(done => setTimeout(done, 2_000));
         }
         return;
     }
-    if (existsSync(marker)) return;
+    if (existsSync(marker) && ARTIFACTS.every(existsSync)) return;
     for (const { label, args, env } of BUILDS) {
         const started = Date.now();
         const result = spawnSync('pnpm', args, {
