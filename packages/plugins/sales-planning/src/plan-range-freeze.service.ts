@@ -52,7 +52,7 @@ const params = (scope: FreezeScope): unknown[] => [
     scope.period.to,
 ];
 
-// Freezes the product ranges of a version set-based; the caller holds the territory channel lock inside a transaction.
+// Freezes the product ranges of a version set-based; a pinned scope rule is frozen as the rows of its pinned version, so later scope edits and retire cannot change it; the caller holds the territory channel lock inside a transaction.
 @Injectable()
 export class PlanRangeFreezeService {
     constructor(private readonly connection: TransactionalConnection) {}
@@ -71,8 +71,16 @@ export class PlanRangeFreezeService {
             ctx,
             `INSERT INTO "sales_plan_version_rule"
                 ("versionId", "ruleUuid", "productTerritoryId", "exclude", "validFrom", "validTo", "filter")
-             SELECT $1::int, r."uuid", r."territoryId", r."exclude", r."validFrom", r."validTo", r."filter"
+             SELECT $1::int, r."uuid", r."territoryId", q."exclude", r."validFrom", r."validTo", q."filter"
                FROM "territory_product_rule" r
+              CROSS JOIN LATERAL (
+                    SELECT r."exclude", r."filter" WHERE r."productScopeUuid" IS NULL
+                    UNION ALL
+                    SELECT (e ->> 'exclude')::boolean, e -> 'filter'
+                      FROM "product_scope" s
+                      JOIN "product_scope_version" v ON v."scopeId" = s."id" AND v."state" <> 'draft'
+                     CROSS JOIN LATERAL jsonb_array_elements(v."rules") e
+                     WHERE s."uuid" = r."productScopeUuid" AND v."version" = r."scopeVersion") q
               WHERE (r."territoryId" IN (SELECT "productTerritoryId" FROM "sales_plan_version_range" WHERE "versionId" = $1)
                      OR r."territoryId" = (SELECT "id" FROM "territory" WHERE "id" = $2 AND "type" = 'product'))
                 AND r."validFrom" <= $4::date AND (r."validTo" IS NULL OR r."validTo" > $3::date)

@@ -71,10 +71,11 @@ Built (territory product rules, slice 2):
   `effectiveRangeCte` throws on an unexpanded pinned row, so a missed path fails and never matches every product.
 - Concurrency: a new pin takes the scope lock `product-scope:<uuid>` after the channel lock; `retire` counts open rules
   under the same lock. A concurrent retire and pin leave one winner (int test).
+- Frozen plans: freezing a territory plan copies a pinned rule into `sales_plan_version_rule` as the rows of its pinned
+  version (resolved in SQL at freeze time), so a frozen plan never changes with later scope versions, a moved pin or a retire.
 
 Remaining:
 
 1. Plan lines pin a scope the same way (`productScopeUuid` + `scopeVersion` on the line, rows from `resolveVersion`).
-2. The frozen plan composition (`sales_plan_version_rule`) copies the raw rule: a pinned rule is stored with an empty filter
-   there. It should store the resolved rows or the pin. Territory model version and simulation (T23) read the same rows.
+2. Territory model version and simulation (T23) read the same resolved rows.
 3. UI: directory list, draft editor, publish, the pin picker on a rule (gap rows T22, T23).

@@ -13,10 +13,6 @@ import {
 } from '@mivend/plugin-territories';
 import { AdministratorDirectory } from '@mivend/plugin-territories/dist/src/administrator-directory';
 import { ProductRangeService } from '@mivend/plugin-territories/dist/src/product/product-range.service';
-import { ProductRuleRowsService } from '@mivend/plugin-territories/dist/src/product/product-rule-rows.service';
-import { ScopePinService } from '@mivend/plugin-territories/dist/src/product-scope/scope-pin.service';
-import { ProductScopeReadService } from '@mivend/plugin-territories/dist/src/product-scope/product-scope-read.service';
-import { ProductRulesService } from '@mivend/plugin-territories/dist/src/product/product-rules.service';
 import { ProductSliceService } from '@mivend/plugin-territories/dist/src/product/product-slice.service';
 import {
     createTestConnection,
@@ -37,6 +33,8 @@ import { SalesPlanTerritoryService } from '../../sales-plan-territory.service';
 import { SalesPlanService } from '../../sales-plan.service';
 import { TerritoryRangeRowsService } from '../../territory-range-rows.service';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
+import { productRules } from './composition-rules';
+import type { ProductRulesService } from '@mivend/plugin-territories/dist/src/product/product-rules.service';
 import { ENTITIES, installExtension, TABLES_SQL } from './composition-tables';
 import { PinnedDates } from './pinned-dates';
 
@@ -118,17 +116,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
                 await Promise.all(counterpartyIds.map(id => mirrorPartnerOf(dataSource, id))),
             ),
     };
-    const rules = new ProductRulesService(
-        connection,
-        scopes,
-        read,
-        ranges,
-        slices,
-        {} as never,
-        dates,
-        new ScopePinService(connection),
-        new ProductRuleRowsService(new ProductScopeReadService(connection)),
-    );
+    const rules = productRules(connection, { scopes, read, ranges, slices, dates });
     const administrators = {
         getRepository: (_c: unknown, entity: unknown) =>
             typeof entity === 'function' && entity.name === 'Administrator'

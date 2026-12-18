@@ -12,6 +12,8 @@ import {
     PartnerTerritoryMember,
     TerritoryProductRange,
     TerritoryProductRule,
+    ProductScope,
+    ProductScopeVersion,
 } from '@mivend/plugin-territories';
 import {
     createTestConnection,
@@ -38,6 +40,8 @@ const ENTITIES = [
     TerritoryProductRange,
     TerritoryCounterpartyProduct,
     TerritoryProductRule,
+    ProductScope,
+    ProductScopeVersion,
     TerritoryMember,
     PartnerTerritoryMember,
     Partner,
