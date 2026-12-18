@@ -5123,6 +5123,11 @@ type ExternalApprovalList {
 
 type ExternalApprovalListItem {
   """
+  Request kind of an order request (price.below-floor, credit.limit-exceeded, ...); null for other rows.
+  """
+  approvalType: String
+
+  """
   Card in the approvals service; null until the service has answered with an approval id.
   """
   approvalUrl: String

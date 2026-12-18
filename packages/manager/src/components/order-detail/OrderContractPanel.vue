@@ -26,7 +26,7 @@ const saving = ref(false);
 const error = ref('');
 
 const selected = computed(() => options.value.find(o => o.isSelected) ?? null);
-const canChange = computed(() => authStore.hasPermission('ConfirmOrder') && !props.locked);
+const canChange = computed(() => authStore.hasPermission('UpdateOrder') && !props.locked);
 const selectOptions = computed(() =>
     options.value.map(o => ({
         value: o.erpId,
