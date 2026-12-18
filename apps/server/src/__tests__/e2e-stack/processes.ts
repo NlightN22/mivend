@@ -3,6 +3,7 @@ import { connect } from 'net';
 import { resolve } from 'path';
 
 import { spawnCommandGroup, spawnGroup, waitForUrl } from '../access/harness/server-process';
+import { builtMode } from './built-artifacts';
 import { E2E_PORTS, REPO_ROOT, STACK_DIR } from './stack-env';
 
 const log = (name: string): string => resolve(STACK_DIR, `${name}.log`);
@@ -26,10 +27,20 @@ export async function assertPortsFree(): Promise<void> {
 
 // The server first: health waits on it, the workers share its database.
 export function spawnBackend(env: Record<string, string>): ChildProcess[] {
+    const start = (script: string, name: string): ChildProcess =>
+        builtMode
+            ? spawnCommandGroup({
+                  command: 'node',
+                  args: [`dist/${script}.js`],
+                  cwd: resolve(REPO_ROOT, 'apps/server'),
+                  env,
+                  logPath: log(name),
+              })
+            : spawnGroup(`src/${script}.ts`, env, log(name));
     return [
-        spawnGroup('src/main.ts', env, log('server')),
-        spawnGroup('src/worker.ts', env, log('worker')),
-        spawnGroup('src/worker-email.ts', env, log('worker-email')),
+        start('main', 'server'),
+        start('worker', 'worker'),
+        start('worker-email', 'worker-email'),
     ];
 }
 
@@ -40,7 +51,14 @@ export function waitForServer(server: ChildProcess): Promise<void> {
 export function spawnPortal(pkg: 'storefront' | 'manager', port: number): ChildProcess {
     return spawnCommandGroup({
         command: 'pnpm',
-        args: ['--filter', `@mivend/${pkg}`, 'exec', 'vite', '--strictPort'],
+        args: [
+            '--filter',
+            `@mivend/${pkg}`,
+            'exec',
+            'vite',
+            ...(builtMode ? ['preview', '--host', '127.0.0.1', '--port', String(port)] : []),
+            '--strictPort',
+        ],
         cwd: REPO_ROOT,
         env: {
             VITE_API_TARGET: `http://localhost:${E2E_PORTS.server}`,

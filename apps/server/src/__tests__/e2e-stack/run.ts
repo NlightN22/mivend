@@ -6,6 +6,7 @@ import { startEchoOrderMetricsServer, type EchoOrderMetricsServer } from '@miven
 import { createVhost, deleteVhost } from '../access/harness/rabbit-vhost';
 import { stopGroup } from '../access/harness/server-process';
 import { cloneDatabase, createDatabase, dropDatabase } from '../access/harness/test-database';
+import { builtMode, ensureBuilt } from './built-artifacts';
 import { killRecordedGroups, recordGroups, sweepLeftovers } from './leftovers';
 import {
     assertPortsFree,
@@ -165,6 +166,11 @@ async function main(): Promise<number> {
         if (sweepMarker) writeFileSync(sweepMarker, String(Date.now()));
     }
     try {
+        if (builtMode) {
+            const built = Date.now();
+            await ensureBuilt(followerShard, TEMPLATE_WAIT_MS);
+            console.log(`e2e stack: artifacts ready after ${elapsed(built)}`);
+        }
         await bootAndSeed();
         let failure: string | undefined;
         let stopWatch = (): void => undefined;
