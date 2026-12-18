@@ -67,6 +67,8 @@ const status = computed(() => latest.value.status as SalesPlanStatus);
 const mayEdit = computed(() => plan.value.canEdit && authStore.hasPermission('EditSalesPlans'));
 const maySubmit = computed(() => plan.value.canEdit && authStore.hasPermission('SubmitSalesPlans'));
 const isDraft = computed(() => status.value === 'draft');
+// The version stays a draft while its parts wait; with nothing left to send it is on approval as a whole.
+const allSent = computed(() => isDraft.value && props.partsPending && props.nothingToSubmit);
 const canRevise = computed(() => plan.value.canRevise && authStore.hasPermission('EditSalesPlans'));
 // Only changing an approved version needs a reason; the others carry the earlier one over.
 const needsJustification = computed(() => status.value === 'approved');
@@ -110,7 +112,7 @@ function confirmRevise(): void {
             <h1 class="sales-plan-header__title">
                 {{ plan.number }}
                 <GlossaryHint term="salesPlan" />
-                <MvStatusBadge :variant="SALES_PLAN_STATUS_VARIANT[status]">{{
+                <MvStatusBadge v-if="!allSent" :variant="SALES_PLAN_STATUS_VARIANT[status]">{{
                     t(`salesPlans.status.${status}`)
                 }}</MvStatusBadge>
                 <MvStatusBadge v-if="isDraft && partsPending" variant="info">{{
@@ -127,7 +129,7 @@ function confirmRevise(): void {
                 <MvButton
                     v-if="isDraft && mayEdit"
                     variant="secondary"
-                    :disabled="busy"
+                    :disabled="busy || partsPending"
                     @click="emit('withdraw')"
                     >{{ t('salesPlans.card.withdraw') }}</MvButton
                 >

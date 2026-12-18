@@ -137,7 +137,7 @@ export default {
         justification: 'Reason for the revision',
         justificationRequired: 'An approved plan needs a reason to be revised.',
         partsSent:
-            'Sent for approval. The sent lines cannot be changed until the approvals service decides.',
+            'Sent for approval. Until the approvals service decides, the sent lines cannot be changed and the draft cannot be withdrawn.',
         submittedNote:
             'The plan is with the approvals service and cannot be changed until it decides.',
         actionFailed: 'The action could not be completed. Check the connection and try again.',

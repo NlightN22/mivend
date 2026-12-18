@@ -105,6 +105,7 @@ function startOrFinishCompare(id: string): void {
 }
 .sales-plan-versions__open {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     border: 0;
@@ -112,6 +113,9 @@ function startOrFinishCompare(id: string): void {
     color: var(--app-text-body2);
     cursor: pointer;
     font: inherit;
+}
+.sales-plan-versions__open strong {
+    white-space: nowrap;
 }
 .sales-plan-versions__date {
     color: var(--app-text-grey);
