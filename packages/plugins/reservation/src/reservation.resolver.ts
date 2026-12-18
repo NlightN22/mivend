@@ -80,6 +80,7 @@ export class ReservationResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<number> {
+        await this.accessService.findVisibleOrder(ctx, args.orderId);
         return this.termRelease.release(ctx, args.orderId);
     }
 
