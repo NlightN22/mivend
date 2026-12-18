@@ -212,6 +212,15 @@ secured quantity, not the ordered one. Ordering goods that are out of stock stay
 Period rebates and commitments are unchanged: they already count shipped sales net of returns. Today the thresholds count the
 ordered quantity; this section is not implemented yet.
 
+## Owner decisions (2026-12-18, second set)
+
+- **Stacking.** Where stacking is allowed, discounts apply one after another to the already reduced price in step order
+  (10 % then 5 % gives 14.5 %); a cap bounds the total effective percent.
+- **Secured quantity** is what the reservation can take: the same stock locations, including the default location of a
+  branch without a warehouse. An order with no servicing branch is not accepted at all.
+- **A reached step** discounts the whole ordered line, including units not in stock.
+- **Payment changes nothing.** A short first reservation reprices a paid order too.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12), superseded for the goal source by the decision of 2026-12-14 (a rebate goal follows a partner commitment or a typed figure): the contractual commitment stays on the contract and is entered once. A rebate agreement belongs to the partner and takes its goal from a partner commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.
