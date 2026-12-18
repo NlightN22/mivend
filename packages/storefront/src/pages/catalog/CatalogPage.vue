@@ -22,6 +22,7 @@ import ProductListView from '../../components/ProductListView.vue';
 import { resolveScopeLabel } from '../../composables/searchScope';
 import { useCatalogSortUrl } from './useCatalogSortUrl';
 import { useCatalogFilterUrl } from './useCatalogFilterUrl';
+import CatalogAside from './CatalogAside.vue';
 // Imports the TS source directly — see the comment in useProductList.ts for why 'shared''s
 // compiled package output breaks a Vite production build.
 import { findCategoryPath } from '../../../../shared/src/collectionTree';
@@ -172,50 +173,52 @@ onMounted(() => {
         </template>
 
         <div class="catalog-page__inner">
-            <MvFilterSheet
-                :modal="narrow"
-                :open="filtersOpen"
-                :title="t('catalogFilters.title')"
-                :close-label="t('common.close')"
-                :apply-label="t('catalogFilters.apply', { n: totalItems })"
-                @close="filtersOpen = false"
-            >
-                <MvCatalogFacets
-                    :facet-groups="facetGroupsLabelled"
-                    :labels="facetLabels"
-                    :in-stock-only="filters.inStock"
-                    :selected-facet-values="selectedFacetValues"
-                    :price-min="filters.priceMin"
-                    :price-max="filters.priceMax"
-                    :show-price="priceRangeSupported"
-                    :category-panel="categoryPanel"
-                    :category-loading="categoryCountsLoading"
-                    :category-more-label="t('catalogNav.more')"
-                    :category-less-label="t('catalogNav.less')"
-                    :facet-show-all-label="t('catalogNav.showAll')"
-                    :facet-collapse-label="t('catalogNav.less')"
-                    :facet-clear-label="t('catalogNav.clearSelection')"
-                    :facet-search-placeholder="t('catalogNav.search')"
-                    @update:in-stock-only="filters = { ...filters, inStock: $event }"
-                    @toggle-facet-value="toggleFacetValue"
-                    @clear-facet-values="clearFacetValues"
-                    @update:price-min="filters = { ...filters, priceMin: $event }"
-                    @update:price-max="filters = { ...filters, priceMax: $event }"
-                    @navigate-category="navigateCategory"
-                    @reset="resetFilters"
+            <CatalogAside>
+                <MvFilterSheet
+                    :modal="narrow"
+                    :open="filtersOpen"
+                    :title="t('catalogFilters.title')"
+                    :close-label="t('common.close')"
+                    :apply-label="t('catalogFilters.apply', { n: totalItems })"
+                    @close="filtersOpen = false"
                 >
-                    <template #characteristics>
-                        <MvCharacteristicFilters
-                            :fields="characteristics.fields.value"
-                            :values="characteristics.values.value"
-                            :labels="characteristics.labels.value"
-                            @number="characteristics.onNumber"
-                            @boolean="characteristics.onBoolean"
-                            @text="characteristics.onText"
-                        />
-                    </template>
-                </MvCatalogFacets>
-            </MvFilterSheet>
+                    <MvCatalogFacets
+                        :facet-groups="facetGroupsLabelled"
+                        :labels="facetLabels"
+                        :in-stock-only="filters.inStock"
+                        :selected-facet-values="selectedFacetValues"
+                        :price-min="filters.priceMin"
+                        :price-max="filters.priceMax"
+                        :show-price="priceRangeSupported"
+                        :category-panel="categoryPanel"
+                        :category-loading="categoryCountsLoading"
+                        :category-more-label="t('catalogNav.more')"
+                        :category-less-label="t('catalogNav.less')"
+                        :facet-show-all-label="t('catalogNav.showAll')"
+                        :facet-collapse-label="t('catalogNav.less')"
+                        :facet-clear-label="t('catalogNav.clearSelection')"
+                        :facet-search-placeholder="t('catalogNav.search')"
+                        @update:in-stock-only="filters = { ...filters, inStock: $event }"
+                        @toggle-facet-value="toggleFacetValue"
+                        @clear-facet-values="clearFacetValues"
+                        @update:price-min="filters = { ...filters, priceMin: $event }"
+                        @update:price-max="filters = { ...filters, priceMax: $event }"
+                        @navigate-category="navigateCategory"
+                        @reset="resetFilters"
+                    >
+                        <template #characteristics>
+                            <MvCharacteristicFilters
+                                :fields="characteristics.fields.value"
+                                :values="characteristics.values.value"
+                                :labels="characteristics.labels.value"
+                                @number="characteristics.onNumber"
+                                @boolean="characteristics.onBoolean"
+                                @text="characteristics.onText"
+                            />
+                        </template>
+                    </MvCatalogFacets>
+                </MvFilterSheet>
+            </CatalogAside>
 
             <div class="catalog-page__main">
                 <MvActiveFilters
