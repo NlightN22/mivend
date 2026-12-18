@@ -16784,10 +16784,11 @@ type SalesPlanPart {
 enum SalesPlanPartKind {
   company
   department
-  head
-  manager
+
   """The whole distribution plan as one part."""
   distribution
+  head
+  manager
 }
 
 enum SalesPlanPartStatus {
