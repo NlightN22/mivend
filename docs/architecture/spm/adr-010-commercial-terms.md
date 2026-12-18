@@ -205,8 +205,8 @@ secured quantity, not the ordered one. Ordering goods that are out of stock stay
 - **Visibility.** The cart and the order show ordered, secured and missing to the next step; the "add more" hint offers only
   goods that are in stock.
 - **Shortage on our side.** When the reserved goods are not shipped in full by our fault, the granted discount stays. When the
-  client removes or reduces lines, the order is repriced. The cost of our short shipment is charged to the responsible staff
-  through a separate accountability process (its own issue).
+  client removes or reduces lines, the order is repriced. Holding warehouse or logistics staff accountable for a short
+  shipment is an organisational matter outside mivend, which has no warehouse logistics.
 - **No manual exception.** A manager cannot count missing goods towards a threshold.
 
 Period rebates and commitments are unchanged: they already count shipped sales net of returns. Today the thresholds count the
