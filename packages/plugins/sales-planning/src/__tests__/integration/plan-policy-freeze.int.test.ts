@@ -31,7 +31,7 @@ describe('the composition policy a plan froze', () => {
         expect(before).toMatchObject({ policy: 'FIXED', kpiVersions: { turnover: 1 } });
 
         await setModelPolicy('HYBRID');
-        expect((await f.read.plan(ctx, planId, true)).compositionPolicy).toBe('FIXED');
+        expect((await f.read.plan(ctx, planId, true))?.compositionPolicy).toBe('FIXED');
         expect(await frozenOf(first)).toEqual(before);
 
         await f.dataSource.query(
@@ -48,7 +48,7 @@ describe('the composition policy a plan froze', () => {
             periodEnd: new Date('2027-01-31'),
         });
         expect(await frozenOf(await versionOf(later))).toMatchObject({ policy: 'HYBRID' });
-        expect((await f.read.plan(ctx, later, true)).compositionPolicy).toBe('HYBRID');
-        expect((await f.read.plan(ctx, planId, true)).compositionPolicy).toBe('FIXED');
+        expect((await f.read.plan(ctx, later, true))?.compositionPolicy).toBe('HYBRID');
+        expect((await f.read.plan(ctx, planId, true))?.compositionPolicy).toBe('FIXED');
     });
 });
