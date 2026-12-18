@@ -35,7 +35,8 @@ function stepRows(steps: PriceSteps | null, money: (minor: number) => string): D
         const note = benefit < 0 ? tr('orderPriceSummary.markup') : steps.sources[step];
         rows.push({ key: step, label: tr(STEP_LABEL[step]), value: money(-benefit), note });
     }
-    return rows;
+    // With nothing taken off, the price before benefits would only repeat the goods sum.
+    return rows.length > 1 ? rows : [];
 }
 
 function withoutData(count: number): string | undefined {
