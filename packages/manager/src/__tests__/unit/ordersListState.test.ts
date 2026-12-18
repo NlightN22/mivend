@@ -78,6 +78,7 @@ describe('orders list rows', () => {
             reservationFailureReason: null,
             erpStatus: null,
             hasCheckFindings: null,
+            isExternal: false,
             placedByAdministratorId: placedBy,
         },
         customer: {
