@@ -374,9 +374,9 @@ export default {
         how: 'Add conditions, then read the preview and the check of each criterion.',
     },
     territoryDefect: {
-        name: 'Territories without a head or assignee',
-        short: 'Active territories that have no head or no active assignee.',
+        name: 'Territories without a head or a responsible person',
+        short: 'Active territories that have no head or no current responsible person.',
         purpose: 'Nobody works the clients of such a territory.',
-        how: 'Open the territory and assign a head or an assignee.',
+        how: 'Open the territory and name the missing head or responsible person.',
     },
 };
