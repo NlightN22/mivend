@@ -75,6 +75,9 @@ export default {
         resendFailed: 'Could not resend the request',
         hintRequestRejected:
             'The approvals service did not accept the request. It is not retried on its own: fix the cause and resend it, or change or cancel the order.',
+        requestsUnavailable:
+            'Approval requests could not be loaded. A line held by an approval may not be marked.',
+        retry: 'Retry',
         hintRequestFailed:
             'The approval request was not delivered. It stays held and is retried automatically; you can resend it now, change the order or cancel it.',
         hint: {

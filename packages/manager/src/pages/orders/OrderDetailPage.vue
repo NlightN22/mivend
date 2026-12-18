@@ -64,7 +64,12 @@ const price = useOrderPriceSteps(
     () => orderBenefits.benefits.value?.applied ?? [],
     () => authStore.hasPermission('ReadOrder'),
 );
-const { items: approvalRequests, consequences } = useOrderApprovalRequests(
+const {
+    items: approvalRequests,
+    consequences,
+    failed: approvalRequestsFailed,
+    reload: reloadApprovalRequests,
+} = useOrderApprovalRequests(
     () => orderId.value,
     () => order.value?.customFields.approvalState,
     () => findings.value,
@@ -202,6 +207,8 @@ watch([orderId, reservations], () => {
             :reason="order.customFields.approvalReason"
             :detail="order.customFields.approvalDetail"
             :items="approvalRequests"
+            :load-failed="approvalRequestsFailed"
+            @retry="reloadApprovalRequests"
             @changed="data.reload"
         />
 

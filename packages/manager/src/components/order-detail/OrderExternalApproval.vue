@@ -23,12 +23,15 @@ const props = defineProps<{
     reason: string | null;
     detail: string | null;
     items: ExternalApprovalItem[];
+    loadFailed?: boolean;
 }>();
-const emit = defineEmits<{ changed: [] }>();
+const emit = defineEmits<{ changed: []; retry: [] }>();
 const failureKind = computed(
     () => props.items.find(item => item.state === 'failed')?.failureKind ?? null,
 );
-const visible = computed(() => isApprovalCardVisible(props.state) || props.items.length > 0);
+const visible = computed(
+    () => isApprovalCardVisible(props.state) || props.items.length > 0 || props.loadFailed,
+);
 const requestFailed = computed(
     () => props.state === 'NEEDS_MANAGER_DECISION' && props.reason === 'REQUEST_FAILED',
 );
@@ -70,6 +73,10 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
                 t(approvalStateLabelKey(state ?? ''))
             }}</MvStatusBadge>
             <span class="external-approval__hint">{{ t(hintKey) }}</span>
+        </p>
+        <p v-if="loadFailed" class="external-approval__reason" role="alert">
+            <span>{{ t('externalApprovals.order.requestsUnavailable') }}</span>
+            <MvButton @click="emit('retry')">{{ t('externalApprovals.order.retry') }}</MvButton>
         </p>
         <OrderApprovalRequests :items="items" />
         <p v-if="reasonView" class="external-approval__reason">
