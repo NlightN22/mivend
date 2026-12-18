@@ -102,7 +102,6 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadProformaInvoice',
             'ReadPayment',
             'ReadSettlementDocument',
-            'ConfirmOrder',
             'ReadCustomer',
             'ReadCounterparty',
             'ReadCounterpartyCredit',

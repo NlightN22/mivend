@@ -1,7 +1,6 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, Permission, RequestContext, Transaction } from '@vendure/core';
-import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { OrderLineAddService } from './order-line-add.service';
 import { OrderLineQuote, OrderLineQuoteService } from './order-line-quote.service';
@@ -29,7 +28,7 @@ export class OrderLineEditResolver {
     }
 
     @Query()
-    @Allow(CustomPermission.ConfirmOrder.Permission)
+    @Allow(Permission.UpdateOrder)
     orderLineQuote(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID; sku: string; quantity?: number | null },
@@ -48,7 +47,7 @@ export class OrderLineEditResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.ConfirmOrder.Permission)
+    @Allow(Permission.UpdateOrder)
     async changeOrderLineQuantity(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID; orderLineId: ID; quantity: number },
@@ -59,7 +58,7 @@ export class OrderLineEditResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.ConfirmOrder.Permission)
+    @Allow(Permission.UpdateOrder)
     async removeOrderLine(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID; orderLineId: ID },
@@ -70,7 +69,7 @@ export class OrderLineEditResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.ConfirmOrder.Permission)
+    @Allow(Permission.UpdateOrder)
     async addOrderLineBySku(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID; sku: string; quantity: number },
@@ -81,7 +80,7 @@ export class OrderLineEditResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.ConfirmOrder.Permission)
+    @Allow(Permission.UpdateOrder)
     async splitOrderLinesByStock(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },

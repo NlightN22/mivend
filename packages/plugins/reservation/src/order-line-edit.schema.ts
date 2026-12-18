@@ -70,7 +70,7 @@ export const adminOrderLineEditSchema = gql`
     }
 
     extend type Query {
-        "Price (for the given quantity, default 1) and stock of an article for this order's customer, refused like addOrderLineBySku. Needs ConfirmOrder and order visibility."
+        "Price (for the given quantity, default 1) and stock of an article for this order's customer, refused like addOrderLineBySku. Needs UpdateOrder and order visibility."
         orderLineQuote(orderId: ID!, sku: String!, quantity: Int): OrderLineQuote!
         "Demand cut from the order by 'cut to available stock' (#233). Needs ReadOrder and order visibility."
         orderLineShortfalls(orderId: ID!): [OrderLineShortfall!]!
@@ -79,7 +79,7 @@ export const adminOrderLineEditSchema = gql`
     }
 
     extend type Mutation {
-        "Staff edits before confirmation (#233); need ConfirmOrder, refused after a reservation, ERP registration or payment."
+        "Staff edits before confirmation (#233); need UpdateOrder, refused after a reservation, ERP registration or payment."
         changeOrderLineQuantity(orderId: ID!, orderLineId: ID!, quantity: Int!): Boolean!
         removeOrderLine(orderId: ID!, orderLineId: ID!): Boolean!
         "Adds a position by its exact article (SKU); an existing line of the same product grows."

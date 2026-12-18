@@ -51,7 +51,7 @@ one active contract. Requiring the main contract would block most customers. The
 the main contract, otherwise the first suitable one, so any active contract is acceptable to it
 as long as the pair is consistent.
 
-Staff can change the contract before confirmation (`setOrderContract`, permission `ConfirmOrder`,
+Staff can change the contract before confirmation (`setOrderContract`, permission `UpdateOrder`,
 order visibility scope as for the order, history entry). Allowed only while there is no active
 reservation and the ERP has not received the order, and only to an active contract of the same
 counterparty. It takes the same lock as `reserveOrder()`. The customer has no choice for now.
@@ -199,7 +199,7 @@ Four controls that used to refuse checkout (or the reserve) are checks of the su
 
 ## Editing an order's lines before confirmation (#233)
 
-Staff (permission `ConfirmOrder`, order visibility scope) can change a line quantity, remove a line, or cut the
+Staff (permission `UpdateOrder`, order visibility scope) can change a line quantity, remove a line, or cut the
 order to what stock covers. The stage rule is `decideEdit`, built on the same facts as order cancellation
 (`order-cancellation.decision.ts`): refused when the order is cancelled, shipped, started by the warehouse, or already
 sent to the ERP (`erpOrderId` or the confirmed event already published); then only cancelling is possible. A paid
@@ -543,7 +543,7 @@ with a point; otherwise it is a pickup and carries neither.
   `now()`, so the Node process and the database session time zone must both be UTC. The integration health panel does
   not count the skipped row of a cancelled order. One failing order does not stop the others. The sweep rebuilds every skipped courier row per tick,
   which is cheap while the backlog is small.
-- Editing a placed order: Admin API `setOrderDelivery(orderId, method PICKUP|COURIER, tradingPointId)` (`ConfirmOrder`,
+- Editing a placed order: Admin API `setOrderDelivery(orderId, method PICKUP|COURIER, tradingPointId)` (`UpdateOrder`,
   order visibility scope; only staff, a customer asks the manager). It is allowed while the order is editable by the
   line-edit rules (#233): not sent to the ERP, not shipped, not cancelled (`OrderLineEditGuard`; an active reservation
   is released and a pending submission skipped, so staff re-confirm). Under the order lock it points the order's

@@ -7,7 +7,7 @@ export const adminOrderDeliveryEditSchema = gql`
     }
 
     extend type Mutation {
-        "Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs ConfirmOrder."
+        "Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs UpdateOrder."
         setOrderDelivery(orderId: ID!, method: OrderDeliveryMethod!, tradingPointId: ID): Boolean!
     }
 `;

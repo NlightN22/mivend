@@ -85,7 +85,7 @@ export class ReservationResolver {
 
     @Transaction()
     @Mutation()
-    @Allow(CustomPermission.ConfirmOrder.Permission)
+    @Allow(Permission.UpdateOrder)
     async setOrderContract(
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID; contractId: string },

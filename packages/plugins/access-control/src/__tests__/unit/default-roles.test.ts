@@ -33,8 +33,19 @@ describe('default roles: check permissions (#237)', () => {
     });
 
     it('roles that may recompute checks keep the staff order permission', () => {
-        for (const code of ['operator', 'manager', 'department-head', 'general-director']) {
+        for (const code of ['operator', 'manager', 'general-director']) {
             expect(byCode(code)).toContain('ConfirmOrder');
+        }
+    });
+});
+
+describe('default roles: order confirmation and correction', () => {
+    it('operator, manager and director can; the department head cannot', () => {
+        for (const code of ['operator', 'manager', 'general-director']) {
+            expect(byCode(code)).toEqual(expect.arrayContaining(['ConfirmOrder', 'UpdateOrder']));
+        }
+        for (const right of ['ConfirmOrder', 'UpdateOrder', 'CreateOrder', 'CancelOrder']) {
+            expect(byCode('department-head')).not.toContain(right);
         }
     });
 });

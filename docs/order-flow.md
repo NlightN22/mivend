@@ -603,7 +603,7 @@ All contract and organization decisions are collected in `docs/order-contracts.m
   minority of counterparties have an active main contract, hence (3). `reserveOrder()` and the
   builder re-check with the same rule. Out of scope for now: contracts with dedicated limits and
   per-brand/per-position contracts.
-- Staff change it with `setOrderContract` (permission `ConfirmOrder`, order scope as for the order
+- Staff change it with `setOrderContract` (permission `UpdateOrder`, order scope as for the order
   list, history note). Allowed only while the order has no active reservation and the ERP does not
   have it yet; it takes the same advisory lock as `reserveOrder()`, so a change cannot interleave
   with a reservation (and with it the `order.confirmed` publish).

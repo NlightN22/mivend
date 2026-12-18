@@ -89,7 +89,7 @@ const INVENTORY: Record<string, string> = {
     'retro-bonus/src/retro-bonus.plugin.ts::priceTypeErpId':
         'RetroBonusRulePriceTypeResolver (null without access)',
     'reservation/src/order-line-edit.schema.ts::customerPrice':
-        'orderLineQuote: the order own customer type, ConfirmOrder and order visibility, no floor',
+        'orderLineQuote: the order own customer type, UpdateOrder and order visibility, no floor',
     'reservation/src/order-line-edit.schema.ts::referencePrice':
         'orderLineQuote: equals the order own customer price, same gate',
     'search/src/external-search.schema.ts::priceRangeWithTax':

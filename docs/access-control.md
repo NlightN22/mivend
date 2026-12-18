@@ -358,10 +358,19 @@ department-head, general-director, security-officer, portal-admin): the findings
 already read, and `checkResults` still passes through the order visibility scope (a foreign order returns
 nothing). `ManageCheckPolicies` (consequence policies) stays with general-director and portal-admin. It is a global (central admin) right on purpose: it edits the global default and every branch's override (`updateCheckPolicy`/`resetCheckPolicyOverride` take any existing `branchId`, an unknown one is rejected); there is no per-branch policy editor role. The same permission edits the `manager` subject's policies (reservation extension, price floor, #242): no stronger or dedicated permission, because the audience already can soften order controls; a branch override saved without a recipient inherits the global recipient.
 `recomputeOrderChecks` writes results and takes the order lock, so it needs `ReadCheckResults` AND
-`ConfirmOrder` (the permission of the other staff order actions: confirm, release, set contract, edit lines before confirmation, #233);
-`@Allow` is any-of, so the second one is checked in the resolver. `setDraftOrderTradingPoint` (#245) needs core `CreateOrder`, resolves the order through `OrderVisibilityService` (a foreign order is `Order not found`) and accepts only active, visible points of the order's own counterparty; `setOrderDelivery` (placed orders) needs `ConfirmOrder` with the same scope and point rule. The Admin API `cancelOrder` override (#231) keeps core's `UpdateOrder`; its order scope comes from the core order scope guard below. `ConfirmOrder` is broader than a
+`ConfirmOrder` (the permission of confirm and release, #233);
+`@Allow` is any-of, so the second one is checked in the resolver. `setDraftOrderTradingPoint` (#245) needs core `CreateOrder`, resolves the order through `OrderVisibilityService` (a foreign order is `Order not found`) and accepts only active, visible points of the order's own counterparty; `setOrderDelivery` (placed orders) needs `UpdateOrder` with the same scope and point rule. The Admin API `cancelOrder` override (#231) keeps core's `UpdateOrder`; its order scope comes from the core order scope guard below. `ConfirmOrder` is broader than a
 recompute strictly needs; accepted for now (owner decision). If a role must recompute without being able to
 confirm, introduce a dedicated permission instead of widening this one.
+
+### Confirming and correcting orders
+
+Operator and manager work; the department head does neither (owner decision). `ConfirmOrder` covers `confirmOrder`
+and `releaseOrderReservation`; corrections (`addOrderLineBySku`, `changeOrderLineQuantity`, `removeOrderLine`,
+`splitOrderLinesByStock`, `orderLineQuote`, `setOrderContract`, `setOrderDelivery`) need `UpdateOrder`. The default
+`department-head` role holds neither right (nor `CreateOrder`/`CancelOrder`); a migration removed `ConfirmOrder`
+from existing environments. An admin can still grant either in the role editor. Pinned by
+`access/order/order-correction-access.test.ts`.
 
 ### Core Admin API order operations (#248)
 
@@ -964,7 +973,7 @@ and re-check the result after recalculation, so a concurrent edit cannot lower t
 returns the discount percent per line (needs `AdjustPriceWithinLimit` and a visible order); the floor is never part of a
 finding and never reaches the customer.
 
-`orderLineQuote(orderId, sku)` (the add-position row of the order card) needs `ConfirmOrder` like `addOrderLineBySku`, is refused
+`orderLineQuote(orderId, sku)` (the add-position row of the order card) needs `UpdateOrder` like `addOrderLineBySku`, is refused
 for an order outside the caller's scope (`OrderVisibilityService`), and refuses an unknown, ambiguous, unpriced or seller-organization-less article with
 the same messages as the add. It takes an optional quantity (default 1, a whole number up to the line limit) and returns the customer's unit price for a line
 of that quantity (the cart's resolution with the order's tier and promotion rules), the reference price (equal to it) and the
