@@ -216,8 +216,9 @@ ordered quantity; this section is not implemented yet.
 
 - **Stacking.** Where stacking is allowed, discounts apply one after another to the already reduced price in step order
   (10 % then 5 % gives 14.5 %); a cap bounds the total effective percent.
-- **Secured quantity** is what the reservation can take: the same stock locations, including the default location of a
-  branch without a warehouse. An order with no servicing branch is not accepted at all.
+- **Secured quantity** is what the reservation can take: the warehouses of the servicing branch. A branch without a
+  warehouse secures nothing, and such an order is stopped by the export-data check; the default stock location used by
+  availability displays does not count.
 - **A reached step** discounts the whole ordered line, including units not in stock.
 - **Payment changes nothing.** A short first reservation reprices a paid order too.
 
