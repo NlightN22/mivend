@@ -670,7 +670,7 @@ the viewer's reporting team (the viewer and every subordinate at any depth, what
 (proforma invoices, settlements, contracts, trading points, payments) are readable too, so the card is not empty. The
 hierarchy never grants a write: ERP exchange, order routing, the servicing branch, commission and who may change, confirm
 or send an order stay by branch, and `assertCounterpartyWritable` is unchanged. Scope `all` and branch-less customers are
-unchanged, and a viewer with no subordinates sees nobody new.
+unchanged, and a viewer with no subordinates sees nobody new. The team is the one of "One hierarchy core": an inactive link is skipped, so its people's customers stay readable to the head above, while its own customers are not added.
 
 How it is built: `AccessScope.teamManagerIds` (administrator ids of the subordinates, from
 `ReportingHierarchyService.team`, bounded at 5000) is filled for a `'department'` counterparty/order/proforma scope only

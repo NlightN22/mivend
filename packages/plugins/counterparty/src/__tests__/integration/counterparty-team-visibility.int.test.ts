@@ -230,9 +230,24 @@ describe('a customer of the reporting team is readable across branches (#467, re
         expect(await visible()).toEqual(['cp-branch-a', 'cp-deep-c', 'cp-deep-unsorted']);
     });
 
-    it('a subordinate that left the hierarchy stops adding customers', async () => {
+    // docs/access-control.md "One hierarchy core": an inactive link is skipped, its people go to the next head.
+    it('an inactive link stops adding its own customers, not those below it', async () => {
         await dataSource.query(
             `UPDATE "employee_manager" SET "isActive" = false WHERE "erpId" = 'lead'`,
+        );
+        expect(await visible()).toEqual(['cp-branch-a', 'cp-deep-c', 'cp-deep-unsorted']);
+    });
+
+    it('a switched-off last subordinate takes its customers with it', async () => {
+        await dataSource.query(
+            `UPDATE "employee_manager" SET "isActive" = false WHERE "erpId" = 'deep'`,
+        );
+        expect(await visible()).toEqual(['cp-branch-a', 'cp-lead-b']);
+    });
+
+    it('a subordinate moved out of the hierarchy stops adding customers', async () => {
+        await dataSource.query(
+            `UPDATE "employee_manager" SET "managerErpIds" = '{}' WHERE "erpId" = 'lead'`,
         );
         expect(await visible()).toEqual(['cp-branch-a']);
     });
