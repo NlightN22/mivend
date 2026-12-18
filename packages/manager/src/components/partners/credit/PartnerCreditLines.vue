@@ -71,7 +71,9 @@ const daysText = (value: number | null): string =>
                     size="sm"
                     :placeholder="t('partners.credit.change.lines.search')"
                 />
-                <MvSelect v-model="picker.counterpartyId.value" :options="[
+                <MvSelect
+                    v-model="picker.counterpartyId.value"
+                    :options="[
                         { value: '', label: t('partners.credit.change.lines.choose') },
                         ...picker.options.value,
                     ]"

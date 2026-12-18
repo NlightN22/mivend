@@ -47,18 +47,18 @@ query PartnerCreditChangePreview($input: PartnerCreditChangeInput!) {
         requestedAmount
         currentTermDays
         requestedTermDays
-    lines {
-        kind
-        subjectId
-        externalId
-        counterpartyExternalId
-        number
-        name
-        currentAmount
-        requestedAmount
-        currentTermDays
-        requestedTermDays
-    }
+        lines {
+            kind
+            subjectId
+            externalId
+            counterpartyExternalId
+            number
+            name
+            currentAmount
+            requestedAmount
+            currentTermDays
+            requestedTermDays
+        }
         violations {
             code
             figure
