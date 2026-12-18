@@ -16,13 +16,8 @@ import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { isCompanyPlan } from './company-plan-rules';
 import { lineAccess } from './line-scope';
-import {
-    lockedLines,
-    partKindOf,
-    submitBlock,
-    type PartLine,
-    type SubmitBlock,
-} from './part-rules';
+import { blockMessage } from './part-block-message';
+import { companyAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
 import { AllocationReserveService } from './allocation-reserve.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import type { SalesPlanPartDto } from './sales-plan-api.types';
@@ -35,12 +30,6 @@ import { planLockKey } from './sales-plan.service';
 import { PLAN_LINE_CEILING, planPartNumber, type PlanPartStatus } from './types';
 
 const PARTS_CEILING = 20_000;
-
-const toPartLine = (line: SalesPlanLine): PartLine => ({
-    id: line.id as number,
-    parentLineId: line.parentLineId,
-    kind: line.kind,
-});
 
 // Parts are submitted one by one by whoever answers for the anchor line; their status moves only from the approvals results.
 @Injectable()
@@ -102,9 +91,14 @@ export class SalesPlanPartService {
             { where: { versionId } },
             PLAN_LINE_CEILING,
         );
-        const anchors = view.shown.filter(line => partKindOf(line.kind) !== null);
-        const names = await this.names.subjects(ctx, anchors);
         const partLines = all.map(toPartLine);
+        const companies = companyAnchors(partLines);
+        const anchors = view.shown.filter(
+            line =>
+                partKindOf(line.kind) !== null &&
+                (companies.get(line.id as number) ?? line.id) === line.id,
+        );
+        const names = await this.names.subjects(ctx, anchors);
         const statusOf = (id: number): PlanPartStatus | null => byAnchor.get(id)?.status ?? null;
         return anchors.map(line => {
             const row = byAnchor.get(line.id as number);
@@ -142,11 +136,22 @@ export class SalesPlanPartService {
         const anchor = await this.connection
             .getRepository(ctx, SalesPlanLine)
             .findOneByOrFail({ id: anchorLineId });
+        const id = await this.anchorOf(ctx, anchor);
         const part = (await this.list(ctx, anchor.versionId, true)).find(
-            item => item.anchorLineId === String(anchorLineId),
+            item => item.anchorLineId === String(id),
         );
         if (!part) throw new EntityNotFoundError('SalesPlanLine', String(anchorLineId));
         return part;
+    }
+
+    private async anchorOf(ctx: RequestContext, line: SalesPlanLine): Promise<number> {
+        if (line.kind !== 'company') return line.id as number;
+        const peers = await findBounded(
+            this.connection.getRepository(ctx, SalesPlanLine),
+            { where: { versionId: line.versionId, subjectId: line.subjectId } },
+            PLAN_LINE_CEILING,
+        );
+        return companyAnchors(peers.map(toPartLine)).get(line.id as number) as number;
     }
 
     // Submits the part of the caller's own anchor line; sending it twice is one request, not two.
@@ -163,8 +168,14 @@ export class SalesPlanPartService {
         const version = await this.connection
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: anchor.versionId });
-        return withAggregateLock(this.connection, ctx, planLockKey(version.planId), txCtx =>
-            this.submitLocked(txCtx, scope, anchor.versionId, anchorLineId, acknowledged),
+        return withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx =>
+            this.submitLocked(
+                txCtx,
+                scope,
+                anchor.versionId,
+                await this.anchorOf(txCtx, anchor),
+                acknowledged,
+            ),
         );
     }
 
@@ -186,7 +197,12 @@ export class SalesPlanPartService {
                 { where: { versionId }, order: { id: 'ASC' } },
                 PLAN_LINE_CEILING,
             );
-            const roots = tops.filter(line => line.parentLineId === null);
+            const companies = companyAnchors(tops.map(toPartLine));
+            const roots = tops.filter(
+                line =>
+                    line.parentLineId === null &&
+                    (companies.get(line.id as number) ?? line.id) === line.id,
+            );
             if (roots.length === 0) throw new UserInputError('An empty plan cannot be submitted');
             for (const root of roots)
                 await this.submitLocked(txCtx, scope, versionId, root.id as number, acknowledged);
@@ -276,21 +292,4 @@ export class SalesPlanPartService {
         await this.port.enqueue(ctx, saved.id as number);
         return saved.id as number;
     }
-}
-
-function blockMessage(block: SubmitBlock): string {
-    const messages: Record<SubmitBlock, string> = {
-        DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE:
-            'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE: a distribution plan cannot be sent for approval yet',
-        NOT_ANCHOR: 'Only a department, head or manager line can be submitted',
-        COMPANY_PLAN_APPROVAL_NOT_AVAILABLE:
-            'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE: a company plan cannot be sent for approval yet',
-        NOT_OWNER: 'Not your line',
-        NOT_DRAFT: 'Only a draft plan can be submitted',
-        SUBMITTED: 'The part is already submitted',
-        APPROVED: 'The part is already approved',
-        EMPTY: 'The part has no lines below its line',
-        CHILDREN_NOT_APPROVED: 'The parts below must be approved first',
-    };
-    return messages[block];
 }

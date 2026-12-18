@@ -13,6 +13,7 @@ const facts: PlanCancelFacts = {
     planId: 5,
     periodStart: '2026-01-01',
     periodEnd: '2026-12-31',
+    scopeKind: 'department',
     departmentErpId: 'dep-1',
     departmentName: 'Department 1',
     initiatorErpId: 'staff-1',
@@ -89,5 +90,26 @@ describe('sales-plan.cancellation body', () => {
         expect(body.salesPlanCancellation).not.toHaveProperty('totals');
         expect(body.salesPlanCancellation).not.toHaveProperty('planUrl');
         expect(body.salesPlanCancellation.composition).toEqual({ customerCount: 4 });
+    });
+});
+
+describe('sales-plan.cancellation body of a company plan', () => {
+    it('carries the company scope and passes the pinned schema', () => {
+        const body = buildPlanCancelBody(
+            {
+                ...facts,
+                scopeKind: 'company',
+                departmentErpId: 'org-1',
+                departmentName: 'Alpha, Beta',
+                customerCount: 0,
+                productTerritoryCount: null,
+            },
+            options,
+        );
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body.salesPlanCancellation).toMatchObject({
+            department: { id: 'org-1', name: 'Alpha, Beta' },
+            scope: { kind: 'company', subjectName: 'Alpha, Beta' },
+        });
     });
 });

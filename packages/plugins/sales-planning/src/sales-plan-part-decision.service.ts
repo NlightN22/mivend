@@ -5,6 +5,7 @@ import { findBounded, withAggregateLock } from 'shared';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { companyAnchors, toPartLine } from './part-rules';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { planLockKey } from './sales-plan.service';
 import { PLAN_LINE_CEILING, type DecisionOutcome } from './types';
@@ -58,7 +59,7 @@ export class SalesPlanPartDecisionService {
         });
     }
 
-    // The plan version is approved when every top line has an approved department part.
+    // The plan version is approved when every top line has an approved part.
     private async approveVersionIfComplete(
         ctx: RequestContext,
         part: SalesPlanPart,
@@ -77,7 +78,9 @@ export class SalesPlanPartDecisionService {
             rows.filter(r => r.status === 'approved').map(r => r.anchorLineId),
         );
         const tops = lines.filter(line => line.parentLineId === null);
-        if (!tops.every(top => approved.has(top.id as number))) return;
+        const companies = companyAnchors(tops.map(toPartLine));
+        if (!tops.every(top => approved.has(companies.get(top.id as number) ?? (top.id as number))))
+            return;
         const version = await this.connection
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: part.versionId });

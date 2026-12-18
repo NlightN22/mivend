@@ -4,12 +4,24 @@ export interface PartLine {
     id: number;
     parentLineId: number | null;
     kind: PlanLineKind;
+    subjectId?: string;
 }
+
+export const toPartLine = (line: {
+    id?: unknown;
+    parentLineId: number | null;
+    kind: PlanLineKind;
+    subjectId: string;
+}): PartLine => ({
+    id: line.id as number,
+    parentLineId: line.parentLineId,
+    kind: line.kind,
+    subjectId: line.subjectId,
+});
 
 export type SubmitBlock =
     | 'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE'
     | 'NOT_ANCHOR'
-    | 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE'
     | 'NOT_OWNER'
     | 'NOT_DRAFT'
     | 'SUBMITTED'
@@ -21,6 +33,19 @@ export const partKindOf = (kind: PlanLineKind): PlanPartKind | null =>
     kind === 'company' || kind === 'department' || kind === 'head' || kind === 'manager'
         ? kind
         : null;
+
+// A company has one line per KPI and one part for all of them, anchored at its first line.
+export function companyAnchors(lines: readonly PartLine[]): Map<number, number> {
+    const first = new Map<string, number>();
+    const anchors = new Map<number, number>();
+    for (const line of [...lines].sort((a, b) => a.id - b.id)) {
+        if (line.kind !== 'company' || line.subjectId === undefined) continue;
+        const anchor = first.get(line.subjectId) ?? line.id;
+        first.set(line.subjectId, anchor);
+        anchors.set(line.id, anchor);
+    }
+    return anchors;
+}
 
 function childrenOf(lines: readonly PartLine[]): Map<number, number[]> {
     const children = new Map<number, number[]>();
@@ -54,9 +79,11 @@ export function lockedLines(
     parts: ReadonlyArray<{ anchorLineId: number; status: PlanPartStatus }>,
 ): Set<number> {
     const locked = new Set<number>();
+    const companies = companyAnchors(lines);
     for (const part of parts) {
         if (part.status !== 'submitted' && part.status !== 'approved') continue;
         for (const id of subtree(lines, part.anchorLineId, true)) locked.add(id);
+        for (const [id, anchor] of companies) if (anchor === part.anchorLineId) locked.add(id);
     }
     return locked;
 }
@@ -75,13 +102,13 @@ export function submitBlock(input: SubmitInput): SubmitBlock | null {
     // The approvals contract has no distribution scope kind yet: nothing of a distribution plan goes up.
     if (anchor?.kind === 'distribution') return 'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE';
     if (!anchor || partKindOf(anchor.kind) === null) return 'NOT_ANCHOR';
-    // The approvals contract has no company scope yet: nothing of a company plan goes up.
-    if (anchor.kind === 'company') return 'COMPANY_PLAN_APPROVAL_NOT_AVAILABLE';
     if (!input.owned) return 'NOT_OWNER';
     if (!input.versionIsDraft) return 'NOT_DRAFT';
     const own = input.statusOf(anchor.id);
     if (own === 'submitted') return 'SUBMITTED';
     if (own === 'approved') return 'APPROVED';
+    // A company line is itself the content: nothing is planned below it.
+    if (anchor.kind === 'company') return null;
     const below = subtree(input.lines, anchor.id, false);
     if (below.size === 0) return 'EMPTY';
     for (const line of input.lines) {

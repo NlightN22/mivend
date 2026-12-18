@@ -20,7 +20,9 @@ type FactsRow = Omit<
 const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNumber", c.revision, c.reason,
         c."versionId", v.uuid AS "versionUuid", v."versionNumber" AS "revisionOfPlan", pl.id AS "planId",
         pl.number AS "planNumber", pl."periodStart"::text AS "periodStart", pl."periodEnd"::text AS "periodEnd",
-        pl."departmentErpId", d.name AS "departmentName", a."customFieldsErpid" AS "initiatorErpId",
+        CASE WHEN co.id IS NULL THEN 'department' ELSE 'company' END AS "scopeKind",
+        COALESCE(co.id, pl."departmentErpId") AS "departmentErpId",
+        COALESCE(co.name, d.name) AS "departmentName", a."customFieldsErpid" AS "initiatorErpId",
         (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency,
         (SELECT count(DISTINCT l."subjectId")::int FROM sales_plan_line l
           WHERE l."versionId" = c."versionId" AND l.kind = 'partner') AS "customerCount",
@@ -31,6 +33,10 @@ const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNum
     JOIN sales_plan pl ON pl.id = c."planId"
     JOIN sales_plan_version v ON v.id = c."versionId"
     LEFT JOIN department d ON d."erpId" = pl."departmentErpId"
+    LEFT JOIN LATERAL (SELECT min(l."subjectId") AS id,
+            string_agg(DISTINCT org."legalName", ', ' ORDER BY org."legalName") AS name
+        FROM sales_plan_line l LEFT JOIN organization_requisites org ON org."erpId" = l."subjectId"
+        WHERE l."versionId" = c."versionId" AND l.kind = 'company') co ON true
     LEFT JOIN administrator a ON a.id::text = c."initiatorAdministratorId"
     WHERE c.id = $1`;
 

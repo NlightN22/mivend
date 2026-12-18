@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQuery, ctxQueryBounded } from 'shared';
 
-import type { PartFacts } from './plan-request-body';
+import type { CompanyTotalFact, PartFacts } from './plan-request-body';
 
 interface FactsRow extends Omit<PartFacts, 'submitterErpId' | 'currency' | 'amountMinor'> {
     status: string;
+    lineSubjectId: string;
     submitterErpId: string | null;
     currency: string | null;
     amountMinor: string;
@@ -15,8 +16,10 @@ interface FactsRow extends Omit<PartFacts, 'submitterErpId' | 'currency' | 'amou
 const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS "partRevision",
         p.number AS "partNumber", p.kind AS "partKind", p.status, p."versionId", pl.id AS "planId",
         pl."periodStart"::text AS "periodStart", pl."periodEnd"::text AS "periodEnd", v.basis,
-        v.justification, pl."departmentErpId", d.name AS "departmentName",
-        CASE l.kind WHEN 'department' THEN ad.name
+        v.justification, l."subjectId" AS "lineSubjectId",
+        CASE l.kind WHEN 'company' THEN l."subjectId" ELSE pl."departmentErpId" END AS "departmentErpId",
+        CASE l.kind WHEN 'company' THEN org."legalName" ELSE d.name END AS "departmentName",
+        CASE l.kind WHEN 'company' THEN org."legalName" WHEN 'department' THEN ad.name
              ELSE NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') END AS "subjectName",
         sub."customFieldsErpid" AS "submitterErpId", l.metric,
         COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') AS unit, l.amount AS "amountMinor",
@@ -28,8 +31,18 @@ const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS 
     LEFT JOIN department d ON d."erpId" = pl."departmentErpId"
     LEFT JOIN department ad ON l.kind = 'department' AND ad."erpId" = l."subjectId"
     LEFT JOIN administrator a ON l.kind IN ('head', 'manager') AND a."customFieldsErpid" = l."subjectId"
+    LEFT JOIN organization_requisites org ON l.kind = 'company' AND org."erpId" = l."subjectId"
     LEFT JOIN administrator sub ON sub.id::text = p."submittedByAdministratorId"
     WHERE p.id = $1`;
+
+// One line per KPI of the company (unique per version, company and KPI).
+const COMPANY_TOTALS_SQL = `SELECT l.metric, l.amount::text AS amount,
+        COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') AS unit
+    FROM sales_plan_line l JOIN sales_plan_version v ON v.id = l."versionId"
+    WHERE l."versionId" = $1 AND l.kind = 'company' AND l."subjectId" = $2
+    ORDER BY l.metric DESC`;
+
+const COMPANY_KPI_CEILING = 200;
 
 export type PartFactsResult =
     | { kind: 'ready'; facts: PartFacts }
@@ -46,14 +59,37 @@ export class PlanFactsService {
         if (row.status !== 'submitted') return { kind: 'skipped', reason: 'not-submitted' };
         if (!row.submitterErpId || !row.currency)
             return { kind: 'skipped', reason: 'no-submitter' };
+        const { lineSubjectId, ...facts } = row;
         return {
             kind: 'ready',
             facts: {
-                ...row,
+                ...facts,
+                ...(row.partKind === 'company' && {
+                    companyTotals: await this.companyTotals(ctx, row.versionId, lineSubjectId),
+                }),
                 submitterErpId: row.submitterErpId,
                 currency: row.currency,
                 amountMinor: Number(row.amountMinor),
             },
         };
+    }
+
+    private async companyTotals(
+        ctx: RequestContext,
+        versionId: number,
+        companyErpId: string,
+    ): Promise<CompanyTotalFact[]> {
+        const rows = await ctxQueryBounded<{ metric: string; amount: string; unit: string }>(
+            this.connection,
+            ctx,
+            COMPANY_TOTALS_SQL,
+            [versionId, companyErpId],
+            COMPANY_KPI_CEILING,
+        );
+        return rows.map(line => ({
+            metric: line.metric,
+            unit: line.unit,
+            amountMinor: Number(line.amount),
+        }));
     }
 }

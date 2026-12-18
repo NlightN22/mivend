@@ -74,6 +74,9 @@ beforeAll(async () => {
     await dataSource.query(
         `CREATE TABLE channel (id serial PRIMARY KEY, "defaultCurrencyCode" varchar)`,
     );
+    await dataSource.query(
+        `CREATE TABLE organization_requisites ("erpId" varchar PRIMARY KEY, "legalName" varchar)`,
+    );
     const connection = createTestConnection(dataSource);
     port = new PlanPartRequestPort();
     const parts = new SalesPlanPartDecisionService(

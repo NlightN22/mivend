@@ -143,3 +143,38 @@ describe('planPlanOutcome', () => {
         expect(gaveUp).toMatchObject({ status: 'failed', decision: 'returned' });
     });
 });
+
+describe('sales-plan.approval body of a company part', () => {
+    const company: PartFacts = {
+        ...facts,
+        partKind: 'company',
+        departmentErpId: 'org-1',
+        departmentName: 'Alpha',
+        subjectName: 'Alpha',
+        companyTotals: [
+            { metric: 'turnover', unit: 'money', amountMinor: 100_000 },
+            { metric: 'gross-profit', unit: 'money', amountMinor: 2_500 },
+            { metric: 'turnover-brand', unit: 'money', amountMinor: 1 },
+            { metric: 'acb', unit: 'count', amountMinor: 12 },
+        ],
+    };
+
+    it('sends the company scope and its contract totals and passes the pinned schema', () => {
+        const body = buildPlanRequestBody(company, options);
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body.salesPlan).toMatchObject({
+            scope: { kind: 'company', subjectName: 'Alpha' },
+            department: { id: 'org-1', name: 'Alpha' },
+            totals: [
+                { metric: 'turnover', amount: '1000.00' },
+                { metric: 'gross-profit', amount: '25.00' },
+                { metric: 'active-customers', amount: '12' },
+            ],
+        });
+    });
+
+    it('refuses a company that has no KPI the contract totals', () => {
+        const none = { ...company, companyTotals: [company.companyTotals![2]] };
+        expect(() => buildPlanRequestBody(none, options)).toThrow(/turnover, gross profit/);
+    });
+});

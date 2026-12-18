@@ -87,6 +87,7 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
             `department (id serial PRIMARY KEY, "erpId" varchar, name varchar)`,
             `administrator (id serial PRIMARY KEY, "customFieldsErpid" varchar)`,
             `channel (id serial PRIMARY KEY, "defaultCurrencyCode" varchar)`,
+            `organization_requisites ("erpId" varchar PRIMARY KEY, "legalName" varchar)`,
             `sales_plan_version_range (id serial PRIMARY KEY, "versionId" int, "productTerritoryId" int)`,
         ]) {
             await h.dataSource.query(`CREATE TABLE ${table}`);

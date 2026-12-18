@@ -16748,7 +16748,7 @@ type SalesPlanPart {
   anchorSubjectId: String!
 
   """
-  Why canSubmit is false: NOT_ANCHOR, COMPANY_PLAN_APPROVAL_NOT_AVAILABLE, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED.
+  Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED.
   """
   blockedReason: String
   canSubmit: Boolean!

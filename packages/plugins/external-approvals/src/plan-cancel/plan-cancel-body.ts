@@ -1,10 +1,15 @@
-import { ACTIVE_CUSTOMERS_METRIC, countToText, minorToDecimal } from '../plan/plan-request-body';
+import {
+    ACTIVE_CUSTOMERS_METRIC,
+    PLAN_MONEY_METRICS,
+    countToText,
+    minorToDecimal,
+} from '../plan/plan-request-body';
 import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const PLAN_CANCEL_TYPE = 'sales-plan.cancellation';
-// The only measures the service knows; other KPIs of a plan have no total there.
-export const CANCEL_TOTAL_METRICS = ['turnover', 'gross-profit'] as const;
+// Other KPIs of a plan have no total in the service.
+export const CANCEL_TOTAL_METRICS = PLAN_MONEY_METRICS;
 
 export interface PlanCancelFacts {
     cancellationId: number;
@@ -16,6 +21,8 @@ export interface PlanCancelFacts {
     planId: number;
     periodStart: string;
     periodEnd: string;
+    scopeKind: 'department' | 'company';
+    // A company plan: the first company's ERP id and the legal names of all its companies.
     departmentErpId: string;
     departmentName: string | null;
     initiatorErpId: string;
@@ -41,7 +48,7 @@ export interface PlanCancelBody {
         number: string;
         period: { from: string; to: string };
         department: { id: string; name: string };
-        scope: { kind: 'department'; subjectName: string };
+        scope: { kind: 'department' | 'company'; subjectName: string };
         totals?: Array<{ metric: string; amount: string }>;
         reason: string;
         composition: { customerCount: number; productTerritoryCount?: number };
@@ -80,7 +87,7 @@ export function buildPlanCancelBody(
             number: facts.versionNumber,
             period: { from: facts.periodStart, to: facts.periodEnd },
             department: { id: facts.departmentErpId, name },
-            scope: { kind: 'department', subjectName: name },
+            scope: { kind: facts.scopeKind, subjectName: name },
             ...(totals.length > 0 && { totals }),
             reason: facts.reason,
             composition: {

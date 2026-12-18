@@ -1,3 +1,5 @@
+import { UserInputError } from '@vendure/core';
+
 import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
@@ -22,6 +24,14 @@ export interface PartFacts {
     currency: string;
     metric: string;
     // count: the amount is a number of active customers, not minor units of money.
+    unit: string;
+    amountMinor: number;
+    // Company part: every KPI line of the company; absent for the other kinds.
+    companyTotals?: CompanyTotalFact[];
+}
+
+export interface CompanyTotalFact {
+    metric: string;
     unit: string;
     amountMinor: number;
 }
@@ -65,6 +75,32 @@ export function minorToDecimal(minor: number): string {
     return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
+// The only money measures the service knows.
+export const PLAN_MONEY_METRICS = ['turnover', 'gross-profit'] as const;
+
+const countTotal = (count: number): { metric: string; amount: string } => ({
+    metric: ACTIVE_CUSTOMERS_METRIC,
+    amount: countToText(count),
+});
+
+// A company goes up with its money KPIs and its one count KPI; counts are never summed, other KPIs have no total.
+function companyTotalsOf(
+    lines: readonly CompanyTotalFact[],
+): Array<{ metric: string; amount: string }> {
+    const known: readonly string[] = PLAN_MONEY_METRICS;
+    const money = lines
+        .filter(line => line.unit !== 'count' && known.includes(line.metric))
+        .map(line => ({ metric: line.metric, amount: minorToDecimal(line.amountMinor) }));
+    const counts = lines.filter(line => line.unit === 'count');
+    const totals = counts.length === 1 ? [...money, countTotal(counts[0].amountMinor)] : money;
+    if (totals.length === 0) {
+        throw new UserInputError(
+            'A company is sent for approval with a turnover, gross profit or active customers KPI',
+        );
+    }
+    return totals;
+}
+
 // The initiator is the person who submits the part; the service resolves the approver from them.
 export function buildPlanRequestBody(
     facts: PartFacts,
@@ -94,11 +130,13 @@ export function buildPlanRequestBody(
                 subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
             department: { id: facts.departmentErpId, name: departmentName },
-            totals: [
-                facts.unit === 'count'
-                    ? { metric: ACTIVE_CUSTOMERS_METRIC, amount: countToText(facts.amountMinor) }
-                    : { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) },
-            ],
+            totals: facts.companyTotals
+                ? companyTotalsOf(facts.companyTotals)
+                : [
+                      facts.unit === 'count'
+                          ? countTotal(facts.amountMinor)
+                          : { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) },
+                  ],
         },
     };
 }

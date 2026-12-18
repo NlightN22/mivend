@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { assertLinesFitPlan, assertSingleMonth, isCompanyPlan } from '../../company-plan-rules';
 import { validateLineTree, type LineDraft } from '../../line-tree';
-import { submitBlock, partKindOf } from '../../part-rules';
+import { companyAnchors, lockedLines, partKindOf, submitBlock } from '../../part-rules';
 
 const line = (
     key: string,
@@ -71,16 +71,40 @@ describe('company lines in the plan tree', () => {
         ).not.toThrow();
     });
 
-    it('refuses to submit a company line until the approvals contract has a company scope', () => {
+    it('submits a company line although nothing is planned below it', () => {
         expect(partKindOf('company')).toBe('company');
-        const input = (kind: 'company' | 'department'): Parameters<typeof submitBlock>[0] => ({
-            lines: [{ id: 1, parentLineId: null, kind }],
+        const input = (
+            kind: 'company' | 'department' | 'distribution',
+        ): Parameters<typeof submitBlock>[0] => ({
+            lines: [{ id: 1, parentLineId: null, kind, subjectId: 'org-1' }],
             anchorLineId: 1,
             owned: true,
             versionIsDraft: true,
             statusOf: () => null,
         });
-        expect(submitBlock(input('company'))).toBe('COMPANY_PLAN_APPROVAL_NOT_AVAILABLE');
+        expect(submitBlock(input('company'))).toBeNull();
         expect(submitBlock(input('department'))).toBe('EMPTY');
+        expect(submitBlock(input('distribution'))).toBe('DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE');
+    });
+
+    it('anchors the KPI lines of one company at its first line and locks them together', () => {
+        const line = (
+            id: number,
+            subjectId: string,
+        ): Parameters<typeof companyAnchors>[0][number] => ({
+            id,
+            parentLineId: null,
+            kind: 'company' as const,
+            subjectId,
+        });
+        const lines = [line(3, 'org-1'), line(1, 'org-1'), line(2, 'org-2')];
+        expect([...companyAnchors(lines)].sort()).toEqual([
+            [1, 1],
+            [2, 2],
+            [3, 1],
+        ]);
+        expect([...lockedLines(lines, [{ anchorLineId: 1, status: 'submitted' }])].sort()).toEqual([
+            1, 3,
+        ]);
     });
 });
