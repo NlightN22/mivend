@@ -280,6 +280,7 @@ export function useReserveOrderHarness(
             {
                 clampDays: async (_ctx: unknown, _order: unknown, days: number) => days,
             } as never,
+            { reprice: async () => undefined } as never,
         );
         h.location = await h.dataSource.getRepository(TestStockLocation).save({});
         h.productVariant = await h.dataSource

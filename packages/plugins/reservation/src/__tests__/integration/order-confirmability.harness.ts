@@ -173,6 +173,7 @@ export function useConfirmabilityHarness(schemaKey: string): ConfirmabilityHarne
                 packaging as never,
                 orderChecks,
                 { clampDays: async (_c: unknown, _o: unknown, days: number) => days } as never,
+                { reprice: async () => undefined } as never,
             ),
         };
     }

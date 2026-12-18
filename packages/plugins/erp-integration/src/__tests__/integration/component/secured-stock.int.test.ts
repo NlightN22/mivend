@@ -13,20 +13,27 @@ import type { OrderChecksWorld } from './order-checks.harness';
 let w: OrderChecksWorld;
 let stock: SecuredStockService;
 let branch: string | null = 'b-1';
+let caps = new Map<string, { pool: string; units: number }>();
 
 beforeAll(async () => {
     w = await createOrderChecksWorld('erp_secured_stock');
     const availability = new ReservationAvailabilityService(w.connection, {} as never);
     availability.findBranchStockLocationIds = async () => ['1'];
-    stock = new SecuredStockService(w.connection, availability, {
-        servicingBranchOf: async () => branch,
-    } as never);
+    stock = new SecuredStockService(
+        w.connection,
+        availability,
+        {
+            servicingBranchOf: async () => branch,
+        } as never,
+        { get: () => ({ organizationCaps: async () => caps }) } as never,
+    );
 });
 afterAll(async () => {
     await w?.close();
 });
 beforeEach(async () => {
     branch = 'b-1';
+    caps = new Map();
     await resetWorld(w);
 });
 
@@ -58,6 +65,14 @@ describe('secured quantity of an order line', () => {
         expect(await secured(orderId)).toBe(3);
         branch = null;
         expect(await secured(orderId)).toBe(0);
+    });
+
+    it('is limited by the organization stock of the line before a reservation only', async () => {
+        const orderId = await seed(10);
+        caps = new Map([['1', { pool: 'org:p-1', units: 1 }]]);
+        expect(await secured(orderId)).toBe(1);
+        await reserve(orderId, 'active');
+        expect(await secured(orderId)).toBe(2);
     });
 
     it('adds a soft hold to what is still free', async () => {

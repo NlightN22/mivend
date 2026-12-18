@@ -14,6 +14,7 @@ export function stubQualifyingLines(): QualifyingLinesService {
             ),
             held: new Map<string, number>(),
             reserved: false,
+            caps: new Map(),
         }),
     } as never);
 }

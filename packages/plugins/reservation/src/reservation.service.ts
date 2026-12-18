@@ -38,6 +38,7 @@ import {
     loadReservableOrder,
 } from './reservation-gates';
 import { writeOrderReservationState } from './reservation-order-state';
+import { ShortReservationRepricer } from './short-reservation-repricer';
 import { releaseSoftRows } from './soft-reservation';
 
 @Injectable()
@@ -51,6 +52,7 @@ export class ReservationService {
         private packagingPolicyService: PackagingPolicyService,
         private orderChecks: OrderChecksService,
         private ceilings: ReservationDaysCeilingService,
+        private repricer: ShortReservationRepricer,
     ) {}
 
     // Single transactional stock-check + write path for every trigger; idempotent per order;
@@ -135,7 +137,7 @@ export class ReservationService {
                         candidateLocationIds,
                     );
 
-                    const { rows } = await allocateReservationRows(
+                    const { rows, shortfalls } = await allocateReservationRows(
                         this.connection,
                         txCtx,
                         order,
@@ -145,6 +147,8 @@ export class ReservationService {
 
                     const saved = await reservationRepo.save(rows);
                     await this.setOrderReservationState(txCtx, order, 'RESERVED');
+                    // In this transaction, so the order sent to the ERP after commit carries the new prices.
+                    if (shortfalls.length > 0) await this.repricer.reprice(txCtx, order.id);
                     for (const reservation of saved) {
                         this.eventBus.publish(
                             new ReservationConfirmedEvent(txCtx, reservation, order.code),

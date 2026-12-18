@@ -114,6 +114,7 @@ describe('ReservationService', () => {
         clampDays: ReturnType<typeof vi.fn>;
     };
     let service: ReservationService;
+    let repricer: { reprice: ReturnType<typeof vi.fn> };
     const ctx = { activeUserId: 'user-1' } as unknown as RequestContext;
 
     const order = {
@@ -185,6 +186,7 @@ describe('ReservationService', () => {
         ceilings = {
             clampDays: vi.fn(async (_c: unknown, _o: unknown, days: number) => Math.min(days, 14)),
         };
+        repricer = { reprice: vi.fn(async () => undefined) };
         service = new ReservationService(
             connection as unknown as TransactionalConnection,
             eventBus as unknown as EventBus,
@@ -203,6 +205,7 @@ describe('ReservationService', () => {
             ),
             orderChecks as never,
             ceilings as never,
+            repricer as never,
         );
     });
 
@@ -296,6 +299,7 @@ describe('ReservationService', () => {
             expect(eventBus.publish).toHaveBeenCalledTimes(3);
             expect(eventBus.publish.mock.calls[0][0]).toBeInstanceOf(ReservationConfirmedEvent);
             expect(eventBus.publish.mock.calls[2][0]).toBeInstanceOf(OrderReservedEvent);
+            expect(repricer.reprice).not.toHaveBeenCalled();
         });
 
         const heldDays = (): number => {
@@ -496,6 +500,8 @@ describe('ReservationService', () => {
             );
             const events = eventBus.publish.mock.calls.map(([event]) => event);
             expect(events.filter(e => e instanceof ReservationConfirmedEvent)).toHaveLength(2);
+            // A short reservation reprices the order before it is announced.
+            expect(repricer.reprice).toHaveBeenCalledTimes(1);
         });
 
         it('an order with no free stock at all is RESERVED with no rows and no confirmed events', async () => {

@@ -17,7 +17,12 @@ export class OrderCheckSubjectLoader {
         private availabilityService: ReservationAvailabilityService,
     ) {}
 
-    async load(ctx: RequestContext, orderId: string): Promise<OrderCheckSubject | null> {
+    // `quantityByLocation` replaces the per-line warehouse picks of an unreserved order.
+    async load(
+        ctx: RequestContext,
+        orderId: string,
+        quantityByLocation?: Map<string, number>,
+    ): Promise<OrderCheckSubject | null> {
         const order = await this.connection.getRepository(ctx, Order).findOne({
             where: { id: orderId },
             relations: ['lines', 'lines.productVariant'],
@@ -34,7 +39,7 @@ export class OrderCheckSubjectLoader {
             customerId: order.customerId ? String(order.customerId) : null,
             branchId: order.customFields?.branchId ?? null,
             buyerCounterpartyId: counterparty ? String(counterparty.id) : null,
-            warehouseErpId: await this.resolveWarehouse(ctx, order),
+            warehouseErpId: await this.resolveWarehouse(ctx, order, quantityByLocation),
             totalWithTax: order.totalWithTax,
             paidAmountMinor: order.customFields?.erpPaidAmount ?? null,
             lines: order.lines.map(line => ({
@@ -52,7 +57,11 @@ export class OrderCheckSubjectLoader {
     }
 
     // Active reservations say where the stock actually sits; before them, the best candidate per line.
-    private async resolveWarehouse(ctx: RequestContext, order: Order): Promise<string | null> {
+    private async resolveWarehouse(
+        ctx: RequestContext,
+        order: Order,
+        known?: Map<string, number>,
+    ): Promise<string | null> {
         const reservations = await findBounded(this.connection.getRepository(ctx, Reservation), {
             where: { orderId: String(order.id), status: 'active' },
         });
@@ -64,6 +73,9 @@ export class OrderCheckSubjectLoader {
                     (quantityByLocation.get(r.stockLocationId) ?? 0) + r.quantity,
                 );
             }
+        } else if (known) {
+            for (const [locationId, quantity] of known)
+                quantityByLocation.set(locationId, quantity);
         } else {
             const branchId = order.customFields?.branchId ?? null;
             const candidates = branchId

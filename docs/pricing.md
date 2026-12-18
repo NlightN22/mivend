@@ -510,12 +510,17 @@ tier progress, the next-step hint) counts per line `min(ordered, secured)`. `Qua
 only source of those lines; no evaluator reads `OrderLine.quantity` for a threshold.
 
 - Before a reservation the secured quantity is the free stock of the servicing branch's warehouses, one location per
-  line as reservation allocates it, consumed in line order (`secureLines`); a soft hold is added back. Organization
-  stock and goods in transit are not counted. No servicing branch or branch warehouse means nothing is secured.
+  line as reservation allocates it, consumed in line order (`secureLines`); a soft hold is added back. The line's own
+  organization stock limits it as in line availability and split by stock (`organizationCap`); goods in transit do not count. No servicing branch or branch warehouse means nothing is secured.
 - After a reservation (an active row or a current ERP hand-over) it is the line's reserved quantity; a line added
   later counts nothing until reserved.
 - Only thresholds are limited: a reached discount applies to the whole ordered quantity of the line.
-- Prices are re-evaluated on order mutations only; a stock change alone does not reprice the order.
+- Prices are re-evaluated on order mutations only; a stock change alone does not reprice the order. The exception:
+  a reservation that takes less than ordered re-runs the order-dependent discounts in the same transaction
+  (`ShortReservationRepricer`), so the ERP receives the new prices. Unit prices stay. Not for ERP orders, orders
+  registered in or queued to the ERP, or paid ones. A changed total writes the public history entry
+  `ORDER_REPRICED` and publishes `OrderRepricedEvent` (new decision trace set, new proforma invoice versions).
+  A shortage after a confirmed reservation never reprices.
 - API: `OrderLine.securedQuantity` (Shop), `OrderBenefits.lines` (Admin), `TierProgress.current` (secured),
   `ordered` and `missing`. The next-step hint offers only a quantity that is in stock.
 

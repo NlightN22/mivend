@@ -33,8 +33,20 @@ export interface LineAvailability {
 
 // The single stock-availability function for order lines; erp-integration owns the organization
 // stock it depends on, so it registers the implementation (like the cancellation port).
+// The line's own organization stock in variant units; lines of one pool share it.
+export interface OrganizationCap {
+    pool: string;
+    units: number;
+}
+
 export interface OrderLineAvailabilityPort {
     forOrder(ctx: RequestContext, orderId: string): Promise<LineAvailability[]>;
+    // Lines without a controlled organization stock are not listed. `quantityByLocation` picks the order warehouse.
+    organizationCaps(
+        ctx: RequestContext,
+        orderId: string,
+        quantityByLocation: Map<string, number>,
+    ): Promise<Map<string, OrganizationCap>>;
 }
 
 @Injectable()

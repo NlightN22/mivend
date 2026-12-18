@@ -50,6 +50,8 @@ import { ReservationSettings } from './reservation-settings';
 import { ReservationAccessService } from './reservation-access.service';
 import { ReservationAvailabilityService } from './reservation-availability.service';
 import { SecuredStockService } from './secured-stock.service';
+import { ShortReservationRepricer } from './short-reservation-repricer';
+import { orderRepricedHistorySchema } from './order-repriced.schema';
 import { ProductVariantStockResolver } from './product-variant-stock.resolver';
 import { AllowOrderOverStockService } from './over-stock/allow-order-over-stock.service';
 import { OrderLineShortOfStockResolver } from './over-stock/order-line-short-of-stock.resolver';
@@ -181,6 +183,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         OrderErpStatusService,
         ReservationAvailabilityService,
         SecuredStockService,
+        ShortReservationRepricer,
         StockLevelService,
         AllowOrderOverStockService,
         ErpOrderReserveService,
@@ -220,6 +223,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         schema: gql`
             ${shopCancelOrderSchema}
             ${shopReservationViewSchema}
+            ${orderRepricedHistorySchema}
             extend type OrderLine {
                 "More is ordered than the warehouses can give now."
                 shortOfStock: Boolean!
@@ -240,6 +244,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
             ${adminReservationTermSchema}
             ${adminCancelOrderSchema}
             ${adminReservationViewSchema}
+            ${orderRepricedHistorySchema}
             ${adminOrderChecksSchema}
             ${adminOrderLineEditSchema}
             ${adminOrderDeliveryEditSchema}

@@ -59,6 +59,7 @@ export { OrderLineAvailabilityPortRegistry } from './src/order-line-availability
 export type {
     LineAvailability,
     OrderLineAvailabilityPort,
+    OrganizationCap,
     OrganizationAvailability,
     WarehouseAvailability,
     AvailabilitySource,
@@ -85,3 +86,4 @@ export { ReservationTermReleaseService } from './src/term/reservation-term-relea
 export type { ReservationTermDecision } from './src/term/reservation-term-apply.service';
 export { ReservationTermService } from './src/term/reservation-term.service';
 export type { ReservationTermFailureCode } from './src/term/reservation-term.types';
+export { OrderRepricedEvent } from './src/order-repriced.event';

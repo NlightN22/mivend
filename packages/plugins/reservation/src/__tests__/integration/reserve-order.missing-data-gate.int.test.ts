@@ -29,6 +29,7 @@ function serviceWith(held: boolean): ReservationService {
         {
             clampDays: async (_ctx: unknown, _order: unknown, days: number) => days,
         } as never,
+        { reprice: async () => undefined } as never,
     );
 }
 

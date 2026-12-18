@@ -14,6 +14,7 @@ const snapshot = (over: Partial<StockSnapshot> = {}): StockSnapshot => ({
     ]),
     held: new Map(),
     reserved: false,
+    caps: new Map(),
     ...over,
 });
 const line = (lineId: string | null, quantity: number, variantId = 'v1'): DemandLine => ({
@@ -39,6 +40,15 @@ describe('secureLines (#514)', () => {
         const held = new Map([['1', 3]]);
         expect(secureLines(snapshot({ held }), [line('1', 20)])).toEqual([9]);
         expect(secureLines(snapshot({ held }), [line('1', 2)])).toEqual([2]);
+    });
+
+    it("caps at the line's organization stock, shared by lines of one pool", () => {
+        const cap = { pool: 'org-1:p-1', units: 7 };
+        const caps = new Map([
+            ['1', cap],
+            ['2', cap],
+        ]);
+        expect(secureLines(snapshot({ caps }), [line('1', 5), line('2', 5)])).toEqual([5, 2]);
     });
 
     it('counts only the reserved quantity once the order is reserved', () => {

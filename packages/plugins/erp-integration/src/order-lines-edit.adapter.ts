@@ -5,7 +5,8 @@ import {
     ProformaInvoiceIssuedEvent,
     ProformaInvoiceIssuingService,
 } from '@mivend/plugin-acquiring';
-import { OrderLinesEditPortRegistry } from '@mivend/plugin-reservation';
+import { OrderLinesEditPortRegistry, OrderRepricedEvent } from '@mivend/plugin-reservation';
+import { subscribeAndLog } from 'shared';
 import type { OrderLinesEditPort } from '@mivend/plugin-reservation';
 
 // A staff edit of an order's lines versions its existing proforma invoices (docs/payments.md); an
@@ -21,6 +22,13 @@ export class OrderLinesEditAdapter implements OrderLinesEditPort, OnApplicationB
 
     onApplicationBootstrap(): void {
         this.registry.register(this);
+        // A short reservation reprices the order; its proforma invoices are versioned after commit.
+        subscribeAndLog(
+            this.eventBus,
+            OrderRepricedEvent,
+            event => this.afterLinesEdited(event.ctx, event.orderId),
+            OrderLinesEditAdapter.name,
+        );
     }
 
     async afterLinesEdited(ctx: RequestContext, orderId: string): Promise<void> {

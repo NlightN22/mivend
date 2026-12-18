@@ -86,3 +86,17 @@ export function lineOrganization(
     if (!storage || !storage.includes(organizationErpId)) return null;
     return { productErpId, organizationId: organizationErpId, storage };
 }
+
+// What the line's own organization can cover, in variant units; null when it does not limit the line.
+export function organizationCap(
+    line: { productErpId: string | null; organizationErpId: string | null },
+    data: OrderCheckData,
+): { pool: string; units: number } | null {
+    const own = lineOrganization(line, data);
+    if (!own || !organizationStockControlled(data, own.organizationId)) return null;
+    const stock = stockOf(data, own.productErpId, own.organizationId);
+    return {
+        pool: `${own.organizationId}:${own.productErpId}`,
+        units: Math.max(0, Math.floor(stock * storageUnitRatio(data, line.productErpId))),
+    };
+}

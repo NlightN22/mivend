@@ -10,16 +10,12 @@ import {
 import type {
     LineAvailability,
     OrderLineAvailabilityPort,
+    OrganizationCap,
     WarehouseAvailability,
 } from '@mivend/plugin-reservation';
 
 import { OrderCheckDataService } from './order-check-data.service';
-import {
-    lineOrganization,
-    organizationBreakdown,
-    organizationStockControlled,
-    storageUnitRatio,
-} from './order-check-data';
+import { lineOrganization, organizationBreakdown, organizationCap } from './order-check-data';
 import { findBounded } from 'shared';
 
 // The single stock-availability function for order lines (#233): the local free quantity of the branch
@@ -87,13 +83,7 @@ export class OrderLineAvailabilityService
                       selling: o.id === own.organizationId,
                   }))
                 : [];
-            const selling = organizations.find(o => o.selling);
-            const orgStock =
-                selling && organizationStockControlled(data, selling.id) ? selling.stock : null;
-            const orgFit =
-                orgStock === null
-                    ? Infinity
-                    : Math.max(0, Math.floor(orgStock * storageUnitRatio(data, line.productErpId)));
+            const orgFit = organizationCap(line, data)?.units ?? Infinity;
             const available = Math.min(warehouseFit, orgFit);
             const fitting = Math.min(line.quantity, available);
             const limitedBy =
@@ -113,6 +103,22 @@ export class OrderLineAvailabilityService
                 organizations,
             };
         });
+    }
+
+    async organizationCaps(
+        ctx: RequestContext,
+        orderId: string,
+        quantityByLocation: Map<string, number>,
+    ): Promise<Map<string, OrganizationCap>> {
+        const subject = await this.subjects.load(ctx, orderId, quantityByLocation);
+        if (!subject) return new Map();
+        const data = await this.data.load(ctx, subject);
+        return new Map(
+            subject.lines.flatMap(line => {
+                const cap = organizationCap(line, data);
+                return cap ? [[line.lineId, cap] as const] : [];
+            }),
+        );
     }
 
     private async warehouseByLocation(
