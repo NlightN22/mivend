@@ -38,7 +38,7 @@ vi.mock('@mivend/ui-kit', () => {
             return null;
         },
     };
-    return { MvPanel: plain, MvStatusBadge: plain, MvSkeleton: plain };
+    return { MvPanel: plain, MvStatusBadge: plain, MvSkeleton: plain, MvHelpHint: plain };
 });
 // The tab content pulls in every tab of the card; the address logic needs none of them, so the children are not loaded at all.
 const emptyComponent = { default: { render: () => null } };
