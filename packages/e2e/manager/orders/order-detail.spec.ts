@@ -284,9 +284,15 @@ test.describe('adding and deleting positions of the shared e2e order @on:manager
     });
 });
 
-test('a department head sees the order actions inactive, with who can do them @on:manager-department-head @read-only', async ({
+test('a department head sees the order actions inactive, with who can do them @on:manager-department-head', async ({
     page,
 }) => {
+    // A reserved order offers no confirmation to anyone.
+    const operator = await adminTokenFor(
+        MANAGER_ACCOUNTS.operator.username,
+        MANAGER_ACCOUNTS.operator.password,
+    );
+    await releaseOrderReservation(operator, readE2eOrder().id);
     await page.goto(`/orders/${readE2eOrder().code}`);
 
     await expect(page.getByRole('button', { name: 'Confirm order' })).toBeDisabled({
