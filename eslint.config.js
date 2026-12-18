@@ -14,6 +14,7 @@ import noRawAdvisoryLock from './eslint-rules/no-raw-advisory-lock.js';
 import noRawConnection from './eslint-rules/no-raw-connection.js';
 import noUnguardedPageCount from './eslint-rules/no-unguarded-page-count.js';
 import noUnboundedQuery from './eslint-rules/no-unbounded-query.js';
+import noOwnHierarchyWalk from './eslint-rules/no-own-hierarchy-walk.js';
 
 const pgPaths = ['pg', 'pg-pool'].map(name => ({
     name,
@@ -288,6 +289,22 @@ export default [
         languageOptions: { parser: tsParser },
         plugins: { db: { rules: { 'no-raw-connection': noRawConnection } } },
         rules: { 'db/no-raw-connection': 'error' },
+    },
+    {
+        files: ['packages/plugins/**/*.ts', 'apps/server/**/*.ts', 'packages/shared/**/*.ts'],
+        ignores: [
+            '**/*.test.ts',
+            '**/__tests__/**',
+            '**/migrations/**',
+            // The core, the entity and its registration, and the sync handler that writes the rows.
+            'packages/plugins/access-control/src/hierarchy/**',
+            'packages/plugins/access-control/src/entities/employee-manager.entity.ts',
+            'packages/plugins/access-control/src/access-control.plugin.ts',
+            'packages/plugins/erp-integration/src/handlers/employee-manager.handler.ts',
+        ],
+        languageOptions: { parser: tsParser },
+        plugins: { hierarchy: { rules: { 'no-own-hierarchy-walk': noOwnHierarchyWalk } } },
+        rules: { 'hierarchy/no-own-hierarchy-walk': 'error' },
     },
     {
         files: ['packages/plugins/*/src/**/*.ts', 'apps/server/src/**/*.ts'],

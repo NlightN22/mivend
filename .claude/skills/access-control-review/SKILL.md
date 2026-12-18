@@ -42,6 +42,10 @@ since you last read it.
       maximum on any code path, including error/fallback branches (fallback must be the most
       restrictive scope, never `all`).
 
+- [ ] Anything that scopes, routes or aggregates by team, head or subordinate asks the hierarchy core
+      (`docs/access-control.md`, "One hierarchy core"); it reads no reporting row itself and derives
+      nobody's subordinates from a department or branch.
+
 ### Layer 4 — Field-level redaction
 
 - [ ] A field intended to be hidden from some roles (e.g. floor price) is protected via
