@@ -7561,7 +7561,7 @@ type Mutation {
   cancelTerritoryTransferRequest(id: ID!): TerritoryTransferRequest!
 
   """
-  Staff edits before confirmation (#233); need ConfirmOrder, refused after a reservation, ERP registration or payment.
+  Staff edits before confirmation (#233); need UpdateOrder, refused after a reservation, ERP registration or payment.
   """
   changeOrderLineQuantity(orderId: ID!, orderLineId: ID!, quantity: Int!): Boolean!
 
@@ -8289,7 +8289,7 @@ type Mutation {
   setOrderCustomer(input: SetOrderCustomerInput!): Order
 
   """
-  Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs ConfirmOrder.
+  Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs UpdateOrder.
   """
   setOrderDelivery(method: OrderDeliveryMethod!, orderId: ID!, tradingPointId: ID): Boolean!
   setOrganizationLogo(assetId: ID!, erpId: String!): Boolean!
@@ -9607,11 +9607,15 @@ type OrderLineDecisionTrace {
 }
 
 """
-The discount of one order line in percent of the customer's price without any manual or order-dependent discount.
+The discount of one order line in percent of its price before commercial rules (referencePrice).
 """
 type OrderLineDiscount {
   discountPercent: Float
   orderLineId: ID!
+
+  """Minor units per unit, in the order line's listPrice tax terms."""
+  referencePrice: Int!
+  unitPrice: Int!
 }
 
 input OrderLineInput {
@@ -14040,7 +14044,7 @@ type Query {
   orderLineDiscounts(orderId: ID!): [OrderLineDiscount!]!
 
   """
-  Price (for the given quantity, default 1) and stock of an article for this order's customer, refused like addOrderLineBySku. Needs ConfirmOrder and order visibility.
+  Price (for the given quantity, default 1) and stock of an article for this order's customer, refused like addOrderLineBySku. Needs UpdateOrder and order visibility.
   """
   orderLineQuote(orderId: ID!, quantity: Int, sku: String!): OrderLineQuote!
 
