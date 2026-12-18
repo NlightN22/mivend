@@ -31,7 +31,11 @@ export function headerActions(i: HeaderActionInputs, mobile: boolean): HeaderAct
             disabled: !i.confirm.allowed,
         });
     if (i.canSeeChecks)
-        menu.push({ key: 'recompute', label: tr('orderDetail.actions.recomputeChecks') });
+        menu.push({
+            key: 'recompute',
+            label: tr('orderDetail.actions.recomputeChecks'),
+            disabled: !i.canConfirm,
+        });
     if (i.canCut) menu.push({ key: 'cut', label: tr('orderDetail.actions.cutLines') });
     menu.push({ key: 'proformas', label: tr('orderDetail.actions.proformas') });
     menu.push({ key: 'documents', label: tr('orderDetail.actions.documents') });
