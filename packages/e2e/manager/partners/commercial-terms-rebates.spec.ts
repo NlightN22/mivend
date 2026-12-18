@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { pageTitle } from '../../helpers/page-title';
 
 import { PARTNER_ALPHA } from '../../fixtures/seed-partners';
 import { loadUntil } from '../../fixtures/partners/ui';
@@ -20,7 +21,7 @@ test.describe('commercial terms: rebate registry @on:manager-general-director @r
             fast(main.getByTestId('commercial-tab-rebates')).toBeVisible(),
         );
         await expect(page).toHaveURL(/\/commercial-terms$/);
-        await expect(main.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+        await expect(main.getByRole('heading', { name: pageTitle('Overview') })).toBeVisible();
         await main.getByTestId('commercial-tab-rebates').click();
         await expect(page).toHaveURL(/\/commercial-terms\/rebates$/);
         await expect(main.getByRole('heading', { name: 'Retro bonus agreements' })).toBeVisible();
