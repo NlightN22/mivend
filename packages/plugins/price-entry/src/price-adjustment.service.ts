@@ -3,11 +3,9 @@ import { ID } from '@vendure/common/lib/shared-types';
 import {
     EntityNotFoundError,
     ForbiddenError,
-    InternalServerError,
     Logger,
     Order,
     OrderLine,
-    OrderService,
     RequestContext,
     TransactionalConnection,
 } from '@vendure/core';
@@ -32,7 +30,6 @@ export interface PriceAdjustmentResult {
 export class PriceAdjustmentService {
     constructor(
         private connection: TransactionalConnection,
-        private orderService: OrderService,
         private accessScope: AccessScopeService,
         private checks: ChecksService,
         private orderVisibility: OrderVisibilityService,
@@ -119,20 +116,14 @@ export class PriceAdjustmentService {
         return this.lineEdit.edit(ctx, orderId, 'discount', async (txCtx, order) => {
             const line = this.lineEdit.lineOf(order, orderLineId);
             const setterErpId = await this.accessScope.getActorErpId(txCtx);
-            const result = await this.orderService.adjustOrderLine(
-                txCtx,
-                orderId,
-                orderLineId,
-                line.quantity,
-                {
-                    manualUnitPrice: price,
-                    manualPriceReason: justification ?? null,
-                    manualPriceSetterErpId: setterErpId,
-                },
-            );
-            if ('errorCode' in result) {
-                throw new InternalServerError(result.message);
-            }
+            // Not adjustOrderLine: Vendure refuses it for a placed order (AddingItems and Draft only).
+            line.customFields = {
+                ...line.customFields,
+                manualUnitPrice: price,
+                manualPriceReason: justification ?? null,
+                manualPriceSetterErpId: setterErpId,
+            };
+            await this.lineEdit.persist(txCtx, order, [line]);
             Logger.verbose(
                 `Applied manual price ${price} to orderLine ${orderLineId} (order ${orderId})`,
                 loggerCtx,

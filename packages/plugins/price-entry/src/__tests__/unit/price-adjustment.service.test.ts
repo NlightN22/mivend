@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EntityNotFoundError, ForbiddenError } from '@vendure/core';
-import type { OrderService, RequestContext, TransactionalConnection } from '@vendure/core';
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { PriceAdjustmentService } from '../../price-adjustment.service';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
@@ -22,9 +22,13 @@ describe('PriceAdjustmentService', () => {
         findOneOrFail: ReturnType<typeof vi.fn>;
         findOne: ReturnType<typeof vi.fn>;
     };
-    let orderService: { adjustOrderLine: ReturnType<typeof vi.fn> };
     let checks: { evaluate: ReturnType<typeof vi.fn> };
-    let lineEdit: { edit: ReturnType<typeof vi.fn>; assertEditableNow: ReturnType<typeof vi.fn> };
+    let lineEdit: {
+        edit: ReturnType<typeof vi.fn>;
+        assertEditableNow: ReturnType<typeof vi.fn>;
+        persist: ReturnType<typeof vi.fn>;
+        lineOf: (order: { lines: unknown[] }) => unknown;
+    };
     let service: PriceAdjustmentService;
     let visibleOrders: string[];
 
@@ -38,7 +42,6 @@ describe('PriceAdjustmentService', () => {
             })),
         };
         const connection = { getRepository: () => orderLineRepo };
-        orderService = { adjustOrderLine: vi.fn(async () => ({ id: 'order-1' })) };
         checks = { evaluate: vi.fn() };
         lineEdit = {
             assertEditableNow: vi.fn(async () => undefined),
@@ -55,10 +58,10 @@ describe('PriceAdjustmentService', () => {
                 },
             ),
             lineOf: (order: { lines: unknown[] }) => order.lines[0],
-        } as never;
+            persist: vi.fn(async () => undefined),
+        };
         service = new PriceAdjustmentService(
             connection as unknown as TransactionalConnection,
-            orderService as unknown as OrderService,
             {
                 getActorIdentity: async () => ({ roleCodes: ['r'], branchId: 'b1' }),
                 getActorErpId: async () => 'staff-erp-1',
@@ -80,6 +83,8 @@ describe('PriceAdjustmentService', () => {
         );
         visibleOrders = ['order-1'];
     });
+
+    const savedFields = (): unknown => lineEdit.persist.mock.calls[0][2][0].customFields;
 
     describe('requestAdjustment', () => {
         it('answers an order outside the scope like a missing one, applying and requesting nothing (#263)', async () => {
@@ -122,7 +127,7 @@ describe('PriceAdjustmentService', () => {
                     1,
                 ),
             ).rejects.toBeInstanceOf(ForbiddenError);
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
+            expect(lineEdit.persist).not.toHaveBeenCalled();
         });
 
         it('applies directly when the policy is loosened to warn, and checks the variant at the adjust-price stage', async () => {
@@ -165,7 +170,7 @@ describe('PriceAdjustmentService', () => {
             );
 
             expect(result).toEqual({ decision: 'apply-directly' });
-            expect(orderService.adjustOrderLine).toHaveBeenCalledWith(ctx, 'order-1', 'line-1', 2, {
+            expect(savedFields()).toEqual({
                 manualUnitPrice: 9000,
                 manualPriceReason: 'client haggling',
                 manualPriceSetterErpId: 'staff-erp-1',
@@ -179,7 +184,7 @@ describe('PriceAdjustmentService', () => {
             await expect(service.requestAdjustment(ctx, 'order-1', 'line-1', 9000)).rejects.toThrow(
                 ForbiddenError,
             );
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
+            expect(lineEdit.persist).not.toHaveBeenCalled();
         });
 
         it('lets a caller with only RequestPriceAdjustmentApproval apply a floor-only price held by the order approval', async () => {
@@ -192,7 +197,7 @@ describe('PriceAdjustmentService', () => {
             const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 9000);
 
             expect(result).toEqual({ decision: 'apply-directly' });
-            expect(orderService.adjustOrderLine).toHaveBeenCalled();
+            expect(lineEdit.persist).toHaveBeenCalled();
         });
 
         it.each(['operator', 'manager'])(
@@ -228,7 +233,7 @@ describe('PriceAdjustmentService', () => {
             const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
 
             expect(result).toEqual({ decision: 'apply-directly' });
-            expect(orderService.adjustOrderLine).toHaveBeenCalled();
+            expect(lineEdit.persist).toHaveBeenCalled();
             expect(lineEdit.edit).toHaveBeenCalledWith(
                 ctx,
                 'order-1',
@@ -248,17 +253,11 @@ describe('PriceAdjustmentService', () => {
             );
 
             expect(result).toEqual({ decision: 'apply-directly' });
-            expect(orderService.adjustOrderLine).toHaveBeenCalledWith(
-                expect.anything(),
-                'order-1',
-                'line-1',
-                2,
-                {
-                    manualUnitPrice: 10,
-                    manualPriceReason: null,
-                    manualPriceSetterErpId: 'staff-erp-1',
-                },
-            );
+            expect(savedFields()).toEqual({
+                manualUnitPrice: 10,
+                manualPriceReason: null,
+                manualPriceSetterErpId: 'staff-erp-1',
+            });
         });
     });
 });

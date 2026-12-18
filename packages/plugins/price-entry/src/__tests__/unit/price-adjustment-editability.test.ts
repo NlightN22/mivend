@@ -19,7 +19,6 @@ function build(): {
     };
     const service = new PriceAdjustmentService(
         { getRepository: () => repo } as never,
-        { adjustOrderLine: vi.fn() } as never,
         { getActorIdentity: async () => ({}) } as never,
         checks as never,
         { visibleIds: async () => new Set(['order-1']) } as never,
