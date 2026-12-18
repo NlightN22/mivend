@@ -3,6 +3,7 @@ import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
+import { loadDistributionFacts } from './distribution-plan-facts';
 import type { CompanyTotalFact, PartFacts } from './plan-request-body';
 
 interface FactsRow extends Omit<PartFacts, 'submitterErpId' | 'currency' | 'amountMinor'> {
@@ -67,6 +68,8 @@ export class PlanFactsService {
                 ...(row.partKind === 'company' && {
                     companyTotals: await this.companyTotals(ctx, row.versionId, lineSubjectId),
                 }),
+                ...(row.partKind === 'distribution' &&
+                    (await loadDistributionFacts(this.connection, ctx, row.versionId))),
                 submitterErpId: row.submitterErpId,
                 currency: row.currency,
                 amountMinor: Number(row.amountMinor),

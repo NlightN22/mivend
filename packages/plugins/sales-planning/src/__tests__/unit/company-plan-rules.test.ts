@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { assertLinesFitPlan, assertSingleMonth, isCompanyPlan } from '../../company-plan-rules';
 import { validateLineTree, type LineDraft } from '../../line-tree';
-import { companyAnchors, lockedLines, partKindOf, submitBlock } from '../../part-rules';
+import { sharedAnchors, lockedLines, partKindOf, submitBlock } from '../../part-rules';
 
 const line = (
     key: string,
@@ -84,21 +84,21 @@ describe('company lines in the plan tree', () => {
         });
         expect(submitBlock(input('company'))).toBeNull();
         expect(submitBlock(input('department'))).toBe('EMPTY');
-        expect(submitBlock(input('distribution'))).toBe('DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE');
+        expect(submitBlock(input('distribution'))).toBeNull();
     });
 
     it('anchors the KPI lines of one company at its first line and locks them together', () => {
         const line = (
             id: number,
             subjectId: string,
-        ): Parameters<typeof companyAnchors>[0][number] => ({
+        ): Parameters<typeof sharedAnchors>[0][number] => ({
             id,
             parentLineId: null,
             kind: 'company' as const,
             subjectId,
         });
         const lines = [line(3, 'org-1'), line(1, 'org-1'), line(2, 'org-2')];
-        expect([...companyAnchors(lines)].sort()).toEqual([
+        expect([...sharedAnchors(lines)].sort()).toEqual([
             [1, 1],
             [2, 2],
             [3, 1],

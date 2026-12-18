@@ -174,4 +174,10 @@ export default {
     },
     companyNoTotals:
         'The plan was not sent: a company needs a Turnover, Gross profit or Number of active partners KPI (only one of the last) to be approved. Change the plan KPIs and submit again.',
+    distributionNoOrganization:
+        'The request was not sent: no active organization is known, and the approval is filed under the company.',
+    distributionSingleKpi:
+        'The plan was not sent: a distribution plan is approved with exactly one partner count KPI. Keep one KPI and submit again.',
+    distributionTooLarge:
+        'The plan was not sent: the total number of distribution positions is above 999,999,999.',
 };

@@ -9,7 +9,7 @@ import {
     parseDistributionSubject,
 } from '../../distribution-plan-rules';
 import { lineAccess, type PlanAccess } from '../../line-scope';
-import { submitBlock } from '../../part-rules';
+import { lockedLines, sharedAnchors, submitBlock } from '../../part-rules';
 import { validateLineTree } from '../../line-tree';
 import type { FrozenKpi } from '../../types';
 
@@ -159,17 +159,19 @@ describe('distribution lines in scope and approval', () => {
         expect([...owner.writable].sort()).toEqual([1, 2]);
     });
 
-    it('refuses a part of a distribution line with the typed reason, before any other', () => {
+    it('sends distribution lines up as one part anchored at the first line', () => {
         const input = {
             lines,
             anchorLineId: 1,
-            owned: false,
-            versionIsDraft: false,
+            owned: true,
+            versionIsDraft: true,
             statusOf: () => null,
         };
-        expect(submitBlock(input)).toBe('DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE');
-        expect(submitBlock({ ...input, owned: true, versionIsDraft: true })).toBe(
-            'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE',
+        expect(submitBlock(input)).toBeNull();
+        expect(submitBlock({ ...input, owned: false })).toBe('NOT_OWNER');
+        expect([...sharedAnchors(lines).values()]).toEqual(lines.map(() => 1));
+        expect(lockedLines(lines, [{ anchorLineId: 1, status: 'submitted' }]).size).toBe(
+            lines.length,
         );
     });
 });

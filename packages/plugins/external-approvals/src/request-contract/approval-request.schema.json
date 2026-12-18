@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.40.0, commit 1ba71c1)",
-        "sha256": "eb7602dd5db2ad352b87f5d17c0f24db1ef978b8b533bd87e21af29e2f186e9b"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.42.0, commit 51bd9ca)",
+        "sha256": "4a87ddcfb29e79ffdc2d169ab6c905393de97701fa3725c7e90411e0e00c6216"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -1581,6 +1581,8 @@
             "required": ["number", "period", "basis", "department", "scope", "totals"],
             "additionalProperties": false,
             "properties": {
+                "planKind": { "$ref": "#/$defs/planKind" },
+                "composition": { "$ref": "#/$defs/planComposition" },
                 "number": { "$ref": "#/$defs/planNumber" },
                 "period": { "$ref": "#/$defs/planPeriod" },
                 "basis": { "enum": ["orders", "sales"] },
@@ -1588,6 +1590,17 @@
                 "department": { "$ref": "#/$defs/idName" },
                 "scope": { "$ref": "#/$defs/planScope" },
                 "totals": { "allOf": [{ "$ref": "#/$defs/totals" }], "minItems": 1 }
+            }
+        },
+        "planKind": { "enum": ["financial", "distribution"] },
+        "planComposition": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "customerCount": { "$ref": "#/$defs/count" },
+                "productTerritoryCount": { "$ref": "#/$defs/count" },
+                "territoryCount": { "$ref": "#/$defs/count" },
+                "brandCount": { "$ref": "#/$defs/count" }
             }
         },
         "totals": {
@@ -1598,10 +1611,21 @@
                 "required": ["metric", "amount"],
                 "additionalProperties": false,
                 "properties": {
-                    "metric": { "enum": ["turnover", "gross-profit", "active-customers"] },
+                    "metric": {
+                        "enum": [
+                            "turnover",
+                            "gross-profit",
+                            "active-customers",
+                            "distribution-positions"
+                        ]
+                    },
                     "amount": { "type": "string", "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$" }
                 },
-                "if": { "properties": { "metric": { "const": "active-customers" } } },
+                "if": {
+                    "properties": {
+                        "metric": { "enum": ["active-customers", "distribution-positions"] }
+                    }
+                },
                 "then": { "properties": { "amount": { "pattern": "^\\d{1,9}$" } } }
             }
         },
@@ -1637,14 +1661,8 @@
                 "scope": { "$ref": "#/$defs/planScope" },
                 "totals": { "$ref": "#/$defs/totals" },
                 "reason": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
-                "composition": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                        "customerCount": { "$ref": "#/$defs/count" },
-                        "productTerritoryCount": { "$ref": "#/$defs/count" }
-                    }
-                },
+                "composition": { "$ref": "#/$defs/planComposition" },
+                "planKind": { "$ref": "#/$defs/planKind" },
                 "planUrl": { "$ref": "#/$defs/link" }
             }
         },

@@ -1,39 +1,66 @@
 import { describe, expect, it } from 'vitest';
+import { EntityNotFoundError } from '@vendure/core';
 
 import { ctx, enqueued, f, useDistributionFixture } from './distribution-plan-fixture';
 import { count, createDistributionPlan, lineIdOf, versionOf } from './distribution-plan-kit';
+import { director, head } from './distribution-plan-scopes';
+import { SalesPlanPartDecisionService } from '../../sales-plan-part-decision.service';
 
 useDistributionFixture();
 
 describe('a distribution plan and approval', () => {
-    it('refuses every way of sending it to approval and sends nothing', async () => {
+    const submittedPlan = async () => {
         const planId = await createDistributionPlan();
         const versionId = await versionOf(planId);
-        const anchor = await lineIdOf('1:brand-a', versionId);
-        const refused = /DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE/;
-        await expect(f.write.submit(ctx, versionId)).rejects.toThrow(refused);
-        await expect(f.parts.submit(ctx, anchor)).rejects.toThrow(refused);
-        expect(enqueued).toEqual([]);
-        expect(await count('sales_plan_part')).toBe(0);
-        expect(
-            (
-                await f.dataSource.query('SELECT status FROM sales_plan_version WHERE id = $1', [
-                    versionId,
-                ])
-            )[0].status,
-        ).toBe('draft');
-        expect(await f.parts.list(ctx, versionId, true)).toEqual([]);
+        await f.write.submit(ctx, versionId);
+        const [part] = await f.parts.list(ctx, versionId, true);
+        return { planId, versionId, part };
+    };
+
+    it('sends the whole plan up as one part, once, and locks every line', async () => {
+        const { versionId, part } = await submittedPlan();
+        const second = await lineIdOf('2:brand-a', versionId);
+        expect(await f.parts.submit(ctx, second)).toBe(Number(part.id));
+        expect(await count('sales_plan_part')).toBe(1);
+        expect(enqueued).toEqual([Number(part.id)]);
+        expect(part).toMatchObject({ kind: 'distribution', status: 'submitted', anchorName: null });
+        await expect(
+            f.writer.updateLines(ctx, versionId, [
+                { lineId: String(second), amount: 9, targetAmount: 9 },
+            ]),
+        ).rejects.toThrow();
+    });
+
+    it('makes the version effective when the part is approved', async () => {
+        const { planId, versionId, part } = await submittedPlan();
+        const decisions = new SalesPlanPartDecisionService(f.connection, f.lifecycle);
+        await decisions.applyDecision(ctx, {
+            partId: Number(part.id),
+            revision: part.revision,
+            outcome: 'approved',
+            comment: null,
+            decidedBy: 'approver',
+        });
         expect(await f.read.plan(ctx, planId, true)).toMatchObject({
-            effectiveVersionId: null,
-            canRevise: false,
+            effectiveVersionId: String(versionId),
         });
     });
 
-    it('refuses to submit an empty distribution plan with the same typed reason', async () => {
-        const planId = await createDistributionPlan({ distributionLines: [] });
-        await expect(f.write.submit(ctx, await versionOf(planId))).rejects.toThrow(
-            /DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE/,
+    it('refuses a head of a territory and an empty plan', async () => {
+        const planId = await createDistributionPlan();
+        const versionId = await versionOf(planId);
+        f.scope = head(['1', '2']);
+        await expect(f.write.submit(ctx, versionId)).rejects.toThrow(EntityNotFoundError);
+        f.scope = director();
+        const empty = await createDistributionPlan({
+            periodStart: new Date('2026-02-01'),
+            periodEnd: new Date('2026-02-28'),
+            distributionLines: [],
+        });
+        await expect(f.write.submit(ctx, await versionOf(empty))).rejects.toThrow(
+            'An empty plan cannot be submitted',
         );
+        expect(enqueued).toEqual([]);
     });
 
     it('serializes two writers of one line under the plan lock and keeps one row', async () => {

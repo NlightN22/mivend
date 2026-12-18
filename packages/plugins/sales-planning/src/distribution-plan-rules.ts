@@ -5,7 +5,6 @@ import type { LineDraft } from './line-tree';
 import type { FrozenKpi, PlanLineKind } from './types';
 
 export const DISTRIBUTION_MODEL_KIND = 'distribution';
-export const DISTRIBUTION_APPROVAL_NOT_AVAILABLE = 'DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE';
 
 // The planned quantity is a whole number of partners; the target equals it.
 export interface DistributionLineInput {

@@ -17,7 +17,7 @@ import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { isCompanyPlan } from './company-plan-rules';
 import { lineAccess } from './line-scope';
 import { blockMessage } from './part-block-message';
-import { companyAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
+import { sharedAnchors, lockedLines, partKindOf, submitBlock, toPartLine } from './part-rules';
 import { AllocationReserveService } from './allocation-reserve.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import type { SalesPlanPartDto } from './sales-plan-api.types';
@@ -92,11 +92,11 @@ export class SalesPlanPartService {
             PLAN_LINE_CEILING,
         );
         const partLines = all.map(toPartLine);
-        const companies = companyAnchors(partLines);
+        const shared = sharedAnchors(partLines);
         const anchors = view.shown.filter(
             line =>
                 partKindOf(line.kind) !== null &&
-                (companies.get(line.id as number) ?? line.id) === line.id,
+                (shared.get(line.id as number) ?? line.id) === line.id,
         );
         const names = await this.names.subjects(ctx, anchors);
         const statusOf = (id: number): PlanPartStatus | null => byAnchor.get(id)?.status ?? null;
@@ -119,7 +119,11 @@ export class SalesPlanPartService {
                 anchorLineId: String(line.id),
                 kind: partKindOf(line.kind) as SalesPlanPartDto['kind'],
                 anchorSubjectId: line.subjectId,
-                anchorName: names.get(subjectKey(line.kind, line.subjectId)) ?? null,
+                // A distribution part is the whole plan: its first line's name would mislead.
+                anchorName:
+                    line.kind === 'distribution'
+                        ? null
+                        : (names.get(subjectKey(line.kind, line.subjectId)) ?? null),
                 topLevel: line.parentLineId === null,
                 revision: row?.revision ?? 0,
                 status: row?.status ?? 'draft',
@@ -146,13 +150,14 @@ export class SalesPlanPartService {
     }
 
     private async anchorOf(ctx: RequestContext, line: SalesPlanLine): Promise<number> {
-        if (line.kind !== 'company') return line.id as number;
+        if (line.kind !== 'company' && line.kind !== 'distribution') return line.id as number;
+        const { versionId, kind, subjectId } = line;
         const peers = await findBounded(
             this.connection.getRepository(ctx, SalesPlanLine),
-            { where: { versionId: line.versionId, subjectId: line.subjectId } },
+            { where: { versionId, kind, ...(kind === 'company' && { subjectId }) } },
             PLAN_LINE_CEILING,
         );
-        return companyAnchors(peers.map(toPartLine)).get(line.id as number) as number;
+        return sharedAnchors(peers.map(toPartLine)).get(line.id as number) as number;
     }
 
     // Submits the part of the caller's own anchor line; sending it twice is one request, not two.
@@ -192,17 +197,16 @@ export class SalesPlanPartService {
             .findOneBy({ id: versionId });
         if (!version) throw new EntityNotFoundError('SalesPlanVersion', String(versionId));
         await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
-            await this.refuseDistribution(txCtx, version.planId);
             const tops = await findBounded(
                 this.connection.getRepository(txCtx, SalesPlanLine),
                 { where: { versionId }, order: { id: 'ASC' } },
                 PLAN_LINE_CEILING,
             );
-            const companies = companyAnchors(tops.map(toPartLine));
+            const shared = sharedAnchors(tops.map(toPartLine));
             const roots = tops.filter(
                 line =>
                     line.parentLineId === null &&
-                    (companies.get(line.id as number) ?? line.id) === line.id,
+                    (shared.get(line.id as number) ?? line.id) === line.id,
             );
             if (roots.length === 0) throw new UserInputError('An empty plan cannot be submitted');
             const approved = await findBounded(
@@ -217,13 +221,6 @@ export class SalesPlanPartService {
         });
     }
 
-    // Nothing of a distribution plan goes to approval until the contract has its scope kind.
-    private async refuseDistribution(ctx: RequestContext, planId: number): Promise<void> {
-        if ((await planModelKindCode(this.connection, ctx, planId)) === DISTRIBUTION_MODEL_KIND) {
-            throw new UserInputError(blockMessage('DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE'));
-        }
-    }
-
     private async submitLocked(
         ctx: RequestContext,
         scope: PlanScope,
@@ -234,15 +231,16 @@ export class SalesPlanPartService {
         const version = await this.connection
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: versionId });
-        await this.refuseDistribution(ctx, version.planId);
         if (!scope.callerErpId || !scope.administratorId) {
             throw new UserInputError('Your account has no ERP user id to submit with');
         }
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
+        // Company and distribution plans are company-wide data: only that scope sends them up.
+        const modelKind = await planModelKindCode(this.connection, ctx, plan.id as number);
         if (
-            isCompanyPlan(await planModelKindCode(this.connection, ctx, plan.id as number)) &&
+            (isCompanyPlan(modelKind) || modelKind === DISTRIBUTION_MODEL_KIND) &&
             scope.kind !== 'all'
         ) {
             throw new EntityNotFoundError('SalesPlanLine', String(anchorLineId));

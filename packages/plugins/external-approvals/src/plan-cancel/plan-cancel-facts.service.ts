@@ -4,6 +4,7 @@ import type { RequestContext } from '@vendure/core';
 import { planVersionNumber } from '@mivend/plugin-sales-planning';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
+import { loadDistributionFacts } from '../plan/distribution-plan-facts';
 import { CANCEL_TOTAL_METRICS, type PlanCancelFacts } from './plan-cancel-body';
 
 type FactsRow = Omit<
@@ -11,6 +12,7 @@ type FactsRow = Omit<
     'versionNumber' | 'totals' | 'activeCustomers' | 'initiatorErpId' | 'currency'
 > & {
     versionId: number;
+    isDistribution: boolean;
     planNumber: string;
     revisionOfPlan: number;
     initiatorErpId: string | null;
@@ -21,6 +23,8 @@ const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNum
         c."versionId", v.uuid AS "versionUuid", v."versionNumber" AS "revisionOfPlan", pl.id AS "planId",
         pl.number AS "planNumber", pl."periodStart"::text AS "periodStart", pl."periodEnd"::text AS "periodEnd",
         CASE WHEN co.id IS NULL THEN 'department' ELSE 'company' END AS "scopeKind",
+        EXISTS (SELECT 1 FROM sales_plan_line l
+          WHERE l."versionId" = c."versionId" AND l.kind = 'distribution') AS "isDistribution",
         COALESCE(co.id, pl."departmentErpId") AS "departmentErpId",
         COALESCE(co.name, d.name) AS "departmentName", a."customFieldsErpid" AS "initiatorErpId",
         (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency,
@@ -58,7 +62,23 @@ export class PlanCancelFactsService {
     async load(ctx: RequestContext, cancellationId: number): Promise<PlanCancelFacts | null> {
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [cancellationId]);
         if (!row?.initiatorErpId || !row.currency) return null;
-        const { versionId, planNumber, revisionOfPlan, ...facts } = row;
+        const { versionId, planNumber, revisionOfPlan, isDistribution, ...facts } = row;
+        const common = {
+            initiatorErpId: row.initiatorErpId,
+            currency: row.currency,
+            versionNumber: planVersionNumber(planNumber, revisionOfPlan),
+        };
+        if (isDistribution) {
+            const whole = await loadDistributionFacts(this.connection, ctx, versionId);
+            return {
+                ...facts,
+                ...common,
+                ...whole,
+                scopeKind: 'company',
+                totals: [],
+                activeCustomers: null,
+            };
+        }
         const totals = await ctxQueryBounded<{ metric: string; amount: string }>(
             this.connection,
             ctx,
@@ -76,9 +96,7 @@ export class PlanCancelFactsService {
         return {
             ...facts,
             activeCustomers: counts.length === 1 ? Number(counts[0].amount) : null,
-            initiatorErpId: row.initiatorErpId,
-            currency: row.currency,
-            versionNumber: planVersionNumber(planNumber, revisionOfPlan),
+            ...common,
             totals: totals.map(t => ({ metric: t.metric, amountMinor: Number(t.amount) })),
         };
     }

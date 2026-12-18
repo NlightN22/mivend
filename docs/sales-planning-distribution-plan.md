@@ -32,14 +32,15 @@ Backend only; the manager screen is not built (`docs/architecture/spm/adr-003-00
 - Edits: `saveSalesPlanLines` (replace all lines of the draft; the territory and brand masters are checked again),
   `updateSalesPlanLines` (the count), under the plan lock; a line cannot get children (`canAddChildren` false).
   The lock serializes concurrent writers of one line; the last writer wins and one row stays.
-- **Approval is closed.** Submitting the whole plan or a line is refused with `DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE`
-  (the message starts with the code). Nothing is sent to Work: no part, request or outbox row is written. The approvals contract has no
-  distribution scope kind and a distribution plan must not go up as a department. The part list of a distribution plan is empty.
-  `submitBlock` returns the same code first for a distribution line.
-- Consequences: a distribution plan never has an approved version or an effective version, so it is never "revised from an approved
-  version" and cannot be cancelled by request (`canCancel` false). A draft is closed with `cancelSalesPlanDraft`; `reviseSalesPlan` then
-  opens the next draft with the lines copied (no justification needed). When the contract gets its scope kind, submission is switched on in the part
-  service and the part, decision and revision machinery applies; revising an approved plan then needs a justification as for every plan.
+- **Approval**: the whole plan is one part (kind `distribution`), anchored at its first line; submitting any line submits it.
+  Only the company-wide scope submits. The approved part approves the version, so revision (with a justification) and
+  cancellation by request work as for every plan.
+- **Request** (contract 6.41.0, `sales-plan.approval` and `sales-plan.cancellation`): `planKind: distribution`,
+  `scope.kind: company`, one total `distribution-positions` (the sum of planned partner counts over all lines),
+  `composition: { territoryCount, brandCount }`. A distribution plan names no company, so `department` follows the company
+  cancellation convention: the smallest ERP id of the active organizations and their legal names (200 characters).
+- **Refusals** (GraphQL `extensions.code`): `DISTRIBUTION_PLAN_NO_ORGANIZATION`, `DISTRIBUTION_PLAN_SINGLE_KPI`
+  (positions of two KPIs would count twice), `DISTRIBUTION_PLAN_TOTAL_TOO_LARGE` (above 999 999 999).
 - Change journal and coverage: no new entity, so the journal and coverage guard tests are unchanged.
 
 ## Access
@@ -78,9 +79,8 @@ partners (`customers hidden`), the request is too large (`fact request too large
 - Lines: `salesPlanLines`, `saveSalesPlanLines` (kind `distribution`, `subjectId` as above), `updateSalesPlanLines`; fact: `salesPlanFact`.
 - Errors (UserInputError text): `Unknown or inactive territory N`, `Unknown brand X`, `The KPI X cannot be used in a distribution plan: ...`,
   `A distribution plan covers exactly one calendar month`, `The model already has a plan for this month`, `A distribution plan has no department`,
-  `A distribution plan has no territory plan or parent plan`, `A count is a whole number from 0 to 999999999`, the line-kind messages above, and
-  `DISTRIBUTION_PLAN_APPROVAL_NOT_AVAILABLE: a distribution plan cannot be sent for approval yet`. The manager portal shows no code of these
-  (the plan part list is empty); the portal i18n needs `salesPlans.distributionPlan` and `salesPlans.lines.kind.distribution`, both added.
+  `A distribution plan has no territory plan or parent plan`, `A count is a whole number from 0 to 999999999` and the line-kind messages above; the approval refusals are listed above.
+  The portal i18n needs `salesPlans.distributionPlan` and `salesPlans.lines.kind.distribution`, both added.
 
 ## Decisions and assumptions
 
@@ -95,5 +95,4 @@ partners (`customers hidden`), the request is too large (`fact request too large
 ## Gaps
 
 - Sites (delivery points) after P3.7; scenarios (P17) are not built.
-- Approval waits for a distribution scope kind in the approvals contract.
 - A line does not block deactivating its territory: the line then shows no fact (`no customer set`) and the draft must drop it before the next `saveSalesPlanLines`.

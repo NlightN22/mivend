@@ -166,6 +166,12 @@ function planFactRules(name: string, plan: Rec): string[] {
     if (totals.some(t => t.metric === 'turnover' && text(t.amount).startsWith('-'))) {
         problems.push(`${name} turnover is negative`);
     }
+    if (
+        plan.planKind !== 'distribution' &&
+        totals.some(t => t.metric === 'distribution-positions')
+    ) {
+        problems.push(`${name}.distribution-positions needs planKind distribution`);
+    }
     return problems;
 }
 
@@ -176,7 +182,8 @@ function planRules(body: Rec): string[] {
 function cancellationRules(body: Rec): string[] {
     const plan = isRec(body.salesPlanCancellation) ? body.salesPlanCancellation : {};
     const problems = planFactRules('salesPlanCancellation', plan);
-    const moneyTotals = list(plan.totals).filter(t => t.metric !== 'active-customers');
+    const counts = ['active-customers', 'distribution-positions'];
+    const moneyTotals = list(plan.totals).filter(t => !counts.includes(text(t.metric)));
     if (moneyTotals.length > 0 && body.currency === undefined) {
         problems.push('currency is required when salesPlanCancellation.totals is sent');
     }

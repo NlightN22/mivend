@@ -1,6 +1,8 @@
 import { GraphQLError } from 'graphql';
 
 import { documentNumberOf, httpsLink } from '../request-links';
+import { distributionBody, type DistributionSize } from './distribution-plan-body';
+import type { DistributionBody } from './distribution-plan-body';
 import type { UserRef } from '../types';
 
 export const PLAN_APPROVAL_TYPE = 'sales-plan.approval';
@@ -28,6 +30,8 @@ export interface PartFacts {
     amountMinor: number;
     // Company part: every KPI line of the company; absent for the other kinds.
     companyTotals?: CompanyTotalFact[];
+    // Distribution part: the whole plan; departmentErpId and names carry the company identity.
+    distribution?: DistributionSize;
 }
 
 export interface CompanyTotalFact {
@@ -47,6 +51,8 @@ export interface PlanRequestBody {
     documentUrl?: string;
     participants: { manager: UserRef };
     salesPlan: {
+        planKind?: DistributionBody['planKind'];
+        composition?: DistributionBody['composition'];
         number: string;
         period: { from: string; to: string };
         basis: string;
@@ -129,7 +135,7 @@ export function buildPlanRequestBody(
             basis: facts.basis,
             ...(facts.justification && { justification: facts.justification.slice(0, 4000) }),
             scope: {
-                kind: facts.partKind,
+                kind: facts.distribution ? 'company' : facts.partKind,
                 subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
             department: { id: facts.departmentErpId, name: departmentName },
@@ -140,6 +146,7 @@ export function buildPlanRequestBody(
                           ? countTotal(facts.amountMinor)
                           : { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) },
                   ],
+            ...(facts.distribution && distributionBody(facts.distribution)),
         },
     };
 }

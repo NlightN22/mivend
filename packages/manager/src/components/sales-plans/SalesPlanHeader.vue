@@ -78,6 +78,9 @@ const ACTION_ERRORS: Record<string, string> = {
     COMPOSITION_LOCKED: 'salesPlans.composition.locked',
     PLAN_UNRECONCILED: 'salesAllocation.blocked.message',
     PLAN_COMPANY_NO_TOTALS: 'salesKpis.companyNoTotals',
+    DISTRIBUTION_PLAN_NO_ORGANIZATION: 'salesKpis.distributionNoOrganization',
+    DISTRIBUTION_PLAN_SINGLE_KPI: 'salesKpis.distributionSingleKpi',
+    DISTRIBUTION_PLAN_TOTAL_TOO_LARGE: 'salesKpis.distributionTooLarge',
     PLAN_REVISE_CANCELLATION_PENDING: 'salesPlans.cancellation.reviseBlocked',
 };
 const actionErrorKey = computed(

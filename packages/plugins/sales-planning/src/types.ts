@@ -139,7 +139,7 @@ export function planVersionNumber(planNumber: string, versionNumber: number): st
 export const PLAN_LINE_CEILING = 20_000;
 
 // A part is the unit one person submits for approval: the line they answer for and everything below it.
-export const PART_KINDS = ['company', 'department', 'head', 'manager'] as const;
+export const PART_KINDS = ['company', 'department', 'head', 'manager', 'distribution'] as const;
 export type PlanPartKind = (typeof PART_KINDS)[number];
 
 // A part has no row (implicit draft) until it is submitted for the first time.

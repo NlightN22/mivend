@@ -5,6 +5,8 @@ export const partsSdl = `
         department
         head
         manager
+        "The whole distribution plan as one part."
+        distribution
     }
 
     enum SalesPlanPartStatus {

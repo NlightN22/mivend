@@ -120,6 +120,8 @@ describe('company plan requests', () => {
         if (loaded.kind !== 'ready') throw new Error(loaded.reason);
         const body = buildPlanRequestBody(loaded.facts, { sourceId: 'mivend' });
         expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body.salesPlan).not.toHaveProperty('planKind');
+        expect(body.salesPlan).not.toHaveProperty('composition');
         expect(body.salesPlan).toMatchObject({
             scope: { kind: 'company', subjectName: 'Alpha' },
             department: { id: 'org-1', name: 'Alpha' },

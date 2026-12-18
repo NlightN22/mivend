@@ -4,6 +4,8 @@ import {
     countToText,
     minorToDecimal,
 } from '../plan/plan-request-body';
+import { distributionBody, type DistributionSize } from '../plan/distribution-plan-body';
+import type { DistributionBody } from '../plan/distribution-plan-body';
 import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
@@ -33,6 +35,8 @@ export interface PlanCancelFacts {
     customerCount: number;
     // Null for a plan without a territory: it has no product territories to count.
     productTerritoryCount: number | null;
+    // A distribution plan: its count total and size replace the money and customer figures.
+    distribution?: DistributionSize;
 }
 
 export interface PlanCancelBody {
@@ -51,7 +55,10 @@ export interface PlanCancelBody {
         scope: { kind: 'department' | 'company'; subjectName: string };
         totals?: Array<{ metric: string; amount: string }>;
         reason: string;
-        composition: { customerCount: number; productTerritoryCount?: number };
+        planKind?: DistributionBody['planKind'];
+        composition:
+            | { customerCount: number; productTerritoryCount?: number }
+            | DistributionBody['composition'];
         planUrl?: string;
     };
 }
@@ -97,6 +104,7 @@ export function buildPlanCancelBody(
                 }),
             },
             ...(planUrl && { planUrl }),
+            ...(facts.distribution && distributionBody(facts.distribution)),
         },
     };
 }

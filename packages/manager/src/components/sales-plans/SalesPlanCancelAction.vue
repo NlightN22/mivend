@@ -17,10 +17,14 @@ const missing = computed(() => reason.value.trim() === '');
 const blocked = computed(
     () => props.cancellation.state.value?.blockedReason === 'PLAN_CANCEL_OPEN_REVISION',
 );
-const sendErrorKey = computed(() =>
-    props.cancellation.sendErrorCode.value === 'PLAN_CANCEL_OPEN_REVISION'
-        ? 'salesPlans.cancellation.openRevision'
-        : 'salesPlans.cancellation.failed',
+const SEND_ERRORS: Record<string, string> = {
+    PLAN_CANCEL_OPEN_REVISION: 'salesPlans.cancellation.openRevision',
+    DISTRIBUTION_PLAN_NO_ORGANIZATION: 'salesKpis.distributionNoOrganization',
+};
+const sendErrorKey = computed(
+    () =>
+        SEND_ERRORS[props.cancellation.sendErrorCode.value ?? ''] ??
+        'salesPlans.cancellation.failed',
 );
 
 async function confirm(): Promise<void> {
