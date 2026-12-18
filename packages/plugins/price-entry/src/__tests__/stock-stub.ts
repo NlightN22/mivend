@@ -13,7 +13,7 @@ export function stubQualifyingLines(): QualifyingLinesService {
                 ]),
             ),
             held: new Map<string, number>(),
-            reserved: false,
+            reserved: new Set<string>(),
             caps: new Map(),
         }),
     } as never);

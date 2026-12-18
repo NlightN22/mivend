@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Order, RequestContext } from '@vendure/core';
+
+import { ReservationAvailabilityService } from '../../reservation-availability.service';
+import { SecuredStockService } from '../../secured-stock.service';
+import { secureLines } from '../../secured-quantity';
+import { ShortReservationRepricer } from '../../short-reservation-repricer';
+import {
+    mockCtx,
+    TestOrder,
+    TestOrderLine,
+    TestReservation,
+    TestStockLevel,
+    useReserveOrderHarness,
+} from './reserve-order.harness';
+
+// Real Postgres: reserveOrder and the repricer in one transaction. Vendure's price adjustment is stood in by
+// a 10% discount from 5 secured units, fed by the real secured-quantity read.
+const PRICE = 100;
+const totals = new Map<string, number>();
+const history: unknown[] = [];
+const checks: string[] = [];
+let failHook = false;
+
+const h = useReserveOrderHarness('short_reservation_reprice', {
+    entities: [],
+    entityMap: {},
+    repricer: harness => repricerFor(harness),
+});
+
+function repricerFor(harness: typeof h): ShortReservationRepricer {
+    const availability = new ReservationAvailabilityService(harness.connection, {} as never);
+    availability.findBranchStockLocationIds = async () => [String(harness.location.id)];
+    const stock = new SecuredStockService(
+        harness.connection,
+        availability,
+        { servicingBranchOf: async () => 'b-1' } as never,
+        { get: () => ({ organizationCaps: async () => new Map() }) } as never,
+    );
+    const priceOf = async (ctx: RequestContext, order: Order): Promise<number> => {
+        const lines = order.lines.map(l => ({
+            lineId: String(l.id),
+            variantId: String(l.productVariantId),
+            quantity: l.quantity,
+        }));
+        const snapshot = await stock.snapshot(
+            ctx,
+            order,
+            lines.map(l => l.variantId),
+        );
+        const counted = secureLines(snapshot, lines).reduce((sum, n) => sum + n, 0);
+        const ordered = lines.reduce((sum, l) => sum + l.quantity, 0);
+        return ordered * (counted >= 5 ? PRICE * 0.9 : PRICE);
+    };
+    const orders = {
+        findOne: async (ctx: RequestContext, id: string) => {
+            const order = await harness.connection
+                .getRepository(ctx, { name: 'Order' } as never)
+                .findOne({ where: { id }, relations: ['lines'] });
+            return Object.assign(order as object, { totalWithTax: totals.get(String(id)) });
+        },
+        applyPriceAdjustments: async (ctx: RequestContext, order: Order) => ({
+            totalWithTax: await priceOf(ctx, order),
+        }),
+    };
+    const repricer = new ShortReservationRepricer(
+        harness.connection,
+        orders as never,
+        {
+            createHistoryEntryForOrder: async (entry: { data: unknown }) => {
+                history.push(entry.data);
+            },
+        } as never,
+        {
+            publish: async (event: unknown) => {
+                harness.published.push(event);
+            },
+        } as never,
+        { get: () => ({ submissionState: async () => 'none' }) } as never,
+        {
+            run: async (_c: unknown, _id: string, stage: string) => {
+                checks.push(stage);
+            },
+        } as never,
+    );
+    repricer.onRepriced(async () => {
+        if (failHook) throw new Error('trace down');
+    });
+    return repricer;
+}
+
+async function orderOf(onHand: number): Promise<string> {
+    await h.dataSource.getRepository(TestStockLevel).save({
+        productVariantId: String(h.productVariant.id),
+        stockLocationId: String(h.location.id),
+        stockOnHand: onHand,
+    });
+    const order = await h.dataSource
+        .getRepository(TestOrder)
+        .save({ customerId: 'c-1', customFields: { branchId: 'b-1' } });
+    await h.dataSource.getRepository(TestOrderLine).save({
+        orderId: order.id,
+        productVariantId: String(h.productVariant.id),
+        productVariantEntityId: String(h.productVariant.id),
+        quantity: 10,
+    });
+    // Priced at placement, while everything was in stock.
+    totals.set(String(order.id), 10 * PRICE * 0.9);
+    return String(order.id);
+}
+
+beforeEach(() => {
+    totals.clear();
+    history.length = 0;
+    checks.length = 0;
+    failHook = false;
+});
+
+describe('reprice on a short reservation (real Postgres)', () => {
+    it('counts the rows just reserved, records the new total and rechecks the order', async () => {
+        const orderId = await orderOf(4);
+
+        await h.service.reserveOrder(mockCtx, orderId, 3, 'manual');
+
+        expect(history).toEqual([
+            {
+                reason: 'reservation-shortage',
+                previousTotalWithTax: 900,
+                totalWithTax: 1000,
+            },
+        ]);
+        expect(checks).toEqual(['on-edit']);
+    });
+
+    it('leaves the price of a fully reserved order', async () => {
+        const orderId = await orderOf(20);
+
+        await h.service.reserveOrder(mockCtx, orderId, 3, 'manual');
+
+        expect(history).toEqual([]);
+        expect(checks).toEqual([]);
+    });
+
+    it('takes no reservation when what hangs on the reprice fails', async () => {
+        const orderId = await orderOf(4);
+        failHook = true;
+
+        await expect(h.service.reserveOrder(mockCtx, orderId, 3, 'manual')).rejects.toThrow(
+            'trace down',
+        );
+
+        expect(await h.dataSource.getRepository(TestReservation).count()).toBe(0);
+    });
+});

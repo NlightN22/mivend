@@ -90,7 +90,7 @@ import { DiscountSetupReclassifyService } from './discount-setup-reclassify.serv
 import { DiscountSetupService } from './discount-setup.service';
 import { OrderLineContextService } from './order-line-context.service';
 import { CatalogPricingService } from './catalog-pricing.service';
-import { OrderRepricedTraceListener } from './order-repriced-trace.listener';
+import { OrderRepricedTraceRegistrar } from './order-repriced-trace.registrar';
 import { QualifyingLinesService } from './qualifying-lines';
 import { PriceResolutionService } from './price-resolution.service';
 import { TierProgressService } from './tier-progress.service';
@@ -209,7 +209,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         LineDiscountService,
         OrderLineDiscountService,
         PriceDecisionTraceService,
-        OrderRepricedTraceListener,
+        OrderRepricedTraceRegistrar,
         PriceDecisionTraceReadService,
         ClientTermsReadService,
         PriceExplanationService,

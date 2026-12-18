@@ -186,6 +186,7 @@ export interface ReserveOrderHarness {
 export interface HarnessExtras {
     entities: Array<new () => object>;
     entityMap: Record<string, new () => object>;
+    repricer?: (h: ReserveOrderHarness) => { reprice: (...args: never[]) => Promise<void> };
 }
 
 export function useReserveOrderHarness(
@@ -280,7 +281,10 @@ export function useReserveOrderHarness(
             {
                 clampDays: async (_ctx: unknown, _order: unknown, days: number) => days,
             } as never,
-            { reprice: async () => undefined } as never,
+            {
+                reprice: (...args: never[]) =>
+                    (extras.repricer?.(h).reprice(...args) ?? Promise.resolve()) as Promise<void>,
+            } as never,
         );
         h.location = await h.dataSource.getRepository(TestStockLocation).save({});
         h.productVariant = await h.dataSource

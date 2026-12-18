@@ -129,13 +129,16 @@ describe('staff read of order benefits (real Postgres)', () => {
         for (const state of ['AddingItems', 'Draft']) {
             current = orderOf(state, ME, [[1, 2]]);
             const asStaff = await benefits.forStaffOrder(STAFF_CTX, 500);
-            expect(asStaff).toEqual(await benefits.forActiveOrder(PLAIN_CTX(ME)));
+            const { lines, ...shared } = asStaff;
+            expect(shared).toEqual(await benefits.forActiveOrder(PLAIN_CTX(ME)));
+            expect(lines).toEqual([{ orderLineId: '100', orderedQuantity: 2, securedQuantity: 2 }]);
             expect(asStaff.next).toEqual([{ orderLineId: '100', addQuantity: 3, percent: 8 }]);
         }
         current = orderOf('Draft', ME, [[1, 5]]);
         expect(await benefits.forStaffOrder(STAFF_CTX, 500)).toEqual({
             applied: [expect.objectContaining({ sourceKind: 'volume', percent: 8, lineCount: 1 })],
             next: [],
+            lines: [{ orderLineId: '100', orderedQuantity: 5, securedQuantity: 5 }],
         });
     });
 
@@ -156,9 +159,17 @@ describe('staff read of order benefits (real Postgres)', () => {
     });
 
     it('answers empty for a missing order or an order of no counterparty', async () => {
-        expect(await benefits.forStaffOrder(STAFF_CTX, 500)).toEqual({ applied: [], next: [] });
+        expect(await benefits.forStaffOrder(STAFF_CTX, 500)).toEqual({
+            applied: [],
+            next: [],
+            lines: [],
+        });
         await ds.query(`UPDATE customer SET "customFieldsCounterpartyid" = NULL WHERE id = 1`);
         current = orderOf('Draft', ME, [[1, 2]]);
-        expect(await benefits.forStaffOrder(STAFF_CTX, 500)).toEqual({ applied: [], next: [] });
+        expect(await benefits.forStaffOrder(STAFF_CTX, 500)).toEqual({
+            applied: [],
+            next: [],
+            lines: [],
+        });
     });
 });

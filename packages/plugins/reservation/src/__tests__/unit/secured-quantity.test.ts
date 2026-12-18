@@ -13,7 +13,7 @@ const snapshot = (over: Partial<StockSnapshot> = {}): StockSnapshot => ({
         ],
     ]),
     held: new Map(),
-    reserved: false,
+    reserved: new Set(),
     caps: new Map(),
     ...over,
 });
@@ -51,11 +51,19 @@ describe('secureLines (#514)', () => {
         expect(secureLines(snapshot({ caps }), [line('1', 5), line('2', 5)])).toEqual([5, 2]);
     });
 
-    it('counts only the reserved quantity once the order is reserved', () => {
-        const reserved = snapshot({ held: new Map([['1', 3]]), reserved: true });
-        expect(secureLines(reserved, [line('1', 10), line('2', 5), line(null, 1)])).toEqual([
-            3, 0, 0,
-        ]);
+    it('counts the reserved quantity of a reserved line and free stock for a line without one', () => {
+        const reserved = snapshot({ held: new Map([['1', 3]]), reserved: new Set(['1']) });
+        expect(secureLines(reserved, [line('1', 10), line('2', 5)])).toEqual([3, 5]);
         expect(secureLines(reserved, [line('1', 2)])).toEqual([2]);
+    });
+
+    it('takes the organization stock of reserved lines before the others', () => {
+        const cap = { pool: 'org-1:p-1', units: 7 };
+        const caps = new Map([
+            ['1', cap],
+            ['2', cap],
+        ]);
+        const reserved = snapshot({ caps, held: new Map([['2', 5]]), reserved: new Set(['2']) });
+        expect(secureLines(reserved, [line('1', 5), line('2', 5)])).toEqual([2, 5]);
     });
 });

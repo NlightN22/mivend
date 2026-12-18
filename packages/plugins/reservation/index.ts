@@ -86,4 +86,5 @@ export { ReservationTermReleaseService } from './src/term/reservation-term-relea
 export type { ReservationTermDecision } from './src/term/reservation-term-apply.service';
 export { ReservationTermService } from './src/term/reservation-term.service';
 export type { ReservationTermFailureCode } from './src/term/reservation-term.types';
+export { ShortReservationRepricer } from './src/short-reservation-repricer';
 export { OrderRepricedEvent } from './src/order-repriced.event';

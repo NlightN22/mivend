@@ -40,10 +40,10 @@ export class SecuredStockService {
             : new Map<string, Map<string, number>>();
         const own =
             order.id == null
-                ? { held: new Map<string, number>(), reserved: false }
+                ? { held: new Map<string, number>(), reserved: new Set<string>() }
                 : await ownHoldings(this.connection, ctx, order.id);
         const caps =
-            own.reserved || order.id == null
+            order.id == null || order.lines.every(l => own.reserved.has(String(l.id)))
                 ? new Map<string, OrganizationCap>()
                 : await this.lineAvailability
                       .get()

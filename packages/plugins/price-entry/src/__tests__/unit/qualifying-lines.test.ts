@@ -26,6 +26,14 @@ describe('qualifying lines (#514)', () => {
         freeStock.clear();
     });
 
+    it('replaces no line when the variant has several and no line is named', async () => {
+        const lines = await stubQualifyingLines().forOrder(ctx, order, {
+            variantId: 'v1',
+            quantity: 2,
+        });
+        expect(lines.map(l => l.quantity)).toEqual([4, 2, 3]);
+    });
+
     it('substitutes the priced quantity on its own line only, and appends a variant not yet ordered', async () => {
         const service = stubQualifyingLines();
         const hinted = await service.forOrder(ctx, order, {

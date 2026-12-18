@@ -63,9 +63,9 @@ function demandOf(order: Order, priced?: PricedQuantity): Demand[] {
     }));
     if (!priced) return lines;
     const same = lines.filter(l => l.variantId === priced.variantId);
-    const target = priced.lineId
-        ? same.find(l => l.lineId === priced.lineId)
-        : (same.find(l => l.quantity === priced.quantity) ?? same[0]);
+    // Several lines of one variant and no line id: which one changes is unknown, so none is replaced.
+    if (!priced.lineId && same.length > 1) return lines;
+    const target = priced.lineId ? same.find(l => l.lineId === priced.lineId) : same[0];
     if (target) target.quantity = priced.quantity;
     else
         lines.push({

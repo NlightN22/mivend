@@ -20,14 +20,16 @@ function setup(
     };
     const history = { createHistoryEntryForOrder: vi.fn(async () => undefined) };
     const eventBus = { publish: vi.fn(async () => undefined) };
+    const orderChecks = { run: vi.fn(async () => undefined) };
     const repricer = new ShortReservationRepricer(
         { getRepository: () => ({ find: async () => over.payments ?? [] }) } as never,
         orders as never,
         history as never,
         eventBus as never,
         { get: () => ({ submissionState: async () => over.submission ?? 'none' }) } as never,
+        orderChecks as never,
     );
-    return { repricer, orders, history, eventBus };
+    return { repricer, orders, history, eventBus, orderChecks };
 }
 
 describe('ShortReservationRepricer (#514)', () => {
@@ -55,6 +57,21 @@ describe('ShortReservationRepricer (#514)', () => {
         expect(eventBus.publish).toHaveBeenCalledWith(
             expect.objectContaining({ previousTotalWithTax: 900, totalWithTax: 1000 }),
         );
+    });
+
+    it('rechecks the order only when it became dearer, and runs the hooks either way', async () => {
+        for (const [after, checked] of [
+            [1000, 1],
+            [800, 0],
+            [900, 0],
+        ]) {
+            const { repricer, orderChecks } = setup({ after });
+            const hook = vi.fn(async () => undefined);
+            repricer.onRepriced(hook);
+            await repricer.reprice(ctx, 1);
+            expect(orderChecks.run).toHaveBeenCalledTimes(checked);
+            expect(hook).toHaveBeenCalledWith(ctx, '1');
+        }
     });
 
     it('says nothing when the total does not change', async () => {

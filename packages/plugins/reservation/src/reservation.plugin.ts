@@ -195,6 +195,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         },
     ],
     exports: [
+        ShortReservationRepricer,
         OrderWarehouseStockRegistrar,
         ReservationService,
         SoftReservationService,
