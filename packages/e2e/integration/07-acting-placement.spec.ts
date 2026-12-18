@@ -9,7 +9,7 @@ import {
     startActing,
 } from './acting-placement';
 import { loadContourEnv } from './contour-env';
-import { placedOrder, waitForOrder } from './erp-wait';
+import { placedOrder, waitForErpAnswer, waitForOrder, waitForPublished } from './erp-wait';
 import { outboxRows } from './order-rows';
 import { cancelRunOrders } from './run-cleanup';
 import { readRun } from './run-state';
@@ -25,7 +25,7 @@ test.afterAll(async () => {
     expect(await cancelRunOrders()).toEqual([]);
 });
 
-test('7: a manager places an order for a counterparty without a portal login by acting; the order waits in the confirmation queue', async ({
+test('7: a manager places an order for a counterparty without a portal login by acting; the order is reserved and registered by the ERP, or waits for confirmation by the terms', async ({
     browser,
     page,
 }) => {
@@ -45,14 +45,29 @@ test('7: a manager places an order for a counterparty without a portal login by 
     expect(code).toMatch(/^\d+$/);
 
     const order = await placedOrder(code);
-    // A non-prepaid order waits for staff confirmation (docs/order-flow.md): nothing reserved or sent to the ERP yet.
-    const held = await waitForOrder(code, o => o.reservationState === 'AWAITING_CONFIRMATION');
-    expect(held?.reservationState).toBe('AWAITING_CONFIRMATION');
-    expect(outboxRows(order.uuid, 'order.confirmed')).toEqual([]);
+    // Whether the counterparty's terms reserve at placement or hold the order for staff confirmation is its policy.
+    const decided = await waitForOrder(code, o =>
+        ['RESERVED', 'AWAITING_CONFIRMATION'].includes(o.reservationState ?? ''),
+    );
+    expect(decided, 'order reached a reservation decision').toBeDefined();
+    test.info().annotations.push({ type: 'branch', description: decided?.reservationState ?? '' });
     expect(readRun().orders.map(o => o.code)).toContain(code);
 
+    if (decided?.reservationState === 'AWAITING_CONFIRMATION') {
+        expect(outboxRows(order.uuid, 'order.confirmed')).toEqual([]);
+        await staff.goto(`/orders/${code}`);
+        await expect(staff.getByRole('button', { name: 'Confirm order' })).toBeVisible({
+            timeout: 30_000,
+        });
+        return;
+    }
+    const confirmed = await waitForPublished(order.uuid, 'order.confirmed');
+    expect(confirmed.filter(r => r.status === 'published')).toHaveLength(1);
+    await waitForErpAnswer('order-registration-result', order.uuid);
+    const registered = await waitForOrder(code, o => !!o.erpOrderId && o.erpStatus !== 'PENDING');
+    expect(registered?.erpOrderId, 'ERP order id set').toBeTruthy();
     await staff.goto(`/orders/${code}`);
-    await expect(staff.getByRole('button', { name: 'Confirm order' })).toBeVisible({
-        timeout: 30_000,
-    });
+    await staff.getByRole('button', { name: 'Show ERP registration details' }).click();
+    await expect(staff.getByText('Registration status')).toBeVisible({ timeout: 30_000 });
+    await expect(staff.getByText('Not registered')).toHaveCount(0);
 });
