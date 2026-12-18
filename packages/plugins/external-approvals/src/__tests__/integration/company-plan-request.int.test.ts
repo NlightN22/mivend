@@ -100,9 +100,9 @@ beforeAll(async () => {
         [randomUUID(), planId, versionId, anchor],
     );
     cancellationId = await one(
-        `INSERT INTO sales_plan_cancellation (number, "planId", "versionId", revision, reason, status, "initiatorAdministratorId", auto)
-         VALUES ('0010000002', $1, $2, 1, 'Why', 'pending', '1', false) RETURNING id`,
-        [planId, versionId],
+        `INSERT INTO sales_plan_cancellation (uuid, number, "planId", "versionId", revision, reason, status, "initiatorAdministratorId", auto)
+         VALUES ($1, '0010000002', $2, $3, 1, 'Why', 'pending', '1', false) RETURNING id`,
+        [randomUUID(), planId, versionId],
     );
 });
 
