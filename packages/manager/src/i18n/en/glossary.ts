@@ -355,10 +355,11 @@ export default {
         how: 'Add a grant for a person and a scope; remove it when it is no longer needed.',
     },
     commercialAuthority: {
-        name: 'Authority',
-        short: 'Who may grant which commercial terms, and up to what limit.',
-        purpose: 'It keeps exceptions inside the rights of each role.',
-        how: 'Read the rows for your role; a request above the limit goes to approval.',
+        name: 'Authority and approvers',
+        short: 'Who approves a commercial concession, and up to which size, is decided in the approvals service, not here.',
+        purpose:
+            'This page lists what the portal sends for approval and the facts each request carries.',
+        how: 'Read the request kinds and their facts; ask the approvals service administrators to change thresholds or approvers.',
     },
     scopeSlice: {
         name: 'Slice catalogue',
@@ -373,9 +374,9 @@ export default {
         how: 'Add conditions, then read the preview and the check of each criterion.',
     },
     territoryDefect: {
-        name: 'Territory defects',
-        short: 'Problems in the territories of one person: gaps, conflicts and vacancies.',
-        purpose: 'It shows what to fix so the territories cover the clients.',
-        how: 'Open a row and fix the listed problem.',
+        name: 'Territories without a head or assignee',
+        short: 'Active territories that have no head or no active assignee.',
+        purpose: 'Nobody works the clients of such a territory.',
+        how: 'Open the territory and assign a head or an assignee.',
     },
 };
