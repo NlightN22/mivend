@@ -61,3 +61,9 @@ The sales team confirmed that an order for one counterparty is sometimes deliver
 - Credit and receivables control is already fixed in ADR-008 at the partner level (amount and term in days across all its counterparties); the site of another counterparty adds no separate control.
 - The order card should let staff and customers set the actual delivery address from the sites and fill consignor and consignee separately; they may differ from the ordering counterparty.
 - The ERP answer on carrying a site of another counterparty is still to be confirmed through the Integration Service.
+
+## Owner decision (2026-12-18): the site of an order
+
+Decided: an order may pick any site of its partner, for staff, acting mode and the client portal. A site that belongs to
+another counterparty of the partner shows a warning and never blocks. No separate consignee or power-of-attorney field
+is required to enable it. The ERP accepts a site of another counterparty on an order.
