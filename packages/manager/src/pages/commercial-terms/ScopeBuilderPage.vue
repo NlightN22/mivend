@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -50,7 +51,10 @@ const chips = computed<FilterChip[]>(() =>
 <template>
     <div>
         <CommercialTermsTabs />
-        <h1 class="scope-title">{{ t('scopeBuilder.title') }}</h1>
+        <h1 class="scope-title">
+            {{ t('scopeBuilder.title') }}
+            <GlossaryHint term="scopeBuilder" />
+        </h1>
         <p class="scope-hint">{{ t('scopeBuilder.hint') }}</p>
         <div class="scope-toolbar">
             <MvFilterChips :chips="chips" :active="subject" @select="filters.subject = $event" />

@@ -354,4 +354,28 @@ export default {
         purpose: 'It lets a person see what their role does not cover.',
         how: 'Add a grant for a person and a scope; remove it when it is no longer needed.',
     },
+    commercialAuthority: {
+        name: 'Authority',
+        short: 'Who may grant which commercial terms, and up to what limit.',
+        purpose: 'It keeps exceptions inside the rights of each role.',
+        how: 'Read the rows for your role; a request above the limit goes to approval.',
+    },
+    scopeSlice: {
+        name: 'Slice catalogue',
+        short: 'The attributes by which clients and products can be selected in commercial terms.',
+        purpose: 'It shows what a rule can be based on and where each value comes from.',
+        how: 'Search an attribute and read its value type, source and data freshness.',
+    },
+    scopeBuilder: {
+        name: 'Applicability scope',
+        short: 'The check of who and what a set of conditions covers.',
+        purpose: 'It lets you see the reach of a rule before it is published.',
+        how: 'Add conditions, then read the preview and the check of each criterion.',
+    },
+    territoryDefect: {
+        name: 'Territory defects',
+        short: 'Problems in the territories of one person: gaps, conflicts and vacancies.',
+        purpose: 'It shows what to fix so the territories cover the clients.',
+        how: 'Open a row and fix the listed problem.',
+    },
 };

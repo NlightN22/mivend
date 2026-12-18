@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
 import { COMMERCIAL_APPROVAL_KINDS, approvalKindKey } from '../../utils/commercialApprovalKinds';
@@ -10,7 +11,10 @@ const { t } = useI18n();
 <template>
     <div>
         <CommercialTermsTabs />
-        <h1 class="authority__title">{{ t('commercialTerms.authority.title') }}</h1>
+        <h1 class="authority__title">
+            {{ t('commercialTerms.authority.title') }}
+            <GlossaryHint term="commercialAuthority" />
+        </h1>
         <MvNotice variant="info" class="authority__intro" data-testid="authority-intro">{{
             t('commercialTerms.authority.intro')
         }}</MvNotice>

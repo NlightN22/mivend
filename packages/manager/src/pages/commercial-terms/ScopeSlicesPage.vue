@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import CommercialTermsTabs from '../../components/commercial-terms/CommercialTermsTabs.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -32,7 +33,10 @@ const chips = computed<FilterChip[]>(() =>
 <template>
     <div>
         <CommercialTermsTabs />
-        <h1 class="catalog-title">{{ t('settingsCommercial.slices.title') }}</h1>
+        <h1 class="catalog-title">
+            {{ t('settingsCommercial.slices.title') }}
+            <GlossaryHint term="scopeSlice" />
+        </h1>
         <p class="catalog-hint">{{ t('settingsCommercial.slices.hint') }}</p>
         <SettingsCatalogTable
             v-model:search="filters.q"

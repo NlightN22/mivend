@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlossaryHint from '../../components/GlossaryHint.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
@@ -15,7 +16,10 @@ const administratorId = computed(() => authStore.administrator?.id ?? 'anonymous
             <div class="territory-defects__breadcrumb">
                 {{ t('territories.defects.breadcrumb') }}
             </div>
-            <h1 class="territory-defects__title">{{ t('territories.defects.title') }}</h1>
+            <h1 class="territory-defects__title">
+                {{ t('territories.defects.title') }}
+                <GlossaryHint term="territoryDefect" />
+            </h1>
             <p class="territory-defects__hint">{{ t('territories.defects.hint') }}</p>
         </div>
         <TerritoryDefectsTable :administrator-id="administratorId" />

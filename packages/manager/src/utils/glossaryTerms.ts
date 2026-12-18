@@ -57,6 +57,10 @@ export const GLOSSARY_TERMS = [
     'territoryGap',
     'unsortedData',
     'vacancy',
+    'commercialAuthority',
+    'scopeSlice',
+    'scopeBuilder',
+    'territoryDefect',
     'visibilityGrant',
 ] as const;
 

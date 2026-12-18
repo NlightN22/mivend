@@ -13,7 +13,8 @@ const list = useRebatePrograms();
 </script>
 
 <template>
-    <CommercialTermsShell term="rebateProgram"
+    <CommercialTermsShell
+        term="rebateProgram"
         :title="t('commercialTerms.programs.title')"
         :hint="t('commercialTerms.programs.hint')"
     >
