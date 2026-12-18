@@ -22,7 +22,9 @@ function setup(orderId = ref('1')) {
 }
 
 describe('useOrderApprovalRequests', () => {
-    beforeEach(() => fetchItems.mockReset());
+    beforeEach(() => {
+        fetchItems.mockReset();
+    });
 
     it('reports a failed load and clears the report on a successful retry', async () => {
         fetchItems.mockRejectedValueOnce(new Error('boom'));

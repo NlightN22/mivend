@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import CreditCounterpartyFigures from './CreditCounterpartyFigures.vue';
+import { useAuthStore } from '../../../stores/auth';
 import { MvButton, MvFormField, MvInput, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { draftFor, lineProblems, type ContractLineDraft } from '../../../api/partnerCreditLines';
 import { usePartnerCreditContractPicker } from '../../../composables/usePartnerCreditContractPicker';
@@ -13,6 +15,9 @@ const props = defineProps<{
 const emit = defineEmits<{ add: [line: ContractLineDraft]; remove: [contractId: string] }>();
 const { t } = useI18n();
 const picker = usePartnerCreditContractPicker(() => props.partnerId);
+const auth = useAuthStore();
+const seesFigures =
+    auth.hasPermission('ManageContracts') && auth.hasPermission('ReadCounterpartyCredit');
 
 const added = (contractId: string): boolean => props.lines.some(l => l.contractId === contractId);
 const limitText = (value: string | null): string =>
@@ -93,6 +98,10 @@ const daysText = (value: number | null): string =>
         >
             {{ t('partners.credit.change.lines.noContracts') }}
         </p>
+        <CreditCounterpartyFigures
+            v-if="seesFigures && picker.contracts.value.length"
+            :contract-id="picker.contracts.value[0].id"
+        />
         <ul v-if="picker.contracts.value.length" class="credit-lines__contracts">
             <li v-for="c in picker.contracts.value" :key="c.id" class="credit-lines__contract">
                 <span
