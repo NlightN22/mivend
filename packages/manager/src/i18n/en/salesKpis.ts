@@ -172,4 +172,6 @@ export default {
             },
         },
     },
+    companyNoTotals:
+        'The plan was not sent: a company needs a Turnover, Gross profit or Number of active partners KPI (only one of the last) to be approved. Change the plan KPIs and submit again.',
 };

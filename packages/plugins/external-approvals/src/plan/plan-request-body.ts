@@ -1,4 +1,4 @@
-import { UserInputError } from '@vendure/core';
+import { GraphQLError } from 'graphql';
 
 import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
@@ -75,6 +75,8 @@ export function minorToDecimal(minor: number): string {
     return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
+export const PLAN_COMPANY_NO_TOTALS = 'PLAN_COMPANY_NO_TOTALS';
+
 // The only money measures the service knows.
 export const PLAN_MONEY_METRICS = ['turnover', 'gross-profit'] as const;
 
@@ -94,8 +96,9 @@ function companyTotalsOf(
     const counts = lines.filter(line => line.unit === 'count');
     const totals = counts.length === 1 ? [...money, countTotal(counts[0].amountMinor)] : money;
     if (totals.length === 0) {
-        throw new UserInputError(
+        throw new GraphQLError(
             'A company is sent for approval with a turnover, gross profit or active customers KPI',
+            { extensions: { code: PLAN_COMPANY_NO_TOTALS } },
         );
     }
     return totals;

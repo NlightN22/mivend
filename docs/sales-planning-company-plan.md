@@ -27,7 +27,8 @@ A plan of the `financial` planning model: month x company x brand. It is built o
   plan version is approved when every company's part is approved. The route is decided by the initiator.
 - **Request** (`sales-plan.approval`): the common plan body with `salesPlan.scope {kind: company, subjectName: legal name}`,
   `salesPlan.department {id: company ERP id, name: legal name}` and `totals`: the `turnover` and `gross-profit` lines, plus `active-customers`
-  when the company has exactly one count KPI. Other KPIs have no total in the contract; a company with none of these cannot be submitted.
+  when the company has exactly one count KPI. Other KPIs have no total in the contract; a company with none of these cannot be submitted
+  (`PLAN_COMPANY_NO_TOTALS`).
 - **Cancellation** is offered like for a department plan and cancels the whole plan. Its one `department` object carries the first company's
   ERP id and the legal names of all companies of the plan (scope kind `company`).
 - A distribution plan still cannot be sent for approval.

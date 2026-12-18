@@ -74,6 +74,7 @@ const ACTION_ERRORS: Record<string, string> = {
     COMPOSITION_CHANGED: 'salesPlans.composition.changed',
     COMPOSITION_LOCKED: 'salesPlans.composition.locked',
     PLAN_UNRECONCILED: 'salesAllocation.blocked.message',
+    PLAN_COMPANY_NO_TOTALS: 'salesKpis.companyNoTotals',
     PLAN_REVISE_CANCELLATION_PENDING: 'salesPlans.cancellation.reviseBlocked',
 };
 const actionErrorKey = computed(

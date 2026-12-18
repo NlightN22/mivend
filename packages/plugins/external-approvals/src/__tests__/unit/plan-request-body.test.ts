@@ -175,6 +175,8 @@ describe('sales-plan.approval body of a company part', () => {
 
     it('refuses a company that has no KPI the contract totals', () => {
         const none = { ...company, companyTotals: [company.companyTotals![2]] };
-        expect(() => buildPlanRequestBody(none, options)).toThrow(/turnover, gross profit/);
+        expect(() => buildPlanRequestBody(none, options)).toThrow(
+            expect.objectContaining({ extensions: { code: 'PLAN_COMPANY_NO_TOTALS' } }),
+        );
     });
 });
