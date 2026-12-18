@@ -30,7 +30,7 @@ test('7: a manager places an order for a counterparty without a portal login by 
     page,
 }) => {
     const { manager } = loadContourEnv();
-    test.skip(!manager, 'STAGING_TEST_MANAGER_* are not set in the staging env file');
+    if (!manager) throw new Error('STAGING_TEST_MANAGER_* are not set in the staging env file');
     const candidates = actingCandidates(manager?.username as string);
     expect(
         candidates.length,
@@ -51,6 +51,10 @@ test('7: a manager places an order for a counterparty without a portal login by 
     );
     expect(decided, 'order reached a reservation decision').toBeDefined();
     test.info().annotations.push({ type: 'branch', description: decided?.reservationState ?? '' });
+    const expected = { reserved: 'RESERVED', held: 'AWAITING_CONFIRMATION' }[
+        process.env.E2E_ACTING_EXPECT ?? ''
+    ];
+    if (expected) expect(decided?.reservationState, 'E2E_ACTING_EXPECT branch').toBe(expected);
     expect(readRun().orders.map(o => o.code)).toContain(code);
 
     if (decided?.reservationState === 'AWAITING_CONFIRMATION') {
