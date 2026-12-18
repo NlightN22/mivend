@@ -23,3 +23,16 @@ describe('approval holds on line findings', () => {
             );
     });
 });
+
+describe('confirm button without the right', () => {
+    it('stays offered and inactive on an open order and says who confirms', async () => {
+        const { confirmControl } = await import('../../utils/confirmControl');
+        expect(confirmControl(false, false, null, true)).toEqual({
+            offered: true,
+            allowed: false,
+            reason: 'Orders are confirmed by a manager or operator.',
+        });
+        expect(confirmControl(false, false, null, false).offered).toBe(false);
+        expect(confirmControl(false, true, null, true).offered).toBe(false);
+    });
+});

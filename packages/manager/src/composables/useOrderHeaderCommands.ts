@@ -1,3 +1,4 @@
+import { NON_EDITABLE_ORDER_STATES } from '../api/orderDetail';
 import { computed, ComputedRef, ref, type Ref } from 'vue';
 import { useIsMobileViewport } from '@mivend/ui-kit';
 import { confirmControl, type ConfirmControl } from '../utils/confirmControl';
@@ -43,6 +44,9 @@ export function useOrderHeaderCommands(deps: {
             deps.reservation.canConfirm.value,
             deps.reservation.reserved.value,
             answer.value,
+            !!deps.order.value &&
+                !NON_EDITABLE_ORDER_STATES.includes(deps.order.value.state) &&
+                deps.order.value.customFields.reservationState !== 'RESERVED',
         ),
     );
     const actions = computed(() =>

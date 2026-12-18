@@ -35,6 +35,11 @@ export default {
     confirm: {
         period: 'Reservation period (days)',
     },
+    rights: {
+        confirm: 'Orders are confirmed by a manager or operator.',
+        lines: 'Order lines are changed by a manager or operator.',
+        price: 'Prices are changed by a manager or operator.',
+    },
     confirmBlocked: {
         label: 'Cannot confirm: {reasons}',
         unavailable: 'Could not check whether the order can be confirmed. Reload the page.',

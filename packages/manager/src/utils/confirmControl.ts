@@ -15,8 +15,14 @@ export function confirmControl(
     permitted: boolean,
     reserved: boolean,
     answer: ConfirmAnswer,
+    open = false,
 ): ConfirmControl {
     const hidden = { offered: false, allowed: false, reason: null };
+    // Without the right the button stays, inactive, and says who confirms.
+    if (!permitted && open && !reserved) {
+        const reason = tr('orderDetail.rights.confirm');
+        return { offered: true, allowed: false, reason };
+    }
     if (!permitted || reserved || answer === null) return hidden;
     if (answer === 'unavailable') {
         const reason = tr('orderDetail.confirmBlocked.unavailable');

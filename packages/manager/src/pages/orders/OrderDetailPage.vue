@@ -28,6 +28,7 @@ import {
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
 import OrderApprovalCauses from '../../components/order-detail/OrderApprovalCauses.vue';
+import OrderRightsNote from '../../components/order-detail/OrderRightsNote.vue';
 import OrderPriceNotes from '../../components/order-detail/OrderPriceNotes.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
@@ -86,7 +87,7 @@ const editable = computed(
 const canEditLines = computed(
     () =>
         editable.value &&
-        authStore.hasPermission('ConfirmOrder') &&
+        authStore.hasPermission('UpdateOrder') &&
         !!order.value &&
         isNotRegisteredInErp(order.value.customFields),
 );
@@ -255,6 +256,11 @@ watch([orderId, reservations], () => {
                             />
                         </template>
                     </OrderLinesTotals>
+                    <OrderRightsNote
+                        v-if="editable && isNotRegisteredInErp(order.customFields)"
+                        :lines="authStore.hasPermission('UpdateOrder')"
+                        :price="authStore.hasPermission('AdjustPriceWithinLimit')"
+                    />
                     <OrderPriceNotes
                         :gaps="price.gaps.value"
                         :failed="price.failed.value"

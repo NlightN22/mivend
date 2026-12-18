@@ -69,7 +69,7 @@ const selection = useLineSelection(computed(() => props.lines.map(l => l.id)));
 const pendingDelete = ref<string[]>([]);
 const caps = computed(() => ({
     canEditQuantity: props.canEditLines,
-    canEditPrice: props.editable,
+    canEditPrice: props.editable && authStore.hasPermission('AdjustPriceWithinLimit'),
     // An order keeps at least one line, so the last one is never offered for deletion.
     canRemove: props.canEditLines && props.lines.length > 1,
 }));
