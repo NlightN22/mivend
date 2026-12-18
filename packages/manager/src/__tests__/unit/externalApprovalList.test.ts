@@ -25,6 +25,7 @@ const item = (over: Partial<ExternalApprovalItem>): ExternalApprovalItem => ({
     approvalUrl: null,
     failureKind: null,
     creditTriggers: null,
+    approvalType: null,
     ...over,
 });
 

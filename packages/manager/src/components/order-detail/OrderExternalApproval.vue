@@ -7,16 +7,13 @@ import {
     approvalHintKey,
     approvalReasonView,
     approvalStateVariant,
-    creditTriggerLabelKeys,
     isApprovalCardVisible,
-    isDiscountApprovalReason,
-    isFloorApprovalReason,
     rejectedRequestReason,
 } from '../../api/externalApprovalView';
-import { fetchOrderApprovalItem } from '../../api/externalApprovalList';
+import { fetchOrderApprovalItems, type ExternalApprovalItem } from '../../api/externalApprovalList';
 import { resendApprovalRequest } from '../../api/orderApprovalResend';
 import { useAuthStore } from '../../stores/auth';
-import ApprovalServiceLink from '../approvals/ApprovalServiceLink.vue';
+import OrderApprovalRequests from './OrderApprovalRequests.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -27,19 +24,18 @@ const props = defineProps<{
     detail: string | null;
 }>();
 const emit = defineEmits<{ changed: [] }>();
-const approvalUrl = ref<string | null>(null);
-const failureKind = ref<string | null>(null);
-const triggerKeys = ref<string[]>([]);
+const items = ref<ExternalApprovalItem[]>([]);
 watch(
     () => [props.orderId, props.state] as const,
-    async ([orderId, state]) => {
-        const item = isApprovalCardVisible(state) ? await fetchOrderApprovalItem(orderId) : null;
-        approvalUrl.value = item?.approvalUrl ?? null;
-        failureKind.value = item?.failureKind ?? null;
-        triggerKeys.value = creditTriggerLabelKeys(item?.creditTriggers);
+    async ([orderId]) => {
+        items.value = await fetchOrderApprovalItems(orderId);
     },
     { immediate: true },
 );
+const failureKind = computed(
+    () => items.value.find(item => item.state === 'failed')?.failureKind ?? null,
+);
+const visible = computed(() => isApprovalCardVisible(props.state) || items.value.length > 0);
 const requestFailed = computed(
     () => props.state === 'NEEDS_MANAGER_DECISION' && props.reason === 'REQUEST_FAILED',
 );
@@ -75,25 +71,14 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
 </script>
 
 <template>
-    <MvPanel v-if="isApprovalCardVisible(state)" :title="t('externalApprovals.order.title')">
-        <p class="external-approval">
+    <MvPanel v-if="visible" :title="t('externalApprovals.order.title')">
+        <p v-if="isApprovalCardVisible(state)" class="external-approval">
             <MvStatusBadge :variant="approvalStateVariant(state ?? '')">{{
                 t(approvalStateLabelKey(state ?? ''))
             }}</MvStatusBadge>
             <span class="external-approval__hint">{{ t(hintKey) }}</span>
         </p>
-        <p v-if="isFloorApprovalReason(reason)" class="external-approval__reason">
-            <span class="external-approval__hint">{{ t('externalApprovals.order.kind') }}</span>
-            {{ t('externalApprovals.order.kindFloor') }}
-        </p>
-        <p v-if="isDiscountApprovalReason(reason)" class="external-approval__reason">
-            <span class="external-approval__hint">{{ t('externalApprovals.order.kind') }}</span>
-            {{ t('externalApprovals.order.kindDiscount') }}
-        </p>
-        <p v-if="triggerKeys.length" class="external-approval__reason">
-            <span class="external-approval__hint">{{ t('externalApprovals.order.control') }}</span>
-            {{ triggerKeys.map(key => t(key)).join(' + ') }}
-        </p>
+        <OrderApprovalRequests :items="items" />
         <p v-if="reasonView" class="external-approval__reason">
             <span>
                 <span class="external-approval__hint">{{
@@ -113,9 +98,6 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
             <MvButton :disabled="resending" @click="resend">{{
                 t('externalApprovals.order.resend')
             }}</MvButton>
-        </p>
-        <p v-if="approvalUrl" class="external-approval__reason">
-            <ApprovalServiceLink :url="approvalUrl" />
         </p>
     </MvPanel>
 </template>

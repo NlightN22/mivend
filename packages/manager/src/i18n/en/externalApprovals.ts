@@ -33,12 +33,18 @@ export default {
         UNKNOWN: 'Unknown',
     },
     order: {
+        requestKind: {
+            price_below_floor: 'Price below the minimum',
+            discount_above_limit: 'Discount above the limit',
+            discount_grant: 'Discount grant',
+            credit_limit_exceeded: 'Credit limit',
+            credit_term_extension: 'Payment term extension',
+            contract_credit_change: 'Contract credit change',
+            reservation: 'Reservation term',
+            other: 'Other approval',
+        },
         title: 'External approval',
-        kind: 'Kind:',
-        kindFloor: 'Price below the minimum',
-        kindDiscount: 'Discount above the limit',
         reason: 'Reason:',
-        control: 'Credit control:',
         creditTrigger: {
             'limit-exceeded': 'Amount (credit limit exceeded)',
             overdue: 'Term (overdue debt)',

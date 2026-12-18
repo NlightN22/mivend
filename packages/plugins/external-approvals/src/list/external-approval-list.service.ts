@@ -39,6 +39,7 @@ export interface ExternalApprovalListItem {
     approvalUrl: string | null;
     failureKind: 'rejected-body' | 'retrying' | null;
     creditTriggers: string[] | null;
+    approvalType: string | null;
 }
 
 type Row = Omit<ExternalApprovalListItem, 'id' | 'approvalUrl' | 'failureKind'> & {
@@ -84,6 +85,7 @@ export class ExternalApprovalListService {
                 'r."approvalId" AS "approvalId"',
                 'r."httpStatus" AS "httpStatus"',
                 'r."creditTriggers" AS "creditTriggers"',
+                'r."approvalType" AS "approvalType"',
             ])
             .offset(clampSkip(options?.skip ?? undefined))
             .limit(take)

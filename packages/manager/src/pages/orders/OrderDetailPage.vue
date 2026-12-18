@@ -10,6 +10,7 @@ import { useCustomerKpiData } from '../../composables/useCustomerKpiData';
 import { useFindingConsequences } from '../../composables/useFindingConsequences';
 import { useOrderApprovalCauses } from '../../composables/useOrderApprovalCauses';
 import { useOrderBenefits } from '../../composables/useOrderBenefits';
+import { useOrderPriceSteps } from '../../composables/useOrderPriceSteps';
 import { useOrderChecks } from '../../composables/useOrderChecks';
 import { useOrderDetail } from '../../composables/useOrderDetail';
 import { useOrderHeaderCommands } from '../../composables/useOrderHeaderCommands';
@@ -26,7 +27,7 @@ import {
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
 import OrderApprovalCauses from '../../components/order-detail/OrderApprovalCauses.vue';
-import OrderBenefits from '../../components/order-detail/OrderBenefits.vue';
+import OrderPriceNotes from '../../components/order-detail/OrderPriceNotes.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
@@ -35,7 +36,6 @@ import OrderChangesPanel from '../../components/order-detail/OrderChangesPanel.v
 import OrderHistory from '../../components/order-detail/OrderHistory.vue';
 import OrderLinesTable from '../../components/order-detail/OrderLinesTable.vue';
 import OrderLinesTotals from '../../components/order-detail/OrderLinesTotals.vue';
-import OrderPriceSummary from '../../components/order-detail/OrderPriceSummary.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -55,6 +55,12 @@ const { consequences } = useFindingConsequences(
     findings,
     () => canSeeChecks.value,
     () => order.value?.customFields.branchId ?? null,
+);
+const price = useOrderPriceSteps(
+    () => orderId.value,
+    () => order.value ?? null,
+    () => orderBenefits.benefits.value?.applied ?? [],
+    () => authStore.hasPermission('ReadOrder'),
 );
 const counterpartyId = computed(() => order.value?.counterparty?.id ?? null);
 const kpiData = useCustomerKpiData(counterpartyId);
@@ -182,12 +188,6 @@ watch([orderId, reservations], () => {
             :overdue="kpiData.overdue.value"
         />
 
-        <OrderBenefits
-            :benefits="orderBenefits.benefits.value"
-            :failed="orderBenefits.failed.value"
-            :lines="benefitLines"
-        />
-
         <OrderExternalApproval
             :order-id="order.id"
             :state="order.customFields.approvalState"
@@ -237,6 +237,7 @@ watch([orderId, reservations], () => {
                         :line-discounts="edit.lineDiscounts.value"
                         :findings="findings"
                         :consequences="consequences"
+                        :price-steps="price.steps.value"
                     >
                         <template #flag>
                             <MvDocumentCell
@@ -246,17 +247,16 @@ watch([orderId, reservations], () => {
                             />
                         </template>
                     </OrderLinesTotals>
+                    <OrderPriceNotes
+                        :gaps="price.gaps.value"
+                        :failed="price.failed.value"
+                        :next="orderBenefits.benefits.value?.next ?? []"
+                        :benefits-failed="orderBenefits.failed.value"
+                        :lines="benefitLines"
+                    />
                 </template>
             </OrderLinesTable>
         </MvPanel>
-
-        <OrderPriceSummary
-            v-if="authStore.hasPermission('ReadOrder')"
-            :order-id="order.id"
-            :lines="order.lines"
-            :goods-total="order.subTotalWithTax"
-            :currency-code="order.currencyCode"
-        />
 
         <OrderChangesPanel :order="order" />
 

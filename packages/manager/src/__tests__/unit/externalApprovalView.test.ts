@@ -80,8 +80,6 @@ describe('external approval view', () => {
             expect(isFloorApprovalReason(code)).toBe(false);
         }
         expect(isDiscountApprovalReason('PRICE_BELOW_FLOOR')).toBe(false);
-        expect(en.order.kindDiscount).toBeTruthy();
-        expect(ru.order.kindDiscount).toBeTruthy();
     });
 
     it('splits a problem row into a translated reason and the detail as data', () => {

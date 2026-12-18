@@ -23,6 +23,8 @@ export const externalApprovalListSchema = gql`
         approvalUrl: String
         "Controls of a credit request: limit-exceeded (amount) and/or overdue (term); null for other kinds."
         creditTriggers: [String!]
+        "Request kind of an order request (price.below-floor, credit.limit-exceeded, ...); null for other rows."
+        approvalType: String
     }
 
     type ExternalApprovalList {

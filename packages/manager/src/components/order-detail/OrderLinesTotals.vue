@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { MvDocumentTotals, type DocTotalRow } from '@mivend/ui-kit';
 import type { LineDiscount } from '../../api/orderLineDiscounts';
 import type { OrderDetail } from '../../api/orderDetail';
-import { orderTotalRows } from '../../utils/orderTotalRows';
+import { orderTotalRows, type PriceSteps } from '../../utils/orderTotalRows';
 import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
 import { findingTone } from '../../utils/orderLineProblems';
 import type { FindingConsequence } from '../../utils/findingConsequence';
@@ -19,6 +19,7 @@ const props = defineProps<{
     lineDiscounts: Map<string, LineDiscount>;
     findings: OrderCheckFinding[];
     consequences: Map<string, FindingConsequence>;
+    priceSteps?: PriceSteps | null;
 }>();
 
 function money(amount: number): string {
@@ -31,6 +32,7 @@ const rows = computed(() => {
         props.retroTotal,
         money,
         l => props.lineDiscounts.get(l.id) ?? null,
+        props.priceSteps ?? null,
     );
     const sold = props.order.soldTotalWithTax;
     if (sold == null) return withShippable(base);

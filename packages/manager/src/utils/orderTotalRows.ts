@@ -8,6 +8,35 @@ import {
     useOrderPackaging,
 } from '../composables/useOrderPackaging';
 import { totalDiscountMinor } from './orderTotals';
+import type { PriceSummary } from './orderPriceSummary';
+import { WATERFALL_STEPS, type TraceStep } from './priceTraceView';
+
+const STEP_LABEL: Record<TraceStep, string> = {
+    'special-terms': 'orderPriceSummary.specialTerms',
+    marketing: 'orderPriceSummary.promotion',
+    operative: 'orderPriceSummary.operative',
+};
+
+export interface PriceSteps {
+    summary: PriceSummary;
+    sources: Partial<Record<TraceStep, string>>;
+}
+
+// Price before benefits and the non-zero steps; empty when the sums are unknown.
+function stepRows(steps: PriceSteps | null, money: (minor: number) => string): DocTotalRow[] {
+    const before = steps?.summary.before ?? null;
+    if (!steps || before === null) return [];
+    const rows: DocTotalRow[] = [
+        { key: 'before', label: tr('orderPriceSummary.before'), value: money(before) },
+    ];
+    for (const step of WATERFALL_STEPS) {
+        const benefit = steps.summary.benefits[step];
+        if (!benefit) continue;
+        const note = benefit < 0 ? tr('orderPriceSummary.markup') : steps.sources[step];
+        rows.push({ key: step, label: tr(STEP_LABEL[step]), value: money(-benefit), note });
+    }
+    return rows;
+}
 
 function withoutData(count: number): string | undefined {
     return count ? tr('orderLines.totals.positionsWithoutData', { n: count }, count) : undefined;
@@ -18,6 +47,7 @@ export function orderTotalRows(
     retroTotal: number | null,
     money: (minor: number) => string,
     serverFor?: (line: OrderDetail['lines'][number]) => { percent: number | null } | null,
+    steps: PriceSteps | null = null,
 ): DocTotalRow[] {
     const packaging = useOrderPackaging(order.lines);
     const gaps = packagingGaps(order.lines);
@@ -41,13 +71,20 @@ export function orderTotalRows(
             value: formatVolumeM3(packaging.totalVolumeM3),
             note: withoutData(gaps.volume),
         },
-        {
-            key: 'subtotal',
-            label: tr('orderLines.totals.subtotal'),
-            value: money(order.subTotalWithTax),
-        },
-        { key: 'discount', label: tr('orderLines.totals.discountTotal'), value: money(discount) },
     ];
+    const priced = stepRows(steps, money);
+    rows.push(...priced, {
+        key: 'subtotal',
+        label: tr('orderLines.totals.subtotal'),
+        value: money(order.subTotalWithTax),
+    });
+    // The steps already say what was taken off; the discount sum would repeat them.
+    if (!priced.length)
+        rows.push({
+            key: 'discount',
+            label: tr('orderLines.totals.discountTotal'),
+            value: money(discount),
+        });
     if (retroTotal !== null)
         rows.push({
             key: 'retro',

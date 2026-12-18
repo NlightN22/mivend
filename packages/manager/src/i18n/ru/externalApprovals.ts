@@ -33,12 +33,18 @@ export default {
         UNKNOWN: 'Неизвестно',
     },
     order: {
+        requestKind: {
+            price_below_floor: 'Цена ниже минимальной',
+            discount_above_limit: 'Скидка выше лимита',
+            discount_grant: 'Предоставление скидки',
+            credit_limit_exceeded: 'Кредитный лимит',
+            credit_term_extension: 'Отсрочка платежа',
+            contract_credit_change: 'Изменение кредита по договору',
+            reservation: 'Срок резерва',
+            other: 'Другое согласование',
+        },
         title: 'Внешнее согласование',
-        kind: 'Вид:',
-        kindFloor: 'Цена ниже минимума',
-        kindDiscount: 'Скидка выше лимита',
         reason: 'Причина:',
-        control: 'Кредитный контроль:',
         creditTrigger: {
             'limit-exceeded': 'Сумма (превышен кредитный лимит)',
             overdue: 'Срок (просроченная задолженность)',

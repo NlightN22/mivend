@@ -53,4 +53,24 @@ describe('order totals rows', () => {
         expect(keys(null, null)).not.toContain('paid');
         expect(keys(1200, 100)).toEqual(expect.arrayContaining(['retro', 'paid']));
     });
+
+    it('puts the price before benefits and only the non-zero steps in, without a repeated sum', () => {
+        const summary = {
+            before: 10000,
+            benefits: { 'special-terms': 1000, marketing: 0, operative: 0 },
+            gaps: [],
+        };
+        const rows = orderTotalRows(order(null), null, money, undefined, {
+            summary,
+            sources: { 'special-terms': 'Spring terms' },
+        });
+        const keys = rows.map(r => r.key);
+        expect(keys).toEqual(expect.arrayContaining(['before', 'special-terms', 'subtotal']));
+        expect(keys).not.toContain('marketing');
+        expect(keys).not.toContain('discount');
+        expect(rows.find(r => r.key === 'special-terms')).toMatchObject({
+            value: '$-10',
+            note: 'Spring terms',
+        });
+    });
 });

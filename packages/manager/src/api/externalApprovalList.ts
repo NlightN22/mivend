@@ -112,19 +112,32 @@ export async function fetchExternalApprovals(
     return (await adminApi(ExternalApprovalsDocument, { options })).externalApprovals;
 }
 
-// The newest request of one order; null when it has none or the caller cannot read the list.
-export async function fetchOrderApprovalItem(
-    orderId: string,
-): Promise<ExternalApprovalItem | null> {
+const PENDING_STATES = ['failed', 'returned', 'waiting', 'queued'];
+
+// The newest request of each kind of one order, pending ones first.
+export function latestOrderRequests(items: ExternalApprovalItem[]): ExternalApprovalItem[] {
+    const latest = new Map<string, ExternalApprovalItem>();
+    for (const item of items) {
+        const key = `${item.type}:${item.approvalType ?? ''}`;
+        const seen = latest.get(key);
+        if (!seen || item.createdAt > seen.createdAt) latest.set(key, item);
+    }
+    const rank = (item: ExternalApprovalItem): number =>
+        PENDING_STATES.includes(item.state) ? 0 : 1;
+    return [...latest.values()].sort((a, b) => rank(a) - rank(b));
+}
+
+// Empty when there is none or the caller cannot read the list.
+export async function fetchOrderApprovalItems(orderId: string): Promise<ExternalApprovalItem[]> {
     try {
         const page = await fetchExternalApprovals({
-            take: 1,
-            filter: { type: { eq: 'order' }, documentId: { eq: orderId } },
+            take: 20,
+            filter: { documentId: { eq: orderId }, type: { in: ['order', 'reservation'] } },
             sort: { createdAt: 'DESC' },
         });
-        return page.items[0] ?? null;
+        return latestOrderRequests(page.items);
     } catch {
-        return null;
+        return [];
     }
 }
 
