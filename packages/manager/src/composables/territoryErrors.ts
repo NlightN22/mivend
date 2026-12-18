@@ -26,6 +26,9 @@ const REASONS = new Map<string, string>(
         PRODUCT_SCOPE_NO_DRAFT: 'territories.errors.productScopeNoDraft',
         PRODUCT_SCOPE_VERSION_STALE: 'territories.errors.productScopeVersionStale',
         PRODUCT_SCOPE_RULE_INVALID: 'territories.errors.productScopeRuleInvalid',
+        PRODUCT_SCOPE_VERSION_NOT_PUBLISHED: 'territories.errors.productScopeVersionNotPublished',
+        PRODUCT_SCOPE_IN_USE: 'territories.errors.productScopeInUse',
+        PRODUCT_RULE_SCOPE_CONFLICT: 'territories.errors.productRuleScopeConflict',
         FORBIDDEN: 'territories.errors.forbidden',
     }),
 );

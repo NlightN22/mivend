@@ -39,6 +39,11 @@ export default {
         productScopeVersionStale: 'The draft changed. Reload the product scope and try again.',
         productScopeRuleInvalid:
             'Check the rows: each needs valid ids, and at least one row must include products.',
+        productScopeVersionNotPublished: 'Only a published version of a product scope can be used.',
+        productScopeInUse:
+            'Territory rules still use this product scope. Move or close them first.',
+        productRuleScopeConflict:
+            'A rule has either its own conditions or a product scope, and a product scope rule cannot exclude.',
     },
     dateInvalid: 'Use a valid date',
     list: {
