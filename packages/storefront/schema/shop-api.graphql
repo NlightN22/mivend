@@ -3622,6 +3622,11 @@ enum Permission {
   """
   ApproveDocumentTemplate
 
+  """
+  Name or change the head of a sales territory; without it the head of a new territory is its author and cannot be changed (#513)
+  """
+  AssignTerritoryHead
+
   """Authenticated means simply that the user is logged in"""
   Authenticated
 

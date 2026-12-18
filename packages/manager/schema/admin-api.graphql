@@ -2746,9 +2746,19 @@ input CreateSalesPlanInput {
   basis: SalesPlanBasis!
 
   """
+  Company plans only: the company lines written with the plan (one per company and KPI).
+  """
+  companyLines: [SalesPlanCompanyLineInput!]
+
+  """
   Optional: the caller's own department; a department head may name only departments of the own subtree.
   """
   departmentErpId: String
+
+  """
+  Distribution plans only: the lines written with the plan (one per territory, brand and KPI).
+  """
+  distributionLines: [SalesPlanDistributionLineInput!]
 
   """
   The KPIs the plan is measured by; their definitions and slice members for the plan period are frozen into the plan.
@@ -2756,7 +2766,7 @@ input CreateSalesPlanInput {
   kpiCodes: [String!]!
 
   """
-  An active planning model of the territory kind; omitted, the system model.
+  An active planning model of the territory, financial or distribution kind; omitted, the system territory model. A financial model makes a company plan, a distribution model a distribution plan (company-wide scope only, exactly one calendar month, no department, territory or parent).
   """
   modelId: ID
 
@@ -3912,6 +3922,75 @@ type Discount {
   type: AdjustmentType!
 }
 
+enum DiscountBonusDimension {
+  BRAND
+  COUNTERPARTY
+  PARTNER
+}
+
+type DiscountBonusFigures {
+  """Null until the discounts method is wired."""
+  discount: String
+
+  """Percent of the list revenue (net revenue plus discount)."""
+  discountShare: String
+  retroBonus: String!
+
+  """Percent of the net revenue."""
+  retroBonusShare: String
+  revenueNet: String!
+}
+
+input DiscountBonusInput {
+  dimension: DiscountBonusDimension!
+
+  """
+  Customer and brand names typed in the filter builder; the server resolves them inside the viewer's scope.
+  """
+  entityFilters: [OrderAnalyticsEntityFilterInput!]
+  from: DateTime!
+
+  """Customer groups and brand groups; the whole subtree is meant."""
+  groupFilters: [OrderAnalyticsGroupFilterInput!]
+  partnerFilters: [DiscountBonusPartnerFilterInput!]
+  timeZone: String
+  to: DateTime!
+}
+
+input DiscountBonusPartnerFilterInput {
+  exclude: Boolean
+
+  """Partner ids as picked in the partner lookup."""
+  ids: [ID!]!
+}
+
+type DiscountBonusReport {
+  discountLinesUnknown: Int!
+  discountsState: DiscountsState!
+  limitedToVisibleCustomers: Boolean!
+  otherCurrencyRows: Int!
+  rows: [DiscountBonusRow!]!
+  state: OrderAnalyticsState!
+  timedOut: Boolean!
+  total: DiscountBonusFigures
+}
+
+type DiscountBonusRow {
+  """Empty when the value is not specified."""
+  dimensionId: String!
+  discount: String
+  discountShare: String
+  label: String!
+  retroBonus: String!
+  retroBonusShare: String
+  revenueNet: String!
+
+  """
+  PARTNER breakdown: the row of counterparties without a partner the viewer may see.
+  """
+  withoutPartner: Boolean!
+}
+
 type DiscountFacetOption {
   code: String!
   name: String!
@@ -4367,6 +4446,12 @@ enum DiscountSetupSortField {
   percent
   validFrom
   validTo
+}
+
+enum DiscountsState {
+  NOT_CONFIGURED
+  OK
+  UNAVAILABLE
 }
 
 type Dispute {
@@ -7592,6 +7677,7 @@ type Mutation {
 
   """Create a new ProductOptionGroup"""
   createProductOptionGroup(input: CreateProductOptionGroupInput!): ProductOptionGroup!
+  createProductScope(name: String!): ProductScope!
 
   """
   Create a set of ProductVariants based on the OptionGroups assigned to the given Product
@@ -7886,6 +7972,7 @@ type Mutation {
   """
   publishMarketingActivity(id: ID!, published: Boolean!): MarketingActivity!
   publishMechanismTemplate(expectedRevision: Int!, uuid: String!): MechanismTemplate!
+  publishProductScopeVersion(scopeUuid: String!, version: Int!): ProductScope!
   publishRebateAgreement(published: Boolean!, uuid: String!): RebateAgreement!
   publishRebateParticipation(partnerUuid: String!, programUuid: String!, published: Boolean!): RebateProgramParticipation!
   publishRebateProgram(published: Boolean!, uuid: String!): RebateProgram!
@@ -8105,6 +8192,7 @@ type Mutation {
   resumeRebateProgram(uuid: String!): RebateProgram!
   retireCommercialPolicy(uuid: String!): CommercialPolicy!
   retireMechanismTemplate(uuid: String!): MechanismTemplate!
+  retireProductScope(scopeUuid: String!): ProductScope!
 
   """
   Drop the manual price and return the line to automatic discounting. Always allowed.
@@ -8140,6 +8228,11 @@ type Mutation {
   """
   saveDiscountGrantDraft(id: ID, input: DiscountGrantDraftInput!, uuid: String): DiscountGrantRequestResult!
   savePartnerCommitmentDistribution(input: PartnerCommitmentDistributionInput!): PartnerCommitment!
+
+  """
+  Replaces the draft rows; without rows it opens a draft cloned from the latest published version.
+  """
+  saveProductScopeDraft(note: String, rules: [ProductScopeRuleInput!], scopeUuid: String!): ProductScope!
   saveRebateAgreementDraft(input: SaveRebateAgreementDraftInput!): RebateAgreement!
   saveRebateProgramDraft(input: SaveRebateProgramDraftInput!): RebateProgram!
   saveSalesPlanLines(lines: [SalesPlanLineInput!]!, versionId: ID!): SalesPlanVersion!
@@ -8550,6 +8643,35 @@ type NoChangesSpecifiedError implements ErrorResult {
 
 interface Node {
   id: ID!
+}
+
+"""
+An active counterparty an order cannot be started for (readiness errors). Fixed in the ERP, never here.
+"""
+type NotReadyCounterparty {
+  counterpartyId: ID!
+  erpId: String!
+
+  """Latest order of the last 12 months; null when there is none."""
+  lastOrderAt: DateTime
+  name: String!
+  ordersLast12Months: Int!
+
+  """Current partner; null when the counterparty has none."""
+  partnerId: ID
+  partnerName: String!
+  partnerNumber: String!
+
+  """
+  Readiness error codes: no-usable-contract, counterparty-without-erp-id.
+  """
+  reasons: [String!]!
+  taxId: String!
+}
+
+type NotReadyCounterpartyList {
+  items: [NotReadyCounterparty!]!
+  totalItems: Int!
 }
 
 """
@@ -11454,6 +11576,11 @@ enum Permission {
   """
   ApproveDocumentTemplate
 
+  """
+  Name or change the head of a sales territory; without it the head of a new territory is its author and cannot be changed (#513)
+  """
+  AssignTerritoryHead
+
   """Authenticated means simply that the user is logged in"""
   Authenticated
 
@@ -12758,6 +12885,90 @@ input ProductPhotoSortParameter {
   updatedAt: SortOrder
 }
 
+type ProductScope {
+  createdAt: DateTime!
+  draftVersion: Int
+  name: String!
+  number: String!
+  publishedVersion: Int
+
+  """active | retired"""
+  status: String!
+  uuid: String!
+
+  """Newest first."""
+  versions: [ProductScopeVersion!]!
+}
+
+input ProductScopeFilterParameter {
+  _and: [ProductScopeFilterParameter!]
+  _or: [ProductScopeFilterParameter!]
+  createdAt: DateOperators
+  name: StringOperators
+  number: StringOperators
+  status: StringOperators
+}
+
+type ProductScopeList {
+  items: [ProductScope!]!
+  totalItems: Int!
+}
+
+input ProductScopeListOptions {
+  filter: ProductScopeFilterParameter
+
+  """Substring of the name or number."""
+  search: String
+  skip: Int
+  sort: ProductScopeSortParameter
+  take: Int
+}
+
+type ProductScopeRule {
+  exclude: Boolean!
+
+  """Manufacturer, collection or product ids according to kind."""
+  ids: [ID!]!
+  kind: ProductScopeRuleKind!
+}
+
+input ProductScopeRuleInput {
+  exclude: Boolean!
+  ids: [ID!]!
+  kind: ProductScopeRuleKind!
+}
+
+enum ProductScopeRuleKind {
+  brand
+  category
+  sku
+}
+
+input ProductScopeSortParameter {
+  createdAt: SortOrder
+  name: SortOrder
+  number: SortOrder
+  status: SortOrder
+}
+
+type ProductScopeVersion {
+  note: String
+  publishedAt: DateTime
+  retiredAt: DateTime
+  rules: [ProductScopeRule!]!
+
+  """draft | published | retired"""
+  state: String!
+  uuid: String!
+
+  """The publication day; null for a draft."""
+  validFrom: String
+
+  """The day it stopped applying (exclusive); null while current."""
+  validTo: String
+  version: Int!
+}
+
 input ProductSortParameter {
   createdAt: SortOrder
   description: SortOrder
@@ -13466,6 +13677,11 @@ type Query {
   counterpartiesNotConfirmedByErp(options: CounterpartyListOptions = null): CounterpartyList!
 
   """
+  Active counterparties inside the caller's counterparty scope that fail the order readiness check, those with orders in the last 12 months first then by latest order, at most 50 per page. reason is a readiness code; hadOrders narrows to counterparties with (true) or without (false) orders in the last 12 months.
+  """
+  counterpartiesNotReadyForOrder(filter: CounterpartyFilterParameter, hadOrders: Boolean, reason: String, skip: Int, take: Int): NotReadyCounterpartyList!
+
+  """
   Counterparties with an owner or team member whose Administrator has no ERP user link; that manager is left out of what is sent to the ERP (issue #368).
   """
   counterpartiesWithUnlinkedManagers(options: CounterpartyListOptions = null): CounterpartyList!
@@ -13474,11 +13690,6 @@ type Query {
   Counterparties without a valid tax id inside the caller's counterparty scope, at most 50 per page; filter is the counterparty filter builder (a group matches its whole subtree).
   """
   counterpartiesWithoutTaxId(filter: CounterpartyFilterParameter, skip: Int, take: Int): TaxIdDefectList!
-
-  """
-  Active counterparties with no current territory in the channel, inside the department scope of the caller.
-  """
-  counterpartiesWithoutTerritory(channelId: ID!, options: UnassignedCounterpartyListOptions): UnassignedCounterpartyList!
   counterparty(id: ID!): Counterparty
 
   """
@@ -13555,6 +13766,7 @@ type Query {
   deactivatedAdministrators(options: AdministratorListOptions): AdministratorList!
   departmentBranchOverview: [DepartmentBranchNode!]!
   departments: [Department!]!
+  discountBonusReport(input: DiscountBonusInput!): DiscountBonusReport!
   discountFacetOptions: [DiscountFacetOption!]!
 
   """
@@ -13923,6 +14135,11 @@ type Query {
   partnersWithoutManager(filter: PartnerFilterParameter, skip: Int, take: Int): UnmanagedPartnerList!
 
   """
+  Active partners with no current territory in the channel whose owner is in the caller's team.
+  """
+  partnersWithoutTerritory(channelId: ID!, options: UnassignedPartnerListOptions): UnassignedPartnerList!
+
+  """
   One payment card by id, scoped like visiblePayments; a foreign, unknown or malformed id is null.
   """
   payment(id: ID!): PaymentCard
@@ -14040,6 +14257,8 @@ type Query {
   productOptionGroup(id: ID!): ProductOptionGroup
   productOptionGroups(options: ProductOptionGroupListOptions): ProductOptionGroupList!
   productOptions(groupId: ID, options: ProductOptionListOptions): ProductOptionList!
+  productScope(uuid: String!): ProductScope
+  productScopes(options: ProductScopeListOptions): ProductScopeList!
 
   """
   Customers with the number of controlled products no product territory serves; a page of at most 50.
@@ -14316,6 +14535,11 @@ type Query {
   teamDirectory(options: TeamDirectoryListOptions): TeamDirectoryMemberList!
   teamMembers: [TeamMember!]!
   territories(options: TerritoryListOptions): TerritoryList!
+
+  """
+  Active territories with no head or no current responsible person inside the caller's territory scope (ReadTerritories), at most 50 per page.
+  """
+  territoriesWithoutHeadOrResponsible(skip: Int, take: Int): TerritoryDefectList!
   territory(id: ID!): Territory
 
   """
@@ -15764,7 +15988,11 @@ type SalesPlan {
   """
   compositionPolicy: String
   createdAt: DateTime!
-  departmentErpId: String!
+
+  """
+  Null for a company plan (financial model) or a distribution plan: their lines name companies, or territories and brands.
+  """
+  departmentErpId: String
   departmentName: String
   effectiveVersionId: ID
   id: ID!
@@ -15935,6 +16163,15 @@ enum SalesPlanChangeKind {
   transferOut
 }
 
+"""
+A company (organization ERP id from salesPlanSubjectOptions kind company), a frozen KPI and the amount in minor units; the target equals the amount.
+"""
+input SalesPlanCompanyLineInput {
+  amount: Money!
+  companyErpId: String!
+  metric: String!
+}
+
 type SalesPlanCountSplit {
   rows: [SalesPlanCountSplitRow!]!
 
@@ -15987,6 +16224,16 @@ type SalesPlanDismissedChange {
   kind: SalesPlanChangeKind!
   products: Int!
   territoryName: String!
+}
+
+"""
+A primary active territory, a brand (manufacturer ERP id) and the planned number of partners that buy the brand there in the month; the KPI is a count KPI of partners without slice sets.
+"""
+input SalesPlanDistributionLineInput {
+  brandErpId: String!
+  count: Int!
+  metric: String!
+  territoryId: ID!
 }
 
 type SalesPlanFact {
@@ -16285,6 +16532,7 @@ type SalesPlanLine {
   """
   allocated: Money!
   amount: Money!
+  brandErpId: String
 
   """
   True when the caller may create lines under it with replaceSalesPlanLinesUnder.
@@ -16321,6 +16569,11 @@ type SalesPlanLine {
   targetAmount: Money!
 
   """
+  Distribution lines only: the territory and the brand ERP id of the subject.
+  """
+  territoryId: ID
+
+  """
   Count KPIs: the frozen members behind the line (planned coverage = amount / totalBase); null for other KPIs.
   """
   totalBase: Int
@@ -16345,7 +16598,13 @@ input SalesPlanLineInput {
 }
 
 enum SalesPlanLineKind {
+  company
   department
+
+  """
+  A territory and a brand of a distribution plan; subjectId is <territory id>:<brand ERP id>.
+  """
+  distribution
   head
   manager
   partner
@@ -16413,7 +16672,7 @@ type SalesPlanPart {
   anchorSubjectId: String!
 
   """
-  Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED.
+  Why canSubmit is false: NOT_ANCHOR, COMPANY_PLAN_APPROVAL_NOT_AVAILABLE, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED.
   """
   blockedReason: String
   canSubmit: Boolean!
@@ -16438,6 +16697,7 @@ type SalesPlanPart {
 }
 
 enum SalesPlanPartKind {
+  company
   department
   head
   manager
@@ -18110,7 +18370,7 @@ type TerritoryControl {
 }
 
 """
-One card of the coverage view: active counterparties of a watched group in a channel.
+One card of the coverage view: active partners with an active counterparty in a watched group (subgroups included), in a channel.
 """
 type TerritoryCoverageCard {
   channelId: ID!
@@ -18120,6 +18380,24 @@ type TerritoryCoverageCard {
   total: Int!
   withTerritory: Int!
   withoutTerritory: Int!
+}
+
+"""
+An active territory saved without a head or without a responsible person (data quality, read only).
+"""
+type TerritoryDefect {
+  channelName: String!
+  departmentErpId: String!
+  headMissing: Boolean!
+  id: ID!
+  name: String!
+  responsibleMissing: Boolean!
+  uuid: String!
+}
+
+type TerritoryDefectList {
+  items: [TerritoryDefect!]!
+  totalItems: Int!
 }
 
 type TerritoryFillConflict {
@@ -19176,50 +19454,50 @@ type TwoFactorStatus {
   required: Boolean!
 }
 
-type UnassignedCounterparty {
+"""A controlled partner with no current primary territory in the channel."""
+type UnassignedPartner {
+  channelId: ID!
+  channelName: String!
+
   """
-  Days since the counterparty was last in a territory of the channel, or was created.
+  Active counterparties of the partner in the watched groups of the channel.
+  """
+  counterpartiesCount: Int!
+
+  """
+  Days since the partner was last in a territory of the channel, or was created.
   """
   daysWithout: Int!
-  erpId: String!
-  groupErpId: String
-  groupName: String
   id: ID!
   name: String!
-
-  """Null when there is none or it is outside the caller's partner scope."""
-  partner: TerritoryRowPartner
-
-  """
-  no-partner: the counterparty has no partner on the day; partner-has-no-territory: its partner has no territory in the channel.
-  """
-  reason: String!
+  number: String!
+  uuid: String!
 }
 
-input UnassignedCounterpartyFilterParameter {
-  _and: [UnassignedCounterpartyFilterParameter!]
-  _or: [UnassignedCounterpartyFilterParameter!]
+input UnassignedPartnerFilterParameter {
+  _and: [UnassignedPartnerFilterParameter!]
+  _or: [UnassignedPartnerFilterParameter!]
+  counterpartiesCount: NumberOperators
   daysWithout: NumberOperators
-  groupName: StringOperators
   name: StringOperators
 }
 
-type UnassignedCounterpartyList {
-  items: [UnassignedCounterparty!]!
+type UnassignedPartnerList {
+  items: [UnassignedPartner!]!
   totalItems: Int!
 }
 
-input UnassignedCounterpartyListOptions {
-  filter: UnassignedCounterpartyFilterParameter
+input UnassignedPartnerListOptions {
+  filter: UnassignedPartnerFilterParameter
   search: String
   skip: Int
-  sort: UnassignedCounterpartySortParameter
+  sort: UnassignedPartnerSortParameter
   take: Int
 }
 
-input UnassignedCounterpartySortParameter {
+input UnassignedPartnerSortParameter {
+  counterpartiesCount: SortOrder
   daysWithout: SortOrder
-  groupName: SortOrder
   name: SortOrder
 }
 
