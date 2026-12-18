@@ -161,6 +161,8 @@ test.describe('Home widgets, guest view', () => {
     test('a guest has no branch, so no stock-scoped widget is offered, only the catalog', async ({
         page,
     }) => {
+        // The dev storefront logs a demo customer in unless this flag (set by an explicit logout) is present.
+        await page.addInitScript(() => sessionStorage.setItem('mv_logged_out', '1'));
         await page.goto('/');
         await expect(page.getByRole('heading', { name: 'Full catalog' })).toBeVisible({
             timeout: 15000,
