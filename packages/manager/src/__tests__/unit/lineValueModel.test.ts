@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { percentFromPrice, priceFromPercent, referencePrice } from '../../utils/lineValueModel';
 
 describe('referencePrice', () => {
-    it('recovers the base price from the effective price and the server percent', () => {
-        expect(referencePrice(15300, 10, 17000)).toBe(17000);
+    const server = { referencePrice: 1264410, unitPrice: 1112681 };
+
+    it('takes the server reference exactly, so a zero discount is accepted', () => {
+        const reference = referencePrice(1112681, server, 1112681);
+        expect(priceFromPercent(reference, '0')).toBe('12644.10');
     });
 
-    it('falls back to the list price without a server percent or at 100%', () => {
-        expect(referencePrice(0, 100, 17000)).toBe(17000);
+    it('scales the reference to the tax terms of the shown price', () => {
+        expect(referencePrice(120, { referencePrice: 125, unitPrice: 100 }, 120)).toBe(150);
+    });
+
+    it('falls back to the list price without server prices', () => {
+        expect(referencePrice(0, { referencePrice: 100, unitPrice: 0 }, 17000)).toBe(17000);
         expect(referencePrice(15300, null, 17000)).toBe(17000);
     });
 });

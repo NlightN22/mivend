@@ -18,6 +18,7 @@ export interface LineFloorFact {
     quantity: number;
     unitPrice: number;
     referencePrice: number | null;
+    manual: boolean;
     floorPrice: number | null;
     purchasePrice: number | null;
     rebateReserve: number;
@@ -61,8 +62,8 @@ export class OrderFloorFactsService {
             lines.map(l => String(l.productVariantId)),
             counterparty ? [Number(counterparty.id)] : [],
         );
-        const references = new Map(
-            (await this.lineDiscounts.forOrderId(ctx, orderId)).map(d => [d.lineId, d.reference]),
+        const discounts = new Map(
+            (await this.lineDiscounts.forOrderId(ctx, orderId)).map(d => [d.lineId, d]),
         );
         const covered = counterparty
             ? await this.grantCoverage.approvedPrices(
@@ -82,7 +83,8 @@ export class OrderFloorFactsService {
                 sku: line.productVariant.sku,
                 quantity: line.quantity,
                 unitPrice,
-                referencePrice: references.get(String(line.id)) ?? null,
+                referencePrice: discounts.get(String(line.id))?.reference ?? null,
+                manual: discounts.get(String(line.id))?.manual ?? false,
                 floorPrice,
                 purchasePrice: d?.purchasePrice ?? null,
                 rebateReserve: d?.rebateReserve ?? 0,

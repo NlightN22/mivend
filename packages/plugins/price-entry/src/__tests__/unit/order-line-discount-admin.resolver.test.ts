@@ -26,7 +26,9 @@ describe('OrderLineDiscountAdminResolver.orderLineDiscounts', () => {
     const build = (visible: string[]): OrderLineDiscountAdminResolver =>
         new OrderLineDiscountAdminResolver(
             {
-                forOrderId: vi.fn(async () => [{ lineId: '1', productErpId: 'p1', percent: 4 }]),
+                forOrderId: vi.fn(async () => [
+                    { lineId: '1', productErpId: 'p1', percent: 4, reference: 100, effective: 96 },
+                ]),
             } as never,
             {} as never,
             {
@@ -35,9 +37,9 @@ describe('OrderLineDiscountAdminResolver.orderLineDiscounts', () => {
             } as never,
         );
 
-    it('returns the line discount percent only', async () => {
+    it('returns the line discount percent with the two prices it is measured from', async () => {
         expect(await build(['9']).orderLineDiscounts(ctx, { orderId: '9' })).toEqual([
-            { orderLineId: '1', discountPercent: 4 },
+            { orderLineId: '1', discountPercent: 4, referencePrice: 100, unitPrice: 96 },
         ]);
     });
 

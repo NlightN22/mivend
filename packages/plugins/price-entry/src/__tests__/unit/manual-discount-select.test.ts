@@ -6,6 +6,7 @@ import type { LineDiscount } from '../../line-discount.service';
 const d = (over: Partial<LineDiscount> & { lineId: string }): LineDiscount => ({
     productErpId: 'p',
     reference: 100,
+    limitReference: 100,
     effective: 80,
     percent: 20,
     manual: true,
@@ -21,7 +22,7 @@ describe('selectManualDiscounts', () => {
                 d({ lineId: '3' }),
                 d({ lineId: '4', effective: 120, percent: -20 }),
                 d({ lineId: '5', effective: 100, percent: 0 }),
-                d({ lineId: '6', reference: 0, effective: 0, percent: null }),
+                d({ lineId: '6', reference: 0, limitReference: 0, effective: 0, percent: null }),
             ],
             new Set(['1', '2', '4', '5', '6']),
             new Map([['1', 'staff-1']]),

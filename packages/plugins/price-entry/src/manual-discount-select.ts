@@ -1,3 +1,4 @@
+import { discountPercent } from './discount-percent';
 import type { LineDiscount } from './line-discount.service';
 
 export interface ManualDiscountFact {
@@ -8,7 +9,8 @@ export interface ManualDiscountFact {
     setterErpId: string | null;
 }
 
-// Judged lines: a manual price deeper than the automatic one, with a real discount from a positive reference.
+// Judged lines: a manual price deeper than the automatic one, with a real discount from a positive limit
+// reference: a rule discount never counts against the manager's own limit.
 export function selectManualDiscounts(
     discounts: LineDiscount[],
     judged: ReadonlySet<string>,
@@ -19,15 +21,12 @@ export function selectManualDiscounts(
             d =>
                 d.manual &&
                 judged.has(d.lineId) &&
-                d.reference > 0 &&
-                d.effective < d.reference &&
-                d.percent !== null &&
-                d.percent > 0,
+                (discountPercent(d.limitReference, d.effective) ?? 0) > 0,
         )
         .map(d => ({
             lineId: d.lineId,
             productErpId: d.productErpId,
-            reference: d.reference,
+            reference: d.limitReference,
             effective: d.effective,
             setterErpId: setters.get(d.lineId) ?? null,
         }));

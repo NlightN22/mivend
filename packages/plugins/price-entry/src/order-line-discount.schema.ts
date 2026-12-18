@@ -2,11 +2,14 @@ import gql from 'graphql-tag';
 
 export const orderLineDiscountSchema = gql`
     """
-    The discount of one order line in percent of the customer's price without any manual or order-dependent discount.
+    The discount of one order line in percent of its price before commercial rules (referencePrice).
     """
     type OrderLineDiscount {
         orderLineId: ID!
         discountPercent: Float
+        "Minor units per unit, in the order line's listPrice tax terms."
+        referencePrice: Int!
+        unitPrice: Int!
     }
 
     extend type Query {

@@ -1,11 +1,12 @@
-// Unit price and discount percent are two views of one value, measured from the customer's reference price.
+// Unit price and discount percent are two views of one value, measured from the server's reference price,
+// scaled to the tax terms of the shown price. Without the server's prices the line's own price is the reference.
 export function referencePrice(
     effectiveMinor: number,
-    serverPercent: number | null,
+    server: { referencePrice: number; unitPrice: number } | null,
     listMinor: number,
 ): number {
-    if (serverPercent === null || serverPercent >= 100) return listMinor;
-    return Math.round(effectiveMinor / (1 - serverPercent / 100));
+    if (!server || server.unitPrice <= 0) return listMinor;
+    return Math.round((effectiveMinor * server.referencePrice) / server.unitPrice);
 }
 
 export function priceFromPercent(referenceMinor: number, percentText: string): string | null {

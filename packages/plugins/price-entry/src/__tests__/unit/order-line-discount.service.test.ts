@@ -12,6 +12,7 @@ function discount(over: Partial<LineDiscount>): LineDiscount {
         lineId: '1',
         productErpId: 'p1',
         reference: 100,
+        limitReference: 100,
         effective: 80,
         percent: 20,
         manual: true,

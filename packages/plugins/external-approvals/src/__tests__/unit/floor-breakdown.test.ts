@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { appliedDiscountsOf, floorBreakdownOf } from '../../floor-breakdown';
+import { appliedDiscountsOf, floorBreakdownOf, lineAppliedDiscounts } from '../../floor-breakdown';
 import { buildFloorRequestBody } from '../../floor-request-body';
 import { buildGrantFloorBody } from '../../grant/grant-floor-request-body';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
@@ -174,5 +174,37 @@ describe('floor breakdown and applied discounts', () => {
         expect(body.lines[1]).not.toHaveProperty('floorBreakdown');
         expect(buildGrantFloorBody(facts, options)).toEqual(body);
         expect(approvalBodyViolations(body)).toEqual([]);
+    });
+});
+
+describe('applied discounts of a line', () => {
+    const setup = [{ kind: 'setup', percent: 12 }];
+
+    it('agrees with the discount percent of a rule-discounted line', () => {
+        const body = buildFloorRequestBody(
+            {
+                ...floorFacts,
+                lines: [
+                    {
+                        ...line,
+                        unitPrice: 1_112_681,
+                        referencePrice: 1_264_410,
+                        floorPrice: 1_200_000,
+                        appliedDiscounts: lineAppliedDiscounts(null, setup),
+                    },
+                ],
+            },
+            1,
+            options,
+        );
+        expect(body.lines[0].discountPercent).toBe(12);
+        expect(body.lines[0].appliedDiscounts?.[0].percent).toBe(12);
+    });
+
+    it('names a manual price as manual, and nothing once it is back at the reference', () => {
+        expect(lineAppliedDiscounts(5, setup)).toEqual([
+            { kind: 'manual', percent: 5, number: null },
+        ]);
+        expect(lineAppliedDiscounts(0, setup)).toEqual([]);
     });
 });

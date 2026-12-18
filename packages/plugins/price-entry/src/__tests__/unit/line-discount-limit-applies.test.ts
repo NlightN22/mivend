@@ -9,6 +9,7 @@ const d = (over: Partial<LineDiscount>): LineDiscount => ({
     lineId: '1',
     productErpId: 'p',
     reference: 100,
+    limitReference: 100,
     effective: 100,
     percent: 0,
     manual: false,

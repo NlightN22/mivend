@@ -2,5 +2,7 @@ query OrderLineDiscounts($orderId: ID!) {
     orderLineDiscounts(orderId: $orderId) {
         orderLineId
         discountPercent
+        referencePrice
+        unitPrice
     }
 }

@@ -81,7 +81,7 @@ const editing = useOrderLineEditing({
     reference: line =>
         referencePrice(
             line.discountedUnitPriceWithTax,
-            edit.lineDiscounts.value.get(line.id)?.percent ?? null,
+            edit.lineDiscounts.value.get(line.id) ?? null,
             line.unitPriceWithTax,
         ),
 });

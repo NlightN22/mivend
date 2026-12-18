@@ -9,6 +9,7 @@ import {
     TransactionalConnection,
 } from '@vendure/core';
 
+import { decisionBasePrices } from './decision-base-price';
 import { discountPercent } from './discount-percent';
 import { LookupMemo } from './lookup-memo';
 import { PriceResolutionService } from './price-resolution.service';
@@ -18,8 +19,10 @@ import './types';
 export interface LineDiscount {
     lineId: string;
     productErpId: string;
-    // The customer's price before any manual price or order-dependent discount, in the line's tax terms.
+    // The price before commercial rules (stored decision), in the line's tax terms: display, approvals, reductions.
     reference: number;
+    // What a manual-discount limit is measured from: the price without manual or order-dependent discounts.
+    limitReference: number;
     // What one unit costs now (after every promotion), same tax terms as `reference`.
     effective: number;
     percent: number | null;
@@ -57,12 +60,15 @@ export class LineDiscountService {
     async forOrder(ctx: RequestContext, order: Order): Promise<LineDiscount[]> {
         const memo = new LookupMemo();
         if (order.lines.some(isManualPrice)) await this.priceResolution.preload(ctx, order, memo);
+        const bases = await decisionBasePrices(this.connection, ctx, order.id);
         const result: LineDiscount[] = [];
         for (const line of order.lines) {
             const manual = isManualPrice(line);
-            const reference = manual
+            const limitReference = manual
                 ? await this.manualReference(ctx, order, line, memo)
                 : line.listPrice;
+            // Never below today's reference: a markup or a later price rise keeps it.
+            const reference = Math.max(limitReference, bases.get(String(line.id)) ?? 0);
             const effective = effectiveUnitPrice(line);
             result.push({
                 lineId: String(line.id),
@@ -73,6 +79,7 @@ export class LineDiscountService {
                     memo,
                 ),
                 reference,
+                limitReference,
                 effective,
                 percent: discountPercent(reference, effective),
                 manual,

@@ -42,3 +42,13 @@ export function appliedDiscountsOf(
             : [];
     });
 }
+
+// A manual price replaced the rules, so the stored winner is stale for it.
+export function lineAppliedDiscounts(
+    manualPercent: number | null,
+    winners: Array<{ kind: string; percent: number | null }>,
+): AppliedDiscount[] {
+    return appliedDiscountsOf(
+        manualPercent === null ? winners : [{ kind: 'manual', percent: manualPercent }],
+    );
+}

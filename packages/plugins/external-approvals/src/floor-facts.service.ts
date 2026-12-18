@@ -6,7 +6,8 @@ import type { RequestContext } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 import type { ApprovalReasonCode } from 'shared';
 
-import { appliedDiscountsOf } from './floor-breakdown';
+import { lineAppliedDiscounts } from './floor-breakdown';
+import { floorDiscountPercent } from './floor-request-body';
 import type { ApprovalState } from './approval-state';
 import { FLOOR_NO_MANAGER_CODE, planFloorRequest } from './floor-facts';
 import type { FloorFacts } from './floor-facts';
@@ -127,7 +128,10 @@ export class FloorFactsService {
                     rebateRefs: l.rebateRefs,
                     manufacturerName: l.manufacturerName,
                     translatedName: l.translatedName,
-                    appliedDiscounts: appliedDiscountsOf(winners.get(l.lineId) ?? []),
+                    appliedDiscounts: lineAppliedDiscounts(
+                        l.manual ? floorDiscountPercent(l.referencePrice, l.unitPrice) : null,
+                        winners.get(l.lineId) ?? [],
+                    ),
                 })),
             },
         };

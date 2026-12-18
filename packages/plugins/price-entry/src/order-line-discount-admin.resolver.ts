@@ -10,6 +10,8 @@ import { OrderLineDiscountService } from './order-line-discount.service';
 export interface OrderLineDiscountRow {
     orderLineId: string;
     discountPercent: number | null;
+    referencePrice: number;
+    unitPrice: number;
 }
 
 @Resolver()
@@ -32,7 +34,12 @@ export class OrderLineDiscountAdminResolver {
             throw new EntityNotFoundError('Order', args.orderId);
         }
         const discounts = await this.lineDiscounts.forOrderId(ctx, args.orderId);
-        return discounts.map(d => ({ orderLineId: d.lineId, discountPercent: d.percent }));
+        return discounts.map(d => ({
+            orderLineId: d.lineId,
+            discountPercent: d.percent,
+            referencePrice: d.reference,
+            unitPrice: d.effective,
+        }));
     }
 
     @Transaction()

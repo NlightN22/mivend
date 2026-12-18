@@ -65,6 +65,7 @@ function buildService(): OrderLineDiscountService {
                     lineId: '1',
                     productErpId: 'p1',
                     reference: REFERENCE,
+                    limitReference: REFERENCE,
                     effective: row.price,
                     percent: null,
                     manual: row.manual,

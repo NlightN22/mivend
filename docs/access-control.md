@@ -971,10 +971,16 @@ The manager-action controls (#242), stage-scoped policies of the `manager` subje
 **Principle (project-wide): the deepest matching percent always wins.** Whenever several rules, rows or limits apply to
 the same product, the largest matching percent decides; a narrower scope never cancels a deeper broader one.
 
-A line discount is a promotion adjustment (automatic) or a manual unit price (`manualUnitPrice`); both are measured as the
-percent of the line's **reference price** (the customer's base price, before any manual price or order-dependent discount)
-that is given away, rounded to 2 decimals (`LineDiscountService`). A price above the reference price is a negative discount
-(a surcharge) and has **no upper limit**.
+A line discount is a promotion adjustment, a rule already inside the line price, or a manual unit price
+(`manualUnitPrice`). Two references are used (`LineDiscountService`), percents rounded to 2 decimals:
+
+- **reference price** - the price before commercial rules, from the line's stored price decision
+  (`price_decision_trace`, newest automatic row); without a decision, the limit reference below. It drives the Discount
+  column, the floor request's `discountPercent` and how far a reduction may raise the price.
+- **limit reference** - the price without manual or order-dependent discounts (the line price). A manual-discount limit
+  is judged only from it, so a rule discount never counts against the manager's limit.
+
+A price above the reference price is a negative discount (a surcharge) and has **no upper limit**.
 
 **There is no local discount limit.** A manual line discount above the limit of the staff member's management level is
 judged by the external approvals service (`discount.above-limit`, `docs/external-approvals.md`): the price is applied at once
