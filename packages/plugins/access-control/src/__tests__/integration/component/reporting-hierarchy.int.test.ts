@@ -8,7 +8,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { ReportingHierarchyService } from '../../../reporting-hierarchy.service';
+import { ReportingHierarchyService } from '../../../hierarchy/reporting-hierarchy.service';
 
 @Entity('administrator')
 class TestAdministrator {
@@ -85,14 +85,17 @@ describe('ReportingHierarchyService', () => {
         expect(team.sort()).toEqual([ids['head-a'], ids.lead, ids['mgr-1'], ids['mgr-2']].sort());
     });
 
-    it('skips an inactive or deleted subordinate and its own subtree, and survives a cycle', async () => {
+    it('leaves out inactive and deleted people, keeps those below them, and survives a cycle', async () => {
         await person('head', ['sub-b']);
         await person('sub-a', ['head']);
         await person('sub-b', ['sub-a']);
         await person('gone', ['head'], { isDeleted: true });
         await person('idle', ['head'], { isActive: false });
+        await person('under-gone', ['gone']);
         const team = await service.team(ctx, ids.head).then(t => t.administratorIds);
-        expect(team.sort()).toEqual([ids.head, ids['sub-a'], ids['sub-b']].sort());
+        expect(team.sort()).toEqual(
+            [ids.head, ids['sub-a'], ids['sub-b'], ids['under-gone']].sort(),
+        );
     });
 
     it('lists the ERP ids of the team too, including a subordinate who has no administrator', async () => {

@@ -2,7 +2,11 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Department, EmployeeManager } from '@mivend/plugin-access-control';
+import {
+    Department,
+    EmployeeManager,
+    ReportingHierarchyService,
+} from '@mivend/plugin-access-control';
 import {
     createTestConnection,
     createTestSchema,
@@ -181,7 +185,13 @@ export function useDistributionFixture(): void {
                 parts,
                 {} as never,
                 names,
-                new SalesPlanDepartmentsService(connection, scopeService, read, own),
+                new SalesPlanDepartmentsService(
+                    connection,
+                    scopeService,
+                    read,
+                    own,
+                    new ReportingHierarchyService(connection),
+                ),
                 new CompanyPlanCreateService(connection, plans),
                 new DistributionPlanCreateService(connection, plans, directory),
             ),

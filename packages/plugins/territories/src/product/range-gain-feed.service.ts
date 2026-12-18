@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { TOP_ERP_ID_SQL } from '@mivend/plugin-access-control';
 import { ctxQueryBounded } from 'shared';
 
 import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
-import { TOP_ERP_ID_SQL } from '../hierarchy-top-sql';
 import { RangeGainReadService } from './range-gain-read.service';
 
 export interface RangeGainFeedItem {

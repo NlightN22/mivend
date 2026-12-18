@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { AccessScopeService, Department, EmployeeManager } from '@mivend/plugin-access-control';
+import {
+    AccessScopeService,
+    Department,
+    ReportingHierarchyService,
+} from '@mivend/plugin-access-control';
 import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
@@ -25,25 +29,13 @@ export class SalesPlanDepartmentsService {
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
         private readonly accessScope: AccessScopeService,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     // The departments of the caller and everybody below them in the reporting hierarchy; a department is a label here, not a gate.
     async teamDepartments(ctx: RequestContext, scope: PlanScope): Promise<string[]> {
         const own = await this.accessScope.getOwnDepartmentId(ctx);
-        const rows = scope.teamErpIds.size
-            ? await findBounded(
-                  this.connection.getRepository(ctx, EmployeeManager),
-                  {
-                      where: {
-                          erpId: In([...scope.teamErpIds]),
-                          isActive: true,
-                          isDeleted: false,
-                      },
-                  },
-                  DEPARTMENT_CEILING,
-              )
-            : [];
-        const ids = rows.flatMap(row => (row.departmentErpId ? [row.departmentErpId] : []));
+        const ids = await this.hierarchy.departmentsOf(ctx, [...scope.teamErpIds]);
         return [...new Set([...(own ? [own] : []), ...ids])];
     }
 

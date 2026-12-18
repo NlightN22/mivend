@@ -14394,6 +14394,7 @@ type Query {
   Visible documents of all three types tied to an order and/or a counterparty (local ids).
   """
   relatedErpDocumentCounts(counterpartyId: ID, orderId: ID): ErpDocumentCounts!
+  reportingHierarchyGaps(options: ReportingHierarchyGapListOptions): ReportingHierarchyGapList!
   retroBonusRules(contractId: ID, counterpartyId: ID!): [RetroBonusRule!]!
   reverseGeocode(latitude: Float!, longitude: Float!, provider: String): String
   role(id: ID!): Role
@@ -15726,6 +15727,36 @@ input RemoveShippingMethodsFromChannelInput {
 input RemoveStockLocationsFromChannelInput {
   channelId: ID!
   stockLocationIds: [ID!]!
+}
+
+type ReportingHierarchyGap {
+  absenceReason: String
+  erpId: String!
+  isDeleted: Boolean!
+  name: String
+
+  """
+  The active head who takes over the people below; null when there is none.
+  """
+  nextHead: ReportingHierarchyHead
+  subordinateCount: Int!
+}
+
+type ReportingHierarchyGapList {
+  items: [ReportingHierarchyGap!]!
+  totalItems: Int!
+}
+
+input ReportingHierarchyGapListOptions {
+  """Matches the name or the ERP id of the inactive person."""
+  search: String
+  skip: Int
+  take: Int
+}
+
+type ReportingHierarchyHead {
+  erpId: String!
+  name: String
 }
 
 input RequestRebateOverlapInput {

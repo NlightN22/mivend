@@ -60,7 +60,9 @@ import { PositionRoleDefault } from './entities/position-role-default.entity';
 import { PositionRoleDefaultResolver } from './position-role-default.resolver';
 import { PositionRoleDefaultService } from './position-role-default.service';
 import { PositionService } from './position.service';
-import { ReportingHierarchyService } from './reporting-hierarchy.service';
+import { ReportingHierarchyService } from './hierarchy/reporting-hierarchy.service';
+import { ReportingGapsResolver } from './hierarchy/reporting-gaps.resolver';
+import { ReportingGapsService } from './hierarchy/reporting-gaps.service';
 import { ErpUser } from './entities/erp-user.entity';
 import { RoleAccessScope } from './entities/role-access-scope.entity';
 import { RoleDefaultGrant } from './entities/role-default-grant.entity';
@@ -100,6 +102,7 @@ import { WarehouseService } from './warehouse.service';
         DepartmentService,
         PositionService,
         ReportingHierarchyService,
+        ReportingGapsService,
         BranchService,
         WarehouseService,
         BranchSettingsService,
@@ -155,6 +158,7 @@ import { WarehouseService } from './warehouse.service';
             PositionRoleDefaultResolver,
             PriceTypeAdminResolver,
             SystemHealthResolver,
+            ReportingGapsResolver,
             ...departmentBranchBundle.resolvers,
             CustomerPriceTypeResolver,
         ],

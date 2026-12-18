@@ -4,7 +4,7 @@ import { Administrator, RequestContext, TransactionalConnection } from '@vendure
 import { FindOptionsWhere, In, IsNull } from 'typeorm';
 
 import { AccessScopeService } from './access-scope.service';
-import { ReportingHierarchyService } from './reporting-hierarchy.service';
+import { ReportingHierarchyService } from './hierarchy/reporting-hierarchy.service';
 import { AccessScope } from './types';
 
 const TEAM_LIST_LIMIT = 200;

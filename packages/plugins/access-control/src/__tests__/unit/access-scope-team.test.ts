@@ -4,7 +4,7 @@ import { QueryTooLargeError } from 'shared';
 import type { AdministratorService, RequestContext } from '@vendure/core';
 
 import { AccessScopeService } from '../../access-scope.service';
-import type { ReportingHierarchyService } from '../../reporting-hierarchy.service';
+import type { ReportingHierarchyService } from '../../hierarchy/reporting-hierarchy.service';
 import type { RoleScopeConfigService } from '../../role-scope-config.service';
 import type { VisibilityGrantReader } from '../../visibility-grant-reader.service';
 import type { AccessScope } from '../../types';

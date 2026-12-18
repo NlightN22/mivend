@@ -4,7 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Department, EmployeeManager } from '@mivend/plugin-access-control';
+import {
+    Department,
+    EmployeeManager,
+    ReportingHierarchyService,
+} from '@mivend/plugin-access-control';
 import {
     createTestConnection,
     createTestSchema,
@@ -135,9 +139,15 @@ beforeAll(async () => {
         new AllocationReserveService(connection),
     );
     decisions = new SalesPlanPartDecisionService(connection, lifecycle);
-    const departments = new SalesPlanDepartmentsService(connection, scopeService, read, {
-        getOwnDepartmentId: async () => 'dept-1',
-    } as never);
+    const departments = new SalesPlanDepartmentsService(
+        connection,
+        scopeService,
+        read,
+        {
+            getOwnDepartmentId: async () => 'dept-1',
+        } as never,
+        new ReportingHierarchyService(connection),
+    );
     write = new SalesPlanWriteService(
         connection,
         plans,

@@ -1,18 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { clampSkip, clampTake, ctxQueryBounded, getRawManyBounded } from 'shared';
 
 import { CustomerTotalScopeService, type TotalQueryBase } from './customer-total-scope.service';
 import { customerTotalCtes, personRows } from './customer-total-sql';
-import {
-    levelTree,
-    type LevelTree,
-    type PersonTotals,
-    type ReportingEdge,
-} from './customer-total-tree';
+import { levelTree, type LevelTree, type PersonTotals } from './customer-total-tree';
 import type { CustomerTotalLevelDto, CustomerTotalPeriod } from './customer-total.types';
 
-// People with customers, and rows of the reporting hierarchy: more is a defect, never a partial sum.
+// People with customers: more is a defect, never a partial sum.
 const PEOPLE_CEILING = 5_000;
 
 // The levels of the reporting hierarchy over the customer totals: one aggregate by person, rolled up in memory.
@@ -21,6 +17,7 @@ export class CustomerTotalPeopleService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: CustomerTotalScopeService,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     async level(
@@ -80,25 +77,8 @@ export class CustomerTotalPeopleService {
             throw new EntityNotFoundError('Employee', person);
         }
         const persons = await this.persons(ctx, base);
-        const edges = await ctxQueryBounded<ReportingEdge>(
-            this.connection,
-            ctx,
-            `SELECT "erpId", "managerErpIds"::text[] AS "managerErpIds" FROM "employee_manager"
-             WHERE "isActive" = true AND "isDeleted" = false`,
-            [],
-            PEOPLE_CEILING,
-        );
-        const team = base.team === null ? null : new Set(base.team);
-        // A scoped caller never climbs or lists beyond the own team.
-        const own = team
-            ? edges
-                  .filter(e => team.has(e.erpId))
-                  .map(e => ({
-                      erpId: e.erpId,
-                      managerErpIds: e.managerErpIds.filter(id => team.has(id)),
-                  }))
-            : edges;
-        return levelTree(persons, own, base.root, person);
+        const graph = await this.hierarchy.graph(ctx, base.team);
+        return levelTree(persons, graph, base.root, person);
     }
 
     private persons(ctx: RequestContext, base: TotalQueryBase): Promise<PersonTotals[]> {

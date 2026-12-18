@@ -14,7 +14,7 @@ import { QueryTooLargeError } from 'shared';
 
 import { RoleScopeConfigService } from './role-scope-config.service';
 import { VisibilityGrantReader } from './visibility-grant-reader.service';
-import { ReportingHierarchyService } from './reporting-hierarchy.service';
+import { ReportingHierarchyService } from './hierarchy/reporting-hierarchy.service';
 import { isReadRequest } from './read-operation';
 import { AccessScope, loggerCtx } from './types';
 

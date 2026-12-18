@@ -2,7 +2,11 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Department, EmployeeManager } from '@mivend/plugin-access-control';
+import {
+    Department,
+    EmployeeManager,
+    ReportingHierarchyService,
+} from '@mivend/plugin-access-control';
 import {
     createTestConnection,
     createTestSchema,
@@ -192,9 +196,15 @@ export function useCompanyFixture(): void {
         );
         decisions = new SalesPlanPartDecisionService(connection, lifecycle);
         writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
-        const departments = new SalesPlanDepartmentsService(connection, scopeService, read, {
-            getOwnDepartmentId: async () => 'dept-1',
-        } as never);
+        const departments = new SalesPlanDepartmentsService(
+            connection,
+            scopeService,
+            read,
+            {
+                getOwnDepartmentId: async () => 'dept-1',
+            } as never,
+            new ReportingHierarchyService(connection),
+        );
         write = new SalesPlanWriteService(
             connection,
             plans,

@@ -3,6 +3,7 @@ import gql from 'graphql-tag';
 
 import { departmentBranchSdl } from './department-branch.schema';
 import { positionRoleDefaultSdl } from './position-role-default.schema';
+import { reportingGapsSdl } from './hierarchy/reporting-gaps.schema';
 import { priceTypeSdl } from './price-type.schema';
 import { systemHealthSdl } from './system-health.schema';
 import { teamDirectorySdl } from './team-directory.schema';
@@ -13,6 +14,7 @@ export const adminApiSchema: DocumentNode = gql`
     ${positionRoleDefaultSdl}
     ${systemHealthSdl}
     ${teamDirectorySdl}
+    ${reportingGapsSdl}
 
     type ErpPosition {
         id: ID!

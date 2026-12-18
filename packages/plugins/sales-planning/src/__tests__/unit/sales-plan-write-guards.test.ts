@@ -79,6 +79,7 @@ describe('canCreate', () => {
             { resolve: async () => scope } as never,
             {} as never,
             {} as never,
+            {} as never,
         );
 
     it('is true for a head with a reporting team with a department and for the company-wide scope, false for a manager or without the right', async () => {

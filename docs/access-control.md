@@ -691,17 +691,37 @@ the reporting hierarchy: the head and all subordinates down the chain at any dep
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
 The department stays a reporting cut (for example in plans), never an access rule; sales plans and plan KPIs follow it too (2026-12-08). Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
 
-#### One hierarchy core: owner decisions (2026-12-18, #516, not implemented yet)
+#### One hierarchy core (2026-12-18, #516)
 
-- One core answers who is below whom, the nearest head and the top; no module computes it itself. A module only decides
-  what its action does with that answer.
+The core is `packages/plugins/access-control/src/hierarchy/`; only it reads `employee_manager`. A module asks it and
+decides what its action does with the answer. The branch rule below is a different rule and is unchanged.
+
+Owner decisions:
+
 - A head at any level above (head, head of the head, and so on) may do everything the levels below may do for their
   subordinates. An action limited to the direct head is an explicit, documented exception.
 - An inactive link does not cut the chain: it is skipped and the people below it belong to the next active head above.
 - Such a gap is listed in the data quality section, to be fixed in the ERP.
-- A lint rule and an audit checklist item keep other modules from reading the reporting rows themselves.
 
-Today an inactive or deleted employee row in the middle of a chain hides everybody below it from the heads above.
+Rules:
+
+| Case | Rule |
+| --- | --- |
+| Active | The person's row is `isActive` and not `isDeleted`; a person without a row counts as active. |
+| Inactive or deleted link | Walks pass through it; it is nobody's head and nobody's subordinate. |
+| Deleted administrator, or no account | Still a member by ERP id; `heads` passes over to the next head up. |
+| Gap with no managers above | The people below have no head; the chain cannot be bridged and the gap is listed. |
+| Several heads | All of them count; a person is counted once. Cycles end the walk. |
+| Top | The one active `ROOT_ROW`; none when there are zero or several. |
+
+API: `ReportingHierarchyService.team` (subtree), `heads` (nearest active heads with an account), `graph` (active edges:
+`subtree`, `directs`, `tops`, `path`), `departmentsOf`; SQL fragments `nearestHeadSql` (nearest active head, account not
+needed, first in ERP order) and `TOP_ERP_ID_SQL`. Data quality: Admin API `reportingHierarchyGaps`
+(`ManageAccessControl`, paginated): the inactive people who still have active direct subordinates, and who takes over.
+
+Guard: the lint rule `hierarchy/no-own-hierarchy-walk` refuses the entity, the table and `managerErpIds` outside the
+core (the sync handler, migrations and tests excepted), and a `subordinates`-like function built on a department or
+branch field. The second check is by name only, so review covers the rest (`access-control-review` skill).
 
 ### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
 

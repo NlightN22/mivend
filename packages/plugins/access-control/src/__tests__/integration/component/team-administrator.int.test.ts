@@ -20,7 +20,7 @@ import {
 } from 'shared';
 
 import type { AccessScopeService } from '../../../access-scope.service';
-import type { ReportingHierarchyService } from '../../../reporting-hierarchy.service';
+import type { ReportingHierarchyService } from '../../../hierarchy/reporting-hierarchy.service';
 import { TeamAdministratorService } from '../../../team-administrator.service';
 import type { AccessScope } from '../../../types';
 

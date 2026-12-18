@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { nearestHeadSql, TOP_ERP_ID_SQL } from '@mivend/plugin-access-control';
 import { ctxQueryBounded, partnerOwnerSql } from 'shared';
 
 import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
-import { TOP_ERP_ID_SQL } from './hierarchy-top-sql';
 
 export interface UnassignedFeedItem {
     partnerUuid: string;
@@ -45,11 +45,9 @@ export interface UnassignedRecipient {
     id: string;
 }
 
-// The head one step above the partner owner; with no head the owner's own id (Work then walks up the chain);
+// The nearest active head of the partner owner (the direct-head exception: a task has one recipient); with no head the owner's own id (Work then walks up the chain);
 // with no owner the top of the hierarchy (a data error, the owner's rule); with no single top, the department.
-const HEAD_SQL = `(SELECT em."managerErpIds"[1] FROM "employee_manager" em WHERE em."erpId" = o."ownerErp"
-    AND em."isActive" = true AND em."isDeleted" = false AND cardinality(em."managerErpIds") > 0)`;
-const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, o."ownerErp", ${TOP_ERP_ID_SQL})`;
+const ASSIGNEE_SQL = `COALESCE(${nearestHeadSql('o."ownerErp"')}, o."ownerErp", ${TOP_ERP_ID_SQL})`;
 const RECIPIENT_FILTER = (kindParam: string, idParam: string): string =>
     `WHERE (CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END) = ${kindParam}
      AND COALESCE(${ASSIGNEE_SQL}, o."departmentId") = ${idParam}`;

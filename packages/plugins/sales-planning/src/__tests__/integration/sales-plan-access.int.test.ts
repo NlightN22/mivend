@@ -4,7 +4,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, ForbiddenError } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Department, EmployeeManager } from '@mivend/plugin-access-control';
+import {
+    Department,
+    EmployeeManager,
+    ReportingHierarchyService,
+} from '@mivend/plugin-access-control';
 import {
     createTestConnection,
     createTestSchema,
@@ -171,9 +175,15 @@ beforeAll(async () => {
     );
     decisions = new SalesPlanPartDecisionService(connection, lifecycle);
     writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
-    departments = new SalesPlanDepartmentsService(connection, scopeService, read, {
-        getOwnDepartmentId: async () => 'dept-1',
-    } as never);
+    departments = new SalesPlanDepartmentsService(
+        connection,
+        scopeService,
+        read,
+        {
+            getOwnDepartmentId: async () => 'dept-1',
+        } as never,
+        new ReportingHierarchyService(connection),
+    );
     write = new SalesPlanWriteService(
         connection,
         plans,
@@ -721,6 +731,19 @@ describe('creating a plan', () => {
         expect(
             await departments.creatable(ctx, new Date('2026-12-01'), new Date('2026-12-31')),
         ).toEqual([]);
+    });
+});
+
+describe('departments of the reporting team', () => {
+    it('reads them from the active rows of the team only, the own one first', async () => {
+        await dataSource.query(
+            `UPDATE employee_manager SET "isActive" = false WHERE "erpId" = 'far-1'`,
+        );
+        const found = await departments.teamDepartments(ctx, {
+            ...scopes.owner(),
+            teamErpIds: new Set(['head-1', 'sub-1', 'far-1', 'nobody']),
+        });
+        expect(found.sort()).toEqual(['dept-1', 'dept-sub']);
     });
 });
 

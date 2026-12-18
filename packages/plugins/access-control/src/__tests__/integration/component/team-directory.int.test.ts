@@ -22,7 +22,7 @@ import type { AccessScopeService } from '../../../access-scope.service';
 import type { DepartmentService } from '../../../department.service';
 import type { ErpUserService } from '../../../erp-user.service';
 import type { PositionService } from '../../../position.service';
-import type { ReportingHierarchyService } from '../../../reporting-hierarchy.service';
+import type { ReportingHierarchyService } from '../../../hierarchy/reporting-hierarchy.service';
 import { TeamAdministratorService } from '../../../team-administrator.service';
 import { TeamDirectoryService } from '../../../team-directory.service';
 import type { AccessScope } from '../../../types';

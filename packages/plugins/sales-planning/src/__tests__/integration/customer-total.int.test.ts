@@ -46,7 +46,11 @@ beforeAll(async () => {
         ),
         access,
     );
-    people = new CustomerTotalPeopleService(f.connection, scopes);
+    people = new CustomerTotalPeopleService(
+        f.connection,
+        scopes,
+        new ReportingHierarchyService(f.connection),
+    );
     totals = new CustomerTotalService(
         f.connection,
         scopes,
