@@ -154,6 +154,7 @@ export default {
         hold: 'Holds confirmation',
         block: 'Blocks',
         requireApproval: 'Needs approval',
+        heldUntilApproved: 'Blocks sending to the ERP until approved',
     },
     checkTitles: {
         signedDocumentMissing: 'A covered contract has no signed supplement',

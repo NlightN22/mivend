@@ -1,0 +1,24 @@
+.order-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.order-detail__below {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.order-detail__heading {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.order-detail__not-found {
+    padding: 60px 0;
+    text-align: center;
+    color: var(--app-text-grey);
+}

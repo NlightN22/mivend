@@ -157,6 +157,7 @@ const orderLines: typeof en = {
         hold: 'Задерживает подтверждение',
         block: 'Блокирует',
         requireApproval: 'Нужно согласование',
+        heldUntilApproved: 'Не даёт отправить в ERP до согласования',
     },
     checkTitles: {
         signedDocumentMissing: 'У охваченного договора нет подписанного приложения',

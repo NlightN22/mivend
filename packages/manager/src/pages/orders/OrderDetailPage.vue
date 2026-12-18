@@ -8,6 +8,7 @@ import { NON_EDITABLE_ORDER_STATES } from '../../api/orderDetail';
 import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
 import { useCustomerKpiData } from '../../composables/useCustomerKpiData';
 import { useFindingConsequences } from '../../composables/useFindingConsequences';
+import { useOrderApprovalRequests } from '../../composables/useOrderApprovalRequests';
 import { useOrderApprovalCauses } from '../../composables/useOrderApprovalCauses';
 import { useOrderBenefits } from '../../composables/useOrderBenefits';
 import { useOrderPriceSteps } from '../../composables/useOrderPriceSteps';
@@ -51,7 +52,7 @@ const benefitLines = computed(() =>
 );
 const canSeeChecks = computed(() => authStore.hasPermission('ReadCheckResults'));
 const findings = computed(() => (canSeeChecks.value ? checks.findings.value : []));
-const { consequences } = useFindingConsequences(
+const { consequences: policyConsequences } = useFindingConsequences(
     findings,
     () => canSeeChecks.value,
     () => order.value?.customFields.branchId ?? null,
@@ -61,6 +62,12 @@ const price = useOrderPriceSteps(
     () => order.value ?? null,
     () => orderBenefits.benefits.value?.applied ?? [],
     () => authStore.hasPermission('ReadOrder'),
+);
+const { items: approvalRequests, consequences } = useOrderApprovalRequests(
+    () => orderId.value,
+    () => order.value?.customFields.approvalState,
+    () => findings.value,
+    () => policyConsequences.value,
 );
 const counterpartyId = computed(() => order.value?.counterparty?.id ?? null);
 const kpiData = useCustomerKpiData(counterpartyId);
@@ -193,6 +200,7 @@ watch([orderId, reservations], () => {
             :state="order.customFields.approvalState"
             :reason="order.customFields.approvalReason"
             :detail="order.customFields.approvalDetail"
+            :items="approvalRequests"
             @changed="data.reload"
         />
 
@@ -266,29 +274,4 @@ watch([orderId, reservations], () => {
     </div>
 </template>
 
-<style scoped>
-.order-detail {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.order-detail__below {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 18px;
-    align-items: start;
-}
-
-.order-detail__heading {
-    margin: 0 0 14px;
-    font-size: 18px;
-    font-weight: 900;
-}
-
-.order-detail__not-found {
-    padding: 60px 0;
-    text-align: center;
-    color: var(--app-text-grey);
-}
-</style>
+<style scoped src="./OrderDetailPage.css"></style>

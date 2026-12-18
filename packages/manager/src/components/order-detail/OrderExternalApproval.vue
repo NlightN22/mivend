@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvPanel, MvStatusBadge, notify } from '@mivend/ui-kit';
 import {
@@ -10,7 +10,7 @@ import {
     isApprovalCardVisible,
     rejectedRequestReason,
 } from '../../api/externalApprovalView';
-import { fetchOrderApprovalItems, type ExternalApprovalItem } from '../../api/externalApprovalList';
+import type { ExternalApprovalItem } from '../../api/externalApprovalList';
 import { resendApprovalRequest } from '../../api/orderApprovalResend';
 import { useAuthStore } from '../../stores/auth';
 import OrderApprovalRequests from './OrderApprovalRequests.vue';
@@ -22,20 +22,13 @@ const props = defineProps<{
     state: string | null;
     reason: string | null;
     detail: string | null;
+    items: ExternalApprovalItem[];
 }>();
 const emit = defineEmits<{ changed: [] }>();
-const items = ref<ExternalApprovalItem[]>([]);
-watch(
-    () => [props.orderId, props.state] as const,
-    async ([orderId]) => {
-        items.value = await fetchOrderApprovalItems(orderId);
-    },
-    { immediate: true },
-);
 const failureKind = computed(
-    () => items.value.find(item => item.state === 'failed')?.failureKind ?? null,
+    () => props.items.find(item => item.state === 'failed')?.failureKind ?? null,
 );
-const visible = computed(() => isApprovalCardVisible(props.state) || items.value.length > 0);
+const visible = computed(() => isApprovalCardVisible(props.state) || props.items.length > 0);
 const requestFailed = computed(
     () => props.state === 'NEEDS_MANAGER_DECISION' && props.reason === 'REQUEST_FAILED',
 );
