@@ -15,6 +15,7 @@ import {
     variantIdsBySku,
 } from '../../helpers/acting';
 import { cancelTestOrder } from '../../helpers/manager-order';
+import { restoreOperatorAuthFile } from '../../helpers/operator-session';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from '../../fixtures/accounts';
 import { E2E_COUNTERPARTY_ID, E2E_CUSTOMER } from '../../fixtures/seed';
 import { CREDIT_BUYER, PASSWORD } from '../../storefront/checkout-credit/helpers';
@@ -153,6 +154,8 @@ test.describe('customer and manager sessions together @on:manager-operator', () 
         const t = await start(manager);
         await acting(t, ADD, { v: variants[ACT], q: 1 });
         await adminGql(`mutation { logout { success } }`, undefined, manager);
+        // Core logout ends every session of the account, the browser one in the shared storage state too.
+        await restoreOperatorAuthFile();
         operator = await adminTokenFor(
             MANAGER_ACCOUNTS.operator.username,
             MANAGER_ACCOUNTS.operator.password,
