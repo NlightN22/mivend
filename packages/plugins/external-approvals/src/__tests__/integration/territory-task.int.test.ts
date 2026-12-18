@@ -259,8 +259,8 @@ describe('territory task episodes', () => {
         const rows = await episodes();
         expect(rows.map(r => [r.subjectKind, r.subjectErpId]).sort()).toEqual([
             ['assignee', 'head-1'],
+            ['assignee', 'head-9'],
             ['assignee', 'mgr-b'],
-            ['assignee', 'mgr-gone'],
             ['assignee', 'top-1'],
         ]);
         const head = rows.find(r => r.subjectErpId === 'head-1')!;
