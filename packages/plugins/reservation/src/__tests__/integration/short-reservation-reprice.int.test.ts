@@ -150,5 +150,9 @@ describe('reprice on a short reservation (real Postgres)', () => {
         );
 
         expect(await h.dataSource.getRepository(TestReservation).count()).toBe(0);
+        const order = await h.dataSource.getRepository(TestOrder).findOneByOrFail({ id: orderId });
+        expect(order.customFields.reservationState).not.toBe('RESERVED');
+        expect(history).toEqual([]);
+        expect(h.published).toEqual([]);
     });
 });
