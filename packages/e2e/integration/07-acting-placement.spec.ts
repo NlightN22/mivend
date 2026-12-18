@@ -9,7 +9,8 @@ import {
     startActing,
 } from './acting-placement';
 import { loadContourEnv } from './contour-env';
-import { placedOrder, waitForErpAnswer, waitForOrder, waitForPublished } from './erp-wait';
+import { placedOrder, waitForOrder } from './erp-wait';
+import { outboxRows } from './order-rows';
 import { cancelRunOrders } from './run-cleanup';
 import { readRun } from './run-state';
 
@@ -24,7 +25,7 @@ test.afterAll(async () => {
     expect(await cancelRunOrders()).toEqual([]);
 });
 
-test('7: a manager places an order for a counterparty without a portal login by acting; the ERP status shows in the manager order card', async ({
+test('7: a manager places an order for a counterparty without a portal login by acting; the order waits in the confirmation queue', async ({
     browser,
     page,
 }) => {
@@ -44,15 +45,14 @@ test('7: a manager places an order for a counterparty without a portal login by 
     expect(code).toMatch(/^\d+$/);
 
     const order = await placedOrder(code);
-    const confirmed = await waitForPublished(order.uuid, 'order.confirmed');
-    expect(confirmed.filter(r => r.status === 'published')).toHaveLength(1);
-    await waitForErpAnswer('order-registration-result', order.uuid);
-    const registered = await waitForOrder(code, o => !!o.erpOrderId && o.erpStatus !== 'PENDING');
-    expect(registered?.erpOrderId, 'ERP order id set').toBeTruthy();
+    // A non-prepaid order waits for staff confirmation (docs/order-flow.md): nothing reserved or sent to the ERP yet.
+    const held = await waitForOrder(code, o => o.reservationState === 'AWAITING_CONFIRMATION');
+    expect(held?.reservationState).toBe('AWAITING_CONFIRMATION');
+    expect(outboxRows(order.uuid, 'order.confirmed')).toEqual([]);
     expect(readRun().orders.map(o => o.code)).toContain(code);
 
     await staff.goto(`/orders/${code}`);
-    await staff.getByRole('button', { name: 'Show ERP registration details' }).click();
-    await expect(staff.getByText('Registration status')).toBeVisible({ timeout: 30_000 });
-    await expect(staff.getByText('Not registered')).toHaveCount(0);
+    await expect(staff.getByRole('button', { name: 'Confirm order' })).toBeVisible({
+        timeout: 30_000,
+    });
 });

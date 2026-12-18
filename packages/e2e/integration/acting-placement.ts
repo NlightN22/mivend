@@ -1,7 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { loginAsManager } from '../helpers/manager-auth';
 import { select } from './contour-db';
-import { loadContourEnv } from './contour-env';
+import { envValue, loadContourEnv } from './contour-env';
 
 const MAX_CANDIDATES = 25;
 const ADD_BTN = /^\+\s*Add$|^Add to cart$/;
@@ -48,10 +48,21 @@ export async function findReadyCounterparty(page: Page, ids: string[]): Promise<
 }
 
 export async function startActing(page: Page): Promise<Page> {
+    const { storefrontUrl } = loadContourEnv();
+    const publicUrl = envValue('STOREFRONT_PUBLIC_URL');
+    if (publicUrl) {
+        const publicOrigin = new URL(publicUrl).origin;
+        // The server builds the acting link from the public address, which this host cannot open.
+        await page.context().route(`${publicOrigin}/**`, route =>
+            route.fulfill({
+                status: 302,
+                headers: { location: route.request().url().replace(publicOrigin, storefrontUrl) },
+            }),
+        );
+    }
     const popup = page.waitForEvent('popup');
     await page.getByRole('button', { name: 'Act as counterparty' }).click();
     const store = await popup;
-    const { storefrontUrl } = loadContourEnv();
     await store.waitForURL(
         url => url.origin === new URL(storefrontUrl).origin && !url.pathname.startsWith('/acting'),
         { timeout: 30_000 },
