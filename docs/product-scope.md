@@ -29,6 +29,8 @@ product_scope_version"). Slice 1 is the directory; slice 2 lets territory produc
 - Every write runs under the advisory lock `product-scope:<uuid>` (`docs/concurrency.md`); the partial unique indexes are the
   last guard. A concurrent publish test shows one winner and one published row.
 
+A version is never deleted, cascaded or removed (pins and frozen plans resolve it); `product-scope-version-guard.test.ts` holds this.
+
 ## Resolve
 
 `ProductScopeReadService.resolve(ctx, scopeUuid, atDate)` returns the version whose period holds the day (drafts never
