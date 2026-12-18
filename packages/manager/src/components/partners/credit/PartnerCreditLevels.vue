@@ -9,11 +9,11 @@ const { t } = useI18n();
 
 <template>
     <div class="credit-levels" data-testid="partner-credit-levels">
-        <h3 class="credit-levels__title">{{ t('partners.credit.lines.levelsTitle') }}</h3>
+        <h3 class="credit-levels__title">{{ t('partners.credit.change.lines.levelsTitle') }}</h3>
         <ul class="credit-levels__list">
             <li v-for="line in preview.lines" :key="`${line.kind}-${line.subjectId}`">
                 <span class="credit-levels__kind">{{
-                    t(`partners.credit.lines.kind.${line.kind}`)
+                    t(`partners.credit.change.lines.kind.${line.kind}`)
                 }}</span>
                 {{ line.number }} {{ line.name }}:
                 {{ formatDecimal(line.currentAmount, currency) }} →

@@ -60,7 +60,12 @@ describe('partner credit rules', () => {
             partnerStaleParts({
                 statusReasonCode: 'CAP_EXCEEDED',
                 statusReasonFacts: [
-                    { figure: 'amount', capLevel: 'counterparty', exceededBy: 300 },
+                    {
+                        figure: 'amount',
+                        capLevel: 'counterparty',
+                        exceededBy: 300,
+                        contractNumber: null,
+                    },
                 ],
             }),
         ).toEqual([
@@ -69,7 +74,14 @@ describe('partner credit rules', () => {
         expect(
             partnerStaleParts({
                 statusReasonCode: 'CAP_EXCEEDED',
-                statusReasonFacts: [{ figure: 'days', capLevel: 'counterparty', exceededBy: null }],
+                statusReasonFacts: [
+                    {
+                        figure: 'days',
+                        capLevel: 'counterparty',
+                        exceededBy: null,
+                        contractNumber: null,
+                    },
+                ],
             })?.[0].key,
         ).toBe('partners.credit.change.stale.CAP_EXCEEDED.hidden');
         expect(

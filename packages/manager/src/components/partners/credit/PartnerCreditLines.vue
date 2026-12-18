@@ -23,8 +23,8 @@ const daysText = (value: number | null): string =>
 
 <template>
     <section class="credit-lines" data-testid="partner-credit-lines">
-        <h3 class="credit-lines__title">{{ t('partners.credit.lines.title') }}</h3>
-        <p class="credit-lines__hint">{{ t('partners.credit.lines.hint') }}</p>
+        <h3 class="credit-lines__title">{{ t('partners.credit.change.lines.title') }}</h3>
+        <p class="credit-lines__hint">{{ t('partners.credit.change.lines.hint') }}</p>
 
         <div v-for="line in lines" :key="line.contractId" class="credit-lines__line">
             <div class="credit-lines__name">
@@ -33,14 +33,14 @@ const daysText = (value: number | null): string =>
                     line.counterpartyName
                 }}</span>
                 <span class="credit-lines__muted">{{
-                    t('partners.credit.lines.now', {
+                    t('partners.credit.change.lines.now', {
                         limit: limitText(line.currentLimit),
                         days: daysText(line.currentDays),
                     })
                 }}</span>
             </div>
             <MvFormField
-                :label="t('partners.credit.lines.newLimit')"
+                :label="t('partners.credit.change.lines.newLimit')"
                 :error="
                     lineProblems(line).includes('limit')
                         ? t('partners.credit.change.problem.amount')
@@ -50,7 +50,7 @@ const daysText = (value: number | null): string =>
                 <MvInput v-model="line.limit" inputmode="numeric" size="sm" />
             </MvFormField>
             <MvFormField
-                :label="t('partners.credit.lines.newDays')"
+                :label="t('partners.credit.change.lines.newDays')"
                 :error="
                     lineProblems(line).includes('days')
                         ? t('partners.credit.change.problem.days')
@@ -60,22 +60,22 @@ const daysText = (value: number | null): string =>
                 <MvInput v-model="line.days" inputmode="numeric" size="sm" />
             </MvFormField>
             <MvButton variant="secondary" size="sm" @click="emit('remove', line.contractId)">{{
-                t('partners.credit.lines.remove')
+                t('partners.credit.change.lines.remove')
             }}</MvButton>
         </div>
 
-        <MvFormField :label="t('partners.credit.lines.counterparty')">
+        <MvFormField :label="t('partners.credit.change.lines.counterparty')">
             <div class="credit-lines__pick">
                 <MvInput
                     v-model="picker.search.value"
                     size="sm"
-                    :placeholder="t('partners.credit.lines.search')"
+                    :placeholder="t('partners.credit.change.lines.search')"
                 />
                 <MvSelect v-model="picker.counterpartyId.value" :options="picker.options.value" />
             </div>
         </MvFormField>
         <MvNotice v-if="picker.failed.value" variant="warning">{{
-            t('partners.credit.lines.loadFailed')
+            t('partners.credit.change.lines.loadFailed')
         }}</MvNotice>
         <p
             v-else-if="
@@ -85,14 +85,14 @@ const daysText = (value: number | null): string =>
             "
             class="credit-lines__hint"
         >
-            {{ t('partners.credit.lines.noContracts') }}
+            {{ t('partners.credit.change.lines.noContracts') }}
         </p>
         <ul v-if="picker.contracts.value.length" class="credit-lines__contracts">
             <li v-for="c in picker.contracts.value" :key="c.id" class="credit-lines__contract">
                 <span
                     ><strong>{{ c.number }}</strong> {{ c.name }}
                     <span class="credit-lines__muted">{{
-                        t('partners.credit.lines.now', {
+                        t('partners.credit.change.lines.now', {
                             limit: limitText(c.creditLimit ?? null),
                             days: daysText(c.debtDaysLimit ?? null),
                         })
@@ -103,7 +103,7 @@ const daysText = (value: number | null): string =>
                     size="sm"
                     :disabled="added(c.id)"
                     @click="emit('add', draftFor(c, picker.counterpartyName()))"
-                    >{{ t('partners.credit.lines.add') }}</MvButton
+                    >{{ t('partners.credit.change.lines.add') }}</MvButton
                 >
             </li>
         </ul>

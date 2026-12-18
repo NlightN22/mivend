@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createPinia, setActivePinia } from 'pinia';
@@ -12,6 +12,11 @@ import { COMMERCIAL_APPROVAL_KINDS, approvalKindKey } from '../../utils/commerci
 import CommercialAuthorityPage from '../../pages/commercial-terms/CommercialAuthorityPage.vue';
 
 const mountPage = async (locale: 'en' | 'ru') => {
+    vi.stubGlobal('matchMedia', () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }));
     setActivePinia(createPinia());
     await setLocale(locale);
     const router = createRouter({
@@ -22,6 +27,8 @@ const mountPage = async (locale: 'en' | 'ru') => {
         global: { plugins: [i18n, router], stubs: { CommercialTermsTabs: true } },
     });
 };
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('commercial authority page', () => {
     it('says the limits live in the approvals service and lists every request kind with its facts', async () => {
