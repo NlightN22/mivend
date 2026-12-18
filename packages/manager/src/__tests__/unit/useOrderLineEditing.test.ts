@@ -25,6 +25,8 @@ function build(): UseOrderLineEditing {
             return true;
         },
         reference: () => 17000,
+        referenceState: () => 'ready',
+        reloadReference: vi.fn(),
     });
     editing.start('1');
     return editing;

@@ -49,6 +49,8 @@ const orderLines: typeof en = {
     },
     line: {
         discountPercent: 'Процент скидки',
+        discountBaseLoading: 'Загружается базовая цена',
+        discountBaseFailed: 'Базовая цена не загружена, введите цену',
         unitPrice: 'Цена за единицу',
         reasonForApproval: 'Причина для согласования',
         sellsThisLine: 'продаёт эту позицию',

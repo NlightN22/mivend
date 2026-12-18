@@ -46,6 +46,8 @@ export default {
     },
     line: {
         discountPercent: 'Discount percent',
+        discountBaseLoading: 'Loading the base price',
+        discountBaseFailed: 'Base price not loaded, enter the price',
         unitPrice: 'Unit price',
         reasonForApproval: 'Reason for approval',
         sellsThisLine: 'sells this line',

@@ -84,6 +84,8 @@ const editing = useOrderLineEditing({
             edit.lineDiscounts.value.get(line.id) ?? null,
             line.unitPriceWithTax,
         ),
+    referenceState: line => edit.discountState(line.id),
+    reloadReference: () => void edit.loadDiscounts(),
 });
 const draft = editing.edit.draft;
 const draftTotal = computed(() =>
@@ -261,6 +263,7 @@ async function confirmDelete(): Promise<void> {
             <OrderLineDiscountEdit
                 v-if="isEditing && caps.canEditPrice"
                 :percent="editing.discountText.value"
+                :base="editing.discountState.value"
                 :disabled="!!editing.savingId.value"
                 @update:percent="editing.setPercent"
             />

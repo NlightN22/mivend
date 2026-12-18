@@ -9,6 +9,8 @@ import {
 } from '../api/orderLineEdit';
 import { OrderLineAvailabilityFieldsFragment } from '../api/generated/graphql';
 
+export type DiscountState = 'pending' | 'ready' | 'failed';
+
 export interface UseOrderLineEdit {
     availability: Ref<Map<string, OrderLineAvailabilityFieldsFragment>>;
     busy: Ref<boolean>;
@@ -21,6 +23,7 @@ export interface UseOrderLineEdit {
     alreadyWithinStock: Ref<boolean>;
     lineDiscounts: Ref<Map<string, LineDiscount>>;
     loadDiscounts: () => Promise<void>;
+    discountState: (lineId: string) => DiscountState;
     load: () => Promise<void>;
     apply: (action: () => Promise<void>) => Promise<boolean>;
     cutToStock: () => Promise<boolean>;
@@ -34,6 +37,8 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
     const lastSplit = ref<SplitOutcome[]>([]);
     const alreadyWithinStock = ref(false);
     let loadSeq = 0;
+    let discountSeq = 0;
+    const discountLoad = ref<DiscountState>('pending');
 
     async function load(): Promise<void> {
         const seq = (loadSeq += 1);
@@ -49,8 +54,17 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
 
     // Needs the price adjustment right; without it (or on failure) the column falls back to the line's own prices.
     async function loadDiscounts(): Promise<void> {
-        lineDiscounts.value = await fetchLineDiscounts(orderId.value).catch(() => new Map());
+        const seq = (discountSeq += 1);
+        discountLoad.value = 'pending';
+        const rows = await fetchLineDiscounts(orderId.value).catch(() => null);
+        if (seq !== discountSeq) return;
+        lineDiscounts.value = rows ?? new Map();
+        discountLoad.value = rows ? 'ready' : 'failed';
     }
+
+    // A line already known stays usable during a reload.
+    const discountState = (lineId: string): DiscountState =>
+        lineDiscounts.value.has(lineId) ? 'ready' : discountLoad.value;
 
     async function run(action: () => Promise<void>): Promise<boolean> {
         busy.value = true;
@@ -79,6 +93,7 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
         availability,
         lineDiscounts,
         loadDiscounts,
+        discountState,
         busy,
         error,
         lastSplit,

@@ -1,7 +1,8 @@
-import { computed, ComputedRef, Ref, ref } from 'vue';
+import { computed, ComputedRef, Ref, ref, watch } from 'vue';
 import type { OrderDetailLine } from '../api/orderDetail';
 import { percentFromPrice, priceFromPercent } from '../utils/lineValueModel';
 import { UseLineRowEdit, useLineRowEdit } from './useLineRowEdit';
+import type { DiscountState } from './useOrderLineEdit';
 
 export interface OrderLineEditingDeps {
     orderId: () => string;
@@ -9,6 +10,8 @@ export interface OrderLineEditingDeps {
     caps: () => { canEditQuantity: boolean; canEditPrice: boolean; canRemove: boolean };
     apply: (action: () => Promise<void>) => Promise<boolean>;
     reference: (line: OrderDetailLine) => number;
+    referenceState: (line: OrderDetailLine) => DiscountState;
+    reloadReference: () => void;
 }
 
 // One row is edited at a time; the kit's editingId says which, this holds the draft of that row.
@@ -18,7 +21,8 @@ export interface UseOrderLineEditing {
     errors: ComputedRef<Record<string, string>>;
     edit: UseLineRowEdit;
     lastId: Ref<string | null>;
-    discountText: Ref<string>;
+    discountText: ComputedRef<string>;
+    discountState: ComputedRef<DiscountState>;
     deepening: ComputedRef<boolean>;
     setPrice: (value: string) => void;
     setPercent: (value: string) => void;
@@ -43,13 +47,29 @@ export function useOrderLineEditing(deps: OrderLineEditingDeps): UseOrderLineEdi
         caps: deps.caps,
         apply: deps.apply,
     });
-    const discountText = ref('');
+    // The percent as typed; null while it follows the price.
+    const typedPercent = ref<string | null>(null);
     const currentLine = (): OrderDetailLine | undefined =>
         deps.lines().find(l => l.id === editingId.value);
     const referenceMinor = (): number => {
         const line = currentLine();
         return line ? deps.reference(line) : 0;
     };
+    const discountState = computed<DiscountState>(() => {
+        const line = currentLine();
+        return line ? deps.referenceState(line) : 'pending';
+    });
+    // No percent without a confirmed base: the line's own price would give a wrong one.
+    const discountText = computed(() => {
+        if (typedPercent.value !== null) return typedPercent.value;
+        if (discountState.value !== 'ready') return '';
+        return percentFromPrice(referenceMinor(), edit.draft.value.unitPrice) ?? '';
+    });
+    watch(referenceMinor, reference => {
+        if (typedPercent.value === null || discountState.value !== 'ready') return;
+        const price = priceFromPercent(reference, typedPercent.value);
+        if (price !== null) edit.draft.value.unitPrice = price;
+    });
     const deepening = computed(
         () =>
             Math.round(Number(edit.draft.value.unitPrice) * 100) <
@@ -58,11 +78,12 @@ export function useOrderLineEditing(deps: OrderLineEditingDeps): UseOrderLineEdi
 
     function setPrice(value: string): void {
         edit.draft.value.unitPrice = value;
-        discountText.value = percentFromPrice(referenceMinor(), value) ?? '';
+        typedPercent.value = null;
     }
 
     function setPercent(value: string): void {
-        discountText.value = value;
+        if (discountState.value !== 'ready') return;
+        typedPercent.value = value;
         const price = priceFromPercent(referenceMinor(), value);
         if (price !== null) edit.draft.value.unitPrice = price;
     }
@@ -77,7 +98,8 @@ export function useOrderLineEditing(deps: OrderLineEditingDeps): UseOrderLineEdi
         editingId.value = id;
         lastId.value = id;
         edit.start();
-        discountText.value = percentFromPrice(referenceMinor(), edit.draft.value.unitPrice) ?? '';
+        typedPercent.value = null;
+        if (discountState.value === 'failed') deps.reloadReference();
     }
 
     async function commit(): Promise<void> {
@@ -97,6 +119,7 @@ export function useOrderLineEditing(deps: OrderLineEditingDeps): UseOrderLineEdi
         edit,
         lastId,
         discountText,
+        discountState,
         deepening,
         setPrice,
         setPercent,
