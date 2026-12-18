@@ -55,6 +55,8 @@ export default {
         StaffPositionHolder: 'Position holder',
         TerritoryAssignee: 'Territory assignee',
         TerritoryProductRule: 'Territory product rule',
+        ProductScope: 'Product scope',
+        ProductScopeVersion: 'Product scope version',
         TerritoryRangeGainApplication: 'Applied range gain',
         TerritoryProductControlRule: 'Channel controlled range rule',
         Contract: 'Contract',

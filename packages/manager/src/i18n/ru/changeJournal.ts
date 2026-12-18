@@ -57,6 +57,8 @@ const changeJournal: typeof en = {
         StaffPositionHolder: 'Сотрудник на должности',
         TerritoryAssignee: 'Ответственный территории',
         TerritoryProductRule: 'Правило товаров территории',
+        ProductScope: 'Набор товаров',
+        ProductScopeVersion: 'Версия набора товаров',
         TerritoryRangeGainApplication: 'Применённое пополнение состава',
         TerritoryProductControlRule: 'Правило контролируемого диапазона канала',
         Contract: 'Договор',

@@ -208,6 +208,8 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'PartnerTerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',
+    'ProductScope',
+    'ProductScopeVersion',
     'TerritoryRangeGainApplication',
     'TerritoryProductControlRule',
     'TerritoryTransferRequest',
