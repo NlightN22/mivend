@@ -18,6 +18,7 @@ import {
     TURNOVER_TEMPLATE,
 } from './rebate-assortment-harness';
 import { sale, saleReturn } from './settlement-lines-support';
+import type { OverlapMode } from '../../overlap/rebate-overlap-policy';
 
 installAssortmentHarness();
 
@@ -31,7 +32,7 @@ const rows = (): Promise<
     );
 
 // Growth: base 100000, 10% -> 2%, 20% -> 4%. Turnover agreement: 3% flat. Both overlap on the whole Q1.
-async function settledWithOverlap(mode: string, capPercent: number | null): Promise<string> {
+async function settledWithOverlap(mode: OverlapMode, capPercent: number | null): Promise<string> {
     const growth = await agreements.saveDraft(
         ctx,
         draft({
