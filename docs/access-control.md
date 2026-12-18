@@ -682,6 +682,18 @@ the reporting hierarchy: the head and all subordinates down the chain at any dep
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
 The department stays a reporting cut (for example in plans), never an access rule; sales plans and plan KPIs follow it too (2026-12-08). Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
 
+#### One hierarchy core: owner decisions (2026-12-18, #516, not implemented yet)
+
+- One core answers who is below whom, the nearest head and the top; no module computes it itself. A module only decides
+  what its action does with that answer.
+- A head at any level above (head, head of the head, and so on) may do everything the levels below may do for their
+  subordinates. An action limited to the direct head is an explicit, documented exception.
+- An inactive link does not cut the chain: it is skipped and the people below it belong to the next active head above.
+- Such a gap is listed in the data quality section, to be fixed in the ERP.
+- A lint rule and an audit checklist item keep other modules from reading the reporting rows themselves.
+
+Today an inactive or deleted employee row in the middle of a chain hides everybody below it from the heads above.
+
 ### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
 
 > Built (#467): the hierarchy adds read-only visibility of the customers of the reporting team across branches (queries only), see "Reporting hierarchy is the axis" above. Everything below is the branch rule that still gates writes, exchange and routing, and it is the whole rule for a mutation.
