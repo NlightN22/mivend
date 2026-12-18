@@ -1,6 +1,7 @@
 import { E2E_BROWSER_USER_AGENT } from '../../helpers/user-agent';
 import { test, expect } from '@playwright/test';
 import { loginViaApi, restoreOperatorAuthFile } from '../../helpers/operator-session';
+import { pageTitle } from '../../helpers/page-title';
 
 const SERVER_URL = process.env.SERVER_URL ?? 'http://localhost:3000';
 const OPERATOR = { username: 'ivan.operator@mivend.dev', password: 'Password123!' };
@@ -137,7 +138,7 @@ test.describe('Profile > Security section — UI', () => {
         page,
     }) => {
         await page.goto('/profile');
-        await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible({
+        await expect(page.getByRole('heading', { name: pageTitle('Profile') })).toBeVisible({
             timeout: 15000,
         });
         await expect(page.getByRole('heading', { name: 'Security', exact: true })).toBeVisible();

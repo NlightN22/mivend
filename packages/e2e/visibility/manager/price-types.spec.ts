@@ -8,6 +8,7 @@ import {
     grantJustification,
 } from '../../fixtures/visibility/plan';
 import { openManagerAs, shot, superadminToken, visData, type Session } from '../session';
+import { pageTitle } from '../../helpers/page-title';
 
 const LEAKING_FIELDS = /"(floorPrice|purchasePrice|priceTypeCode|priceTypeErpId)"\s*:/;
 const ALLOWED = ALLOWED_PRICE_TYPES.a;
@@ -82,7 +83,7 @@ test.describe('05: manager-a (branch A) sees only allowed price types', () => {
         const s = await openManagerAs(browser, 'manager-a');
         try {
             await s.page.goto('/discounts?source=requests');
-            await s.page.getByRole('heading', { name: 'Discounts', exact: true }).waitFor();
+            await s.page.getByRole('heading', { name: pageTitle('Discounts') }).waitFor();
             await s.page
                 .getByRole('button', { name: /Filter/ })
                 .first()

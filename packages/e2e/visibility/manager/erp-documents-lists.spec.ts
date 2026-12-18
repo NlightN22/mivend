@@ -18,6 +18,7 @@ import {
 import { clientName, type CustomerKey } from '../../fixtures/visibility/plan';
 import { formatDocumentNumber } from '../../helpers/e2e-order';
 import { openManagerAs, visData, type Session } from '../session';
+import { pageTitle } from '../../helpers/page-title';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 const WAIT = { timeout: 15000 };
@@ -45,7 +46,7 @@ for (const kind of ERP_DOC_KINDS) {
         test('renders the seeded documents, number first, without the tombstone @read-only', async () => {
             await s.page.goto(ERP_DOC_PATHS[kind]);
             await expect(
-                s.page.getByRole('heading', { name: ERP_DOC_TITLES[kind], exact: true }),
+                s.page.getByRole('heading', { name: pageTitle(ERP_DOC_TITLES[kind]) }),
             ).toBeVisible(WAIT);
             await expect(s.page.getByRole('columnheader').first()).toContainText('Number');
             for (const d of shown(kind))
@@ -198,9 +199,7 @@ test('on a phone each document is a card with a styled customer link @read-only'
 test.describe('Powers of attorney list', () => {
     test('shows status, scan indicator and the deleted-contract marker to a leadership role @read-only', async () => {
         await s.page.goto(POA_PATH);
-        await expect(s.page.getByRole('heading', { name: POA_TITLE, exact: true })).toBeVisible(
-            WAIT,
-        );
+        await expect(s.page.getByRole('heading', { name: pageTitle(POA_TITLE) })).toBeVisible(WAIT);
         await expect(s.page.getByRole('columnheader').first()).toContainText('Number');
         for (const p of POWERS_OF_ATTORNEY)
             await expect(rowOf(s.page, p.number), p.number).toHaveCount(1, WAIT);

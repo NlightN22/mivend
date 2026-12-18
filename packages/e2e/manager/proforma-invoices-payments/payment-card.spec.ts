@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageTitle } from '../../helpers/page-title';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
@@ -12,7 +13,7 @@ test('a list row opens the payment card with its blocks and links @on:manager-op
     await expect(page).toHaveURL(/\/payments\/\d+$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     for (const title of ['Payment', 'Counterparty', 'Proforma invoice', 'Order'])
-        await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: pageTitle(title) })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Show in list' })).toBeVisible();
     await expect(page.locator('a[href^="/orders/"]').first()).toBeVisible();
 });

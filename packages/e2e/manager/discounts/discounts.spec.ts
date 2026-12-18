@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageTitle } from '../../helpers/page-title';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
@@ -7,7 +8,7 @@ test('the page is titled Discounts and the first column is the numeric number @o
     page,
 }) => {
     await page.goto('/discounts?source=requests');
-    await expect(page.getByRole('heading', { name: 'Discounts', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: pageTitle('Discounts') })).toBeVisible({
         timeout: 15000,
     });
     await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { isSorted, readAmounts } from '../../helpers/amount-column';
+import { pageTitle } from '../../helpers/page-title';
 
 const ROWS = '.mv-advanced-data-table__grid tbody tr';
 
@@ -84,7 +85,7 @@ test('the Online payments link opens the payment attempt list @on:manager-genera
     await page.goto('/settlements');
     await page.getByRole('link', { name: 'Online payments' }).click();
     await expect(page).toHaveURL(/\/payments$/);
-    await expect(page.getByRole('heading', { name: 'Payments', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: pageTitle('Payments') })).toBeVisible();
 });
 
 test('the sidebar has no Payments entry while /payments stays reachable by address @on:manager-general-director @read-only', async ({
@@ -95,5 +96,5 @@ test('the sidebar has no Payments entry while /payments stays reachable by addre
         page.locator('.mv-app-sidebar').getByRole('link', { name: 'Payments' }),
     ).toHaveCount(0);
     await page.goto('/payments');
-    await expect(page.getByRole('heading', { name: 'Payments', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: pageTitle('Payments') })).toBeVisible();
 });

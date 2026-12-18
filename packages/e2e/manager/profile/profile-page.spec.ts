@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageTitle } from '../../helpers/page-title';
 
 test('the profile page shows the account and keeps the theme after reload @on:manager-operator @read-only', async ({
     page,
 }) => {
     await page.goto('/profile');
-    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: pageTitle('Profile') })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
     await expect(page.getByRole('main').getByText('ivan.operator@mivend.dev')).toBeVisible();
 
@@ -34,13 +35,13 @@ test('the profile page switches the language and the user menu holds no system s
         .getByRole('group', { name: 'Language' })
         .getByRole('button', { name: 'RU' })
         .click();
-    await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: pageTitle('Профиль') })).toBeVisible();
     await page
         .getByRole('main')
         .getByRole('group', { name: 'Язык' })
         .getByRole('button', { name: 'EN' })
         .click();
-    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: pageTitle('Profile') })).toBeVisible();
 
     await page.locator('.mv-app-topbar__user').click();
     const menu = page.getByRole('menu', { name: 'Account' });

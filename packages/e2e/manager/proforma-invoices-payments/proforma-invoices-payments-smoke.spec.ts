@@ -1,15 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { openCounterpartyCard } from '../../helpers/counterparty-card';
+import { pageTitle } from '../../helpers/page-title';
 
 test('proforma invoices page loads and shows rows for an all-scope account @on:manager-operator @read-only', async ({
     page,
 }) => {
     await page.goto('/proforma-invoices');
-    await expect(page.getByRole('heading', { name: 'Proforma invoices', exact: true })).toBeVisible(
-        {
-            timeout: 15000,
-        },
-    );
+    await expect(page.getByRole('heading', { name: pageTitle('Proforma invoices') })).toBeVisible({
+        timeout: 15000,
+    });
     await expect(page.locator('.mv-advanced-data-table__grid tbody tr a').first()).toBeVisible({
         timeout: 15000,
     });
@@ -19,7 +18,7 @@ test('payments page loads and shows rows for an all-scope account @on:manager-op
     page,
 }) => {
     await page.goto('/payments');
-    await expect(page.getByRole('heading', { name: 'Payments', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: pageTitle('Payments') })).toBeVisible({
         timeout: 15000,
     });
     await expect(page.locator('.mv-advanced-data-table__grid tbody tr a').first()).toBeVisible({
