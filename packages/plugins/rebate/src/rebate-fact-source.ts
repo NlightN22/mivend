@@ -1,6 +1,10 @@
 import type { RequestContext } from '@vendure/core';
 
 import type { AssortmentItemRef } from './rebate-assortment';
+import type { RebateSalesLinesPort } from './rebate-sales-lines';
+import { saleIds, unpaidOf } from './rebate-paid-base';
+import type { RebatePaymentPort } from './rebate-payment-port';
+import { isWeighed, volumeOf, type VolumeFact } from './rebate-volume';
 import { NO_SCOPE_DESCRIPTION, type RebateScopeDescription } from './rebate-scope-description';
 
 import type {
@@ -39,6 +43,53 @@ export interface RebateFactSource {
 export class RebateFactPort {
     private source: RebateFactSource | null = null;
     private filters: RebateTurnoverFilterProvider | null = null;
+
+    private lines: RebateSalesLinesPort | null = null;
+    private payments: RebatePaymentPort | null = null;
+
+    usePayments(payments: RebatePaymentPort): void {
+        this.payments = payments;
+    }
+
+    useLines(lines: RebateSalesLinesPort): void {
+        this.lines = lines;
+    }
+
+    // Weight and money of the same sales lines, dated as analytics computed them; null is unknown.
+    async volume(
+        ctx: RequestContext,
+        partnerUuid: string,
+        currency: string,
+        from: string,
+        to: string,
+        owner: RebateScopeOwner,
+    ): Promise<VolumeFact | null> {
+        let asOf: Date | null = null;
+        const rows = await this.lines?.lines(ctx, owner, {
+            partnerUuid,
+            currency,
+            from,
+            to,
+            onDataAsOf: date => {
+                if (!asOf || date < asOf) asOf = date;
+            },
+        });
+        // Nothing was asked for a partner without counterparties.
+        if (!rows) return null;
+        const figure = volumeOf(rows);
+        const dataDate = asOf ?? new Date();
+        if (!this.payments?.available) return { ...figure, dataDate, unpaidAmount: 0 };
+        const shares = await this.payments.paidShares(ctx, partnerUuid, saleIds(rows));
+        if (!shares) return null;
+        const unpaid = unpaidOf(rows.filter(isWeighed), shares);
+        return {
+            ...figure,
+            volumeKg: figure.volumeKg - unpaid.grams / 1000,
+            amount: figure.amount - unpaid.amount,
+            unpaidAmount: unpaid.amount,
+            dataDate,
+        };
+    }
 
     register(source: RebateFactSource): void {
         this.source = source;
@@ -86,6 +137,7 @@ export class RebateFactPort {
     }
 
     // The owner is required so that no reader counts the whole turnover by omission.
+    // With `paidOnly` only the paid share of every sale counts and `unpaidAmount` says what was left out; null is unknown.
     async turnover(
         ctx: RequestContext,
         partnerUuid: string,
@@ -93,10 +145,24 @@ export class RebateFactPort {
         from: string,
         to: string,
         owner: RebateScopeOwner,
-    ): Promise<RebateTurnover | null> {
+        paidOnly = false,
+    ): Promise<(RebateTurnover & { unpaidAmount?: number }) | null> {
         const scoped = await this.scoped(ctx, owner, partnerUuid);
         if (!scoped) return null;
-        return scoped.source.turnover(ctx, partnerUuid, currency, from, to, scoped.filter);
+        const turnover = await scoped.source.turnover(
+            ctx,
+            partnerUuid,
+            currency,
+            from,
+            to,
+            scoped.filter,
+        );
+        if (!turnover || !paidOnly || !this.payments?.available) return turnover;
+        const rows = await this.lines?.lines(ctx, owner, { partnerUuid, currency, from, to });
+        const shares = rows && (await this.payments.paidShares(ctx, partnerUuid, saleIds(rows)));
+        if (!rows || !shares) return null;
+        const unpaid = unpaidOf(rows, shares).amount;
+        return { ...turnover, amount: turnover.amount - unpaid, unpaidAmount: unpaid };
     }
 
     async boughtItems(

@@ -135,7 +135,7 @@ export class RebateProgramAcceptanceService {
                     COALESCE(x.status = 'joined', false) AS joined, COALESCE(x."publishedToClient", false) AS "participationPublished"
                FROM rebate_program p
                LEFT JOIN rebate_program_participation x ON x."programUuid" = p.uuid AND x."partnerUuid" = $2
-              WHERE p.uuid = $1 LIMIT 1`,
+              WHERE p.uuid = $1 ORDER BY (x.status = 'joined') DESC NULLS LAST LIMIT 1`,
             [programUuid, partnerUuid],
         );
         return row ?? null;

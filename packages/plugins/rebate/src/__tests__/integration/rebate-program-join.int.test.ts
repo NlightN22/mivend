@@ -7,6 +7,9 @@ import {
     code,
     ctx,
     db,
+    decisions,
+    filings,
+    withdrawn,
     input,
     join,
     joins,
@@ -14,6 +17,7 @@ import {
     reads,
     resetProgramHarness,
     rows,
+    setActorErpId,
     setVerdict,
     startProgramHarness,
     stopProgramHarness,
@@ -120,7 +124,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
         expect(await code(join(uuid, PARTNER_B))).toBe('PROGRAM_NOT_ACTIVE');
     });
 
-    it('exits by date only, keeps the row, is idempotent and does not allow a rejoin', async () => {
+    it('exits by date only, keeps the row and is idempotent', async () => {
         const uuid = await activeProgram();
         expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
         await join(uuid);
@@ -130,8 +134,230 @@ describe('RebateProgramJoinService on real Postgres', () => {
             status: 'exited',
             exitedOn: '2027-03-15',
         });
-        expect(await code(join(uuid))).toBe('ALREADY_EXITED');
+        // The new turnover would start inside the period already counted for the old participation.
+        expect(await code(join(uuid))).toBe('REJOIN_TOO_EARLY');
         expect(await rows()).toBe(1);
         expect(await code(joins.exit(ctx, uuid, PARTNER_A, 'soon'))).toBe('INVALID');
+    });
+
+    it('files a rejoin as a new participation that joins only when approved', async () => {
+        const uuid = await activeProgram();
+        const first = await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        setActorErpId(null);
+        expect(await code(join(uuid))).toBe('NO_ERP_ID');
+        setActorErpId('erp-1');
+        const [second, repeat] = await Promise.all([join(uuid), join(uuid)]);
+        expect(repeat).toBe(second);
+        expect(second).not.toBe(first);
+        expect(await rows()).toBe(2);
+        expect(filings).toEqual([{ participationUuid: second, initiatorErpId: 'erp-1' }]);
+        expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
+            status: 'approval',
+            countedFrom: '2027-01-01',
+        });
+
+        const decision = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
+        const applied = await Promise.all([
+            decisions.applyDecision(ctx, decision),
+            decisions.applyDecision(ctx, decision),
+        ]);
+        expect(applied.filter(r => r.applied)).toHaveLength(1);
+        expect(await decisions.applyDecision(ctx, decision)).toMatchObject({ applied: false });
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('joined');
+    });
+
+    it('withdraws a pending rejoin: a late decision cannot revive it and it can be filed again', async () => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        const second = await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        expect(withdrawn).toEqual([second]);
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('declined');
+        const late = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
+        expect(await decisions.applyDecision(ctx, late)).toMatchObject({ applied: false });
+        expect(await join(uuid)).toBe(second);
+        expect(await decisions.applyDecision(ctx, late)).toMatchObject({ applied: false });
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('approval');
+    });
+
+    it('files a declined rejoin again as its next version', async () => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        const second = await join(uuid);
+        const rejected = { participationUuid: second, attempt: 1, outcome: 'rejected' as const };
+        await decisions.applyDecision(ctx, rejected);
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('declined');
+
+        expect(await join(uuid)).toBe(second);
+        expect(await decisions.applyDecision(ctx, rejected)).toMatchObject({ applied: false });
+        expect(
+            await db.query(
+                `SELECT attempt, status FROM rebate_program_participation WHERE uuid = $1`,
+                [second],
+            ),
+        ).toEqual([{ attempt: 2, status: 'approval' }]);
+        expect(filings).toHaveLength(2);
+    });
+
+    it('takes the goal of a participant from where the goal kind says', async () => {
+        const uuid = await activeProgram();
+        const kind = (value: string): Promise<unknown> =>
+            db.query(`UPDATE rebate_program SET "goalKind" = $1, "goalAmount" = NULL`, [value]);
+        await kind('agreed');
+        await expect(join(uuid)).rejects.toMatchObject({ issues: ['GOAL_AMOUNT_REQUIRED'] });
+        await join(uuid, PARTNER_A, 4000);
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.goalAmount).toBe(4000);
+        await kind('commitment');
+        await expect(join(uuid, PARTNER_B, 300)).rejects.toMatchObject({
+            issues: ['GOAL_AMBIGUOUS'],
+        });
+        await expect(join(uuid, PARTNER_B)).rejects.toMatchObject({
+            issues: ['GOAL_COMMITMENT_REQUIRED'],
+        });
+    });
+});
+
+describe('a portal application of the client', () => {
+    const apply = (programUuid: string): Promise<string> =>
+        joins.join(
+            ctx,
+            { programUuid, partnerUuid: PARTNER_A, goalAmount: null, baseAmount: null },
+            7,
+            'client',
+        );
+    const publish = (): Promise<unknown> =>
+        db.query(`UPDATE rebate_program SET "publishedToClient" = true`);
+    const left = async (): Promise<string> => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = current_date - 1,
+                    "publishedToClient" = true`,
+        );
+        await db.query(
+            `UPDATE rebate_program SET "periodFrom" = current_date - 30, "periodTo" = current_date + 30`,
+        );
+        return uuid;
+    };
+
+    beforeEach(async () => {
+        await db.query(
+            `ALTER TABLE administrator ADD COLUMN IF NOT EXISTS "customFieldsErpid" varchar`,
+        );
+        await db.query(`ALTER TABLE administrator ADD COLUMN IF NOT EXISTS "deletedAt" timestamp`);
+        await db.query(`TRUNCATE partner_owner_assignment, staff_position RESTART IDENTITY`);
+        await db.query(
+            `CREATE TABLE IF NOT EXISTS employee_manager ("erpId" varchar, "managerErpIds" text[], "isActive" boolean default true, "isDeleted" boolean default false)`,
+        );
+        await db.query(`TRUNCATE employee_manager`);
+        await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('owner-erp')`);
+        await db.query(`INSERT INTO staff_position ("administratorId") VALUES ('1')`);
+        await db.query(
+            `INSERT INTO partner_owner_assignment ("partnerId", "positionId", "validFrom") VALUES (1, 1, '2020-01-01')`,
+        );
+    });
+
+    it('files a rejoin in the name of the partner manager, once under parallel calls', async () => {
+        const uuid = await left();
+        await publish();
+        filings.length = 0;
+        const [first, second] = await Promise.all([apply(uuid), apply(uuid)]);
+        expect(first).toBe(second);
+        expect(filings).toEqual([{ participationUuid: first, initiatorErpId: 'owner-erp' }]);
+        const [row] = await db.query(
+            `SELECT status, "joiningMode", "publishedToClient" FROM rebate_program_participation WHERE uuid = $1`,
+            [first],
+        );
+        expect(row).toEqual({ status: 'approval', joiningMode: 'client', publishedToClient: true });
+    });
+
+    it('files a first joining for approval, without an exit date, once under parallel calls', async () => {
+        const uuid = await activeProgram();
+        expect(await code(apply(uuid))).toBe('NOT_FOUND');
+        await publish();
+        filings.length = 0;
+        const [first, second] = await Promise.all([apply(uuid), apply(uuid)]);
+        expect(first).toBe(second);
+        expect(filings).toEqual([{ participationUuid: first, initiatorErpId: 'owner-erp' }]);
+        const [row] = await db.query(
+            `SELECT status, "joiningMode", "publishedToClient", "previousExitDate", attempt FROM rebate_program_participation WHERE uuid = $1`,
+            [first],
+        );
+        expect(row).toEqual({
+            status: 'approval',
+            joiningMode: 'client',
+            publishedToClient: true,
+            previousExitDate: null,
+            attempt: 1,
+        });
+    });
+
+    it('lets a declined first application be filed again after the pause', async () => {
+        const uuid = await activeProgram();
+        await publish();
+        const first = await apply(uuid);
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'declined', "updatedAt" = now() WHERE uuid = $1`,
+            [first],
+        );
+        expect(await code(apply(uuid))).toBe('REAPPLY_TOO_SOON');
+        await db.query(
+            `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours'`,
+        );
+        expect(await code(apply(uuid))).toBe('ok');
+    });
+
+    it('treats an internal exit as a first joining, but never touches an internal live participation', async () => {
+        const uuid = await left();
+        await publish();
+        await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = false`);
+        const created = await apply(uuid);
+        const [row] = await db.query(
+            `SELECT status, "previousExitDate" FROM rebate_program_participation WHERE uuid = $1`,
+            [created],
+        );
+        expect(row).toEqual({ status: 'approval', previousExitDate: null });
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'joined' WHERE uuid = $1`,
+            [created],
+        );
+        await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = false`);
+        expect(await code(apply(uuid))).toBe('NOT_FOUND');
+    });
+
+    it('does not rejoin without a responsible manager', async () => {
+        const uuid = await left();
+        await publish();
+        await db.query(`TRUNCATE partner_owner_assignment`);
+        expect(await code(apply(uuid))).toBe('NO_ERP_ID');
+        expect(await rows()).toBe(1);
+    });
+
+    it('refuses a manager who is a head, because Work would skip the approver step of the initiator', async () => {
+        const uuid = await left();
+        await publish();
+        await db.query(
+            `INSERT INTO employee_manager ("erpId", "managerErpIds") VALUES ('sub-1', ARRAY['owner-erp'])`,
+        );
+        expect(await code(apply(uuid))).toBe('NO_ERP_ID');
+    });
+
+    it('makes a declined client wait 24 hours before the next application', async () => {
+        const uuid = await left();
+        await publish();
+        const first = await apply(uuid);
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'declined', "updatedAt" = now() WHERE uuid = $1`,
+            [first],
+        );
+        expect(await code(apply(uuid))).toBe('REAPPLY_TOO_SOON');
+        await db.query(
+            `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours' WHERE uuid = $1`,
+            [first],
+        );
+        expect(await code(apply(uuid))).toBe('ok');
     });
 });

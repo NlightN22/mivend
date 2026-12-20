@@ -15,6 +15,8 @@ query RebatePartnerCard($partnerUuid: String!) {
                 nextRatePercent
                 missingToNext
                 goalPercent
+                volumeKg
+                unweighedAmount
                 factBase
                 dataDate
                 assortment {
@@ -71,6 +73,8 @@ query RebatePartnerCard($partnerUuid: String!) {
                 nextRatePercent
                 missingToNext
                 goalPercent
+                volumeKg
+                unweighedAmount
                 factBase
                 dataDate
                 assortment {
@@ -96,7 +100,9 @@ query RebatePartnerCard($partnerUuid: String!) {
                 threshold
                 ratePercent
             }
+            goalKind
             goalAmount
+            rejoin
         }
         settlements {
             settlement {

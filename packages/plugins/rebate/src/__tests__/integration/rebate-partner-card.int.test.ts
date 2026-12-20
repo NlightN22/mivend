@@ -42,14 +42,14 @@ beforeAll(async () => {
         "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
-    await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
-        "factBase" bigint, "factDataDate" timestamp)`);
-    await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
+    await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), "unweighedAmount" bigint,  assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
+        "factBase" bigint, "factDataDate" timestamp, "programUuid" uuid, "amountAccrued" bigint)`);
+    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);
-    await db.query(`CREATE TABLE rebate_program (assortment jsonb, "settlementInterval" varchar, id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
-        currency varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitPerParticipant" bigint, "goalAmount" bigint)`);
-    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid default gen_random_uuid(), "programUuid" uuid, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, "settlementInterval" varchar, id serial primary key, uuid uuid, number varchar, status varchar, "templateUuid" uuid,
+        currency varchar, "periodFrom" date, "periodTo" date, scale jsonb, "limitPerParticipant" bigint, "goalAmount" bigint, "goalKind" varchar default 'threshold')`);
+    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid default gen_random_uuid(), "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, "joinedAt" timestamp default now(), status varchar default 'joined', "exitedOn" date)`);
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, definition jsonb)`,

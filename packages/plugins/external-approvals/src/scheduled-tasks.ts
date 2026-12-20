@@ -13,6 +13,7 @@ import {
     createContractLimitApprovalSenderTask,
     createPartnerCreditApprovalSenderTask,
 } from './credit-limit-sender-tasks';
+import { RebateRequestCancelService } from './rebate-agreement/rebate-request-cancel.service';
 import { RebateAgreementRequestSenderService } from './rebate-agreement/rebate-agreement-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
@@ -160,7 +161,8 @@ export function createRebateAgreementApprovalSenderTask(
         schedule: cronEveryMs(SEND_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            return injector.get(RebateAgreementRequestSenderService).processDue();
+            const sent = await injector.get(RebateAgreementRequestSenderService).processDue();
+            return { ...sent, ...(await injector.get(RebateRequestCancelService).processDue()) };
         },
     });
 }

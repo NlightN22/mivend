@@ -14,6 +14,10 @@ const QUERIES: Array<[string, string]> = [
         `query { rebateProgramsForMe { uuid assortment { target items { kind name } } } }`,
     ],
     [
+        'rebateOpenProgramsForMe',
+        `query { rebateOpenProgramsForMe { uuid scale { threshold ratePercent } } }`,
+    ],
+    [
         'rebateProgressForMe',
         `query($u: String!) { rebateProgressForMe(agreementUuid: $u) { ratePercent forecastTurnover forecastBonusAmount assortment { bought missing { name } } } }`,
     ],
@@ -53,6 +57,21 @@ describe('rebate program acceptance by the client', () => {
     it('finds no program for a customer whose partner has none', async () => {
         const token = await customerToken('customer-a');
         const result = await shop<Record<string, unknown>>(token, ACCEPT, { u: UUID });
+        expect(result.errors.join()).toContain('rebate.NOT_FOUND');
+    });
+});
+
+const APPLY = `mutation($u: String!) { applyForRebateProgram(programUuid: $u) }`;
+
+describe('rebate program application by the client', () => {
+    it('finds no program for a signed-out caller, which has no partner', async () => {
+        const result = await shop<Record<string, unknown>>('', APPLY, { u: UUID });
+        expect(result.errors.join()).toContain('rebate.NOT_FOUND');
+    });
+
+    it('finds no program for a customer whose partner has none', async () => {
+        const token = await customerToken('customer-a');
+        const result = await shop<Record<string, unknown>>(token, APPLY, { u: UUID });
         expect(result.errors.join()).toContain('rebate.NOT_FOUND');
     });
 });

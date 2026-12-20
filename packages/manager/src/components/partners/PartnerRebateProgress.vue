@@ -2,7 +2,13 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
-import { formatDate, formatDateTime, formatMoney, formatPercent } from '../../i18n/format';
+import {
+    formatDate,
+    formatDateTime,
+    formatKilograms,
+    formatMoney,
+    formatPercent,
+} from '../../i18n/format';
 import type { RebateAgreement, RebateProgress } from '../../api/rebate';
 import { rebateProgressView } from '../../utils/rebateView';
 import { growthPending } from '../../utils/partnerRebateCard';
@@ -77,13 +83,34 @@ const view = computed(() =>
             :max="100"
             :label="
                 t('partners.rebate.toNext', {
-                    missing: formatMoney(view.next?.missing ?? 0, agreement.currency),
+                    missing:
+                        progress.volumeKg == null
+                            ? formatMoney(view.next?.missing ?? 0, agreement.currency)
+                            : formatKilograms(view.next?.missing ?? 0),
                     rate: formatPercent(view.next?.ratePercent ?? 0),
                 })
             "
         />
         <p v-else class="rebate-progress__meta" data-testid="partner-rebate-top-step">
             {{ t('partners.rebate.topStep') }}
+        </p>
+        <p
+            v-if="progress.volumeKg != null"
+            class="rebate-progress__meta"
+            data-testid="partner-rebate-volume"
+        >
+            {{ t('rebateVolume.shipped', { volume: formatKilograms(progress.volumeKg) }) }}
+        </p>
+        <p
+            v-if="progress.unweighedAmount"
+            class="rebate-progress__meta"
+            data-testid="partner-rebate-unweighed"
+        >
+            {{
+                t('rebateVolume.unweighed', {
+                    amount: formatMoney(progress.unweighedAmount, agreement.currency),
+                })
+            }}
         </p>
         <p class="rebate-progress__meta">
             {{

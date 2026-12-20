@@ -3,6 +3,8 @@ import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import type { TermIssue } from './templates/document-terms';
+import { GROWTH_METRIC, growthIssues, type GrowthIssue, type GrowthTerms } from './rebate-growth';
+import { VOLUME_METRIC } from './rebate-volume';
 
 export interface RebateProgramDraft {
     templateUuid: string;
@@ -17,6 +19,7 @@ export interface RebateProgramDraft {
     goalKind: string;
     goalAmount: number | null;
     assortment?: AssortmentTerms | null;
+    growth?: GrowthTerms | null;
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
     zeroBaseAllowed: boolean;
@@ -28,6 +31,7 @@ export type ProgramIssue =
     | ScaleIssue
     | TermIssue
     | AssortmentIssue
+    | GrowthIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
@@ -37,7 +41,8 @@ export type ProgramIssue =
     | 'LIMIT_INVALID'
     | 'BASE_PERIOD_INVALID'
     | 'BUDGET_POLICY_NOT_ALLOWED'
-    | 'RATE_ABOVE_TEMPLATE_MAXIMUM';
+    | 'RATE_ABOVE_TEMPLATE_MAXIMUM'
+    | 'VOLUME_GOAL_NOT_ALLOWED';
 
 // The template carries the allowed metrics, intervals, goal kinds and budget policies; the code only checks the program against them.
 export function validateProgram(
@@ -59,7 +64,15 @@ export function validateProgram(
     if (!(rules.budgetPolicies ?? []).includes(draft.budgetPolicy)) {
         issues.add('BUDGET_POLICY_NOT_ALLOWED');
     }
-    if (draft.goalAmount !== null && !wholePositive(draft.goalAmount)) {
+    // No money goal, of the program or of a participant, stands beside a kilogram scale.
+    if (
+        draft.metric === VOLUME_METRIC &&
+        (draft.goalKind !== 'threshold' || draft.goalAmount !== null)
+    )
+        issues.add('VOLUME_GOAL_NOT_ALLOWED');
+    // Only the single threshold is a figure of the program; the other kinds set it per participant.
+    const figure = draft.goalAmount;
+    if (figure !== null && (draft.goalKind !== 'threshold' || !wholePositive(figure))) {
         issues.add('GOAL_AMOUNT_INVALID');
     }
     const { limitPerParticipant: each, limitProgram: total } = draft;
@@ -71,6 +84,9 @@ export function validateProgram(
         issues.add('LIMIT_INVALID');
     }
     assortmentIssues(draft).forEach(issue => issues.add(issue));
+    growthIssues({ ...draft, goalPartnerCommitmentUuid: null }).forEach(issue => issues.add(issue));
+    if (draft.metric === GROWTH_METRIC && draft.goalKind !== 'threshold')
+        issues.add('GOAL_NOT_APPLICABLE');
     if (!baseValid(draft)) issues.add('BASE_PERIOD_INVALID');
     const ceiling = rules.maxRatePercent;
     if (ceiling !== undefined && draft.scale.some(step => step.ratePercent > ceiling)) {
@@ -86,7 +102,30 @@ function baseValid(draft: RebateProgramDraft): boolean {
     return validDay(from) && validDay(to) && from <= to && to < draft.periodFrom;
 }
 
-export type JoinIssue = 'GOAL_AMOUNT_INVALID' | 'BASE_AMOUNT_INVALID' | 'GOAL_AMBIGUOUS';
+export type JoinIssue =
+    | 'GOAL_AMOUNT_INVALID'
+    | 'BASE_AMOUNT_INVALID'
+    | 'GOAL_AMBIGUOUS'
+    | 'GOAL_AMOUNT_REQUIRED'
+    | 'VOLUME_GOAL_NOT_ALLOWED'
+    | 'GOAL_COMMITMENT_REQUIRED';
+
+// The goal a participant of this kind of program must bring; the single threshold brings none.
+export function goalKindIssues(
+    goalKind: string,
+    typed: number | null,
+    link: string | null | undefined,
+): JoinIssue[] {
+    if (goalKind === 'commitment') {
+        if (typed !== null) return ['GOAL_AMBIGUOUS'];
+        return link ? [] : ['GOAL_COMMITMENT_REQUIRED'];
+    }
+    if (goalKind === 'agreed') {
+        if (link) return ['GOAL_AMBIGUOUS'];
+        return typed === null ? ['GOAL_AMOUNT_REQUIRED'] : [];
+    }
+    return [];
+}
 
 export function validateJoin(goalAmount: number | null, baseAmount: number | null): JoinIssue[] {
     const issues: JoinIssue[] = [];

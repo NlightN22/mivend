@@ -4,6 +4,7 @@ export const COMMERCIAL_APPROVAL_KINDS = [
     'price.below-floor',
     'rebate.agreement',
     'rebate.program',
+    'rebate.participation',
     'rebate.settlement',
 ] as const;
 

@@ -3,12 +3,14 @@ import type { RequestContext } from '@vendure/core';
 import {
     RebateApprovalService,
     RebateOverlapService,
+    RebateParticipationApprovalService,
     RebateProgramApprovalService,
     RebateSettlementApprovalService,
 } from '@mivend/plugin-rebate';
 import type { RebateApprovalOutcome } from '@mivend/plugin-rebate';
 
 import { REBATE_OVERLAP_APPROVAL_TYPE } from './rebate-overlap-body';
+import { REBATE_PARTICIPATION_APPROVAL_TYPE } from './rebate-participation-body';
 import { REBATE_PROGRAM_APPROVAL_TYPE } from './rebate-program-body';
 import { REBATE_SETTLEMENT_APPROVAL_TYPE } from './rebate-settlement-body';
 
@@ -33,7 +35,7 @@ export interface RebateDocument {
     ): Promise<RebateDocumentDecision>;
 }
 
-// The one outbox holds agreements, mass programs, settlements and overlaps; this picks the owner of a row.
+// The one outbox holds agreements, mass programs, rejoins, settlements and overlaps; this picks the owner of a row.
 @Injectable()
 export class RebateDocuments {
     constructor(
@@ -41,6 +43,7 @@ export class RebateDocuments {
         private readonly programs: RebateProgramApprovalService,
         private readonly settlements: RebateSettlementApprovalService,
         private readonly overlaps: RebateOverlapService,
+        private readonly participations: RebateParticipationApprovalService,
     ) {}
 
     of(request: RebateDocumentRequest): RebateDocument {
@@ -70,6 +73,18 @@ export class RebateDocuments {
                         outcome === 'returned' ? 'cancelled' : outcome,
                         approvalId,
                     ),
+            };
+        }
+        if (requestBody.approvalType === REBATE_PARTICIPATION_APPROVAL_TYPE) {
+            return {
+                label: 'rebate participation',
+                withLock: (ctx, work) => this.participations.withLock(ctx, uuid, work),
+                apply: (ctx, outcome) =>
+                    this.participations.applyDecision(ctx, {
+                        participationUuid: uuid,
+                        attempt: version,
+                        outcome,
+                    }),
             };
         }
         if (requestBody.approvalType === REBATE_PROGRAM_APPROVAL_TYPE) {

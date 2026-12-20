@@ -70,15 +70,15 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         status varchar, "periodFrom" date, "recipientCounterpartyId" int)`);
-    await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
+    await db.query(`CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,
         "limitProgram" bigint, "budgetPolicy" varchar, version int default 1, "requiresAcceptance" boolean default false)`);
     await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
         channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
         UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
-    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, status varchar default 'joined', id serial primary key, uuid uuid, "programUuid" uuid,
         "programVersion" int, "partnerUuid" uuid, "exitedOn" date, "recipientCounterpartyId" int)`);
-    await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
+    await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), "unweighedAmount" bigint,  assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
         unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`);
@@ -174,6 +174,35 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         expect([await accrued(), await paid()]).toEqual([5_000, 5_000]);
     });
 
+    const rejoined = async (): Promise<void> => {
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'exited' WHERE uuid = $1`,
+            [participation(1)],
+        );
+        await db.query(
+            `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid") VALUES ($1, $2, 1, $3)`,
+            [participation(9), PROGRAM, partner(1)],
+        );
+    };
+
+    it('gives the partner one limit per program across an exit and a rejoin', async () => {
+        await program(`"limitPerParticipant" = 30000`);
+        await accrue(1);
+        await settle(1);
+        await rejoined();
+        await accrue(9);
+        await settle(9);
+        expect([await accrued(), await paid()]).toEqual([30_000, 30_000]);
+    });
+
+    it('keeps the one limit when both participations are booked in parallel', async () => {
+        await program(`"limitPerParticipant" = 25000`);
+        await rejoined();
+        await Promise.all([accrue(1), accrue(9)]);
+        await Promise.all([settle(1), settle(9)]);
+        expect([await accrued(), await paid()]).toEqual([25_000, 25_000]);
+    });
+
     it('never books over the program budget with parallel accruals and settlements', async () => {
         await program(`"limitProgram" = 50000`);
         await Promise.all(PARTICIPANTS.map(n => accrue(n)));
@@ -198,11 +227,21 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         expect(await accrue(2, '2027-04-10')).toBe('unchanged');
     });
 
-    it('ignores the budget as a forecast and refuses the proportional policy', async () => {
-        await program(`"limitProgram" = 1000, "budgetPolicy" = 'cut-proportionally'`);
-        expect(await accrue(1)).toBe('skipped');
-        expect(await settle(1)).toEqual([]);
-        await program(`"budgetPolicy" = 'forecast-only'`);
+    it('shares a short budget in proportion, also when the settlements race', async () => {
+        await program(`"limitProgram" = 40000, "budgetPolicy" = 'cut-proportionally'`);
+        await Promise.all(PARTICIPANTS.map(n => accrue(n)));
+        expect(await accrued()).toBe(80_000);
+        await Promise.all(PARTICIPANTS.map(n => settle(n)));
+        expect([await paid(), await total('rebate_settlement', 'GREATEST(amount, 0)')]).toEqual([
+            40_000, 40_000,
+        ]);
+        expect(
+            await db.query(`SELECT DISTINCT amount::int AS amount FROM rebate_settlement`),
+        ).toEqual([{ amount: 10_000 }]);
+    });
+
+    it('ignores the budget as a forecast', async () => {
+        await program(`"limitProgram" = 1000, "budgetPolicy" = 'forecast-only'`);
         expect(await accrue(1)).toBe('accrued');
         expect(await accrued()).toBe(20_000);
     });

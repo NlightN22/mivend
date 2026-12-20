@@ -21,7 +21,8 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Settlement approval in the approvals service, with adjustment and recalculation and the mine / department / all switch of the registries | implemented |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
-| Volume metric, payment condition, progressive scale of mass programs | later |
+| Volume metric (kilograms) | implemented (section "Volume metric") |
+| Payment condition, progressive scale of mass programs | later |
 
 ## Model
 
@@ -64,6 +65,24 @@ sales lines in proportion to their amounts (the same line allocation as for the 
 - **`ratePercent`** kept with slices, settlements and messages is the rate of the highest step reached, so
   `turnover x rate` is more than the amount. The Work contract has no scale-method field: the approver learns it from the
   template name. The reserve rate stays the highest step (an upper bound).
+
+## Volume metric (6.45.0)
+
+Templates `rebate-volume` (agreement) and `rebate-program-volume` (programme). Scale thresholds are whole kilograms of
+goods shipped net of returns; the payout is a percent of the money of the same goods (owner decisions 2026-12-20,
+ADR-010). Code: `rebate-volume.ts`.
+
+- The kilograms and the money come from the same analytics sales lines (`ListSalesLines`, contract v0.33.0,
+  `weight_kg` at sale). Goods without a weight (`weight_unknown`) are left out of both; their money is stored as
+  `unweighedAmount` and shown on progress, the settlement page and the client view. Unknown lines keep the fact unknown.
+- The data date of the fact is the analytics `data_as_of`.
+- No money goal stands beside a kilogram scale, on the document or per participant (`VOLUME_GOAL_NOT_ALLOWED`).
+- The step reached by kilograms gives one rate for that money (`volumeScale`). Slices and settlements keep `volumeKg`;
+  the settlement request sends it as `achievedVolumeKg` (omitted when returns made it negative). Limit and concession
+  estimate stay money. The price floor reserves the highest step, as for turnover.
+- A recovery takes the returned kilograms off the settled weight and re-reads the step.
+- There is no forecast and no "amount at goal".
+- Migration `1791820000000-rebate-volume` also publishes the built-in draft template.
 
 ## Settlement
 
@@ -375,20 +394,26 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   progress shows it). The goal is progress only; the scale decides the money.
 - `limitPerParticipant` caps the cumulative amount of one participant. `limitProgram` with `budgetPolicy = stop` is a
   contractual cap taken in booking order: a participant gets at most what the others left, where each of the others
-  counts the larger of accrued and settled. `forecast-only` never caps. `cut-proportionally` with a program limit is not
-  implemented: nothing is accrued or settled and a warning is logged.
+  counts the larger of accrued and settled. `forecast-only` never caps. `cut-proportionally` accrues without the program
+  budget; a settlement pays the participant `earned x min(1, budget / (earned of all participants))` (cumulative, rounded
+  down), never more than the budget minus what the others were paid, and nothing already paid is clawed back. A
+  settlement of such a program cannot be recalculated in review (`BASIS_UNAVAILABLE`).
 - All accruals and settlements of one program run under the lock `rebate-program:<uuid>` (also join, exit, status), so
   the budget cannot be overdrawn by parallel writers. The turnover is read under the lock, one participant at a time.
 - The ERP `ready` event of a program settlement carries the participation uuid as `agreementUuid` and the program number
   as `agreementNumber`.
 - The settlement registry, the settlement card and the partner card history show program settlements with the program as
   the source; the partner is the one of the participation.
-- Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
+- Client view and application: section "Client portal of mass programmes".
 
-Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
-confirmation and automatic joining, the approval kind in Work (see below), rejoining
-after an exit.
+Not built (later): base period and zero-base logic, client
+confirmation and automatic joining, the approval kind in Work (see below).
 
+- **Goal kinds (6.45.0).** `threshold`: one figure of the programme. `commitment`: each participant links a partner
+  commitment in money of the programme's currency and period (its target is copied). `agreed`: a figure typed per
+  participant. The last two refuse a programme figure and require their own at joining (`GOAL_COMMITMENT_REQUIRED`,
+  `GOAL_AMOUNT_REQUIRED`), rejoining included. Migration `1791822000000-rebate-goal-kinds` adds them to the built-in
+  programme templates.
 - **Program activation.** A draft never becomes active from the API. `submitRebateProgram` (draft to approval, under the lock
   `rebate-program:<uuid>`, needs a valid draft, participant rules and the actor's ERP id) queues a `rebate.program` request
   in the outbox of agreements (`external_rebate_agreement_approval_request`, unique program uuid + version). Approved makes
@@ -409,7 +434,46 @@ after an exit.
   still follows the data: the rules are approved, not a member list.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
-- **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
+- **Rejoining after an exit (6.45.0)** is a new application with a new approval; progress is not restored.
+  `joinRebateProgram` of an exited partner adds a participation row in status `approval` (only rows that are not `exited`
+  are unique per program and partner) and queues `rebate.participation` (documentId the participation uuid,
+  documentVersion the attempt). Approved makes it `joined` unless the program has ended or another rebate now overlaps;
+  anything else makes it `declined`, and applying again files the next attempt on the same row.
+  `countedFrom` (today, or the program start) is the first day of turnover; settlement periods stay those of the
+  program. It must be after the exit date (`REJOIN_TOO_EARLY`), so no day is counted twice. The old row keeps its own
+  settlements. `limitPerParticipant` is per partner per program: each participation may book only what the partner's
+  other participations have not taken (larger of accrued and settled), and `concessionEstimate` of the request is that
+  remaining limit. Pending and declined rows accrue nothing.
+- **Withdrawing a pending rejoin.** `exitRebateProgram` of a participation in status `approval` makes it `declined` and
+  cancels its request (a queued one never leaves; a delivered one is cancelled by the sender task, migration
+  `1791823000000-rebate-request-cancel`). A late decision is ignored; applying again files the next attempt.
+
+## Paid base and overdue-debt hold (#484)
+
+- **Only paid goods count.** The fact of a turnover or volume rebate (steps, accrual, settlement, progress) is the paid
+  part of the shipped sales. A sale is paid per sale, not per order, by the settlement ledger: the existing debt ageing
+  (`AGING_CTE`, oldest debt closed first) gives each sale document the share of its entries that is no longer open;
+  `RebatePaymentsAdapter` (plugin settlement) registers it in `RebatePaymentPort`. The fact port takes the sales lines of
+  the window, and the unpaid part (`unpaidAmount`, kilograms and money for volume) is cut off the analytics figure.
+- **Owner-open details (decided here).** A partly paid sale counts by its paid fraction; a return lowers the sale it
+  names and the fraction applies to what is left; a sale the ledger has no customer-contract entry for counts as unpaid;
+  the steps follow the paid turnover too (shipped is not the achievement base); growth rebates keep the shipped turnover,
+  because their base is fixed from shipped sales; without a registered payment source (no ledger) every sale counts as paid;
+  lines or ledger unreadable is an unknown fact, never the shipped figure.
+- **Overdue debt holds the bonus.** While the partner has overdue debt in the settlement currency, a settlement is kept
+  (calculated, reviewable) but is not sent to approval: `submit` refuses with `OVERDUE_DEBT` and the settlement card
+  carries `sendBlockedReason = OVERDUE_DEBT`, so the manager sees why. The check is live, so the hold lifts by itself once
+  the debt is paid; an unreadable debt holds too. Debt that falls overdue after the period end also holds (no snapshot is
+  stored). Closing a debt with the bonus (offset) is #518, not built.
+
+## Client portal of mass programmes
+
+- `rebateProgramsForMe`: the latest participation per published programme when that participation is published (`joined`, `approval`, `declined`, `exited`), until 365 days after the programme ends, with scale steps and settlements of the partner's published participations. Progress is shown while joined.
+- `rebateOpenProgramsForMe`: published active programmes whose participant rules match the partner (`unknown` hides) and that the list above does not show; `canApply` is false for a programme with a goal per participant (manager only). An internal participation that was left counts as never taken.
+- `applyForRebateProgram(programUuid, comment)`: a first joining or a rejoin, filed as `rebate.participation` with the partner's responsible manager as initiator; the row is published to the client and has `joiningMode = 'client'`. The join rules and locks are those of the manager. The client gets `rebate.NOT_FOUND`, `PROGRAM_NOT_ACTIVE`, `PROGRAM_ENDED`, `REJOIN_TOO_EARLY` or `UNAVAILABLE`; overlap, scope and internal reasons are not named.
+- Initiator: the partner's responsible manager, refused when that manager is a head (`employee_manager` lists them as a direct manager), since Work would skip their approver step. After a declined application the client waits 24 hours (`REAPPLY_TOO_SOON`; `reapplyAfter` tells when).
+- Not offered for self-service: programmes with a goal per participant (`agreed`, `commitment`). Since Work 6.46.0 a first joining is sent without `previousExitDate`.
+- An acting session (staff as the customer) can neither accept terms nor apply.
 
 ## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
 
@@ -433,7 +497,7 @@ A program carries `requiresAcceptance` (default false, set in the draft with `sa
 
 ## Growth metric ("growth over a base")
 
-An agreement (not a program) can pay for growth of the turnover over a base. Owner decisions of 2026-12-15.
+An agreement or a program can pay for growth of the turnover over a base. Owner decisions of 2026-12-15. A program stores the rule once (`rebate_program.growth`, same terms: base source and minimum base, template `rebate-program-growth`, one threshold goal kind, no money goal); every participation has a base of its own, fixed per interval by the same service, keyed by the participation uuid, and the Work request carries the rule as `rebateProgram.growth.comparison` (`previous-period` or `year-ago`, contract 6.30.0, no contract change). The program progress of a participant shows no growth base yet (the settlement path judges it). The contract has no minimum-base field, so the minimum is written into `zeroBasePolicy` for the approver. A participant who counts from a later day (rejoin) or leaves early is compared over the same days: the base period is derived from the counted days only (the interval start moved to `countedFrom`, the end cut at the exit date), so a partial interval is not set against a full base. A first joining has no later counting day, so it is judged over the whole interval like everyone.
 
 - **Agreed in advance** and stored in the approved version (`rebate_agreement.growth`): the source of the base, `year-before` (the same interval a year earlier) or `previous` (the stretch of the same length right before the interval), and an optional minimum base. The scale thresholds are whole percents of growth (at least 1), the rate applies to the whole turnover of the interval. No money goal. A source whose base would reach into the interval it judges (for example a year before for an interval longer than a year) is refused (`BASE_PERIOD_OVERLAP`).
 - **Formula.** Growth is judged per settlement interval, like an assortment: base = turnover of the source period (same scope, rules and counterparty links as the fact); the effective base is the larger of it and the minimum base; a step is reached when the turnover is at least `effective base x (100 + threshold) / 100`, rounded up to a unit. The rate of the highest step reached is paid on the whole turnover of the interval, so the growth scale is turned into an ordinary turnover scale over the fixed base and accrual, limit and overlap code stay the same. Nothing paid before is subtracted (each interval is judged alone).

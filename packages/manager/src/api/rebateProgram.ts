@@ -23,6 +23,7 @@ import {
     type RebateProgramsQuery,
     type SaveRebateProgramDraftInput,
 } from './generated/graphql';
+import type { JoinGoalInput } from '../utils/rebateJoinGoal';
 
 export type RebateProgram = RebateProgramsQuery['rebatePrograms'][number];
 export type RebateProgramCard = NonNullable<RebateProgramByUuidQuery['rebateProgram']>;
@@ -101,8 +102,9 @@ export async function transitionProgram(uuid: string, kind: ProgramTransition): 
 export async function joinProgram(
     programUuid: string,
     partnerUuid: string,
+    extra: JoinGoalInput & { comment?: string } = {},
 ): Promise<RebateProgramParticipation> {
-    return (await adminApi(JoinRebateProgramDocument, { programUuid, partnerUuid }))
+    return (await adminApi(JoinRebateProgramDocument, { programUuid, partnerUuid, ...extra }))
         .joinRebateProgram;
 }
 

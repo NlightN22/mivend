@@ -3,11 +3,12 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { RebateTemplateRules } from './rebate-agreement-validate';
-import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+import { type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { agreementGoalSql } from './rebate-goal';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
+import { measuredProgress } from './rebate-volume';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import type { GrowthProgress, GrowthTerms } from './rebate-growth';
 import type { FieldRule } from './templates/mechanism-template.types';
@@ -29,6 +30,7 @@ type AgreementProgress = RebateProgress & {
 };
 
 interface ProgressRow {
+    metric: string;
     version: number;
     scale: RebateScaleStep[];
     goalAmount: string | null;
@@ -125,7 +127,7 @@ export class RebateReadService {
             ctx,
             `SELECT uuid, number, "agreementUuid", "periodFrom"::text, "periodTo"::text, "factBase"::float8 AS "factBase",
                     "ratePercent"::float8 AS "ratePercent", "settledBefore"::float8 AS "settledBefore", (amount + "adjustmentAmount")::float8 AS amount,
-                    status, "erpTransferStatus", "baseFigure"
+                    status, "erpTransferStatus", "baseFigure", "volumeKg"::float8 AS "volumeKg", "unweighedAmount"::float8 AS "unweighedAmount"
                FROM rebate_settlement WHERE "agreementUuid" = $1 ORDER BY "periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],
         );
@@ -137,7 +139,7 @@ export class RebateReadService {
         const [agreement] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT version, scale, ${agreementGoalSql('rebate_agreement')}::text AS "goalAmount", assortment, growth, "partnerUuid", currency,
+            `SELECT version, metric, scale, ${agreementGoalSql('rebate_agreement')}::text AS "goalAmount", assortment, growth, "partnerUuid", currency,
                     "periodFrom"::text AS "periodFrom", "periodTo"::text AS "periodTo", "settlementInterval"
                FROM rebate_agreement WHERE uuid = $1 LIMIT 1`,
             [agreementUuid],
@@ -145,10 +147,17 @@ export class RebateReadService {
         if (!agreement) return null;
         if (agreement.assortment || agreement.growth)
             return this.liveProgress(ctx, agreementUuid, agreement);
-        const [slice] = await ctxQuery<Array<{ factBase: string; factDataDate: Date }>>(
+        const [slice] = await ctxQuery<
+            Array<{
+                factBase: string;
+                volumeKg: number | null;
+                unweighedAmount: number | null;
+                factDataDate: Date;
+            }>
+        >(
             this.connection,
             ctx,
-            `SELECT "factBase"::text AS "factBase", "factDataDate" FROM rebate_accrual_slice
+            `SELECT "factBase"::text AS "factBase", "volumeKg"::float8 AS "volumeKg", "unweighedAmount"::float8 AS "unweighedAmount", "factDataDate" FROM rebate_accrual_slice
               WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
             [agreementUuid, agreement.version],
         );
@@ -156,7 +165,11 @@ export class RebateReadService {
         const factBase = Number(slice.factBase);
         const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
         return {
-            ...progressOf(agreement.scale, factBase, goal),
+            ...measuredProgress(
+                { ...slice, amount: factBase, scale: agreement.scale },
+                agreement.scale,
+                goal,
+            ),
             factBase,
             dataDate: slice.factDataDate,
             assortment: null,
@@ -186,7 +199,7 @@ export class RebateReadService {
         );
         if (!fact) return null;
         return {
-            ...progressOf(fact.scale, fact.amount, null),
+            ...measuredProgress(fact, agreement.scale, null),
             factBase: fact.amount,
             dataDate: fact.dataDate,
             assortment: fact.assortment,

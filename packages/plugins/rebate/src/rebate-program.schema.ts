@@ -15,6 +15,7 @@ export const rebateProgramSchema: DocumentNode = gql`
         settlementInterval: String!
         metric: String!
         assortment: RebateAssortment
+        growth: RebateGrowth
         scale: [RebateScaleStep!]!
         limitPerParticipant: Float
         limitProgram: Float
@@ -54,8 +55,11 @@ export const rebateProgramSchema: DocumentNode = gql`
         goalPartnerCommitmentNumber: String
         joiningMode: String!
         joinedAt: DateTime!
+        "joined, exited, or for a rejoin approval (waiting for the approvers) and declined."
         status: String!
         exitedOn: String
+        "Set on a rejoin: turnover counts from this day."
+        countedFrom: String
         "Highest terms version the partner accepted; null if never."
         acceptedTermsVersion: Int
         "True when the program requires acceptance and the current terms version is not accepted."
@@ -72,6 +76,7 @@ export const rebateProgramSchema: DocumentNode = gql`
         settlementInterval: String!
         metric: String!
         assortment: RebateAssortmentInput
+        growth: RebateGrowthInput
         scale: [RebateScaleStepInput!]!
         limitPerParticipant: Float
         limitProgram: Float
@@ -106,6 +111,8 @@ export const rebateProgramSchema: DocumentNode = gql`
             goalAmount: Float
             goalPartnerCommitmentUuid: String
             baseAmount: Float
+            "Shown to the approvers when the partner rejoins after an exit."
+            comment: String
         ): RebateProgramParticipation!
         exitRebateProgram(
             programUuid: String!

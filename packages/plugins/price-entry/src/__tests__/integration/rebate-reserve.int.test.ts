@@ -77,9 +77,9 @@ beforeAll(async () => {
         CREATE TABLE partner (id serial PRIMARY KEY, uuid uuid);
         CREATE TABLE partner_counterparty (id serial PRIMARY KEY, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date);
         CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int);
-        CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
-        CREATE TABLE rebate_program (id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
-        CREATE TABLE rebate_program_participation (id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
+        CREATE TABLE rebate_agreement (metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
+        CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
+        CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
         CREATE TABLE applicability_scope (id serial PRIMARY KEY, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar);
         INSERT INTO product_variant ("productId") VALUES (1), (2);`);
     const connection = createTestConnection(dataSource);
@@ -111,6 +111,14 @@ afterAll(async () => {
 describe('rebate reserve (integration, real Postgres)', () => {
     it('adds the highest step of a three-step scale: floor 900 at 10 percent is 1000', async () => {
         await agreement(A1, [2, 5, 10]);
+        const reserves = await provider.unitReserves(ctx, [10], bases);
+        expect(reserves.get('1')?.reserve).toBe(100);
+    });
+
+    it('takes the highest step of a volume scale, whose thresholds are kilograms', async () => {
+        await agreement(A1, [3, 5]);
+        const kilograms = JSON.stringify([{ threshold: 10_000, ratePercent: 10 }]);
+        await dataSource.query(`UPDATE rebate_agreement SET scale = $1::jsonb`, [kilograms]);
         const reserves = await provider.unitReserves(ctx, [10], bases);
         expect(reserves.get('1')?.reserve).toBe(100);
     });

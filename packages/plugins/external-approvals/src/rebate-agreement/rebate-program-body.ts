@@ -1,10 +1,24 @@
-import type { AssortmentTerms } from '@mivend/plugin-rebate';
+import type { AssortmentTerms, GrowthTerms } from '@mivend/plugin-rebate';
 
 import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
-import { periodDays } from './rebate-agreement-body';
+import { periodDays, ZERO_BASE_POLICY } from './rebate-agreement-body';
 import { assortmentBlock, type RebateAssortmentBlock } from './rebate-assortment-ref';
 import { templateName, type ScopeConditions } from './rebate-words';
+
+const COMPARISON: Record<string, string> = {
+    previous: 'previous-period',
+    'year-before': 'year-ago',
+};
+
+// The contract has no field for the minimum base, so it goes into the free text the approver reads.
+const programGrowth = (terms: GrowthTerms): { comparison: string; zeroBasePolicy: string } => ({
+    comparison: COMPARISON[terms.basePeriod] ?? terms.basePeriod,
+    zeroBasePolicy: (terms.minimumBase
+        ? `${ZERO_BASE_POLICY}. Минимальная база: ${(terms.minimumBase / 100).toFixed(2)}`
+        : ZERO_BASE_POLICY
+    ).slice(0, 500),
+});
 
 export const REBATE_PROGRAM_APPROVAL_TYPE = 'rebate.program';
 
@@ -27,6 +41,7 @@ export interface RebateProgramFacts {
     goalAmount: number | null;
     budgetPolicy: string;
     assortment: AssortmentTerms | null;
+    growth: GrowthTerms | null;
     scopeUuid: string;
     scopeVersion: number;
     participantsCount: number;
@@ -54,6 +69,7 @@ export interface RebateProgramBody {
         goalKind: string;
         goalAmount: number | null;
         budgetPolicy: string;
+        growth?: { comparison: string; zeroBasePolicy: string };
         participantScope: {
             id: string;
             version: number;
@@ -102,6 +118,8 @@ export function buildRebateProgramBody(
             goalAmount: facts.goalAmount,
             budgetPolicy: facts.budgetPolicy,
             ...assortmentBlock(facts.assortment),
+            ...(facts.metric === 'growth' &&
+                facts.growth && { growth: programGrowth(facts.growth) }),
             participantScope: {
                 id: facts.scopeUuid,
                 version: facts.scopeVersion,

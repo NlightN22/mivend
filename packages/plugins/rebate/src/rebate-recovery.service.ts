@@ -14,6 +14,7 @@ import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { accrualDelta, type Accrual } from './rebate-scale';
+import { kilogramsOf, VOLUME_METRIC, volumeScale } from './rebate-volume';
 
 export interface PrefetchedReturns {
     originalUuid: string;
@@ -30,6 +31,7 @@ interface Original {
     periodFrom: string;
     periodTo: string;
     factBase: string;
+    volumeKg: number | null;
 }
 
 // Withholds a paid rebate on returns of settled goods: a negative settlement linked to the latest confirmed regular one.
@@ -85,7 +87,7 @@ export class RebateRecoveryService {
         const [original] = await ctxQuery<Original[]>(
             this.connection,
             ctx,
-            `SELECT uuid, "agreementVersion", "periodFrom"::text, "periodTo"::text, "factBase"::text
+            `SELECT uuid, "agreementVersion", "periodFrom"::text, "periodTo"::text, "factBase"::text, "volumeKg"::float8 AS "volumeKg"
                FROM rebate_settlement WHERE "agreementUuid" = $1 AND kind = 'regular' AND status = 'confirmed'
                 AND "periodTo" = (SELECT MAX("periodTo") FROM rebate_settlement WHERE "agreementUuid" = $1 AND kind = 'regular')
               LIMIT 1`,
@@ -111,6 +113,11 @@ export class RebateRecoveryService {
         const assortment = basis.assortment ? prefetched.assortment : null;
         if (basis.assortment && !assortment) return null;
         // An assortment or growth period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
+        const byVolume = basis.metric === VOLUME_METRIC;
+        if (byVolume && original.volumeKg === null) return null;
+        const volumeKg = byVolume
+            ? Math.max(0, (original.volumeKg as number) + kilogramsOf(returns))
+            : null;
         const [paid] = await ctxQuery<Array<{ paid: string; version: number; others: string }>>(
             this.connection,
             ctx,
@@ -122,7 +129,8 @@ export class RebateRecoveryService {
         );
         let accrual: Accrual;
         if (!judgedPerInterval(basis)) {
-            accrual = accrualDelta(basis.scale, base, 0, basis.limit, basis.scaleMethod);
+            const scale = volumeKg === null ? basis.scale : volumeScale(basis.scale, volumeKg);
+            accrual = accrualDelta(scale, base, 0, basis.limit, basis.scaleMethod);
         } else {
             const raw = basis.growth
                 ? await this.growthAccrual(ctx, basis, original, base)
@@ -210,8 +218,8 @@ export class RebateRecoveryService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt", assortment)
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now(), $13)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt", assortment, "volumeKg")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now(), $13, $14)
              ON CONFLICT ("correctsSettlementUuid", "recalculationVersion") WHERE kind = 'recovery' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -227,6 +235,7 @@ export class RebateRecoveryService {
                 original.uuid,
                 Number(paid.version) + 1,
                 assortmentCounts(assortment),
+                basis.metric === VOLUME_METRIC ? kilogramsOf(fresh) : null,
             ],
         );
         if (!row) return null;

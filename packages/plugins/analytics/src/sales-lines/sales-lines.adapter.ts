@@ -164,6 +164,9 @@ export class SalesLinesAdapter implements RebateSalesLinesSource, OnApplicationB
             productErpId: row.productId,
             quantity: row.quantityUnknown ? null : decimalToUnits(row.quantity, 3),
             baseAmount,
+            // An older service sends neither: an empty weight is unknown, never zero.
+            weightGrams:
+                row.weightUnknown || !row.weightKg ? null : decimalToUnits(row.weightKg, 3),
         };
     }
 }

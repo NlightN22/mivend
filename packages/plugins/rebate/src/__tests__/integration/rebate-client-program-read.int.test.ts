@@ -11,6 +11,7 @@ import {
 import { RebateClientProgramReadService } from '../../rebate-client-program-read.service';
 import type { RebateFactPort } from '../../rebate-fact-source';
 import { RebateProgramReadService } from '../../rebate-program-read.service';
+import { RebateScopePort } from '../../rebate-scope-port';
 
 // Real Postgres: a customer sees only the running programs its own partner has joined.
 const { schema, extra } = testSchemaOptions('rebate_client_program');
@@ -30,6 +31,7 @@ let db: DataSource;
 let service: RebateClientProgramReadService;
 let userId: number | null;
 let known: boolean;
+let verdict: 'matched' | 'not_matched' | 'unknown';
 let asked: string[];
 const ctx = (): never => ({ activeUserId: userId }) as never;
 
@@ -47,7 +49,7 @@ const program = (
     );
 const join = (programUuid: string, partnerUuid: string, status = 'joined'): Promise<unknown> =>
     db.query(
-        `INSERT INTO rebate_program_participation ("programUuid", "partnerUuid", "goalAmount", status, "publishedToClient") VALUES ($1, $2, 1000000, $3, true)`,
+        `INSERT INTO rebate_program_participation (uuid, "programUuid", "partnerUuid", "goalAmount", status, "publishedToClient") VALUES (gen_random_uuid(), $1, $2, 1000000, $3, true)`,
         [programUuid, partnerUuid, status],
     );
 
@@ -62,14 +64,25 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
-    await db.query(`CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
+    await db.query(`CREATE TABLE rebate_program (growth jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, assortment jsonb, scale jsonb, "publishedToClient" boolean default false,
-        "limitPerParticipant" bigint, "limitProgram" bigint, version int default 1, "requiresAcceptance" boolean default false)`);
+        "limitPerParticipant" bigint, "limitProgram" bigint, version int default 1, "requiresAcceptance" boolean default false, "templateUuid" uuid, "goalKind" varchar default 'threshold', "goalAmount" bigint)`);
+    await db.query(`CREATE TABLE rebate_template (uuid uuid, definition jsonb)`);
+    await db.query(
+        `CREATE TABLE applicability_scope (uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar, "subjectType" varchar, version int default 1)`,
+    );
     await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
         channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
         UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
-    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
-        "goalAmount" bigint, status varchar, "exitedOn" date, "publishedToClient" boolean default false)`);
+    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid,
+        "goalAmount" bigint, status varchar default 'joined', "exitedOn" date, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
+    await db.query(
+        `CREATE TABLE rebate_accrual_slice ("agreementUuid" uuid, "programUuid" uuid, "amountAccrued" bigint)`,
+    );
+    await db.query(
+        `CREATE TABLE rebate_settlement (uuid uuid, number varchar, "periodFrom" date, "periodTo" date, "agreementUuid" uuid, "programUuid" uuid, amount bigint,
+            "adjustmentAmount" bigint default 0, status varchar default 'confirmed', kind varchar default 'regular', "erpTransferStatus" varchar)`,
+    );
     const facts = {
         turnover: async (_: unknown, partnerUuid: string) => {
             asked.push(partnerUuid);
@@ -81,9 +94,15 @@ beforeAll(async () => {
         },
     } as unknown as RebateFactPort;
     const connection = createTestConnection(db);
+    const scopes = new RebateScopePort();
+    scopes.register({
+        evaluatePartner: async () => verdict,
+        countPartners: async () => null,
+    });
     service = new RebateClientProgramReadService(
         connection,
         new RebateProgramReadService(connection, facts),
+        scopes,
     );
 });
 
@@ -94,7 +113,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await db.query(
-        `TRUNCATE partner, partner_counterparty, customer, rebate_program, rebate_program_participation, rebate_program_acceptance RESTART IDENTITY`,
+        `TRUNCATE partner, partner_counterparty, customer, rebate_program, rebate_program_participation, rebate_program_acceptance, rebate_settlement, rebate_template, applicability_scope RESTART IDENTITY`,
     );
     await db.query(`INSERT INTO partner (uuid) VALUES ($1), ($2)`, [P1, P2]);
     await db.query(
@@ -109,6 +128,7 @@ beforeEach(async () => {
     await join(OTHER, P2);
     userId = 100;
     known = true;
+    verdict = 'matched';
     asked = [];
 });
 
@@ -166,12 +186,24 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             termsVersion: 1,
             acceptedTermsVersion: null,
             needsAcceptance: false,
+            metric: null,
+            scale: JSON.parse(SCALE),
+            participation: 'joined',
+            exitedOn: null,
+            canRejoin: false,
+            rejoinFrom: null,
+            reapplyAfter: null,
+            settlements: [],
             progress: {
                 ratePercent: 2,
                 factAmount: 120_000,
+                currentStep: 0,
+                nextStep: 1,
                 nextRatePercent: 4,
                 missingToNext: 380_000,
                 goalPercent: 12,
+                volumeKg: null,
+                unweighedAmount: null,
                 dataDate: new Date('2027-06-01T00:00:00Z'),
                 assortment: null,
             },
@@ -212,21 +244,108 @@ describe('RebateClientProgramReadService on real Postgres', () => {
         expect(asked).toEqual([]);
     });
 
-    it('hides exited participations and programs that are not running', async () => {
+    it('hides programs that are not published yet or ended over a year ago', async () => {
         await db.query(`TRUNCATE rebate_program, rebate_program_participation`);
-        const hidden: Array<[string, string, string]> = [
-            ['draft', day(100), 'joined'],
-            ['approval', day(100), 'joined'],
-            ['ended', day(100), 'joined'],
-            ['active', day(-1), 'joined'],
-            ['active', day(100), 'exited'],
+        const hidden: Array<[string, string]> = [
+            ['draft', day(100)],
+            ['approval', day(100)],
+            ['ended', day(-400)],
         ];
-        for (const [i, [status, to, participation]] of hidden.entries()) {
+        for (const [i, [status, to]] of hidden.entries()) {
             const uuid = `cccccccc-cccc-4ccc-8ccc-00000000000${i}`;
-            await program(uuid, status, day(-10), to);
-            await join(uuid, P1, participation);
+            await program(uuid, status, day(-500), to);
+            await join(uuid, P1);
         }
         expect(await service.list(ctx())).toEqual([]);
+    });
+
+    describe('leaving, rejoining and open programmes', () => {
+        const scoped = (programUuid: string): Promise<unknown> =>
+            db.query(
+                `INSERT INTO applicability_scope (uuid, "ownerType", "ownerUuid", purpose, "subjectType") VALUES (gen_random_uuid(), 'rebate-program', $1, 'main', 'partner')`,
+                [programUuid],
+            );
+        const exit = (on: string): Promise<unknown> =>
+            db.query(
+                `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = $1 WHERE "partnerUuid" = $2`,
+                [on, P1],
+            );
+        beforeEach(async () => {
+            await db.query(
+                `INSERT INTO rebate_template VALUES ($1, '{"joiningModes":["manager"]}')`,
+                [OWN],
+            );
+            await db.query(`UPDATE rebate_program SET "templateUuid" = $1`, [OWN]);
+            await scoped(OWN);
+            await scoped(OTHER);
+        });
+
+        it('shows the exit, no progress and the rejoin from the next day', async () => {
+            await exit(day(0));
+            const [row] = await service.list(ctx());
+            expect(row).toMatchObject({
+                participation: 'exited',
+                exitedOn: day(0),
+                progress: null,
+                needsAcceptance: false,
+                canRejoin: false,
+                rejoinFrom: day(1),
+            });
+            await exit(day(-1));
+            expect((await service.list(ctx()))[0]).toMatchObject({ canRejoin: true });
+            verdict = 'unknown';
+            expect((await service.list(ctx()))[0]).toMatchObject({ canRejoin: false });
+        });
+
+        it('keeps a declined application waiting for 24 hours, then offers it again', async () => {
+            await db.query(
+                `UPDATE rebate_program_participation SET status = 'declined', "previousExitDate" = current_date - 1,
+                        "updatedAt" = now() WHERE "partnerUuid" = $1`,
+                [P1],
+            );
+            const [waiting] = await service.list(ctx());
+            expect(waiting).toMatchObject({ canRejoin: false, participation: 'declined' });
+            expect(waiting.reapplyAfter).toBeInstanceOf(Date);
+            await db.query(
+                `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours'`,
+            );
+            expect((await service.list(ctx()))[0]).toMatchObject({
+                canRejoin: true,
+                reapplyAfter: null,
+            });
+            await db.query(`UPDATE rebate_program_participation SET "previousExitDate" = NULL`);
+            expect((await service.list(ctx()))[0]).toMatchObject({ canRejoin: true });
+        });
+
+        it('lists the settlements of the own participations only', async () => {
+            await db.query(
+                `INSERT INTO rebate_settlement (uuid, number, "periodFrom", "periodTo", "agreementUuid", "programUuid", amount)
+                 SELECT gen_random_uuid(), "partnerUuid"::text, current_date, current_date, uuid, $1, 500
+                   FROM rebate_program_participation`,
+                [OWN],
+            );
+            const [row] = await service.list(ctx());
+            expect(row.settlements.map(s => s.number)).toEqual([P1]);
+        });
+
+        it('offers a published matching programme without a participation, and nothing internal', async () => {
+            const offered = await service.open(ctx());
+            expect(offered.map(p => [p.uuid, p.canApply])).toEqual([[OTHER, true]]);
+            await db.query(`UPDATE rebate_program SET "goalKind" = 'agreed' WHERE uuid = $1`, [
+                OTHER,
+            ]);
+            expect((await service.open(ctx()))[0].canApply).toBe(false);
+            await db.query(`UPDATE rebate_program SET "goalKind" = 'threshold' WHERE uuid = $1`, [
+                OTHER,
+            ]);
+            verdict = 'not_matched';
+            expect(await service.open(ctx())).toEqual([]);
+            verdict = 'matched';
+            await db.query(`UPDATE rebate_program SET "publishedToClient" = false`);
+            expect(await service.open(ctx())).toEqual([]);
+            userId = 300;
+            expect(await service.open(ctx())).toEqual([]);
+        });
     });
 
     it('orders by the nearest deadline and reads no progress before the start', async () => {

@@ -15,17 +15,24 @@ import {
 import type { RebateFactPort, RebateTurnover } from './rebate-fact-source';
 import { periodOf, type SettlementInterval, type SettlementPeriod } from './rebate-periods';
 import type { RebateScaleStep } from './rebate-scale';
+import { VOLUME_METRIC, volumeScale } from './rebate-volume';
 import type { RebateScopeOwner } from './rebate-turnover-filter';
 
 export interface MeasuredDocument {
     partnerUuid: string;
     currency: string;
+    metric: string;
     scale: RebateScaleStep[];
+    // The rejoin date of a participation: nothing before it is counted, the periods stay those of the program.
+    countedFrom?: string | null;
     assortment?: AssortmentTerms | null;
     growth?: GrowthTerms | null;
     // The base fixed for the interval; absent while it is not known yet, which pays nothing.
     growthBase?: GrowthBaseFigure | null;
 }
+
+export const countedSince = (from: string, countedFrom?: string | null): string =>
+    countedFrom && countedFrom > from ? countedFrom : from;
 
 // An assortment or a growth document is judged within one settlement interval, never on the turnover since its start.
 export const judgedPerInterval = (document: {
@@ -38,34 +45,68 @@ export interface RebateMeasure extends RebateTurnover {
     scale: RebateScaleStep[];
     assortment: AssortmentProgress | null;
     growth: GrowthProgress | null;
+    // Net shipped kilograms of a volume document, null for any other metric.
+    volumeKg: number | null;
+    // Volume only: money of goods without a weight, outside the amount.
+    unweighedAmount: number | null;
+    // Money of sales not paid yet, left out of the amount: only the paid share of a sale counts.
+    unpaidAmount: number;
 }
 
 export async function measureRebate(
     facts: RebateFactPort,
     ctx: RequestContext,
     document: MeasuredDocument,
-    from: string,
+    since: string,
     to: string,
     owner: RebateScopeOwner,
 ): Promise<RebateMeasure | null> {
+    const from = countedSince(since, document.countedFrom);
     const { partnerUuid, currency, scale, assortment: terms } = document;
-    const turnover = await facts.turnover(ctx, partnerUuid, currency, from, to, owner);
-    if (!turnover) return null;
+    const other = {
+        assortment: null,
+        growth: null,
+        volumeKg: null,
+        unweighedAmount: null,
+        unpaidAmount: 0,
+    };
+    if (document.metric === VOLUME_METRIC) {
+        const fact = await facts.volume(ctx, partnerUuid, currency, from, to, owner);
+        if (!fact) return null;
+        return {
+            ...other,
+            ...fact,
+            unpaidAmount: fact.unpaidAmount ?? 0,
+            scale: volumeScale(scale, fact.volumeKg),
+        };
+    }
+    // A growth base is fixed from shipped turnover, so growth is judged on shipped sales too.
+    const fact = await facts.turnover(
+        ctx,
+        partnerUuid,
+        currency,
+        from,
+        to,
+        owner,
+        !document.growth,
+    );
+    if (!fact) return null;
+    const turnover = { ...fact, unpaidAmount: fact.unpaidAmount ?? 0 };
     if (document.growth) {
         const growth = growthProgress(document.growthBase, turnover.amount);
         const figure = growth.state === 'fixed' ? growth.base : null;
         return {
             ...turnover,
+            ...other,
             scale: figure ? growthScale(scale, figure.effective) : [],
-            assortment: null,
             growth,
         };
     }
-    if (!terms) return { ...turnover, scale, assortment: null, growth: null };
+    if (!terms) return { ...other, ...turnover, scale };
     const bought = await facts.boughtItems(ctx, partnerUuid, from, to, terms.items, owner);
     if (!bought) return null;
     const assortment = assortmentProgress(terms, bought);
-    return { ...turnover, scale: assortment.met ? scale : [], assortment, growth: null };
+    return { ...other, ...turnover, scale: assortment.met ? scale : [], assortment };
 }
 
 // A turnover scale counts from the start of the document; an assortment or a growth is judged within one settlement interval.

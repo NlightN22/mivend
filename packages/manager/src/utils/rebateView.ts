@@ -36,7 +36,7 @@ export function rebateProgressView(
         | 'factBase'
         | 'ratePercent'
         | 'goalPercent'
-    >,
+    > & { volumeKg?: number | null },
     scale: ReadonlyArray<{ threshold: number; ratePercent: number }>,
 ): RebateProgressView {
     const next =
@@ -51,9 +51,11 @@ export function rebateProgressView(
             : null;
     const from = progress.currentStep === null ? 0 : (scale[progress.currentStep]?.threshold ?? 0);
     const span = next ? next.threshold - from : 0;
+    // The steps of a volume document are kilograms.
+    const reached = progress.volumeKg ?? progress.factBase;
     const barPercent =
         next && span > 0
-            ? Math.max(0, Math.min(100, Math.round(((progress.factBase - from) / span) * 100)))
+            ? Math.max(0, Math.min(100, Math.round(((reached - from) / span) * 100)))
             : null;
     return {
         ratePercent: progress.ratePercent,

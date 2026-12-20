@@ -13,7 +13,7 @@ const fieldIds = (message: string): Record<string, number> => {
     return Object.fromEntries(Object.values(type.fields).map(f => [f.name, f.id]));
 };
 
-describe('analytics contract v0.30.0 consumer copy of sales_lines', () => {
+describe('analytics contract v0.33.0 consumer copy of sales_lines', () => {
     it('carries the request and line fields', () => {
         expect(fieldIds('ListSalesLinesRequest')).toEqual({
             from: 1,
@@ -40,6 +40,10 @@ describe('analytics contract v0.30.0 consumer copy of sales_lines', () => {
             quantityUnknown: 10,
             amount: 11,
             amountUnknown: 12,
+            weightKg: 13,
+            weightUnknown: 14,
+            volumeLiters: 15,
+            volumeUnknown: 16,
         });
         expect(fieldIds('ListSalesLinesResponse')).toEqual({
             lines: 1,

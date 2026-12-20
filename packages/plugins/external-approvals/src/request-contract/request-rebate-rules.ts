@@ -187,6 +187,28 @@ export function rebateSettlementRules(body: Rec): string[] {
     return problems;
 }
 
+export function rebateParticipationRules(body: Rec): string[] {
+    const part = rec(body.rebateParticipation);
+    const problems: string[] = [];
+    if (part.previousExitDate != null && dayOf(part.rejoinDate) < dayOf(part.previousExitDate)) {
+        problems.push('rebateParticipation.rejoinDate must not be before previousExitDate');
+    }
+    if (part.goal != null) {
+        const goal = rec(part.goal);
+        if ((goal.currency == null) === (goal.unit == null)) {
+            problems.push('rebateParticipation.goal must have a currency or a unit, not both');
+        } else if (goal.currency != null) {
+            if (goal.currency !== body.currency) {
+                problems.push('rebateParticipation.goal.currency must equal the request currency');
+            }
+            if (!Number.isInteger(goal.value)) {
+                problems.push('rebateParticipation.goal.value of money must be a whole number');
+            }
+        }
+    }
+    return problems;
+}
+
 const refKey = (ref: Rec): string => `${String(ref.kind)}:${String(ref.documentUuid)}`;
 
 export function rebateOverlapRules(body: Rec): string[] {

@@ -17,6 +17,7 @@ export type RebateReviewErrorCode =
     | 'NOTHING_SENT'
     | 'EXCHANGE_UNAVAILABLE'
     | 'RECIPIENT_LEFT_PARTNER'
+    | 'OVERDUE_DEBT'
     | 'RECOVERY_FIXED';
 
 export class RebateReviewError extends Error {

@@ -4,6 +4,7 @@ import { ctxQuery } from 'shared';
 
 import type { RebateBasis } from './rebate-basis';
 import { basePeriodOf } from './rebate-base-period';
+import { countedSince } from './rebate-measure';
 import { RebateFactPort } from './rebate-fact-source';
 import { effectiveBase, GROWTH_SOURCE, type GrowthBaseFigure } from './rebate-growth';
 import { scopeOwnerOf } from './rebate-turnover-filter';
@@ -134,7 +135,8 @@ export class RebateGrowthBaseService {
     ): Promise<GrowthBaseFigure | null> {
         const terms = basis.growth;
         if (!terms) return null;
-        const period = basePeriodOf(terms.basePeriod, from, to);
+        const last = basis.exitedOn && basis.exitedOn < to ? basis.exitedOn : to;
+        const period = basePeriodOf(terms.basePeriod, countedSince(from, basis.countedFrom), last);
         const turnover = await this.facts.turnover(
             ctx,
             basis.partnerUuid,

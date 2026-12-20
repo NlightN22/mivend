@@ -142,6 +142,7 @@ describe('measureRebate of a growth document', () => {
     const document = (growthBase?: GrowthBaseFigure | null): MeasuredDocument => ({
         partnerUuid: 'p',
         currency: 'RUB',
+        metric: 'growth',
         scale: SCALE,
         growth: terms(),
         growthBase,

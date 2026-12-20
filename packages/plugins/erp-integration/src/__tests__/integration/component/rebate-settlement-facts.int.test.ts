@@ -83,7 +83,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, "erpTransferStatus" varchar default 'not_sent',
+    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, "erpTransferStatus" varchar default 'not_sent',
         "erpId" varchar, "erpTransferNote" varchar, "updatedAt" timestamp default now())`);
     inbox = new IntegrationInboxService(createTestConnection(db));
 });

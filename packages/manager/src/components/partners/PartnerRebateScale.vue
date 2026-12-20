@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { formatMoney } from '../../i18n/format';
+import { thresholdText, VOLUME_METRIC } from '../../utils/rebateVolume';
 
 defineProps<{
     scale: ReadonlyArray<{ threshold: number; ratePercent: number }>;
     currency: string;
     currentStep: number | null;
+    metric?: string;
 }>();
 const { t } = useI18n();
 </script>
@@ -14,7 +15,15 @@ const { t } = useI18n();
     <table class="rebate-scale" data-testid="partner-rebate-scale">
         <thead>
             <tr>
-                <th>{{ t('partners.rebate.scale.from') }}</th>
+                <th>
+                    {{
+                        t(
+                            metric === VOLUME_METRIC
+                                ? 'rebateVolume.scaleFrom'
+                                : 'partners.rebate.scale.from',
+                        )
+                    }}
+                </th>
                 <th>{{ t('partners.rebate.scale.rate') }}</th>
             </tr>
         </thead>
@@ -24,7 +33,7 @@ const { t } = useI18n();
                 :key="step.threshold"
                 :class="{ 'rebate-scale__reached': currentStep !== null && i === currentStep }"
             >
-                <td>{{ formatMoney(step.threshold, currency, { maximumFractionDigits: 0 }) }}</td>
+                <td>{{ thresholdText(metric, step.threshold, currency) }}</td>
                 <td>{{ step.ratePercent }}%</td>
             </tr>
         </tbody>

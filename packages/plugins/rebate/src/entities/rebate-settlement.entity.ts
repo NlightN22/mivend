@@ -7,6 +7,10 @@ import type { GrowthBaseFigure } from '../rebate-growth';
 import type { OverlapTrace } from '../overlap/rebate-overlap-types';
 
 const money = { to: (v: number) => v, from: (v: string) => Number(v) };
+const kilograms = {
+    to: (v: number | null) => v,
+    from: (v: string | null) => (v === null ? null : Number(v)),
+};
 
 // Created once per agreement and period by the scheduled task; a confirmed settlement is immutable.
 @Entity('rebate_settlement')
@@ -42,6 +46,21 @@ export class RebateSettlement extends UuidEntity {
 
     @Column({ type: 'bigint', transformer: money })
     factBase!: number;
+
+    // Net shipped kilograms of a volume settlement; null for another metric.
+    @Column({ type: 'numeric', precision: 15, scale: 3, nullable: true, transformer: kilograms })
+    volumeKg!: number | null;
+
+    // Volume only: money of goods without a weight, left out of the kilograms and the payout.
+    @Column({
+        type: 'bigint',
+        nullable: true,
+        transformer: {
+            to: (v: number | null) => v,
+            from: (v: string | null) => (v === null ? null : Number(v)),
+        },
+    })
+    unweighedAmount!: number | null;
 
     @Column({ type: 'numeric', precision: 9, scale: 4 })
     ratePercent!: string;

@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.42.0, commit 51bd9ca)",
-        "sha256": "4a87ddcfb29e79ffdc2d169ab6c905393de97701fa3725c7e90411e0e00c6216"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.46.0, commit 1b4f2fe)",
+        "sha256": "23efb5888508a6e88c91e41e1910750c144c4ecbf14db8958c61079f56bd8908"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -30,7 +30,8 @@
                 "rebate.agreement",
                 "rebate.program",
                 "rebate.settlement",
-                "rebate.overlap"
+                "rebate.overlap",
+                "rebate.participation"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -80,6 +81,7 @@
         "rebateProgram": { "$ref": "#/$defs/rebateProgram" },
         "rebateSettlement": { "$ref": "#/$defs/rebateSettlement" },
         "rebateOverlap": { "$ref": "#/$defs/rebateOverlap" },
+        "rebateParticipation": { "$ref": "#/$defs/rebateParticipation" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
         "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
         "sliceSet": { "$ref": "#/$defs/sliceSet" }
@@ -327,6 +329,26 @@
                         "currency",
                         "documentUrl",
                         "rebateOverlap"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "rebate.participation" } } },
+            "then": {
+                "required": ["currency", "rebateParticipation"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "documentUrl",
+                        "rebateParticipation"
                     ]
                 }
             }
@@ -862,6 +884,80 @@
                 "target": { "type": "integer", "minimum": 1, "maximum": 30 }
             }
         },
+        "rebateProgramGrowth": {
+            "type": "object",
+            "required": ["comparison"],
+            "additionalProperties": false,
+            "properties": {
+                "comparison": { "enum": ["previous-period", "year-ago"] },
+                "target": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "percent": {
+                                    "type": ["number", "null"],
+                                    "minimum": 0,
+                                    "maximum": 100000
+                                },
+                                "increment": { "type": ["integer", "null"], "minimum": 0 }
+                            }
+                        },
+                        { "type": "null" }
+                    ]
+                },
+                "zeroBasePolicy": { "type": ["string", "null"], "maxLength": 500 }
+            }
+        },
+        "rebateParticipation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["programNumber", "programUuid", "partner", "rejoinDate", "facts"],
+            "properties": {
+                "programNumber": { "$ref": "#/$defs/t64" },
+                "programUuid": { "$ref": "#/$defs/uuid" },
+                "partner": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name"],
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "rejoinDate": { "$ref": "#/$defs/date" },
+                "previousExitDate": {
+                    "type": ["string", "null"],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "comment": { "type": ["string", "null"], "maxLength": 2000 },
+                "goalCommitmentId": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 128
+                },
+                "goal": {
+                    "type": ["object", "null"],
+                    "additionalProperties": false,
+                    "required": ["value"],
+                    "properties": {
+                        "value": { "type": "number", "minimum": 0, "maximum": 1000000000000000000 },
+                        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+                        "unit": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 }
+                    }
+                },
+                "facts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["maxRatePercent"],
+                    "properties": {
+                        "concessionEstimate": { "type": ["integer", "null"], "minimum": 0 },
+                        "maxRatePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+                    }
+                }
+            }
+        },
         "rebateOverlapRef": {
             "type": "object",
             "required": ["kind", "documentUuid", "documentNumber"],
@@ -946,6 +1042,10 @@
             ],
             "additionalProperties": false,
             "properties": {
+                "achievedVolumeKg": {
+                    "type": ["string", "null"],
+                    "pattern": "^\\d{1,12}(\\.\\d{1,3})?$"
+                },
                 "baseFigure": {
                     "anyOf": [
                         {
@@ -1274,7 +1374,7 @@
                     }
                 },
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
-                "metric": { "enum": ["turnover", "growth", "assortment"] },
+                "metric": { "enum": ["turnover", "growth", "assortment", "volume"] },
                 "growth": { "anyOf": [{ "$ref": "#/$defs/rebateGrowth" }, { "type": "null" }] },
                 "assortmentItems": {
                     "type": ["array", "null"],
@@ -1430,7 +1530,10 @@
                     }
                 },
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
-                "metric": { "enum": ["turnover", "assortment"] },
+                "metric": { "enum": ["turnover", "growth", "assortment", "volume"] },
+                "growth": {
+                    "anyOf": [{ "$ref": "#/$defs/rebateProgramGrowth" }, { "type": "null" }]
+                },
                 "assortmentItems": {
                     "type": ["array", "null"],
                     "minItems": 1,
@@ -1454,7 +1557,7 @@
                 },
                 "limitPerParticipant": { "type": ["integer", "null"], "minimum": 0 },
                 "limitProgram": { "type": ["integer", "null"], "minimum": 0 },
-                "goalKind": { "const": "threshold" },
+                "goalKind": { "enum": ["threshold", "commitment", "agreed"] },
                 "goalAmount": { "type": ["integer", "null"], "minimum": 0 },
                 "budgetPolicy": { "enum": ["stop", "cut-proportionally", "forecast-only"] },
                 "participantScope": {
@@ -2129,7 +2232,8 @@
                 "productTerritoryName",
                 "rangeSummary",
                 "effectiveDate",
-                "planAmount"
+                "planAmount",
+                "revisionFormUrl"
             ],
             "additionalProperties": false,
             "properties": {

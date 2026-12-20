@@ -18,6 +18,7 @@ import {
     type RebateProgramProgress,
     type RebateProgramTemplate,
 } from '../api/rebateProgram';
+import type { JoinGoalInput } from '../utils/rebateJoinGoal';
 
 export type ProgramFailure = { key: string; issues: string[] };
 
@@ -87,10 +88,10 @@ export function useRebateProgramPage(uuid: string | null, seesPartners: () => bo
         if (done) program.value = await fetchRebateProgram(uuid);
     }
 
-    async function join(partnerUuid: string): Promise<boolean> {
+    async function join(partnerUuid: string, goal: JoinGoalInput): Promise<boolean> {
         if (!uuid) return false;
         const done = await act(async () => {
-            await joinProgram(uuid, partnerUuid);
+            await joinProgram(uuid, partnerUuid, goal);
         });
         if (done) await loadParticipants();
         return done;

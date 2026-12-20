@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import { useRebateSettlementCard } from '../../composables/useRebateSettlementCard';
-import { formatDate, formatMoney } from '../../i18n/format';
+import { formatDate, formatKilograms, formatMoney } from '../../i18n/format';
 import { REBATE_TRANSFER_VARIANT } from '../../utils/rebateView';
 import { REBATE_KIND_VARIANT } from '../../utils/rebateRegisterView';
 import CommercialTermsShell from '../../components/commercial-terms/CommercialTermsShell.vue';
@@ -97,6 +97,19 @@ const statusName = (code: string): string =>
             <dl class="rebate-settlement__totals">
                 <dt>{{ t('rebatePages.settlement.factBase') }}</dt>
                 <dd>{{ formatMoney(card.factBase, card.currency) }}</dd>
+                <template v-if="card.volumeKg != null">
+                    <dt>{{ t('rebateVolume.settlement') }}</dt>
+                    <dd data-testid="rebate-settlement-volume">
+                        {{ formatKilograms(card.volumeKg) }}
+                    </dd>
+                </template>
+                <dd v-if="card.unweighedAmount" data-testid="rebate-settlement-unweighed">
+                    {{
+                        t('rebateVolume.unweighed', {
+                            amount: formatMoney(card.unweighedAmount, card.currency),
+                        })
+                    }}
+                </dd>
                 <dt>{{ t('rebatePages.settlement.rate') }}</dt>
                 <dd>{{ card.ratePercent }}%</dd>
                 <dt>{{ t('rebatePages.settlement.settledBefore') }}</dt>

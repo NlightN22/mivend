@@ -8,6 +8,8 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { SettlementSearchProvider } from './settlement-search.provider';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { RebatePlugin } from '@mivend/plugin-rebate';
+import { RebatePaymentsAdapter } from './rebate-payments.adapter';
 
 import { SettlementBalance } from './entities/settlement-balance.entity';
 import { SettlementDocumentType } from './entities/settlement-document-type.entity';
@@ -39,7 +41,13 @@ import { SettlementShopService } from './settlement-shop.service';
 import { DEFAULT_RETENTION_MONTHS } from './types';
 
 @VendurePlugin({
-    imports: [StaffSearchPlugin, PluginCommonModule, CounterpartyPlugin, AccessControlPlugin],
+    imports: [
+        StaffSearchPlugin,
+        PluginCommonModule,
+        CounterpartyPlugin,
+        AccessControlPlugin,
+        RebatePlugin,
+    ],
     entities: [
         SettlementDocument,
         SettlementDocumentEntry,
@@ -67,6 +75,7 @@ import { DEFAULT_RETENTION_MONTHS } from './types';
         CounterpartyFinanceService,
         ManagerCardService,
         SettlementTurnoverRollupService,
+        RebatePaymentsAdapter,
     ],
     exports: [
         SettlementDocumentService,

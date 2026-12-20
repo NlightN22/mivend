@@ -7,8 +7,26 @@ import {
     emptyAssortment,
     type AssortmentForm,
 } from './rebateAssortment';
-import { fromMinor, toDecimal, toMinor, type RebateStepForm } from './rebateDraft';
+import {
+    fromMinor,
+    toDecimal,
+    toMinor,
+    type RebateStepForm,
+    thresholdForm,
+    thresholdInput,
+} from './rebateDraft';
+import {
+    emptyGrowth,
+    GROWTH_METRIC,
+    growthFormFrom,
+    growthToInput,
+    type GrowthForm,
+} from './rebateGrowth';
+import { VOLUME_METRIC } from './rebateVolume';
 import { applyProgramRules } from './templateTerms';
+
+// Only the single threshold is a figure of the programme; the other goal kinds set it per participant.
+export const ownGoal = (goalKind: string): boolean => goalKind === 'threshold' || goalKind === '';
 
 export interface RebateProgramForm {
     uuid: string | null;
@@ -27,6 +45,7 @@ export interface RebateProgramForm {
     goalAmount: string;
     budgetPolicy: string;
     assortment: AssortmentForm;
+    growth: GrowthForm;
     requiresAcceptance: boolean;
     // Stored by the server but not enforced and not shown: carried through a save unchanged.
     basePeriodFrom: string | null;
@@ -51,6 +70,7 @@ export const emptyProgramForm = (): RebateProgramForm => ({
     goalAmount: '',
     budgetPolicy: '',
     assortment: emptyAssortment(),
+    growth: emptyGrowth(),
     requiresAcceptance: false,
     basePeriodFrom: null,
     basePeriodTo: null,
@@ -65,7 +85,10 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     periodTo: p.periodTo,
     settlementInterval: p.settlementInterval,
     metric: p.metric,
-    steps: p.scale.map(s => ({ threshold: fromMinor(s.threshold), rate: String(s.ratePercent) })),
+    steps: p.scale.map(s => ({
+        threshold: thresholdForm(p.metric, s.threshold),
+        rate: String(s.ratePercent),
+    })),
     eachLimit: fromMinor(p.limitPerParticipant),
     noEachLimit: p.limitPerParticipant === null,
     totalLimit: fromMinor(p.limitProgram),
@@ -74,6 +97,7 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     goalAmount: fromMinor(p.goalAmount),
     budgetPolicy: p.budgetPolicy,
     assortment: assortmentFormFrom(p.assortment),
+    growth: growthFormFrom(p.growth),
     requiresAcceptance: p.requiresAcceptance,
     basePeriodFrom: p.basePeriodFrom,
     basePeriodTo: p.basePeriodTo,
@@ -109,10 +133,13 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
     )
         return { error: 'LIMIT_EMPTY' };
     const byItems = form.metric === ASSORTMENT_METRIC;
+    const growing = form.metric === GROWTH_METRIC;
+    const growth = growing ? growthToInput(form.growth) : null;
     const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
-    const goalText = byItems ? '' : form.goalAmount.trim();
+    const noGoal = byItems || growing || form.metric === VOLUME_METRIC || !ownGoal(form.goalKind);
+    const goalText = noGoal ? '' : form.goalAmount.trim();
     const scale = steps.map(s => ({
-        threshold: toMinor(s.threshold),
+        threshold: thresholdInput(form.metric, s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const each = limitOf(form.noEachLimit, form.eachLimit);
@@ -122,7 +149,8 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         !each ||
         !total ||
-        (goalText !== '' && goal.value === null)
+        (goalText !== '' && goal.value === null) ||
+        (growing && growth === null)
     )
         return { error: 'NUMBER_UNREADABLE' };
     return {
@@ -144,6 +172,7 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
             goalKind: form.goalKind,
             goalAmount: goal.value,
             assortment: byItems ? assortmentToInput(form.assortment) : null,
+            growth,
             basePeriodFrom: form.basePeriodFrom,
             basePeriodTo: form.basePeriodTo,
             zeroBaseAllowed: form.zeroBaseAllowed,

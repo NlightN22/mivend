@@ -77,6 +77,8 @@ Common fields: id, number, version (automatic); a name (generated, editable); re
 
 **Rebate program.** A separate registry and scenario on the same rebate model; no copy of an agreement per participant. Required settings: participant rules (fixed or dynamic, exclusions), joining (automatic, client confirmation, manager; contractual acceptance is never replaced by automatic joining), goals (single threshold, individual growth, a commitment, an agreed goal), base period and zero base, limits per participant and program, budget exhaustion policy, early exit. `ProgramParticipation`: partner, program version, fixed base and goal, commitment link, joining date, confirmation, status, progress. A segment change never takes away earned benefit.
 
+**Self-service in the client portal (#485, #486).** The portal shows published programmes only: the partner's participations (steps, settlements, exit) until a year after the programme ends, and the running programmes its participant rules match. Any portal user of a counterparty of the partner acts for it (as with acceptance of terms); staff acting as the customer cannot. A rejoin is filed from the portal as a participation in approval, in the name of the partner's responsible manager (a client has no ERP id). A first joining is filed the same way (Work 6.46.0 made the earlier exit date optional; none is sent for a first joining), except for programmes that ask a goal per participant, which only a manager sets. The initiator is the partner's responsible manager unless that manager is a head (someone's direct manager), because Work skips the approver step of an initiator who holds it and the click would approve itself; for a head's partner the client is told to contact the manager. Owner-visible default: after a declined application the client waits 24 hours (`REAPPLY_TOO_SOON`, constant `REAPPLY_PAUSE_HOURS`).
+
 **Marketing activity.** A common goal, audience, period and one or more mechanics; not for ordinary operative haggling. Sections: main, participants, mechanics, economics (baseline and target sales, profit, cost of benefits, budget, supplier or own funding), publication, approval, results (plan against fact). A baseline without the activity is an estimate, not proven. If an activity includes a mass rebate it reuses the rebate rules and participation, and one accrual has one source.
 
 **Internal agreements (owner, 2026-12-14).** Not every rebate is shown to the client: an agreement or a program may stay internal, and mivend accrues and settles it all the same. Internal is the default; nothing about it appears in the client portal (registry, progress, hints in the order, available programs, settlements, notifications) until a manager publishes it.
@@ -238,6 +240,11 @@ ordered quantity; this section is not implemented yet.
 - **Overdue debt at the end of a period:** the retro bonus is held until the debt is paid.
 - **Closing a debt with the bonus** (offset, offset act) is not built now; it is a low-priority follow-up, likely through
   ERP debt adjustments or separate documents.
+
+Choices made in implementing paid goods and the debt hold (#484), open to change by the owner: a partly paid sale counts
+by its paid fraction; a return lowers the sale it names; a sale without a customer-contract ledger entry counts as unpaid;
+the scale steps follow the paid turnover; growth keeps shipped turnover; the hold is checked live at approval time, not
+stored at the period end, and an unreadable debt holds. Early exit: covered (an exit cuts the turnover at the exit date and the participants list shows the date). Details: `docs/rebate.md` "Paid base and overdue-debt hold".
 
 ## Owner decisions (recorded 2026-12-20: top-up and pages)
 

@@ -46,7 +46,7 @@ export function mapCancelResponse(status: number, body: unknown): CancelOutcome 
 }
 
 export function planCancel(
-    row: ClaimedCancel,
+    row: Pick<ClaimedCancel, 'cancelRetryCount' | 'cancelRequestedAt'>,
     outcome: CancelOutcome,
     now: Date,
     random: () => number = Math.random,

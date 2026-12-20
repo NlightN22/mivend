@@ -1,4 +1,5 @@
 import { goalIsAmbiguous, type GoalIssue } from './rebate-goal';
+import { VOLUME_METRIC } from './rebate-volume';
 import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './rebate-assortment';
 import { baseOverlapsInterval } from './rebate-base-period';
 import { GROWTH_METRIC, growthIssues, type GrowthIssue, type GrowthTerms } from './rebate-growth';
@@ -54,7 +55,8 @@ export type DraftIssue =
     | GoalIssue
     | 'LIMIT_INVALID'
     | 'GOAL_AMOUNT_INVALID'
-    | 'RATE_ABOVE_TEMPLATE_MAXIMUM';
+    | 'RATE_ABOVE_TEMPLATE_MAXIMUM'
+    | 'VOLUME_GOAL_NOT_ALLOWED';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const validDay = (value: string): boolean =>
@@ -80,6 +82,9 @@ export function validateDraft(
     if (goalIsAmbiguous(draft.goalPartnerCommitmentUuid, draft.goalAmount)) {
         issues.add('GOAL_AMBIGUOUS');
     }
+    // No money goal stands beside a kilogram scale.
+    const goal = draft.goalAmount !== null || !!draft.goalPartnerCommitmentUuid;
+    if (draft.metric === VOLUME_METRIC && goal) issues.add('VOLUME_GOAL_NOT_ALLOWED');
     if (draft.goalAmount !== null && !wholePositive(draft.goalAmount))
         issues.add('GOAL_AMOUNT_INVALID');
     if (draft.limitAmount !== null && !wholePositive(draft.limitAmount))

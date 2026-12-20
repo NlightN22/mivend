@@ -16,6 +16,7 @@ import {
 import { isUnreadable, programInputIssues, programServerIssues } from '../utils/rebateFormIssues';
 import { fieldView } from '../utils/templateTerms';
 import { emptyAssortment } from '../utils/rebateAssortment';
+import { emptyGrowth } from '../utils/rebateGrowth';
 import { useFormAutosave } from './useFormAutosave';
 import type { FormError } from './useFormIssueView';
 
@@ -30,6 +31,7 @@ export function useRebateProgramForm(
     const settle = (target: RebateProgramForm): void => {
         // A form kept by the browser from before the field existed.
         target.assortment ??= emptyAssortment();
+        target.growth ??= emptyGrowth();
         if (!editing)
             pickOnlyTemplate(
                 target,

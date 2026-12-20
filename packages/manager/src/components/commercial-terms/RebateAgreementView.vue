@@ -90,6 +90,7 @@ const { t } = useI18n();
             :assortment="agreement.assortment"
             :growth="agreement.growth"
             :scale="agreement.scale"
+            :metric="agreement.metric"
             :scale-method="agreement.scaleMethod"
             :currency="agreement.currency"
             :current-step="progress?.currentStep ?? null"

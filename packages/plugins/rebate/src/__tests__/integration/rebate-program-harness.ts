@@ -7,7 +7,13 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { RebateFactPort } from '../../rebate-fact-source';
+import {
+    RebateParticipationApprovalPort,
+    type RebateParticipationFiling,
+} from '../../rebate-participation-approval.port';
+import { RebateParticipationApprovalService } from '../../rebate-participation-approval.service';
 import { RebateProgramAcceptanceService } from '../../rebate-program-acceptance.service';
 import { RebateProgramError } from '../../rebate-program-error';
 import { RebateProgramJoinService } from '../../rebate-program-join.service';
@@ -23,6 +29,13 @@ export const PARTNER_B = '33333333-3333-4333-8333-333333333334';
 export let db: DataSource;
 export let programs: RebateProgramService;
 export let joins: RebateProgramJoinService;
+export let decisions: RebateParticipationApprovalService;
+export const filings: RebateParticipationFiling[] = [];
+export const withdrawn: string[] = [];
+let actorErpId: string | null = 'erp-1';
+export const setActorErpId = (value: string | null): void => {
+    actorErpId = value;
+};
 export let reads: RebateProgramReadService;
 export let acceptances: RebateProgramAcceptanceService;
 let counter = 0;
@@ -112,12 +125,12 @@ export async function startProgramHarness(name: string): Promise<void> {
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
-    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement (metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         status varchar, "periodFrom" date, "periodTo" date)`);
     await db.query(
         `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar, items jsonb, mode varchar, "capPercent" numeric, priority jsonb)`,
     );
-    await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
+    await db.query(`CREATE TABLE rebate_program (growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         status varchar default 'draft', "templateUuid" uuid, "templateVersion" int, currency varchar, "periodFrom" date, "periodTo" date,
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitPerParticipant" bigint, "limitProgram" bigint,
         "goalKind" varchar, "goalAmount" bigint, "basePeriodFrom" date, "basePeriodTo" date, "zeroBaseAllowed" boolean,
@@ -136,11 +149,14 @@ export async function startProgramHarness(name: string): Promise<void> {
     await db.query(
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
     );
-    await db.query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid,
         "programVersion" int, "partnerUuid" uuid, "baseAmount" bigint, "goalAmount" bigint, "goalPartnerCommitmentUuid" uuid,
         "joiningMode" varchar, "joinedAt" timestamp, status varchar default 'joined', "exitedOn" date, "joinedByUserId" int,
         "recipientCounterpartyId" int, "publishedToClient" boolean default false,
-        "updatedAt" timestamp default now(), UNIQUE ("programUuid", "partnerUuid"))`);
+        "updatedAt" timestamp default now())`);
+    await db.query(
+        `CREATE UNIQUE INDEX ON rebate_program_participation ("programUuid", "partnerUuid") WHERE status <> 'exited'`,
+    );
     await db.query(
         `CREATE TABLE staff_position (id serial primary key, "administratorId" varchar)`,
     );
@@ -158,7 +174,25 @@ export async function startProgramHarness(name: string): Promise<void> {
     const scopes = { evaluatePartner: async () => verdict };
     const facts = { turnover: async () => turnover };
     programs = new RebateProgramService(connection, numbering as never);
-    joins = new RebateProgramJoinService(connection, scopes as never, new RebateFactPort());
+    const approval = new RebateParticipationApprovalPort();
+    approval.register({
+        enqueue: async (_ctx, filing) => {
+            filings.push(filing);
+        },
+        withdraw: async (_ctx, participationUuid) => {
+            withdrawn.push(participationUuid);
+        },
+    });
+    const accessScope = { getActorErpId: async () => actorErpId };
+    joins = new RebateProgramJoinService(
+        connection,
+        scopes as never,
+        new RebateFactPort(),
+        approval,
+        accessScope as never,
+        new ReportingHierarchyService(connection),
+    );
+    decisions = new RebateParticipationApprovalService(connection, new RebateFactPort());
     reads = new RebateProgramReadService(connection, facts as never);
     acceptances = new RebateProgramAcceptanceService(connection, numbering as never);
 }
@@ -171,6 +205,9 @@ export async function stopProgramHarness(): Promise<void> {
 export async function resetProgramHarness(): Promise<void> {
     verdict = 'matched';
     turnover = null;
+    actorErpId = 'erp-1';
+    filings.length = 0;
+    withdrawn.length = 0;
     await db.query(
         `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation, rebate_program_acceptance, partner_commitment, customer, administrator RESTART IDENTITY`,
     );
@@ -186,7 +223,7 @@ export async function resetProgramHarness(): Promise<void> {
                 kind: 'program',
                 metrics: ['turnover'],
                 intervals: ['quarter'],
-                goalKinds: ['threshold'],
+                goalKinds: ['threshold', 'commitment', 'agreed'],
                 budgetPolicies: ['stop'],
                 joiningModes: ['manager'],
             }),

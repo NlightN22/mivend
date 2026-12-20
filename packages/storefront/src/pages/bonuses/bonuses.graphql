@@ -37,6 +37,8 @@ query RebateProgressForMe($agreementUuid: String!) {
         nextThreshold
         nextRatePercent
         factAmount
+        volumeKg
+        unweighedAmount
         missingToNext
         goalPercent
         amountIfEndedNow
@@ -95,6 +97,24 @@ query RebateProgramsForMe {
         termsVersion
         acceptedTermsVersion
         needsAcceptance
+        metric
+        participation
+        exitedOn
+        canRejoin
+        rejoinFrom
+        reapplyAfter
+        scale {
+            threshold
+            ratePercent
+        }
+        settlements {
+            uuid
+            number
+            periodFrom
+            periodTo
+            amount
+            status
+        }
         assortment {
             target
             items {
@@ -104,7 +124,11 @@ query RebateProgramsForMe {
         }
         progress {
             ratePercent
+            currentStep
+            nextStep
             factAmount
+            volumeKg
+            unweighedAmount
             nextRatePercent
             missingToNext
             goalPercent
@@ -129,4 +153,33 @@ mutation AcceptRebateProgramTerms($programUuid: String!, $termsVersion: Int!) {
         acceptedAt
         termsVersion
     }
+}
+
+query RebateOpenProgramsForMe {
+    rebateOpenProgramsForMe {
+        uuid
+        number
+        currency
+        periodFrom
+        periodTo
+        metric
+        goalAmount
+        limitAmount
+        canApply
+        scale {
+            threshold
+            ratePercent
+        }
+        assortment {
+            target
+            items {
+                kind
+                name
+            }
+        }
+    }
+}
+
+mutation ApplyForRebateProgram($programUuid: String!, $comment: String) {
+    applyForRebateProgram(programUuid: $programUuid, comment: $comment)
 }

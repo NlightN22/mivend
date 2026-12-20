@@ -87,6 +87,7 @@ const forecast = computed(() =>
             :assortment="agreement.assortment"
             :growth="agreement.growth"
             :scale="agreement.scale"
+            :metric="agreement.metric"
             :scale-method="agreement.scaleMethod"
             :currency="agreement.currency"
             :current-step="item.progress?.currentStep ?? null"

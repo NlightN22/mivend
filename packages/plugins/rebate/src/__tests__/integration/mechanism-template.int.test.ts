@@ -233,16 +233,24 @@ describe('MechanismTemplateService on real Postgres', () => {
         );
         await Promise.all([seed.seed(ctx), seed.seed(ctx)]);
         const seeded = await reads.list(ctx, true);
-        expect(seeded).toHaveLength(13);
-        expect(new Set(seeded.map(t => t.number)).size).toBe(13);
+        expect(seeded).toHaveLength(15);
+        expect(new Set(seeded.map(t => t.number)).size).toBe(15);
         const old = seeded.find(t => t.key === 'rebate-turnover');
         expect(old).toMatchObject({ intervals: ['year'], documentKinds: ['rebate-agreement'] });
         await seed.seed(ctx);
-        expect(await reads.list(ctx, true)).toHaveLength(13);
+        expect(await reads.list(ctx, true)).toHaveLength(15);
     });
 });
 
 describe('published templates for a document kind', () => {
+    it('offers no money goal kinds on the kilogram program template', async () => {
+        await seed.seed(ctx);
+        const [row] = await db.query(
+            `SELECT definition -> 'goalKinds' AS kinds FROM rebate_template WHERE key = 'rebate-program-volume'`,
+        );
+        expect(row.kinds).toEqual(['threshold']);
+    });
+
     it('lists the published version only, for its own kinds', async () => {
         const first = await published();
         const draft = await service.newVersion(ctx, first, 1);

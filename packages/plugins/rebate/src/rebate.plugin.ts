@@ -13,6 +13,7 @@ import { RebateSettlementLinesReadService } from './rebate-settlement-lines-read
 import { RebateSettlementLinesResolver } from './rebate-settlement-lines.resolver';
 import { rebateSettlementLinesSchema } from './rebate-settlement-lines.schema';
 import { RebateRecoveryService } from './rebate-recovery.service';
+import { RebatePaymentPort } from './rebate-payment-port';
 import { RebateSalesLinesPort } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateReviewResolver } from './rebate-review.resolver';
@@ -70,6 +71,8 @@ import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramResolver } from './rebate-program.resolver';
 import { rebateProgramSchema } from './rebate-program.schema';
 import { RebateProgramApprovalPort } from './rebate-program-approval.port';
+import { RebateParticipationApprovalPort } from './rebate-participation-approval.port';
+import { RebateParticipationApprovalService } from './rebate-participation-approval.service';
 import { RebateProgramApprovalResolver } from './rebate-program-approval.resolver';
 import { RebateProgramApprovalService } from './rebate-program-approval.service';
 import { RebateScopePort } from './rebate-scope-port';
@@ -154,6 +157,11 @@ import {
         RebateRecoveryService,
         RebateSettlementLinesReadService,
         {
+            provide: RebatePaymentPort,
+            useFactory: (facts: RebateFactPort) => new RebatePaymentPort(facts),
+            inject: [RebateFactPort],
+        },
+        {
             provide: RebateSalesLinesPort,
             useFactory: (facts: RebateFactPort) => new RebateSalesLinesPort(facts),
             inject: [RebateFactPort],
@@ -180,6 +188,8 @@ import {
         RebateProgramService,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
+        RebateParticipationApprovalService,
+        RebateParticipationApprovalPort,
         RebateProgramJoinService,
         RebateProgramAcceptanceService,
         RebateProgramReadService,
@@ -199,6 +209,7 @@ import {
         RebateSettlementOutboundService,
         RebateFactPort,
         RebateSalesLinesPort,
+        RebatePaymentPort,
         RebateScopePort,
         RebateGoodsScopePort,
         RebateReserveRateService,
@@ -206,6 +217,8 @@ import {
         RebateApprovalPort,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
+        RebateParticipationApprovalService,
+        RebateParticipationApprovalPort,
         RebateSettlementApprovalService,
         RebateSettlementApprovalPort,
         RebateSettlementResendPort,

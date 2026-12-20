@@ -9,6 +9,7 @@ import { applyTerms, termIssues } from './templates/document-terms';
 import type { FieldRule } from './templates/mechanism-template.types';
 import { mayUseTemplate } from './templates/template-roles';
 import { termsFor } from './rebate-assortment';
+import { growthColumn } from './rebate-growth';
 import { resolveAssortment, type AssortmentInput } from './rebate-assortment-items';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import {
@@ -72,7 +73,7 @@ export class RebateProgramService {
                 `UPDATE rebate_program SET "templateUuid" = $2, "templateVersion" = $3, currency = $4, "periodFrom" = $5,
                         "periodTo" = $6, "settlementInterval" = $7, metric = $8, scale = $9, "limitPerParticipant" = $10,
                         "limitProgram" = $11, "goalKind" = $12, "goalAmount" = $13, "basePeriodFrom" = $14,
-                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "requiresAcceptance" = $19, "updatedAt" = now()
+                        "basePeriodTo" = $15, "zeroBaseAllowed" = $16, "budgetPolicy" = $17, assortment = $18, "requiresAcceptance" = $19, growth = $20, "updatedAt" = now()
                   WHERE uuid = $1`,
                 [uuid, ...this.columns(input, template.version)],
             );
@@ -129,6 +130,7 @@ export class RebateProgramService {
             input.budgetPolicy,
             input.assortment ? JSON.stringify(input.assortment) : null,
             input.requiresAcceptance ?? false,
+            growthColumn(input.growth),
         ];
     }
 
@@ -144,8 +146,8 @@ export class RebateProgramService {
             ctx,
             `INSERT INTO rebate_program (uuid, number, "templateUuid", "templateVersion", currency, "periodFrom", "periodTo",
                     "settlementInterval", metric, scale, "limitPerParticipant", "limitProgram", "goalKind", "goalAmount",
-                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "requiresAcceptance", "createdByUserId")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+                    "basePeriodFrom", "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, "requiresAcceptance", growth, "createdByUserId")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
              RETURNING uuid`,
             [number, ...this.columns(input, templateVersion), userId],
         );

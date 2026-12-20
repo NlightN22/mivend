@@ -101,6 +101,9 @@ export const rebateSchema: DocumentNode = gql`
     }
 
     type RebateSettlement {
+        volumeKg: Float
+        "Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units)."
+        unweighedAmount: Float
         uuid: String!
         number: String!
         agreementUuid: String!
@@ -141,6 +144,10 @@ export const rebateSchema: DocumentNode = gql`
         nextThreshold: Float
         nextRatePercent: Float
         missingToNext: Float
+        "Net shipped kilograms; only for the metric volume, whose thresholds are kilograms."
+        volumeKg: Float
+        "Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units)."
+        unweighedAmount: Float
         goalPercent: Int
         factBase: Float!
         dataDate: DateTime!

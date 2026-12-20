@@ -9,6 +9,9 @@ const TEMPLATE_NAMES: Record<string, string> = {
     'rebate-turnover': 'Ретробонус за оборот',
     'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
     'rebate-program-turnover': 'Программа по обороту',
+    'rebate-volume': 'Ретробонус за объём',
+    'rebate-program-volume': 'Программа по объёму',
+    'rebate-program-growth': 'Программа по росту',
 };
 const SLICE_TITLES: Record<string, string> = {
     all: 'Все партнёры',

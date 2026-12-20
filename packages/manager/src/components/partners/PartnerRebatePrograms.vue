@@ -8,15 +8,16 @@ import PartnerRebateProgress from './PartnerRebateProgress.vue';
 
 const props = defineProps<{ programs: PartnerRebateProgram[] }>();
 const { t } = useI18n();
-const joined = computed(() => props.programs.filter(p => p.participationStatus === 'joined'));
+// A rejoin still with the approvers, or refused by them, stays beside the running ones.
+const shown = computed(() => props.programs.filter(p => p.participationStatus !== 'exited'));
 </script>
 
 <template>
-    <p v-if="joined.length === 0" class="rebate-programs__meta">
+    <p v-if="shown.length === 0" class="rebate-programs__meta">
         {{ t('partners.rebate.noPrograms') }}
     </p>
     <article
-        v-for="p in joined"
+        v-for="p in shown"
         :key="p.programUuid"
         class="rebate-programs__item"
         data-testid="partner-rebate-program"
@@ -32,8 +33,17 @@ const joined = computed(() => props.programs.filter(p => p.participationStatus =
                 })
             }}
         </p>
+        <p v-if="p.participationStatus !== 'joined'" class="rebate-programs__meta">
+            {{
+                t(
+                    p.participationStatus === 'approval'
+                        ? 'partners.rebate.pendingRejoin'
+                        : 'partners.rebate.declinedRejoin',
+                )
+            }}
+        </p>
         <PartnerRebateProgress
-            v-if="p.progress"
+            v-else-if="p.progress"
             :agreement="{ scale: p.scale, currency: p.currency, status: p.status }"
             :progress="p.progress"
         />

@@ -81,6 +81,7 @@ export class RebateReviewService {
             if (
                 !basis ||
                 basis.unsupportedPolicy ||
+                basis.cutBudget !== null ||
                 basis.version !== settlement.agreementVersion ||
                 !['active', 'suspended', 'ended'].includes(basis.status)
             ) {
@@ -138,6 +139,8 @@ export class RebateReviewService {
                 throw new RebateReviewError('FACT_UNKNOWN');
             Object.assign(settlement, {
                 factBase: turnover.amount,
+                volumeKg: turnover.volumeKg,
+                unweighedAmount: turnover.unweighedAmount,
                 ratePercent: String(accrual.ratePercent),
                 settledBefore: baseline,
                 amount,

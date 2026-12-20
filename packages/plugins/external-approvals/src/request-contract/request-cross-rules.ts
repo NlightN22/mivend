@@ -1,5 +1,6 @@
 import {
     rebateOverlapRules,
+    rebateParticipationRules,
     rebateProgramRules,
     rebateRules,
     rebateSettlementRules,
@@ -254,6 +255,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return rebateProgramRules(body);
         case 'rebate.settlement':
             return rebateSettlementRules(body);
+        case 'rebate.participation':
+            return rebateParticipationRules(body);
         case 'rebate.overlap':
             return rebateOverlapRules(body);
         case 'sales-plan.approval':

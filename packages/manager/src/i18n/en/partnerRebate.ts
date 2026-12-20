@@ -25,6 +25,12 @@ export default {
     exited: 'left on {date}',
     check: 'Check',
     join: 'Join',
+    rejoin: 'Apply to rejoin',
+    rejoinHint:
+        'The partner left this program. Rejoining needs an approval; turnover counts from the rejoin date.',
+    rejoinComment: 'Comment for the approvers',
+    pendingRejoin: 'Rejoin is waiting for approval.',
+    declinedRejoin: 'Rejoin was declined.',
     verdict: {
         matched: 'The partner fits the program and can join.',
         not_matched: 'The partner is outside the program audience.',
@@ -50,7 +56,7 @@ export default {
         suspended: 'Suspended',
         ended: 'Ended',
     },
-    metric: { turnover: 'turnover', assortment: 'assortment', growth: 'growth' },
+    metric: { turnover: 'turnover', assortment: 'assortment', growth: 'growth', volume: 'volume' },
     interval: {
         month: 'monthly',
         quarter: 'quarterly',
@@ -232,6 +238,7 @@ export default {
         LIMIT_INVALID: 'the limit must be a whole amount above zero',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
+        VOLUME_GOAL_NOT_ALLOWED: 'a kilogram scale takes no money goal',
     },
     outboxSkip: {
         recipientUnknown:

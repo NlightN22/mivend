@@ -25,6 +25,7 @@ const facts: RebateProgramFacts = {
     goalAmount: null,
     budgetPolicy: 'stop',
     assortment: null,
+    growth: null,
     scopeUuid: '66666666-6666-4666-8666-666666666666',
     scopeVersion: 3,
     participantsCount: 0,
@@ -122,6 +123,21 @@ describe('an assortment program', () => {
             assortmentItems: [{ kind: 'category', id: 'g-1', name: 'Group' }],
             assortmentTarget: 1,
         });
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('sends the growth rule of the program and passes the contract', () => {
+        const body = buildRebateProgramBody(
+            {
+                ...facts,
+                metric: 'growth',
+                scale: [{ threshold: 10, ratePercent: 2 }],
+                growth: { basePeriod: 'year-before', minimumBase: 500000 },
+            },
+            options,
+        );
+        expect(body.rebateProgram.growth).toMatchObject({ comparison: 'year-ago' });
+        expect(body.rebateProgram.growth?.zeroBasePolicy).toContain('5000.00');
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 });

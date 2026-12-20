@@ -139,10 +139,12 @@ export class RebateProgramResolver {
             goalAmount?: number | null;
             goalPartnerCommitmentUuid?: string | null;
             baseAmount?: number | null;
+            comment?: string | null;
         },
     ): Promise<Row> {
         assertSeesPartners(ctx);
         return guarded(async () => {
+            await this.visibility.assertPartner(ctx, args.partnerUuid);
             await this.joins.join(
                 ctx,
                 {
@@ -151,6 +153,7 @@ export class RebateProgramResolver {
                     goalAmount: args.goalAmount ?? null,
                     goalPartnerCommitmentUuid: args.goalPartnerCommitmentUuid ?? null,
                     baseAmount: args.baseAmount ?? null,
+                    comment: args.comment ?? null,
                 },
                 ctx.activeUserId ? Number(ctx.activeUserId) : null,
             );
@@ -167,6 +170,7 @@ export class RebateProgramResolver {
     ): Promise<Row> {
         assertSeesPartners(ctx);
         return guarded(async () => {
+            await this.visibility.assertPartner(ctx, args.partnerUuid);
             await this.joins.exit(ctx, args.programUuid, args.partnerUuid, args.exitDate ?? null);
             return this.reads.participation(ctx, args.programUuid, args.partnerUuid);
         });

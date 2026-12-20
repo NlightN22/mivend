@@ -39,7 +39,7 @@ const DRAFT_SQL = `SELECT version, status, "templateUuid", currency, "periodFrom
         "periodTo"::text AS "periodTo", "settlementInterval", metric, scale,
         "limitPerParticipant"::float8 AS "limitPerParticipant", "limitProgram"::float8 AS "limitProgram",
         "goalKind", "goalAmount"::float8 AS "goalAmount", "basePeriodFrom"::text AS "basePeriodFrom",
-        "basePeriodTo"::text AS "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment
+        "basePeriodTo"::text AS "basePeriodTo", "zeroBaseAllowed", "budgetPolicy", assortment, growth
     FROM rebate_program WHERE uuid = $1 LIMIT 1`;
 
 // The only way a program leaves the draft: the request is queued and the status moves in one transaction.

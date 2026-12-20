@@ -1,21 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
 import type { RebateProgramParticipation, RebateProgramProgress } from '../../api/rebateProgram';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { codeLabel } from '../../utils/rebateProgramView';
+import RebateJoinGoal from './RebateJoinGoal.vue';
+import {
+    emptyJoinGoal,
+    joinGoalInput,
+    type JoinGoalForm,
+    type JoinGoalInput,
+} from '../../utils/rebateJoinGoal';
 import RebateParticipationParties from './RebateParticipationParties.vue';
 import RebateProgramParticipantAcceptance from './RebateProgramParticipantAcceptance.vue';
 import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
 
-defineProps<{
+const props = defineProps<{
     // Set for a caller who does not see partners: the number is all there is to show.
     count: number | null;
     participants: RebateProgramParticipation[];
     progress: Record<string, RebateProgramProgress | null>;
     outside: string[];
     currency: string;
+    goalKind: string;
+    periodFrom: string;
+    periodTo: string;
     canJoin: boolean;
     canManage: boolean;
     requiresAcceptance: boolean;
@@ -23,7 +33,7 @@ defineProps<{
     canRecordAcceptance: boolean;
 }>();
 const emit = defineEmits<{
-    join: [partnerUuid: string];
+    join: [partnerUuid: string, goal: JoinGoalInput];
     exit: [partnerUuid: string];
     progress: [partnerUuid: string];
     accept: [partnerUuid: string, note: string];
@@ -31,10 +41,19 @@ const emit = defineEmits<{
 const { t, te } = useI18n();
 const picked = ref<PickedPartner | null>(null);
 const exiting = ref<string | null>(null);
+const goal = ref<JoinGoalForm>(emptyJoinGoal());
+watch(picked, () => (goal.value = emptyJoinGoal()));
+
+// An exited row beside a later application of the same partner keeps no progress of its own.
+const reapplied = computed(
+    () => new Set(props.participants.filter(p => p.status !== 'exited').map(p => p.partnerUuid)),
+);
+const superseded = (p: RebateProgramParticipation): boolean =>
+    p.status === 'exited' && reapplied.value.has(p.partnerUuid);
 
 function join(): void {
     if (!picked.value) return;
-    emit('join', picked.value.uuid);
+    emit('join', picked.value.uuid, joinGoalInput(props.goalKind, goal.value));
     picked.value = null;
 }
 
@@ -52,6 +71,16 @@ function confirmExit(partnerUuid: string): void {
         </p>
         <div v-if="count === null && canManage" class="program-participants__join">
             <RebatePartnerPicker v-model="picked" />
+            <RebateJoinGoal
+                v-if="picked"
+                v-model:amount="goal.amount"
+                v-model:commitment-uuid="goal.commitmentUuid"
+                :goal-kind="goalKind"
+                :partner-id="picked.id"
+                :currency="currency"
+                :period-from="periodFrom"
+                :period-to="periodTo"
+            />
             <MvButton
                 native-type="button"
                 :disabled="!picked || !canJoin"
@@ -73,9 +102,23 @@ function confirmExit(partnerUuid: string): void {
                         p.partnerName ?? p.partnerId
                     }}</RouterLink>
                     <span v-else>{{ p.partnerName ?? '—' }}</span>
-                    <MvStatusBadge :variant="p.status === 'joined' ? 'success' : 'neutral'">{{
-                        codeLabel(t, te, 'commercialTerms.programs.participants.status', p.status)
-                    }}</MvStatusBadge>
+                    <MvStatusBadge
+                        :variant="
+                            p.status === 'joined'
+                                ? 'success'
+                                : p.status === 'approval'
+                                  ? 'warning'
+                                  : 'neutral'
+                        "
+                        >{{
+                            codeLabel(
+                                t,
+                                te,
+                                'commercialTerms.programs.participants.status',
+                                p.status,
+                            )
+                        }}</MvStatusBadge
+                    >
                     <span class="program-participants__meta">
                         {{
                             t('commercialTerms.programs.participants.joinedOn', {
@@ -94,21 +137,32 @@ function confirmExit(partnerUuid: string): void {
                 </div>
                 <div class="program-participants__actions">
                     <MvButton
+                        v-if="!superseded(p)"
                         variant="secondary"
                         native-type="button"
                         @click="emit('progress', p.partnerUuid)"
                         >{{ t('commercialTerms.programs.participants.showProgress') }}</MvButton
                     >
-                    <template v-if="canManage && p.status === 'joined'">
+                    <template
+                        v-if="canManage && (p.status === 'joined' || p.status === 'approval')"
+                    >
                         <MvButton
                             v-if="exiting !== p.partnerUuid"
                             variant="secondary"
                             native-type="button"
                             @click="exiting = p.partnerUuid"
-                            >{{ t('commercialTerms.programs.participants.exit') }}</MvButton
+                            >{{
+                                p.status === 'approval'
+                                    ? t('commercialTerms.programs.participants.withdraw')
+                                    : t('commercialTerms.programs.participants.exit')
+                            }}</MvButton
                         >
                         <template v-else>
-                            <span>{{ t('commercialTerms.programs.confirm.exit') }}</span>
+                            <span>{{
+                                p.status === 'approval'
+                                    ? t('commercialTerms.programs.confirm.withdraw')
+                                    : t('commercialTerms.programs.confirm.exit')
+                            }}</span>
                             <MvButton native-type="button" @click="confirmExit(p.partnerUuid)">{{
                                 t('commercialTerms.programs.actions.confirm')
                             }}</MvButton>
@@ -130,7 +184,7 @@ function confirmExit(partnerUuid: string): void {
                 />
                 <RebateParticipationParties :participation="p" :can-manage="canManage" />
                 <p
-                    v-if="p.partnerUuid in progress"
+                    v-if="!superseded(p) && p.partnerUuid in progress"
                     class="program-participants__progress"
                     data-testid="program-progress"
                 >

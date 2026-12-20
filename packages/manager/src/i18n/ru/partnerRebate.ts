@@ -25,6 +25,12 @@ export default {
     exited: 'выход {date}',
     check: 'Проверить',
     join: 'Подключить',
+    rejoin: 'Подать на возврат',
+    rejoinHint:
+        'Партнёр вышел из этой программы. Возврат нужно согласовать; оборот считается с даты возврата.',
+    rejoinComment: 'Комментарий для согласующих',
+    pendingRejoin: 'Возврат ждёт согласования.',
+    declinedRejoin: 'В возврате отказано.',
     verdict: {
         matched: 'Партнёр подходит под условия программы, его можно подключить.',
         not_matched: 'Партнёр не входит в аудиторию программы.',
@@ -50,7 +56,12 @@ export default {
         suspended: 'Приостановлено',
         ended: 'Завершено',
     },
-    metric: { turnover: 'оборот', assortment: 'ассортимент', growth: 'рост' },
+    metric: {
+        turnover: 'оборот',
+        assortment: 'ассортимент',
+        growth: 'рост',
+        volume: 'вес отгрузки',
+    },
     interval: {
         month: 'ежемесячно',
         quarter: 'ежеквартально',
@@ -233,6 +244,7 @@ export default {
         LIMIT_INVALID: 'лимит должен быть целой суммой больше нуля',
         GOAL_AMOUNT_INVALID: 'цель должна быть целой суммой больше нуля',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'ставка выше максимума шаблона',
+        VOLUME_GOAL_NOT_ALLOWED: 'со шкалой в килограммах денежная цель не задаётся',
     },
     outboxSkip: {
         recipientUnknown: 'Получатель бонуса не определён: укажите контрагента партнёра.',

@@ -44,7 +44,7 @@ const program = (key: string, patch: Partial<CatalogTemplate> = {}): CatalogTemp
     entry(key, ['rebate-program'], ['rebate'], {
         metrics: ['turnover'],
         intervals: INTERVAL_LIST,
-        goalKinds: ['threshold'],
+        goalKinds: ['threshold', 'commitment', 'agreed'],
         budgetPolicies: ['stop', 'cut-proportionally', 'forecast-only'],
         joiningModes: ['manager'],
         ...patch,
@@ -58,9 +58,21 @@ export const MECHANISM_TEMPLATE_CATALOG: CatalogTemplate[] = [
         scaleMethod: 'progressive',
     }),
     program('rebate-program-turnover', { status: 'published' }),
+    program('rebate-program-volume', {
+        status: 'published',
+        metrics: ['volume'],
+        // A kilogram scale takes no participant goals, which are money.
+        goalKinds: ['threshold'],
+    }),
+    program('rebate-program-growth', {
+        status: 'published',
+        metrics: ['growth'],
+        // The comparison base is per participant, so no money goal stands beside the percent scale.
+        goalKinds: ['threshold'],
+    }),
     entry('commitment-discount', ['special-terms'], ['extra-discount-percent']),
     agreement('rebate-fulfilment', 'commitment-fulfilment'),
-    agreement('rebate-volume', 'volume'),
+    agreement('rebate-volume', 'volume', { status: 'published' }),
     agreement('rebate-growth', 'growth'),
     agreement('rebate-assortment', 'assortment'),
     agreement('rebate-payment-discipline', 'payment-discipline'),

@@ -23,6 +23,7 @@ const CLIENT_CODES = [
     'RATE_UNREADABLE',
     'LIMIT_EMPTY',
     'GROWTH_STEP_UNREADABLE',
+    'KILOGRAM_STEP_UNREADABLE',
 ];
 
 export function useFormIssueView(error: Ref<FormError | null>, options: Options) {

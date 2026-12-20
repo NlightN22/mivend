@@ -116,10 +116,13 @@ export default {
             adjust: 'Reason',
         },
         blocked: {
+            OVERDUE_DEBT:
+                'The partner has an overdue debt. The settlement is kept but not sent to approval or to the ERP until the debt is paid.',
             RECIPIENT_LEFT_PARTNER:
                 'The bonus recipient is no longer a counterparty of the partner. The settlement is not sent to approval or to the ERP; the recipient changes only through a new approval.',
         },
         errors: {
+            OVERDUE_DEBT: 'The partner has an overdue debt: the bonus is held until it is paid.',
             RECIPIENT_LEFT_PARTNER:
                 'The recipient of the bonus is no longer a counterparty of the partner.',
             NOTHING_PAYABLE: 'Nothing is payable: the total is zero.',

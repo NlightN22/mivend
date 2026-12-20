@@ -11,7 +11,7 @@ export type RebateProgramErrorCode =
     | 'PROGRAM_NOT_ACTIVE'
     | 'OUT_OF_SCOPE'
     | 'SCOPE_UNKNOWN'
-    | 'ALREADY_EXITED'
+    | 'REJOIN_TOO_EARLY'
     | 'NOT_JOINED'
     | 'JOINING_MODE_NOT_ALLOWED'
     | 'NO_ERP_ID'
@@ -22,7 +22,8 @@ export type RebateProgramErrorCode =
     | 'RECIPIENT_NOT_OF_PARTNER'
     | 'RECIPIENT_LOCKED'
     | 'ACCEPTANCE_NOT_REQUIRED'
-    | 'TERMS_VERSION_CHANGED';
+    | 'TERMS_VERSION_CHANGED'
+    | 'REAPPLY_TOO_SOON';
 
 export class RebateProgramError extends Error {
     constructor(

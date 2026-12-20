@@ -52,9 +52,9 @@ beforeAll(async () => {
     await db.initialize();
     for (const ddl of [
         `CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`,
-        `CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar, "recipientCounterpartyId" int)`,
-        `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, currency varchar)`,
-        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
+        `CREATE TABLE rebate_agreement (metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar, "recipientCounterpartyId" int)`,
+        `CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', id serial primary key, uuid uuid, number varchar, currency varchar)`,
+        `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
         `CREATE TABLE staff_position (id serial primary key, "administratorId" varchar)`,
         `CREATE TABLE partner_owner_assignment (id serial primary key, "partnerId" int, "positionId" int, "validFrom" date, "validTo" date)`,

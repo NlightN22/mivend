@@ -30,14 +30,20 @@ function port(
             return byBrand[q.condition?.manufacturerIds?.[0] ?? 'all'] ?? null;
         },
     };
-    const p = new RebateSalesLinesPort({ linesScope: async () => filter } as never);
+    const p = new RebateSalesLinesPort({
+        useLines: () => undefined,
+        linesScope: async () => filter,
+    } as never);
     p.register(source);
     return { port: p, calls };
 }
 
 describe('RebateSalesLinesPort', () => {
     it('is unknown without a source, for an unnamed scope and when the source cannot say', async () => {
-        const bare = new RebateSalesLinesPort({ linesScope: async () => undefined } as never);
+        const bare = new RebateSalesLinesPort({
+            useLines: () => undefined,
+            linesScope: async () => undefined,
+        } as never);
         expect(await bare.lines(ctx, owner, query)).toBeNull();
         expect(await port('outside', {}).port.lines(ctx, owner, query)).toBeNull();
         expect(await port(null, {}).port.lines(ctx, owner, query)).toBeNull();

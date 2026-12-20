@@ -25,6 +25,7 @@
         "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-staff-search": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
+        "@mivend/plugin-rebate": "workspace:*",
         "@nestjs/graphql": "^13.0.0",
         "graphql": "^16.0.0",
         "graphql-tag": "^2.12.6",

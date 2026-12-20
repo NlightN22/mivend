@@ -13,6 +13,10 @@ export function formatNumber(
     return new Intl.NumberFormat(locale, options).format(value);
 }
 
+export function formatKilograms(kg: number): string {
+    return formatNumber(kg, { style: 'unit', unit: 'kilogram', maximumFractionDigits: 3 });
+}
+
 // Prices are RUB-only and always show kopecks, so equal prices never render differently.
 const MONEY_DIGITS: Intl.NumberFormatOptions = {
     minimumFractionDigits: 2,

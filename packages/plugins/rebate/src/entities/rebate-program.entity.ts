@@ -3,6 +3,7 @@ import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { AssortmentTerms } from '../rebate-assortment';
+import type { GrowthTerms } from '../rebate-growth';
 
 export type RebateProgramStatus = 'draft' | 'approval' | 'active' | 'suspended' | 'ended';
 
@@ -53,6 +54,10 @@ export class RebateProgram extends UuidEntity {
     // Item list and target of the metric 'assortment'; null for any other.
     @Column({ type: 'jsonb', nullable: true })
     assortment!: AssortmentTerms | null;
+
+    // Comparison base rule of the metric 'growth'; null for any other. Each participant has a base of its own.
+    @Column({ type: 'jsonb', nullable: true })
+    growth!: GrowthTerms | null;
 
     // The rate of the highest step reached applies to the whole turnover, as in an agreement.
     @Column({ type: 'jsonb' })

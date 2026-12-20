@@ -5,6 +5,8 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import { earnedByPeriodEnd, type EarnedRebate } from './rebate-earned';
 import {
+    cutAmount,
+    cutDemandOfOthers,
     loadRebateBasis,
     partnerLockKey,
     rebateRefLockKey,
@@ -15,7 +17,7 @@ import { RebateFactPort } from './rebate-fact-source';
 import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import type { OverlapTrace } from './overlap/rebate-overlap-types';
-import { judgedPerInterval, measureRebate } from './rebate-measure';
+import { countedSince, judgedPerInterval, measureRebate } from './rebate-measure';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import type { GrowthBaseFigure, GrowthProgress } from './rebate-growth';
 import { scopeOwnerOf } from './rebate-turnover-filter';
@@ -150,6 +152,8 @@ export class RebateSettlementService {
                 trace: shared?.trace ?? null,
                 amount: shared ? shared.cumulative : accrual.cumulative,
                 factBase: fact.amount,
+                volumeKg: fact.volumeKg,
+                unweighedAmount: fact.unweighedAmount,
                 ratePercent: accrual.ratePercent,
                 assortment: fact.assortment,
                 growth: fact.growth,
@@ -178,7 +182,7 @@ export class RebateSettlementService {
         // An assortment or a growth interval is judged alone, so nothing paid before it is subtracted.
         const alone = judgedPerInterval(basis);
         const countedFrom = alone ? from : basis.periodFrom;
-        if (factTo < countedFrom) return null;
+        if (factTo < countedSince(countedFrom, basis.countedFrom)) return null;
         const growthBase = basis.growth
             ? await this.fixBase(ctx, basis, from, to, today)
             : undefined;
@@ -201,7 +205,17 @@ export class RebateSettlementService {
         // Adjustments stay out of the baseline (they are not undone next period) but count against the limit.
         const room = basis.limit === null ? Infinity : basis.limit - Number(counted);
         const settledBefore = alone ? '0' : before;
-        const amount = Math.min(due.amount - Number(settledBefore), room);
+        let earned = due.amount;
+        if (basis.cutBudget !== null && basis.programUuid) {
+            const others = await cutDemandOfOthers(
+                this.connection,
+                ctx,
+                basis.programUuid,
+                basis.uuid,
+            );
+            earned = cutAmount(due.amount, basis.cutBudget, others);
+        }
+        const amount = Math.min(earned - Number(settledBefore), room);
         if (amount <= 0) return null;
         const sales = await this.lines.saleLinesOfPeriod(ctx, basis, from, factTo, null);
         if (!sales || sales.length === 0) {
@@ -215,8 +229,8 @@ export class RebateSettlementService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment, "baseFigure")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment, "baseFigure", "volumeKg", "unweighedAmount")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
              ON CONFLICT ("agreementUuid", "periodFrom", "periodTo") WHERE kind = 'regular' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -231,6 +245,8 @@ export class RebateSettlementService {
                 basis.programUuid,
                 assortmentCounts(due.assortment),
                 due.growth?.base ? JSON.stringify(due.growth.base) : null,
+                due.volumeKg ?? null,
+                due.unweighedAmount ?? null,
             ],
         );
         if (!row) return null;

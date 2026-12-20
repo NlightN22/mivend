@@ -5,6 +5,7 @@ import {
     validateJoin,
     validateProgram,
     type RebateProgramDraft,
+    goalKindIssues,
 } from '../../rebate-program-validate';
 
 const rules = {
@@ -34,6 +35,21 @@ const draft = (patch: Partial<RebateProgramDraft> = {}): RebateProgramDraft => (
 });
 
 describe('validateProgram', () => {
+    it('judges the growth metric by its comparison terms', () => {
+        const growing = { ...rules, metrics: ['growth'] };
+        const base = { metric: 'growth', scale: [{ threshold: 10, ratePercent: 2 }] };
+        const terms = { basePeriod: 'year-before', minimumBase: null };
+        expect(validateProgram(draft({ ...base, growth: terms }), growing)).toEqual([]);
+        expect(validateProgram(draft(base), growing)).toContain('GROWTH_TERMS_MISSING');
+        expect(
+            validateProgram(draft({ ...base, growth: { ...terms, basePeriod: 'x' } }), growing),
+        ).toContain('BASE_PERIOD_KIND_INVALID');
+        expect(
+            validateProgram(draft({ ...base, growth: terms, goalAmount: 5000 }), growing),
+        ).toContain('GOAL_NOT_APPLICABLE');
+        expect(validateProgram(draft({ growth: terms }), rules)).toContain('GROWTH_NOT_APPLICABLE');
+    });
+
     it('accepts a complete draft with explicit absence of limits and base period', () => {
         expect(validateProgram(draft(), rules)).toEqual([]);
         expect(
@@ -68,6 +84,14 @@ describe('validateProgram', () => {
         expect(validateProgram(draft(patch), rules)).toContain(code);
     });
 
+    it('refuses a money goal, own or per participant, beside a kilogram scale', () => {
+        const volume = { ...rules, metrics: ['volume'], goalKinds: ['threshold', 'agreed'] };
+        for (const patch of [{ goalKind: 'agreed' }, { goalAmount: 500 }]) {
+            const bad = draft({ metric: 'volume', goalKind: 'threshold', ...patch });
+            expect(validateProgram(bad, volume)).toContain('VOLUME_GOAL_NOT_ALLOWED');
+        }
+    });
+
     it('refuses a goal kind or policy the template does not list', () => {
         expect(validateProgram(draft(), { ...rules, goalKinds: undefined })).toContain(
             'GOAL_KIND_NOT_ALLOWED',
@@ -95,5 +119,15 @@ describe('canMoveProgram', () => {
         expect(canMoveProgram('suspended', 'active')).toBe(true);
         expect(canMoveProgram('suspended', 'ended')).toBe(true);
         expect(canMoveProgram('ended', 'active')).toBe(false);
+    });
+});
+
+describe('goal of a participant by goal kind', () => {
+    it('asks for the commitment, the agreed figure or nothing', () => {
+        expect(goalKindIssues('threshold', null, null)).toEqual([]);
+        expect(goalKindIssues('commitment', null, null)).toEqual(['GOAL_COMMITMENT_REQUIRED']);
+        expect(goalKindIssues('commitment', null, 'c')).toEqual([]);
+        expect(goalKindIssues('agreed', null, null)).toEqual(['GOAL_AMOUNT_REQUIRED']);
+        expect(goalKindIssues('agreed', 10, 'c')).toEqual(['GOAL_AMBIGUOUS']);
     });
 });
