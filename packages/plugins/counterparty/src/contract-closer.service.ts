@@ -4,6 +4,7 @@ import { withAggregateLock } from 'shared';
 import { type FindOptionsWhere, IsNull, LessThan, MoreThan, MoreThanOrEqual, Not } from 'typeorm';
 
 import { type ContractCloseReason, isDueForClosing } from './contract-close-rules';
+import { saveMatching } from './contract-commitment-batch';
 import { ContractDependentRegistry } from './contract-dependent.registry';
 import { openMovements } from './contract-open-movements';
 import { reopenIfExtended } from './contract-reopen';
@@ -143,16 +144,11 @@ export class ContractCloserService {
         };
     }
 
-    // Saved one by one so the change journal records each.
-    private async closeCommitments(tx: RequestContext, contract: Contract): Promise<void> {
-        const repo = this.connection.getRepository(tx, ContractCommitment);
-        // unbounded-ok: at most 40 commitments per contract, enforced on write
-        const open = await repo.find({
-            where: { contractId: Number(contract.id), isActive: true, closedOn: IsNull() },
-        });
-        for (const commitment of open) {
-            commitment.closedOn = contract.validTo;
-            await repo.save(commitment);
-        }
+    private closeCommitments(tx: RequestContext, contract: Contract): Promise<void> {
+        return saveMatching(
+            this.connection.getRepository(tx, ContractCommitment),
+            { contractId: Number(contract.id), isActive: true, closedOn: IsNull() },
+            commitment => (commitment.closedOn = contract.validTo),
+        );
     }
 }
