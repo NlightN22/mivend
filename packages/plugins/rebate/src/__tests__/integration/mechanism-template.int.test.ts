@@ -243,6 +243,14 @@ describe('MechanismTemplateService on real Postgres', () => {
 });
 
 describe('published templates for a document kind', () => {
+    it('offers no money goal kinds on the kilogram program template', async () => {
+        await seed.seed(ctx);
+        const [row] = await db.query(
+            `SELECT definition -> 'goalKinds' AS kinds FROM rebate_template WHERE key = 'rebate-program-volume'`,
+        );
+        expect(row.kinds).toEqual(['threshold']);
+    });
+
     it('lists the published version only, for its own kinds', async () => {
         const first = await published();
         const draft = await service.newVersion(ctx, first, 1);

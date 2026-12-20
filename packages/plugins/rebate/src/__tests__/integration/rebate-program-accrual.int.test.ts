@@ -174,6 +174,35 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         expect([await accrued(), await paid()]).toEqual([5_000, 5_000]);
     });
 
+    const rejoined = async (): Promise<void> => {
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'exited' WHERE uuid = $1`,
+            [participation(1)],
+        );
+        await db.query(
+            `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid") VALUES ($1, $2, 1, $3)`,
+            [participation(9), PROGRAM, partner(1)],
+        );
+    };
+
+    it('gives the partner one limit per program across an exit and a rejoin', async () => {
+        await program(`"limitPerParticipant" = 30000`);
+        await accrue(1);
+        await settle(1);
+        await rejoined();
+        await accrue(9);
+        await settle(9);
+        expect([await accrued(), await paid()]).toEqual([30_000, 30_000]);
+    });
+
+    it('keeps the one limit when both participations are booked in parallel', async () => {
+        await program(`"limitPerParticipant" = 25000`);
+        await rejoined();
+        await Promise.all([accrue(1), accrue(9)]);
+        await Promise.all([settle(1), settle(9)]);
+        expect([await accrued(), await paid()]).toEqual([25_000, 25_000]);
+    });
+
     it('never books over the program budget with parallel accruals and settlements', async () => {
         await program(`"limitProgram" = 50000`);
         await Promise.all(PARTICIPANTS.map(n => accrue(n)));

@@ -58,7 +58,12 @@ export const MECHANISM_TEMPLATE_CATALOG: CatalogTemplate[] = [
         scaleMethod: 'progressive',
     }),
     program('rebate-program-turnover', { status: 'published' }),
-    program('rebate-program-volume', { status: 'published', metrics: ['volume'] }),
+    program('rebate-program-volume', {
+        status: 'published',
+        metrics: ['volume'],
+        // A kilogram scale takes no participant goals, which are money.
+        goalKinds: ['threshold'],
+    }),
     entry('commitment-discount', ['special-terms'], ['extra-discount-percent']),
     agreement('rebate-fulfilment', 'commitment-fulfilment'),
     agreement('rebate-volume', 'volume', { status: 'published' }),

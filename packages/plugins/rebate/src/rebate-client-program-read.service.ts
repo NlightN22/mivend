@@ -1,3 +1,4 @@
+import { partnerTakenSql } from './rebate-participant-limit';
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
@@ -61,7 +62,7 @@ export class RebateClientProgramReadService {
             ctx,
             `SELECT p.uuid, p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo",
                     p."settlementInterval", p.assortment, x."goalAmount"::float8 AS "goalAmount",
-                    p."limitPerParticipant"::float8 AS "limitAmount", p."requiresAcceptance", p.version AS "termsVersion",
+                    CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitAmount", p."requiresAcceptance", p.version AS "termsVersion",
                     (SELECT max(a."termsVersion") FROM rebate_program_acceptance a
                       WHERE a."programUuid" = p.uuid AND a."partnerUuid" = x."partnerUuid") AS "acceptedTermsVersion"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"

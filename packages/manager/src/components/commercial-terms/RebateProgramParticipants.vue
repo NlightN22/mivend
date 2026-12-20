@@ -143,16 +143,26 @@ function confirmExit(partnerUuid: string): void {
                         @click="emit('progress', p.partnerUuid)"
                         >{{ t('commercialTerms.programs.participants.showProgress') }}</MvButton
                     >
-                    <template v-if="canManage && p.status === 'joined'">
+                    <template
+                        v-if="canManage && (p.status === 'joined' || p.status === 'approval')"
+                    >
                         <MvButton
                             v-if="exiting !== p.partnerUuid"
                             variant="secondary"
                             native-type="button"
                             @click="exiting = p.partnerUuid"
-                            >{{ t('commercialTerms.programs.participants.exit') }}</MvButton
+                            >{{
+                                p.status === 'approval'
+                                    ? t('commercialTerms.programs.participants.withdraw')
+                                    : t('commercialTerms.programs.participants.exit')
+                            }}</MvButton
                         >
                         <template v-else>
-                            <span>{{ t('commercialTerms.programs.confirm.exit') }}</span>
+                            <span>{{
+                                p.status === 'approval'
+                                    ? t('commercialTerms.programs.confirm.withdraw')
+                                    : t('commercialTerms.programs.confirm.exit')
+                            }}</span>
                             <MvButton native-type="button" @click="confirmExit(p.partnerUuid)">{{
                                 t('commercialTerms.programs.actions.confirm')
                             }}</MvButton>

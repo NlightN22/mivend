@@ -71,7 +71,8 @@ export default {
         resume: 'Accrual starts again and partners can join. Resume the program?',
         suspend: 'Accrual pauses and nobody can join. Suspend the program?',
         end: 'The program ends and cannot be resumed. End it?',
-        exit: 'The partner leaves the program and cannot return. Confirm the exit?',
+        exit: 'The partner leaves the program. Returning needs a new application and approval, without the earlier progress. Confirm the exit?',
+        withdraw: 'Withdraw the application waiting for approval?',
     },
     participants: {
         countOnly: 'Partners joined: {n}. Names are not shown to you.',
@@ -80,6 +81,7 @@ export default {
         notRunning: 'Partners can join only while the program is running.',
         empty: 'Nobody has joined yet.',
         exit: 'Exit',
+        withdraw: 'Withdraw application',
         showProgress: 'Show progress',
         joinedOn: 'joined {date}',
         exitedOn: 'left {date}',

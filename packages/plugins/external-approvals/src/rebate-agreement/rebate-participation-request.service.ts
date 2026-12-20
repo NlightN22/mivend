@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { RebateParticipationApprovalPort } from '@mivend/plugin-rebate';
+import { partnerTakenSql, RebateParticipationApprovalPort } from '@mivend/plugin-rebate';
 import type { RebateParticipationFiling } from '@mivend/plugin-rebate';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
@@ -9,6 +9,7 @@ import { ctxQuery } from 'shared';
 import { ExternalRebateAgreementApprovalRequest } from '../entities/external-rebate-agreement-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { RebateRequestCancelService } from './rebate-request-cancel.service';
 import { buildRebateParticipationBody } from './rebate-participation-body';
 import type { RebateParticipationFacts } from './rebate-participation-body';
 
@@ -18,7 +19,7 @@ const FACTS_SQL = `SELECT x.uuid AS "participationUuid", x.attempt, p.uuid AS "p
         x."partnerUuid", pt.name AS "partnerName", x."countedFrom"::text AS "rejoinDate",
         x."previousExitDate"::text AS "previousExitDate", x."rejoinComment" AS comment,
         x."goalPartnerCommitmentUuid"::text AS "goalCommitmentId", x."goalAmount"::float8 AS "goalAmount",
-        p."limitPerParticipant"::float8 AS "limitPerParticipant", p.scale
+        CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitPerParticipant", p.scale
     FROM rebate_program_participation x
     JOIN rebate_program p ON p.uuid = x."programUuid"
     JOIN partner pt ON pt.uuid = x."partnerUuid"
@@ -30,12 +31,16 @@ export class RebateParticipationApprovalRequestService implements OnApplicationB
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly port: RebateParticipationApprovalPort,
+        private readonly cancels: RebateRequestCancelService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
     onApplicationBootstrap(): void {
         if (this.options.instanceType !== 'central') return;
-        this.port.register({ enqueue: (ctx, filing) => this.enqueue(ctx, filing) });
+        this.port.register({
+            enqueue: (ctx, filing) => this.enqueue(ctx, filing),
+            withdraw: (ctx, uuid) => this.cancels.markOpen(ctx, uuid),
+        });
     }
 
     // One row per attempt: a repeat of the same filing is a no-op.

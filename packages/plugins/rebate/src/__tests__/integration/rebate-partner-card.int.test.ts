@@ -43,7 +43,7 @@ beforeAll(async () => {
         "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint,
         "goalAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), "unweighedAmount" bigint,  assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int, kind varchar, "sliceTo" date,
-        "factBase" bigint, "factDataDate" timestamp)`);
+        "factBase" bigint, "factDataDate" timestamp, "programUuid" uuid, "amountAccrued" bigint)`);
     await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid default gen_random_uuid(), number varchar,
         "agreementUuid" uuid, "programUuid" uuid, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar)`);

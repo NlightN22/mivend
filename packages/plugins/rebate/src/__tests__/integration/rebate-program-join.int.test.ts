@@ -9,6 +9,7 @@ import {
     db,
     decisions,
     filings,
+    withdrawn,
     input,
     join,
     joins,
@@ -155,7 +156,6 @@ describe('RebateProgramJoinService on real Postgres', () => {
             status: 'approval',
             countedFrom: '2027-01-01',
         });
-        expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
 
         const decision = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
         const applied = await Promise.all([
@@ -165,6 +165,21 @@ describe('RebateProgramJoinService on real Postgres', () => {
         expect(applied.filter(r => r.applied)).toHaveLength(1);
         expect(await decisions.applyDecision(ctx, decision)).toMatchObject({ applied: false });
         expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('joined');
+    });
+
+    it('withdraws a pending rejoin: a late decision cannot revive it and it can be filed again', async () => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        const second = await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        expect(withdrawn).toEqual([second]);
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('declined');
+        const late = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
+        expect(await decisions.applyDecision(ctx, late)).toMatchObject({ applied: false });
+        expect(await join(uuid)).toBe(second);
+        expect(await decisions.applyDecision(ctx, late)).toMatchObject({ applied: false });
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('approval');
     });
 
     it('files a declined rejoin again as its next version', async () => {

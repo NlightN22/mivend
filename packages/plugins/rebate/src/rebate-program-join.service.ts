@@ -204,6 +204,18 @@ export class RebateProgramJoinService {
                 partnerUuid,
             );
             if (row?.status === 'exited') return;
+            // A pending rejoin is withdrawn: it can be filed again and a late decision finds nothing to do.
+            if (row?.status === 'approval') {
+                await ctxQuery(
+                    this.connection,
+                    txCtx,
+                    `UPDATE rebate_program_participation SET status = 'declined', "updatedAt" = now()
+                      WHERE uuid = $1 AND status = 'approval'`,
+                    [row.uuid],
+                );
+                await this.approval.withdraw(txCtx, row.uuid);
+                return;
+            }
             if (row?.status !== 'joined') throw new RebateProgramError('NOT_JOINED');
             if (exitDate !== null && (exitDate < row.joinedOn || exitDate > program.periodTo)) {
                 throw new RebateProgramError('INVALID', ['EXIT_DATE_OUT_OF_RANGE']);

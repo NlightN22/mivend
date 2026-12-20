@@ -439,7 +439,12 @@ confirmation and automatic joining, the approval kind in Work (see below).
   anything else makes it `declined`, and applying again files the next attempt on the same row.
   `countedFrom` (today, or the program start) is the first day of turnover; settlement periods stay those of the
   program. It must be after the exit date (`REJOIN_TOO_EARLY`), so no day is counted twice. The old row keeps its own
-  settlements; the per-participant limit starts again on the new row. Pending and declined rows accrue nothing.
+  settlements. `limitPerParticipant` is per partner per program: each participation may book only what the partner's
+  other participations have not taken (larger of accrued and settled), and `concessionEstimate` of the request is that
+  remaining limit. Pending and declined rows accrue nothing.
+- **Withdrawing a pending rejoin.** `exitRebateProgram` of a participation in status `approval` makes it `declined` and
+  cancels its request (a queued one never leaves; a delivered one is cancelled by the sender task, migration
+  `1791823000000-rebate-request-cancel`). A late decision is ignored; applying again files the next attempt.
 
 ## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
 

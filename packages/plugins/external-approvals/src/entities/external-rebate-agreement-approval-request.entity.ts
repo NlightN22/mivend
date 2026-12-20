@@ -67,4 +67,26 @@ export class ExternalRebateAgreementApprovalRequest extends UuidEntity {
 
     @Column({ type: 'text', nullable: true })
     decisionComment!: string | null;
+
+    // Set when the document was withdrawn; the key makes the cancel call repeatable.
+    @Column({ type: 'uuid', nullable: true })
+    cancelKey!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    cancelReason!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelRequestedAt!: Date | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelledAt!: Date | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelNextRetryAt!: Date | null;
+
+    @Column({ type: 'int', default: 0 })
+    cancelRetryCount!: number;
+
+    @Column({ type: 'text', nullable: true })
+    cancelError!: string | null;
 }

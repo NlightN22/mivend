@@ -30,6 +30,7 @@ export let programs: RebateProgramService;
 export let joins: RebateProgramJoinService;
 export let decisions: RebateParticipationApprovalService;
 export const filings: RebateParticipationFiling[] = [];
+export const withdrawn: string[] = [];
 let actorErpId: string | null = 'erp-1';
 export const setActorErpId = (value: string | null): void => {
     actorErpId = value;
@@ -177,6 +178,9 @@ export async function startProgramHarness(name: string): Promise<void> {
         enqueue: async (_ctx, filing) => {
             filings.push(filing);
         },
+        withdraw: async (_ctx, participationUuid) => {
+            withdrawn.push(participationUuid);
+        },
     });
     const accessScope = { getActorErpId: async () => actorErpId };
     joins = new RebateProgramJoinService(
@@ -201,6 +205,7 @@ export async function resetProgramHarness(): Promise<void> {
     turnover = null;
     actorErpId = 'erp-1';
     filings.length = 0;
+    withdrawn.length = 0;
     await db.query(
         `TRUNCATE partner, applicability_scope, rebate_template, rebate_agreement, rebate_program, rebate_program_participation, rebate_program_acceptance, partner_commitment, customer, administrator RESTART IDENTITY`,
     );

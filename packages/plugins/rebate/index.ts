@@ -112,3 +112,4 @@ export type {
 export { RebateAgreementDocumentService } from './src/documents/rebate-agreement-document.service';
 export { RebateDocumentStorageService } from './src/documents/rebate-document-storage.service';
 export { scaleAmount, type ScaleMethod } from './src/rebate-scale';
+export { partnerTakenSql } from './src/rebate-participant-limit';

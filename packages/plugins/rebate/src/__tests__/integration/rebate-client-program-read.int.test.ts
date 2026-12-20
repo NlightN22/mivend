@@ -68,8 +68,14 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
         channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
         UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
-    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, "programUuid" uuid, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid,
         "goalAmount" bigint, status varchar, "exitedOn" date, "publishedToClient" boolean default false)`);
+    await db.query(
+        `CREATE TABLE rebate_accrual_slice ("agreementUuid" uuid, "programUuid" uuid, "amountAccrued" bigint)`,
+    );
+    await db.query(
+        `CREATE TABLE rebate_settlement ("agreementUuid" uuid, "programUuid" uuid, amount bigint, "adjustmentAmount" bigint)`,
+    );
     const facts = {
         turnover: async (_: unknown, partnerUuid: string) => {
             asked.push(partnerUuid);

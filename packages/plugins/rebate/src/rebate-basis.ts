@@ -4,6 +4,7 @@ import { ctxQuery } from 'shared';
 import type { AcceptanceGate } from './rebate-acceptance-gate';
 import type { AssortmentTerms } from './rebate-assortment';
 import type { GrowthTerms } from './rebate-growth';
+import { partnerTakenSql } from './rebate-participant-limit';
 import { programLockKey } from './rebate-program-error';
 import type { SettlementInterval } from './rebate-periods';
 import type { RebateScaleStep, ScaleMethod } from './rebate-scale';
@@ -74,7 +75,16 @@ export async function loadRebateBasis(
     );
     if (!row) return null;
     const { limitAmount, limitProgram, budgetPolicy, ...basis } = row;
-    const own = limitAmount === null ? null : Number(limitAmount);
+    let own = limitAmount === null ? null : Number(limitAmount);
+    if (own !== null && basis.programUuid) {
+        const [prior] = await ctxQuery<Array<{ taken: string }>>(
+            connection,
+            ctx,
+            `SELECT ${partnerTakenSql('$1', '$2', '$3')}::text AS taken LIMIT 1`,
+            [basis.programUuid, basis.partnerUuid, basis.uuid],
+        );
+        own = Math.max(own - Number(prior.taken), 0);
+    }
     if (!basis.programUuid || limitProgram === null || budgetPolicy === 'forecast-only') {
         return { ...basis, limit: own, unsupportedPolicy: null };
     }

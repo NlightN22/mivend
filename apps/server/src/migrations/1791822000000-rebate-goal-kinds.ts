@@ -1,8 +1,8 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-const KEYS = `key IN ('rebate-program-turnover', 'rebate-program-volume')`;
+const KEYS = `key = 'rebate-program-turnover'`;
 
-// The built-in programme templates allow the per-participant goal kinds, unless someone already changed the list.
+// The built-in turnover programme template allows the per-participant goal kinds, unless someone already changed the list.
 export class RebateGoalKinds1791822000000 implements MigrationInterface {
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

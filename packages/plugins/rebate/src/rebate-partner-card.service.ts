@@ -7,6 +7,7 @@ import { amountToDate } from './rebate-forecast';
 import type { GrowthProgress } from './rebate-growth';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
+import { partnerTakenSql } from './rebate-participant-limit';
 import { measuredProgress, VOLUME_METRIC } from './rebate-volume';
 import { programScope } from './rebate-program-scope';
 import { type RebateProgress, type RebateScaleStep, type ScaleMethod } from './rebate-scale';
@@ -208,7 +209,7 @@ export class RebatePartnerCardService {
             ctx,
             `SELECT p.uuid AS "programUuid", p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo", LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo",
-                    p.metric, p.scale, p.assortment, p."settlementInterval", p."limitPerParticipant"::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
+                    p.metric, p.scale, p.assortment, p."settlementInterval", CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
                     x."joinedAt", x.status AS "participationStatus", x."exitedOn"::text AS "exitedOn", x."countedFrom"::text AS "countedFrom"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 ORDER BY (x.status = 'joined') DESC, x.id DESC LIMIT $2`,
