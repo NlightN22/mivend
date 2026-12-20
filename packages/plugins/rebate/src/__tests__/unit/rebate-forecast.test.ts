@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { forecastMinDays, forecastOf } from '../../rebate-forecast';
+import { forecastMinDays, amountToDate, forecastOf } from '../../rebate-forecast';
 
 const SCALE = [
     { threshold: 100_000, ratePercent: 2 },
@@ -68,5 +68,25 @@ describe('forecastOf', () => {
             forecastOf(SCALE, 300_000, PERIOD, '2027-01-05', null, 4_000, 'whole-turnover')
                 ?.forecastBonusAmount,
         ).toBe(20_000);
+    });
+});
+
+describe('amountToDate', () => {
+    const scale = [
+        { threshold: 100_000, ratePercent: 2 },
+        { threshold: 500_000, ratePercent: 3.5 },
+    ];
+    const progress = { factBase: 600_000, ratePercent: 3.5 };
+
+    it('pays every part at its own rate on a progressive scale, within the limit', () => {
+        expect(amountToDate(scale, progress, null, 'progressive')).toBe(11_500);
+        expect(amountToDate(scale, progress, 5_000, 'progressive')).toBe(5_000);
+    });
+
+    it('pays the whole turnover at the progress rate otherwise, nothing at a zero rate', () => {
+        expect(amountToDate(scale, progress, null, 'whole-turnover')).toBe(21_000);
+        expect(amountToDate(scale, { ...progress, ratePercent: 0 }, null, 'whole-turnover')).toBe(
+            0,
+        );
     });
 });

@@ -43,6 +43,7 @@ query RebatePartnerCard($partnerUuid: String!) {
                     }
                 }
             }
+            forecastAmount
             confirmedAmount
         }
         programs {
@@ -60,6 +61,7 @@ query RebatePartnerCard($partnerUuid: String!) {
             joinedAt
             participationStatus
             exitedOn
+            forecastAmount
             outsideScope
             progress {
                 ratePercent

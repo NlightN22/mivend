@@ -48,6 +48,8 @@ export default {
             periodTo: 'Конец периода',
             settlementInterval: 'Интервал расчёта',
             currency: 'Валюта',
+            scaleMethodTextRu: 'Как применяется шкала (текст на русском)',
+            scaleMethodTextEn: 'Как применяется шкала (текст на английском)',
             rateScaleRows: 'Строки шкалы ставок (порог и процент по каждой ступени)',
         },
     },

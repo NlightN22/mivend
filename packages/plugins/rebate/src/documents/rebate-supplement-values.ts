@@ -1,4 +1,17 @@
+import type { ScaleMethod } from '../rebate-scale';
 import type { RebateDocumentValue } from './rebate-document-render.port';
+
+// The wording of a signed document, in the language of the blank that names the placeholder.
+const SCALE_METHOD_TEXT: Record<ScaleMethod, { ru: string; en: string }> = {
+    'whole-turnover': {
+        ru: 'ставка достигнутой ступени применяется ко всему обороту',
+        en: 'the rate of the step reached applies to the whole turnover',
+    },
+    progressive: {
+        ru: 'ставка каждой ступени применяется только к своей части оборота',
+        en: 'the rate of each step applies only to its own part of the turnover',
+    },
+};
 
 export interface SupplementAgreement {
     number: string;
@@ -9,6 +22,7 @@ export interface SupplementAgreement {
     currency: string;
     metric: string;
     scale: Array<{ threshold: number; ratePercent: number }>;
+    scaleMethod: ScaleMethod;
 }
 
 export interface SupplementOrganization {
@@ -55,6 +69,8 @@ export function supplementValues(source: SupplementSources): Record<string, Reba
         periodTo: a.periodTo,
         settlementInterval: a.settlementInterval,
         currency: a.currency,
+        scaleMethodTextRu: SCALE_METHOD_TEXT[a.scaleMethod].ru,
+        scaleMethodTextEn: SCALE_METHOD_TEXT[a.scaleMethod].en,
         rateScaleRows: {
             rows: a.scale.map(s => [thresholdText(a.metric, s.threshold), String(s.ratePercent)]),
         },

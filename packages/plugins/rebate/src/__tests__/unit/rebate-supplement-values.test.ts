@@ -10,6 +10,7 @@ const AGREEMENT = {
     settlementInterval: 'quarter',
     currency: 'EUR',
     metric: 'turnover',
+    scaleMethod: 'whole-turnover' as const,
     scale: [
         { threshold: 100_000, ratePercent: 2 },
         { threshold: 500_050, ratePercent: 3.5 },
@@ -32,6 +33,18 @@ describe('supplementValues', () => {
         });
         expect(values.agreementDate).toBe('2027-01-05');
         expect(values.partnerName).toBe('Example Partner');
+    });
+
+    it('words the scale method of the agreement in both languages', () => {
+        const sources = { partnerName: null, partnerTaxId: null, organization: null };
+        const whole = supplementValues({ ...sources, agreement: AGREEMENT });
+        const parts = supplementValues({
+            ...sources,
+            agreement: { ...AGREEMENT, scaleMethod: 'progressive' },
+        });
+        expect(whole.scaleMethodTextEn).toContain('whole turnover');
+        expect(parts.scaleMethodTextEn).toContain('its own part');
+        expect(parts.scaleMethodTextRu).toContain('своей части');
     });
 
     it('leaves organization values empty when there is no organization', () => {

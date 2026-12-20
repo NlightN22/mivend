@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { PartnerRebateProgram } from '../../api/partnerRebateCard';
-import { forecastAmount } from '../../utils/partnerRebateCard';
 import { rebateProgramLink } from '../../utils/relatedDocuments';
 import PartnerRebateProgress from './PartnerRebateProgress.vue';
 
@@ -47,13 +46,10 @@ const joined = computed(() => props.programs.filter(p => p.participationStatus =
                 )
             }}
         </p>
-        <p v-if="p.progress" class="rebate-programs__amount">
+        <p v-if="p.forecastAmount != null" class="rebate-programs__amount">
             {{
                 t('partners.rebate.amounts.forecast', {
-                    amount: formatMoney(
-                        forecastAmount(p.progress, p.limitPerParticipant ?? null),
-                        p.currency,
-                    ),
+                    amount: formatMoney(p.forecastAmount, p.currency),
                 })
             }}
         </p>

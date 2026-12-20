@@ -5,6 +5,8 @@ export const rebatePartnerCardSchema: DocumentNode = gql`
     type RebatePartnerAgreement {
         agreement: RebateAgreement!
         progress: RebateProgress
+        "What the turnover to date pays by the scale, capped by the limit; a forecast, never a settled amount."
+        forecastAmount: Float
         confirmedAmount: Float!
     }
 
@@ -21,6 +23,7 @@ export const rebatePartnerCardSchema: DocumentNode = gql`
         participationStatus: String!
         exitedOn: String
         progress: RebateProgress
+        forecastAmount: Float
         "Joined, but definitely outside the program scope now."
         outsideScope: Boolean!
     }

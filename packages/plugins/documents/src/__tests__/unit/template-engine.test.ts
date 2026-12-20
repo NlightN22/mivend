@@ -23,6 +23,8 @@ const VALUES = {
     partnerName: 'Example Partner',
     partnerTaxId: '1111111111',
     currency: 'EUR',
+    scaleMethodTextRu: 'Example wording',
+    scaleMethodTextEn: 'Example wording',
     rateScaleRows: {
         rows: [
             ['1000.00', '2'],

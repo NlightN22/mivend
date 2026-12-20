@@ -48,6 +48,8 @@ export const TEMPLATE_KINDS: readonly TemplateKindDefinition[] = [
             text('periodTo', 'Period end', 'agreement'),
             text('settlementInterval', 'Settlement interval', 'agreement'),
             text('currency', 'Currency', 'agreement'),
+            text('scaleMethodTextRu', 'How the scale applies, in Russian', 'agreement'),
+            text('scaleMethodTextEn', 'How the scale applies, in English', 'agreement'),
             {
                 code: 'rateScaleRows',
                 label: 'Rate scale rows: one tr with two td (threshold, percent) per step; place inside a table body',

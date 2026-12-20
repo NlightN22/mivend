@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { PartnerRebateAgreement } from '../../api/partnerRebateCard';
-import { forecastAmount, growthPending } from '../../utils/partnerRebateCard';
+import { growthPending } from '../../utils/partnerRebateCard';
 import { REBATE_STATUS_VARIANT } from '../../utils/rebateView';
 import { rebateAgreementLink } from '../../utils/relatedDocuments';
 import PartnerRebateActions from './PartnerRebateActions.vue';
@@ -22,7 +22,7 @@ const { t } = useI18n();
 const agreement = computed(() => props.item.agreement);
 const forecast = computed(() =>
     props.item.progress && !growthPending(props.item.progress)
-        ? forecastAmount(props.item.progress, agreement.value.limitAmount ?? null)
+        ? (props.item.forecastAmount ?? null)
         : null,
 );
 </script>

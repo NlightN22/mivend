@@ -142,6 +142,7 @@ describe('RebatePartnerCardService on real Postgres', () => {
             {
                 agreement: { number: '1001' },
                 progress: { factBase: 500, ratePercent: 2, missingToNext: 500 },
+                forecastAmount: 10,
                 confirmedAmount: 10,
             },
         ]);
@@ -160,6 +161,15 @@ describe('RebatePartnerCardService on real Postgres', () => {
             { settlement: { number: '9001' } },
         ]);
         expect(turnoverCalls).toBe(1);
+    });
+
+    it('forecasts a progressive agreement by parts, not turnover times the reached rate', async () => {
+        await db.query(
+            `UPDATE rebate_agreement SET "scaleMethod" = 'progressive' WHERE uuid = $1`,
+            [A1],
+        );
+        const card = await service.card(ctx, P1);
+        expect(card).toMatchObject({ agreements: [{}, { forecastAmount: 8 }] });
     });
 
     it('never mixes in the documents of another partner', async () => {

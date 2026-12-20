@@ -3,11 +3,17 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import { amountToDate } from './rebate-forecast';
 import type { GrowthProgress } from './rebate-growth';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { programScope } from './rebate-program-scope';
-import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+import {
+    progressOf,
+    type RebateProgress,
+    type RebateScaleStep,
+    type ScaleMethod,
+} from './rebate-scale';
 import { RebateReadService } from './rebate-read.service';
 import { RebateScopePort } from './rebate-scope-port';
 import {
@@ -173,6 +179,14 @@ export class RebatePartnerCardService {
             return {
                 agreement,
                 progress,
+                forecastAmount: progress
+                    ? amountToDate(
+                          agreement.scale as RebateScaleStep[],
+                          progress,
+                          (agreement.limitAmount as number | null) ?? null,
+                          agreement.scaleMethod as ScaleMethod,
+                      )
+                    : null,
                 confirmedAmount: confirmed.get(String(agreement.uuid)) ?? 0,
             };
         });
@@ -194,7 +208,8 @@ export class RebatePartnerCardService {
         return Promise.all(
             rows.map(async row => {
                 const live = row.participationStatus === 'joined' && row.status !== 'ended';
-                if (!live) return { ...row, progress: null, outsideScope: false };
+                if (!live)
+                    return { ...row, progress: null, forecastAmount: null, outsideScope: false };
                 const window = currentWindow(row, row.factTo);
                 const key = `${row.programUuid}|${row.currency}|${window.from}|${window.to}`;
                 const read =
@@ -221,7 +236,15 @@ export class RebatePartnerCardService {
                 const owner = { kind: 'program', uuid: String(row.programUuid) } as const;
                 const outsideScope =
                     !fact && (await this.facts.isOutsideScope(ctx, owner, partnerUuid));
-                return { ...row, progress, outsideScope };
+                const forecastAmount = progress
+                    ? amountToDate(
+                          row.scale,
+                          progress,
+                          row.limitPerParticipant ?? null,
+                          'whole-turnover',
+                      )
+                    : null;
+                return { ...row, progress, forecastAmount, outsideScope };
             }),
         );
     }

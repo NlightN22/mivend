@@ -5,6 +5,7 @@ import type { PartnerRebateCard } from '../../api/partnerRebateCard';
 const agreement = (growthState: string | null) => ({
     agreement: { status: 'active', currency: 'RUB', limitAmount: null },
     confirmedAmount: 0,
+    forecastAmount: 20_000,
     progress: {
         factBase: 1_000_000,
         ratePercent: 2,

@@ -48,6 +48,8 @@ export default {
             periodTo: 'Period end',
             settlementInterval: 'Settlement interval',
             currency: 'Currency',
+            scaleMethodTextRu: 'How the scale applies (Russian text)',
+            scaleMethodTextEn: 'How the scale applies (English text)',
             rateScaleRows: 'Rate scale rows (threshold and percent per step)',
         },
     },

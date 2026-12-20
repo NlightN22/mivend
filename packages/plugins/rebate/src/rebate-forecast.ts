@@ -1,4 +1,10 @@
-import { amountIfEnded, type RebateScaleStep, type ScaleMethod } from './rebate-scale';
+import {
+    amountFor,
+    amountIfEnded,
+    scaleAmount,
+    type RebateScaleStep,
+    type ScaleMethod,
+} from './rebate-scale';
 
 const DAY_MS = 86_400_000;
 
@@ -37,4 +43,18 @@ export function forecastOf(
         forecastTurnover,
         forecastBonusAmount: amountIfEnded(scale, forecastTurnover, limit, alreadySettled, method),
     };
+}
+
+// What the turnover to date pays as it stands, capped by the limit; whole turnover takes the progress rate, which an unmet condition zeroes.
+export function amountToDate(
+    scale: RebateScaleStep[],
+    progress: { factBase: number; ratePercent: number },
+    limit: number | null,
+    method: ScaleMethod,
+): number {
+    const raw =
+        method === 'progressive'
+            ? scaleAmount(scale, progress.factBase, method)
+            : amountFor(progress.factBase, progress.ratePercent);
+    return limit === null ? raw : Math.min(raw, limit);
 }

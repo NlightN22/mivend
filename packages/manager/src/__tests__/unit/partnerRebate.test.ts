@@ -12,7 +12,6 @@ vi.mock('../../api/rebateProgram', () => ({ joinProgram: api.join }));
 vi.mock('../../api/rebateOverlap', () => ({ loadPartnerOverlaps: async () => [] }));
 
 import PartnerRebate from '../../components/partners/PartnerRebate.vue';
-import { forecastAmount } from '../../utils/partnerRebateCard';
 
 const SCALE = [
     { threshold: 0, ratePercent: 1 },
@@ -46,7 +45,14 @@ const card = (patch: Record<string, unknown> = {}) => ({
     activeAgreementCount: 1,
     programCount: 0,
     availableProgramCount: 1,
-    agreements: [{ agreement: AGREEMENT, progress: PROGRESS, confirmedAmount: 6_000_00 }],
+    agreements: [
+        {
+            agreement: AGREEMENT,
+            progress: PROGRESS,
+            forecastAmount: 6_000_00,
+            confirmedAmount: 6_000_00,
+        },
+    ],
     programs: [],
     availablePrograms: [
         {
@@ -154,8 +160,22 @@ describe('partner rebate block', () => {
         expect(w.text()).toContain('could not load');
     });
 
-    it('caps the forecast by the limit', () => {
-        expect(forecastAmount({ factBase: 300_000_00, ratePercent: 2 }, null)).toBe(6_000_00);
-        expect(forecastAmount({ factBase: 300_000_00, ratePercent: 2 }, 100)).toBe(100);
+    it('shows the forecast the server calculated, not turnover times the reached rate', async () => {
+        api.card.mockResolvedValue(
+            card({
+                agreements: [
+                    {
+                        agreement: { ...AGREEMENT, scaleMethod: 'progressive' },
+                        progress: PROGRESS,
+                        forecastAmount: 4_321_00,
+                        confirmedAmount: 0,
+                    },
+                ],
+            }),
+        );
+        const w = mountBlock();
+        await flushPromises();
+        expect(w.get('[data-testid=partner-rebate-forecast]').text()).toContain('4,321');
+        expect(w.text()).not.toContain('6,000.00');
     });
 });

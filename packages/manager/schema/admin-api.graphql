@@ -15139,6 +15139,11 @@ type RebateOverlapPreview {
 type RebatePartnerAgreement {
   agreement: RebateAgreement!
   confirmedAmount: Float!
+
+  """
+  What the turnover to date pays by the scale, capped by the limit; a forecast, never a settled amount.
+  """
+  forecastAmount: Float
   progress: RebateProgress
 }
 
@@ -15165,6 +15170,7 @@ type RebatePartnerCard {
 type RebatePartnerProgram {
   currency: String!
   exitedOn: String
+  forecastAmount: Float
   joinedAt: DateTime!
   limitPerParticipant: Float
   number: String!
