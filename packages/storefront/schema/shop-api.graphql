@@ -353,6 +353,11 @@ type ClientRebateProgramProgress {
   missingToNext: Float
   nextRatePercent: Float
   ratePercent: Float!
+
+  """
+  Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units).
+  """
+  unweighedAmount: Float
   volumeKg: Float
 }
 
@@ -372,6 +377,11 @@ type ClientRebateProgress {
   nextStep: Int
   nextThreshold: Float
   ratePercent: Float!
+
+  """
+  Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units).
+  """
+  unweighedAmount: Float
   volumeKg: Float
 }
 
