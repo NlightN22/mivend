@@ -5867,6 +5867,7 @@ enum HistoryEntryType {
   ORDER_NOTE
   ORDER_PAYMENT_TRANSITION
   ORDER_REFUND_TRANSITION
+  ORDER_REPRICED
   ORDER_STATE_TRANSITION
 }
 
@@ -8973,6 +8974,11 @@ type Order implements Node {
   """
   totalWithTax: Money!
   type: OrderType!
+
+  """
+  What a paid order waiting for payment before its ERP send still lacks; null when it does not wait
+  """
+  unpaidDifference: Money
   updatedAt: DateTime!
 }
 
@@ -9143,6 +9149,7 @@ A draft order is priced now; a placed order lists its stored decisions and has n
 """
 type OrderBenefits {
   applied: [AppliedBenefit!]!
+  lines: [SecuredLine!]!
   next: [NextBenefit!]!
 }
 
@@ -9395,6 +9402,11 @@ input OrderFilterParameter {
   tradingPointId: StringOperators
   transactionId: StringOperators
   type: StringOperators
+
+  """
+  What a paid order waiting for payment before its ERP send still lacks; null when it does not wait
+  """
+  unpaidDifference: NumberOperators
   updatedAt: DateOperators
   uuid: StringOperators
 }
@@ -9959,6 +9971,11 @@ input OrderSortParameter {
   totalWithTax: SortOrder
   tradingPointId: SortOrder
   transactionId: SortOrder
+
+  """
+  What a paid order waiting for payment before its ERP send still lacks; null when it does not wait
+  """
+  unpaidDifference: SortOrder
   updatedAt: SortOrder
   uuid: SortOrder
 }
@@ -17361,6 +17378,15 @@ union SearchResultPrice = PriceRange | SinglePrice
 input SearchResultSortParameter {
   name: SortOrder
   price: SortOrder
+}
+
+"""
+Only the secured quantity (in stock or reserved) counts towards thresholds
+"""
+type SecuredLine {
+  orderLineId: ID!
+  orderedQuantity: Int!
+  securedQuantity: Int!
 }
 
 type Seller implements Node {

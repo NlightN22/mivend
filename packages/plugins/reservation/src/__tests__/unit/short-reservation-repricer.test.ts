@@ -5,9 +5,7 @@ import { ShortReservationRepricer } from '../../short-reservation-repricer';
 
 const ctx = {} as RequestContext;
 
-function setup(
-    over: { customFields?: object; submission?: string; payments?: object[]; after?: number } = {},
-) {
+function setup(over: { customFields?: object; submission?: string; after?: number } = {}) {
     const order = {
         id: 1,
         code: 'ORD-1',
@@ -22,7 +20,6 @@ function setup(
     const eventBus = { publish: vi.fn(async () => undefined) };
     const orderChecks = { run: vi.fn(async () => undefined) };
     const repricer = new ShortReservationRepricer(
-        { getRepository: () => ({ find: async () => over.payments ?? [] }) } as never,
         orders as never,
         history as never,
         eventBus as never,
@@ -86,7 +83,6 @@ describe('ShortReservationRepricer (#514)', () => {
         ['an order registered in the ERP', { customFields: { erpOrderId: 'e-1' } }],
         ['an order waiting to be sent', { submission: 'pending' }],
         ['an order already sent', { submission: 'sent' }],
-        ['a paid order', { payments: [{ state: 'Settled' }] }],
     ])('leaves %s as it is', async (_name, over) => {
         const { repricer, orders } = setup(over);
         await repricer.reprice(ctx, 1);

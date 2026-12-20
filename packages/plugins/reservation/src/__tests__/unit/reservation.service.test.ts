@@ -27,6 +27,7 @@ vi.mock('../../reservation-location-picker', async importOriginal => ({
 
 function createMockReservationRepo(): {
     find: ReturnType<typeof vi.fn>;
+    findOne: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
@@ -34,6 +35,7 @@ function createMockReservationRepo(): {
 } {
     return {
         find: vi.fn(async () => [] as unknown[]),
+        findOne: vi.fn(async () => null),
         count: vi.fn(async () => 0),
         create: vi.fn((x: unknown) => x),
         save: vi.fn(async (x: unknown) => x),

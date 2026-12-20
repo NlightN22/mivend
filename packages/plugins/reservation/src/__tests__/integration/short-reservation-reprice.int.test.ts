@@ -9,6 +9,7 @@ import {
     mockCtx,
     TestOrder,
     TestOrderLine,
+    TestPayment,
     TestReservation,
     TestStockLevel,
     useReserveOrderHarness,
@@ -64,7 +65,6 @@ function repricerFor(harness: typeof h): ShortReservationRepricer {
         }),
     };
     const repricer = new ShortReservationRepricer(
-        harness.connection,
         orders as never,
         {
             createHistoryEntryForOrder: async (entry: { data: unknown }) => {
@@ -154,5 +154,66 @@ describe('reprice on a short reservation (real Postgres)', () => {
         expect(order.customFields.reservationState).not.toBe('RESERVED');
         expect(history).toEqual([]);
         expect(h.published).toEqual([]);
+    });
+
+    it('keeps the discount when a later reservation is short (#514)', async () => {
+        const orderId = await orderOf(20);
+        await h.service.reserveOrder(mockCtx, orderId, 3, 'manual');
+        await h.service.releaseReservations(mockCtx, orderId);
+        await h.dataSource.query(
+            `UPDATE reservation_test_order SET "customFieldsReservationstate" = 'EXPIRED' WHERE id = $1`,
+            [orderId],
+        );
+        await h.dataSource.query(`UPDATE reservation_test_stock_level SET "stockOnHand" = 4`);
+        history.length = 0;
+
+        const rows = await h.service.reserveOrder(mockCtx, orderId, 3, 'manual');
+
+        expect(rows.map(r => r.quantity)).toEqual([4]);
+        expect(history).toEqual([]);
+    });
+
+    it('still reprices when the order only had a soft hold before', async () => {
+        const orderId = await orderOf(4);
+        const [line] = await h.dataSource.getRepository(TestOrderLine).findBy({ orderId });
+        await h.dataSource.getRepository(TestReservation).save({
+            orderId,
+            orderLineId: String(line.id),
+            productVariantId: String(h.productVariant.id),
+            stockLocationId: String(h.location.id),
+            quantity: 4,
+            status: 'released',
+            creationMethod: 'soft-hold',
+            reservedAt: new Date(),
+            expiresAt: new Date(),
+            erpOperationId: 'soft-1',
+        });
+
+        await h.service.reserveOrder(mockCtx, orderId, 3, 'manual');
+
+        expect(history).toEqual([expect.objectContaining({ totalWithTax: 1000 })]);
+    });
+
+    it('reprices an order already paid before its first reservation (#514)', async () => {
+        const orderId = await orderOf(4);
+        await h.dataSource
+            .getRepository(TestPayment)
+            .save({ orderId, state: 'Settled', metadata: null });
+
+        await h.service.reserveOrder(mockCtx, orderId, 3, 'manual');
+
+        expect(history).toEqual([expect.objectContaining({ totalWithTax: 1000 })]);
+    });
+
+    it('reprices once when two first reservations of the order race', async () => {
+        const orderId = await orderOf(4);
+
+        await Promise.all([
+            h.service.reserveOrder(mockCtx, orderId, 3, 'manual'),
+            h.service.reserveOrder(mockCtx, orderId, 3, 'manual'),
+        ]);
+
+        expect(history).toHaveLength(1);
+        expect(await h.dataSource.getRepository(TestReservation).count()).toBe(1);
     });
 });

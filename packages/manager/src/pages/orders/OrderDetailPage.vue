@@ -2,7 +2,8 @@
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvDocumentCell, MvPanel } from '@mivend/ui-kit';
+import { formatMoney } from '../../i18n/format';
+import { MvDocumentCell, MvPanel, MvNotice } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { NON_EDITABLE_ORDER_STATES } from '../../api/orderDetail';
 import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
@@ -193,6 +194,18 @@ watch([orderId, reservations], () => {
             @changed="data.reload"
         />
 
+        <MvNotice
+            v-if="order.unpaidDifference"
+            variant="warning"
+            data-testid="order-unpaid-difference"
+        >
+            {{
+                t('orderDetail.unpaidDifference', {
+                    amount: formatMoney(order.unpaidDifference, order.currencyCode),
+                })
+            }}
+        </MvNotice>
+
         <OrderCustomerSummary
             v-if="counterpartyId && kpiData.loaded.value"
             :orders="kpiData.orders.value"
@@ -272,6 +285,7 @@ watch([orderId, reservations], () => {
                         :gaps="price.gaps.value"
                         :failed="price.failed.value"
                         :next="orderBenefits.benefits.value?.next ?? []"
+                        :secured="orderBenefits.benefits.value?.lines ?? []"
                         :benefits-failed="orderBenefits.failed.value"
                         :lines="benefitLines"
                     />

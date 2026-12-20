@@ -54,6 +54,8 @@ export default {
             days: '{n} day | {n} days',
         },
         detail: {
+            unpaidDifference:
+                'Part of the goods was not in stock or the order changed, so the total grew by {amount} over what you paid. The order is waiting: it will not be shipped until the difference is settled. Contact your manager to pay it or change the order, or cancel the order.',
             back: '← My orders',
             loading: 'Loading...',
             notFound: 'Order not found.',

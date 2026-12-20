@@ -26,6 +26,12 @@ interface Demand extends DemandLine {
 }
 
 // The single source of the lines every threshold evaluator counts (docs/pricing.md "Qualifying quantity").
+// An ERP order is never repriced here and a cancelled one is gone, so neither has a secured quantity to show.
+export function hasSecuredQuantity(order: Order): boolean {
+    const fields = order.customFields as { isExternal?: boolean; erpOrderId?: string | null };
+    return !fields?.isExternal && !fields?.erpOrderId && order.state !== 'Cancelled';
+}
+
 @Injectable()
 export class QualifyingLinesService {
     constructor(private stock: SecuredStockService) {}

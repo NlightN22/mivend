@@ -1,16 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
-import {
-    EventBus,
-    HistoryService,
-    Order,
-    OrderService,
-    Payment,
-    RequestContext,
-    TransactionalConnection,
-} from '@vendure/core';
+import { EventBus, HistoryService, Order, OrderService, RequestContext } from '@vendure/core';
 import type { HistoryEntryType } from '@vendure/common/lib/generated-types';
-import { findBounded } from 'shared';
 
 import { OrderCancellationPortRegistry } from './order-cancellation.port';
 import { OrderChecksService } from './order-checks.service';
@@ -26,7 +17,6 @@ export class ShortReservationRepricer {
     private readonly hooks: RepriceHook[] = [];
 
     constructor(
-        private connection: TransactionalConnection,
         private orders: OrderService,
         private history: HistoryService,
         private eventBus: EventBus,
@@ -47,7 +37,7 @@ export class ShortReservationRepricer {
             'shippingLines',
             'surcharges',
         ]);
-        if (!order || (await this.isSettled(ctx, order))) return;
+        if (!order || (await this.isWithErp(ctx, order))) return;
         const before = order.totalWithTax;
         // No updated lines: unit prices stay, only the order-dependent discounts are evaluated again.
         const repriced = await this.orders.applyPriceAdjustments(ctx, order, [], undefined, {
@@ -82,19 +72,10 @@ export class ShortReservationRepricer {
         );
     }
 
-    // Prices the ERP already has, or money already taken, are left as they are.
-    private async isSettled(ctx: RequestContext, order: Order): Promise<boolean> {
-        const fields = order.customFields as {
-            isExternal?: boolean;
-            erpOrderId?: string | null;
-            erpPaidAmount?: number | null;
-        };
-        if (fields.isExternal || fields.erpOrderId || Number(fields.erpPaidAmount) > 0) return true;
-        const submission = await this.submissions.get().submissionState(ctx, String(order.id));
-        if (submission !== 'none') return true;
-        const payments = await findBounded(this.connection.getRepository(ctx, Payment), {
-            where: { order: { id: order.id } },
-        });
-        return payments.some(p => p.state === 'Settled');
+    // Prices the ERP already has are left as they are. A paid order is repriced: its send then waits (#514).
+    private async isWithErp(ctx: RequestContext, order: Order): Promise<boolean> {
+        const fields = order.customFields as { isExternal?: boolean; erpOrderId?: string | null };
+        if (fields.isExternal || fields.erpOrderId) return true;
+        return (await this.submissions.get().submissionState(ctx, String(order.id))) !== 'none';
     }
 }

@@ -1,3 +1,4 @@
+import { hasSecuredQuantity } from './qualifying-lines';
 import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { Permission } from '@vendure/common/lib/generated-types';
 import {
@@ -128,7 +129,7 @@ export class OrderLineDiscountResolver {
         @Parent() orderLine: { id: string },
     ): Promise<number | null> {
         const line = await this.lineContext.get(ctx, orderLine.id);
-        if (!line) return null;
+        if (!line || !hasSecuredQuantity(line.order)) return null;
         const lines = await this.priceResolutionService.qualifyingLines(
             ctx,
             { order: line.order, quantity: line.quantity, lineId: String(orderLine.id) },

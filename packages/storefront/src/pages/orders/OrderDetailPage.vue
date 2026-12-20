@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvModal, formatDocumentNumber } from '@mivend/ui-kit';
+import { MvButton, MvModal, formatDocumentNumber, MvNotice } from '@mivend/ui-kit';
 import AccountSidebar from '../account/AccountSidebar.vue';
 import { useCancelOrder } from './useCancelOrder';
 import { useOrderDetail } from './useOrderDetail';
@@ -83,6 +83,18 @@ onMounted(() => {
                         :total="formatAmount(order.totalWithTax, order.currencyCode)"
                         :pickup-point="pickupPoint"
                     />
+
+                    <MvNotice
+                        v-if="order.unpaidDifference"
+                        variant="warning"
+                        data-testid="order-unpaid-difference"
+                    >
+                        {{
+                            t('orders.detail.unpaidDifference', {
+                                amount: formatAmount(order.unpaidDifference, order.currencyCode),
+                            })
+                        }}
+                    </MvNotice>
 
                     <div v-if="refusalReason" class="od-cancel-msg">
                         {{ t(`orders.cancel.refused.${refusalReason}`) }}

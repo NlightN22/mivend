@@ -22,7 +22,22 @@ export class OrderPaymentGuardService {
         return order ? this.settledCoversTotal(ctx, order) : false;
     }
 
-    private async settledCoversTotal(ctx: RequestContext, order: Order): Promise<boolean> {
+    // What a paid order that is held for payment still lacks, shown to the client and staff (#514).
+    async unpaidDifference(ctx: RequestContext, orderId: number | string): Promise<number | null> {
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: orderId } });
+        const fields = order?.customFields as
+            | { isExternal?: boolean; erpOrderId?: string | null }
+            | undefined;
+        if (!order || order.active || order.state === 'Cancelled') return null;
+        if (fields?.isExternal || fields?.erpOrderId) return null;
+        const settled = await this.settledTotal(ctx, order);
+        if (settled <= 0 || settled >= order.totalWithTax) return null;
+        return (await this.blocksSend(ctx, orderId)) ? order.totalWithTax - settled : null;
+    }
+
+    private async settledTotal(ctx: RequestContext, order: Order): Promise<number> {
         const [row] = await ctxQuery<Array<{ settled: string }>>(
             this.connection,
             ctx,
@@ -30,7 +45,11 @@ export class OrderPaymentGuardService {
               WHERE "orderId" = $1 AND state = 'Settled'`,
             [order.id],
         );
-        return Number(row?.settled ?? 0) >= order.totalWithTax;
+        return Number(row?.settled ?? 0);
+    }
+
+    private async settledCoversTotal(ctx: RequestContext, order: Order): Promise<boolean> {
+        return (await this.settledTotal(ctx, order)) >= order.totalWithTax;
     }
 
     async blocksSend(ctx: RequestContext, orderId: number | string): Promise<boolean> {

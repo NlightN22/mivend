@@ -1851,6 +1851,7 @@ enum HistoryEntryType {
   ORDER_NOTE
   ORDER_PAYMENT_TRANSITION
   ORDER_REFUND_TRANSITION
+  ORDER_REPRICED
   ORDER_STATE_TRANSITION
 }
 
@@ -2968,6 +2969,11 @@ type Order implements Node {
   """
   totalWithTax: Money!
   type: OrderType!
+
+  """
+  What a paid order waiting for payment before its ERP send still lacks; null when it does not wait
+  """
+  unpaidDifference: Money
   updatedAt: DateTime!
 }
 
@@ -3099,6 +3105,11 @@ input OrderFilterParameter {
   totalWithTax: NumberOperators
   tradingPointId: StringOperators
   type: StringOperators
+
+  """
+  What a paid order waiting for payment before its ERP send still lacks; null when it does not wait
+  """
+  unpaidDifference: NumberOperators
   updatedAt: DateOperators
   uuid: StringOperators
 }
@@ -3191,6 +3202,9 @@ type OrderLine implements Node {
 
   """Earliest end of the hold, when known."""
   reservedUntil: DateTime
+
+  """Part of the ordered quantity that is in stock or reserved"""
+  securedQuantity: Int
 
   """More is ordered than the warehouses can give now."""
   shortOfStock: Boolean!
@@ -3347,6 +3361,11 @@ input OrderSortParameter {
   """
   totalWithTax: SortOrder
   tradingPointId: SortOrder
+
+  """
+  What a paid order waiting for payment before its ERP send still lacks; null when it does not wait
+  """
+  unpaidDifference: SortOrder
   updatedAt: SortOrder
   uuid: SortOrder
 }
@@ -5424,12 +5443,21 @@ enum TierMetric {
 }
 
 type TierProgress {
+  """Counts only the secured quantity (in stock or reserved)"""
   current: Float!
   currentPercent: Int
   facetName: String!
   metric: TierMetric!
+
+  """
+  What the secured quantity lacks to the next threshold; null without one
+  """
+  missing: Float
   nextPercent: Int
   nextThreshold: Float
+
+  """The same metric over the ordered quantity"""
+  ordered: Float!
 }
 
 type TradingPoint {

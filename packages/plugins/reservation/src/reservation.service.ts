@@ -30,6 +30,7 @@ import {
 import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { OrderReservationState, ReservationCreationMethod } from './types';
 import { findBounded, withAggregateLock } from 'shared';
+import { Not } from 'typeorm';
 import {
     assertApprovalOpen,
     assertOrderSellable,
@@ -137,6 +138,11 @@ export class ReservationService {
                         candidateLocationIds,
                     );
 
+                    // Only the first reservation reprices: a later shortage is on our side (docs/pricing.md).
+                    const earlier = await reservationRepo.findOne({
+                        where: { orderId: String(orderId), creationMethod: Not('soft-hold') },
+                    });
+
                     const { rows, shortfalls } = await allocateReservationRows(
                         this.connection,
                         txCtx,
@@ -148,7 +154,8 @@ export class ReservationService {
                     const saved = await reservationRepo.save(rows);
                     await this.setOrderReservationState(txCtx, order, 'RESERVED');
                     // In this transaction, so the order sent to the ERP after commit carries the new prices.
-                    if (shortfalls.length > 0) await this.repricer.reprice(txCtx, order.id);
+                    if (shortfalls.length > 0 && !earlier)
+                        await this.repricer.reprice(txCtx, order.id);
                     for (const reservation of saved) {
                         this.eventBus.publish(
                             new ReservationConfirmedEvent(txCtx, reservation, order.code),

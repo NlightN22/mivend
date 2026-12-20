@@ -518,10 +518,20 @@ only source of those lines; no evaluator reads `OrderLine.quantity` for a thresh
 - Prices are re-evaluated on order mutations only; a stock change alone does not reprice the order. The exception:
   a reservation that takes less than ordered re-runs the order-dependent discounts in the same transaction
   (`ShortReservationRepricer`), so the ERP receives the new prices. The decision trace is written in that transaction
-  too, and a dearer total re-runs the `on-edit` order checks as a staff line edit does. Unit prices stay. Not for ERP orders, orders
-  registered in or queued to the ERP, or paid ones. A changed total writes the public history entry
+  too, and a dearer total re-runs the `on-edit` order checks as a staff line edit does. Unit prices stay. Not for ERP orders or orders
+  registered in or queued to the ERP. A changed total writes the public history entry
   `ORDER_REPRICED` and publishes `OrderRepricedEvent` (new proforma invoice versions, after commit).
-  A shortage after a confirmed reservation never reprices.
+  Only the order's first reservation reprices (soft holds do not count): after a confirmed reservation a shortage
+  is on our side and keeps the discount.
+- A paid or authorized order short on its first reservation is repriced too. If a prepayment order became dearer than
+  what was paid, the `order.prepayment-unpaid` send check holds its ERP send until the payments cover the total, the
+  total is approved, the order is changed or it is cancelled; `Order.unpaidDifference` is what the screens show. A
+  client with a payment delay owes the new total (credit checks apply).
+- Limitation: no existing payment flow records a second payment for the difference of an already paid order.
+- Secured stock comes from the branch's warehouses only. A branch without one has nothing secured (reservation
+  refuses it); the default-location fallback of availability reads does not apply.
+- Screens show ordered, secured and missing on the cart and on orders not yet in the ERP and not cancelled; an ERP
+  or cancelled order has no secured quantity.
 - API: `OrderLine.securedQuantity` (Shop), `OrderBenefits.lines` (Admin), `TierProgress.current` (secured),
   `ordered` and `missing`. The next-step hint offers only a quantity that is in stock.
 

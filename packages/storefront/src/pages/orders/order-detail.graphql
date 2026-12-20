@@ -7,6 +7,7 @@ query OrderDetail($id: ID!) {
         createdAt
         totalWithTax
         shippableAmount
+        unpaidDifference
         subTotalWithTax
         shippingWithTax
         currencyCode
@@ -14,6 +15,7 @@ query OrderDetail($id: ID!) {
             id
             quantity
             shortOfStock
+            securedQuantity
             discountedUnitPriceWithTax
             discountedLinePriceWithTax
             reserved

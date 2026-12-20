@@ -52,6 +52,13 @@ const ru: typeof en = {
         favorites: 'Избранное',
         orders: 'Мои заказы',
     },
+    secured: {
+        line: 'В наличии или в резерве: {secured} из {ordered}',
+        linePacks: 'В наличии или в резерве: {secured} из {ordered} ({unit})',
+        ordered: 'Заказано: {value}',
+        secured: 'В наличии или в резерве: {value}',
+        missing: 'До следующей ступени: {value}',
+    },
     discount: {
         addHint: 'Скидка {percent}% на {brand}',
         lineReason: 'Скидка на бренд {brand}: −{percent}%',

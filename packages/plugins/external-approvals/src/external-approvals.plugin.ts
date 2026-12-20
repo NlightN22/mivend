@@ -29,6 +29,10 @@ import { ApprovalRedriveService } from './redrive/approval-redrive.service';
 import { ApprovalResendService } from './resend/approval-resend.service';
 import { ApprovalCausesResolver } from './cause/approval-causes.resolver';
 import { approvalCausesSchema } from './cause/approval-causes.schema';
+import {
+    UnpaidDifferenceResolver,
+    unpaidDifferenceSchema,
+} from './prepayment/unpaid-difference.resolver';
 import { PrepaymentApprovalResolver } from './prepayment/prepayment-approval.resolver';
 import { prepaymentApprovalSchema } from './prepayment/prepayment-approval.schema';
 import { PrepaymentApprovalService } from './prepayment/prepayment-approval.service';
@@ -309,12 +313,17 @@ import type { ExternalApprovalsOptions } from './types';
         PartnerEmptySenderService,
         PartnerEmptyCloseHandler,
     ],
+    shopApiExtensions: {
+        schema: unpaidDifferenceSchema,
+        resolvers: [UnpaidDifferenceResolver],
+    },
     adminApiExtensions: {
         schema: concatAST([
             approvalHealthSchema,
             externalApprovalListSchema,
             workTasksSchema,
             prepaymentApprovalSchema,
+            unpaidDifferenceSchema,
             approvalCausesSchema,
             approvalResendSchema,
             approvalRedriveSchema,
@@ -327,6 +336,7 @@ import type { ExternalApprovalsOptions } from './types';
             WorkTasksResolver,
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
+            UnpaidDifferenceResolver,
             ApprovalCausesResolver,
             ApprovalResendResolver,
             ApprovalRedriveResolver,

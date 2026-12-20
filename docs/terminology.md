@@ -44,6 +44,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Settlements | Взаиморасчёты | Settlements | |
 | Product | Товар | Product | |
 | Warehouse | Склад | Warehouse | |
+| Secured quantity | В наличии или в резерве | In stock or reserved | The part of an ordered quantity that counts toward discount thresholds. |
 | Price type | Тип цены | Price type | |
 | Sales channel | Канал продаж | Sales channel | |
 | Territory | Территория | Territory | |

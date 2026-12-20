@@ -8,6 +8,8 @@ query VariantTierProgress($ids: [String!]) {
                     facetName
                     metric
                     current
+                    ordered
+                    missing
                     currentPercent
                     nextThreshold
                     nextPercent

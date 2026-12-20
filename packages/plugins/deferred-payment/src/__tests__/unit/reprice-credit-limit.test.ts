@@ -52,7 +52,6 @@ describe('reprice after a short reservation and the credit limit (#514)', () => 
         ).onModuleInit();
         const findings: unknown[] = [];
         const repricer = new ShortReservationRepricer(
-            { getRepository: () => ({ find: async () => [] }) } as never,
             {
                 findOne: async () => order,
                 applyPriceAdjustments: async () => {

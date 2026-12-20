@@ -183,6 +183,8 @@ export default {
     history: {
         title: 'History',
     },
+    unpaidDifference:
+        'The order total grew after payment: {amount} is still to be paid. The order is not sent to the ERP until it is paid, approved or changed; it can also be cancelled.',
     overpaid: {
         title: 'Overpaid by {amount}.',
         text: "The order total is now lower than what was paid. mivend does not refund it: the amount stays on the counterparty's balance in the ERP as an advance and is offset against the next sales invoice.",

@@ -27,7 +27,7 @@ import { OrderDiscountService } from './order-discount.service';
 import type { PublishedSource } from './price-explanation';
 import { PriceResolutionService } from './price-resolution.service';
 import { PriceTraceCollector, toLineTrace, type LineTrace } from './price-trace';
-import { QualifyingLinesService } from './qualifying-lines';
+import { QualifyingLinesService, hasSecuredQuantity } from './qualifying-lines';
 import { shownRuleIds } from './rule-publication';
 
 const MAX_INT4 = 2_147_483_647;
@@ -81,9 +81,7 @@ export class CartBenefitsService {
     }
 
     private async securedLines(ctx: RequestContext, order: Order): Promise<SecuredLine[]> {
-        // ERP orders are never repriced here, so they have no threshold quantities.
-        if ((order.customFields as { isExternal?: boolean })?.isExternal || !order.lines.length)
-            return [];
+        if (!hasSecuredQuantity(order) || !order.lines.length) return [];
         const lines = await this.qualifying.forOrder(ctx, order);
         return lines.map(l => ({
             orderLineId: l.lineId!,

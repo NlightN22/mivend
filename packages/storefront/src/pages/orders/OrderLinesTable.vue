@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvLineChangeCell, MvStatusBadge } from '@mivend/ui-kit';
 import type { OrderDetail } from './useOrderDetail';
+import SecuredNote from '../../components/SecuredNote.vue';
 import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import { formatAmount } from './orderFormat';
 import LinePriceExplanation from './LinePriceExplanation.vue';
@@ -54,6 +55,7 @@ function formatUntil(iso: string): string {
                     <td>
                         {{ line.productVariant.product.name }}
                         <ShortOfStockMark v-if="line.shortOfStock" />
+                        <SecuredNote :ordered="line.quantity" :secured="line.securedQuantity" />
                     </td>
                     <td v-if="anyReserved" class="olt-reserve">
                         <template v-if="line.reserved">

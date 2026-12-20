@@ -7,6 +7,11 @@ query OrderBenefits($orderId: ID!) {
             percent
             lineCount
         }
+        lines {
+            orderLineId
+            orderedQuantity
+            securedQuantity
+        }
         next {
             orderLineId
             addQuantity

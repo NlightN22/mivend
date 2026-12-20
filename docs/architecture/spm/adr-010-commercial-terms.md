@@ -265,6 +265,19 @@ Choices made in implementing the activity budget (#487), open to change by the o
 - An order that does not fit in the rest does not get the activity, and checkout is refused once so the customer confirms
   the new total.
 
+## Owner decisions (2026-12-20): a paid order that became dearer
+
+- **The order waits.** A prepayment order whose total grew above what was paid after its first stock reservation is not
+  sent to the ERP or shipped. The client pays the difference or changes the order; a manager can also cancel it.
+- **Payment delay.** A client with deferred payment simply owes the new total.
+- **Same machinery.** The wait is the existing `order.prepayment-unpaid` send check; no second mechanism and no new
+  payment flow.
+- **Stock locations.** Secured stock comes from the branch's warehouses only: a branch without a warehouse cannot
+  reserve, so the default location of the second set of 2026-12-18 is not counted.
+- **Not possible yet.** No existing flow records a second payment on an already paid order, so "pays the difference" has
+  no self-service path; the order is released by a change, an approval of the new total, or cancelled.
+  Collecting the difference is #517.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12), superseded for the goal source by the decision of 2026-12-14 (a rebate goal follows a partner commitment or a typed figure): the contractual commitment stays on the contract and is entered once. A rebate agreement belongs to the partner and takes its goal from a partner commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.

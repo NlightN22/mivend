@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { MvNotice, MvProgressBar } from '@mivend/ui-kit';
 import { useCartStore } from '../../stores/cart';
 import type { TierProgress } from '../../stores/cart';
@@ -11,6 +12,7 @@ import {
 } from '../../utils/discountMessages';
 
 const cartStore = useCartStore();
+const { t } = useI18n();
 
 // Progress toward a weight/amount tier ladder, per facet — keeps the entry closest to
 // its threshold (or the highest reached, once maxed) in case multiple lines share the
@@ -63,6 +65,21 @@ function isComplete(tp: TierProgress): boolean {
                     {{ discountTierComplete(tp.currentPercent!) }}
                 </template>
             </div>
+            <div
+                v-if="tp.ordered > tp.current || tp.missing != null"
+                class="cart-promo-banner__counts"
+                data-testid="tier-counts"
+            >
+                <span>{{
+                    t('secured.ordered', { value: formatTierValue(tp.ordered, tp.metric) })
+                }}</span>
+                <span>{{
+                    t('secured.secured', { value: formatTierValue(tp.current, tp.metric) })
+                }}</span>
+                <span v-if="tp.missing != null">{{
+                    t('secured.missing', { value: formatTierValue(tp.missing, tp.metric) })
+                }}</span>
+            </div>
             <MvProgressBar
                 :value="isComplete(tp) ? 1 : tp.current"
                 :max="isComplete(tp) ? 1 : tp.nextThreshold!"
@@ -81,6 +98,15 @@ function isComplete(tp: TierProgress): boolean {
     gap: 6px;
     font-size: 13px;
     margin-bottom: 4px;
+}
+
+.cart-promo-banner__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-bottom: 4px;
+    color: var(--app-nav-label);
+    font-size: 12px;
 }
 
 .cart-promo-banner__tier-icon {

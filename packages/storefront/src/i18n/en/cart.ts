@@ -50,6 +50,13 @@ export default {
         favorites: 'Favorites',
         orders: 'My orders',
     },
+    secured: {
+        line: '{secured} of {ordered} in stock or reserved',
+        linePacks: '{secured} of {ordered} ({unit}) in stock or reserved',
+        ordered: 'Ordered: {value}',
+        secured: 'In stock or reserved: {value}',
+        missing: 'To the next step: {value}',
+    },
     discount: {
         addHint: '{percent}% discount on {brand}',
         lineReason: '{brand} brand discount: −{percent}%',

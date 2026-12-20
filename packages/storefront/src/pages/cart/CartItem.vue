@@ -16,6 +16,7 @@ import { useFavoritesStore } from '../../stores/favorites';
 import { useCartStore, type CartLine } from '../../stores/cart';
 import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import CartLinePrice from '../../components/CartLinePrice.vue';
+import SecuredNote from '../../components/SecuredNote.vue';
 import CartNextBenefit from './CartNextBenefit.vue';
 import LinePriceExplanation from '../orders/LinePriceExplanation.vue';
 import { brandOf } from '../../utils/brand';
@@ -156,6 +157,11 @@ function cancelRemove(): void {
                     {{ t('cart.unavailable') }}
                 </MvStatusBadge>
             </div>
+            <SecuredNote
+                :ordered="line.quantity"
+                :secured="line.securedQuantity"
+                :unit="salesUnit"
+            />
             <CartNextBenefit :line-id="line.id" :sales-unit="salesUnit" />
             <div class="cart-item__links">
                 <MvFavoriteButton :is-favorited="isFavorited" @toggle="toggleFavorite" />

@@ -10,6 +10,7 @@ query OrderDetail($code: String!) {
             creditLimitExceeded
             creditOverdue
             shippableAmount
+            unpaidDifference
             payments {
                 id
                 method

@@ -16,10 +16,13 @@ query ActiveOrder {
             discountedLinePriceWithTax
             discountedUnitPriceWithTax
             compareAtPrice
+            securedQuantity
             tierProgress {
                 facetName
                 metric
                 current
+                ordered
+                missing
                 currentPercent
                 nextThreshold
                 nextPercent
