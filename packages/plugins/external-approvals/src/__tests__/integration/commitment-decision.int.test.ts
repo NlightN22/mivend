@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataSource } from 'typeorm';
+import { Contract, ContractCommitment, Counterparty } from '@mivend/plugin-counterparty';
+import { Partner, PartnerCounterparty } from '@mivend/plugin-partners';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
@@ -22,6 +25,15 @@ import { ExternalCommitmentDecisionTask } from '../../entities/external-commitme
 const { schema, extra } = testSchemaOptions('external_commitment_decision');
 const ctx = testRequestContext;
 const UUID = '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f';
+// Real entities: the facts SQL must name their actual columns.
+const ENTITIES = [
+    Contract,
+    ContractCommitment,
+    Counterparty,
+    Partner,
+    PartnerCounterparty,
+    ExternalCommitmentDecisionTask,
+];
 const createActionTask = vi.fn();
 let db: DataSource;
 let planner: CommitmentDecisionPlannerService;
@@ -32,21 +44,19 @@ const rows = (): Promise<Array<Record<string, unknown>>> =>
     db.query(`SELECT * FROM external_commitment_decision_task ORDER BY id`);
 
 beforeAll(async () => {
-    setEntityIdStrategy(new AutoIncrementIdStrategy(), [ExternalCommitmentDecisionTask]);
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
     await createTestSchema(schema);
     db = new DataSource({
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [ExternalCommitmentDecisionTask],
-        synchronize: true,
+        entities: ENTITIES,
     });
     await db.initialize();
+    await db.query('CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public');
+    await db.synchronize();
     for (const table of [
-        `contract_commitment (id serial primary key, uuid uuid, number varchar, "contractId" int, kind varchar, target numeric, "validFrom" date, "validTo" date, "isActive" boolean default true)`,
-        `contract (id serial primary key, uuid uuid, number varchar, "counterpartyId" varchar, currency varchar, "validFrom" date, "validTo" date, "isActive" boolean default true)`,
-        `counterparty (id serial primary key, uuid uuid, name varchar, "assignedManagerId" varchar, "managerErpId" varchar, "isActive" boolean default true)`,
         `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
         `contract_commitment_fact (id serial primary key, "commitmentId" int unique, unreachable boolean default false, ratio numeric, consumed numeric, "planToDate" numeric, "paceRequired" numeric, "paceActual" numeric, "decisionResolution" varchar, "decisionReason" text)`,
     ]) {
@@ -81,19 +91,42 @@ beforeEach(async () => {
     createActionTask.mockReset();
     createActionTask.mockResolvedValue({ status: 201, body: { state: 'open' } });
     await db.query(
-        `TRUNCATE external_commitment_decision_task, contract_commitment, contract, counterparty, administrator, contract_commitment_fact RESTART IDENTITY`,
+        `TRUNCATE external_commitment_decision_task, contract_commitment, contract, partner_counterparty, partner, counterparty, administrator, contract_commitment_fact RESTART IDENTITY CASCADE`,
     );
     await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('manager-1')`);
-    await db.query(
-        `INSERT INTO counterparty (uuid, name, "assignedManagerId") VALUES (gen_random_uuid(), 'Customer 123', '1')`,
-    );
-    await db.query(
-        `INSERT INTO contract (uuid, number, "counterpartyId", currency, "validFrom", "validTo") VALUES (gen_random_uuid(), '3', '1', 'RUB', '2026-01-01', '2026-12-31')`,
-    );
-    await db.query(
-        `INSERT INTO contract_commitment (uuid, number, "contractId", kind, target) VALUES ($1, '7', 1, 'amount', 1000000)`,
-        [UUID],
-    );
+    await db.getRepository(Counterparty).save({
+        erpId: 'cp-1',
+        legalName: 'Customer 123 LLC',
+        shortName: 'Customer 123',
+        assignedManagerId: '1',
+    });
+    await db
+        .getRepository(Partner)
+        .save({ uuid: randomUUID(), number: '9000001', name: 'Partner A' } as never);
+    await db
+        .getRepository(PartnerCounterparty)
+        .insert({ partnerId: 1, counterpartyId: 1, validFrom: '2026-01-01' });
+    await db.getRepository(Contract).save({
+        uuid: randomUUID(),
+        number: '3',
+        counterpartyId: '1',
+        currency: 'RUB',
+        organizationId: 'org-1',
+        priceTypeId: 'pt-1',
+        contractKind: 'customer',
+        contractType: 'sale',
+        validFrom: '2026-01-01',
+        validTo: '2026-12-31',
+    } as never);
+    await db.getRepository(ContractCommitment).save({
+        uuid: UUID,
+        number: '7',
+        contractId: 1,
+        kind: 'amount',
+        target: '1000000',
+        scope: 'all',
+        mode: 'total',
+    } as never);
     await db.query(
         `INSERT INTO contract_commitment_fact ("commitmentId", unreachable, ratio, consumed, "planToDate", "paceRequired", "paceActual") VALUES (1, true, 0.25, 50000, 200000, 4000, 100)`,
     );
@@ -117,11 +150,13 @@ describe('commitment decision task', () => {
         await sender.processDue();
         await planner.planAll();
         await sender.processDue();
+        const [{ uuid: partnerUuid }] = await db.query(`SELECT uuid FROM partner`);
         expect(createActionTask).toHaveBeenCalledTimes(1);
         expect(createActionTask.mock.calls[0][0]).toMatchObject({
             kind: 'contract.commitment-decision',
             businessKey: UUID,
             assignee: { system: 'erp', id: 'manager-1' },
+            commitmentDecision: { counterpartyName: 'Customer 123', counterpartyId: partnerUuid },
         });
         expect((await rows())[0]).toMatchObject({
             sendStatus: 'idle',
@@ -190,6 +225,12 @@ describe('commitment decision task', () => {
         await planner.planAll();
         await db.query(`UPDATE contract_commitment_fact SET "decisionResolution" = NULL`);
         await db.query(`UPDATE contract SET "isActive" = false`);
+        await planner.planAll();
+        expect(await rows()).toHaveLength(0);
+    });
+
+    it('sends nothing for a counterparty outside any partner: Work requires the id', async () => {
+        await db.query(`DELETE FROM partner_counterparty`);
         await planner.planAll();
         expect(await rows()).toHaveLength(0);
     });

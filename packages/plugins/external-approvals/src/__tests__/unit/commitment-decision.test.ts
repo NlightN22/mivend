@@ -17,7 +17,7 @@ const facts: CommitmentDecisionFacts = {
     contractUuid: '7f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     contractNumber: '0000000003',
     currency: 'RUB',
-    counterpartyUuid: '8f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+    partnerUuid: '8f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     counterpartyName: 'Customer 123',
     ownerErpId: 'manager-1',
     periodStart: '2026-01-01',

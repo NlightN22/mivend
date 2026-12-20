@@ -20,7 +20,7 @@ export interface CommitmentDecisionFacts {
     contractUuid: string;
     contractNumber: string;
     currency: string | null;
-    counterpartyUuid: string;
+    partnerUuid: string | null;
     counterpartyName: string | null;
     ownerErpId: string | null;
     periodStart: string;
@@ -89,7 +89,8 @@ export function buildCommitmentDecisionBody(input: {
         input.managerPublicUrl,
         `/contracts/${facts.contractId}/commitments/${facts.commitmentId}/decision`,
     );
-    if (!decisionFormUrl || !facts.ownerErpId || facts.ratio === null) return null;
+    if (!decisionFormUrl || !facts.ownerErpId || !facts.partnerUuid || facts.ratio === null)
+        return null;
     const who = clip(facts.counterpartyName ?? facts.contractNumber, 120);
     const percent = (Number(facts.ratio) * 100).toFixed(2);
     const unit = unitOf(facts);
@@ -103,7 +104,8 @@ export function buildCommitmentDecisionBody(input: {
             contractNumber: clip(facts.contractNumber, 64),
             commitmentNumber: clip(facts.commitmentNumber, 64),
             counterpartyName: clip(facts.counterpartyName ?? facts.contractNumber, 200),
-            counterpartyId: facts.counterpartyUuid,
+            // Work requires a uuid and a counterparty has none: the partner uuid, as in territory tasks.
+            counterpartyId: facts.partnerUuid,
             contractId: facts.contractUuid,
             commitmentId: facts.commitmentUuid,
             fulfilmentPercent: percent,

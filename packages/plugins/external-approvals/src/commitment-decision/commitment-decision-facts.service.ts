@@ -12,11 +12,13 @@ const FROM = `FROM contract_commitment_fact f
     JOIN contract_commitment cc ON cc.id = f."commitmentId"
     JOIN contract c ON c.id = cc."contractId"
     JOIN counterparty p ON p.id::text = c."counterpartyId"
+    LEFT JOIN partner_counterparty pc ON pc."counterpartyId" = p.id AND pc."validTo" IS NULL
+    LEFT JOIN partner pa ON pa.id = pc."partnerId"
     LEFT JOIN administrator a ON a.id::text = p."assignedManagerId" AND a."deletedAt" IS NULL`;
 
 const FACTS_SQL = `SELECT cc.id AS "commitmentId", cc.uuid AS "commitmentUuid", cc.number AS "commitmentNumber", cc.kind,
         cc.target::text AS target, c.id AS "contractId", c.uuid AS "contractUuid", c.number AS "contractNumber", c.currency,
-        p.uuid AS "counterpartyUuid", p.name AS "counterpartyName",
+        pa.uuid AS "partnerUuid", p."shortName" AS "counterpartyName",
         COALESCE(a."customFieldsErpid", p."managerErpId") AS "ownerErpId",
         ${DAY('COALESCE(cc."validFrom", c."validFrom")')} AS "periodStart",
         ${DAY('COALESCE(cc."validTo", c."validTo")')} AS "periodEnd",
