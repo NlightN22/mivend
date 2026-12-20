@@ -231,6 +231,14 @@ ordered quantity; this section is not implemented yet.
 - **Rejoining a programme (#486).** Only by a new application with a new approval, signed by whoever may join;
   progress is not restored.
 
+## Owner decisions (2026-12-20, paid goods and overdue debt, #484)
+
+- **A sale is paid** by the ERP's facts, counted per sale (not per order): where no explicit link says which payment
+  closes which sale, the oldest debt is closed first, as the existing debt ageing already does.
+- **Overdue debt at the end of a period:** the retro bonus is held until the debt is paid.
+- **Closing a debt with the bonus** (offset, offset act) is not built now; it is a low-priority follow-up, likely through
+  ERP debt adjustments or separate documents.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12), superseded for the goal source by the decision of 2026-12-14 (a rebate goal follows a partner commitment or a typed figure): the contractual commitment stays on the contract and is entered once. A rebate agreement belongs to the partner and takes its goal from a partner commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.
