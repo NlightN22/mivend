@@ -6,6 +6,7 @@ import {
     RequestContext,
     Transaction,
     TransactionalConnection,
+    UserInputError,
 } from '@vendure/core';
 
 import {
@@ -14,12 +15,31 @@ import {
 } from './rebate-client-program-read.service';
 import { clientPartnerUuid } from './rebate-client-partner';
 import { guarded } from './rebate-program-guarded';
-import { RebateProgramError } from './rebate-program-error';
+import { RebateProgramError, type RebateProgramErrorCode } from './rebate-program-error';
+import { RebateProgramJoinService } from './rebate-program-join.service';
+import type { ClientRebateOpenProgram } from './rebate-client-program-offer';
 import {
     RebateProgramAcceptanceService,
     type RebateAcceptanceRow,
 } from './rebate-program-acceptance.service';
 import { RebateClientReadService, type ClientRebateProgress } from './rebate-client-read.service';
+
+// Anything else would tell the client about rules or internal documents it must not see.
+const CLIENT_CODES: RebateProgramErrorCode[] = [
+    'NOT_FOUND',
+    'PROGRAM_NOT_ACTIVE',
+    'PROGRAM_ENDED',
+    'REJOIN_TOO_EARLY',
+    'FIRST_JOIN_BY_MANAGER',
+];
+
+function forClient(error: unknown): never {
+    if (error instanceof RebateProgramError) {
+        const code = error.code === 'OUT_OF_SCOPE' ? 'NOT_FOUND' : error.code;
+        throw new UserInputError(`rebate.${CLIENT_CODES.includes(code) ? code : 'UNAVAILABLE'}`);
+    }
+    throw error;
+}
 
 @Resolver()
 export class RebateShopResolver {
@@ -28,7 +48,43 @@ export class RebateShopResolver {
         private readonly programs: RebateClientProgramReadService,
         private readonly acceptances: RebateProgramAcceptanceService,
         private readonly connection: TransactionalConnection,
+        private readonly joins: RebateProgramJoinService,
     ) {}
+
+    // Any portal user of a counterparty of the partner acts for it, as with the acceptance of terms.
+    @Transaction()
+    @Mutation()
+    @Allow(Permission.Owner)
+    async applyForRebateProgram(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { programUuid: string; comment?: string | null },
+    ): Promise<boolean> {
+        try {
+            const partnerUuid = await clientPartnerUuid(this.connection, ctx);
+            if (!partnerUuid) throw new RebateProgramError('NOT_FOUND');
+            await this.joins.join(
+                ctx,
+                {
+                    programUuid: args.programUuid,
+                    partnerUuid,
+                    goalAmount: null,
+                    baseAmount: null,
+                    comment: args.comment,
+                },
+                ctx.activeUserId ? Number(ctx.activeUserId) : null,
+                'client',
+            );
+            return true;
+        } catch (error) {
+            return forClient(error);
+        }
+    }
+
+    @Query()
+    @Allow(Permission.Owner)
+    rebateOpenProgramsForMe(@Ctx() ctx: RequestContext): Promise<ClientRebateOpenProgram[]> {
+        return this.programs.open(ctx);
+    }
 
     @Transaction()
     @Mutation()

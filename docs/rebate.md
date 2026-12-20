@@ -402,7 +402,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   as `agreementNumber`.
 - The settlement registry, the settlement card and the partner card history show program settlements with the program as
   the source; the partner is the one of the participation.
-- Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
+- Client view and application: section "Client portal of mass programmes".
 
 Not built (later): proportional budget cut, base period and zero-base logic, client
 confirmation and automatic joining, the approval kind in Work (see below).
@@ -445,6 +445,14 @@ confirmation and automatic joining, the approval kind in Work (see below).
 - **Withdrawing a pending rejoin.** `exitRebateProgram` of a participation in status `approval` makes it `declined` and
   cancels its request (a queued one never leaves; a delivered one is cancelled by the sender task, migration
   `1791823000000-rebate-request-cancel`). A late decision is ignored; applying again files the next attempt.
+
+## Client portal of mass programmes
+
+- `rebateProgramsForMe`: the latest participation per published programme when that participation is published (`joined`, `approval`, `declined`, `exited`), until 365 days after the programme ends, with scale steps and settlements of the partner's published participations. Progress is shown while joined.
+- `rebateOpenProgramsForMe`: published active programmes whose participant rules match the partner (`unknown` hides) and that the list above does not show; joining is through the manager. An internal participation that was left counts as never taken.
+- `applyForRebateProgram(programUuid, comment)`: rejoin only, filed as `rebate.participation` with the partner's responsible manager as initiator; the row is published to the client and has `joiningMode = 'client'`. The join rules and locks are those of the manager. The client gets `rebate.NOT_FOUND`, `PROGRAM_NOT_ACTIVE`, `PROGRAM_ENDED`, `REJOIN_TOO_EARLY`, `FIRST_JOIN_BY_MANAGER` or `UNAVAILABLE`; overlap, scope and internal reasons are not named.
+- Not offered: programmes with a goal per participant (`agreed`, `commitment`) and first joining (the approvals contract requires the earlier exit date).
+- An acting session (staff as the customer) can neither accept terms nor apply.
 
 ## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
 

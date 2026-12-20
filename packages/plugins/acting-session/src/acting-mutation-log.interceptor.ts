@@ -13,6 +13,8 @@ export const ACTING_REFUSED_MUTATIONS: ReadonlySet<string> = new Set([
     'updateCustomerEmailAddress',
     // A consent must come from the person, never from staff acting for them.
     'acceptLegalDocuments',
+    'acceptRebateProgramTerms',
+    'applyForRebateProgram',
 ]);
 
 // Stand-in for the change journal: who acted, what they changed and when, for every acting-session mutation.

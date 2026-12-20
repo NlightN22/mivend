@@ -219,3 +219,73 @@ describe('RebateProgramJoinService on real Postgres', () => {
         });
     });
 });
+
+describe('a portal application of the client', () => {
+    const apply = (programUuid: string): Promise<string> =>
+        joins.join(
+            ctx,
+            { programUuid, partnerUuid: PARTNER_A, goalAmount: null, baseAmount: null },
+            7,
+            'client',
+        );
+    const publish = (): Promise<unknown> =>
+        db.query(`UPDATE rebate_program SET "publishedToClient" = true`);
+    const left = async (): Promise<string> => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = current_date - 1,
+                    "publishedToClient" = true`,
+        );
+        await db.query(
+            `UPDATE rebate_program SET "periodFrom" = current_date - 30, "periodTo" = current_date + 30`,
+        );
+        return uuid;
+    };
+
+    beforeEach(async () => {
+        await db.query(
+            `ALTER TABLE administrator ADD COLUMN IF NOT EXISTS "customFieldsErpid" varchar`,
+        );
+        await db.query(`ALTER TABLE administrator ADD COLUMN IF NOT EXISTS "deletedAt" timestamp`);
+        await db.query(`TRUNCATE partner_owner_assignment, staff_position RESTART IDENTITY`);
+        await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('owner-erp')`);
+        await db.query(`INSERT INTO staff_position ("administratorId") VALUES ('1')`);
+        await db.query(
+            `INSERT INTO partner_owner_assignment ("partnerId", "positionId", "validFrom") VALUES (1, 1, '2020-01-01')`,
+        );
+    });
+
+    it('files a rejoin in the name of the partner manager, once under parallel calls', async () => {
+        const uuid = await left();
+        await publish();
+        filings.length = 0;
+        const [first, second] = await Promise.all([apply(uuid), apply(uuid)]);
+        expect(first).toBe(second);
+        expect(filings).toEqual([{ participationUuid: first, initiatorErpId: 'owner-erp' }]);
+        const [row] = await db.query(
+            `SELECT status, "joiningMode", "publishedToClient" FROM rebate_program_participation WHERE uuid = $1`,
+            [first],
+        );
+        expect(row).toEqual({ status: 'approval', joiningMode: 'client', publishedToClient: true });
+    });
+
+    it('never joins for the first time and never reaches an internal programme', async () => {
+        const uuid = await activeProgram();
+        expect(await code(apply(uuid))).toBe('NOT_FOUND');
+        await publish();
+        expect(await code(apply(uuid))).toBe('FIRST_JOIN_BY_MANAGER');
+        expect(await rows()).toBe(0);
+    });
+
+    it('does not rejoin an internal participation, or without a responsible manager', async () => {
+        const uuid = await left();
+        await publish();
+        await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = false`);
+        expect(await code(apply(uuid))).toBe('NOT_FOUND');
+        await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = true`);
+        await db.query(`TRUNCATE partner_owner_assignment`);
+        expect(await code(apply(uuid))).toBe('NO_ERP_ID');
+        expect(await rows()).toBe(1);
+    });
+});

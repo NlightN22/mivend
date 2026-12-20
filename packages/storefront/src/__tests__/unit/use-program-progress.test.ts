@@ -9,6 +9,7 @@ vi.mock('../../api/client', () => ({ shopApi, ShopApiError }));
 vi.mock('../../api/generated/graphql', () => ({
     RebateProgramsForMeDocument: 'programs',
     AcceptRebateProgramTermsDocument: 'accept',
+    ApplyForRebateProgramDocument: 'apply',
 }));
 
 beforeEach(() => {
@@ -69,5 +70,22 @@ describe('useProgramProgress', () => {
         const { acceptError, accept } = useProgramProgress();
         expect(await accept(needing as never)).toBe(false);
         expect(acceptError.value.p1).toBe('FAILED');
+    });
+
+    it('files an application with the trimmed comment and reloads', async () => {
+        shopApi
+            .mockResolvedValueOnce({ applyForRebateProgram: true })
+            .mockResolvedValueOnce({ rebateProgramsForMe: [{ uuid: 'p1' }] });
+        const { programs, apply } = useProgramProgress();
+        expect(await apply({ uuid: 'p1' } as never, '  ')).toBe(true);
+        expect(shopApi).toHaveBeenNthCalledWith(1, 'apply', { programUuid: 'p1', comment: null });
+        expect(programs.value).toEqual([{ uuid: 'p1' }]);
+    });
+
+    it('keeps the refusal code of an application', async () => {
+        shopApi.mockRejectedValue(new ShopApiError('rebate.REJOIN_TOO_EARLY'));
+        const { apply, applyError } = useProgramProgress();
+        expect(await apply({ uuid: 'p1' } as never, 'x')).toBe(false);
+        expect(applyError.value).toEqual({ p1: 'REJOIN_TOO_EARLY' });
     });
 });

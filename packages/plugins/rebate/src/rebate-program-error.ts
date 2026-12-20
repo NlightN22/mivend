@@ -22,7 +22,8 @@ export type RebateProgramErrorCode =
     | 'RECIPIENT_NOT_OF_PARTNER'
     | 'RECIPIENT_LOCKED'
     | 'ACCEPTANCE_NOT_REQUIRED'
-    | 'TERMS_VERSION_CHANGED';
+    | 'TERMS_VERSION_CHANGED'
+    | 'FIRST_JOIN_BY_MANAGER';
 
 export class RebateProgramError extends Error {
     constructor(

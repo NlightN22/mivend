@@ -303,29 +303,61 @@ type ClientRebateGrowthProgress {
   state: String!
 }
 
+"""
+A published running programme the partner matches and takes no part in.
+"""
+type ClientRebateOpenProgram {
+  assortment: ClientRebateAssortment
+  currency: String!
+  goalAmount: Float
+  limitAmount: Float
+  metric: String!
+  number: String!
+  periodFrom: String!
+  periodTo: String!
+  scale: [RebateScaleStep!]!
+  settlementInterval: String!
+  uuid: String!
+}
+
 type ClientRebateProgram {
   """Highest version the partner accepted; null if never."""
   acceptedTermsVersion: Int
   assortment: ClientRebateAssortment
+
+  """True when the partner may file a new application after leaving."""
+  canRejoin: Boolean!
   currency: String!
   deadline: String!
+  exitedOn: String
   goalAmount: Float
 
   """Cap of the bonus of the partner in this program; null when none."""
   limitAmount: Float
+  metric: String!
 
   """
   True when acceptance is required and the current terms version is not accepted.
   """
   needsAcceptance: Boolean!
   number: String!
+
+  """
+  Latest participation of the partner: joined, approval, declined or exited.
+  """
+  participation: String!
   periodFrom: String!
   periodTo: String!
   progress: ClientRebateProgramProgress
 
+  """Day from which the application can be filed, when not yet."""
+  rejoinFrom: String
+
   """The program pays only after the partner accepted its terms."""
   requiresAcceptance: Boolean!
+  scale: [RebateScaleStep!]!
   settlementInterval: String!
+  settlements: [ClientRebateSettlement!]!
   started: Boolean!
   status: String!
 
@@ -347,11 +379,13 @@ type ClientRebateProgramAcceptance {
 
 type ClientRebateProgramProgress {
   assortment: ClientRebateAssortmentProgress
+  currentStep: Int
   dataDate: DateTime!
   factAmount: Float!
   goalPercent: Int
   missingToNext: Float
   nextRatePercent: Float
+  nextStep: Int
   ratePercent: Float!
 
   """
@@ -2596,6 +2630,11 @@ type Mutation {
   """Applies the given coupon code to the active Order"""
   applyCouponCode(couponCode: String!): ApplyCouponCodeResult!
 
+  """
+  Files the own partner's application to rejoin a programme; the approvals service decides it.
+  """
+  applyForRebateProgram(comment: String, programUuid: String!): Boolean!
+
   """Authenticates the user using a named authentication strategy"""
   authenticate(input: AuthenticationInput!, rememberMe: Boolean): AuthenticationResult!
 
@@ -4815,6 +4854,7 @@ type Query {
   products(options: ProductListOptions): ProductList!
   proformaInvoice(id: ID!): ProformaInvoice
   rebateAgreementsForMe: [ClientRebateAgreement!]!
+  rebateOpenProgramsForMe: [ClientRebateOpenProgram!]!
   rebateProgramsForMe: [ClientRebateProgram!]!
   rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
   rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!

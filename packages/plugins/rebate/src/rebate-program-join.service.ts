@@ -5,6 +5,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
+import { isVisibleToClient, partnerManagerErpId } from './rebate-client-application';
 import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateParticipationApprovalPort } from './rebate-participation-approval.port';
@@ -46,6 +47,9 @@ interface ProgramRow {
 
 const MODE = 'manager';
 
+// 'client' is a portal application: it only rejoins, and the approvals service decides it.
+export type JoinChannel = 'manager' | 'client';
+
 // Progress is not restored: the turnover of a rejoin counts from today, past the earlier exit.
 function rejoinOf(
     existing: ParticipationState,
@@ -78,19 +82,28 @@ export class RebateProgramJoinService {
         private readonly accessScope: AccessScopeService,
     ) {}
 
-    async join(ctx: RequestContext, input: JoinInput, userId: number | null): Promise<string> {
+    async join(
+        ctx: RequestContext,
+        input: JoinInput,
+        userId: number | null,
+        channel: JoinChannel = 'manager',
+    ): Promise<string> {
         const issues = validateJoin(input.goalAmount, input.baseAmount);
         if (goalIsAmbiguous(input.goalPartnerCommitmentUuid, input.goalAmount)) {
             issues.push('GOAL_AMBIGUOUS');
         }
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         const partnerId = await this.partnerId(ctx, input.partnerUuid);
-        const initiatorErpId = await this.accessScope.getActorErpId(ctx);
+        const initiatorErpId =
+            channel === 'client'
+                ? await partnerManagerErpId(this.connection, ctx, input.partnerUuid)
+                : await this.accessScope.getActorErpId(ctx);
         return withAggregateLock(
             this.connection,
             ctx,
             `rebate-partner:${input.partnerUuid}`,
-            partnerCtx => this.joinLocked(partnerCtx, input, partnerId, userId, initiatorErpId),
+            partnerCtx =>
+                this.joinLocked(partnerCtx, input, partnerId, userId, initiatorErpId, channel),
         );
     }
 
@@ -100,6 +113,7 @@ export class RebateProgramJoinService {
         partnerId: number,
         userId: number | null,
         initiatorErpId: string | null | undefined,
+        channel: JoinChannel,
     ): Promise<string> {
         return withAggregateLock(
             this.connection,
@@ -113,6 +127,16 @@ export class RebateProgramJoinService {
                     input.programUuid,
                     input.partnerUuid,
                 );
+                if (channel === 'client') {
+                    const row = existing?.uuid ?? null;
+                    const visible = await isVisibleToClient(
+                        this.connection,
+                        txCtx,
+                        input.programUuid,
+                        row,
+                    );
+                    if (!visible) throw new RebateProgramError('NOT_FOUND');
+                }
                 if (existing?.status === 'joined' || existing?.status === 'approval') {
                     return existing.uuid;
                 }
@@ -123,6 +147,10 @@ export class RebateProgramJoinService {
                 await this.assertInsideScope(txCtx, input.programUuid, partnerId);
                 if (!(program.joiningModes ?? []).includes(MODE)) {
                     throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
+                }
+                // The approval of the Work service covers a rejoin only: it requires the earlier exit date.
+                if (channel === 'client' && !existing) {
+                    throw new RebateProgramError('FIRST_JOIN_BY_MANAGER');
                 }
                 const goalIssues = goalKindIssues(
                     program.goalKind,
@@ -166,6 +194,7 @@ export class RebateProgramJoinService {
                         goalAmount: goal,
                         joinedByUserId: userId,
                         goalPartnerCommitmentUuid: input.goalPartnerCommitmentUuid ?? null,
+                        joiningMode: channel,
                     },
                     rejoin,
                 );

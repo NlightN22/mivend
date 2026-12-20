@@ -20,6 +20,8 @@ export interface ParticipationValues {
     goalAmount: number | null;
     joinedByUserId: number | null;
     goalPartnerCommitmentUuid: string | null;
+    // 'client' rows are visible to the client at once: it filed them itself.
+    joiningMode: 'manager' | 'client';
 }
 
 export interface RejoinValues {
@@ -60,14 +62,16 @@ export async function saveParticipation(
         ctx,
         `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid", "baseAmount",
                 "goalAmount", "joiningMode", "joinedAt", "joinedByUserId", "goalPartnerCommitmentUuid",
-                status, "countedFrom", "previousExitDate", attempt, "rejoinComment")
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, 'manager', now(), $6, $7, $8, $9, $10, $11, $12)
+                status, "countedFrom", "previousExitDate", attempt, "rejoinComment", "publishedToClient")
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $13, now(), $6, $7, $8, $9, $10, $11, $12, $14)
          ON CONFLICT ("programUuid", "partnerUuid") WHERE status <> 'exited' DO UPDATE
             SET "programVersion" = EXCLUDED."programVersion", "baseAmount" = EXCLUDED."baseAmount",
                 "goalAmount" = EXCLUDED."goalAmount", "goalPartnerCommitmentUuid" = EXCLUDED."goalPartnerCommitmentUuid",
                 "joinedByUserId" = EXCLUDED."joinedByUserId", status = EXCLUDED.status,
                 "countedFrom" = EXCLUDED."countedFrom", attempt = EXCLUDED.attempt,
-                "rejoinComment" = EXCLUDED."rejoinComment", "updatedAt" = now()
+                "rejoinComment" = EXCLUDED."rejoinComment", "joiningMode" = EXCLUDED."joiningMode",
+                "publishedToClient" = rebate_program_participation."publishedToClient" OR EXCLUDED."publishedToClient",
+                "updatedAt" = now()
          RETURNING uuid`,
         [
             values.programUuid,
@@ -82,6 +86,8 @@ export async function saveParticipation(
             rejoin?.previousExitDate ?? null,
             rejoin?.attempt ?? 1,
             rejoin?.comment ?? null,
+            values.joiningMode,
+            values.joiningMode === 'client',
         ],
     );
     return row.uuid;
