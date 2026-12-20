@@ -142,7 +142,7 @@ describe('partner rebate block', () => {
         api.card.mockClear();
         await manager.get('[data-testid=partner-rebate-join]').trigger('click');
         await flushPromises();
-        expect(api.join).toHaveBeenCalledWith('g1', 'p1');
+        expect(api.join).toHaveBeenCalledWith('g1', 'p1', { comment: undefined });
         expect(api.card).toHaveBeenCalledTimes(1);
     });
 

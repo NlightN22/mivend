@@ -1,6 +1,6 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { Logger, type RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateSalesLinesPort, type SalesLine } from './rebate-sales-lines';
@@ -50,10 +50,13 @@ export class RebateVolumeService implements RebateVolumeSource, OnApplicationBoo
         }
         const ids = [...quantities].filter(([, q]) => q !== 0).map(([id]) => id);
         if (ids.length === 0) return 0;
-        // unbounded-ok: one row per product id passed in
-        const rows = await ctxQuery<
-            Array<{ erpId: string; minKg: number | null; maxKg: number; missing: boolean }>
-        >(this.connection, ctx, WEIGHTS_SQL, [ids]);
+        // One row per product id passed in.
+        const rows = await ctxQueryBounded<{
+            erpId: string;
+            minKg: number | null;
+            maxKg: number;
+            missing: boolean;
+        }>(this.connection, ctx, WEIGHTS_SQL, [ids], ids.length);
         const weights = new Map(rows.map(r => [r.erpId, r]));
         let total = 0;
         const unweighed: string[] = [];
