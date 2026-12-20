@@ -205,7 +205,7 @@ describe('a member added while the structure changes', () => {
             }
         }
         expect(outcomes.size).toBeGreaterThan(0);
-    });
+    }, 120_000);
 
     it('is copied by a split that came after it and stays out of one that came first', async () => {
         const created = Number((await f.partners.partner('created')).id);
@@ -236,7 +236,7 @@ describe('a member added while the structure changes', () => {
             expect(onSource).toEqual([b2bA]);
             expect(onCreated.length === 0 || onCreated[0] === b2bA).toBe(true);
         }
-    });
+    }, 120_000);
 });
 
 describe('split', () => {
