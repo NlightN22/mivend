@@ -3,6 +3,7 @@ import { decidePercent, type PriceRules } from '@mivend/plugin-commercial-polici
 
 import type { DiscountRule } from '../../discount-rule.entity';
 import type { DiscountRuleService } from '../../discount-rule.service';
+import { quantitySteps } from '../../next-benefit';
 import { priceWithBenefits } from '../../price-benefit-resolution';
 import type { ResolvedPrice } from '../../price-resolution.service';
 import {
@@ -121,5 +122,32 @@ describe('stacked price discounts', () => {
             step: 'special-terms',
             uncappedPercent: null,
         });
+    });
+});
+
+describe('next benefit hint under stacking', () => {
+    const unmet = (kind: TraceCandidate['kind'], percent: number): TraceCandidate => ({
+        ...candidate(kind, percent),
+        ruleId: 'next',
+        applicable: false,
+        reason: 'trigger-quantity-not-reached',
+        metric: 'quantity',
+        have: 1,
+        need: 3,
+    });
+    const units = { weightKg: 1, unitPrice: 1000 };
+    const stepsWith = async (next: TraceCandidate, cap?: number): Promise<number[]> => {
+        const { line } = await price(rules(cap));
+        return quantitySteps({ ...line, candidates: [...line.candidates, next] }, units);
+    };
+
+    it('offers a smaller percent that still lowers the combined price', async () => {
+        expect(await stepsWith(unmet('promo', 3))).toEqual([2]);
+        expect(await stepsWith(unmet('ladder', 8))).toEqual([2]);
+    });
+
+    it('stays silent when the combined price would not change', async () => {
+        expect(await stepsWith(unmet('ladder', 4))).toEqual([]);
+        expect(await stepsWith(unmet('promo', 3), 12)).toEqual([]);
     });
 });

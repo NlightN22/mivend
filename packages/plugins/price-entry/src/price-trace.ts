@@ -133,6 +133,7 @@ export function toLineTrace(
         winner,
         candidates: collector.candidates,
         truncated: collector.truncated,
+        ...(collector.rules.stacking ? { stackingRules: collector.rules } : {}),
     };
 }
 
@@ -144,4 +145,6 @@ export interface LineTrace {
     winner: TraceCandidate | null;
     candidates: TraceCandidate[];
     truncated: boolean;
+    // Present only under a stacking policy, where a smaller percent can still lower the price.
+    stackingRules?: PriceRules;
 }
