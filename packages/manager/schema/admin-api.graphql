@@ -2616,6 +2616,11 @@ input CreateMarketingActivityInput {
   periodTo: DateTime!
   priceTypeCode: String!
 
+  """
+  Planned sales in the period in minor units, a whole number not below 0.
+  """
+  targetSales: Float
+
   """A published marketing template; needed as soon as one exists."""
   templateUuid: String
   title: String!
@@ -7004,6 +7009,11 @@ type MarketingActivity {
   """
   stoppedAt: DateTime
   stoppedByName: String
+
+  """
+  Planned sales of the activity's goods in the period, minor units; null when none.
+  """
+  targetSales: Float
   template: DocumentTemplateRef
   title: String!
   uuid: String!
@@ -7083,6 +7093,12 @@ type MarketingActivityResults {
   ok | not-approved | not-started | unavailable; only ok carries figures, a missing figure is never zero.
   """
   state: String!
+  targetCurrency: String!
+
+  """
+  Planned sales of the activity as a decimal string in targetCurrency; null when no target was set.
+  """
+  targetSales: String
 }
 
 """Shipped sales without VAT, net of returns, in one currency."""
