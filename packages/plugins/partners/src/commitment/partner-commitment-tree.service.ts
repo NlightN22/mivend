@@ -167,7 +167,7 @@ export class PartnerCommitmentTreeService {
             target: sumDecimals([share.target]),
             counted: contract.isActive,
         };
-        if (!contract.isActive) {
+        if (!contract.isActive || contract.finishedOn) {
             if (!unchanged(stored.get(key), share.target))
                 throw new PartnerCommitmentError('wrongContract');
             return node;

@@ -1,3 +1,4 @@
+import { SpecialTermsContractDependent } from './special-terms-contract-dependent';
 import {
     LanguageCode,
     PluginCommonModule,
@@ -156,6 +157,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         ],
     },
     providers: [
+        SpecialTermsContractDependent,
         DiscountRegistrySearchProvider,
         MarketingActivityService,
         DocumentTemplateService,

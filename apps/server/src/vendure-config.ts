@@ -689,7 +689,7 @@ export const config: VendureConfig = {
         TwoFactorPlugin.init(twoFactorOptionsFromEnv(process.env, cookieSecret)),
         OidcSignInPlugin.init(oidcOptionsFromEnv(process.env)),
         VersioningPlugin,
-        CounterpartyPlugin,
+        CounterpartyPlugin.init({ instanceType }),
         PriceEntryPlugin,
         NumberingPlugin.init({ instanceNumberCode }),
         OrderIdentityPlugin,

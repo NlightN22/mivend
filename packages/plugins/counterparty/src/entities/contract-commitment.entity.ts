@@ -48,6 +48,10 @@ export class ContractCommitment extends UuidEntity {
     @Column({ type: 'boolean', default: true })
     isActive!: boolean;
 
+    // The contract's end, set when the closer finishes it; the row and its figures stay.
+    @Column({ type: 'date', nullable: true })
+    closedOn!: string | null;
+
     // Set when the row is a part of a partner commitment; only that owner may change it.
     @Column({ type: 'int', nullable: true })
     partnerCommitmentId!: number | null;

@@ -1,3 +1,4 @@
+import { RebateContractDependent } from './signed-documents/rebate-contract-dependent';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig } from '@vendure/core';
 
@@ -134,6 +135,7 @@ import {
         RebateAgreementDocument,
     ],
     providers: [
+        RebateContractDependent,
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         RebateAgreementDocumentService,
         RebateDocumentStorageService,

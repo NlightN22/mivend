@@ -42,7 +42,7 @@ export class ContractRenewalService {
             if (!contract)
                 throw new RenewalRefusedError('not_found', RENEWAL_REFUSAL_MESSAGES.not_found);
             await this.edits.writableCounterparty(tx, contract.counterpartyId);
-            if (!contract.isActive) {
+            if (!contract.isActive || contract.finishedOn) {
                 throw new RenewalRefusedError('terminated', RENEWAL_REFUSAL_MESSAGES.terminated);
             }
             if (!contract.validTo) {

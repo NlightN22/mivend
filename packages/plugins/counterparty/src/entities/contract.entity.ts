@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { Column, Entity, Index } from 'typeorm';
 import { SearchKeyColumn, UuidEntity } from 'shared';
 
+import type { ContractCloseReason } from '../contract-close-rules';
+
 @Entity()
 export class Contract extends UuidEntity {
     constructor(input?: DeepPartial<Contract>) {
@@ -102,6 +104,14 @@ export class Contract extends UuidEntity {
 
     @Column({ type: 'int', nullable: true })
     renewalNoticeDays!: number | null;
+
+    // Set by the closer to the term's end; local, so the ERP stream cannot reopen a finished contract.
+    @Column({ type: 'date', nullable: true })
+    finishedOn!: string | null;
+
+    // Why the last closing pass left an ended contract open.
+    @Column({ type: 'text', array: true, nullable: true })
+    closeBlockers!: ContractCloseReason[] | null;
 
     @Column({ type: 'varchar', nullable: true })
     brandManufacturerId!: string | null;

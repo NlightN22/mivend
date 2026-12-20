@@ -124,6 +124,8 @@ export class ContractEditService {
                     controlledIndividually: null,
                     debtDaysLimit: null,
                     isCustomerContract: null,
+                    finishedOn: null,
+                    closeBlockers: null,
                 }),
             );
             this.eventBus.publish(new ContractVersionedEvent(tx, created.uuid, created.version));
@@ -140,6 +142,7 @@ export class ContractEditService {
             const contract = await repo.findOne({ where: { id: visible.id } });
             if (!contract) throw new UserInputError(NOT_FOUND);
             await this.writableCounterparty(tx, contract.counterpartyId);
+            if (contract.finishedOn) throw new UserInputError('The contract is finished');
             if (input.expectedVersion != null && input.expectedVersion !== contract.version) {
                 throw new UserInputError('The contract was changed by someone else, reload it');
             }

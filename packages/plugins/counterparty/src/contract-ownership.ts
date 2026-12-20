@@ -35,6 +35,8 @@ export const CONTRACT_FIELD_OWNERS = {
     counterpartyId: 'local',
     contractType: 'local',
     searchKey: 'local',
+    finishedOn: 'local',
+    closeBlockers: 'local',
 } as const satisfies Record<ContractColumn, FieldOwner>;
 
 export const CONTRACT_PORTAL_COLUMNS = (

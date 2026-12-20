@@ -22,6 +22,7 @@ function buildSchema(publicOnly: boolean): Schema {
     const config = configure({
         customFields: { Customer: [probe] },
         dbConnectionOptions: {},
+        schedulerOptions: {},
     } as unknown as RuntimeVendureConfig);
     return addGraphQLCustomFields(BASE_SDL, config.customFields, publicOnly);
 }

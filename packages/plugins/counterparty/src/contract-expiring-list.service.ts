@@ -118,6 +118,7 @@ export class ContractExpiringListService {
             .getRepository(ctx, Contract)
             .createQueryBuilder(EXPIRING_ALIAS)
             .where(`${EXPIRING_ALIAS}."isActive" = true`)
+            .andWhere(`${EXPIRING_ALIAS}."finishedOn" IS NULL`)
             .andWhere(`${EXPIRING_ALIAS}."validTo" IS NOT NULL`)
             .andWhere(`${EXPIRING_ALIAS}."validTo" <= :horizon`, { horizon })
             .andWhere(`${EXPIRING_ALIAS}."counterpartyId" IN (${visible.getQuery()})`)

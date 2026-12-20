@@ -161,7 +161,9 @@ export class ContractCommitmentService {
         const contract = await this.edits.findVisible(tx, contractId);
         if (!contract) throw new UserInputError('Contract not found');
         await this.edits.writableCounterparty(tx, contract.counterpartyId);
-        if (!contract.isActive) throw new UserInputError('The contract is terminated');
+        if (!contract.isActive || contract.finishedOn) {
+            throw new UserInputError('The contract is terminated');
+        }
         return contract;
     }
 

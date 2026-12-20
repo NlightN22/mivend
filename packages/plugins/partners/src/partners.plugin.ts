@@ -1,3 +1,4 @@
+import { LimitChangeContractDependent } from './limit-change/limit-change-contract-dependent';
 import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin, type RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
@@ -174,6 +175,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
         PartnerCommitmentPart,
     ],
     providers: [
+        LimitChangeContractDependent,
         PartnerScopeService,
         PartnerOwnerLookupService,
         PartnerOwnerReadService,

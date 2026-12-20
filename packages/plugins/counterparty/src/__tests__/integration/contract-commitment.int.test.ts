@@ -23,6 +23,7 @@ class TestContractCommitment {
     @Column({ type: 'date', nullable: true }) validFrom!: string | null;
     @Column({ type: 'date', nullable: true }) validTo!: string | null;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
+    @Column({ type: 'date', nullable: true }) closedOn!: string | null;
 }
 
 const ctx = testRequestContext;

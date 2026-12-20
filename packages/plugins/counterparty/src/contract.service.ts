@@ -152,13 +152,14 @@ export class ContractService {
             order: { name: 'ASC', erpId: 'ASC' },
         });
         const nonCredit = await nonCreditContractTypes(this.connection, ctx);
-        return rows.filter(c => !nonCredit.has(c.contractType)) as Array<
+        return rows.filter(c => !c.finishedOn && !nonCredit.has(c.contractType)) as Array<
             Contract & { erpId: string }
         >;
     }
 
     // A non-credit contract takes no orders: its orders would sit outside the credit figures.
     async takesOrders(ctx: RequestContext, contract: Contract): Promise<boolean> {
+        if (contract.finishedOn) return false;
         return !(await nonCreditContractTypes(this.connection, ctx)).has(contract.contractType);
     }
 
@@ -190,7 +191,7 @@ export class ContractService {
         const counterpartyId = String(counterparty.id);
         const nonCredit = await nonCreditContractTypes(this.connection, ctx);
         const usable = (c: Contract | null): Contract | null =>
-            c && !nonCredit.has(c.contractType) ? c : null;
+            c && !c.finishedOn && !nonCredit.has(c.contractType) ? c : null;
         const settled = chooseOrderContract(counterpartyId, usable(selected), usable(main));
         if (settled) return settled;
         const candidates = await this.findActiveForCounterparty(ctx, counterparty.id);

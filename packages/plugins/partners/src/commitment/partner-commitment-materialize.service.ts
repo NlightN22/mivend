@@ -35,7 +35,7 @@ export class PartnerCommitmentMaterializeService {
         for (const { row, end } of work) {
             const contract = await this.contracts.findVisible(ctx, row.contractId as number);
             // A terminated contract takes no writes; its commitment already reads as inactive.
-            if (!contract?.isActive) continue;
+            if (!contract?.isActive || contract.finishedOn) continue;
             if (end) await this.end(ctx, header, row, reason);
             else await this.sign(ctx, header, row, reason);
         }

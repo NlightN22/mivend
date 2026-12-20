@@ -80,7 +80,8 @@ export function buildPlan(
         const contract = state.contracts.find(c => Number(c.id) === r.contractId);
         if (!current || !contract) throw new UserInputError('Contract not found for this customer');
         if (!current.erpId) throw new UserInputError(`Contract "${current.name}" awaits the ERP`);
-        if (!current.isActive) throw new UserInputError(`Contract "${current.name}" is terminated`);
+        if (!current.isActive || current.finished)
+            throw new UserInputError(`Contract "${current.name}" is terminated`);
         if (contract.currency) currencies.add(toAlphaCurrency(contract.currency));
         const limitMinor = r.limitMinor ?? current.limitMinor;
         const days = r.debtDays ?? current.debtDays;

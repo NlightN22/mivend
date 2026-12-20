@@ -50,6 +50,12 @@ import { CounterpartyErp } from './entities/counterparty-erp.entity';
 import { ContractErp } from './entities/contract-erp.entity';
 import { ContractTypeSetting } from './entities/contract-type-setting.entity';
 import { ContractAmendmentService } from './contract-amendment.service';
+import {
+    createContractCloserTask,
+    type CounterpartyPluginOptions,
+} from './contract-closer.scheduled-task';
+import { ContractCloserService } from './contract-closer.service';
+import { ContractDependentRegistry } from './contract-dependent.registry';
 import { ContractEditResolver } from './contract-edit.resolver';
 import { ContractExpiringListService } from './contract-expiring-list.service';
 import { ContractCommitmentConsumptionService } from './contract-commitment-consumption.service';
@@ -358,6 +364,8 @@ const adminResolvers = [
         ContractReferenceService,
         ContractErpMirrorService,
         ContractMovementsPort,
+        ContractDependentRegistry,
+        ContractCloserService,
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         ContractFileStorageService,
         SignedDocumentService,
@@ -403,6 +411,8 @@ const adminResolvers = [
         ContractService,
         ContractEditService,
         ContractMovementsPort,
+        ContractDependentRegistry,
+        ContractCloserService,
         SignedDocumentService,
         SignedDocumentSubjectRegistry,
         PowerOfAttorneyErpService,
@@ -412,6 +422,10 @@ const adminResolvers = [
         CreditWarningService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createContractCloserTask(CounterpartyPlugin.options),
+        ];
         const subscribers = config.dbConnectionOptions.subscribers;
         config.dbConnectionOptions = {
             ...config.dbConnectionOptions,
@@ -480,4 +494,11 @@ const adminResolvers = [
     },
     compatibility: '>0.0.0',
 })
-export class CounterpartyPlugin {}
+export class CounterpartyPlugin {
+    static options: CounterpartyPluginOptions = { instanceType: 'branch' };
+
+    static init(options: CounterpartyPluginOptions): typeof CounterpartyPlugin {
+        this.options = options;
+        return CounterpartyPlugin;
+    }
+}

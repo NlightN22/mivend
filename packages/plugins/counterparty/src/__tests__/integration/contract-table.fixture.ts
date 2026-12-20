@@ -38,6 +38,8 @@ class TestContract {
     @Column({ type: 'boolean', default: false }) autoRenewal!: boolean;
     @Column({ type: 'int', nullable: true }) renewalNoticeDays!: number | null;
     @Column({ type: 'varchar', nullable: true }) brandManufacturerId!: string | null;
+    @Column({ type: 'date', nullable: true }) finishedOn!: string | null;
+    @Column({ type: 'text', array: true, nullable: true }) closeBlockers!: string[] | null;
 }
 
 @Entity('contract_amendment')

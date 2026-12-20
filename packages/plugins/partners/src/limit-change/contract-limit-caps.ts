@@ -12,6 +12,7 @@ export interface ContractLimitState {
     isMain: boolean;
     // Its contract type is configured as outside the credit figures.
     nonCredit?: boolean;
+    finished?: boolean;
 }
 
 export interface ContractLimitRequest {

@@ -43,6 +43,7 @@ export class ContractLimitStateService {
             erpId: c.erpId,
             name: c.name ?? c.number,
             isActive: c.isActive,
+            finished: !!c.finishedOn,
             nonCredit: nonCredit.has(c.contractType),
             controlledIndividually: c.controlledIndividually === true,
             limitMinor: parseLimitMinor(c.creditLimit),

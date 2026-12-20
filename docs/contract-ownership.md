@@ -339,4 +339,29 @@ remaining block, write-off by brand turnover, the printable form and the require
 - Edited through `updateContract` (`autoRenewal`, `renewalNoticeDays`), so it keeps the `ManageContracts` right, the
   write scope, the `contract:<id>` lock, the version bump, the `terms-change` amendment with its required reason and the
   change journal. A created contract starts without renewal. Shown on the manager contract card and edited in the contract dialog.
-- Still missing: reminders before the notice date, closing a contract, blanks, e-signature. The flag itself renews nothing.
+- Still missing: reminders before the notice date, blanks, e-signature. The flag itself renews nothing.
+
+## Closing an ended contract (#497)
+
+- **Finished** is the local column `finishedOn` (the term's end date). It is not `isActive = false`: that is sent to the ERP
+  as a deletion mark. The stream never writes `finishedOn`, so it cannot reopen a finished contract; closing bumps no
+  version and publishes nothing. Nothing is deleted, and `Contract.status` stays `expired`.
+- **Who is due**: active, `autoRenewal` off, `validTo` before the local business day, not finished. The central-only task
+  `contract-closer` (daily 05:00) takes each under `contract:<id>`, re-reads it and, in one transaction, closes the
+  dependents and then the contract. There is no grace period: until the pass an expired contract can still be renewed, and
+  one held open stays renewable.
+- **Dependents closed**: commitments get `closedOn` = the end date and stay `isActive`, so their figures and the partner
+  fact keep counting them. Amendments and files are history and are not touched.
+- **Held open**, with the reason codes in `closeBlockers` (read through `ContractCloserService.blocked`, a system read for
+  the follow-up task):
+  - `open-debt`: a non-zero reconciled balance, or, with no balance at all, documents that do not net to zero;
+  - `open-documents`: a placed order not shipped, delivered or cancelled, or an unposted ERP sales document;
+  - `open-rebate-agreement`: a covering agreement in checking, approval, active or suspended;
+  - `open-special-terms`: terms against its commitment that are undecided or run past the end;
+  - `open-limit-change`: a limit change request waiting for approval.
+- Other plugins answer through `ContractDependentRegistry` (counterparty plugin); ending a rebate agreement, stopping
+  special terms or cancelling a request stays a person's action.
+- A finished contract takes no order, renewal, edit, commitment write or limit change and leaves the expiring worklist.
+  It still counts in the credit pool and delay days like any expired contract (not decided).
+- Not locked against: orders, settlement documents and rebate writes do not take `contract:<id>`, so one that arrives
+  during or after the pass lands on a finished contract.
