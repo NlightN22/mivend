@@ -38,7 +38,7 @@ Backend only; the manager screen is not built (`docs/architecture/spm/adr-003-00
 - **Request** (contract 6.41.0, `sales-plan.approval` and `sales-plan.cancellation`): `planKind: distribution`,
   `scope.kind: company`, one total `distribution-positions` (the sum of planned partner counts over all lines),
   `composition: { territoryCount, brandCount }`. A distribution plan names no company, so `department` follows the company
-  cancellation convention: the smallest ERP id of the active organizations and their legal names (200 characters).
+  cancellation convention: the smallest ERP id of the active organizations, and as the name the legal name of the only one, else "Организации компании (N)".
 - **Refusals** (GraphQL `extensions.code`): `DISTRIBUTION_PLAN_NO_ORGANIZATION`, `DISTRIBUTION_PLAN_SINGLE_KPI`
   (positions of two KPIs would count twice), `DISTRIBUTION_PLAN_TOTAL_TOO_LARGE` (above 999 999 999).
 - Change journal and coverage: no new entity, so the journal and coverage guard tests are unchanged.

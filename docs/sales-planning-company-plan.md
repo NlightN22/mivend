@@ -30,7 +30,7 @@ A plan of the `financial` planning model: month x company x brand. It is built o
   when the company has exactly one count KPI. Other KPIs have no total in the contract; a company with none of these cannot be submitted
   (`PLAN_COMPANY_NO_TOTALS`).
 - **Cancellation** is offered like for a department plan and cancels the whole plan. Its one `department` object carries the first company's
-  ERP id and the legal names of all companies of the plan (scope kind `company`).
+  ERP id and, as the name, the legal name of the only company of the plan, else "Организации компании (N)" (scope kind `company`).
 - A distribution plan still cannot be sent for approval.
 - Change journal and coverage: no new entity, so the journal and the coverage guard tests are unchanged.
 

@@ -38,7 +38,8 @@ const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNum
     JOIN sales_plan_version v ON v.id = c."versionId"
     LEFT JOIN department d ON d."erpId" = pl."departmentErpId"
     LEFT JOIN LATERAL (SELECT min(l."subjectId") AS id,
-            string_agg(DISTINCT org."legalName", ', ' ORDER BY org."legalName") AS name
+            CASE WHEN count(DISTINCT l."subjectId") = 1 THEN left(min(org."legalName"), 200)
+                ELSE 'Организации компании (' || count(DISTINCT l."subjectId") || ')' END AS name
         FROM sales_plan_line l LEFT JOIN organization_requisites org ON org."erpId" = l."subjectId"
         WHERE l."versionId" = c."versionId" AND l.kind = 'company') co ON true
     LEFT JOIN administrator a ON a.id::text = c."initiatorAdministratorId"

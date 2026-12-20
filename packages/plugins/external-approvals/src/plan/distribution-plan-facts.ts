@@ -16,7 +16,8 @@ const DISTRIBUTION_SQL = `SELECT count(DISTINCT l.metric)::int AS "kpiCount",
         count(DISTINCT split_part(l."subjectId", ':', 1))::int AS "territoryCount",
         count(DISTINCT substr(l."subjectId", strpos(l."subjectId", ':') + 1))::int AS "brandCount",
         (SELECT min("erpId") FROM organization_requisites WHERE "isActive") AS "organizationErpId",
-        (SELECT left(string_agg(DISTINCT "legalName", ', ' ORDER BY "legalName"), 200)
+        (SELECT CASE WHEN count(*) = 1 THEN left(min("legalName"), 200)
+                ELSE 'Организации компании (' || count(*) || ')' END
            FROM organization_requisites WHERE "isActive") AS "organizationName"
     FROM sales_plan_line l WHERE l."versionId" = $1 AND l.kind = 'distribution'`;
 

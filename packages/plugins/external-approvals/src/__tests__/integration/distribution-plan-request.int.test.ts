@@ -115,8 +115,8 @@ const whole = {
     planKind: 'distribution',
     composition: { territoryCount: 2, brandCount: 2 },
     totals: [{ metric: 'distribution-positions', amount: '12' }],
-    scope: { kind: 'company', subjectName: 'Alpha, Beta' },
-    department: { id: 'org-1', name: 'Alpha, Beta' },
+    scope: { kind: 'company', subjectName: 'Организации компании (2)' },
+    department: { id: 'org-1', name: 'Организации компании (2)' },
 };
 
 const submission = async () => {

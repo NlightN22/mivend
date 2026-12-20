@@ -140,8 +140,8 @@ describe('company plan requests', () => {
         const body = buildPlanCancelBody(facts!, { sourceId: 'mivend' });
         expect(approvalBodyViolations(body)).toEqual([]);
         expect(body.salesPlanCancellation).toMatchObject({
-            department: { id: 'org-1', name: 'Alpha, Beta' },
-            scope: { kind: 'company', subjectName: 'Alpha, Beta' },
+            department: { id: 'org-1', name: 'Организации компании (2)' },
+            scope: { kind: 'company', subjectName: 'Организации компании (2)' },
             totals: [
                 { metric: 'turnover', amount: '1500.00' },
                 { metric: 'gross-profit', amount: '25.00' },
