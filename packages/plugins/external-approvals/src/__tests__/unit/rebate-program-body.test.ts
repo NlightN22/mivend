@@ -132,11 +132,12 @@ describe('an assortment program', () => {
                 ...facts,
                 metric: 'growth',
                 scale: [{ threshold: 10, ratePercent: 2 }],
-                growth: { basePeriod: 'year-before', minimumBase: null },
+                growth: { basePeriod: 'year-before', minimumBase: 500000 },
             },
             options,
         );
         expect(body.rebateProgram.growth).toMatchObject({ comparison: 'year-ago' });
+        expect(body.rebateProgram.growth?.zeroBasePolicy).toContain('5000.00');
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 });

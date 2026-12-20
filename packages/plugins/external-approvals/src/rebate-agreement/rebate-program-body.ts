@@ -11,9 +11,13 @@ const COMPARISON: Record<string, string> = {
     'year-before': 'year-ago',
 };
 
+// The contract has no field for the minimum base, so it goes into the free text the approver reads.
 const programGrowth = (terms: GrowthTerms): { comparison: string; zeroBasePolicy: string } => ({
     comparison: COMPARISON[terms.basePeriod] ?? terms.basePeriod,
-    zeroBasePolicy: ZERO_BASE_POLICY,
+    zeroBasePolicy: (terms.minimumBase
+        ? `${ZERO_BASE_POLICY}. Минимальная база: ${(terms.minimumBase / 100).toFixed(2)}`
+        : ZERO_BASE_POLICY
+    ).slice(0, 500),
 });
 
 export const REBATE_PROGRAM_APPROVAL_TYPE = 'rebate.program';
