@@ -12,6 +12,7 @@ export function usePartnerDefectCounts(tabs: readonly DefectTab[]): Ref<DefectCo
         'not-ready': null,
         sites: null,
         similar: null,
+        hierarchy: null,
     });
     onMounted(() => {
         for (const tab of tabs)

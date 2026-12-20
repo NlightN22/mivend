@@ -17,7 +17,13 @@ describe('visibleDefectTabs', () => {
             'not-ready',
             'sites',
             'similar',
+            'hierarchy',
         ]);
+    });
+
+    it('offers the reporting gaps only with the access-control right', () => {
+        expect(visibleDefectTabs(p => p === 'ManageAccessControl')).toContain('hierarchy');
+        expect(visibleDefectTabs(p => p !== 'ManageAccessControl')).not.toContain('hierarchy');
     });
 });
 

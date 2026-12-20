@@ -13,7 +13,7 @@ import type { PagedWorklistState } from '../../composables/usePagedWorklist';
 
 interface DefectRow {
     id: string;
-    href: string;
+    href?: string;
     [field: string]: unknown;
 }
 
@@ -21,7 +21,7 @@ const props = defineProps<{
     list: PagedWorklistState<unknown>;
     columns: AdvancedDataTableColumn[];
     rows: DefectRow[];
-    linkField: string;
+    linkField?: string;
     storageKey: string;
     emptyText: string;
     noMatchText: string;
@@ -58,6 +58,7 @@ watch(
 function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
+    if (!event.row.href) return;
     const href = router.resolve(event.row.href).href;
     const mouse = event.originalEvent as MouseEvent;
     if (mouse.ctrlKey || mouse.metaKey) window.open(href, '_blank', 'noopener');
@@ -97,8 +98,8 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<DefectRow>): void {
                 {{ list.conditions.value.length ? noMatchText : emptyText }}
             </div>
         </template>
-        <template #[`cell-${linkField}`]="{ data }">
-            <RouterLink :to="(data as DefectRow).href">{{
+        <template v-if="linkField" #[`cell-${linkField}`]="{ data }">
+            <RouterLink :to="(data as DefectRow).href ?? ''">{{
                 (data as DefectRow)[linkField]
             }}</RouterLink>
         </template>

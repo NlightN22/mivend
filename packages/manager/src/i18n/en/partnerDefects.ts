@@ -11,6 +11,7 @@ export default {
         sites: 'Sites without an address or coordinates',
         notReady: 'Counterparties not ready for orders',
         similar: 'Partners with similar names',
+        hierarchy: 'Gaps in reporting',
     },
     unmanaged: {
         hint: 'Active partners with no responsible manager. A manager with a limited scope sees the partners that have a counterparty in their scope. Open a partner to assign a manager; the ERP managers column shows who the ERP lists for its counterparties.',
@@ -49,6 +50,19 @@ export default {
             counterparties: 'Counterparties',
             group: 'Group',
             createdAt: 'Created',
+        },
+    },
+    hierarchy: {
+        hint: 'Employees who are switched off or deleted in the ERP but still have active people reporting to them. The people below pass to the next active head; fix the reporting line in the ERP.',
+        empty: 'The reporting hierarchy has no gaps.',
+        noHead: 'No head above',
+        state: { deleted: 'Deleted in the ERP', inactive: 'Switched off' },
+        columns: {
+            name: 'Employee',
+            erpId: 'ERP id',
+            state: 'State',
+            subordinates: 'People below',
+            nextHead: 'Takes over',
         },
     },
 };

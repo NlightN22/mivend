@@ -47,3 +47,20 @@ query SimilarNamePartnersPage($filter: SimilarNamePartnerFilterParameter, $take:
         totalItems
     }
 }
+
+query ReportingHierarchyGapsPage($search: String, $take: Int, $skip: Int) {
+    reportingHierarchyGaps(options: { search: $search, take: $take, skip: $skip }) {
+        items {
+            erpId
+            name
+            isDeleted
+            absenceReason
+            subordinateCount
+            nextHead {
+                erpId
+                name
+            }
+        }
+        totalItems
+    }
+}

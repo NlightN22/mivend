@@ -4,11 +4,13 @@ import { fetchNotReadyCounterparties } from './notReadyCounterparties';
 import { fetchSiteDefects } from './partnerSites';
 import {
     PortalUsersWithoutPartnerPageDocument,
+    ReportingHierarchyGapsPageDocument,
     SimilarNamePartnersPageDocument,
     UnmanagedPartnersPageDocument,
     type CounterpartyFilterParameter,
     type PartnerFilterParameter,
     type PortalUsersWithoutPartnerPageQuery,
+    type ReportingHierarchyGapsPageQuery,
     type SimilarNamePartnerFilterParameter,
     type SimilarNamePartnersPageQuery,
     type UnmanagedPartnersPageQuery,
@@ -20,7 +22,16 @@ export type PortalUserWithoutPartnerItem =
     PortalUsersWithoutPartnerPageQuery['portalUsersWithoutPartner']['items'][number];
 export type SimilarNamePartnerItem =
     SimilarNamePartnersPageQuery['similarNamePartners']['items'][number];
-export type DefectTab = 'unmanaged' | 'portal-users' | 'tax-id' | 'not-ready' | 'sites' | 'similar';
+export type ReportingGapItem =
+    ReportingHierarchyGapsPageQuery['reportingHierarchyGaps']['items'][number];
+export type DefectTab =
+    | 'unmanaged'
+    | 'portal-users'
+    | 'tax-id'
+    | 'not-ready'
+    | 'sites'
+    | 'similar'
+    | 'hierarchy';
 
 export const DEFECT_TABS: readonly DefectTab[] = [
     'unmanaged',
@@ -29,12 +40,14 @@ export const DEFECT_TABS: readonly DefectTab[] = [
     'not-ready',
     'sites',
     'similar',
+    'hierarchy',
 ];
 
 // Each tab needs the rights of the query behind it; ReadPartners is the entry right of the page.
 export function visibleDefectTabs(has: (permission: string) => boolean): DefectTab[] {
     return DEFECT_TABS.filter(tab => {
         if (tab === 'portal-users') return has('ManageCounterpartyPortalAccess');
+        if (tab === 'hierarchy') return has('ManageAccessControl');
         if (tab === 'tax-id' || tab === 'not-ready') return has('ReadCounterparty');
         return true;
     });
@@ -93,6 +106,22 @@ export async function fetchSimilarNamePartners(
     ).similarNamePartners;
 }
 
+// The server has one search over the name and the ERP id, so the name condition is that search.
+export async function fetchReportingGaps(
+    filter: Record<string, unknown>,
+    take: number,
+    skip: number,
+): Promise<ReportingHierarchyGapsPageQuery['reportingHierarchyGaps']> {
+    const name = filter.name as { contains?: string } | undefined;
+    return (
+        await adminApi(ReportingHierarchyGapsPageDocument, {
+            search: name?.contains ?? null,
+            take,
+            skip,
+        })
+    ).reportingHierarchyGaps;
+}
+
 // A count is a page of zero rows; a tab whose count failed shows no number.
 export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
     try {
@@ -108,6 +137,7 @@ export async function fetchDefectCount(tab: DefectTab): Promise<number | null> {
                     0,
                 )
             ).totalItems;
+        if (tab === 'hierarchy') return (await fetchReportingGaps({}, 0, 0)).totalItems;
         if (tab === 'sites') return (await fetchSiteDefects({}, 0, 0)).totalItems;
         return (await fetchTaxIdDefects({}, 0, 0)).totalItems;
     } catch (e) {

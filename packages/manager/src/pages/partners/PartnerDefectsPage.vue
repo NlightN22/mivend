@@ -12,6 +12,7 @@ import SimilarNamePartnersTab from '../../components/partners/SimilarNamePartner
 import NotReadyCounterpartiesTab from '../../components/partners/NotReadyCounterpartiesTab.vue';
 import SiteDefectsTab from '../../components/partners/SiteDefectsTab.vue';
 import TaxIdDefectsTab from '../../components/partners/TaxIdDefectsTab.vue';
+import HierarchyGapsTab from '../../components/partners/HierarchyGapsTab.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -27,6 +28,7 @@ const KEYS: Record<DefectTab, string> = {
     'not-ready': 'partners.defects.tabs.notReady',
     sites: 'partners.defects.tabs.sites',
     similar: 'partners.defects.tabs.similar',
+    hierarchy: 'partners.defects.tabs.hierarchy',
 };
 const HINTS: Record<DefectTab, string> = {
     unmanaged: 'partners.defects.unmanaged.hint',
@@ -35,6 +37,7 @@ const HINTS: Record<DefectTab, string> = {
     'not-ready': 'partners.notReady.hint',
     sites: 'partners.sites.defects.hint',
     similar: 'partners.defects.similar.hint',
+    hierarchy: 'partners.defects.hierarchy.hint',
 };
 </script>
 
@@ -78,6 +81,7 @@ const HINTS: Record<DefectTab, string> = {
             v-else-if="active === 'not-ready'"
             :administrator-id="administratorId"
         />
+        <HierarchyGapsTab v-else-if="active === 'hierarchy'" :administrator-id="administratorId" />
         <SiteDefectsTab v-else-if="active === 'sites'" :administrator-id="administratorId" />
         <TaxIdDefectsTab v-else :administrator-id="administratorId" />
     </div>
