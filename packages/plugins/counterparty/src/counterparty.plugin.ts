@@ -413,6 +413,7 @@ const adminResolvers = [
         ContractMovementsPort,
         ContractDependentRegistry,
         ContractCloserService,
+        ContractSettingsService,
         SignedDocumentService,
         SignedDocumentSubjectRegistry,
         PowerOfAttorneyErpService,
@@ -463,6 +464,17 @@ const adminResolvers = [
                 defaultValue: DEFAULT_CONTRACT_EXPIRING_DAYS,
                 min: 0,
                 label: [{ languageCode: LanguageCode.en, value: 'Contract expiring from (days)' }],
+            },
+            {
+                name: 'contractReminderDays',
+                type: 'int' as const,
+                list: true,
+                nullable: true,
+                public: false,
+                min: 1,
+                label: [
+                    { languageCode: LanguageCode.en, value: 'Contract reminders (days before)' },
+                ],
             },
         ];
         config.customFields.Customer = [

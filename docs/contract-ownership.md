@@ -339,7 +339,7 @@ remaining block, write-off by brand turnover, the printable form and the require
 - Edited through `updateContract` (`autoRenewal`, `renewalNoticeDays`), so it keeps the `ManageContracts` right, the
   write scope, the `contract:<id>` lock, the version bump, the `terms-change` amendment with its required reason and the
   change journal. A created contract starts without renewal. Shown on the manager contract card and edited in the contract dialog.
-- Still missing: reminders before the notice date, blanks, e-signature. The flag itself renews nothing.
+- Still missing: blanks, e-signature. The flag itself renews nothing. Reminders: "Term tasks" below.
 
 ## Closing an ended contract (#497)
 
@@ -373,3 +373,17 @@ remaining block, write-off by brand turnover, the printable form and the require
   stored pool and days follow on the next credit limit job, and reopening brings it back. Deferred exposure is unchanged.
 - Not locked against: orders, settlement documents and rebate writes do not take `contract:<id>`, so one that arrives
   during or after the pass lands on a finished contract.
+
+## Term tasks (#497)
+
+Tasks about a term live in the Work service only (`contract.expiry`, `contract.closing-blocked`, contract 6.45.0); code
+in `packages/plugins/external-approvals/src/contract-term/`, central only, planned every 5 minutes.
+
+- Deadline: the last refusal day (`validTo - renewalNoticeDays`) under auto-renewal, else `validTo`. Thresholds are the
+  global setting `contractReminderDays` (unset = 14 and 7, empty = no reminders). Each newly reached threshold, or a
+  changed mode or deadline, sends the next revision.
+- The task goes to the counterparty's assigned manager (else `managerErpId`) and keeps that person while open.
+- The reminder is closed when the term changes, the contract stops being live or the deadline passes. A contract the
+  closer holds open gets the blocked task with its reasons, closed when the contract finishes or the term changes.
+- Keys: `<contract uuid>:<end date>`, plus `:blocked` for the blocked kind (Work keys by source and key, not kind).
+  A task a person ended is not opened again; one mivend withdrew returns under `...:2`.

@@ -1868,7 +1868,9 @@
                         "plan.review",
                         "contract.commitment-decision",
                         "partner.followup",
-                        "partner.no-counterparties"
+                        "partner.no-counterparties",
+                        "contract.expiry",
+                        "contract.closing-blocked"
                     ]
                 },
                 "businessKey": { "$ref": "#/$defs/t128" },
@@ -1908,6 +1910,8 @@
                 "documentUrl": { "$ref": "#/$defs/link" },
                 "closed": { "type": "boolean" },
                 "planReview": { "$ref": "#/$defs/planReview" },
+                "contractExpiry": { "$ref": "#/$defs/contractExpiry" },
+                "contractClosingBlocked": { "$ref": "#/$defs/contractClosingBlocked" },
                 "commitmentDecision": { "$ref": "#/$defs/commitmentDecision" },
                 "partnerFollowup": { "$ref": "#/$defs/partnerFollowup" },
                 "partnerNoCounterparties": { "$ref": "#/$defs/partnerNoCounterparties" },
@@ -1930,6 +1934,56 @@
                 { "properties": { "kind": { "const": "partner.no-counterparties" } } }
             ],
             "allOf": [
+                {
+                    "if": { "properties": { "kind": { "const": "contract.expiry" } } },
+                    "then": {
+                        "required": ["assignee"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] },
+                                { "required": ["partnerNoCounterparties"] },
+                                { "required": ["resolution"] },
+                                { "required": ["contractClosingBlocked"] }
+                            ]
+                        },
+                        "anyOf": [
+                            { "required": ["contractExpiry"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    },
+                    "else": { "not": { "required": ["contractExpiry"] } }
+                },
+                {
+                    "if": { "properties": { "kind": { "const": "contract.closing-blocked" } } },
+                    "then": {
+                        "required": ["assignee"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "not": {
+                            "anyOf": [
+                                { "required": ["planReview"] },
+                                { "required": ["commitmentDecision"] },
+                                { "required": ["partnerFollowup"] },
+                                { "required": ["partnerNoCounterparties"] },
+                                { "required": ["resolution"] },
+                                { "required": ["contractExpiry"] }
+                            ]
+                        },
+                        "anyOf": [
+                            { "required": ["contractClosingBlocked"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    },
+                    "else": { "not": { "required": ["contractClosingBlocked"] } }
+                },
                 {
                     "if": { "properties": { "kind": { "const": "partner.no-counterparties" } } },
                     "then": {
@@ -2078,6 +2132,68 @@
             "properties": {
                 "ru": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
                 "en": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
+            }
+        },
+        "contractRef": {
+            "type": "object",
+            "required": ["uuid", "number"],
+            "additionalProperties": false,
+            "properties": {
+                "uuid": { "$ref": "#/$defs/uuid" },
+                "number": { "$ref": "#/$defs/t64" }
+            }
+        },
+        "contractCounterparty": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+                "uuid": { "$ref": "#/$defs/uuid" },
+                "erpId": { "$ref": "#/$defs/t128" },
+                "name": { "$ref": "#/$defs/t200" }
+            },
+            "anyOf": [{ "required": ["uuid"] }, { "required": ["erpId"] }]
+        },
+        "contractPartner": {
+            "type": "object",
+            "required": ["uuid", "number", "name"],
+            "additionalProperties": false,
+            "properties": {
+                "uuid": { "$ref": "#/$defs/uuid" },
+                "number": { "$ref": "#/$defs/t64" },
+                "name": { "$ref": "#/$defs/t200" }
+            }
+        },
+        "contractExpiry": {
+            "type": "object",
+            "required": ["contract", "counterparty", "endDate", "mode", "daysLeft", "actionText"],
+            "additionalProperties": false,
+            "properties": {
+                "contract": { "$ref": "#/$defs/contractRef" },
+                "counterparty": { "$ref": "#/$defs/contractCounterparty" },
+                "partner": { "$ref": "#/$defs/contractPartner" },
+                "endDate": { "$ref": "#/$defs/date" },
+                "mode": { "enum": ["auto-renewal", "no-renewal"] },
+                "lastRefusalDate": { "$ref": "#/$defs/date" },
+                "daysLeft": { "type": "integer", "minimum": 0, "maximum": 36500 },
+                "actionText": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
+            }
+        },
+        "contractClosingBlocked": {
+            "type": "object",
+            "required": ["contract", "counterparty", "endDate", "reasons"],
+            "additionalProperties": false,
+            "properties": {
+                "contract": { "$ref": "#/$defs/contractRef" },
+                "counterparty": { "$ref": "#/$defs/contractCounterparty" },
+                "partner": { "$ref": "#/$defs/contractPartner" },
+                "endDate": { "$ref": "#/$defs/date" },
+                "reasons": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": { "$ref": "#/$defs/codedTitle" }
+                }
             }
         },
         "codedTitle": {

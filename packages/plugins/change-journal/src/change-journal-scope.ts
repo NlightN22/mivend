@@ -85,6 +85,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'sender bookkeeping of the plan review task, rewritten by the planner and the sender',
     ExternalPartnerFollowupTask: TRANSPORT,
     ExternalPartnerEmptyTask: TRANSPORT,
+    ExternalContractTermTask:
+        'sender bookkeeping of the contract term task, rewritten by the planner and the sender',
     ExternalCommitmentDecisionTask:
         'sender bookkeeping of the commitment decision task, rewritten by the planner and the sender',
     ExternalTerritoryTaskEpisode:

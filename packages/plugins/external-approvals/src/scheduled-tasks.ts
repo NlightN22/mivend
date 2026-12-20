@@ -21,6 +21,8 @@ import { ReservationTermSenderService } from './reservation-term/reservation-ter
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
 import { CommitmentDecisionSenderService } from './commitment-decision/commitment-decision-sender.service';
+import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
+import { ContractTermSenderService } from './contract-term/contract-term-sender.service';
 import { PartnerEmptyPlannerService } from './partner-empty/partner-empty-planner.service';
 import { PartnerEmptySenderService } from './partner-empty/partner-empty-sender.service';
 import { PartnerFollowupPlannerService } from './partner-followup/partner-followup-planner.service';
@@ -233,6 +235,32 @@ export function createCommitmentDecisionSenderTask(
     });
 }
 
+export function createContractTermPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-contract-term-plan',
+        description:
+            'Queues tasks for managers about ending contract terms and ended contracts that cannot be closed (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(ContractTermPlannerService).planAll();
+        },
+    });
+}
+
+export function createContractTermSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-contract-term-sender',
+        description:
+            'Sends queued contract term tasks to the external task service (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(ContractTermSenderService).processDue();
+        },
+    });
+}
+
 export function createPartnerFollowupPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-partner-followup-plan',
@@ -374,6 +402,8 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createPlanReviewSenderTask(options),
         createCommitmentDecisionPlanTask(options),
         createCommitmentDecisionSenderTask(options),
+        createContractTermPlanTask(options),
+        createContractTermSenderTask(options),
         createPartnerFollowupPlanTask(options),
         createPartnerFollowupSenderTask(options),
         createPartnerEmptyPlanTask(options),

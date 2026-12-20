@@ -88,6 +88,9 @@ beforeAll(async () => {
         `CREATE TABLE external_plan_review_task (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
     );
     await dataSource.query(
+        `CREATE TABLE external_contract_term_task (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
+    );
+    await dataSource.query(
         `CREATE TABLE external_commitment_decision_task (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
     );
     await dataSource.query(
@@ -103,7 +106,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE "order", external_approval_request, external_plan_approval_request, external_plan_cancel_request, external_slice_set_request, external_transfer_approval_request, external_grant_approval_request, external_credit_term_approval_request, external_reservation_approval_request, external_territory_task_episode, external_plan_review_task, external_commitment_decision_task, external_partner_followup_task, external_approval_result`,
+        `TRUNCATE "order", external_approval_request, external_plan_approval_request, external_plan_cancel_request, external_slice_set_request, external_transfer_approval_request, external_grant_approval_request, external_credit_term_approval_request, external_reservation_approval_request, external_territory_task_episode, external_plan_review_task, external_commitment_decision_task, external_contract_term_task, external_partner_followup_task, external_approval_result`,
     );
 });
 

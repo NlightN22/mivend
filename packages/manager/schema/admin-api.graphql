@@ -5512,6 +5512,7 @@ type GlobalSettingsCustomFields {
   autoReserveOnPlacement: Boolean
   contractExpiringDays: Int
   contractMaxTermMonths: Int
+  contractReminderDays: [Int!]
   creditWarningPercent: Int
   defaultBranchId: String
   defaultLanguage: String

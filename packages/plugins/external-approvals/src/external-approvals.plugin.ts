@@ -67,6 +67,12 @@ import { CommitmentDecisionCloseHandler } from './commitment-decision/commitment
 import { CommitmentDecisionFactsService } from './commitment-decision/commitment-decision-facts.service';
 import { CommitmentDecisionPlannerService } from './commitment-decision/commitment-decision-planner.service';
 import { CommitmentDecisionSenderService } from './commitment-decision/commitment-decision-sender.service';
+import { ContractTermCloseHandler } from './contract-term/contract-term-close.handler';
+import { ContractTermFactsService } from './contract-term/contract-term-facts.service';
+import { ContractTermPlannerService } from './contract-term/contract-term-planner.service';
+import { ContractTermSenderService } from './contract-term/contract-term-sender.service';
+import { ContractTermTaskStore } from './contract-term/contract-term-task.store';
+import { ExternalContractTermTask } from './entities/external-contract-term-task.entity';
 import { ExternalPlanReviewTask } from './entities/external-plan-review-task.entity';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { PlanReviewFactsService } from './plan-review/plan-review-facts.service';
@@ -196,6 +202,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalCommitmentDecisionTask,
         ExternalPartnerFollowupTask,
         ExternalPartnerEmptyTask,
+        ExternalContractTermTask,
     ],
     exports: [
         OrderFloorGuardService,
@@ -307,6 +314,11 @@ import type { ExternalApprovalsOptions } from './types';
         CommitmentDecisionPlannerService,
         CommitmentDecisionSenderService,
         CommitmentDecisionCloseHandler,
+        ContractTermFactsService,
+        ContractTermTaskStore,
+        ContractTermPlannerService,
+        ContractTermSenderService,
+        ContractTermCloseHandler,
         PartnerFollowupFactsService,
         PartnerFollowupPlannerService,
         PartnerFollowupSenderService,
