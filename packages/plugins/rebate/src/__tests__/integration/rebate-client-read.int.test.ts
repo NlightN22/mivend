@@ -45,7 +45,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "deletedAt" timestamp)`,
     );
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1, "partnerUuid" uuid,
         status varchar, currency varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb,
         "limitAmount" bigint, "goalAmount" bigint, "goalSnapshotAmount" bigint, "publishedToClient" boolean default false)`);
     await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid, "periodFrom" date,
@@ -134,6 +134,20 @@ describe('RebateClientReadService on real Postgres', () => {
             goalPercent: 12,
             amountIfEndedNow: 0,
         });
+    });
+
+    it('gives progressive amounts for a progressive scale', async () => {
+        await db.query(
+            `UPDATE rebate_agreement SET "scaleMethod" = 'progressive' WHERE uuid = $1`,
+            [A_OWN],
+        );
+        expect(await service.progress(ctx(), A_OWN)).toMatchObject({
+            ratePercent: 4,
+            amountIfEndedNow: 0,
+            amountAtGoal: 28_000,
+            forecastBonusAmount: 35_762 - 20_000,
+        });
+        expect((await service.agreements(ctx()))[0].scaleMethod).toBe('progressive');
     });
 
     it('forecasts the bonus at the current pace, never above the limit', async () => {

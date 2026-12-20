@@ -8,6 +8,7 @@ defineProps<{
     scale: RebateAgreement['scale'];
     assortment: RebateAgreement['assortment'];
     growth?: RebateAgreement['growth'];
+    scaleMethod?: string;
     currency: string;
     currentStep: number | null;
 }>();
@@ -68,12 +69,27 @@ const { t, te } = useI18n();
             </li>
         </ul>
     </div>
-    <PartnerRebateScale v-else :scale="scale" :currency="currency" :current-step="currentStep" />
+    <template v-else>
+        <p
+            v-if="scaleMethod === 'progressive'"
+            class="progressive-note"
+            data-testid="rebate-progressive-note"
+        >
+            {{ t('partners.rebate.form.progressiveNote') }}
+        </p>
+        <PartnerRebateScale :scale="scale" :currency="currency" :current-step="currentStep" />
+    </template>
 </template>
 
 <style scoped>
 .assortment-terms__rule {
     margin: 0 0 8px;
+}
+
+.progressive-note {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--app-text-grey);
 }
 
 .assortment-terms--growth {

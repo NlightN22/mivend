@@ -68,7 +68,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
+    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         status varchar, "periodFrom" date, "recipientCounterpartyId" int)`);
     await db.query(`CREATE TABLE rebate_program (assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,

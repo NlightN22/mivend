@@ -54,7 +54,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
+    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar unique, version int default 1,
         "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
         "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "createdByUserId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
@@ -96,6 +96,23 @@ describe('RebateAgreementService on real Postgres', () => {
         );
         expect(row.goalAmount).toBe('900');
         expect(row.number).toMatch(/^100\d{7}$/);
+    });
+
+    it('takes the scale method of the template, and drops it with another template', async () => {
+        await db.query(`UPDATE rebate_template SET definition = definition || $1::jsonb`, [
+            JSON.stringify({ scaleMethod: 'progressive' }),
+        ]);
+        const uuid = await service.saveDraft(ctx, input(), 1);
+        const method = async (): Promise<string> =>
+            (
+                await db.query(`SELECT "scaleMethod" AS m FROM rebate_agreement WHERE uuid = $1`, [
+                    uuid,
+                ])
+            )[0].m;
+        expect(await method()).toBe('progressive');
+        await db.query(`UPDATE rebate_template SET definition = definition - 'scaleMethod'`);
+        await service.saveDraft(ctx, input({ uuid }), 1);
+        expect(await method()).toBe('whole-turnover');
     });
 
     it('refuses an invalid draft, an unknown partner and an unpublished template', async () => {

@@ -22,6 +22,7 @@ const facts: RebateAgreementFacts = {
     periodTo: '2027-12-31',
     settlementInterval: 'quarter',
     metric: 'turnover',
+    scaleMethod: 'whole-turnover',
     scale: [
         { threshold: 100_000, ratePercent: 2 },
         { threshold: 500_000, ratePercent: 4.5 },
@@ -45,6 +46,8 @@ const facts: RebateAgreementFacts = {
     initiatorErpId: 'staff-1',
 };
 const options = { sourceId: 'mivend' };
+
+const FLAT = [{ threshold: 0, ratePercent: 4.5 }];
 
 describe('buildRebateAgreementBody', () => {
     it('matches the agreed shape and the contract schema', () => {
@@ -114,11 +117,11 @@ describe('buildRebateAgreementBody', () => {
     });
 
     it('estimates the concession from the goal, capped by the limit, the limit alone, else unknown', () => {
-        expect(concessionEstimate(4.5, 1_000_000, null)).toBe(45_000);
-        expect(concessionEstimate(4.5, null, 1_000_000)).toBe(1_000_000);
-        expect(concessionEstimate(4.5, 1_000_000, 30_000)).toBe(30_000);
-        expect(concessionEstimate(4.5, 1_000_000, 90_000)).toBe(45_000);
-        expect(concessionEstimate(4.5, null, null)).toBeNull();
+        expect(concessionEstimate(FLAT, 'whole-turnover', 1_000_000, null)).toBe(45_000);
+        expect(concessionEstimate(FLAT, 'whole-turnover', null, 1_000_000)).toBe(1_000_000);
+        expect(concessionEstimate(FLAT, 'whole-turnover', 1_000_000, 30_000)).toBe(30_000);
+        expect(concessionEstimate(FLAT, 'whole-turnover', 1_000_000, 90_000)).toBe(45_000);
+        expect(concessionEstimate(FLAT, 'whole-turnover', null, null)).toBeNull();
         const body = buildRebateAgreementBody({ ...facts, goalAmount: null }, options);
         expect(body.rebateAgreement.facts.concessionEstimate).toBeNull();
         expect(approvalBodyViolations(body)).toEqual([]);
@@ -240,5 +243,19 @@ describe('an assortment agreement', () => {
         const zero = buildRebateAgreementBody({ ...facts, limitAmount: 0 }, options);
         expect(zero.rebateAgreement.approverFacts.plannedEffect).toBeNull();
         expect(approvalBodyViolations(zero)).toEqual([]);
+    });
+});
+
+describe('progressive concession estimate', () => {
+    const scale = [
+        { threshold: 100_000, ratePercent: 2 },
+        { threshold: 500_000, ratePercent: 4 },
+    ];
+
+    it('counts each step on its own part of the goal, capped by the limit', () => {
+        expect(concessionEstimate(scale, 'progressive', 1_000_000, null)).toBe(28_000);
+        expect(concessionEstimate(scale, 'progressive', 1_000_000, 10_000)).toBe(10_000);
+        expect(concessionEstimate(scale, 'whole-turnover', 1_000_000, null)).toBe(40_000);
+        expect(concessionEstimate(scale, 'progressive', null, 5_000)).toBe(5_000);
     });
 });

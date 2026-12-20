@@ -187,6 +187,7 @@ export default {
     },
     names: {
         'rebate-turnover': 'Turnover retro bonus',
+        'rebate-turnover-progressive': 'Turnover retro bonus, progressive scale',
         'rebate-program-turnover': 'Turnover program',
         'commitment-discount': 'Temporary discount for a commitment',
         'rebate-fulfilment': 'Retro bonus for fulfilment',

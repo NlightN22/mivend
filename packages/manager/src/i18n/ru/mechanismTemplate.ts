@@ -186,6 +186,7 @@ export default {
     },
     names: {
         'rebate-turnover': 'Ретробонус за оборот',
+        'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
         'rebate-program-turnover': 'Программа по обороту',
         'commitment-discount': 'Временная скидка за обязательство',
         'rebate-fulfilment': 'Ретробонус за выполнение',

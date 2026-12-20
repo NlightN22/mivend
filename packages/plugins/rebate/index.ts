@@ -108,3 +108,4 @@ export type {
 } from './src/documents/rebate-document-render.port';
 export { RebateAgreementDocumentService } from './src/documents/rebate-agreement-document.service';
 export { RebateDocumentStorageService } from './src/documents/rebate-document-storage.service';
+export { scaleAmount, type ScaleMethod } from './src/rebate-scale';

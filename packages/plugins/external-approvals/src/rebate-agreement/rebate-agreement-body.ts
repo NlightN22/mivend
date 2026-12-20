@@ -1,4 +1,5 @@
-import type { AssortmentTerms, GrowthTerms } from '@mivend/plugin-rebate';
+import { scaleAmount } from '@mivend/plugin-rebate';
+import type { AssortmentTerms, GrowthTerms, ScaleMethod } from '@mivend/plugin-rebate';
 
 import { httpsLink } from '../request-links';
 import type { UserRef } from '../types';
@@ -33,6 +34,7 @@ export interface RebateAgreementFacts {
     settlementInterval: string;
     metric: string;
     scale: Array<{ threshold: number; ratePercent: number }>;
+    scaleMethod: ScaleMethod;
     limitAmount: number | null;
     goalAmount: number | null;
     goalPartnerCommitmentUuid: string | null;
@@ -127,11 +129,18 @@ export const periodDays = (from: string, to: string): number =>
 
 // The cost of the concession is capped by the limit of the rebate; unknown is null, never zero.
 export function concessionEstimate(
-    maxRatePercent: number,
+    scale: Array<{ threshold: number; ratePercent: number }>,
+    method: ScaleMethod,
     goalAmount: number | null,
     limitAmount: number | null,
 ): number | null {
-    const atGoal = goalAmount === null ? null : Math.round((goalAmount * maxRatePercent) / 100);
+    const maxRatePercent = Math.max(...scale.map(step => step.ratePercent));
+    const atGoal =
+        goalAmount === null
+            ? null
+            : method === 'progressive'
+              ? scaleAmount(scale, goalAmount, method)
+              : Math.round((goalAmount * maxRatePercent) / 100);
     if (atGoal === null) return limitAmount;
     return limitAmount === null ? atGoal : Math.min(limitAmount, atGoal);
 }
@@ -150,7 +159,8 @@ export function buildRebateAgreementBody(
     const estimate = growth
         ? null
         : concessionEstimate(
-              maxRatePercent,
+              facts.scale,
+              facts.scaleMethod,
               facts.goalAmount ?? facts.goalSnapshotAmount,
               facts.limitAmount,
           );

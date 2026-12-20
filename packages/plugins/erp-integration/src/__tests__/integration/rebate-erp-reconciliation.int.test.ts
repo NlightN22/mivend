@@ -52,7 +52,7 @@ beforeAll(async () => {
     await db.initialize();
     for (const ddl of [
         `CREATE TABLE partner (id serial primary key, uuid uuid, name varchar)`,
-        `CREATE TABLE rebate_agreement (growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar, "recipientCounterpartyId" int)`,
+        `CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar, "recipientCounterpartyId" int)`,
         `CREATE TABLE rebate_program (id serial primary key, uuid uuid, number varchar, currency varchar)`,
         `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid, "recipientCounterpartyId" int)`,
         `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,

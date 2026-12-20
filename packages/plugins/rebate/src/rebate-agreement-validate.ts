@@ -3,7 +3,12 @@ import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './
 import { baseOverlapsInterval } from './rebate-base-period';
 import { GROWTH_METRIC, growthIssues, type GrowthIssue, type GrowthTerms } from './rebate-growth';
 import type { SettlementInterval } from './rebate-periods';
-import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
+import {
+    validateScale,
+    type RebateScaleStep,
+    type ScaleIssue,
+    type ScaleMethod,
+} from './rebate-scale';
 import { INTERVALS } from './templates/mechanism-template-codes';
 import type { TermIssue } from './templates/document-terms';
 
@@ -29,6 +34,7 @@ export interface RebateTemplateRules {
     metrics: string[];
     intervals: string[];
     maxRatePercent?: number;
+    scaleMethod?: ScaleMethod;
     kind?: string;
     goalKinds?: string[];
     budgetPolicies?: string[];

@@ -10,7 +10,12 @@ export type ScaleIssue =
     | 'RATE_OUT_OF_RANGE'
     | 'RATE_NOT_RISING';
 
+export const SCALE_METHODS = ['whole-turnover', 'progressive'] as const;
+export type ScaleMethod = (typeof SCALE_METHODS)[number];
+
 const PPM = 1_000_000n;
+
+const ratePpm = (ratePercent: number): bigint => BigInt(Math.round(ratePercent * 10_000));
 
 export function validateScale(scale: RebateScaleStep[]): ScaleIssue[] {
     const issues = new Set<ScaleIssue>();
@@ -26,7 +31,7 @@ export function validateScale(scale: RebateScaleStep[]): ScaleIssue[] {
     return [...issues];
 }
 
-// The rate of the highest step reached applies to the whole turnover; below the first step there is no rebate.
+// The rate of the highest step reached; below the first step there is none.
 export function rateFor(scale: RebateScaleStep[], turnover: number): number {
     let rate = 0;
     for (const step of scale) {
@@ -37,8 +42,24 @@ export function rateFor(scale: RebateScaleStep[], turnover: number): number {
 
 export function amountFor(turnover: number, ratePercent: number): number {
     if (turnover <= 0 || ratePercent <= 0) return 0;
-    const ratePpm = BigInt(Math.round(ratePercent * 10_000));
-    return Number((BigInt(turnover) * ratePpm) / PPM);
+    return Number((BigInt(turnover) * ratePpm(ratePercent)) / PPM);
+}
+
+// Whole turnover: the reached rate pays everything. Progressive: each step's rate pays its own part; rounded down once, on the total.
+export function scaleAmount(
+    scale: RebateScaleStep[],
+    turnover: number,
+    method: ScaleMethod,
+): number {
+    if (method !== 'progressive') return amountFor(turnover, rateFor(scale, turnover));
+    let parts = 0n;
+    scale.forEach((step, i) => {
+        const top = Math.min(turnover, scale[i + 1]?.threshold ?? turnover);
+        if (top > step.threshold) {
+            parts += BigInt(top - step.threshold) * ratePpm(step.ratePercent);
+        }
+    });
+    return Number(parts / PPM);
 }
 
 export interface Accrual {
@@ -47,15 +68,16 @@ export interface Accrual {
     delta: number;
 }
 
-// cumulative = rate(whole turnover) x whole turnover, capped by the limit; delta may be negative when a return lowers a step.
+// cumulative = what the scale pays for the whole cumulative turnover, capped by the limit; delta may be negative when a return lowers a step.
 export function accrualDelta(
     scale: RebateScaleStep[],
     cumulativeTurnover: number,
     alreadyAccrued: number,
     limit: number | null,
+    method: ScaleMethod,
 ): Accrual {
     const ratePercent = rateFor(scale, cumulativeTurnover);
-    const raw = amountFor(cumulativeTurnover, ratePercent);
+    const raw = scaleAmount(scale, cumulativeTurnover, method);
     const cumulative = limit === null ? raw : Math.min(raw, limit);
     return { ratePercent, cumulative, delta: cumulative - alreadyAccrued };
 }
@@ -95,8 +117,9 @@ export function amountIfEnded(
     turnover: number,
     limit: number | null,
     alreadySettled: number,
+    method: ScaleMethod,
 ): number {
-    const raw = amountFor(turnover, rateFor(scale, turnover));
+    const raw = scaleAmount(scale, turnover, method);
     const capped = limit === null ? raw : Math.min(raw, limit);
     return Math.max(0, capped - alreadySettled);
 }
@@ -106,10 +129,9 @@ export function amountAtGoal(
     scale: RebateScaleStep[],
     goalAmount: number | null,
     limit: number | null,
+    method: ScaleMethod,
 ): number | null {
-    if (!goalAmount) return null;
-    const rate = rateFor(scale, goalAmount);
-    if (rate <= 0) return null;
-    const raw = amountFor(goalAmount, rate);
+    if (!goalAmount || rateFor(scale, goalAmount) <= 0) return null;
+    const raw = scaleAmount(scale, goalAmount, method);
     return limit === null ? raw : Math.min(raw, limit);
 }

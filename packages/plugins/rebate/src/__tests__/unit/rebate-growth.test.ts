@@ -104,7 +104,8 @@ describe('growth formula', () => {
 
     it('pays the rate of the highest growth step on the whole turnover of the interval', () => {
         const scale = growthScale(SCALE, 100_000);
-        const pay = (turnover: number): number => accrualDelta(scale, turnover, 0, null).cumulative;
+        const pay = (turnover: number): number =>
+            accrualDelta(scale, turnover, 0, null, 'whole-turnover').cumulative;
         expect(pay(109_999)).toBe(0);
         expect(pay(110_000)).toBe(2200);
         expect(pay(119_999)).toBe(2399);

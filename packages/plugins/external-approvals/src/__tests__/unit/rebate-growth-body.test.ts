@@ -21,6 +21,7 @@ const facts: RebateAgreementFacts = {
     periodTo: '2027-12-31',
     settlementInterval: 'quarter',
     metric: 'turnover',
+    scaleMethod: 'whole-turnover',
     scale: [
         { threshold: 100_000, ratePercent: 2 },
         { threshold: 500_000, ratePercent: 4.5 },

@@ -73,7 +73,7 @@ beforeAll(async () => {
     await createTestSchema(schema);
     db = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions(), schema, extra });
     await db.initialize();
-    await db.query(`CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, version int default 1, status varchar,
+    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, version int default 1, status varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar, scale jsonb, "limitAmount" bigint)`);
     await db.query(`CREATE TABLE rebate_accrual_slice (assortment jsonb, id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
@@ -285,5 +285,35 @@ describe('recovery after a payout', () => {
         await arrange();
         await service.settleDue(ctx, AGREEMENT, '2027-04-20');
         expect((await rows()).filter(r => r.kind === 'recovery')).toHaveLength(0);
+    });
+});
+
+describe('a progressive scale', () => {
+    beforeEach(async () => {
+        await db.query(`UPDATE rebate_agreement SET "scaleMethod" = 'progressive'`);
+        turnoverAt = { '2027-03-31': 2_500_000 };
+        source.docs = [
+            sale('s1', '2027-02-01', 'p1', 1_200_000),
+            sale('s2', '2027-03-01', 'p2', 1_300_000),
+        ];
+    });
+
+    it('settles each step on its own part and spreads the total by the sale amounts', async () => {
+        await service.settleDue(ctx, AGREEMENT, '2027-04-05');
+        const [first] = await rows();
+        expect(first.amount).toBe('35000');
+        const stored = await db.query(
+            `SELECT "rebateAmount"::text AS rebate FROM rebate_settlement_line ORDER BY "documentId"`,
+        );
+        expect(stored).toEqual([{ rebate: '16800' }, { rebate: '18200' }]);
+    });
+
+    it('takes back after a return only what the returned part earned', async () => {
+        await settleFirstQuarter();
+        source.docs.push(saleReturn('r1', '2027-04-10', 'p2', 800_000, 's2'));
+        await service.settleDue(ctx, AGREEMENT, '2027-04-20');
+        const [, recovery] = await rows();
+        expect(recovery).toMatchObject({ kind: 'recovery', amount: '-21000' });
+        expect(await lineSum(recovery.uuid)).toBe(-21_000);
     });
 });

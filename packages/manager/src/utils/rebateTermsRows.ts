@@ -14,6 +14,7 @@ export interface AgreementTermNames {
     goods: boolean;
     counterparties: boolean;
     currency: string;
+    progressive?: boolean;
 }
 
 // The terms in words, from what is typed in the form.
@@ -63,7 +64,10 @@ export function agreementTermRows(
                   ),
               ]
             : []),
-        row('rebateTerms.summary.scale', scale),
+        row(
+            'rebateTerms.summary.scale',
+            names.progressive ? `${scale}. ${t('partners.rebate.form.progressiveNote')}` : scale,
+        ),
         row(
             'rebateTerms.summary.metric',
             form.metric ? t(`partners.rebate.metric.${form.metric}`) : '—',

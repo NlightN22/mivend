@@ -113,7 +113,13 @@ export class RebateOverlapShareService {
                 return 'skip';
             return { key, number: item.number, amount: null, base: null };
         }
-        const amount = accrualDelta(fact.scale, fact.amount, 0, other.limit).cumulative;
+        const amount = accrualDelta(
+            fact.scale,
+            fact.amount,
+            0,
+            other.limit,
+            other.scaleMethod,
+        ).cumulative;
         return { key, number: item.number, amount, base: fact.amount };
     }
 

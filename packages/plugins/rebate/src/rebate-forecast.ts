@@ -1,4 +1,4 @@
-import { amountIfEnded, type RebateScaleStep } from './rebate-scale';
+import { amountIfEnded, type RebateScaleStep, type ScaleMethod } from './rebate-scale';
 
 const DAY_MS = 86_400_000;
 
@@ -26,6 +26,7 @@ export function forecastOf(
     today: string,
     limit: number | null,
     alreadySettled: number,
+    method: ScaleMethod,
 ): RebateForecast | null {
     if (scale.length === 0 || turnover <= 0 || today < period.from) return null;
     const total = days(period.from, period.to);
@@ -34,6 +35,6 @@ export function forecastOf(
     const forecastTurnover = Math.round((turnover * total) / elapsed);
     return {
         forecastTurnover,
-        forecastBonusAmount: amountIfEnded(scale, forecastTurnover, limit, alreadySettled),
+        forecastBonusAmount: amountIfEnded(scale, forecastTurnover, limit, alreadySettled, method),
     };
 }

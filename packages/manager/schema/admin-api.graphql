@@ -14817,6 +14817,9 @@ type RebateAgreement {
   publishedToClient: Boolean!
   recipient: RebateRecipient
   scale: [RebateScaleStep!]!
+
+  """whole-turnover or progressive (each step's rate pays its own part)."""
+  scaleMethod: String!
   settlementInterval: String!
   status: String!
   templateUuid: String!
@@ -15544,6 +15547,9 @@ type RebateTemplate {
   metrics: [String!]!
   name: String
   nameKey: String
+
+  """whole-turnover or progressive (each step's rate pays its own part)."""
+  scaleMethod: String!
   usable: Boolean!
   uuid: String!
   version: Int!

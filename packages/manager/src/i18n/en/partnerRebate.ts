@@ -99,7 +99,10 @@ export default {
         resume: 'Accrual continues. Resume the agreement?',
         end: 'The agreement ends and cannot be resumed. End it?',
     },
-    templateNames: { 'rebate-turnover': 'Turnover retro bonus' },
+    templateNames: {
+        'rebate-turnover': 'Turnover retro bonus',
+        'rebate-turnover-progressive': 'Turnover retro bonus, progressive scale',
+    },
     form: {
         close: 'Cancel',
         save: 'Save draft',
@@ -111,6 +114,10 @@ export default {
         metric: 'Measured by',
         interval: 'Settled',
         scale: 'Scale',
+        progressiveHint:
+            "Progressive scale: each step's rate applies to its own part of the turnover. Amounts in {currency}.",
+        progressiveNote:
+            "Progressive scale: each step's rate applies to its own part of the turnover.",
         scaleHint:
             'The rate of the highest step reached applies to the whole turnover. Amounts in {currency}.',
         stepFrom: 'Turnover from',

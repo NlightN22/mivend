@@ -14,7 +14,7 @@ import type { FieldRule } from './templates/mechanism-template.types';
 import { callerRoleCodes, rolesAllow } from './templates/template-roles';
 
 const AGREEMENT = `"a".uuid, "a".number, "a".version, "a"."partnerUuid", "a".status, "a"."templateUuid", "a"."templateVersion", "a".currency,
-    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".growth, "a".scale, "a"."limitAmount"::float8 AS "limitAmount",
+    "a"."periodFrom"::text, "a"."periodTo"::text, "a"."settlementInterval", "a".metric, "a".assortment, "a".growth, "a".scale, "a"."scaleMethod", "a"."limitAmount"::float8 AS "limitAmount",
     "a"."goalPartnerCommitmentUuid", "a"."goalAmount"::float8 AS "goalAmount", "a"."goalSnapshotAmount"::float8 AS "goalSnapshotAmount",
     (SELECT "c".number FROM partner_commitment "c" WHERE "c".uuid = "a"."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber",
     "a"."belowFloorAllowed", "a"."publishedToClient",
@@ -93,6 +93,7 @@ export class RebateReadService {
             name: r.name,
             current: r.status === 'published',
             metrics: r.definition.metrics,
+            scaleMethod: r.definition.scaleMethod ?? 'whole-turnover',
             intervals: r.definition.intervals,
             kind: r.definition.kind ?? 'agreement',
             goalKinds: r.definition.goalKinds ?? [],

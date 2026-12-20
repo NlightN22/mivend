@@ -10,6 +10,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Template catalog (`rebate-turnover` v1, seeded by code, published versions immutable) | implemented |
 | Agreement draft, validation against the template, lifecycle (draft, checking, approval, active, suspended, ended) | implemented, admin API |
 | Scale: the rate of the highest step reached applies to the whole turnover | implemented |
+| Progressive scale, individual turnover agreements (section "Progressive scale") | implemented |
 | Accrual slices, twice a week, reversal for a return, unknown fact is never zero | implemented |
 | Settlement per period, number from a sequence, one per agreement and period | implemented |
 | Turnover from analytics by the dated partner-counterparty link | implemented (`RebateTurnoverAdapter`) |
@@ -20,7 +21,7 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Settlement approval in the approvals service, with adjustment and recalculation and the mine / department / all switch of the registries | implemented |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
-| Volume metric, progressive scale, payment condition | later |
+| Volume metric, payment condition, progressive scale of mass programs | later |
 
 ## Model
 
@@ -48,6 +49,21 @@ The fact comes through `RebateFactPort`; the analytics plugin registers `RebateT
 analytics for each counterparty only for the dates it belonged to the partner. More than 1000 links or an analytics
 failure is unknown (the run reports `unknown`), never zero. Known limit: the data date of the fact is the time of the
 read until analytics exposes its snapshot date.
+
+## Progressive scale
+
+Owner decision 2026-12-20: each step's rate applies to its own part of the turnover, and the total is spread over the
+sales lines in proportion to their amounts (the same line allocation as for the whole turnover).
+
+- **A separate template**, `rebate-turnover-progressive` (seeded published; the seed adds it to existing environments at
+  start). The method is `definition.scaleMethod` of the template, not editable and carried over its new versions; such a
+  template publishes only for `rebate-agreement` on `turnover`. An agreement copies it into `scaleMethod` on save.
+- **Money** (`scaleAmount` in `rebate-scale.ts`): the sum of the parts, rounded down once on the total; the limit caps it.
+  Accrual, settlement, recalculation, recovery after returns, overlap shares, the client's "if ended now", forecast and
+  amount at the goal, and the concession estimate of the approval request all use it.
+- **`ratePercent`** kept with slices, settlements and messages is the rate of the highest step reached, so
+  `turnover x rate` is more than the amount. The Work contract has no scale-method field: the approver learns it from the
+  template name. The reserve rate stays the highest step (an upper bound).
 
 ## Settlement
 

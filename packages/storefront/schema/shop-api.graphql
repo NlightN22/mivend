@@ -254,6 +254,9 @@ type ClientRebateAgreement {
   periodFrom: String!
   periodTo: String!
   scale: [RebateScaleStep!]!
+
+  """whole-turnover or progressive (each step's rate pays its own part)."""
+  scaleMethod: String!
   settlementInterval: String!
   status: String!
   uuid: String!

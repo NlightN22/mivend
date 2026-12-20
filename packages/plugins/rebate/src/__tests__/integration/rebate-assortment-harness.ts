@@ -134,7 +134,7 @@ export function installAssortmentHarness(): void {
             `CREATE TABLE partner (id serial primary key, uuid uuid)`,
             `CREATE TABLE rebate_template (id serial primary key, uuid uuid, version int, definition jsonb, status varchar,
             "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
-            `CREATE TABLE rebate_agreement ("belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar unique, version int default 1,
+            `CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, id serial primary key, uuid uuid, number varchar unique, version int default 1,
             "partnerUuid" uuid, "templateUuid" uuid, "templateVersion" int, currency varchar, status varchar default 'draft',
             "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb, "limitAmount" bigint,
             "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint, "goalAmount" bigint, "scopeUuid" uuid, "createdByUserId" int, "approvalRequestId" varchar, assortment jsonb, growth jsonb, "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,

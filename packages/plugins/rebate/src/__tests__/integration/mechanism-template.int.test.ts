@@ -206,6 +206,26 @@ describe('MechanismTemplateService on real Postgres', () => {
         expect((await reads.one(ctx, first, false))?.versions).toHaveLength(1);
     });
 
+    it('keeps the progressive method over a new version and only for an agreement on turnover', async () => {
+        await seed.seed(ctx);
+        const [seeded] = await db.query(
+            `SELECT uuid FROM rebate_template WHERE key = 'rebate-turnover-progressive'`,
+        );
+        const next = await service.newVersion(ctx, seeded.uuid, 1);
+        await service.updateDraft(ctx, next, 1, content({ allowedRoles: [] }));
+        const [row] = await db.query(`SELECT definition FROM rebate_template WHERE uuid = $1`, [
+            next,
+        ]);
+        expect(row.definition.scaleMethod).toBe('progressive');
+        await service.updateDraft(
+            ctx,
+            next,
+            2,
+            content({ allowedRoles: [], documentKinds: ['rebate-program'] }),
+        );
+        expect(await code(service.publish(ctx, next, 3, 1))).toBe('INVALID');
+    });
+
     it('seeds the catalog once, also when started twice together, and keeps what people edited', async () => {
         await db.query(
             `INSERT INTO rebate_template (uuid, key, version, "nameKey", definition, status)
@@ -213,12 +233,12 @@ describe('MechanismTemplateService on real Postgres', () => {
         );
         await Promise.all([seed.seed(ctx), seed.seed(ctx)]);
         const seeded = await reads.list(ctx, true);
-        expect(seeded).toHaveLength(12);
-        expect(new Set(seeded.map(t => t.number)).size).toBe(12);
+        expect(seeded).toHaveLength(13);
+        expect(new Set(seeded.map(t => t.number)).size).toBe(13);
         const old = seeded.find(t => t.key === 'rebate-turnover');
         expect(old).toMatchObject({ intervals: ['year'], documentKinds: ['rebate-agreement'] });
         await seed.seed(ctx);
-        expect(await reads.list(ctx, true)).toHaveLength(12);
+        expect(await reads.list(ctx, true)).toHaveLength(13);
     });
 });
 

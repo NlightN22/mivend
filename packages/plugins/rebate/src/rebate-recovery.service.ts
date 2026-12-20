@@ -122,11 +122,17 @@ export class RebateRecoveryService {
         );
         let accrual: Accrual;
         if (!judgedPerInterval(basis)) {
-            accrual = accrualDelta(basis.scale, base, 0, basis.limit);
+            accrual = accrualDelta(basis.scale, base, 0, basis.limit, basis.scaleMethod);
         } else {
             const raw = basis.growth
                 ? await this.growthAccrual(ctx, basis, original, base)
-                : accrualDelta(assortment?.met ? basis.scale : [], base, 0, null);
+                : accrualDelta(
+                      assortment?.met ? basis.scale : [],
+                      base,
+                      0,
+                      null,
+                      basis.scaleMethod,
+                  );
             if (!raw) return null;
             const room =
                 basis.limit === null ? Infinity : Math.max(0, basis.limit - Number(paid.others));

@@ -9,5 +9,11 @@ export function growthDue(
     turnoverWithoutReturns: number,
 ): Accrual | null {
     if (figure.effective <= 0) return null;
-    return accrualDelta(growthScale(scale, figure.effective), turnoverWithoutReturns, 0, null);
+    return accrualDelta(
+        growthScale(scale, figure.effective),
+        turnoverWithoutReturns,
+        0,
+        null,
+        'whole-turnover',
+    );
 }

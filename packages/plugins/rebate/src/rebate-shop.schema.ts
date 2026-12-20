@@ -53,6 +53,8 @@ export const rebateShopSchema: DocumentNode = gql`
         assortment: ClientRebateAssortment
         growth: ClientRebateGrowth
         scale: [RebateScaleStep!]!
+        "whole-turnover or progressive (each step's rate pays its own part)."
+        scaleMethod: String!
         limitAmount: Float
         goalAmount: Float
     }

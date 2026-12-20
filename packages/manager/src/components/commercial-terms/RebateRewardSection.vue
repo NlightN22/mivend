@@ -16,6 +16,7 @@ defineProps<{
     assortment: AssortmentForm;
     growth?: GrowthForm;
     currency: string;
+    scaleMethod?: string;
     fieldId: (field: string) => string;
     errorOf: (field: string) => string;
     warningOf: (field: string) => string;
@@ -83,6 +84,16 @@ const { t } = useI18n();
         :warning-of="warningOf"
         :rate="rate"
         :rate-hint="rateHint"
+        :labels="
+            scaleMethod === 'progressive'
+                ? {
+                      legend: t('partners.rebate.form.scale'),
+                      hint: t('partners.rebate.form.progressiveHint', { currency }),
+                      threshold: t('partners.rebate.form.stepFrom'),
+                      rate: t('partners.rebate.form.stepRate'),
+                  }
+                : undefined
+        "
         @add="emit('add')"
         @remove="emit('remove', $event)"
     />

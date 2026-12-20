@@ -3,7 +3,13 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery } from 'shared';
 
 import { clientPartnerUuid } from './rebate-client-partner';
-import { amountAtGoal, amountIfEnded, progressOf, type RebateScaleStep } from './rebate-scale';
+import {
+    amountAtGoal,
+    amountIfEnded,
+    progressOf,
+    type RebateScaleStep,
+    type ScaleMethod,
+} from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { RebateFactPort } from './rebate-fact-source';
 import { agreementGoalSql } from './rebate-goal';
@@ -75,7 +81,7 @@ export class RebateClientReadService {
             this.connection,
             ctx,
             `SELECT a.uuid, a.number, a.status, a.currency, a."periodFrom"::text, a."periodTo"::text, a."settlementInterval", a.metric,
-                    a.assortment, a.growth, a.scale, a."limitAmount"::float8 AS "limitAmount", ${agreementGoalSql('a')}::float8 AS "goalAmount"
+                    a.assortment, a.growth, a.scale, a."scaleMethod", a."limitAmount"::float8 AS "limitAmount", ${agreementGoalSql('a')}::float8 AS "goalAmount"
                FROM rebate_agreement a WHERE a."partnerUuid" = $1 AND ${PUBLISHED} ORDER BY a.id DESC LIMIT 100`,
             [partner],
         );
@@ -90,6 +96,7 @@ export class RebateClientReadService {
         periodFrom: string;
         periodTo: string;
         scale: RebateScaleStep[];
+        scaleMethod: ScaleMethod;
         assortment: AssortmentTerms | null;
         growth: GrowthTerms | null;
         settlementInterval: string;
@@ -105,6 +112,7 @@ export class RebateClientReadService {
                 periodFrom: string;
                 periodTo: string;
                 scale: RebateScaleStep[];
+                scaleMethod: ScaleMethod;
                 assortment: AssortmentTerms | null;
                 growth: GrowthTerms | null;
                 settlementInterval: string;
@@ -114,7 +122,7 @@ export class RebateClientReadService {
         >(
             this.connection,
             ctx,
-            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a.assortment, a.growth, a."settlementInterval", ${agreementGoalSql('a')}::text AS "goalAmount",
+            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."scaleMethod", a.assortment, a.growth, a."settlementInterval", ${agreementGoalSql('a')}::text AS "goalAmount",
                     a."limitAmount"::text AS "limitAmount"
                FROM rebate_agreement a WHERE a.uuid = $1 AND a."partnerUuid" = $2 AND ${PUBLISHED} LIMIT 1`,
             [agreementUuid, partner],
@@ -166,6 +174,7 @@ export class RebateClientReadService {
                   today,
                   room,
                   paid,
+                  agreement.scaleMethod,
               );
         return {
             ratePercent: p.ratePercent,
@@ -181,8 +190,9 @@ export class RebateClientReadService {
                 turnover.amount,
                 room,
                 alone ? 0 : paid,
+                agreement.scaleMethod,
             ),
-            amountAtGoal: amountAtGoal(agreement.scale, goal, limit),
+            amountAtGoal: amountAtGoal(agreement.scale, goal, limit, agreement.scaleMethod),
             forecastTurnover: forecast?.forecastTurnover ?? null,
             forecastBonusAmount: forecast?.forecastBonusAmount ?? null,
             dataDate: turnover.dataDate,

@@ -93,6 +93,7 @@ const summaryRows = computed(() =>
         goods: !!scopes.value?.state.goods,
         counterparties: !!scopes.value?.state.counterparties,
         currency: currencyCode.value ?? '',
+        progressive: template.value?.scaleMethod === 'progressive',
     }),
 );
 const persist = async (uuid: string): Promise<boolean> => (await scopes.value?.save(uuid)) ?? true;
@@ -185,6 +186,7 @@ async function send(): Promise<void> {
             :growth="form.growth"
             :steps="form.steps"
             :currency="currencyCode ?? ''"
+            :scale-method="template?.scaleMethod"
             :field-id="fieldId"
             :error-of="errorOf"
             :warning-of="warningOf"

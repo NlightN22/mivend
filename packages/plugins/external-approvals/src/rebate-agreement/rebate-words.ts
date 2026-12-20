@@ -7,6 +7,7 @@ import type {
 // What the approver reads is Russian words, never keys or ids.
 const TEMPLATE_NAMES: Record<string, string> = {
     'rebate-turnover': 'Ретробонус за оборот',
+    'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
     'rebate-program-turnover': 'Программа по обороту',
 };
 const SLICE_TITLES: Record<string, string> = {

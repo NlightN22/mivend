@@ -130,7 +130,13 @@ export class RebateSettlementService {
         const owner = scopeOwnerOf(basis);
         const fact = await measureRebate(this.facts, ctx, basis, from, factTo, owner);
         if (fact) {
-            const accrual = accrualDelta(fact.scale, fact.amount, 0, basis.limit);
+            const accrual = accrualDelta(
+                fact.scale,
+                fact.amount,
+                0,
+                basis.limit,
+                basis.scaleMethod,
+            );
             const shared = this.overlap
                 ? await this.overlap.adjust(
                       ctx,

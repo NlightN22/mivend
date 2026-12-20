@@ -37,7 +37,7 @@ type FactsRow = Omit<
 const FACTS_SQL = `SELECT a.uuid AS "agreementUuid", a.number, a.version, a.currency, a."partnerUuid",
         p.name AS "partnerName", t.key AS "templateKey", t.name AS "ownTemplateName",
         a."templateVersion", a."periodFrom"::text AS "periodFrom", a."periodTo"::text AS "periodTo",
-        a."settlementInterval", a.metric, a.scale, a."limitAmount"::float8 AS "limitAmount",
+        a."settlementInterval", a.metric, a.scale, a."scaleMethod", a."limitAmount"::float8 AS "limitAmount",
         a."goalAmount"::float8 AS "goalAmount", a."goalPartnerCommitmentUuid",
         a."goalSnapshotAmount"::float8 AS "goalSnapshotAmount", a.assortment, a.growth, a."belowFloorAllowed",
         (a."goalPartnerCommitmentUuid" IS NOT NULL OR EXISTS (SELECT 1 FROM partner_commitment pcm

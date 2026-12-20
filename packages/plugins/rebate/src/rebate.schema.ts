@@ -82,6 +82,8 @@ export const rebateSchema: DocumentNode = gql`
         periodFrom: String!
         periodTo: String!
         settlementInterval: String!
+        "whole-turnover or progressive (each step's rate pays its own part)."
+        scaleMethod: String!
         metric: String!
         assortment: RebateAssortment
         growth: RebateGrowth
@@ -120,6 +122,8 @@ export const rebateSchema: DocumentNode = gql`
         nameKey: String
         name: String
         current: Boolean!
+        "whole-turnover or progressive (each step's rate pays its own part)."
+        scaleMethod: String!
         metrics: [String!]!
         intervals: [String!]!
         kind: String!

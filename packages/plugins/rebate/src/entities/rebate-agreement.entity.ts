@@ -1,5 +1,6 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
+import type { ScaleMethod } from '../rebate-scale';
 import { Column, Entity, Index } from 'typeorm';
 
 import type { AssortmentTerms } from '../rebate-assortment';
@@ -70,6 +71,10 @@ export class RebateAgreement extends UuidEntity {
     // Steps of the scale; the rate applies to the whole turnover.
     @Column({ type: 'jsonb' })
     scale!: Array<{ threshold: number; ratePercent: number }>;
+
+    // Copied from the template version: how the scale turns turnover into money.
+    @Column({ type: 'varchar', default: 'whole-turnover' })
+    scaleMethod!: ScaleMethod;
 
     // Maximum payout in minor units; null means explicitly no limit.
     @Column({

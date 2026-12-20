@@ -105,7 +105,13 @@ export class RebateReviewService {
                 scopeOwnerOf(basis),
             );
             if (!turnover) throw new RebateReviewError('FACT_UNKNOWN');
-            const accrual = accrualDelta(turnover.scale, turnover.amount, 0, basis.limit);
+            const accrual = accrualDelta(
+                turnover.scale,
+                turnover.amount,
+                0,
+                basis.limit,
+                basis.scaleMethod,
+            );
             const shared = this.overlap
                 ? await this.overlap.adjust(
                       txCtx,

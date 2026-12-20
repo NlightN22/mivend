@@ -1,3 +1,4 @@
+import type { ScaleMethod } from '../rebate-scale';
 import type { TemplateLadder } from './ladder-scale';
 
 export type TemplateStatus = 'draft' | 'published' | 'retired';
@@ -26,6 +27,8 @@ export interface TemplateContent {
     joiningModes: string[];
     // The default steps of the threshold mechanic.
     ladder?: TemplateLadder | null;
+    // Fixed by the built-in template and carried over its versions; absent means the whole turnover.
+    scaleMethod?: ScaleMethod;
 }
 
 export interface TemplateDefinition {
@@ -37,4 +40,5 @@ export interface TemplateDefinition {
     joiningModes?: string[];
     maxRatePercent?: number;
     ladder?: TemplateLadder;
+    scaleMethod?: ScaleMethod;
 }

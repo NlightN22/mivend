@@ -16,6 +16,7 @@ import { resolveAssortment, type AssortmentInput } from './rebate-assortment-ite
 import { rebateLockKey } from './rebate-basis';
 import { growthColumn } from './rebate-growth';
 import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
+import type { ScaleMethod } from './rebate-scale';
 import { applyTerms, termIssues } from './templates/document-terms';
 import type { FieldRule } from './templates/mechanism-template.types';
 import { mayUseTemplate } from './templates/template-roles';
@@ -102,7 +103,8 @@ export class RebateAgreementService {
         if (assortment.unknown) issues.push('ASSORTMENT_ITEM_UNKNOWN');
         if (issues.length > 0) throw new RebateAgreementError('INVALID', issues);
         await this.assertPartner(ctx, input.partnerUuid);
-        if (!input.uuid) return this.create(ctx, input, rules.version, userId);
+        const scaleMethod = rules.rules.scaleMethod ?? 'whole-turnover';
+        if (!input.uuid) return this.create(ctx, input, rules.version, scaleMethod, userId);
         return withAggregateLock(this.connection, ctx, rebateLockKey(input.uuid), async txCtx => {
             const row = await this.status(txCtx, input.uuid as string);
             if (!isEditable(row.status)) throw new RebateAgreementError('NOT_EDITABLE');
@@ -115,7 +117,7 @@ export class RebateAgreementService {
                 `UPDATE rebate_agreement SET "partnerUuid" = $2, "templateUuid" = $3, "templateVersion" = $4, currency = $5,
                         "periodFrom" = $6, "periodTo" = $7, "settlementInterval" = $8, metric = $9, scale = $10,
                         "limitAmount" = $11, "goalPartnerCommitmentUuid" = $12, "goalAmount" = $13, assortment = $14, growth = $15,
-                        "belowFloorAllowed" = COALESCE($16, "belowFloorAllowed"), "goalSnapshotAmount" = $17, "updatedAt" = now()
+                        "belowFloorAllowed" = COALESCE($16, "belowFloorAllowed"), "goalSnapshotAmount" = $17, "scaleMethod" = $18, "updatedAt" = now()
                   WHERE uuid = $1`,
                 [
                     input.uuid,
@@ -135,6 +137,7 @@ export class RebateAgreementService {
                     growthColumn(input.growth),
                     input.belowFloorAllowed ?? null,
                     input.goalSnapshotAmount ?? null,
+                    scaleMethod,
                 ],
             );
             return input.uuid as string;
@@ -174,6 +177,7 @@ export class RebateAgreementService {
         ctx: RequestContext,
         input: RebateAgreementDraft,
         templateVersion: number,
+        scaleMethod: ScaleMethod,
         userId: number | null,
     ): Promise<string> {
         const number = await this.numbering.next(ctx, 'rebate-agreement');
@@ -181,8 +185,8 @@ export class RebateAgreementService {
             this.connection,
             ctx,
             `INSERT INTO rebate_agreement (uuid, number, "partnerUuid", "templateUuid", "templateVersion", currency, "periodFrom",
-                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalPartnerCommitmentUuid", "goalAmount", "createdByUserId", assortment, growth, "belowFloorAllowed", "goalSnapshotAmount")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING uuid`,
+                    "periodTo", "settlementInterval", metric, scale, "limitAmount", "goalPartnerCommitmentUuid", "goalAmount", "createdByUserId", assortment, growth, "belowFloorAllowed", "goalSnapshotAmount", "scaleMethod")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING uuid`,
             [
                 number,
                 input.partnerUuid,
@@ -202,6 +206,7 @@ export class RebateAgreementService {
                 growthColumn(input.growth),
                 input.belowFloorAllowed ?? false,
                 input.goalSnapshotAmount ?? null,
+                scaleMethod,
             ],
         );
         return row.uuid;

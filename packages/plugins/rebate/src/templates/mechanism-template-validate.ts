@@ -132,6 +132,11 @@ export function publishIssues(content: TemplateContent, builtIn: boolean): Templ
             issues.add('METRIC_NOT_CALCULATED');
         }
     }
+    // Only an individual turnover agreement calculates a progressive scale.
+    if (content.scaleMethod === 'progressive') {
+        if (documentKinds.join() !== 'rebate-agreement') issues.add('MECHANIC_NOT_ALLOWED');
+        if (content.metrics.join() !== 'turnover') issues.add('METRIC_NOT_CALCULATED');
+    }
     if (
         documentKinds.includes('rebate-program') &&
         [content.goalKinds, content.budgetPolicies, content.joiningModes].some(l => l.length === 0)
@@ -157,6 +162,7 @@ export function templateDefinition(content: TemplateContent): TemplateDefinition
         budgetPolicies: content.budgetPolicies,
         joiningModes: content.joiningModes,
         ...(ceiling === null ? {} : { maxRatePercent: ceiling }),
+        ...(content.scaleMethod && { scaleMethod: content.scaleMethod }),
         ...(content.ladder && content.mechanics.includes('volume-threshold')
             ? { ladder: content.ladder }
             : {}),

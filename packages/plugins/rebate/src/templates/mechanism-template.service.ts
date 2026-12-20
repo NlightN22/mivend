@@ -57,18 +57,20 @@ export class MechanismTemplateService {
         ctx: RequestContext,
         uuid: string,
         expectedRevision: number,
-        content: TemplateContent,
+        input: TemplateContent,
     ): Promise<string> {
         return this.locked(ctx, uuid, async (txCtx, row) => {
             this.assertEditable(row, expectedRevision);
-            await this.assertDraft(txCtx, content, row.nameKey !== null);
+            const { scaleMethod } = rowContent(row);
+            const next = { ...input, ...(scaleMethod && { scaleMethod }) };
+            await this.assertDraft(txCtx, next, row.nameKey !== null);
             await this.query(
                 txCtx,
                 `UPDATE rebate_template SET name = $2, purpose = $3, mechanics = $4, "documentKinds" = $5, "allowedRoles" = $6,
                         "fieldRules" = $7, "controlLevel" = $8, compatibility = $9, definition = $10,
                         revision = revision + 1, "updatedAt" = now()
                   WHERE uuid = $1 AND status = 'draft'`,
-                [uuid, ...this.values(content)],
+                [uuid, ...this.values(next)],
             );
             return uuid;
         });

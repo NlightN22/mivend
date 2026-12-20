@@ -54,7 +54,7 @@ export async function bookWindow(
     const booked = await bookedIn(connection, ctx, basis, window);
     if (booked.lastSliceTo && booked.lastSliceTo > to) return 'skipped';
     const limit = basis.limit === null ? null : Math.max(basis.limit - booked.earlier, 0);
-    const result = accrualDelta(fact.scale, fact.amount, booked.accrued, limit);
+    const result = accrualDelta(fact.scale, fact.amount, booked.accrued, limit, basis.scaleMethod);
     const shared = adjust ? await adjust(result.cumulative, fact.amount) : null;
     if (shared === 'unknown') return 'unknown';
     const delta = shared ? shared.cumulative - booked.accrued : result.delta;

@@ -19,6 +19,7 @@ query RebateAgreementsForMe {
             basePeriod
             minimumBase
         }
+        scaleMethod
         scale {
             threshold
             ratePercent

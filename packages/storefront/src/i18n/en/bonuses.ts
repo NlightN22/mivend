@@ -109,6 +109,8 @@ export default {
             forecastLater: 'Conditional forecast: the forecast appears later',
         },
         ladder: {
+            progressive:
+                "Progressive scale: each step's rate applies to its own part of the turnover.",
             title: 'Rate steps',
             from: 'from {amount}',
             reached: 'Reached',

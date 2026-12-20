@@ -152,6 +152,13 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
         <BonusGrowth v-else-if="agreement.growth" :card="card" />
         <div v-else class="bon-section">
             <h3 class="bon-section__title">{{ t('bonuses.ladder.title') }}</h3>
+            <p
+                v-if="agreement.scaleMethod === 'progressive'"
+                class="bon-muted"
+                data-testid="bonus-progressive"
+            >
+                {{ t('bonuses.ladder.progressive') }}
+            </p>
             <BonusLadder :steps="steps" :currency="agreement.currency" />
         </div>
 

@@ -47,5 +47,6 @@ export function rowContent(row: TemplateRow): TemplateContent {
         budgetPolicies: d.budgetPolicies ?? [],
         joiningModes: d.joiningModes ?? [],
         ladder: d.ladder ?? null,
+        ...(d.scaleMethod && { scaleMethod: d.scaleMethod }),
     };
 }

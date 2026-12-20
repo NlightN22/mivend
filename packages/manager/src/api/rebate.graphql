@@ -9,6 +9,7 @@ fragment RebateAgreementFields on RebateAgreement {
     periodTo
     settlementInterval
     metric
+    scaleMethod
     assortment {
         target
         items {
@@ -101,6 +102,7 @@ query RebateTemplates {
         current
         nameKey
         metrics
+        scaleMethod
         intervals
         usable
         fieldRules {

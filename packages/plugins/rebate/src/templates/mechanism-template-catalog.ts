@@ -53,6 +53,10 @@ const program = (key: string, patch: Partial<CatalogTemplate> = {}): CatalogTemp
 // The built-in catalog, seeded once per key; afterwards the database row is what people edit.
 export const MECHANISM_TEMPLATE_CATALOG: CatalogTemplate[] = [
     agreement('rebate-turnover', 'turnover', { status: 'published' }),
+    agreement('rebate-turnover-progressive', 'turnover', {
+        status: 'published',
+        scaleMethod: 'progressive',
+    }),
     program('rebate-program-turnover', { status: 'published' }),
     entry('commitment-discount', ['special-terms'], ['extra-discount-percent']),
     agreement('rebate-fulfilment', 'commitment-fulfilment'),
