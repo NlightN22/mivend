@@ -33,7 +33,11 @@ export default {
         'rebate-program-turnover': 'Turnover program',
         'rebate-program-volume': 'Volume program',
     },
-    goalKind: { threshold: 'Single threshold' },
+    goalKind: {
+        threshold: 'Single threshold',
+        commitment: 'Commitment of the partner',
+        agreed: 'Agreed with each participant',
+    },
     budgetPolicy: {
         stop: 'Stop accrual when the budget is used up',
         'cut-proportionally': 'Cut all accruals proportionally',
@@ -177,6 +181,8 @@ export default {
             'the partner commitment must be an amount in the currency of the document',
         GOAL_COMMITMENT_PERIOD:
             'the period of the partner commitment must equal the period of the document',
+        GOAL_AMOUNT_REQUIRED: 'enter the goal agreed with the partner',
+        GOAL_COMMITMENT_REQUIRED: 'choose the commitment the goal follows',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         LIMIT_INVALID:
             'a limit must be a whole amount above zero, per participant not above the program limit',

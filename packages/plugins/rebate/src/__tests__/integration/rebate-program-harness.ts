@@ -216,7 +216,7 @@ export async function resetProgramHarness(): Promise<void> {
                 kind: 'program',
                 metrics: ['turnover'],
                 intervals: ['quarter'],
-                goalKinds: ['threshold'],
+                goalKinds: ['threshold', 'commitment', 'agreed'],
                 budgetPolicies: ['stop'],
                 joiningModes: ['manager'],
             }),

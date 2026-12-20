@@ -66,6 +66,7 @@ const open = computed(
         <PartnerRebateAvailable
             :programs="card.availablePrograms"
             :partner-uuid="partnerUuid"
+            :partner-id="partnerId"
             :can-manage="canManagePrograms"
             @joined="reload"
         />

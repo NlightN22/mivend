@@ -44,7 +44,7 @@ const program = (key: string, patch: Partial<CatalogTemplate> = {}): CatalogTemp
     entry(key, ['rebate-program'], ['rebate'], {
         metrics: ['turnover'],
         intervals: INTERVAL_LIST,
-        goalKinds: ['threshold'],
+        goalKinds: ['threshold', 'commitment', 'agreed'],
         budgetPolicies: ['stop', 'cut-proportionally', 'forecast-only'],
         joiningModes: ['manager'],
         ...patch,

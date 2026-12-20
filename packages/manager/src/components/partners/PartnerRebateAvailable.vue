@@ -6,10 +6,13 @@ import { formatDate, formatMoney } from '../../i18n/format';
 import type { PartnerRebateAvailableProgram } from '../../api/partnerRebateCard';
 import { useRebateProgramOffer } from '../../composables/useRebateProgramOffer';
 import { rebateProgramLink } from '../../utils/relatedDocuments';
+import { emptyJoinGoal, joinGoalInput, type JoinGoalForm } from '../../utils/rebateJoinGoal';
+import RebateJoinGoal from '../commercial-terms/RebateJoinGoal.vue';
 
 const props = defineProps<{
     programs: PartnerRebateAvailableProgram[];
     partnerUuid: string;
+    partnerId: string;
     canManage: boolean;
 }>();
 const emit = defineEmits<{ joined: [] }>();
@@ -19,6 +22,16 @@ const { verdicts, busy, failure, check, join } = useRebateProgramOffer(
     () => emit('joined'),
 );
 const comments = reactive<Record<string, string>>({});
+const goals = reactive<Record<string, JoinGoalForm>>({});
+const goalOf = (uuid: string): JoinGoalForm => goals[uuid] ?? emptyJoinGoal();
+const setGoal = (uuid: string, patch: Partial<JoinGoalForm>): void => {
+    goals[uuid] = { ...goalOf(uuid), ...patch };
+};
+const submit = (p: PartnerRebateAvailableProgram): Promise<void> =>
+    join(p.programUuid, {
+        ...joinGoalInput(p.goalKind, goalOf(p.programUuid)),
+        comment: p.rejoin ? comments[p.programUuid] : undefined,
+    });
 const topRate = (p: PartnerRebateAvailableProgram): number =>
     Math.max(0, ...p.scale.map(s => s.ratePercent));
 </script>
@@ -60,6 +73,18 @@ const topRate = (p: PartnerRebateAvailableProgram): number =>
                 data-testid="partner-rebate-comment"
             />
         </template>
+        <RebateJoinGoal
+            v-if="canManage"
+            :goal-kind="p.goalKind"
+            :partner-id="partnerId"
+            :currency="p.currency"
+            :period-from="p.periodFrom"
+            :period-to="p.periodTo"
+            :amount="goalOf(p.programUuid).amount"
+            :commitment-uuid="goalOf(p.programUuid).commitmentUuid"
+            @update:amount="setGoal(p.programUuid, { amount: $event })"
+            @update:commitment-uuid="setGoal(p.programUuid, { commitmentUuid: $event })"
+        />
         <div class="rebate-available__actions">
             <MvButton
                 variant="secondary"
@@ -75,7 +100,7 @@ const topRate = (p: PartnerRebateAvailableProgram): number =>
                 :disabled="busy !== null"
                 :loading="busy === p.programUuid"
                 data-testid="partner-rebate-join"
-                @click="join(p.programUuid, p.rejoin ? comments[p.programUuid] : undefined)"
+                @click="submit(p)"
                 >{{ t(p.rejoin ? 'partners.rebate.rejoin' : 'partners.rebate.join') }}</MvButton
             >
         </div>

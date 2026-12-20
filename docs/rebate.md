@@ -399,9 +399,14 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   the source; the partner is the one of the participation.
 - Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
 
-Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
+Not built (later): proportional budget cut, base period and zero-base logic, client
 confirmation and automatic joining, the approval kind in Work (see below).
 
+- **Goal kinds (6.45.0).** `threshold`: one figure of the programme. `commitment`: each participant links a partner
+  commitment in money of the programme's currency and period (its target is copied). `agreed`: a figure typed per
+  participant. The last two refuse a programme figure and require their own at joining (`GOAL_COMMITMENT_REQUIRED`,
+  `GOAL_AMOUNT_REQUIRED`), rejoining included. Migration `1791822000000-rebate-goal-kinds` adds them to the built-in
+  programme templates.
 - **Program activation.** A draft never becomes active from the API. `submitRebateProgram` (draft to approval, under the lock
   `rebate-program:<uuid>`, needs a valid draft, participant rules and the actor's ERP id) queues a `rebate.program` request
   in the outbox of agreements (`external_rebate_agreement_approval_request`, unique program uuid + version). Approved makes

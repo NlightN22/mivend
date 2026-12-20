@@ -5,6 +5,7 @@ import {
     validateJoin,
     validateProgram,
     type RebateProgramDraft,
+    goalKindIssues,
 } from '../../rebate-program-validate';
 
 const rules = {
@@ -95,5 +96,15 @@ describe('canMoveProgram', () => {
         expect(canMoveProgram('suspended', 'active')).toBe(true);
         expect(canMoveProgram('suspended', 'ended')).toBe(true);
         expect(canMoveProgram('ended', 'active')).toBe(false);
+    });
+});
+
+describe('goal of a participant by goal kind', () => {
+    it('asks for the commitment, the agreed figure or nothing', () => {
+        expect(goalKindIssues('threshold', null, null)).toEqual([]);
+        expect(goalKindIssues('commitment', null, null)).toEqual(['GOAL_COMMITMENT_REQUIRED']);
+        expect(goalKindIssues('commitment', null, 'c')).toEqual([]);
+        expect(goalKindIssues('agreed', null, null)).toEqual(['GOAL_AMOUNT_REQUIRED']);
+        expect(goalKindIssues('agreed', 10, 'c')).toEqual(['GOAL_AMBIGUOUS']);
     });
 });

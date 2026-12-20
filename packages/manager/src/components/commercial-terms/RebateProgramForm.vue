@@ -6,8 +6,9 @@ import type { RebateProgram, RebateProgramTemplate } from '../../api/rebateProgr
 import { useCurrency } from '../../composables/useCurrency';
 import { useFormIssueView } from '../../composables/useFormIssueView';
 import { useRebateProgramForm } from '../../composables/useRebateProgramForm';
+import { useRebateProgramOptions } from '../../composables/useRebateProgramOptions';
 import { useTemplateFields } from '../../composables/useTemplateFields';
-import { codeLabel } from '../../utils/rebateProgramView';
+import { ownGoal } from '../../utils/rebateProgramDraft';
 import { useAuthStore } from '../../stores/auth';
 import FormDraftNotice from './FormDraftNotice.vue';
 import RebateFormSummary from './RebateFormSummary.vue';
@@ -19,7 +20,7 @@ import TemplateHint from './TemplateHint.vue';
 
 const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateProgram | null }>();
 const emit = defineEmits<{ saved: [uuid: string] }>();
-const { t, te } = useI18n();
+const { t } = useI18n();
 const { currencyCode } = useCurrency();
 const auth = useAuthStore();
 const { form, template, saving, error, restored, discardRestored, addStep, removeStep, submit } =
@@ -30,31 +31,8 @@ const { form, template, saving, error, restored, discardRestored, addStep, remov
         () => auth.administrator?.id ?? null,
     );
 
-const options = (prefix: string, codes: string[]): { value: string; label: string }[] => [
-    { value: '', label: t('partners.rebate.form.choose') },
-    ...codes.map(code => ({ value: code, label: codeLabel(t, te, prefix, code) })),
-];
-const templateOptions = computed(() => [
-    { value: '', label: t('partners.rebate.form.choose') },
-    ...props.templates
-        .filter(x => x.current && (x.usable || x.uuid === form.value.templateUuid))
-        .map(x => ({
-            value: x.uuid,
-            label: x.name ?? codeLabel(t, te, 'commercialTerms.programs.templateNames', x.key),
-        })),
-]);
-const metricOptions = computed(() =>
-    options('partners.rebate.metric', template.value?.metrics ?? []),
-);
-const intervalOptions = computed(() =>
-    options('partners.rebate.interval', template.value?.intervals ?? []),
-);
-const goalKindOptions = computed(() =>
-    options('commercialTerms.programs.goalKind', template.value?.goalKinds ?? []),
-);
-const budgetOptions = computed(() =>
-    options('commercialTerms.programs.budgetPolicy', template.value?.budgetPolicies ?? []),
-);
+const { templateOptions, metricOptions, intervalOptions, goalKindOptions, budgetOptions } =
+    useRebateProgramOptions(toRef(props, 'templates'), form, template);
 const { fieldId, head, fillItems, financialItems, errorOf, warningOf } = useFormIssueView(error, {
     idPrefix: 'program-field',
     errorsPrefix: 'commercialTerms.programs.errors',
@@ -63,6 +41,12 @@ const { fieldId, head, fillItems, financialItems, errorOf, warningOf } = useForm
 });
 
 const { view, hint } = useTemplateFields(() => template.value?.fieldRules);
+const showGoal = computed(
+    () =>
+        !view('goalAmount').hidden &&
+        form.value.metric !== ASSORTMENT_METRIC &&
+        ownGoal(form.value.goalKind),
+);
 const participants = ref<InstanceType<typeof RebateScopeSection> | null>(null);
 const limitRequired = (field: string): boolean => view(field).required || !!view(field).max;
 
@@ -216,7 +200,7 @@ async function save(): Promise<void> {
                 />
             </MvFormField>
             <MvFormField
-                v-if="!view('goalAmount').hidden && form.metric !== ASSORTMENT_METRIC"
+                v-if="showGoal"
                 :id="fieldId('goalAmount')"
                 :label="t('commercialTerms.programs.form.goalAmount')"
                 :error="errorOf('goalAmount')"

@@ -182,4 +182,21 @@ describe('RebateProgramJoinService on real Postgres', () => {
         ).toEqual([{ attempt: 2, status: 'approval' }]);
         expect(filings).toHaveLength(2);
     });
+
+    it('takes the goal of a participant from where the goal kind says', async () => {
+        const uuid = await activeProgram();
+        const kind = (value: string): Promise<unknown> =>
+            db.query(`UPDATE rebate_program SET "goalKind" = $1, "goalAmount" = NULL`, [value]);
+        await kind('agreed');
+        await expect(join(uuid)).rejects.toMatchObject({ issues: ['GOAL_AMOUNT_REQUIRED'] });
+        await join(uuid, PARTNER_A, 4000);
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.goalAmount).toBe(4000);
+        await kind('commitment');
+        await expect(join(uuid, PARTNER_B, 300)).rejects.toMatchObject({
+            issues: ['GOAL_AMBIGUOUS'],
+        });
+        await expect(join(uuid, PARTNER_B)).rejects.toMatchObject({
+            issues: ['GOAL_COMMITMENT_REQUIRED'],
+        });
+    });
 });

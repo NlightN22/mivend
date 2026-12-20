@@ -167,6 +167,8 @@ export default {
         },
         goalKind: {
             threshold: 'Single threshold',
+            commitment: 'Commitment of the partner',
+            agreed: 'Agreed with each participant',
         },
         budgetPolicy: {
             stop: 'Stop accrual',

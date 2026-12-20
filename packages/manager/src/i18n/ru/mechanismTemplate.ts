@@ -166,6 +166,8 @@ export default {
         },
         goalKind: {
             threshold: 'Единый порог',
+            commitment: 'Обязательство партнёра',
+            agreed: 'Согласованная с участником',
         },
         budgetPolicy: {
             stop: 'Остановить начисление',

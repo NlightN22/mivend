@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
 import type { RebateProgramParticipation, RebateProgramProgress } from '../../api/rebateProgram';
 import { formatDate, formatMoney } from '../../i18n/format';
 import { codeLabel } from '../../utils/rebateProgramView';
+import RebateJoinGoal from './RebateJoinGoal.vue';
+import {
+    emptyJoinGoal,
+    joinGoalInput,
+    type JoinGoalForm,
+    type JoinGoalInput,
+} from '../../utils/rebateJoinGoal';
 import RebateParticipationParties from './RebateParticipationParties.vue';
 import RebateProgramParticipantAcceptance from './RebateProgramParticipantAcceptance.vue';
 import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
@@ -16,6 +23,9 @@ const props = defineProps<{
     progress: Record<string, RebateProgramProgress | null>;
     outside: string[];
     currency: string;
+    goalKind: string;
+    periodFrom: string;
+    periodTo: string;
     canJoin: boolean;
     canManage: boolean;
     requiresAcceptance: boolean;
@@ -23,7 +33,7 @@ const props = defineProps<{
     canRecordAcceptance: boolean;
 }>();
 const emit = defineEmits<{
-    join: [partnerUuid: string];
+    join: [partnerUuid: string, goal: JoinGoalInput];
     exit: [partnerUuid: string];
     progress: [partnerUuid: string];
     accept: [partnerUuid: string, note: string];
@@ -31,6 +41,8 @@ const emit = defineEmits<{
 const { t, te } = useI18n();
 const picked = ref<PickedPartner | null>(null);
 const exiting = ref<string | null>(null);
+const goal = ref<JoinGoalForm>(emptyJoinGoal());
+watch(picked, () => (goal.value = emptyJoinGoal()));
 
 // An exited row beside a later application of the same partner keeps no progress of its own.
 const reapplied = computed(
@@ -41,7 +53,7 @@ const superseded = (p: RebateProgramParticipation): boolean =>
 
 function join(): void {
     if (!picked.value) return;
-    emit('join', picked.value.uuid);
+    emit('join', picked.value.uuid, joinGoalInput(props.goalKind, goal.value));
     picked.value = null;
 }
 
@@ -59,6 +71,16 @@ function confirmExit(partnerUuid: string): void {
         </p>
         <div v-if="count === null && canManage" class="program-participants__join">
             <RebatePartnerPicker v-model="picked" />
+            <RebateJoinGoal
+                v-if="picked"
+                v-model:amount="goal.amount"
+                v-model:commitment-uuid="goal.commitmentUuid"
+                :goal-kind="goalKind"
+                :partner-id="picked.id"
+                :currency="currency"
+                :period-from="periodFrom"
+                :period-to="periodTo"
+            />
             <MvButton
                 native-type="button"
                 :disabled="!picked || !canJoin"

@@ -12,6 +12,7 @@ import { programScope } from './rebate-program-scope';
 import { type RebateProgress, type RebateScaleStep, type ScaleMethod } from './rebate-scale';
 import { RebateReadService } from './rebate-read.service';
 import { RebateScopePort } from './rebate-scope-port';
+import { AVAILABLE_PROGRAMS_SQL, OPEN_PROGRAM } from './rebate-partner-card-available';
 import {
     SETTLEMENT_SOURCE_JOIN,
     SOURCE_CURRENCY,
@@ -59,10 +60,6 @@ interface ParticipationRow {
     countedFrom: string | null;
 }
 
-const OPEN_PROGRAM = `p.status = 'active' AND p."periodTo" >= current_date
-    AND NOT EXISTS (SELECT 1 FROM rebate_program_participation x WHERE x."programUuid" = p.uuid AND x."partnerUuid" = $1
-        AND x.status IN ('joined', 'approval'))`;
-
 // Everything the partner card shows about rebates, in a fixed number of queries whatever the partner holds.
 @Injectable()
 export class RebatePartnerCardService {
@@ -88,7 +85,7 @@ export class RebatePartnerCardService {
         const [agreements, programs, availablePrograms, settlements] = await Promise.all([
             this.agreements(ctx, partnerUuid),
             this.programs(ctx, partnerUuid),
-            this.availablePrograms(ctx, partnerUuid),
+            this.query(ctx, AVAILABLE_PROGRAMS_SQL, [partnerUuid, TAKE]),
             this.settlements(ctx, partnerUuid),
         ]);
         return { ...counts, agreements, programs, availablePrograms, settlements };
@@ -257,18 +254,6 @@ export class RebatePartnerCardService {
                     : null;
                 return { ...row, progress, forecastAmount, outsideScope };
             }),
-        );
-    }
-
-    private availablePrograms(ctx: RequestContext, partnerUuid: string): Promise<unknown[]> {
-        return this.query(
-            ctx,
-            `SELECT p.uuid AS "programUuid", p.number, p.currency, p."periodFrom"::text AS "periodFrom",
-                    p."periodTo"::text AS "periodTo", p.scale, p."goalAmount"::float8 AS "goalAmount",
-                    EXISTS (SELECT 1 FROM rebate_program_participation x
-                             WHERE x."programUuid" = p.uuid AND x."partnerUuid" = $1) AS rejoin
-               FROM rebate_program p WHERE ${OPEN_PROGRAM} ORDER BY p."periodTo", p.id LIMIT $2`,
-            [partnerUuid, TAKE],
         );
     }
 

@@ -1532,7 +1532,7 @@
                 },
                 "limitPerParticipant": { "type": ["integer", "null"], "minimum": 0 },
                 "limitProgram": { "type": ["integer", "null"], "minimum": 0 },
-                "goalKind": { "const": "threshold" },
+                "goalKind": { "enum": ["threshold", "commitment", "agreed"] },
                 "goalAmount": { "type": ["integer", "null"], "minimum": 0 },
                 "budgetPolicy": { "enum": ["stop", "cut-proportionally", "forecast-only"] },
                 "participantScope": {

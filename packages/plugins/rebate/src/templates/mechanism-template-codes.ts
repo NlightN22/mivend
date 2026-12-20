@@ -41,7 +41,7 @@ export const METRICS = [
 // A rebate document is accrued by these only; a template naming another metric cannot be published for it.
 export const CALCULATED_METRICS = ['turnover', 'assortment', 'growth', 'volume'];
 export const INTERVALS = ['month', 'quarter', 'half-year', 'year', 'end'];
-export const GOAL_KINDS = ['threshold'];
+export const GOAL_KINDS = ['threshold', 'commitment', 'agreed'];
 export const BUDGET_POLICIES = ['stop', 'cut-proportionally', 'forecast-only'];
 export const JOINING_MODES = ['manager'];
 

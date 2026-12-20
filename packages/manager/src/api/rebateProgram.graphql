@@ -169,8 +169,20 @@ mutation EndRebateProgram($uuid: String!) {
     }
 }
 
-mutation JoinRebateProgram($programUuid: String!, $partnerUuid: String!, $comment: String) {
-    joinRebateProgram(programUuid: $programUuid, partnerUuid: $partnerUuid, comment: $comment) {
+mutation JoinRebateProgram(
+    $programUuid: String!
+    $partnerUuid: String!
+    $comment: String
+    $goalAmount: Float
+    $goalPartnerCommitmentUuid: String
+) {
+    joinRebateProgram(
+        programUuid: $programUuid
+        partnerUuid: $partnerUuid
+        comment: $comment
+        goalAmount: $goalAmount
+        goalPartnerCommitmentUuid: $goalPartnerCommitmentUuid
+    ) {
         ...RebateProgramParticipationFields
     }
 }

@@ -59,7 +59,9 @@ export function validateProgram(
     if (!(rules.budgetPolicies ?? []).includes(draft.budgetPolicy)) {
         issues.add('BUDGET_POLICY_NOT_ALLOWED');
     }
-    if (draft.goalAmount !== null && !wholePositive(draft.goalAmount)) {
+    // Only the single threshold is a figure of the program; the other kinds set it per participant.
+    const figure = draft.goalAmount;
+    if (figure !== null && (draft.goalKind !== 'threshold' || !wholePositive(figure))) {
         issues.add('GOAL_AMOUNT_INVALID');
     }
     const { limitPerParticipant: each, limitProgram: total } = draft;
@@ -86,7 +88,29 @@ function baseValid(draft: RebateProgramDraft): boolean {
     return validDay(from) && validDay(to) && from <= to && to < draft.periodFrom;
 }
 
-export type JoinIssue = 'GOAL_AMOUNT_INVALID' | 'BASE_AMOUNT_INVALID' | 'GOAL_AMBIGUOUS';
+export type JoinIssue =
+    | 'GOAL_AMOUNT_INVALID'
+    | 'BASE_AMOUNT_INVALID'
+    | 'GOAL_AMBIGUOUS'
+    | 'GOAL_AMOUNT_REQUIRED'
+    | 'GOAL_COMMITMENT_REQUIRED';
+
+// The goal a participant of this kind of program must bring; the single threshold brings none.
+export function goalKindIssues(
+    goalKind: string,
+    typed: number | null,
+    link: string | null | undefined,
+): JoinIssue[] {
+    if (goalKind === 'commitment') {
+        if (typed !== null) return ['GOAL_AMBIGUOUS'];
+        return link ? [] : ['GOAL_COMMITMENT_REQUIRED'];
+    }
+    if (goalKind === 'agreed') {
+        if (link) return ['GOAL_AMBIGUOUS'];
+        return typed === null ? ['GOAL_AMOUNT_REQUIRED'] : [];
+    }
+    return [];
+}
 
 export function validateJoin(goalAmount: number | null, baseAmount: number | null): JoinIssue[] {
     const issues: JoinIssue[] = [];
