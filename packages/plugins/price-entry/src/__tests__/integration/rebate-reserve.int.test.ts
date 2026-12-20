@@ -115,6 +115,14 @@ describe('rebate reserve (integration, real Postgres)', () => {
         expect(reserves.get('1')?.reserve).toBe(100);
     });
 
+    it('takes the highest step of a volume scale, whose thresholds are kilograms', async () => {
+        await agreement(A1, [3, 5]);
+        const kilograms = JSON.stringify([{ threshold: 10_000, ratePercent: 10 }]);
+        await dataSource.query(`UPDATE rebate_agreement SET scale = $1::jsonb`, [kilograms]);
+        const reserves = await provider.unitReserves(ctx, [10], bases);
+        expect(reserves.get('1')?.reserve).toBe(100);
+    });
+
     it('sums the highest rates of two agreements covering the same goods', async () => {
         await agreement(A1, [5, 10]);
         await agreement(A2, [2, 5]);

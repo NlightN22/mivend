@@ -17,6 +17,7 @@ export interface ClientRebateProgramProgress {
     goalPercent: number | null;
     dataDate: Date;
     volumeKg: number | null;
+    unweighedAmount: number | null;
     assortment: AssortmentProgress | null;
 }
 
@@ -105,6 +106,7 @@ export class RebateClientProgramReadService {
             goalPercent: p.goalPercent,
             dataDate: p.dataDate,
             volumeKg: p.volumeKg,
+            unweighedAmount: p.unweighedAmount,
             assortment: p.assortment,
         };
     }

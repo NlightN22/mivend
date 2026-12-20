@@ -189,6 +189,7 @@ export default {
         BASE_PERIOD_INVALID: 'the base period is not valid',
         BUDGET_POLICY_NOT_ALLOWED: 'the budget policy is not allowed by the template',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
+        VOLUME_GOAL_NOT_ALLOWED: 'a kilogram scale takes no money goal',
         EXIT_DATE_INVALID: 'the exit date is not valid',
         EXIT_DATE_OUT_OF_RANGE: 'the exit date must lie between the join date and the program end',
         BASE_AMOUNT_INVALID: 'the base amount is not valid',

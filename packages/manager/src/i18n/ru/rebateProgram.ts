@@ -192,6 +192,7 @@ export default {
         BASE_PERIOD_INVALID: 'базовый период некорректен',
         BUDGET_POLICY_NOT_ALLOWED: 'шаблон не допускает эту политику бюджета',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'ставка выше максимума шаблона',
+        VOLUME_GOAL_NOT_ALLOWED: 'со шкалой в килограммах денежная цель не задаётся',
         EXIT_DATE_INVALID: 'дата выхода некорректна',
         EXIT_DATE_OUT_OF_RANGE:
             'дата выхода должна лежать между датой вступления и концом программы',

@@ -92,6 +92,7 @@ export default {
             limit: 'Bonus cap',
         },
         progress: {
+            unweighed: 'Part not counted: goods without a weight, {amount}',
             shipped: 'Shipped net of returns: {volume}',
             title: 'Where you stand',
             unknown: 'The progress is not known yet: the data has not arrived. This is not zero.',

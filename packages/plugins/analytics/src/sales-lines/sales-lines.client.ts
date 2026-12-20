@@ -44,6 +44,8 @@ export interface SalesLineRow {
     quantityUnknown: boolean;
     amount: string;
     amountUnknown: boolean;
+    weightKg: string;
+    weightUnknown: boolean;
 }
 
 export interface SalesLinesPage {
@@ -64,6 +66,8 @@ interface WireLine {
     quantityUnknown: boolean;
     amount: string;
     amountUnknown: boolean;
+    weightKg: string;
+    weightUnknown: boolean;
 }
 
 type LinesClient = grpc.Client & {
@@ -147,6 +151,8 @@ export class SalesLinesClient {
                 quantityUnknown: line.quantityUnknown,
                 amount: line.amount,
                 amountUnknown: line.amountUnknown,
+                weightKg: line.weightKg,
+                weightUnknown: line.weightUnknown,
             })),
         };
     }

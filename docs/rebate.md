@@ -21,7 +21,8 @@ The design is `docs/architecture/spm/adr-010-commercial-terms.md` ("Rebate agree
 | Settlement approval in the approvals service, with adjustment and recalculation and the mine / department / all switch of the registries | implemented |
 | Progress, client view, partner card block, registers with the shared list engine | planned |
 | Mass rebate program (#486): data model, admin API, manager joining, progress, accrual and settlement of participations | implemented (section "Mass programs"); submit for approval sends `rebate.program` to the approvals service |
-| Volume metric, payment condition, progressive scale of mass programs | later |
+| Volume metric (kilograms) | implemented (section "Volume metric") |
+| Payment condition, progressive scale of mass programs | later |
 
 ## Model
 
@@ -68,15 +69,19 @@ sales lines in proportion to their amounts (the same line allocation as for the 
 ## Volume metric (6.45.0)
 
 Templates `rebate-volume` (agreement) and `rebate-program-volume` (programme). Scale thresholds are whole kilograms of
-goods shipped net of returns; a rate is a percent of the money turnover, so limit, goal and concession estimate stay money.
+goods shipped net of returns; the payout is a percent of the money of the same goods (owner decisions 2026-12-20,
+ADR-010). Code: `rebate-volume.ts`.
 
-- Kilograms are sales line quantities (stock unit) times one weight per stock unit: the variant `weight`, else the sales
-  unit weight divided by its ratio. A missing quantity or weight, or variants of one product that disagree, make the fact
-  unknown (logged with product ids): nothing is accrued, settled or recovered, never counted as zero.
-- The step reached by kilograms gives one rate for the whole money turnover (`volumeScale`). Slices and settlements keep
-  `volumeKg`; the settlement request sends it as `achievedVolumeKg` (omitted when returns made it negative).
+- The kilograms and the money come from the same analytics sales lines (`ListSalesLines`, contract v0.33.0,
+  `weight_kg` at sale). Goods without a weight (`weight_unknown`) are left out of both; their money is stored as
+  `unweighedAmount` and shown on progress, the settlement page and the client view. Unknown lines keep the fact unknown.
+- The data date of the fact is the analytics `data_as_of`.
+- No money goal stands beside a kilogram scale, on the document or per participant (`VOLUME_GOAL_NOT_ALLOWED`).
+- The step reached by kilograms gives one rate for that money (`volumeScale`). Slices and settlements keep `volumeKg`;
+  the settlement request sends it as `achievedVolumeKg` (omitted when returns made it negative). Limit and concession
+  estimate stay money. The price floor reserves the highest step, as for turnover.
 - A recovery takes the returned kilograms off the settled weight and re-reads the step.
-- There is no forecast and no "amount at goal": the goal is money, the steps are kilograms.
+- There is no forecast and no "amount at goal".
 - Migration `1791820000000-rebate-volume` also publishes the built-in draft template.
 
 ## Settlement

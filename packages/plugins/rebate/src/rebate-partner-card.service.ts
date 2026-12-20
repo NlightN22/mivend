@@ -129,10 +129,11 @@ export class RebatePartnerCardService {
             agreementUuid: string;
             factBase: number;
             volumeKg: number | null;
+            unweighedAmount: number | null;
             factDataDate: Date;
         }>(
             ctx,
-            `SELECT DISTINCT ON (s."agreementUuid") s."agreementUuid", s."factBase"::float8 AS "factBase", s."volumeKg"::float8 AS "volumeKg", s."factDataDate"
+            `SELECT DISTINCT ON (s."agreementUuid") s."agreementUuid", s."factBase"::float8 AS "factBase", s."volumeKg"::float8 AS "volumeKg", s."unweighedAmount"::float8 AS "unweighedAmount", s."factDataDate"
                FROM rebate_accrual_slice s JOIN rebate_agreement a
                  ON a.uuid = s."agreementUuid" AND a.version = s."agreementVersion"
               WHERE s."agreementUuid" = ANY($1::uuid[])
@@ -166,6 +167,7 @@ export class RebatePartnerCardService {
                           {
                               amount: fact.factBase,
                               volumeKg: fact.volumeKg,
+                              unweighedAmount: fact.unweighedAmount,
                               scale: agreement.scale as RebateScaleStep[],
                           },
                           agreement.scale as RebateScaleStep[],

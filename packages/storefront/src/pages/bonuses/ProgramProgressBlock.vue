@@ -85,6 +85,13 @@ const statusLabel = (code: string): string =>
                             })
                         }}
                     </p>
+                    <p v-if="p.progress.unweighedAmount" class="prog__muted">
+                        {{
+                            t('bonuses.progress.unweighed', {
+                                amount: formatMinor(p.progress.unweighedAmount, p.currency),
+                            })
+                        }}
+                    </p>
                     <MvProgressBar
                         v-if="p.progress.goalPercent != null"
                         :value="p.progress.goalPercent"

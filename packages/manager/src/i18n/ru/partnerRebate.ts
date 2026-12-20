@@ -244,6 +244,7 @@ export default {
         LIMIT_INVALID: 'лимит должен быть целой суммой больше нуля',
         GOAL_AMOUNT_INVALID: 'цель должна быть целой суммой больше нуля',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'ставка выше максимума шаблона',
+        VOLUME_GOAL_NOT_ALLOWED: 'со шкалой в килограммах денежная цель не задаётся',
     },
     outboxSkip: {
         recipientUnknown: 'Получатель бонуса не определён: укажите контрагента партнёра.',

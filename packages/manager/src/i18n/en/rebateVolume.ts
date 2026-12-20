@@ -6,4 +6,5 @@ export default {
     scaleFrom: 'Weight from',
     shipped: 'Shipped net of returns: {volume}',
     settlement: 'Shipped weight',
+    unweighed: 'Part not counted: goods without a weight, {amount}',
 };

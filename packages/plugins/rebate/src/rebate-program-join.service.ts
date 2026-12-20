@@ -20,6 +20,7 @@ import { RebateScopePort } from './rebate-scope-port';
 import { programLockKey, RebateProgramError } from './rebate-program-error';
 import { programScope } from './rebate-program-scope';
 import { goalKindIssues, validateJoin } from './rebate-program-validate';
+import { VOLUME_METRIC } from './rebate-volume';
 
 export interface JoinInput {
     programUuid: string;
@@ -38,6 +39,7 @@ interface ProgramRow {
     periodFrom: string;
     periodTo: string;
     goalKind: string;
+    metric: string;
     goalAmount: string | null;
     joiningModes: string[] | null;
 }
@@ -127,6 +129,10 @@ export class RebateProgramJoinService {
                     input.goalAmount,
                     input.goalPartnerCommitmentUuid,
                 );
+                const goalGiven = input.goalAmount !== null || !!input.goalPartnerCommitmentUuid;
+                if (program.metric === VOLUME_METRIC && goalGiven) {
+                    goalIssues.push('VOLUME_GOAL_NOT_ALLOWED');
+                }
                 if (goalIssues.length > 0) throw new RebateProgramError('INVALID', goalIssues);
                 const rejoin = existing ? rejoinOf(existing, program, input.comment) : null;
                 if (rejoin && !initiatorErpId) throw new RebateProgramError('NO_ERP_ID');
@@ -239,7 +245,7 @@ export class RebateProgramJoinService {
         const [row] = await ctxQuery<ProgramRow[]>(
             this.connection,
             ctx,
-            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p."goalKind", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
+            `SELECT p.currency, p.version, p.status, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo", p.metric, p."goalKind", p."goalAmount"::text AS "goalAmount", t.definition -> 'joiningModes' AS "joiningModes"
                FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid" WHERE p.uuid = $1 LIMIT 1`,
             [uuid],
         );

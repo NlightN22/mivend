@@ -62,12 +62,12 @@ export class RebateRegisterService {
                     ${agreementWholeAssortmentSql('"a"')} AS "wholeAssortment",
                     "a"."status", "a"."currency", "a"."periodFrom"::text AS "periodFrom",
                     "a"."periodTo"::text AS "periodTo", "a"."settlementInterval", "a".metric, "a"."scale", ${agreementGoalSql('"a"')}::float8 AS "goalAmount",
-                    "sl"."factBase"::float8 AS "factBase", "ac"."accrued"::float8 AS "expectedBonus",
+                    "sl"."factBase"::float8 AS "factBase", "sl"."volumeKg"::float8 AS "volumeKg", "ac"."accrued"::float8 AS "expectedBonus",
                     "ls"."number" AS "lastSettlementNumber",
                     "ls"."periodFrom"::text AS "lastSettlementPeriodFrom", "ls"."periodTo"::text AS "lastSettlementPeriodTo",
                     "ls"."amount"::float8 AS "lastSettlementAmount"
                ${AGREEMENT_FROM}
-               LEFT JOIN LATERAL (SELECT "factBase" FROM rebate_accrual_slice "s"
+               LEFT JOIN LATERAL (SELECT "factBase", "volumeKg" FROM rebate_accrual_slice "s"
                     WHERE "s"."agreementUuid" = "a"."uuid" AND "s"."agreementVersion" = "a"."version"
                     ORDER BY "s"."sliceTo" DESC, "s"."id" DESC LIMIT 1) "sl" ON true
                LEFT JOIN LATERAL (SELECT SUM("amountAccrued") AS "accrued" FROM rebate_accrual_slice "s"
@@ -120,7 +120,7 @@ export class RebateRegisterService {
                         AND "l"."periodTo" > "st"."periodTo")) AS "canRecalculate",
                     "st"."erpTransferStatus", "st"."erpId", "st"."erpTransferNote", "st"."correctsSettlementUuid",
                     "st"."kind", "st"."correctsSettlementUuid" AS "linkedSettlementUuid", "o"."number" AS "linkedSettlementNumber",
-                    "st"."recalculationVersion", "st"."baseFigure", "st"."volumeKg"::float8 AS "volumeKg",
+                    "st"."recalculationVersion", "st"."baseFigure", "st"."volumeKg"::float8 AS "volumeKg", "st"."unweighedAmount"::float8 AS "unweighedAmount",
                     (SELECT count(*) FROM rebate_settlement_line "ln" WHERE "ln"."settlementUuid" = "st"."uuid")::int AS "lineCount"
                ${SETTLEMENT_FROM} LEFT JOIN rebate_settlement "o" ON "o"."uuid" = "st"."correctsSettlementUuid" WHERE "st"."uuid" = $1 LIMIT 1`,
             [uuid],

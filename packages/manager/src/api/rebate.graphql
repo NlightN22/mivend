@@ -50,6 +50,7 @@ query RebateProgress($agreementUuid: String!) {
         missingToNext
         goalPercent
         volumeKg
+        unweighedAmount
         factBase
         dataDate
         assortment {
@@ -88,6 +89,7 @@ query RebateSettlements($agreementUuid: String!, $take: Int) {
         periodTo
         factBase
         volumeKg
+        unweighedAmount
         ratePercent
         amount
         status
@@ -179,6 +181,7 @@ query RebateSettlementCard($uuid: String!) {
         currency
         factBase
         volumeKg
+        unweighedAmount
         ratePercent
         settledBefore
         amount

@@ -27,6 +27,12 @@ export function mergeSalesLines(rows: SalesLine[]): SalesLine[] {
         found.quantity =
             found.quantity === null || row.quantity === null ? null : found.quantity + row.quantity;
         found.baseAmount += row.baseAmount;
+        if (found.weightGrams != null || row.weightGrams != null) {
+            found.weightGrams =
+                found.weightGrams == null || row.weightGrams == null
+                    ? null
+                    : found.weightGrams + row.weightGrams;
+        }
         found.documentNumber ??= row.documentNumber;
         if (Math.abs(row.baseAmount) > found.weight) {
             found.weight = Math.abs(row.baseAmount);
@@ -43,6 +49,7 @@ export function mergeSalesLines(rows: SalesLine[]): SalesLine[] {
             productErpId: entry.productErpId,
             quantity: entry.quantity,
             baseAmount: entry.baseAmount,
+            ...(entry.weightGrams === undefined ? {} : { weightGrams: entry.weightGrams }),
         }))
         .sort(
             (a, b) =>

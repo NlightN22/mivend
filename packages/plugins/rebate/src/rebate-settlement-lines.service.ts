@@ -8,6 +8,7 @@ import { allocateAcross, formatQuantity, mergeSalesLines } from './rebate-line-a
 import { RebateSalesLinesPort, type SalesLine } from './rebate-sales-lines';
 import { scopeOwnerOf } from './rebate-turnover-filter';
 import { countedSince } from './rebate-measure';
+import { isWeighed, VOLUME_METRIC } from './rebate-volume';
 
 export const MAX_SETTLEMENT_LINES = 100_000;
 const INSERT_BATCH = 5000;
@@ -15,6 +16,10 @@ const BASE_DOCUMENT_BATCH = 1000;
 const MAX_BASE_DOCUMENT_BATCHES = 20;
 const dayAfter = (day: string): string =>
     new Date(new Date(`${day}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
+
+// A volume rebate neither pays for nor recovers goods without a weight.
+const counts = (basis: RebateBasis, line: SalesLine): boolean =>
+    basis.metric !== VOLUME_METRIC || isWeighed(line);
 
 // The breakdown of a settlement by ERP document and product, and its allocation of the payable amount.
 @Injectable()
@@ -38,7 +43,9 @@ export class RebateSettlementLinesService {
             to,
         });
         if (!rows) return null;
-        const lines = mergeSalesLines(rows.filter(r => r.documentType === 'sale'))
+        const lines = mergeSalesLines(
+            rows.filter(r => r.documentType === 'sale' && counts(basis, r)),
+        )
             .filter(l => l.baseAmount > 0)
             .map(l => (l.quantity !== null && l.quantity <= 0 ? { ...l, quantity: null } : l));
         return lines.length > MAX_SETTLEMENT_LINES ? null : lines;
@@ -101,7 +108,11 @@ export class RebateSettlementLinesService {
         });
         if (!later) return null;
         const returns = later.filter(
-            r => r.documentType === 'return' && r.baseDocumentId && r.baseAmount < 0,
+            r =>
+                r.documentType === 'return' &&
+                r.baseDocumentId &&
+                r.baseAmount < 0 &&
+                counts(basis, r),
         );
         const ids = [...new Set(returns.map(r => r.baseDocumentId as string))];
         if (ids.length > BASE_DOCUMENT_BATCH * MAX_BASE_DOCUMENT_BATCHES) return null;

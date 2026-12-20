@@ -39,6 +39,16 @@ describe('validateDraft', () => {
         expect(validateDraft(draft(patch), rules)).toContain(code);
     });
 
+    it('refuses a money goal beside a kilogram scale', () => {
+        const volume = { ...rules, metrics: ['volume'] };
+        expect(validateDraft(draft({ metric: 'volume' }), volume)).toEqual([]);
+        for (const patch of [{ goalAmount: 500 }, { goalPartnerCommitmentUuid: 'c' }]) {
+            expect(validateDraft(draft({ metric: 'volume', ...patch }), volume)).toContain(
+                'VOLUME_GOAL_NOT_ALLOWED',
+            );
+        }
+    });
+
     it('does not cap the rate when the template has no ceiling', () => {
         expect(
             validateDraft(draft({ scale: [{ threshold: 1, ratePercent: 50 }] }), {

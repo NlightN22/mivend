@@ -1,8 +1,8 @@
 import type { RequestContext } from '@vendure/core';
 
 import type { AssortmentItemRef } from './rebate-assortment';
-import type { SalesLine } from './rebate-sales-lines';
-import type { RebateVolumeSource } from './rebate-volume';
+import type { RebateSalesLinesPort } from './rebate-sales-lines';
+import { volumeOf, type VolumeFact } from './rebate-volume';
 import { NO_SCOPE_DESCRIPTION, type RebateScopeDescription } from './rebate-scope-description';
 
 import type {
@@ -42,12 +42,13 @@ export class RebateFactPort {
     private source: RebateFactSource | null = null;
     private filters: RebateTurnoverFilterProvider | null = null;
 
-    private volumes: RebateVolumeSource | null = null;
+    private lines: RebateSalesLinesPort | null = null;
 
-    registerVolume(source: RebateVolumeSource): void {
-        this.volumes = source;
+    useLines(lines: RebateSalesLinesPort): void {
+        this.lines = lines;
     }
 
+    // Weight and money of the same sales lines, dated as analytics computed them; null is unknown.
     async volume(
         ctx: RequestContext,
         partnerUuid: string,
@@ -55,12 +56,19 @@ export class RebateFactPort {
         from: string,
         to: string,
         owner: RebateScopeOwner,
-    ): Promise<number | null> {
-        return (await this.volumes?.volume(ctx, partnerUuid, currency, from, to, owner)) ?? null;
-    }
-
-    async weigh(ctx: RequestContext, lines: SalesLine[]): Promise<number | null> {
-        return (await this.volumes?.weigh(ctx, lines)) ?? null;
+    ): Promise<VolumeFact | null> {
+        let asOf: Date | null = null;
+        const rows = await this.lines?.lines(ctx, owner, {
+            partnerUuid,
+            currency,
+            from,
+            to,
+            onDataAsOf: date => {
+                if (!asOf || date < asOf) asOf = date;
+            },
+        });
+        // Nothing was asked for a partner without counterparties.
+        return rows ? { ...volumeOf(rows), dataDate: asOf ?? new Date() } : null;
     }
 
     register(source: RebateFactSource): void {

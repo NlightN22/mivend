@@ -29,6 +29,7 @@ const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt 
 
 type ProgramProgress = RebateProgress & {
     volumeKg: number | null;
+    unweighedAmount: number | null;
     factBase: number;
     dataDate: Date;
     assortment: AssortmentProgress | null;

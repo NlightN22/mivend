@@ -15,6 +15,7 @@ import {
     thresholdForm,
     thresholdInput,
 } from './rebateDraft';
+import { VOLUME_METRIC } from './rebateVolume';
 import { applyProgramRules } from './templateTerms';
 
 // Only the single threshold is a figure of the programme; the other goal kinds set it per participant.
@@ -123,7 +124,8 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
         return { error: 'LIMIT_EMPTY' };
     const byItems = form.metric === ASSORTMENT_METRIC;
     const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
-    const goalText = byItems || !ownGoal(form.goalKind) ? '' : form.goalAmount.trim();
+    const noGoal = byItems || form.metric === VOLUME_METRIC || !ownGoal(form.goalKind);
+    const goalText = noGoal ? '' : form.goalAmount.trim();
     const scale = steps.map(s => ({
         threshold: thresholdInput(form.metric, s.threshold),
         ratePercent: toDecimal(s.rate, 4),

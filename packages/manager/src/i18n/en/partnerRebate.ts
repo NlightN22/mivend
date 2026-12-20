@@ -238,6 +238,7 @@ export default {
         LIMIT_INVALID: 'the limit must be a whole amount above zero',
         GOAL_AMOUNT_INVALID: 'the goal must be a whole amount above zero',
         RATE_ABOVE_TEMPLATE_MAXIMUM: 'a rate is above the template maximum',
+        VOLUME_GOAL_NOT_ALLOWED: 'a kilogram scale takes no money goal',
     },
     outboxSkip: {
         recipientUnknown:

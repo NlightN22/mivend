@@ -14,7 +14,6 @@ import { RebateSettlementLinesResolver } from './rebate-settlement-lines.resolve
 import { rebateSettlementLinesSchema } from './rebate-settlement-lines.schema';
 import { RebateRecoveryService } from './rebate-recovery.service';
 import { RebateSalesLinesPort } from './rebate-sales-lines';
-import { RebateVolumeService } from './rebate-volume.service';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateReviewResolver } from './rebate-review.resolver';
 import { rebateReviewSchema } from './rebate-review.schema';
@@ -191,7 +190,6 @@ import {
         RebateScopePort,
         RebateGoodsScopePort,
         RebateReserveRateService,
-        RebateVolumeService,
         RebatePartnerCardService,
         RebateRecipientService,
         RebateRecipientReadService,

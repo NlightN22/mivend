@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 sales_lines.proto (contract v0.30.0, go_package dropped, CounterpartySet inlined).
+// The consumer's copy of analytics.v1 sales_lines.proto (contract v0.33.0, go_package dropped, CounterpartySet inlined).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const SALES_LINES_PROTO = `
 syntax = "proto3";
@@ -96,6 +96,18 @@ message SalesLine {
   // At least one line of the row has no amount without VAT, the amount is then
   // empty, not zero.
   bool amount_unknown = 12;
+  // Net weight of the quantity in kilograms, three fraction digits, negative
+  // for a return: the quantity times the weight of the stock unit from the
+  // product card, as in ListPlanningFacts. Empty when weight_unknown.
+  string weight_kg = 13;
+  // The quantity is unknown or the product has no weight, the value is then
+  // empty, not zero.
+  bool weight_unknown = 14;
+  // Net volume of the packages in liters, three fraction digits, negative for a
+  // return. Empty when volume_unknown.
+  string volume_liters = 15;
+  // The quantity is unknown or the product has no volume.
+  bool volume_unknown = 16;
 }
 
 message ListSalesLinesResponse {

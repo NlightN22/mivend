@@ -20,6 +20,7 @@ export interface AgreementRow {
     scale: RebateScaleStep[];
     goalAmount: number | null;
     factBase: number | null;
+    volumeKg?: number | null;
     expectedBonus: number | null;
     lastSettlementNumber: string | null;
     lastSettlementPeriodFrom: string | null;
@@ -46,7 +47,7 @@ function goalOf(row: AgreementRow): RegisterGoal {
         : { goalKind: 'amount', goalValue: row.goalAmount, goalCurrency: row.currency };
 }
 
-const COMPUTATION_ONLY = ['scale', 'goalAmount'];
+const COMPUTATION_ONLY = ['scale', 'goalAmount', 'volumeKg'];
 
 // No accrual slice yet means the rate, step and bonus are unknown, never zero.
 export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Record<string, unknown> {
@@ -56,7 +57,10 @@ export function toAgreementItem(row: AgreementRow, owner?: RegisterOwner): Recor
     // Turnover alone says nothing about an assortment condition, so its rate and step stay unknown here; a growth one waits for its base.
     const unread =
         row.factBase === null || row.metric === ASSORTMENT_METRIC || row.metric === GROWTH_METRIC;
-    const progress = unread ? null : progressOf(scale, row.factBase as number, goalAmount);
+    // A volume scale is in kilograms.
+    const progress = unread
+        ? null
+        : progressOf(scale, row.volumeKg ?? (row.factBase as number), goalAmount);
     return {
         ...shown,
         ...goalOf(row),

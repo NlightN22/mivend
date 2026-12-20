@@ -139,6 +139,7 @@ export class RebateReviewService {
             Object.assign(settlement, {
                 factBase: turnover.amount,
                 volumeKg: turnover.volumeKg,
+                unweighedAmount: turnover.unweighedAmount,
                 ratePercent: String(accrual.ratePercent),
                 settledBefore: baseline,
                 amount,

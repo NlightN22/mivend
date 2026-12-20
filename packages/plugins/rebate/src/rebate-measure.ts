@@ -45,8 +45,10 @@ export interface RebateMeasure extends RebateTurnover {
     scale: RebateScaleStep[];
     assortment: AssortmentProgress | null;
     growth: GrowthProgress | null;
-    // Net shipped kilograms of a volume document; null for any other metric.
+    // Net shipped kilograms of a volume document, null for any other metric.
     volumeKg: number | null;
+    // Volume only: money of goods without a weight, outside the amount.
+    unweighedAmount: number | null;
 }
 
 export async function measureRebate(
@@ -59,23 +61,26 @@ export async function measureRebate(
 ): Promise<RebateMeasure | null> {
     const from = countedSince(since, document.countedFrom);
     const { partnerUuid, currency, scale, assortment: terms } = document;
+    const other = { assortment: null, growth: null, volumeKg: null, unweighedAmount: null };
+    if (document.metric === VOLUME_METRIC) {
+        const fact = await facts.volume(ctx, partnerUuid, currency, from, to, owner);
+        if (!fact) return null;
+        return {
+            ...other,
+            ...fact,
+            scale: volumeScale(scale, fact.volumeKg),
+        };
+    }
     const turnover = await facts.turnover(ctx, partnerUuid, currency, from, to, owner);
     if (!turnover) return null;
-    const other = { assortment: null, growth: null, volumeKg: null };
-    if (document.metric === VOLUME_METRIC) {
-        const volumeKg = await facts.volume(ctx, partnerUuid, currency, from, to, owner);
-        if (volumeKg === null) return null;
-        return { ...turnover, ...other, volumeKg, scale: volumeScale(scale, volumeKg) };
-    }
     if (document.growth) {
         const growth = growthProgress(document.growthBase, turnover.amount);
         const figure = growth.state === 'fixed' ? growth.base : null;
         return {
             ...turnover,
+            ...other,
             scale: figure ? growthScale(scale, figure.effective) : [],
-            assortment: null,
             growth,
-            volumeKg: null,
         };
     }
     if (!terms) return { ...turnover, ...other, scale };

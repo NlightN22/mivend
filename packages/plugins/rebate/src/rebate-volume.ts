@@ -1,22 +1,35 @@
-import type { RequestContext } from '@vendure/core';
-
 import { progressOf, rateFor, type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { SalesLine } from './rebate-sales-lines';
-import type { RebateScopeOwner } from './rebate-turnover-filter';
 
 export const VOLUME_METRIC = 'volume';
 
-export interface RebateVolumeSource {
-    // Signed kilograms of the lines (returns negative); null when a quantity or a weight is unknown.
-    weigh(ctx: RequestContext, lines: SalesLine[]): Promise<number | null>;
-    volume(
-        ctx: RequestContext,
-        partnerUuid: string,
-        currency: string,
-        from: string,
-        to: string,
-        owner: RebateScopeOwner,
-    ): Promise<number | null>;
+export interface VolumeFigure {
+    // Net kilograms of the goods with a weight; the scale thresholds compare to this.
+    volumeKg: number;
+    // Net money of the goods without a weight, left out of both the kilograms and the money base.
+    unweighedAmount: number;
+}
+
+export interface VolumeFact extends VolumeFigure {
+    amount: number;
+    dataDate: Date;
+}
+
+export const isWeighed = (line: SalesLine): boolean => line.weightGrams != null;
+
+// Signed: return lines carry negative weights.
+export const kilogramsOf = (lines: SalesLine[]): number =>
+    lines.reduce((sum, l) => sum + (l.weightGrams ?? 0), 0) / 1000;
+
+// The threshold goods and the paid goods are one set: the weighed lines of the document's scope.
+export function volumeOf(lines: SalesLine[]): Omit<VolumeFact, 'dataDate'> {
+    const weighed = lines.filter(isWeighed);
+    const money = (rows: SalesLine[]): number => rows.reduce((sum, l) => sum + l.baseAmount, 0);
+    return {
+        volumeKg: kilogramsOf(weighed),
+        amount: money(weighed),
+        unweighedAmount: money(lines.filter(l => !isWeighed(l))),
+    };
 }
 
 const grams = (kg: number): number => Math.round(kg * 1000) / 1000;
@@ -31,21 +44,25 @@ interface Fact {
     amount: number;
     scale: RebateScaleStep[];
     volumeKg?: number | null;
+    unweighedAmount?: number | null;
 }
 
-// Steps of a volume document are in kilograms, its goal stays money.
+// Steps of a volume document are in kilograms; it takes no money goal.
 export function measuredProgress(
     fact: Fact,
     documentScale: RebateScaleStep[],
     goalAmount: number | null,
-): RebateProgress & { volumeKg: number | null } {
+): RebateProgress & { volumeKg: number | null; unweighedAmount: number | null } {
     const volumeKg = fact.volumeKg ?? null;
-    if (volumeKg === null) return { ...progressOf(fact.scale, fact.amount, goalAmount), volumeKg };
+    const unweighedAmount = fact.unweighedAmount ?? null;
+    if (volumeKg === null) {
+        return { ...progressOf(fact.scale, fact.amount, goalAmount), volumeKg, unweighedAmount };
+    }
     const steps = progressOf(documentScale, volumeKg, null);
     return {
         ...steps,
         missingToNext: steps.missingToNext === null ? null : grams(steps.missingToNext),
-        goalPercent: progressOf([], fact.amount, goalAmount).goalPercent,
         volumeKg,
+        unweighedAmount,
     };
 }

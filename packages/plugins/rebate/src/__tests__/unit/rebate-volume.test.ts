@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { RebateFactPort } from '../../rebate-fact-source';
 import { measureRebate } from '../../rebate-measure';
-import { measuredProgress, volumeScale } from '../../rebate-volume';
+import { measuredProgress, volumeOf, volumeScale } from '../../rebate-volume';
 
 const ctx = {} as never;
 const SCALE = [
@@ -13,8 +13,10 @@ const owner = { kind: 'agreement', uuid: 'a' } as const;
 const document = { partnerUuid: 'p', currency: 'RUB', metric: 'volume', scale: SCALE };
 const facts = (volumeKg: number | null): RebateFactPort =>
     ({
-        turnover: async () => ({ amount: 900_000, dataDate: new Date() }),
-        volume: async () => volumeKg,
+        volume: async () =>
+            volumeKg === null
+                ? null
+                : { volumeKg, amount: 900_000, unweighedAmount: 0, dataDate: new Date() },
     }) as unknown as RebateFactPort;
 const measure = (volumeKg: number | null): ReturnType<typeof measureRebate> =>
     measureRebate(facts(volumeKg), ctx, document, '2027-01-01', '2027-03-31', owner);
@@ -32,14 +34,23 @@ describe('volume metric', () => {
         expect(await measure(null)).toBeNull();
     });
 
-    it('measures the steps in kilograms and the goal in money', async () => {
+    it('leaves goods without a weight out of the kilograms and the money', () => {
+        const lines = [2500, -500, null].map(weightGrams => ({ weightGrams, baseAmount: 100 }));
+        expect(volumeOf(lines as never)).toEqual({
+            volumeKg: 2,
+            amount: 200,
+            unweighedAmount: 100,
+        });
+    });
+
+    it('measures the steps in kilograms', async () => {
         const fact = await measure(1000.5);
-        expect(measuredProgress(fact as never, SCALE, 1_800_000)).toMatchObject({
+        expect(measuredProgress(fact as never, SCALE, null)).toMatchObject({
             ratePercent: 2,
             currentStep: 0,
             nextThreshold: 5000,
             missingToNext: 3999.5,
-            goalPercent: 50,
+            goalPercent: null,
             volumeKg: 1000.5,
         });
     });

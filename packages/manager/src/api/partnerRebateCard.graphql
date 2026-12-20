@@ -16,6 +16,7 @@ query RebatePartnerCard($partnerUuid: String!) {
                 missingToNext
                 goalPercent
                 volumeKg
+                unweighedAmount
                 factBase
                 dataDate
                 assortment {
@@ -73,6 +74,7 @@ query RebatePartnerCard($partnerUuid: String!) {
                 missingToNext
                 goalPercent
                 volumeKg
+                unweighedAmount
                 factBase
                 dataDate
                 assortment {

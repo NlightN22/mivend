@@ -129,7 +129,8 @@ export function draftToInput(
         ratePercent: toDecimal(s.rate, 4),
     }));
     const limit = form.limit.trim() === '' ? null : toMinor(form.limit);
-    const goalText = byItems || growing ? '' : form.goalAmount.trim();
+    const noGoal = byItems || growing || form.metric === VOLUME_METRIC;
+    const goalText = noGoal ? '' : form.goalAmount.trim();
     const growth = growing ? growthToInput(form.growth) : null;
     const goal = goalText === '' ? null : toMinor(goalText);
     const unreadable =
@@ -153,8 +154,7 @@ export function draftToInput(
             ratePercent: s.ratePercent as number,
         })),
         limitAmount: limit,
-        goalPartnerCommitmentUuid:
-            byItems || growing ? null : form.goalPartnerCommitmentUuid || null,
+        goalPartnerCommitmentUuid: noGoal ? null : form.goalPartnerCommitmentUuid || null,
         goalAmount: goal,
         assortment: byItems ? assortmentToInput(form.assortment) : null,
         growth,

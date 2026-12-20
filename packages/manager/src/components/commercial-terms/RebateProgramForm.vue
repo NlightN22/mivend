@@ -16,6 +16,7 @@ import RebateRewardSection from './RebateRewardSection.vue';
 import RebateScopeSection from './RebateScopeSection.vue';
 import { PROGRAM_FIELD_LABELS } from '../../utils/rebateFormLabels';
 import { ASSORTMENT_METRIC } from '../../utils/rebateAssortment';
+import { VOLUME_METRIC } from '../../utils/rebateVolume';
 import TemplateHint from './TemplateHint.vue';
 
 const props = defineProps<{ templates: RebateProgramTemplate[]; editing: RebateProgram | null }>();
@@ -44,7 +45,7 @@ const { view, hint } = useTemplateFields(() => template.value?.fieldRules);
 const showGoal = computed(
     () =>
         !view('goalAmount').hidden &&
-        form.value.metric !== ASSORTMENT_METRIC &&
+        ![ASSORTMENT_METRIC, VOLUME_METRIC].includes(form.value.metric) &&
         ownGoal(form.value.goalKind),
 );
 const participants = ref<InstanceType<typeof RebateScopeSection> | null>(null);

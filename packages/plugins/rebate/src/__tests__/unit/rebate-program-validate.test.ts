@@ -69,6 +69,14 @@ describe('validateProgram', () => {
         expect(validateProgram(draft(patch), rules)).toContain(code);
     });
 
+    it('refuses a money goal, own or per participant, beside a kilogram scale', () => {
+        const volume = { ...rules, metrics: ['volume'], goalKinds: ['threshold', 'agreed'] };
+        for (const patch of [{ goalKind: 'agreed' }, { goalAmount: 500 }]) {
+            const bad = draft({ metric: 'volume', goalKind: 'threshold', ...patch });
+            expect(validateProgram(bad, volume)).toContain('VOLUME_GOAL_NOT_ALLOWED');
+        }
+    });
+
     it('refuses a goal kind or policy the template does not list', () => {
         expect(validateProgram(draft(), { ...rules, goalKinds: undefined })).toContain(
             'GOAL_KIND_NOT_ALLOWED',

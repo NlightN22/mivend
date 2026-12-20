@@ -26,6 +26,7 @@ export interface ClientRebateProgress {
     nextStep: number | null;
     nextThreshold: number | null;
     volumeKg: number | null;
+    unweighedAmount: number | null;
     nextRatePercent: number | null;
     factAmount: number;
     missingToNext: number | null;
@@ -201,6 +202,7 @@ export class RebateClientReadService {
                 ? null
                 : amountAtGoal(agreement.scale, goal, limit, agreement.scaleMethod),
             volumeKg: turnover.volumeKg,
+            unweighedAmount: turnover.unweighedAmount,
             forecastTurnover: forecast?.forecastTurnover ?? null,
             forecastBonusAmount: forecast?.forecastBonusAmount ?? null,
             dataDate: turnover.dataDate,

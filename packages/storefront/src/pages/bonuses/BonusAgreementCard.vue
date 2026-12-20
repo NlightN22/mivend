@@ -95,6 +95,13 @@ const moneyScale = computed(
                         })
                     }}
                 </p>
+                <p v-if="progress.unweighedAmount" class="bon-muted" data-testid="bonus-unweighed">
+                    {{
+                        t('bonuses.progress.unweighed', {
+                            amount: money(progress.unweighedAmount),
+                        })
+                    }}
+                </p>
                 <MvProgressBar
                     v-if="progress.goalPercent != null"
                     :value="progress.goalPercent"

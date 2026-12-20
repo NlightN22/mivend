@@ -43,7 +43,7 @@ const stepInputs = (steps: RebateStepForm[]): FormIssue[] =>
 
 // A money goal belongs to a turnover document only.
 const goalInput = (form: { metric: string; goalAmount: string }): FormIssue[] =>
-    form.metric === ASSORTMENT_METRIC || form.metric === GROWTH_METRIC
+    [ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC].includes(form.metric)
         ? []
         : amount('goalAmount', form.goalAmount);
 

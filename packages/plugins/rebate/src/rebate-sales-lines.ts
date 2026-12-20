@@ -14,6 +14,8 @@ export interface SalesLine {
     productErpId: string;
     quantity: number | null;
     baseAmount: number;
+    // Net weight in grams, signed; absent or null when the source cannot say.
+    weightGrams?: number | null;
 }
 
 export interface SalesLinesQuery {
@@ -25,6 +27,8 @@ export interface SalesLinesQuery {
     counterpartyIds: number[] | null;
     condition: RebateGoodsCondition | null;
     documentIds?: string[];
+    // Told when the source last calculated the rows it returns.
+    onDataAsOf?: (date: Date) => void;
 }
 
 export interface RebateSalesLinesSource {
@@ -44,7 +48,9 @@ const lineKey = (l: SalesLine): string =>
 export class RebateSalesLinesPort {
     private source: RebateSalesLinesSource | null = null;
 
-    constructor(private readonly facts: RebateFactPort) {}
+    constructor(private readonly facts: RebateFactPort) {
+        facts.useLines(this);
+    }
 
     register(source: RebateSalesLinesSource): void {
         this.source = source;

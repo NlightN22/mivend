@@ -14,15 +14,13 @@ import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { accrualDelta, type Accrual } from './rebate-scale';
-import { VOLUME_METRIC, volumeScale } from './rebate-volume';
+import { kilogramsOf, VOLUME_METRIC, volumeScale } from './rebate-volume';
 
 export interface PrefetchedReturns {
     originalUuid: string;
     returns: SalesLine[] | null;
     // Assortment only: the item counts of the settled period without the returned goods.
     assortment: AssortmentProgress | null;
-    // Volume only: signed kilograms of the returned lines, null when unknown.
-    returnedKg: number | null;
 }
 
 const WARNED = new Set<string>();
@@ -75,12 +73,7 @@ export class RebateRecoveryService {
                       returns,
                   )
                 : null;
-        const returnedKg =
-            basis.metric === VOLUME_METRIC && returns?.length
-                ? await this.facts.weigh(ctx, returns)
-                : null;
         return {
-            returnedKg,
             originalUuid: original.uuid,
             returns: basis.assortment && !assortment ? null : returns,
             assortment,
@@ -121,9 +114,9 @@ export class RebateRecoveryService {
         if (basis.assortment && !assortment) return null;
         // An assortment or growth period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
         const byVolume = basis.metric === VOLUME_METRIC;
-        if (byVolume && (original.volumeKg === null || prefetched.returnedKg === null)) return null;
+        if (byVolume && original.volumeKg === null) return null;
         const volumeKg = byVolume
-            ? Math.max(0, (original.volumeKg as number) + (prefetched.returnedKg as number))
+            ? Math.max(0, (original.volumeKg as number) + kilogramsOf(returns))
             : null;
         const [paid] = await ctxQuery<Array<{ paid: string; version: number; others: string }>>(
             this.connection,
@@ -225,8 +218,8 @@ export class RebateRecoveryService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt", assortment)
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now(), $13)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", kind, "correctsSettlementUuid", "recalculationVersion", status, "reviewedAt", assortment, "volumeKg")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'recovery', $11, $12, 'confirmed', now(), $13, $14)
              ON CONFLICT ("correctsSettlementUuid", "recalculationVersion") WHERE kind = 'recovery' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -242,6 +235,7 @@ export class RebateRecoveryService {
                 original.uuid,
                 Number(paid.version) + 1,
                 assortmentCounts(assortment),
+                basis.metric === VOLUME_METRIC ? kilogramsOf(fresh) : null,
             ],
         );
         if (!row) return null;

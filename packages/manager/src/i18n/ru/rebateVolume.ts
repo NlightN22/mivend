@@ -8,4 +8,5 @@ export default {
     scaleFrom: 'Вес от',
     shipped: 'Отгружено за вычетом возвратов: {volume}',
     settlement: 'Отгруженный вес',
+    unweighed: 'Часть не учтена: товары без веса на {amount}',
 } satisfies typeof en;

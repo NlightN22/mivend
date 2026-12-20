@@ -101,6 +101,17 @@ const view = computed(() =>
         >
             {{ t('rebateVolume.shipped', { volume: formatKilograms(progress.volumeKg) }) }}
         </p>
+        <p
+            v-if="progress.unweighedAmount"
+            class="rebate-progress__meta"
+            data-testid="partner-rebate-unweighed"
+        >
+            {{
+                t('rebateVolume.unweighed', {
+                    amount: formatMoney(progress.unweighedAmount, agreement.currency),
+                })
+            }}
+        </p>
         <p class="rebate-progress__meta">
             {{
                 t('partners.rebate.base', {

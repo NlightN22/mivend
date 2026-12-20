@@ -91,6 +91,8 @@ export const rebateRegisterSchema: DocumentNode = gql`
         currency: String!
         "Net shipped kilograms of a volume settlement."
         volumeKg: Float
+        "Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units)."
+        unweighedAmount: Float
         factBase: Float!
         ratePercent: Float!
         settledBefore: Float!

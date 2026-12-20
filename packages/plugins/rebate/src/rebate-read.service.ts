@@ -127,7 +127,7 @@ export class RebateReadService {
             ctx,
             `SELECT uuid, number, "agreementUuid", "periodFrom"::text, "periodTo"::text, "factBase"::float8 AS "factBase",
                     "ratePercent"::float8 AS "ratePercent", "settledBefore"::float8 AS "settledBefore", (amount + "adjustmentAmount")::float8 AS amount,
-                    status, "erpTransferStatus", "baseFigure", "volumeKg"::float8 AS "volumeKg"
+                    status, "erpTransferStatus", "baseFigure", "volumeKg"::float8 AS "volumeKg", "unweighedAmount"::float8 AS "unweighedAmount"
                FROM rebate_settlement WHERE "agreementUuid" = $1 ORDER BY "periodTo" DESC LIMIT $2`,
             [agreementUuid, clampTake(take)],
         );
@@ -148,11 +148,16 @@ export class RebateReadService {
         if (agreement.assortment || agreement.growth)
             return this.liveProgress(ctx, agreementUuid, agreement);
         const [slice] = await ctxQuery<
-            Array<{ factBase: string; volumeKg: number | null; factDataDate: Date }>
+            Array<{
+                factBase: string;
+                volumeKg: number | null;
+                unweighedAmount: number | null;
+                factDataDate: Date;
+            }>
         >(
             this.connection,
             ctx,
-            `SELECT "factBase"::text AS "factBase", "volumeKg"::float8 AS "volumeKg", "factDataDate" FROM rebate_accrual_slice
+            `SELECT "factBase"::text AS "factBase", "volumeKg"::float8 AS "volumeKg", "unweighedAmount"::float8 AS "unweighedAmount", "factDataDate" FROM rebate_accrual_slice
               WHERE "agreementUuid" = $1 AND "agreementVersion" = $2 ORDER BY "sliceTo" DESC, id DESC LIMIT 1`,
             [agreementUuid, agreement.version],
         );
@@ -161,7 +166,7 @@ export class RebateReadService {
         const goal = agreement.goalAmount === null ? null : Number(agreement.goalAmount);
         return {
             ...measuredProgress(
-                { amount: factBase, volumeKg: slice.volumeKg, scale: agreement.scale },
+                { ...slice, amount: factBase, scale: agreement.scale },
                 agreement.scale,
                 goal,
             ),

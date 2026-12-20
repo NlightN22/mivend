@@ -1,6 +1,7 @@
 import { computed, type ComputedRef, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RebateProgramTemplate } from '../api/rebateProgram';
+import { VOLUME_METRIC } from '../utils/rebateVolume';
 import { codeLabel } from '../utils/rebateProgramView';
 import type { RebateProgramForm } from '../utils/rebateProgramDraft';
 
@@ -43,7 +44,13 @@ export function useRebateProgramOptions(
         options('partners.rebate.interval', template.value?.intervals ?? []),
     );
     const goalKindOptions = computed(() =>
-        options('commercialTerms.programs.goalKind', template.value?.goalKinds ?? []),
+        options(
+            'commercialTerms.programs.goalKind',
+            // Participant goals are money, which a kilogram scale does not take.
+            (template.value?.goalKinds ?? []).filter(
+                k => form.value.metric !== VOLUME_METRIC || k === 'threshold',
+            ),
+        ),
     );
     const budgetOptions = computed(() =>
         options('commercialTerms.programs.budgetPolicy', template.value?.budgetPolicies ?? []),

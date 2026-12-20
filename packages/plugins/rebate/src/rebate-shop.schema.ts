@@ -68,6 +68,8 @@ export const rebateShopSchema: DocumentNode = gql`
         factAmount: Float!
         missingToNext: Float
         volumeKg: Float
+        "Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units)."
+        unweighedAmount: Float
         goalPercent: Int
         amountIfEndedNow: Float!
         amountAtGoal: Float
@@ -127,6 +129,8 @@ export const rebateShopSchema: DocumentNode = gql`
         nextRatePercent: Float
         missingToNext: Float
         volumeKg: Float
+        "Volume only: money of goods without a weight, left out of the kilograms and the payout (minor units)."
+        unweighedAmount: Float
         goalPercent: Int
         dataDate: DateTime!
         assortment: ClientRebateAssortmentProgress
