@@ -144,6 +144,7 @@ export class RebateProgramResolver {
     ): Promise<Row> {
         assertSeesPartners(ctx);
         return guarded(async () => {
+            await this.visibility.assertPartner(ctx, args.partnerUuid);
             await this.joins.join(
                 ctx,
                 {
@@ -169,6 +170,7 @@ export class RebateProgramResolver {
     ): Promise<Row> {
         assertSeesPartners(ctx);
         return guarded(async () => {
+            await this.visibility.assertPartner(ctx, args.partnerUuid);
             await this.joins.exit(ctx, args.programUuid, args.partnerUuid, args.exitDate ?? null);
             return this.reads.participation(ctx, args.programUuid, args.partnerUuid);
         });

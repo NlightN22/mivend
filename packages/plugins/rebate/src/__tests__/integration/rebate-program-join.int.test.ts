@@ -158,7 +158,11 @@ describe('RebateProgramJoinService on real Postgres', () => {
         expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
 
         const decision = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
-        expect(await decisions.applyDecision(ctx, decision)).toEqual({ applied: true });
+        const applied = await Promise.all([
+            decisions.applyDecision(ctx, decision),
+            decisions.applyDecision(ctx, decision),
+        ]);
+        expect(applied.filter(r => r.applied)).toHaveLength(1);
         expect(await decisions.applyDecision(ctx, decision)).toMatchObject({ applied: false });
         expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('joined');
     });
