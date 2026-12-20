@@ -10,6 +10,7 @@
         { "path": "../staff-search" },
         { "path": "../access-control" },
         { "path": "../counterparty" },
+        { "path": "../rebate" },
         { "path": "../../shared" }
     ]
 }

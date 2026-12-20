@@ -13,6 +13,7 @@ import { RebateSettlementLinesReadService } from './rebate-settlement-lines-read
 import { RebateSettlementLinesResolver } from './rebate-settlement-lines.resolver';
 import { rebateSettlementLinesSchema } from './rebate-settlement-lines.schema';
 import { RebateRecoveryService } from './rebate-recovery.service';
+import { RebatePaymentPort } from './rebate-payment-port';
 import { RebateSalesLinesPort } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateReviewResolver } from './rebate-review.resolver';
@@ -156,6 +157,11 @@ import {
         RebateRecoveryService,
         RebateSettlementLinesReadService,
         {
+            provide: RebatePaymentPort,
+            useFactory: (facts: RebateFactPort) => new RebatePaymentPort(facts),
+            inject: [RebateFactPort],
+        },
+        {
             provide: RebateSalesLinesPort,
             useFactory: (facts: RebateFactPort) => new RebateSalesLinesPort(facts),
             inject: [RebateFactPort],
@@ -203,6 +209,7 @@ import {
         RebateSettlementOutboundService,
         RebateFactPort,
         RebateSalesLinesPort,
+        RebatePaymentPort,
         RebateScopePort,
         RebateGoodsScopePort,
         RebateReserveRateService,

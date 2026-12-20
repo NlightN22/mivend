@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { createTestConnection } from 'shared';
+
+import { RebateFactPort } from '../../rebate-fact-source';
+import { RebatePaymentPort } from '../../rebate-payment-port';
+import { RebateSettlementApprovalService } from '../../rebate-settlement-approval.service';
 import { AGREEMENT, ctx, reviewFixture } from './rebate-review-support';
 
 // Real Postgres: preparation and approval of a calculation; no step here ever gets an answer from the ERP.
@@ -188,6 +193,26 @@ describe('recipient that left the partner', () => {
         expect((await f.outbound.load(ctx, uuid))?.recipientErpId).toBe('cp-1');
         await leave();
         expect((await f.outbound.load(ctx, uuid))?.recipientErpId).toBeNull();
+    });
+
+    it('holds a settlement while the partner has an overdue debt and releases it once the debt is paid', async () => {
+        const uuid = await named();
+        let overdue: number | null = 70_000;
+        const payments = new RebatePaymentPort(new RebateFactPort());
+        payments.register({ paidShares: async () => new Map(), overdueDebt: async () => overdue });
+        const held = new RebateSettlementApprovalService(
+            createTestConnection(f.db),
+            { publish: async () => undefined } as never,
+            { enqueue: async () => undefined } as never,
+            { getActorErpId: async () => 'staff-1' } as never,
+            payments,
+        );
+        expect(await code(held.submit(ctx, uuid, 0))).toBe('OVERDUE_DEBT');
+        overdue = null;
+        expect(await code(held.submit(ctx, uuid, 0))).toBe('OVERDUE_DEBT');
+        expect(await stored(uuid)).toMatchObject({ status: 'created', revision: 0 });
+        overdue = 0;
+        expect(await code(held.submit(ctx, uuid, 0))).toBe('ok');
     });
 
     it('goes again once the recipient is a counterparty of the partner again', async () => {

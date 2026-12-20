@@ -446,6 +446,24 @@ confirmation and automatic joining, the approval kind in Work (see below).
   cancels its request (a queued one never leaves; a delivered one is cancelled by the sender task, migration
   `1791823000000-rebate-request-cancel`). A late decision is ignored; applying again files the next attempt.
 
+## Paid base and overdue-debt hold (#484)
+
+- **Only paid goods count.** The fact of a turnover or volume rebate (steps, accrual, settlement, progress) is the paid
+  part of the shipped sales. A sale is paid per sale, not per order, by the settlement ledger: the existing debt ageing
+  (`AGING_CTE`, oldest debt closed first) gives each sale document the share of its entries that is no longer open;
+  `RebatePaymentsAdapter` (plugin settlement) registers it in `RebatePaymentPort`. The fact port takes the sales lines of
+  the window, and the unpaid part (`unpaidAmount`, kilograms and money for volume) is cut off the analytics figure.
+- **Owner-open details (decided here).** A partly paid sale counts by its paid fraction; a return lowers the sale it
+  names and the fraction applies to what is left; a sale the ledger has no customer-contract entry for counts as unpaid;
+  the steps follow the paid turnover too (shipped is not the achievement base); growth rebates keep the shipped turnover,
+  because their base is fixed from shipped sales; without a registered payment source (no ledger) every sale counts as paid;
+  lines or ledger unreadable is an unknown fact, never the shipped figure.
+- **Overdue debt holds the bonus.** While the partner has overdue debt in the settlement currency, a settlement is kept
+  (calculated, reviewable) but is not sent to approval: `submit` refuses with `OVERDUE_DEBT` and the settlement card
+  carries `sendBlockedReason = OVERDUE_DEBT`, so the manager sees why. The check is live, so the hold lifts by itself once
+  the debt is paid; an unreadable debt holds too. Debt that falls overdue after the period end also holds (no snapshot is
+  stored). Closing a debt with the bonus (offset) is #518, not built.
+
 ## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
 
 A program carries `requiresAcceptance` (default false, set in the draft with `saveRebateProgramDraft`, fixed once approved like every other term) and the integer `termsVersion`, which is the program `version`: it rises each time a refused program returns to a draft, so an acceptance is of one approved text. The approval filing does not carry the flag yet.

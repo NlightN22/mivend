@@ -1,0 +1,154 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { dropTestSchema } from 'shared';
+
+import { RebatePaymentsAdapter } from '../../rebate-payments.adapter';
+import { createHarness, ctx, documentInput } from './settlement-harness';
+import type { Harness } from './settlement-harness';
+
+let h: Harness;
+let payments: RebatePaymentsAdapter;
+
+const PARTNER = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+const DAY = 86_400_000;
+const daysAgo = (n: number): Date => new Date(Date.now() - n * DAY);
+
+beforeAll(async () => {
+    h = await createHarness('settlement_rebate_payments');
+    await h.dataSource.query(
+        `ALTER TABLE "order" ADD COLUMN code varchar, ADD COLUMN "customFieldsCounterpartyid" varchar`,
+    );
+    await h.dataSource.query(
+        `CREATE TABLE contract (id serial primary key, "erpId" varchar, name varchar,
+            "contractKind" varchar, "paymentDelayDays" int, "isCustomerContract" boolean,
+            "controlledIndividually" boolean, "debtDaysLimit" int)`,
+    );
+    await h.dataSource.query(
+        `CREATE TABLE counterparty (id int primary key, "paymentDelayDays" int)`,
+    );
+    await h.dataSource.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
+    await h.dataSource.query(
+        `CREATE TABLE partner_counterparty (id serial primary key, "partnerId" int, "counterpartyId" int)`,
+    );
+    payments = new RebatePaymentsAdapter(h.connection, {} as never);
+});
+
+afterAll(async () => {
+    await h.dataSource.destroy();
+    await dropTestSchema(h.schema);
+});
+
+beforeEach(async () => {
+    await h.dataSource.query(
+        'TRUNCATE partner, partner_counterparty, settlement_document, settlement_balance, settlement_document_type, "order", contract, counterparty RESTART IDENTITY CASCADE',
+    );
+    await h.types.apply(ctx, {
+        documentType: 'Sale',
+        version: '2026-10-01T10:00:00Z',
+        isDeleted: false,
+        label: 'Sale',
+        category: 'sale',
+        customerVisible: true,
+        sortOrder: null,
+    });
+    h.counterparties.clear();
+    h.contracts.clear();
+    h.counterparties.set('cp-1', 1);
+    h.counterparties.set('cp-2', 2);
+    h.contracts.set('ct-1', 1);
+    await h.dataSource.query(
+        `INSERT INTO contract ("erpId", name, "contractKind", "paymentDelayDays", "isCustomerContract")
+         VALUES ('ct-1', 'Main', 'client', 10, true)`,
+    );
+    await h.dataSource.query(
+        `INSERT INTO counterparty (id, "paymentDelayDays") VALUES (1, 10), (2, 10)`,
+    );
+    await h.dataSource.query(`INSERT INTO partner (uuid) VALUES ('${PARTNER}'), ('${OTHER}')`);
+    await h.dataSource.query(
+        `INSERT INTO partner_counterparty ("partnerId", "counterpartyId") VALUES (1, 1), (2, 2)`,
+    );
+});
+
+const sale = async (
+    cp: string,
+    erpId: string,
+    number: string,
+    ageDays: number,
+    amount: number,
+): Promise<void> => {
+    await h.documents.apply(
+        ctx,
+        documentInput(erpId, {
+            number,
+            date: daysAgo(ageDays),
+            entries: [
+                {
+                    organizationErpId: 'org-1',
+                    counterpartyErpId: cp,
+                    contractErpId: 'ct-1',
+                    currency: 'RUB',
+                    amount,
+                    dueDate: null,
+                    orderLinks: [],
+                },
+            ],
+        }),
+    );
+};
+
+const pay = (cp: string, erpId: string, amount: number): Promise<void> =>
+    sale(cp, erpId, erpId, 1, -amount);
+
+const balance = (cp: string, closing: number): Promise<unknown> =>
+    h.balances.apply(ctx, {
+        key: `org-1:${cp}:ct-1`,
+        version: '2026-10-01T10:00:00Z',
+        isDeleted: false,
+        organizationErpId: 'org-1',
+        counterpartyErpId: cp,
+        contractErpId: 'ct-1',
+        currency: 'RUB',
+        openingDate: daysAgo(100),
+        openingBalance: 0,
+        closingBalance: closing,
+    });
+
+describe('RebatePaymentsAdapter (real Postgres)', () => {
+    it('closes the oldest sale first: a sale is paid per sale, not per order', async () => {
+        await sale('cp-1', 'd-old', '1', 40, 500);
+        await sale('cp-1', 'd-mid', '2', 30, 300);
+        await sale('cp-1', 'd-new', '3', 5, 200);
+        await pay('cp-1', 'pay-1', 650);
+        await balance('cp-1', 350);
+        const shares = await payments.paidShares(ctx, PARTNER, [
+            'd-old',
+            'd-mid',
+            'd-new',
+            'unknown',
+        ]);
+        expect([...shares].sort()).toEqual(
+            [
+                ['d-mid', 0.5],
+                ['d-new', 0],
+                ['d-old', 1],
+            ].sort(),
+        );
+    });
+
+    it('never shows the sales of another partner', async () => {
+        await sale('cp-2', 'd-foreign', '9', 40, 700);
+        await pay('cp-2', 'pay-2', 700);
+        await balance('cp-2', 0);
+        expect((await payments.paidShares(ctx, PARTNER, ['d-foreign'])).size).toBe(0);
+        expect((await payments.paidShares(ctx, OTHER, ['d-foreign'])).get('d-foreign')).toBe(1);
+    });
+
+    it('reports the overdue debt of the partner in its currency only', async () => {
+        await sale('cp-1', 'd-old', '1', 40, 500);
+        await sale('cp-1', 'd-fresh', '2', 3, 200);
+        await balance('cp-1', 700);
+        expect(await payments.overdueDebt(ctx, PARTNER, 'RUB')).toBe(50_000);
+        expect(await payments.overdueDebt(ctx, PARTNER, 'USD')).toBe(0);
+        expect(await payments.overdueDebt(ctx, OTHER, 'RUB')).toBe(0);
+    });
+});

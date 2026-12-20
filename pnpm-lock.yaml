@@ -2264,6 +2264,9 @@ importers:
       '@mivend/plugin-counterparty':
         specifier: workspace:*
         version: link:../counterparty
+      '@mivend/plugin-rebate':
+        specifier: workspace:*
+        version: link:../rebate
       '@mivend/plugin-staff-search':
         specifier: workspace:*
         version: link:../staff-search

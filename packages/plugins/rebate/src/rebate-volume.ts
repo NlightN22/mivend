@@ -12,6 +12,8 @@ export interface VolumeFigure {
 
 export interface VolumeFact extends VolumeFigure {
     amount: number;
+    // Money of weighed goods in sales not paid yet, left out of the kilograms and the amount.
+    unpaidAmount?: number;
     dataDate: Date;
 }
 

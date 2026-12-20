@@ -239,6 +239,11 @@ ordered quantity; this section is not implemented yet.
 - **Closing a debt with the bonus** (offset, offset act) is not built now; it is a low-priority follow-up, likely through
   ERP debt adjustments or separate documents.
 
+Choices made in implementing paid goods and the debt hold (#484), open to change by the owner: a partly paid sale counts
+by its paid fraction; a return lowers the sale it names; a sale without a customer-contract ledger entry counts as unpaid;
+the scale steps follow the paid turnover; growth keeps shipped turnover; the hold is checked live at approval time, not
+stored at the period end, and an unreadable debt holds. Details: `docs/rebate.md` "Paid base and overdue-debt hold".
+
 ## Owner decisions (recorded 2026-12-20: top-up and pages)
 
 - **Difference on a repriced prepaid order** (#514): the order waits; collecting the difference is a separate
