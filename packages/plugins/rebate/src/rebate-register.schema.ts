@@ -60,8 +60,6 @@ export const rebateRegisterSchema: DocumentNode = gql`
         periodFrom: String!
         periodTo: String!
         currency: String!
-        "Net shipped kilograms of a volume settlement."
-        volumeKg: Float
         "Turnover from the start of the agreement or program period to the period end."
         factBase: Float!
         amount: Float!
@@ -91,6 +89,8 @@ export const rebateRegisterSchema: DocumentNode = gql`
         periodFrom: String!
         periodTo: String!
         currency: String!
+        "Net shipped kilograms of a volume settlement."
+        volumeKg: Float
         factBase: Float!
         ratePercent: Float!
         settledBefore: Float!
