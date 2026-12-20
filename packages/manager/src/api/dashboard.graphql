@@ -58,6 +58,13 @@ query DashboardOrders(
                 firstName
                 lastName
             }
+            counterparty {
+                shortName
+                currentPartner {
+                    id
+                    name
+                }
+            }
         }
     }
 }

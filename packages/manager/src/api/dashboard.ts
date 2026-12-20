@@ -18,6 +18,14 @@ export interface ActivityItem {
     at: string;
 }
 
+// The counterparty is who the order is for; an ERP-originated order's portal customer is only a technical account.
+export function orderClientName(
+    order: Pick<RecentOrder, 'customer' | 'counterparty'>,
+): string | null {
+    if (order.counterparty?.shortName) return order.counterparty.shortName;
+    return order.customer ? `${order.customer.firstName} ${order.customer.lastName}` : null;
+}
+
 // No unified activity/event log exists yet, so this is a best-effort merge of recent orders
 // and the approvals waiting for the user in the Work service, not a real feed.
 export function buildActivityFeed(
@@ -31,9 +39,7 @@ export function buildActivityFeed(
             id: `order-${order.code}`,
             text: tr('dashboardParts.activity.orderPlaced', {
                 code: order.code,
-                customer: order.customer
-                    ? `${order.customer.firstName} ${order.customer.lastName}`
-                    : tr('dashboardParts.activity.aCustomer'),
+                customer: orderClientName(order) ?? tr('dashboardParts.activity.aCustomer'),
             }),
             at: order.orderPlacedAt as string,
         }));

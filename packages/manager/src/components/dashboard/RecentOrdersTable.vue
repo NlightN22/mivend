@@ -6,7 +6,9 @@ import { useRouter } from 'vue-router';
 import type { Column } from 'element-plus';
 import { MvTable, MvStatusBadge, formatDocumentNumber } from '@mivend/ui-kit';
 import type { TableRow, StatusBadgeVariant } from '@mivend/ui-kit';
-import type { RecentOrder } from '../../api/dashboard';
+import { RouterLink } from 'vue-router';
+import { orderClientName, type RecentOrder } from '../../api/dashboard';
+import { toPartnerRef, type PartnerRef } from '../../api/counterpartyParties';
 import { ORDER_STATE_LABEL, ORDER_STATE_BADGE_VARIANT } from '../../api/orders';
 
 const props = defineProps<{ orders: RecentOrder[] }>();
@@ -20,6 +22,21 @@ const columns = computed<Column<TableRow>[]>(() => [
         title: t('dashboardParts.orders.customer'),
         dataKey: 'customer',
         width: 160,
+    },
+    {
+        key: 'partner',
+        title: t('dashboardParts.orders.partner'),
+        dataKey: 'partner',
+        width: 160,
+        cellRenderer: ({ rowData }) => {
+            const partner = (rowData as TableRow).partner as PartnerRef | null;
+            if (!partner) return h('span', '—');
+            return h(
+                RouterLink,
+                { to: `/partners/${partner.id}`, onClick: (e: Event) => e.stopPropagation() },
+                () => partner.name,
+            );
+        },
     },
     {
         key: 'state',
@@ -49,7 +66,8 @@ const rows = computed<TableRow[]>(() =>
     props.orders.map(order => ({
         code: order.code,
         codeDisplay: formatDocumentNumber(order.code),
-        customer: order.customer ? `${order.customer.firstName} ${order.customer.lastName}` : '—',
+        customer: orderClientName(order) ?? '—',
+        partner: toPartnerRef(order.counterparty?.currentPartner),
         state: ORDER_STATE_LABEL[order.state] ?? order.state,
         stateVariant: ORDER_STATE_BADGE_VARIANT[order.state] ?? 'neutral',
         total: formatMoney(order.totalWithTax, order.currencyCode),

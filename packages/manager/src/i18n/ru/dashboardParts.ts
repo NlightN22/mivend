@@ -58,6 +58,7 @@ const dashboardParts: typeof en = {
     orders: {
         order: 'Заказ',
         customer: 'Контрагент',
+        partner: 'Партнёр',
         status: 'Статус',
         total: 'Сумма',
         date: 'Дата',

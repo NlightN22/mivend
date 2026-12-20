@@ -56,6 +56,7 @@ export default {
     orders: {
         order: 'Order',
         customer: 'Counterparty',
+        partner: 'Partner',
         status: 'Status',
         total: 'Total',
         date: 'Date',
