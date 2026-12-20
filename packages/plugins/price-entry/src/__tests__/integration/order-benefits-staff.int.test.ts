@@ -89,7 +89,9 @@ beforeAll(async () => {
         CREATE TABLE price_decision_trace (id serial PRIMARY KEY, "orderId" int, "orderLineId" int,
             "confirmationNo" int, kind varchar, "ruleId" varchar, percent double precision);
         CREATE TABLE marketing_activity (id serial PRIMARY KEY, "registryEntryId" int, scope varchar,
-            "publishedToClient" boolean)`);
+            "publishedToClient" boolean, budget bigint);
+        CREATE TABLE marketing_budget_consumption ("activityId" int, "orderId" int, amount bigint,
+            status varchar)`);
     const base = catalogConnection(ds);
     const connection = {
         ...base,

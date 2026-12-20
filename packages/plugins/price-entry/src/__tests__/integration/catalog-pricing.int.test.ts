@@ -15,6 +15,7 @@ import {
     CATALOG_ENTITIES,
     PLAIN_CTX,
     buildCatalogServices,
+    createBudgetTables,
     createCatalogTables,
     seedCatalog,
     stubCalls,
@@ -45,6 +46,7 @@ beforeAll(async () => {
     });
     await ds.initialize();
     await createCatalogTables(ds);
+    await createBudgetTables(ds);
     build();
 });
 

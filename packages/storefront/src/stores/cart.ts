@@ -48,6 +48,7 @@ interface MutationResult {
 }
 
 const COUNTERPARTY_INACTIVE_CODE = 'error.counterparty-inactive';
+const BUDGET_PRICE_CHANGED_CODE = 'error.marketing-budget-price-changed';
 
 function isCounterpartyInactive(result: MutationResult | null | undefined): boolean {
     return (
@@ -393,6 +394,13 @@ export const useCartStore = defineStore('cart', () => {
         const transitionResult = await shopApi(TransitionToArrangingPaymentDocument);
         const transition = transitionResult.transitionOrderToState;
         if (!transition || transition.__typename !== 'Order') {
+            const refusal = transition as MutationResult | null;
+            if (refusal?.transitionError === BUDGET_PRICE_CHANGED_CODE) {
+                // The server has already recalculated the cart: show it, the next attempt confirms it.
+                await fetchCart();
+                notify(i18n.global.t('cartErrors.promotionBudgetPriceChanged'), 'error');
+                return false;
+            }
             notify(
                 isCounterpartyInactive(transition as MutationResult | null)
                     ? i18n.global.t('cartErrors.counterpartyInactive')

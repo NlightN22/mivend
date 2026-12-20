@@ -21,6 +21,7 @@ import { MarketingBudgetService } from '../../marketing-budget.service';
 const ENTITIES = [DiscountRegistryEntry, MarketingActivity, MarketingBudgetConsumption];
 const { schema, extra } = testSchemaOptions('marketing_budget');
 const RULE = 'portal-rule-1';
+const RULE_B = 'portal-rule-2';
 const ctx = { copy: () => ctx } as unknown as RequestContext;
 
 let dataSource: DataSource;
@@ -28,28 +29,66 @@ let connection: ReturnType<typeof createTestConnection>;
 let service: MarketingBudgetService;
 let notices: number[] = [];
 let repriced: number[] = [];
+let active: string[] = [];
+
+// Two activities on one line: A takes 72 gross (60 without VAT), B 36 gross (30).
+const RULES = [
+    { rule: RULE, price: 928 },
+    { rule: RULE_B, price: 964 },
+];
 
 const order = (id: number, state = 'AddingItems'): Order =>
     ({
         id,
         state,
         customFields: {},
+        totalWithTax: 928,
         lines: [{ id: id * 10, quantity: 1, listPriceIncludesTax: true, taxRate: 20 }],
     }) as unknown as Order;
 
-// Every order takes 72 gross, 60 without VAT.
-const traceFor = async (_ctx: RequestContext, o: Order): Promise<Map<string, unknown>> =>
-    new Map([
-        [String(o.lines[0].id), { basePrice: 1000, customerPrice: 928, winner: { ruleId: RULE } }],
-    ]);
+// The best rule the real exclusion leaves the order, as price resolution would pick it.
+async function winner(
+    c: RequestContext,
+    o: Order,
+    memo: LookupMemo,
+): Promise<{ rule?: string; price: number }> {
+    const ids = RULES.map(r => r.rule);
+    const hidden = await budgetExcludedRuleIds(connection, c, ids, memo);
+    return RULES.find(r => active.includes(r.rule) && !hidden.has(r.rule)) ?? { price: 1000 };
+}
 
-async function seed(budget: number | null): Promise<void> {
+const traceFor = async (
+    c: RequestContext,
+    o: Order,
+    memo: LookupMemo,
+): Promise<Map<string, unknown>> => {
+    const { rule, price } = await winner(c, o, memo);
+    const trace = { basePrice: 1000, customerPrice: price, winner: rule ? { ruleId: rule } : null };
+    return new Map([[String(o.lines[0].id), trace]]);
+};
+
+const reprice = async (c: RequestContext, o: Order): Promise<void> => {
+    const memo = new LookupMemo();
+    memo.set(BUDGET_ORDER_KEY, o);
+    (o as { totalWithTax: number }).totalWithTax = (await winner(c, o, memo)).price;
+    repriced.push(Number(o.id));
+};
+
+// The transition as core runs it: check, then book unless the check refused, in one transaction.
+const confirm = (o: Order): Promise<boolean> =>
+    connection.withTransaction({} as RequestContext, async txCtx => {
+        const dearer = await service.check(txCtx, o);
+        if (!dearer) await service.book(txCtx, o);
+        return dearer;
+    });
+
+async function seed(budget: number | null, rule = RULE, number = '7001'): Promise<void> {
     const entry = await dataSource
         .getRepository(DiscountRegistryEntry)
-        .save(new DiscountRegistryEntry({ number: '1', ruleErpId: RULE, status: 'materialized' }));
+        .save(new DiscountRegistryEntry({ number, ruleErpId: rule, status: 'materialized' }));
     await dataSource.getRepository(MarketingActivity).save(
         new MarketingActivity({
-            number: '7001',
+            number,
             title: 'Promotion',
             budget,
             periodFrom: new Date(),
@@ -60,6 +99,7 @@ async function seed(budget: number | null): Promise<void> {
             createdBy: 'manager-1',
         }),
     );
+    active.push(rule);
 }
 
 const rows = async (): Promise<Array<[number, number, string]>> =>
@@ -88,13 +128,17 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
-    connection = createTestConnection(dataSource);
+    // As TransactionalConnection does, every transaction context can be copied.
+    const base = createTestConnection(dataSource);
+    connection = {
+        getRepository: base.getRepository.bind(base),
+        withTransaction: (c: RequestContext, work: (tx: RequestContext) => Promise<unknown>) =>
+            base.withTransaction(c, tx => work(Object.assign(tx, { copy: () => tx }))),
+    } as unknown as typeof base;
     service = new MarketingBudgetService(
         connection,
         {
-            applyPriceAdjustments: async (_c: unknown, o: Order) => {
-                repriced.push(Number(o.id));
-            },
+            applyPriceAdjustments: (c: RequestContext, o: Order) => reprice(c, o),
         } as never,
         { traceFor, forget: () => undefined } as never,
         {
@@ -114,6 +158,7 @@ afterAll(async () => {
 beforeEach(async () => {
     notices = [];
     repriced = [];
+    active = [];
     await dataSource.query(
         'TRUNCATE marketing_budget_consumption, marketing_activity, discount_registry_entry RESTART IDENTITY CASCADE',
     );
@@ -122,28 +167,60 @@ beforeEach(async () => {
 describe('marketing activity budget', () => {
     it('books the discount without VAT once per order, however often it is confirmed', async () => {
         await seed(200);
-        await service.confirm(ctx, order(1));
-        await service.confirm(ctx, order(1));
+        expect(await confirm(order(1))).toBe(false);
+        expect(await confirm(order(1))).toBe(false);
         expect(await rows()).toEqual([[1, 60, 'reserved']]);
         expect(notices).toEqual([]);
         expect(repriced).toEqual([]);
     });
 
-    it('never overdraws on concurrent confirmations, takes the activity off the loser and notifies once', async () => {
+    it('never overdraws on concurrent confirmations, refuses the dearer orders and notifies once', async () => {
         await seed(100);
-        await Promise.all([1, 2, 3, 4].map(id => service.confirm(ctx, order(id))));
+        const dearer = await Promise.all([1, 2, 3, 4].map(id => confirm(order(id))));
+        expect(dearer.filter(Boolean)).toHaveLength(3);
         const booked = await rows();
         expect(booked.filter(r => r[2] === 'reserved')).toHaveLength(1);
         expect(booked.filter(r => r[2] === 'refused')).toHaveLength(3);
-        expect(repriced).toHaveLength(3);
         expect(notices).toEqual([60]);
-        const loser = booked.find(r => r[2] === 'refused')![0];
-        expect(await excluded(order(loser, 'ArrangingPayment'))).toEqual([`${RULE}:step-1`]);
+    });
+
+    it('refuses a confirmation that got dearer once, then confirms the recalculated cart', async () => {
+        await seed(50);
+        const cart = order(1);
+        expect(await confirm(cart)).toBe(true);
+        expect(cart.totalWithTax).toBe(1000);
+        expect(await rows()).toEqual([[1, 60, 'refused']]);
+        expect(await excluded(cart)).toEqual([`${RULE}:step-1`]);
+        expect(await confirm(cart)).toBe(false);
+        expect(await rows()).toEqual([[1, 60, 'refused']]);
+    });
+
+    it('books the activity that takes over from a refused one', async () => {
+        await seed(50);
+        await seed(30, RULE_B, '7002');
+        const cart = order(1);
+        expect(await confirm(cart)).toBe(true);
+        expect(cart.totalWithTax).toBe(964);
+        expect(await confirm(cart)).toBe(false);
+        const booked = (await rows()).map(r => [r[1], r[2]]);
+        expect(booked.sort()).toEqual([
+            [30, 'reserved'],
+            [60, 'refused'],
+        ]);
+    });
+
+    it('takes off both activities when neither fits', async () => {
+        await seed(50);
+        await seed(10, RULE_B, '7002');
+        const cart = order(1);
+        expect(await confirm(cart)).toBe(true);
+        expect(cart.totalWithTax).toBe(1000);
+        expect((await rows()).map(r => r[2])).toEqual(['refused', 'refused']);
     });
 
     it('keeps the activity on the order that spent the budget and hides it from new ones', async () => {
         await seed(60);
-        await service.confirm(ctx, order(1));
+        await confirm(order(1));
         expect(notices).toEqual([60]);
         expect(await excluded(order(1, 'PaymentAuthorized'))).toEqual([]);
         expect(await excluded(order(2))).toEqual([`${RULE}:step-1`]);
@@ -152,21 +229,24 @@ describe('marketing activity budget', () => {
 
     it('gives the amount back on cancellation and on return to the cart, idempotently', async () => {
         await seed(60);
-        await service.confirm(ctx, order(1));
+        await confirm(order(1));
         await service.release(ctx, 1);
         await service.release(ctx, 1);
         expect(await rows()).toEqual([[1, 60, 'released']]);
         expect(await excluded(order(2))).toEqual([]);
-        await service.confirm(ctx, order(2));
+        await confirm(order(2));
         await service.forget(ctx, 2);
         expect(await excluded(order(3))).toEqual([]);
         expect(notices).toEqual([60]);
     });
 
-    it('books nothing for an activity without a budget', async () => {
+    it('books nothing for an activity without a budget or for a synced replica', async () => {
         await seed(null);
-        await service.confirm(ctx, order(1));
+        await confirm(order(1));
+        await seed(10, RULE_B, '7002');
+        const replica = order(2);
+        (replica.customFields as { sourceOrderId?: string }).sourceOrderId = 'origin-1';
+        expect(await confirm(replica)).toBe(false);
         expect(await rows()).toEqual([]);
-        expect(await excluded(null)).toEqual([]);
     });
 });

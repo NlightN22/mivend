@@ -289,6 +289,25 @@ describe('cart store checkout', () => {
         },
     );
 
+    it('shows the recalculated cart when confirmation was refused for a dearer total', async () => {
+        const store = useCartStore();
+        useCheckoutStore().setDelivery('pickup');
+        vi.mocked(shopApi)
+            .mockResolvedValueOnce({
+                eligibleShippingMethods: [{ id: '1', code: 'pickup' }],
+            } as never)
+            .mockResolvedValueOnce({ setOrderShippingMethod: { __typename: 'Order' } } as never)
+            .mockResolvedValueOnce({
+                transitionOrderToState: {
+                    __typename: 'OrderStateTransitionError',
+                    transitionError: 'error.marketing-budget-price-changed',
+                },
+            } as never)
+            .mockResolvedValue({ activeOrder: null } as never);
+        expect(await store.beginCheckout()).toBe(false);
+        expect(vi.mocked(shopApi).mock.calls.length).toBeGreaterThan(3);
+    });
+
     it('refuses checkout when the selected delivery type has no eligible method', async () => {
         const store = useCartStore();
         useCheckoutStore().setDelivery('courier');

@@ -66,8 +66,10 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   given back on cancellation and dropped when the order returns to the cart. It is never overdrawn: an order takes
   its whole amount or none of the activity. Once the budget is spent, carts no longer get the activity; placed orders
   keep it. The author is notified once. Previews consume nothing (ADR-010; owner 2026-12-20).
-- Not booked: line edits after confirmation. A cart that does not fit into a budget that is not yet spent shows the
-  discount until it is confirmed, where its price is calculated again without it.
+- A refused activity is replaced by the next benefit, which may be another budgeted activity; that one is checked too.
+  If the order gets dearer, confirmation fails with `error.marketing-budget-price-changed`: the cart is already
+  recalculated, the customer sees the new total and confirms again. Synced replicas and ERP orders are not booked.
+- Not booked: line edits after confirmation.
 - Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
 - Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
   grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)

@@ -13,6 +13,7 @@ import {
     buildCatalogServices,
     CATALOG_ENTITIES,
     CatalogRule,
+    createBudgetTables,
     createCatalogTables,
     grants,
     RETAIL,
@@ -45,6 +46,7 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await createCatalogTables(dataSource);
+    await createBudgetTables(dataSource);
     services = buildCatalogServices(dataSource);
 });
 

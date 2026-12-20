@@ -5,8 +5,8 @@ import { documentRuleErpId, isPortalOrigin } from './ladder-rules';
 import { type LookupMemo, memoized } from './lookup-memo';
 
 export const BUDGET_ORDER_KEY = 'budget:order';
-// Set for the pass that measures what an order would take, so the budget does not hide it.
-export const BUDGET_IGNORE_KEY = 'budget:ignore';
+// Set for the pass that measures what an order would take: only the documents it names are hidden.
+export const BUDGET_MEASURE_KEY = 'budget:measure';
 
 const NEW_ORDER_STATES = ['Created', 'AddingItems', 'Draft'];
 
@@ -18,7 +18,11 @@ export async function budgetExcludedRuleIds(
     memo?: LookupMemo,
 ): Promise<Set<string>> {
     const documents = [...new Set(ruleErpIds.filter(isPortalOrigin).map(documentRuleErpId))];
-    if (documents.length === 0 || memo?.has(BUDGET_IGNORE_KEY)) return new Set();
+    if (documents.length === 0) return new Set();
+    if (memo?.has(BUDGET_MEASURE_KEY)) {
+        const hidden = await memoized(memo, BUDGET_MEASURE_KEY, async () => new Set<string>());
+        return new Set(ruleErpIds.filter(id => hidden.has(documentRuleErpId(id))));
+    }
     const order = await memoized<Order | null>(memo, BUDGET_ORDER_KEY, async () => null);
     const orderId = order?.id != null ? Number(order.id) : null;
     const isNew = !order || NEW_ORDER_STATES.includes(order.state);
@@ -48,7 +52,10 @@ async function spentDocuments(
            JOIN marketing_activity m ON m."registryEntryId" = e."id"
           WHERE m."budget" IS NOT NULL AND e."ruleErpId" = ANY($1::text[])
             AND (EXISTS (SELECT 1 FROM marketing_budget_consumption r
-                          WHERE r."activityId" = m."id" AND r."orderId" = $2 AND r."status" = 'refused')
+                          WHERE r."activityId" = m."id" AND r."orderId" = $2 AND r."status" = 'refused'
+                            AND (NOT $3::boolean OR r."amount" + (SELECT COALESCE(SUM(c."amount"), 0)
+                                  FROM marketing_budget_consumption c
+                                 WHERE c."activityId" = m."id" AND c."status" = 'reserved') > m."budget"))
               OR ($3::boolean
                   AND NOT EXISTS (SELECT 1 FROM marketing_budget_consumption r
                           WHERE r."activityId" = m."id" AND r."orderId" = $2 AND r."status" = 'reserved')

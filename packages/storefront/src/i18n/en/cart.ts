@@ -90,6 +90,8 @@ export default {
         deliveryUnavailable: 'Selected delivery type is not available for this order',
         shippingFailed: 'Could not set shipping method',
         paymentFailed: 'Could not proceed to payment',
+        promotionBudgetPriceChanged:
+            'A promotion has used up its budget and the total has gone up. Check the new total and place the order again',
         counterpartyInactive:
             'Orders cannot be placed for this account right now. Please contact your manager',
     },
