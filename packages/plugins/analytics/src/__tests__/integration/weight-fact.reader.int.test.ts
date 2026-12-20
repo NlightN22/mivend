@@ -9,6 +9,7 @@ import {
 } from 'shared';
 
 import type { SalesLineRow, SalesLinesRequest } from '../../sales-lines/sales-lines.client';
+import { ContractConsumptionUnavailableError } from '@mivend/plugin-counterparty';
 import { WeightFactReader, type WeightSubject } from '../../sales-lines/weight-fact.reader';
 
 // Real Postgres for the document to contract lookup; analytics is the double.
@@ -52,6 +53,7 @@ const LINES = [
     line('mine', { weightKg: '', weightUnknown: true, amount: '40.00' }),
     line('other-contract'),
     line('not-mirrored'),
+    line('no-contract'),
 ];
 
 let asked: SalesLinesRequest[];
@@ -75,7 +77,7 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE erp_sales_document ("erpId" varchar, "contractId" varchar)`);
     await db.query(
-        `INSERT INTO erp_sales_document VALUES ('mine', 'k1'), ('other-contract', 'k2')`,
+        `INSERT INTO erp_sales_document VALUES ('mine', 'k1'), ('other-contract', 'k2'), ('no-contract', NULL)`,
     );
 });
 
@@ -92,7 +94,7 @@ describe('weight fact reader', () => {
                 weightKg: '7.500',
                 leftOut: {
                     lines: 1,
-                    unknownDocuments: 1,
+                    unknownDocuments: 2,
                     amounts: [{ currency: 'RUB', amount: '40.000' }],
                 },
             }),
@@ -105,6 +107,19 @@ describe('weight fact reader', () => {
 
     it('counts every document for a partner subject', async () => {
         const figures = await reader().read(ctx, [subject()]);
-        expect(figures.get('a')?.[0].weightKg).toBe('27.500');
+        expect(figures.get('a')?.[0].weightKg).toBe('37.500');
+    });
+
+    it('reports a read above its limits as unavailable, never as zero', async () => {
+        const many = Array.from({ length: 101 }, (_, i) =>
+            subject({
+                key: `k${i}`,
+                from: `2026-01-${String((i % 28) + 1).padStart(2, '0')}`,
+                to: `2026-12-${String(Math.floor(i / 28) + 1).padStart(2, '0')}`,
+            }),
+        );
+        await expect(reader().read(ctx, many)).rejects.toBeInstanceOf(
+            ContractConsumptionUnavailableError,
+        );
     });
 });

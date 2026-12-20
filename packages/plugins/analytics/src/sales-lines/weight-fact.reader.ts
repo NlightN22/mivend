@@ -5,7 +5,7 @@ import {
     sumDecimals,
     type ConsumptionFigure,
 } from '@mivend/plugin-counterparty';
-import { ctxQueryBounded, QueryTooLargeError } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
@@ -32,6 +32,10 @@ export interface WeightSubject {
     contractErpId?: string;
 }
 
+// Too large to read is "unavailable" for every caller (card, worker, partner page), never a zero.
+const tooLarge = (limit: number): ContractConsumptionUnavailableError =>
+    new ContractConsumptionUnavailableError(`the weight read exceeds its limit of ${limit}`);
+
 const groupKey = (s: WeightSubject): string =>
     [s.from, s.to, s.manufacturerId, s.productCategoryId].join('|');
 
@@ -50,7 +54,7 @@ export class WeightFactReader {
     ): Promise<Map<string, ConsumptionFigure[]>> {
         const groups = new Map<string, WeightSubject[]>();
         for (const s of subjects) groups.set(groupKey(s), [...(groups.get(groupKey(s)) ?? []), s]);
-        if (groups.size > MAX_WEIGHT_GROUPS) throw new QueryTooLargeError(MAX_WEIGHT_GROUPS);
+        if (groups.size > MAX_WEIGHT_GROUPS) throw tooLarge(MAX_WEIGHT_GROUPS);
         const result = new Map<string, ConsumptionFigure[]>();
         for (const group of groups.values()) {
             const rows = await this.pages(group);
@@ -103,7 +107,7 @@ export class WeightFactReader {
             }
             throw error;
         }
-        throw new QueryTooLargeError(MAX_PAGES);
+        throw tooLarge(MAX_PAGES);
     }
 
     // Document ERP id to its contract; a document the mirror does not hold is absent.
@@ -143,7 +147,7 @@ function figureOf(
     for (const row of rows) {
         if (subject.contractErpId) {
             const contract = contracts.get(row.documentId);
-            if (contract === undefined) unknown.add(row.documentId);
+            if (!contract) unknown.add(row.documentId);
             if (contract !== subject.contractErpId) continue;
         }
         if (!row.weightUnknown) {
