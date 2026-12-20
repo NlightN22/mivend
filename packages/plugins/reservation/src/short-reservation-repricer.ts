@@ -9,7 +9,8 @@ import { OrderRepricedEvent } from './order-repriced.event';
 
 export const ORDER_REPRICED_HISTORY = 'ORDER_REPRICED';
 
-export type RepriceHook = (ctx: RequestContext, orderId: string) => Promise<void>;
+// A hook may reprice `order` again; what follows reads the totals from it.
+export type RepriceHook = (ctx: RequestContext, orderId: string, order: Order) => Promise<void>;
 
 // Re-runs the order's discounts over what was just reserved (docs/pricing.md "Qualifying quantity").
 @Injectable()
@@ -43,7 +44,7 @@ export class ShortReservationRepricer {
         const repriced = await this.orders.applyPriceAdjustments(ctx, order, [], undefined, {
             recalculateShipping: false,
         });
-        for (const hook of this.hooks) await hook(ctx, String(order.id));
+        for (const hook of this.hooks) await hook(ctx, String(order.id), repriced);
         if (repriced.totalWithTax === before) return;
         // A dearer order is checked again as after a staff line edit (docs/checks-and-policies.md).
         if (repriced.totalWithTax > before)

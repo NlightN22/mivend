@@ -67,7 +67,7 @@ describe('ShortReservationRepricer (#514)', () => {
             repricer.onRepriced(hook);
             await repricer.reprice(ctx, 1);
             expect(orderChecks.run).toHaveBeenCalledTimes(checked);
-            expect(hook).toHaveBeenCalledWith(ctx, '1');
+            expect(hook).toHaveBeenCalledWith(ctx, '1', expect.anything());
         }
     });
 

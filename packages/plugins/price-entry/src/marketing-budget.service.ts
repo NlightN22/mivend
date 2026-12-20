@@ -9,7 +9,7 @@ import { LookupMemo } from './lookup-memo';
 import { MarketingActivity } from './marketing-activity.entity';
 import { budgetAmounts } from './marketing-budget-amounts';
 import { MarketingBudgetConsumption } from './marketing-budget-consumption.entity';
-import { BUDGET_MEASURE_KEY } from './marketing-budget-exclusion';
+import { BUDGET_MEASURE_KEY, NEW_ORDER_STATES } from './marketing-budget-exclusion';
 import { MarketingBudgetNotice } from './marketing-budget-notice';
 import { OrderDiscountService } from './order-discount.service';
 
@@ -46,20 +46,7 @@ export class MarketingBudgetService {
         const first = await this.claims(ctx, order, refused);
         if (first.length === 0 && !hadRefused) return false;
         return withAggregateLock(this.connection, ctx, BUDGET_LOCK, async txCtx => {
-            let claims = first;
-            // Without a refused activity another one may win a line, so measure until all that win fit.
-            for (;;) {
-                const over: Claim[] = [];
-                for (const claim of claims) {
-                    if (!(await this.fits(txCtx, claim))) over.push(claim);
-                }
-                if (over.length === 0) break;
-                for (const claim of over) {
-                    await this.refuse(txCtx, Number(order.id), claim);
-                    refused.add(claim.document);
-                }
-                claims = await this.claims(txCtx, order, refused);
-            }
+            const claims = await this.fitting(txCtx, order, first, refused);
             this.pending.set(order, claims);
             if (refused.size === 0 && !hadRefused) return false;
             const before = order.totalWithTax;
@@ -67,6 +54,36 @@ export class MarketingBudgetService {
             // A copied context starts a fresh price memo, so the lines are priced without the refused activity.
             await this.orderService.applyPriceAdjustments(txCtx.copy(), order, order.lines);
             return order.totalWithTax > before;
+        });
+    }
+
+    // A placed order was repriced: what it takes is measured anew, in the repricing transaction.
+    async rebook(ctx: RequestContext, order: Order): Promise<void> {
+        if (isCopy(order) || NEW_ORDER_STATES.includes(order.state)) return;
+        await withAggregateLock(this.connection, ctx, BUDGET_LOCK, async txCtx => {
+            const repo = this.connection.getRepository(txCtx, MarketingBudgetConsumption);
+            const where = { orderId: Number(order.id) };
+            const earlier = await findBounded(
+                repo,
+                { where: { ...where, status: 'refused' }, order: { id: 'ASC' } },
+                KEYSET_CEILING,
+            );
+            await repo.delete({ ...where, status: 'reserved' });
+            const refused = await this.documentsOf(
+                txCtx,
+                earlier.map(r => r.activityId),
+            );
+            const before = refused.size;
+            const first = await this.claims(txCtx, order, refused);
+            const claims = await this.fitting(txCtx, order, first, refused);
+            if (refused.size > before) {
+                this.orderDiscounts.forget(order);
+                await this.orderService.applyPriceAdjustments(txCtx.copy(), order, [], undefined, {
+                    recalculateShipping: false,
+                });
+            }
+            this.pending.set(order, claims);
+            await this.book(txCtx, order);
         });
     }
 
@@ -130,6 +147,43 @@ export class MarketingBudgetService {
             const document = entries.get(activity.registryEntryId) ?? '';
             return { activity, document, amount: amounts.get(document) ?? 0 };
         });
+    }
+
+    // Refuses what does not fit, until everything that wins a line fits; adds them to `refused`.
+    private async fitting(
+        ctx: RequestContext,
+        order: Order,
+        first: Claim[],
+        refused: Set<string>,
+    ): Promise<Claim[]> {
+        let claims = first;
+        // Without a refused activity another one may win a line, so measure until all that win fit.
+        for (;;) {
+            const over: Claim[] = [];
+            for (const claim of claims) {
+                if (!(await this.fits(ctx, claim))) over.push(claim);
+            }
+            if (over.length === 0) return claims;
+            for (const claim of over) {
+                await this.refuse(ctx, Number(order.id), claim);
+                refused.add(claim.document);
+            }
+            claims = await this.claims(ctx, order, refused);
+        }
+    }
+
+    private async documentsOf(ctx: RequestContext, activityIds: number[]): Promise<Set<string>> {
+        if (activityIds.length === 0) return new Set();
+        const activities = await findBounded(
+            this.connection.getRepository(ctx, MarketingActivity),
+            { where: { id: In(activityIds) }, order: { id: 'ASC' } },
+            KEYSET_CEILING,
+        );
+        const entries = await this.registry.findEntriesByIds(
+            ctx,
+            activities.map(a => a.registryEntryId),
+        );
+        return new Set([...entries.values()].map(e => e.ruleErpId ?? ''));
     }
 
     private async taken(ctx: RequestContext, activityId: number): Promise<number> {

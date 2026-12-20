@@ -165,6 +165,37 @@ beforeEach(async () => {
 });
 
 describe('marketing activity budget', () => {
+    it('measures a repriced placed order anew: gives back what was lost, books what takes over', async () => {
+        await seed(200);
+        await seed(100, RULE_B, '7002');
+        const placed = order(1);
+        await confirm(placed);
+        (placed as { state: string }).state = 'PaymentAuthorized';
+
+        active = [];
+        await service.rebook({} as RequestContext, placed);
+        expect(await rows()).toEqual([]);
+
+        active = [RULE_B];
+        await service.rebook({} as RequestContext, placed);
+        await service.rebook({} as RequestContext, placed);
+        expect(await rows()).toEqual([[1, 30, 'reserved']]);
+        expect(repriced).toEqual([]);
+    });
+
+    it('takes a replacing activity off a repriced order when its budget cannot hold it', async () => {
+        await seed(200);
+        await seed(10, RULE_B, '7002');
+        const placed = order(1);
+        await confirm(placed);
+        (placed as { state: string }).state = 'PaymentAuthorized';
+
+        active = [RULE_B];
+        await service.rebook({} as RequestContext, placed);
+        expect(await rows()).toEqual([[1, 30, 'refused']]);
+        expect(placed.totalWithTax).toBe(1000);
+    });
+
     it('books the discount without VAT once per order, however often it is confirmed', async () => {
         await seed(200);
         expect(await confirm(order(1))).toBe(false);

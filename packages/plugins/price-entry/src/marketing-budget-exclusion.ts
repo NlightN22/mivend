@@ -8,7 +8,7 @@ export const BUDGET_ORDER_KEY = 'budget:order';
 // Set for the pass that measures what an order would take: only the documents it names are hidden.
 export const BUDGET_MEASURE_KEY = 'budget:measure';
 
-const NEW_ORDER_STATES = ['Created', 'AddingItems', 'Draft'];
+export const NEW_ORDER_STATES = ['Created', 'AddingItems', 'Draft'];
 
 // Rules of activities that must not price this order (docs/special-terms-and-marketing.md "Budget").
 export async function budgetExcludedRuleIds(

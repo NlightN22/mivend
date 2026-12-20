@@ -69,6 +69,8 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
 - A refused activity is replaced by the next benefit, which may be another budgeted activity; that one is checked too.
   If the order gets dearer, confirmation fails with `error.marketing-budget-price-changed`: the cart is already
   recalculated, the customer sees the new total and confirms again. Synced replicas and ERP orders are not booked.
+- A short reservation reprices a placed order: its booking is measured anew under the same lock, a lost step is given
+  back and an activity that takes over is booked within its budget or taken off the order.
 - Not booked: line edits after confirmation.
 - Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
 - Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
