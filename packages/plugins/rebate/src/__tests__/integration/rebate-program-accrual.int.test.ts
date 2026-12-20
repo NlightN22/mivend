@@ -76,9 +76,9 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,
         channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
         UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
-    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid,
+    await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, status varchar default 'joined', id serial primary key, uuid uuid, "programUuid" uuid,
         "programVersion" int, "partnerUuid" uuid, "exitedOn" date, "recipientCounterpartyId" int)`);
-    await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3),  assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
+    await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), "unweighedAmount" bigint,  assortment jsonb,id serial primary key, uuid uuid, "agreementUuid" uuid, "agreementVersion" int,
         "sliceFrom" date, "sliceTo" date, kind varchar, "correctsSliceUuid" uuid, "factBase" bigint, "ratePercent" numeric(9,4),
         "amountAccrued" bigint, "factDataDate" timestamp, "settlementUuid" uuid, "programUuid" uuid,
         unique ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind))`);

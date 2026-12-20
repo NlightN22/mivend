@@ -233,12 +233,12 @@ describe('MechanismTemplateService on real Postgres', () => {
         );
         await Promise.all([seed.seed(ctx), seed.seed(ctx)]);
         const seeded = await reads.list(ctx, true);
-        expect(seeded).toHaveLength(13);
-        expect(new Set(seeded.map(t => t.number)).size).toBe(13);
+        expect(seeded).toHaveLength(14);
+        expect(new Set(seeded.map(t => t.number)).size).toBe(14);
         const old = seeded.find(t => t.key === 'rebate-turnover');
         expect(old).toMatchObject({ intervals: ['year'], documentKinds: ['rebate-agreement'] });
         await seed.seed(ctx);
-        expect(await reads.list(ctx, true)).toHaveLength(13);
+        expect(await reads.list(ctx, true)).toHaveLength(14);
     });
 });
 

@@ -45,7 +45,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE rebate_settlement_adjustment (id serial primary key, uuid uuid, "settlementUuid" uuid, amount bigint, reason varchar, "createdAt" timestamp default now())`,
     );
-    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
+    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "programUuid" uuid, "agreementVersion" int, "periodFrom" date, "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "revision" int default 0, "reviewNote" varchar, "reviewedAt" timestamp,
         "erpTransferStatus" varchar default 'not_sent', "factBase" bigint default 0, "ratePercent" numeric default 0,
         "settledBefore" bigint default 0, "erpId" varchar, "erpTransferNote" varchar, "correctsSettlementUuid" uuid,

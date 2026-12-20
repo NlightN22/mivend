@@ -42,7 +42,7 @@ beforeAll(async () => {
     await db.query(
         `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid, "publishedToClient" boolean)`,
     );
-    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
+    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "unweighedAmount" bigint, "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid,
         "programUuid" uuid, "periodFrom" date, "periodTo" date, amount bigint, "erpTransferStatus" varchar,
         "adjustmentAmount" bigint default 0, status varchar default 'confirmed', kind varchar not null default 'regular')`);
     await db.query(`INSERT INTO partner (uuid) VALUES ($1)`, [PARTNER]);

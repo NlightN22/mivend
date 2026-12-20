@@ -172,6 +172,8 @@ describe('RebateClientProgramReadService on real Postgres', () => {
                 nextRatePercent: 4,
                 missingToNext: 380_000,
                 goalPercent: 12,
+                volumeKg: null,
+                unweighedAmount: null,
                 dataDate: new Date('2027-06-01T00:00:00Z'),
                 assortment: null,
             },

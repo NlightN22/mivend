@@ -122,7 +122,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, "partnerUuid" uuid, currency varchar,
             scale jsonb, "limitAmount" bigint, "recipientCounterpartyId" int)`);
         await f.db
-            .query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), assortment jsonb, id serial primary key, uuid uuid, "agreementUuid" uuid,
+            .query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3), "unweighedAmount" bigint, assortment jsonb, id serial primary key, uuid uuid, "agreementUuid" uuid,
             "sliceTo" date, "settlementUuid" uuid)`);
         await f.db
             .query(`CREATE TABLE rebate_program (metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar,
