@@ -25,13 +25,13 @@ interface Demand extends DemandLine {
     unitAmount: number;
 }
 
-// The single source of the lines every threshold evaluator counts (docs/pricing.md "Qualifying quantity").
 // An ERP order is never repriced here and a cancelled one is gone, so neither has a secured quantity to show.
 export function hasSecuredQuantity(order: Order): boolean {
     const fields = order.customFields as { isExternal?: boolean; erpOrderId?: string | null };
     return !fields?.isExternal && !fields?.erpOrderId && order.state !== 'Cancelled';
 }
 
+// The single source of the lines every threshold evaluator counts (docs/pricing.md "Qualifying quantity").
 @Injectable()
 export class QualifyingLinesService {
     constructor(private stock: SecuredStockService) {}
@@ -43,13 +43,18 @@ export class QualifyingLinesService {
         memo?: LookupMemo,
     ): Promise<QualifyingLine[]> {
         const demand = demandOf(order, priced);
-        const variantIds = [...new Set(demand.map(l => l.variantId))].sort();
-        const snapshot = await memoized(
-            memo,
-            `stk:${String(order.id)}:${variantIds.join(',')}`,
-            () => this.stock.snapshot(ctx, order, variantIds),
-        );
-        const secured = secureLines(snapshot, demand);
+        // Nothing of a zero quantity can be secured, so every catalog card outside the cart shares one read.
+        const variantIds = [
+            ...new Set(demand.filter(l => l.quantity > 0).map(l => l.variantId)),
+        ].sort();
+        const secured = variantIds.length
+            ? secureLines(
+                  await memoized(memo, `stk:${String(order.id)}:${variantIds.join(',')}`, () =>
+                      this.stock.snapshot(ctx, order, variantIds),
+                  ),
+                  demand,
+              )
+            : demand.map(() => 0);
         return demand.map((line, i) => ({
             lineId: line.lineId,
             variantId: line.variantId,
