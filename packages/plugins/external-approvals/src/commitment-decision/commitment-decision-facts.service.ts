@@ -25,6 +25,7 @@ const FACTS_SQL = `SELECT cc.id AS "commitmentId", cc.uuid AS "commitmentUuid", 
         f.ratio::text AS ratio, f.consumed::text AS consumed, f."planToDate"::text AS "planToDate",
         f."paceRequired"::text AS "paceRequired", f."paceActual"::text AS "paceActual", f.unreachable,
         f."decisionResolution", f."decisionReason",
+        f."leftOut" IS NOT NULL AS "hasLeftOut",
         (cc."isActive" AND c."isActive" AND p."isActive") AS live
     ${FROM} WHERE cc.uuid = $1`;
 

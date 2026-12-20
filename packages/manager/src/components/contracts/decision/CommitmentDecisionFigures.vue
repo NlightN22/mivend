@@ -5,15 +5,15 @@ import { MvPanel } from '@mivend/ui-kit';
 import { formatDate } from '../../../i18n/format';
 import type { CommitmentView } from '../../../api/contractCommitments';
 import { fulfilmentView } from '../../../utils/commitmentFulfilment';
-import { formatDay, formatDecimal } from '../contractFormat';
+import { formatCommitmentValue, formatDay } from '../contractFormat';
+import LeftOutNote from '../LeftOutNote.vue';
 
 const props = defineProps<{ commitment: CommitmentView }>();
 const { t } = useI18n();
 
 const fact = computed(() => props.commitment.fulfilment ?? null);
-const money = computed(() =>
-    props.commitment.kind === 'amount' ? props.commitment.currency : null,
-);
+const figure = (value: string | null): string =>
+    formatCommitmentValue(value, props.commitment.kind, props.commitment.currency ?? null);
 const percent = computed(() => fulfilmentView(fact.value).percent);
 const period = computed(() =>
     props.commitment.effectiveFrom && props.commitment.effectiveTo
@@ -30,15 +30,15 @@ const evaluated = computed(() =>
         <dl class="figures" data-testid="decision-figures">
             <div>
                 <dt>{{ t('commitmentDecision.figures.target') }}</dt>
-                <dd>{{ formatDecimal(commitment.target, money) }}</dd>
+                <dd>{{ figure(commitment.target) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commitmentDecision.figures.planToDate') }}</dt>
-                <dd>{{ formatDecimal(fact?.planToDate ?? null, money) }}</dd>
+                <dd>{{ figure(fact?.planToDate ?? null) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commitmentDecision.figures.consumed') }}</dt>
-                <dd>{{ formatDecimal(fact?.consumed ?? null, money) }}</dd>
+                <dd>{{ figure(fact?.consumed ?? null) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commitmentDecision.figures.percent') }}</dt>
@@ -46,11 +46,11 @@ const evaluated = computed(() =>
             </div>
             <div>
                 <dt>{{ t('commitmentDecision.figures.requiredPace') }}</dt>
-                <dd>{{ formatDecimal(fact?.paceRequired ?? null, money) }}</dd>
+                <dd>{{ figure(fact?.paceRequired ?? null) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commitmentDecision.figures.actualPace') }}</dt>
-                <dd>{{ formatDecimal(fact?.paceActual ?? null, money) }}</dd>
+                <dd>{{ figure(fact?.paceActual ?? null) }}</dd>
             </div>
             <div>
                 <dt>{{ t('commitmentDecision.figures.period') }}</dt>
@@ -61,6 +61,7 @@ const evaluated = computed(() =>
                 <dd>{{ evaluated }}</dd>
             </div>
         </dl>
+        <LeftOutNote :left-out="fact?.leftOut" />
     </MvPanel>
 </template>
 

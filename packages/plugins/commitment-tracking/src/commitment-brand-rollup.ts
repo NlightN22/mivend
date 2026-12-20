@@ -19,6 +19,7 @@ export interface BrandCommitmentRow {
     unreachable: boolean;
     ratio: string | null;
     evaluatedAt: Date | null;
+    hasLeftOut?: boolean;
 }
 
 export interface BrandCommitmentSummary {
@@ -36,6 +37,7 @@ export interface BrandCommitmentSummary {
     counts: StateCounts;
     commitments: number;
     evaluatedAt: Date | null;
+    hasLeftOut: boolean;
 }
 
 const keyOf = (row: BrandCommitmentRow): string =>
@@ -76,6 +78,7 @@ export function rollUpBrands(rows: readonly BrandCommitmentRow[]): BrandCommitme
             worstRatio: ratios.length ? String(Math.min(...ratios)) : null,
             counts,
             commitments: group.length,
+            hasLeftOut: group.some(row => row.hasLeftOut === true),
             evaluatedAt: evaluated.length
                 ? evaluated.reduce((a, b) => (b.getTime() < a.getTime() ? b : a))
                 : null,

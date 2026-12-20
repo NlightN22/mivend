@@ -27,6 +27,7 @@ import { CustomerBaseClient } from './customer-base/customer-base.client';
 import { RebateTurnoverAdapter } from './order-slices/rebate-turnover.adapter';
 import { SalesLinesAdapter } from './sales-lines/sales-lines.adapter';
 import { SalesLinesClient } from './sales-lines/sales-lines.client';
+import { WeightFactReader } from './sales-lines/weight-fact.reader';
 import { PartnerCommitmentFactAdapter } from './order-slices/partner-commitment-fact.adapter';
 import { ContractConsumptionAdapter } from './order-slices/contract-consumption.adapter';
 import { CounterpartyMarginAdapter } from './gross-profit/counterparty-margin.adapter';
@@ -60,6 +61,7 @@ import type { AnalyticsPluginOptions } from './types';
         CounterpartyMarginAdapter,
         RebateTurnoverAdapter,
         SalesLinesClient,
+        WeightFactReader,
         SalesLinesAdapter,
         PartnerCommitmentFactAdapter,
         OrderSliceAnalyticsService,

@@ -15,6 +15,7 @@ const props = defineProps<{
     part: DraftPart;
     node: PartnerCommitmentTree['parts'][number] | null;
     counterparties: SelectOption[];
+    kind: string;
     currency: string | null;
     editable: boolean;
 }>();
@@ -75,8 +76,8 @@ const factOf = (sourceId: string | null): PartnerCommitmentTree['fact'] | null =
         <MvNotice v-if="node && !node.linked" variant="warning">{{
             t('partnerCommitmentTree.notLinked')
         }}</MvNotice>
-        <CoverageLine :coverage="coverage" :currency="currency" />
-        <FactLine v-if="node" :fact="node.fact" :currency="currency" />
+        <CoverageLine :coverage="coverage" :kind="kind" :currency="currency" />
+        <FactLine v-if="node" :fact="node.fact" :kind="kind" :currency="currency" />
         <MvNotice v-if="contractsFailed" variant="warning">{{
             t('partnerCommitmentTree.contractsFailed')
         }}</MvNotice>
@@ -87,6 +88,7 @@ const factOf = (sourceId: string | null): PartnerCommitmentTree['fact'] | null =
                 :row="row"
                 :contracts="contracts"
                 :fact="factOf(row.sourceId)"
+                :kind="kind"
                 :currency="currency"
                 :editable="editable"
                 @remove="part.contracts.splice(part.contracts.indexOf(row), 1)"

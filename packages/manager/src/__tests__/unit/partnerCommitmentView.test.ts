@@ -10,6 +10,7 @@ const summary = (over: Partial<PartnerCommitmentSummary>): PartnerCommitmentSumm
     worstRatio: '0.6250',
     counts: { grace: 0, onTrack: 2, behind: 1, critical: 0, unreachable: 1, unknown: 0 },
     evaluatedAt: '2026-12-10T05:30:00.000Z',
+    hasLeftOut: false,
     counterpartiesWithCommitments: 3,
     counterpartiesVisible: 3,
     partiallyVisible: false,

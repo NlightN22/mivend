@@ -127,6 +127,18 @@ fragment ContractCommitmentFields on ContractCommitment {
         consumed
         remaining
         percent
+        leftOut {
+            ...CommitmentLeftOutFields
+        }
+    }
+}
+
+fragment CommitmentLeftOutFields on CommitmentLeftOut {
+    lines
+    unknownDocuments
+    amounts {
+        currency
+        amount
     }
 }
 
@@ -143,6 +155,9 @@ fragment CommitmentFulfilmentFields on CommitmentFulfilment {
     decisionResolution
     decisionReason
     decidedAt
+    leftOut {
+        ...CommitmentLeftOutFields
+    }
 }
 
 query ContractCommitments($contractId: ID!) {

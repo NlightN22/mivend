@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InternalServerError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 
+import type { LeftOut } from './commitment-consumed';
+
 export interface ConsumptionRequest {
     // Echoed in the answer; unique within one call.
     key: string;
@@ -13,6 +15,8 @@ export interface ConsumptionRequest {
     to: string;
     manufacturerId: string | null;
     productCategoryId: string | null;
+    // Set for a weight commitment: kilograms come from the sales lines.
+    measure?: 'weight';
 }
 
 // Shipped sales net of returns, without VAT and services, one entry per currency.
@@ -20,6 +24,8 @@ export interface ConsumptionFigure {
     currency: string;
     quantity: string;
     amount: string;
+    weightKg?: string;
+    leftOut?: LeftOut;
 }
 
 export interface ConsumptionSource {

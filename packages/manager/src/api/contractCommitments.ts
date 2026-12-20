@@ -15,7 +15,7 @@ export type CommitmentView = ContractCommitmentFieldsFragment & {
     fulfilment?: CommitmentFulfilmentFieldsFragment | null;
 };
 
-export const COMMITMENT_KINDS = ['volume', 'amount'] as const;
+export const COMMITMENT_KINDS = ['volume', 'amount', 'weight'] as const;
 export const COMMITMENT_MODES = ['target', 'enforced'] as const;
 export const COMMITMENT_SCOPES = ['contract', 'brand', 'category'] as const;
 

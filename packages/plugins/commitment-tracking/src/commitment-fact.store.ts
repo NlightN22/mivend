@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import type { LeftOut } from '@mivend/plugin-counterparty';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
 import type { Evaluation } from './commitment-evaluation';
+import type { CommitmentFigures } from './commitment-figures.service';
 
 export interface CommitmentFactView {
     commitmentId: number;
@@ -18,6 +20,7 @@ export interface CommitmentFactView {
     decisionResolution: string | null;
     decisionReason: string | null;
     decidedAt: Date | null;
+    leftOut: LeftOut | null;
 }
 
 export interface FactStamps {
@@ -58,7 +61,7 @@ export class CommitmentFactStore {
             ctx,
             `SELECT "commitmentId", state, unreachable, ratio::text, consumed::text, "planToDate"::text,
                     projected::text, "paceRequired"::text, "paceActual"::text, "evaluatedAt",
-                    "decisionResolution", "decisionReason", "decidedAt"
+                    "decisionResolution", "decisionReason", "decidedAt", "leftOut"
                FROM contract_commitment_fact WHERE "commitmentId" = ANY($1::int[])`,
             [commitmentIds],
             commitmentIds.length,
@@ -69,7 +72,7 @@ export class CommitmentFactStore {
         ctx: RequestContext,
         commitmentId: number,
         evaluation: Evaluation,
-        consumed: number,
+        { consumed, leftOut }: CommitmentFigures,
         now: Date,
         stamps: FactStamps,
     ): Promise<void> {
@@ -78,7 +81,7 @@ export class CommitmentFactStore {
             ctx,
             `UPDATE contract_commitment_fact SET state = $2, unreachable = $3, ratio = $4, consumed = $5,
                 "planToDate" = $6, projected = $7, "paceRequired" = $8, "paceActual" = $9, "evaluatedAt" = $10,
-                "lastReminderAt" = $11, "lastDecisionNoticeAt" = $12, "updatedAt" = now()
+                "lastReminderAt" = $11, "lastDecisionNoticeAt" = $12, "leftOut" = $13, "updatedAt" = now()
               WHERE "commitmentId" = $1`,
             [
                 commitmentId,
@@ -93,6 +96,7 @@ export class CommitmentFactStore {
                 now,
                 stamps.lastReminderAt,
                 stamps.lastDecisionNoticeAt,
+                leftOut ? JSON.stringify(leftOut) : null,
             ],
         );
     }

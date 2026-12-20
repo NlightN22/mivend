@@ -14,6 +14,7 @@ export interface CommitmentShortfallSummary {
     counts: StateCounts;
     // The oldest evaluation among the counterparty's commitments; null when none was evaluated yet.
     evaluatedAt: Date | null;
+    hasLeftOut: boolean;
 }
 
 interface Row {
@@ -26,6 +27,7 @@ interface Row {
     unknown: string;
     worstRatio: string | null;
     evaluatedAt: Date | null;
+    hasLeftOut: boolean;
 }
 
 const JUDGED = `('ON_TRACK', 'BEHIND', 'CRITICAL')`;
@@ -39,7 +41,8 @@ const SUMMARY_SQL = `SELECT c."counterpartyId" AS "counterpartyId",
         count(*) FILTER (WHERE f.unreachable AND f.state IN ${JUDGED}) AS unreachable,
         count(*) FILTER (WHERE f.id IS NULL OR f.state NOT IN ('GRACE', 'ON_TRACK', 'BEHIND', 'CRITICAL')) AS unknown,
         min(f.ratio) FILTER (WHERE f.state IN ${JUDGED}) AS "worstRatio",
-        min(f."evaluatedAt") AS "evaluatedAt"
+        min(f."evaluatedAt") AS "evaluatedAt",
+        count(f."leftOut") > 0 AS "hasLeftOut"
    FROM contract_commitment cc
    JOIN contract c ON c.id = cc."contractId" AND c."isActive"
    JOIN counterparty p ON p.id::text = c."counterpartyId" AND p."isActive"
@@ -92,5 +95,6 @@ function toSummary(row: Row): CommitmentShortfallSummary {
         worstRatio: row.worstRatio,
         counts,
         evaluatedAt: row.evaluatedAt,
+        hasLeftOut: row.hasLeftOut,
     };
 }

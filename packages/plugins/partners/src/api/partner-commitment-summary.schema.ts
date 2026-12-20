@@ -13,6 +13,8 @@ export const partnerCommitmentSummaryApiExtensions: DocumentNode = gql`
         counts: CommitmentShortfallCounts!
         "The oldest evaluation among the visible commitments"
         evaluatedAt: DateTime
+        "A weight commitment left goods out of its figure"
+        hasLeftOut: Boolean!
         counterpartiesWithCommitments: Int!
         counterpartiesVisible: Int!
         "Some open counterparties of the partner are outside the caller's visibility, so the figures are partial"

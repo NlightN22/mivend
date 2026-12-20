@@ -261,6 +261,9 @@ stored at the period end, and an unreadable debt holds. Early exit: covered (an 
 - **Commitment fulfilment.** The fact is the purchases under the commitment itself; commitments in kilograms are allowed;
   nothing is paid below 100%; one rate, no over-fulfilment steps for now. The evaluation period follows best practice and
   is recorded here with its implementation.
+- **Evaluation period (recorded with the implementation, #482).** The commitment's own period (or the contract term) is one
+  evaluation window: the fact and its percent of the target are read over the whole period, with no interim payout steps.
+  The daily follow-up against the linear plan only warns.
 
 - **Effect of an activity or agreement.** Statistics come from the analytics service; mivend keeps only simple basic
   figures, no large forecasting, planning or statistical calculations of its own. Where forecasting already exists,

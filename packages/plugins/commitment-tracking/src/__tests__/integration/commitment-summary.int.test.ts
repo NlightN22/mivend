@@ -24,7 +24,7 @@ const TABLES = [
     `contract_commitment (id serial primary key, "contractId" int, "validFrom" date, "validTo" date, "isActive" boolean default true)`,
     `contract (id serial primary key, "counterpartyId" varchar, "validFrom" date, "validTo" date, "isActive" boolean default true)`,
     `counterparty (id serial primary key, "isActive" boolean default true)`,
-    `contract_commitment_fact (id serial primary key, "commitmentId" int unique, state varchar, unreachable boolean default false,
+    `contract_commitment_fact (id serial primary key, "commitmentId" int unique, state varchar, "leftOut" jsonb, unreachable boolean default false,
         ratio numeric, "evaluatedAt" timestamp)`,
 ];
 

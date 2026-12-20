@@ -1,12 +1,28 @@
 import gql from 'graphql-tag';
 
 export const contractCommitmentSchema = gql`
+    type CommitmentLeftOutAmount {
+        currency: String!
+        amount: String!
+    }
+
+    "What a weight commitment could not count"
+    type CommitmentLeftOut {
+        "Sales rows of goods without a unit weight"
+        lines: Int!
+        amounts: [CommitmentLeftOutAmount!]!
+        "Sales documents not yet received from the ERP, so their contract is unknown"
+        unknownDocuments: Int!
+    }
+
     type CommitmentConsumption {
         "OK | AWAITING_ERP | NO_TERM | INACTIVE | NOT_READ (a write result); the figures are set only for OK"
         state: String!
         consumed: String
         remaining: String
         percent: String
+        "Weight commitments only; null when everything was counted"
+        leftOut: CommitmentLeftOut
     }
 
     type ContractCommitment {
@@ -16,7 +32,7 @@ export const contractCommitmentSchema = gql`
         contractId: ID!
         "Set for a part of a partner commitment: it is changed only there"
         partnerCommitmentId: ID
-        "volume | amount"
+        "volume (stock units) | amount | weight (kilograms)"
         kind: String!
         "contract | brand | category"
         scope: String!

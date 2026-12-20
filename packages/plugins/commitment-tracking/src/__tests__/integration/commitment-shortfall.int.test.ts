@@ -32,6 +32,7 @@ let service: CommitmentShortfallService;
 let sent: Array<Record<string, string>>;
 let consumed: Record<string, number>;
 let tail: Record<string, number>;
+let weighed: Record<string, number>;
 let snapshot: Date | null;
 let analyticsDown: boolean;
 let senderFails: boolean;
@@ -49,7 +50,7 @@ const TABLES = [
     `customer (id serial primary key, "userId" int, "customFieldsCounterpartyid" varchar, "customFieldsPortalrole" varchar, "deletedAt" timestamp)`,
     `contract_commitment_fact (id serial primary key, uuid uuid, "commitmentId" int unique, state varchar, unreachable boolean default false,
         ratio numeric, consumed numeric, "planToDate" numeric, projected numeric, "paceRequired" numeric, "paceActual" numeric,
-        "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "decisionResolution" varchar, "updatedAt" timestamp default now())`,
+        "evaluatedAt" timestamp, "lastReminderAt" timestamp, "lastDecisionNoticeAt" timestamp, "decisionResolution" varchar, "leftOut" jsonb, "updatedAt" timestamp default now())`,
 ];
 
 beforeAll(async () => {
@@ -66,10 +67,18 @@ beforeAll(async () => {
                 requests.map(r => {
                     const uuid = r.key.replace(':tail', '');
                     const value = (r.key.endsWith(':tail') ? tail : consumed)[uuid] ?? 0;
-                    return [
-                        r.key,
-                        [{ currency: 'RUB', quantity: String(value), amount: String(value) }],
-                    ];
+                    const figure = {
+                        currency: 'RUB',
+                        quantity: String(value),
+                        amount: String(value),
+                    };
+                    if (r.measure !== 'weight') return [r.key, [figure]];
+                    const leftOut = {
+                        lines: 2,
+                        unknownDocuments: 0,
+                        amounts: [{ currency: 'RUB', amount: '50.00' }],
+                    };
+                    return [r.key, [{ ...figure, weightKg: String(weighed[uuid] ?? 0), leftOut }]];
                 }),
             );
         },
@@ -100,6 +109,7 @@ beforeEach(async () => {
     sent = [];
     consumed = {};
     tail = {};
+    weighed = {};
     snapshot = null;
     analyticsDown = false;
     senderFails = false;
@@ -172,6 +182,23 @@ describe('commitment shortfall worker', () => {
         await service.run(ctx, MARCH_20);
         expect(sent).toEqual([]);
         expect(await fact()).toMatchObject({ state: 'ON_TRACK', unreachable: false });
+    });
+
+    it('judges a weight commitment by kilograms and keeps what was left out', async () => {
+        const uuid = await commitment();
+        await db.query(`UPDATE contract_commitment SET kind = 'weight'`);
+        consumed[uuid] = 1;
+        weighed[uuid] = 200;
+        await service.run(ctx, MARCH_20);
+        expect(await fact()).toMatchObject({
+            state: 'ON_TRACK',
+            consumed: '200.000',
+            leftOut: { lines: 2, unknownDocuments: 0, amounts: [{ amount: '50.000' }] },
+        });
+        delete weighed[uuid];
+        await db.query(`UPDATE contract_commitment SET kind = 'volume'`);
+        await service.run(ctx, MARCH_20);
+        expect(await fact()).toMatchObject({ consumed: '1.000', leftOut: null });
     });
 
     it('does not judge inside the grace', async () => {

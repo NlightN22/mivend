@@ -21,7 +21,7 @@ export default {
     contractsFailed: 'Не удалось загрузить договоры этого контрагента.',
     loadFailed: 'Не удалось загрузить обязательства',
     status: { draft: 'Черновик', effective: 'Действует', cancelled: 'Отменено' },
-    kind: { volume: 'Объём', amount: 'Сумма' },
+    kind: { volume: 'Объём', amount: 'Сумма', weight: 'Вес' },
     scope: { contract: 'Все товары', brand: 'Бренд', category: 'Категория' },
     mode: { target: 'Целевое', enforced: 'Обязательное' },
     field: {

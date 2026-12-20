@@ -8,7 +8,7 @@ import {
     type PartnerCommitmentHeader,
 } from '../../../api/partnerCommitmentTree';
 import { useAuthStore } from '../../../stores/auth';
-import { formatDecimal, formatTerm } from '../../contracts/contractFormat';
+import { formatCommitmentValue, formatTerm } from '../../contracts/contractFormat';
 import CommitmentHeaderModal from './CommitmentHeaderModal.vue';
 
 const props = defineProps<{ partnerId: string }>();
@@ -62,7 +62,7 @@ function created(id: string): void {
                 <RouterLink :to="linkOf(c.id)">
                     {{ t('partnerCommitmentTree.number', { number: c.number }) }}
                 </RouterLink>
-                <span>{{ formatDecimal(c.target, c.currency) }}</span>
+                <span>{{ formatCommitmentValue(c.target, c.kind, c.currency ?? null) }}</span>
                 <span>{{ formatTerm(c.validFrom, c.validTo) }}</span>
                 <MvStatusBadge :variant="c.status === 'effective' ? 'success' : 'neutral'">{{
                     t(`partnerCommitmentTree.status.${c.status}`)

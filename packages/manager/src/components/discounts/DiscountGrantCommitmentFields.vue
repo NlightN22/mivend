@@ -7,7 +7,7 @@ import { fetchContractCommitments, type CommitmentView } from '../../api/contrac
 import { fetchCounterpartyParty } from '../../api/specialTermsParties';
 import { useAuthStore } from '../../stores/auth';
 import CommitmentFormModal from '../contracts/CommitmentFormModal.vue';
-import { formatDecimal } from '../contracts/contractFormat';
+import { formatCommitmentValue } from '../contracts/contractFormat';
 
 const MAX_PICKER_COUNTERPARTIES = 20;
 
@@ -39,12 +39,11 @@ const pickerAvailable = computed(
 );
 
 function commitmentLabel(c: CommitmentView): string {
-    const money = c.kind === 'amount' ? c.currency : null;
     return [
         c.number,
         t(`contracts.commitments.kind.${c.kind}`),
         t(`contracts.commitments.scope.${c.scope}`),
-        formatDecimal(c.target, money),
+        formatCommitmentValue(c.target, c.kind, c.currency ?? null),
     ].join(' · ');
 }
 

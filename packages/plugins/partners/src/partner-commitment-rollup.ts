@@ -36,6 +36,7 @@ export function rollUpPartner(
         worstCounterpartyId: own.reduce(worseOf).counterpartyId,
         worstRatio: ratios.length ? ratios.reduce((a, b) => (Number(b) < Number(a) ? b : a)) : null,
         counts,
+        hasLeftOut: own.some(row => row.hasLeftOut),
         evaluatedAt: evaluated.length
             ? evaluated.reduce((a, b) => (b.getTime() < a.getTime() ? b : a))
             : null,

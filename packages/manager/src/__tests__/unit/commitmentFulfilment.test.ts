@@ -18,6 +18,7 @@ const fact = (
     decisionResolution: null,
     decisionReason: null,
     decidedAt: null,
+    leftOut: null,
     ...over,
 });
 

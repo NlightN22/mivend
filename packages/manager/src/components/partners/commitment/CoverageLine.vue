@@ -3,11 +3,16 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import type { Coverage } from '../../../utils/partnerCommitmentDraft';
-import { formatDecimal } from '../../contracts/contractFormat';
+import { formatCommitmentValue } from '../../contracts/contractFormat';
 
-const props = defineProps<{ coverage: Coverage; currency: string | null }>();
+const props = defineProps<{
+    coverage: Coverage;
+    kind: string;
+    currency: string | null;
+}>();
 const { t } = useI18n();
-const money = (value: number): string => formatDecimal(String(value), props.currency);
+const money = (value: number): string =>
+    formatCommitmentValue(String(value), props.kind, props.currency);
 const variant = computed(() =>
     props.coverage.undistributed > 0
         ? 'danger'

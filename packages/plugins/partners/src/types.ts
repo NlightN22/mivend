@@ -164,6 +164,7 @@ export interface PartnerCommitmentSummaryDto {
     counterpartiesWithCommitments: number;
     counterpartiesVisible: number;
     partiallyVisible: boolean;
+    hasLeftOut: boolean;
 }
 
 export interface PartnerFinanceFigureDto {

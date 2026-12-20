@@ -20,7 +20,7 @@ function subject(row: BrandCommitment): string {
 
 function figure(value: string, row: BrandCommitment): string {
     const text = formatBrandAmount(value, row.kind, row.currency, moneyTag());
-    return row.kind === 'amount' ? text : `${text} ${t('contracts.commitments.unit.volume')}`;
+    return row.kind === 'amount' ? text : `${text} ${t(`contracts.commitments.unit.${row.kind}`)}`;
 }
 
 const rowKey = (row: BrandCommitment): string =>
@@ -74,6 +74,12 @@ const rowKey = (row: BrandCommitment): string =>
                                         percent: brandCommitmentView(row).percent,
                                     })
                                 }}</span
+                            >
+                            <span
+                                v-if="row.hasLeftOut"
+                                class="brand-commitments__hint"
+                                data-testid="commitment-left-out"
+                                >{{ t('contracts.commitments.leftOut.short') }}</span
                             >
                         </td>
                     </tr>

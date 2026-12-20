@@ -28,6 +28,7 @@ beforeAll(async () => {
                         unknown: state === 'UNKNOWN' ? 1 : 0,
                     };
                     return {
+                        hasLeftOut: false,
                         counterpartyId: id,
                         worstState: state ?? 'BEHIND',
                         worstRatio: state ? null : '0.6',

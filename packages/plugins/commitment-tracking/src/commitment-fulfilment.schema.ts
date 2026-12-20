@@ -20,6 +20,8 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         decisionResolution: String
         decisionReason: String
         decidedAt: DateTime
+        "Weight commitments: what the last evaluation could not count"
+        leftOut: CommitmentLeftOut
     }
 
     type CommitmentDecision {
@@ -46,6 +48,8 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         counts: CommitmentShortfallCounts!
         "The oldest evaluation among the counterparty's commitments"
         evaluatedAt: DateTime
+        "A weight commitment left goods out of its figure"
+        hasLeftOut: Boolean!
     }
 
     type CounterpartyBrandCommitment {
@@ -54,7 +58,7 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         brandManufacturerId: String
         brandName: String
         productCategoryId: String
-        "volume | amount; sums are never mixed across kind or currency"
+        "volume | amount | weight; sums are never mixed across kind or currency"
         kind: String!
         currency: String!
         target: String!
@@ -67,6 +71,8 @@ export const commitmentFulfilmentSchema: DocumentNode = gql`
         counts: CommitmentShortfallCounts!
         commitments: Int!
         evaluatedAt: DateTime
+        "A weight commitment left goods out of its figure"
+        hasLeftOut: Boolean!
     }
 
     extend type ContractCommitment {

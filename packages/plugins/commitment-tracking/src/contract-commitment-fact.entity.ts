@@ -1,4 +1,5 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
+import type { LeftOut } from '@mivend/plugin-counterparty';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
@@ -37,6 +38,10 @@ export class ContractCommitmentFact extends UuidEntity {
 
     @Column({ type: 'numeric', precision: 18, scale: 6, nullable: true })
     paceActual!: string | null;
+
+    // Weight commitments: what the last evaluation could not count.
+    @Column({ type: 'jsonb', nullable: true })
+    leftOut!: LeftOut | null;
 
     @Column({ type: 'timestamp' })
     evaluatedAt!: Date;

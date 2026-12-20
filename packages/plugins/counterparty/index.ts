@@ -149,3 +149,4 @@ export { ContractCommitmentService } from './src/contract-commitment.service';
 export { assertValidCommitment, commitmentFigure, sumDecimals } from './src/contract-commitment';
 export type { CommitmentScope } from './src/contract-commitment';
 export { suggestGroupTokens } from './src/counterparty-group-suggest';
+export * from './src/commitment-consumed';

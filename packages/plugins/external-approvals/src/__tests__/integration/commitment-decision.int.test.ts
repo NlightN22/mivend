@@ -58,7 +58,7 @@ beforeAll(async () => {
     await db.synchronize();
     for (const table of [
         `administrator (id serial primary key, "customFieldsErpid" varchar, "deletedAt" timestamp)`,
-        `contract_commitment_fact (id serial primary key, "commitmentId" int unique, unreachable boolean default false, ratio numeric, consumed numeric, "planToDate" numeric, "paceRequired" numeric, "paceActual" numeric, "decisionResolution" varchar, "decisionReason" text)`,
+        `contract_commitment_fact (id serial primary key, "commitmentId" int unique, unreachable boolean default false, ratio numeric, consumed numeric, "planToDate" numeric, "paceRequired" numeric, "paceActual" numeric, "decisionResolution" varchar, "decisionReason" text, "leftOut" jsonb)`,
     ]) {
         await db.query(`CREATE TABLE ${table}`);
     }

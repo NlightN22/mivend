@@ -2,7 +2,7 @@ import { UserInputError } from '@vendure/core';
 
 import { assertValidDate } from './contract-edit-validation';
 
-export const COMMITMENT_KINDS = ['volume', 'amount'] as const;
+export const COMMITMENT_KINDS = ['volume', 'amount', 'weight'] as const;
 export const COMMITMENT_SCOPES = ['contract', 'brand', 'category'] as const;
 export const COMMITMENT_MODES = ['target', 'enforced'] as const;
 export type CommitmentKind = (typeof COMMITMENT_KINDS)[number];
@@ -10,7 +10,7 @@ export type CommitmentScope = (typeof COMMITMENT_SCOPES)[number];
 export type CommitmentMode = (typeof COMMITMENT_MODES)[number];
 
 export const MAX_COMMITMENTS_PER_CONTRACT = 40;
-const FRACTION_DIGITS: Record<CommitmentKind, number> = { volume: 3, amount: 2 };
+const FRACTION_DIGITS: Record<CommitmentKind, number> = { volume: 3, amount: 2, weight: 3 };
 const DECIMAL = /^\d{1,15}(\.\d+)?$/;
 
 export interface CommitmentShape {

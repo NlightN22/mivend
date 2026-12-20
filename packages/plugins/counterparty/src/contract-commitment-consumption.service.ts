@@ -1,12 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 
-import {
-    commitmentFigure,
-    effectivePeriod,
-    sumDecimals,
-    type CommitmentFigure,
-} from './contract-commitment';
+import { commitmentFigure, effectivePeriod, type CommitmentFigure } from './contract-commitment';
+import { consumedOf, leftOutOf, type LeftOut } from './commitment-consumed';
 import { ContractConsumptionPort, type ConsumptionRequest } from './contract-consumption.port';
 import type { ContractCommitment } from './entities/contract-commitment.entity';
 import type { Contract } from './entities/contract.entity';
@@ -15,6 +11,7 @@ export type ConsumptionState = 'OK' | 'AWAITING_ERP' | 'NO_TERM';
 
 export interface CommitmentConsumption extends Partial<CommitmentFigure> {
     state: ConsumptionState;
+    leftOut?: LeftOut | null;
 }
 
 export interface CommitmentSubject {
@@ -53,16 +50,11 @@ export class ContractCommitmentConsumptionService {
         for (const subject of asked) {
             const { commitment, contract } = subject;
             const own = figures.get(commitment.uuid) ?? [];
-            // Amounts of other currencies are never added to the contract currency.
-            const consumed =
-                commitment.kind === 'amount'
-                    ? sumDecimals(
-                          own.filter(f => f.currency === contract.currency).map(f => f.amount),
-                      )
-                    : sumDecimals(own.map(f => f.quantity));
+            const consumed = consumedOf(commitment.kind, contract.currency, own);
             result.set(String(commitment.id), {
                 state: 'OK',
                 ...commitmentFigure(commitment.target, consumed),
+                leftOut: leftOutOf(own),
             });
         }
         return result;
@@ -84,5 +76,6 @@ export function requestOf({
         to: (period as { to: string }).to,
         manufacturerId: commitment.scope === 'brand' ? commitment.brandManufacturerId : null,
         productCategoryId: commitment.scope === 'category' ? commitment.productCategoryId : null,
+        ...(commitment.kind === 'weight' && { measure: 'weight' as const }),
     };
 }

@@ -46,6 +46,7 @@ function setup(rows: SliceTurnoverRow[] | Error): {
     const adapter = new ContractConsumptionAdapter(
         { getOrderTurnoverBySlices: call } as never,
         { resolver: async () => (v: string) => v } as never,
+        { read: async () => new Map() } as never,
         port,
     );
     return { adapter, call, port };

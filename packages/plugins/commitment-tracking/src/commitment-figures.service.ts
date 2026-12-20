@@ -5,6 +5,8 @@ import {
     ContractCommitmentConsumptionService,
     ContractConsumptionPort,
     ContractConsumptionUnavailableError,
+    consumedOf,
+    type LeftOut,
     type CommitmentSubject,
 } from '@mivend/plugin-counterparty';
 
@@ -14,6 +16,7 @@ import { snapshotStale, tailWindow, usesTail, daysInPeriod } from './commitment-
 export interface CommitmentFigures {
     consumed: number;
     tailConsumed: number | null;
+    leftOut: LeftOut | null;
 }
 
 export type FiguresOutcome =
@@ -21,18 +24,6 @@ export type FiguresOutcome =
     | { kind: 'unread'; state: 'UNAVAILABLE' | 'STALE' };
 
 const tailKey = (subject: CommitmentSubject): string => `${subject.commitment.uuid}:tail`;
-
-function tailSum(
-    subject: CommitmentSubject,
-    rows: Array<{ currency: string; quantity: string; amount: string }>,
-): number {
-    const { commitment, contract } = subject;
-    return commitment.kind === 'amount'
-        ? rows
-              .filter(r => r.currency === contract.currency)
-              .reduce((s, r) => s + Number(r.amount), 0)
-        : rows.reduce((s, r) => s + Number(r.quantity), 0);
-}
 
 // Reads consumption through the existing service and port; a missing, failing or stale source is an outcome, never zeros.
 @Injectable()
@@ -66,6 +57,7 @@ export class CommitmentFiguresService {
                 figures.set(Number(subject.commitment.id), {
                     consumed: Number(own.consumed),
                     tailConsumed: null,
+                    leftOut: own.leftOut ?? null,
                 });
                 const period = periodOf(subject);
                 if (usesTail(daysInPeriod(period.from, period.to))) longOnes.push(subject);
@@ -98,7 +90,10 @@ export class CommitmentFiguresService {
         const answers = await this.port.fetch(ctx, requests);
         for (const subject of subjects) {
             const own = figures.get(Number(subject.commitment.id));
-            if (own) own.tailConsumed = tailSum(subject, answers.get(tailKey(subject)) ?? []);
+            const rows = answers.get(tailKey(subject)) ?? [];
+            const { commitment, contract } = subject;
+            if (own)
+                own.tailConsumed = Number(consumedOf(commitment.kind, contract.currency, rows));
         }
     }
 }

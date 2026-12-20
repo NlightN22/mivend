@@ -96,7 +96,7 @@ Contract type is chosen at creation and never edited in mivend, so a non-empty E
 ## Commitments and consumption (#469 slice 3)
 
 - **Commitment** (`contract_commitment`): portal-owned, never written by the ERP stream. Own `uuid`, numeric `number` (sequence
-  `mivend_number_seq_contract_commitment`, document type `contract-commitment`), contract, `kind` (`volume | amount`),
+  `mivend_number_seq_contract_commitment`, document type `contract-commitment`), contract, `kind` (`volume | amount | weight`),
   `scope` (`contract | brand | category`), `brandManufacturerId` (a `Manufacturer.externalId`, scope `brand` only),
   `productCategoryId` (the ERP id of an existing `cat-<id>` category collection, scope `category` only), `target`, `mode`
   (`target | enforced`), optional period and `isActive`. Brand and category are read from existing entities and validated on
@@ -192,7 +192,7 @@ no totals, remainder or partner fact, so hidden parts are not given away beyond 
   mandatory and the maximum comes from the global setting. A reason field appears as soon as something changed.
 - **Renewal**: one click extends by 12 months (capped by the maximum), or to an explicit end date. The refusal is checked on the
   client with the server rule and the server refusal is translated by its stable code.
-- **Commitments**: kind `volume | amount`, scope contract, brand or category. The category is picked through a bounded server
+- **Commitments**: kind `volume | amount | weight`, scope contract, brand or category. The category is picked through a bounded server
   search over the `cat-` category collections (name search, 30 results, never the whole tree; the stored value is the ERP id,
   the slug without its prefix); a stored category shows its path. `AWAITING_ERP`, `NO_TERM`, `INACTIVE`, `NOT_READ` and an unavailable consumption
   are text, never a zero.

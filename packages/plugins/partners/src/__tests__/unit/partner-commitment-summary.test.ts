@@ -25,6 +25,7 @@ function row(
         worstState: 'ON_TRACK',
         worstRatio: '1.2',
         evaluatedAt: new Date('2026-12-10T05:30:00Z'),
+        hasLeftOut: false,
         ...patch,
         counts: { ...none, onTrack: 1, ...patch.counts },
     };

@@ -11,6 +11,7 @@ defineProps<{
     row: DraftContract;
     contracts: SelectOption[];
     fact: PartnerCommitmentFact | null;
+    kind: string;
     currency: string | null;
     editable: boolean;
 }>();
@@ -36,7 +37,7 @@ const { t } = useI18n();
             </MvFormField>
         </div>
         <div class="share__foot">
-            <FactLine v-if="fact" :fact="fact" :currency="currency" />
+            <FactLine v-if="fact" :fact="fact" :kind="kind" :currency="currency" />
             <MvButton v-if="editable" size="sm" variant="secondary" @click="$emit('remove')">{{
                 t('partnerCommitmentTree.action.removeContract')
             }}</MvButton>

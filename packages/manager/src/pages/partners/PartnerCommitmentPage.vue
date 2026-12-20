@@ -17,7 +17,7 @@ import { fetchPartnerCounterparties } from '../../api/partners';
 import { useAuthStore } from '../../stores/auth';
 import { usePartnerCommitmentTree } from '../../composables/usePartnerCommitmentTree';
 import { coverageOf, emptyPart } from '../../utils/partnerCommitmentDraft';
-import { formatDecimal, formatTerm } from '../../components/contracts/contractFormat';
+import { formatCommitmentValue, formatTerm } from '../../components/contracts/contractFormat';
 import CommitmentHeaderModal from '../../components/partners/commitment/CommitmentHeaderModal.vue';
 import CommitmentWarnings from '../../components/partners/commitment/CommitmentWarnings.vue';
 import CounterpartyShare from '../../components/partners/commitment/CounterpartyShare.vue';
@@ -93,7 +93,9 @@ function headerSaved(): void {
                     }}</MvButton>
                 </template>
                 <div class="commitment-page__summary">
-                    <strong>{{ formatDecimal(header.target, header.currency) }}</strong>
+                    <strong>{{
+                        formatCommitmentValue(header.target, header.kind, header.currency ?? null)
+                    }}</strong>
                     <span
                         >{{ t(`partnerCommitmentTree.kind.${header.kind}`) }} ·
                         {{ t(`partnerCommitmentTree.scope.${header.scope}`) }} ·
@@ -103,9 +105,10 @@ function headerSaved(): void {
                     <CoverageLine
                         v-if="!tree.partiallyVisible"
                         :coverage="coverage"
+                        :kind="header.kind"
                         :currency="header.currency"
                     />
-                    <FactLine :fact="tree.fact" :currency="header.currency" />
+                    <FactLine :fact="tree.fact" :kind="header.kind" :currency="header.currency" />
                 </div>
             </MvPanel>
             <MvNotice v-if="tree.partiallyVisible" variant="warning">{{
@@ -117,6 +120,7 @@ function headerSaved(): void {
                 :part="part"
                 :node="nodeOf(part.sourceId)"
                 :counterparties="counterparties"
+                :kind="header.kind"
                 :currency="header.currency"
                 :editable="editable"
                 @remove="parts.splice(parts.indexOf(part), 1)"

@@ -13,7 +13,11 @@ import {
     type Evaluation,
 } from './commitment-evaluation';
 import { CommitmentFactStore, type FactStamps } from './commitment-fact.store';
-import { CommitmentFiguresService, periodOf } from './commitment-figures.service';
+import {
+    CommitmentFiguresService,
+    periodOf,
+    type CommitmentFigures,
+} from './commitment-figures.service';
 import { COMMITMENT_NOTIFICATION_TYPES, loggerCtx, noticeMessage } from './commitment-notices';
 import { CommitmentRecipientsService } from './commitment-recipients.service';
 
@@ -101,7 +105,7 @@ export class CommitmentShortfallService {
                 ...period,
                 today,
             });
-            const sent = await this.apply(ctx, candidate, evaluation, own.consumed, now);
+            const sent = await this.apply(ctx, candidate, evaluation, own, now);
             result.evaluated += 1;
             result.reminded += sent.reminded;
             result.decisionNotices += sent.decision;
@@ -113,7 +117,7 @@ export class CommitmentShortfallService {
         ctx: RequestContext,
         { commitment, counterparty }: Candidate,
         evaluation: Evaluation,
-        consumed: number,
+        figures: CommitmentFigures,
         now: Date,
     ): Promise<{ reminded: number; decision: number }> {
         const id = Number(commitment.id);
@@ -172,7 +176,7 @@ export class CommitmentShortfallService {
                     if (decision > 0) next.lastDecisionNoticeAt = now;
                 }
             }
-            await this.facts.write(txCtx, id, evaluation, consumed, now, next);
+            await this.facts.write(txCtx, id, evaluation, figures, now, next);
             if (reminded + decision > 0) {
                 Logger.verbose(
                     `Commitment ${commitment.number}: ${reminded} reminder(s), ${decision} decision notice(s)`,

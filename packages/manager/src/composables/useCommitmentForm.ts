@@ -57,7 +57,7 @@ export function useCommitmentForm(
     const errors = computed(() => {
         const e: Record<string, string> = {};
         const f = fields.value;
-        if (!validTarget(f.target, f.kind === 'volume' ? 3 : 2)) e.target = t('targetInvalid');
+        if (!validTarget(f.target, f.kind === 'amount' ? 2 : 3)) e.target = t('targetInvalid');
         if (f.scope === 'brand' && !f.brandManufacturerId) e.brand = t('brandRequired');
         if (f.scope === 'category' && !f.productCategoryId) e.category = t('categoryRequired');
         if (!reason.value.trim()) e.reason = t('reasonRequired');

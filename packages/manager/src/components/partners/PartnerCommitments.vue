@@ -66,6 +66,9 @@ const stateLabel = (key: string): string => t(`contracts.commitments.fulfilment.
                 · {{ t('partners.commitments.oldestEvaluation', { date: evaluated }) }}</template
             >
         </p>
+        <MvNotice v-if="summary.hasLeftOut" variant="warning" data-testid="commitment-left-out">{{
+            t('contracts.commitments.leftOut.short')
+        }}</MvNotice>
         <MvNotice v-if="view.partial" variant="info" data-testid="partner-commitments-partial">{{
             t('partners.commitments.partial')
         }}</MvNotice>

@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvProgressBar, MvStatusBadge } from '@mivend/ui-kit';
 import type { CommitmentView } from '../../api/contractCommitments';
 import CommitmentFulfilment from './CommitmentFulfilment.vue';
-import { formatDay, formatDecimal } from './contractFormat';
+import { formatCommitmentValue, formatDay } from './contractFormat';
+import LeftOutNote from './LeftOutNote.vue';
 
 const props = defineProps<{
     commitment: CommitmentView;
@@ -16,7 +17,8 @@ defineEmits<{ edit: []; deactivate: [] }>();
 const { t, te } = useI18n();
 
 const c = computed(() => props.commitment);
-const money = computed(() => (c.value.kind === 'amount' ? c.value.currency : null));
+const figure = (value: string | null | undefined): string =>
+    formatCommitmentValue(value ?? null, c.value.kind, c.value.currency ?? null);
 const read = computed(() => c.value.consumption.state === 'OK');
 const percent = computed(() => Number(c.value.consumption.percent ?? 0));
 const scopeText = computed(() => {
@@ -68,23 +70,24 @@ const stateText = computed(() => {
         <dl class="commitment__figures">
             <div>
                 <dt>{{ t('contracts.commitments.target') }}</dt>
-                <dd>{{ formatDecimal(c.target, money) }}</dd>
+                <dd>{{ figure(c.target) }}</dd>
             </div>
             <template v-if="read">
                 <div>
                     <dt>{{ t('contracts.commitments.consumed') }}</dt>
                     <dd data-testid="consumed">
-                        {{ formatDecimal(c.consumption.consumed, money) }}
+                        {{ figure(c.consumption.consumed) }}
                     </dd>
                 </div>
                 <div>
                     <dt>{{ t('contracts.commitments.remaining') }}</dt>
-                    <dd>{{ formatDecimal(c.consumption.remaining, money) }}</dd>
+                    <dd>{{ figure(c.consumption.remaining) }}</dd>
                 </div>
             </template>
         </dl>
         <MvProgressBar v-if="read" :value="percent" :max="100" :label="`${percent}%`" />
         <p v-else class="commitment__state" data-testid="consumption-state">{{ stateText }}</p>
+        <LeftOutNote v-if="read" :left-out="c.consumption.leftOut" />
         <CommitmentFulfilment v-if="c.isActive" :commitment="c" :can-decide="canManage" />
         <p v-if="c.partnerCommitmentId" class="commitment__state">
             {{ t('contracts.commitments.ofPartner') }}

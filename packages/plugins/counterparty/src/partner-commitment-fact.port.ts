@@ -15,6 +15,7 @@ export interface PartnerFactRequest {
     to: string;
     manufacturerId: string | null;
     productCategoryId: string | null;
+    measure?: 'weight';
 }
 
 export interface PartnerFactSource {

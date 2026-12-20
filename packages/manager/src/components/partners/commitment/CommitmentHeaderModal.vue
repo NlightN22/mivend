@@ -53,7 +53,7 @@ onMounted(async () => {
 
 const options = (prefix: string, values: string[]) =>
     values.map(value => ({ value, label: t(`partnerCommitmentTree.${prefix}.${value}`) }));
-const kinds = options('kind', ['amount', 'volume']);
+const kinds = options('kind', ['amount', 'volume', 'weight']);
 const modes = options('mode', ['target', 'enforced']);
 const currencyOptions = computed(() => currencies.value.map(v => ({ value: v, label: v })));
 const complete = computed(

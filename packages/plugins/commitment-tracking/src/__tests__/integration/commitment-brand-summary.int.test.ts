@@ -27,7 +27,7 @@ const TABLES = [
         "isActive" boolean default true)`,
     `counterparty (id serial primary key, "isActive" boolean default true)`,
     `manufacturer (id serial primary key, "externalId" varchar, name varchar)`,
-    `contract_commitment_fact (id serial primary key, "commitmentId" int unique, state varchar, unreachable boolean default false,
+    `contract_commitment_fact (id serial primary key, "commitmentId" int unique, state varchar, "leftOut" jsonb, unreachable boolean default false,
         ratio numeric, consumed numeric(18,3), "evaluatedAt" timestamp)`,
 ];
 

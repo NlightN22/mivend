@@ -44,7 +44,9 @@ const modes = COMMITMENT_MODES.map(m => ({
 const targetLabel = computed(() =>
     fields.value.kind === 'amount'
         ? t('contracts.commitments.form.targetAmount', { currency: props.contract.currency ?? '' })
-        : t('contracts.commitments.form.targetVolume'),
+        : fields.value.kind === 'weight'
+          ? t('contracts.commitments.form.targetWeight')
+          : t('contracts.commitments.form.targetVolume'),
 );
 const err = (key: string): string | undefined => (submitted.value ? errors.value[key] : undefined);
 

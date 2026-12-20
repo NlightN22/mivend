@@ -15,6 +15,14 @@ For every active commitment of a non-terminated contract, inside its period `[st
 
 The result is a fact (`ratio`, `consumed`, `planToDate`, `projected`, `paceRequired`, `paceActual`), written by a daily worker.
 
+## Weight commitments
+
+Kind `weight` is kilograms of shipped sales net of returns over the commitment scope and period. The percent of the target is
+over the whole period. The figures come from `SalesLinesService.ListSalesLines` (`weight_kg`), not from the turnover slices;
+those lines carry no contract, so a contract commitment keeps only the documents the ERP mirror (`erp_sales_document`) puts
+under that contract. Not counted and shown as `leftOut` (never silently): rows of goods without a unit weight, with their
+money, and documents the mirror does not hold yet. A partner commitment counts all documents of its counterparties.
+
 ## Reasonable limits (defaults, settings)
 
 - Grace: no judgement before `min(30 days, a quarter of the period)` has passed, so a 40-day commitment is judged from day 10.

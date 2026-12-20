@@ -11,6 +11,7 @@ import { QueryTooLargeError } from 'shared';
 
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
+import { WeightFactReader } from '../sales-lines/weight-fact.reader';
 import { OrderSlicesClient } from './order-slices.client';
 import { chunkIds } from './organization-split.service';
 import { MAX_SALES_CALLS_PER_READ, MAX_SALES_SLICES_PER_CALL } from './order-slices.types';
@@ -39,6 +40,7 @@ export class PartnerCommitmentFactAdapter implements PartnerFactSource, OnApplic
     constructor(
         private readonly client: OrderSlicesClient,
         private readonly currencies: SalesCurrencyResolverService,
+        private readonly weights: WeightFactReader,
         private readonly port: PartnerCommitmentFactPort,
     ) {}
 
@@ -50,8 +52,10 @@ export class PartnerCommitmentFactAdapter implements PartnerFactSource, OnApplic
         ctx: RequestContext,
         requests: readonly PartnerFactRequest[],
     ): Promise<Map<string, ConsumptionFigure[]>> {
+        const weighed = requests.filter(r => r.measure === 'weight');
+        const counted = requests.filter(r => r.measure !== 'weight');
         const calls = chunkIds(
-            requests.map(r => r.key),
+            counted.map(r => r.key),
             MAX_SALES_SLICES_PER_CALL,
         );
         if (calls.length > MAX_SALES_CALLS_PER_READ) {
@@ -59,6 +63,10 @@ export class PartnerCommitmentFactAdapter implements PartnerFactSource, OnApplic
         }
         const byKey = new Map(requests.map(r => [r.key, r]));
         const result = new Map<string, ConsumptionFigure[]>(requests.map(r => [r.key, []]));
+        if (weighed.length) {
+            for (const [key, figures] of await this.weights.read(ctx, weighed))
+                result.set(key, figures);
+        }
         for (const keys of calls) {
             const rows = await this.call(keys.map(key => byKey.get(key) as PartnerFactRequest));
             const toCode = await this.currencies.resolver(

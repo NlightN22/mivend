@@ -31,6 +31,7 @@ export interface CommitmentDecisionFacts {
     paceRequired: string | null;
     paceActual: string | null;
     unreachable: boolean;
+    hasLeftOut?: boolean;
     decisionResolution: string | null;
     decisionReason: string | null;
 }
@@ -49,6 +50,7 @@ export interface CommitmentDecisionBody {
 
 function unitOf(facts: CommitmentDecisionFacts): { ru: string; en: string } | undefined {
     if (facts.kind === 'volume') return { ru: 'шт', en: 'pcs' };
+    if (facts.kind === 'weight') return { ru: 'кг', en: 'kg' };
     const currency = facts.currency?.trim();
     return currency ? { ru: clip(currency, 20), en: clip(currency, 20) } : undefined;
 }
@@ -59,6 +61,12 @@ function texts(
     percent: string,
     who: string,
 ): Record<'title' | 'summary', { ru: string; en: string }> {
+    const left = facts.hasLeftOut
+        ? {
+              ru: ' Часть проданных товаров не учтена в килограммах, подробности на карточке договора.',
+              en: ' Some sold goods are not counted in kilograms, see the contract card.',
+          }
+        : { ru: '', en: '' };
     return {
         title: {
             ru: clip(`Невыполнимое обязательство ${facts.commitmentNumber}: ${who}`, 200),
@@ -66,11 +74,11 @@ function texts(
         },
         summary: {
             ru: clip(
-                `Договор ${facts.contractNumber}, ${who}: выполнено ${percent}% плана на сегодня, нужный темп ${decimal(facts.paceRequired)} в день при фактическом ${decimal(facts.paceActual)}. Решите: обнулить лимиты, расторгнуть договор или оставить с причиной.`,
+                `Договор ${facts.contractNumber}, ${who}: выполнено ${percent}% плана на сегодня, нужный темп ${decimal(facts.paceRequired)} в день при фактическом ${decimal(facts.paceActual)}. Решите: обнулить лимиты, расторгнуть договор или оставить с причиной.${left.ru}`,
                 2000,
             ),
             en: clip(
-                `Contract ${facts.contractNumber}, ${who}: ${percent}% of the plan to date is done, the needed pace is ${decimal(facts.paceRequired)} a day against an actual ${decimal(facts.paceActual)}. Decide: zero the limits, terminate the contract or keep it with a reason.`,
+                `Contract ${facts.contractNumber}, ${who}: ${percent}% of the plan to date is done, the needed pace is ${decimal(facts.paceRequired)} a day against an actual ${decimal(facts.paceActual)}. Decide: zero the limits, terminate the contract or keep it with a reason.${left.en}`,
                 2000,
             ),
         },

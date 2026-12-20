@@ -22,7 +22,7 @@ export default {
     contractsFailed: 'The contracts of this counterparty could not be loaded.',
     loadFailed: 'Could not load the commitments',
     status: { draft: 'Draft', effective: 'In effect', cancelled: 'Cancelled' },
-    kind: { volume: 'Volume', amount: 'Amount' },
+    kind: { volume: 'Volume', amount: 'Amount', weight: 'Weight' },
     scope: { contract: 'All products', brand: 'Brand', category: 'Category' },
     mode: { target: 'Target', enforced: 'Enforced' },
     field: {

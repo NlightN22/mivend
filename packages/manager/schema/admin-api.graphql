@@ -1228,6 +1228,9 @@ input CommercialPolicyVersionSortParameter {
 
 type CommitmentConsumption {
   consumed: String
+
+  """Weight commitments only; null when everything was counted"""
+  leftOut: CommitmentLeftOut
   percent: String
   remaining: String
 
@@ -1256,6 +1259,9 @@ type CommitmentFulfilment {
   """
   decisionResolution: String
   evaluatedAt: DateTime!
+
+  """Weight commitments: what the last evaluation could not count"""
+  leftOut: CommitmentLeftOut
   paceActual: String
 
   """Needed and actual consumption per day"""
@@ -1269,6 +1275,24 @@ type CommitmentFulfilment {
   """GRACE | ON_TRACK | BEHIND | CRITICAL | UNAVAILABLE | STALE"""
   state: String!
   unreachable: Boolean!
+}
+
+"""What a weight commitment could not count"""
+type CommitmentLeftOut {
+  amounts: [CommitmentLeftOutAmount!]!
+
+  """Sales rows of goods without a unit weight"""
+  lines: Int!
+
+  """
+  Sales documents not yet received from the ERP, so their contract is unknown
+  """
+  unknownDocuments: Int!
+}
+
+type CommitmentLeftOutAmount {
+  amount: String!
+  currency: String!
 }
 
 type CommitmentShortfallCounts {
@@ -1288,6 +1312,9 @@ type CommitmentShortfallSummary {
 
   """The oldest evaluation among the counterparty's commitments"""
   evaluatedAt: DateTime
+
+  """A weight commitment left goods out of its figure"""
+  hasLeftOut: Boolean!
   worstRatio: String
 
   """
@@ -1543,7 +1570,7 @@ type ContractCommitment {
   id: ID!
   isActive: Boolean!
 
-  """volume | amount"""
+  """volume (stock units) | amount | weight (kilograms)"""
   kind: String!
 
   """target | enforced"""
@@ -1899,7 +1926,10 @@ type CounterpartyBrandCommitment {
   currency: String!
   evaluatedAt: DateTime
 
-  """volume | amount; sums are never mixed across kind or currency"""
+  """A weight commitment left goods out of its figure"""
+  hasLeftOut: Boolean!
+
+  """volume | amount | weight; sums are never mixed across kind or currency"""
   kind: String!
   productCategoryId: String
 
@@ -10147,6 +10177,9 @@ type PartnerCommitmentSummary {
 
   """The oldest evaluation among the visible commitments"""
   evaluatedAt: DateTime
+
+  """A weight commitment left goods out of its figure"""
+  hasLeftOut: Boolean!
 
   """
   Some open counterparties of the partner are outside the caller's visibility, so the figures are partial

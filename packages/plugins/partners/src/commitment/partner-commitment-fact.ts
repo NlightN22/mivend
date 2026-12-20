@@ -1,6 +1,7 @@
 import {
     commitmentFigure,
-    sumDecimals,
+    consumedOf,
+    leftOutOf,
     type CommitmentConsumption,
     type ConsumptionFigure,
 } from '@mivend/plugin-counterparty';
@@ -40,7 +41,7 @@ const dayBefore = (value: string): string =>
 
 // A counterparty counts only for the days it belonged to the partner; equal intervals share one request.
 export function planFacts(
-    header: Pick<PartnerCommitment, 'validFrom' | 'validTo'>,
+    header: Pick<PartnerCommitment, 'validFrom' | 'validTo'> & { kind?: string },
     nodes: readonly FactNode[],
     links: readonly PartnerCounterparty[],
     parties: ReadonlyMap<number, FactParty>,
@@ -73,6 +74,7 @@ export function planFacts(
                 to,
                 manufacturerId: node.scope === 'brand' ? node.brandManufacturerId : null,
                 productCategoryId: node.scope === 'category' ? node.productCategoryId : null,
+                ...(header.kind === 'weight' && { measure: 'weight' as const }),
             };
             group.counterpartyErpIds.push(party.erpId);
             group.organizationIds = [
@@ -90,7 +92,6 @@ export function planFacts(
     return plan;
 }
 
-// Money of other currencies is never added to the commitment currency.
 export function factOf(
     header: Pick<PartnerCommitment, 'kind' | 'currency'>,
     target: string,
@@ -98,9 +99,6 @@ export function factOf(
     figures: ReadonlyMap<string, ConsumptionFigure[]>,
 ): PartnerFact {
     const own = requestKeys.flatMap(key => figures.get(key) ?? []);
-    const consumed =
-        header.kind === 'amount'
-            ? sumDecimals(own.filter(f => f.currency === header.currency).map(f => f.amount))
-            : sumDecimals(own.map(f => f.quantity));
-    return { state: 'OK', ...commitmentFigure(target, consumed) };
+    const consumed = consumedOf(header.kind, header.currency, own);
+    return { state: 'OK', ...commitmentFigure(target, consumed), leftOut: leftOutOf(own) };
 }

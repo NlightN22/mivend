@@ -13,6 +13,7 @@ query PartnerCommitmentSummaries($partnerIds: [ID!]!) {
             unknown
         }
         evaluatedAt
+        hasLeftOut
         counterpartiesWithCommitments
         counterpartiesVisible
         partiallyVisible

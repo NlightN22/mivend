@@ -22,7 +22,7 @@ describe('assertValidCommitment', () => {
     });
 
     it.each([
-        [{ kind: 'weight' }, /Unknown commitment kind/],
+        [{ kind: 'count' }, /Unknown commitment kind/],
         [{ scope: 'region' }, /Unknown commitment scope/],
         [{ mode: 'soft' }, /Unknown commitment mode/],
         [{ target: '0' }, /positive/],

@@ -26,6 +26,9 @@ fragment PartnerFactFields on CommitmentConsumption {
     consumed
     remaining
     percent
+    leftOut {
+        ...CommitmentLeftOutFields
+    }
 }
 
 query PartnerCommitmentList($partnerId: ID!) {
