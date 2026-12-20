@@ -13,5 +13,7 @@ query MarketingActivityResults($id: ID!) {
             previousSales
             discountCost
         }
+        targetSales
+        targetCurrency
     }
 }

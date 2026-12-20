@@ -24,6 +24,9 @@ export const marketingActivityResultsSchema = gql`
         "An activity for all customers: sales are counted for every customer, not only the price type's."
         allCustomers: Boolean!
         lines: [MarketingActivityResultsLine!]!
+        "Planned sales of the activity as a decimal string in targetCurrency; null when no target was set."
+        targetSales: String
+        targetCurrency: String!
     }
 
     extend type Query {

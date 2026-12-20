@@ -28,6 +28,7 @@ export function toMarketingActivityView(
         title: activity.title,
         goal: activity.goal,
         budget: activity.budget,
+        targetSales: activity.targetSales,
         kind: activity.kind,
         status: viewStatus(activity, now),
         applied: entry?.status === 'materialized',

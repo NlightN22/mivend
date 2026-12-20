@@ -69,3 +69,9 @@ export function resultLines(
         };
     });
 }
+
+// Whole minor units as a decimal string with two places, as the sales figures come.
+export function minorToDecimal(minor: number): string {
+    const text = String(Math.abs(minor)).padStart(3, '0');
+    return `${minor < 0 ? '-' : ''}${text.slice(0, -2)}.${text.slice(-2)}`;
+}

@@ -30,6 +30,14 @@ export function validateBudget(raw: number | null | undefined): number | null {
     return raw;
 }
 
+export function validateTargetSales(raw: number | null | undefined): number | null {
+    if (raw === null || raw === undefined) return null;
+    if (!Number.isSafeInteger(raw) || raw < 0) {
+        throw new UserInputError('The sales target is a whole amount in minor units, not below 0');
+    }
+    return raw;
+}
+
 // One mechanic per activity: a percent, or a ladder whose top step is the activity's percent.
 export function validateMechanic(
     percent: number | null | undefined,

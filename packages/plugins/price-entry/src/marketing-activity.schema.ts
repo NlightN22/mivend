@@ -12,6 +12,8 @@ export const marketingActivitySchema = gql`
         goal: String
         "Planned spend in minor units."
         budget: Float
+        "Planned sales of the activity's goods in the period, minor units; null when none."
+        targetSales: Float
         kind: String!
         "active | expiring-soon | expired | stopped | pending | rejected | returned | cancelled"
         status: String!
@@ -101,6 +103,8 @@ export const marketingActivitySchema = gql`
         goal: String
         "Planned spend in minor units, a whole number not below 0."
         budget: Float
+        "Planned sales in the period in minor units, a whole number not below 0."
+        targetSales: Float
         priceTypeCode: String!
         facetCode: String!
         facetValueCode: String!

@@ -22,6 +22,7 @@ export const MARKETING_FORM_FIELDS = [
     'counterpartyIds',
     'goal',
     'budget',
+    'targetSales',
     'priceTypeCode',
     'facetCode',
     'facetValueCode',
@@ -37,6 +38,7 @@ export interface MarketingFormValues {
     title: string;
     goal: string;
     budget: string;
+    targetSales: string;
     priceTypeCode: string;
     facetCode: string;
     facetValueCode: string;
@@ -68,6 +70,7 @@ export function validateMarketingForm(
     }
     if (v.goal.trim().length > MAX_GOAL_LENGTH) errors.goal = 'goalTooLong';
     if (parseBudgetMinor(v.budget) === 'invalid') errors.budget = 'budgetInvalid';
+    if (parseBudgetMinor(v.targetSales) === 'invalid') errors.targetSales = 'targetSalesInvalid';
     if (!v.priceTypeCode) errors.priceTypeCode = 'priceType';
     if (!v.facetCode) errors.facetCode = 'productGroup';
     if (!v.facetValueCode) errors.facetValueCode = 'value';

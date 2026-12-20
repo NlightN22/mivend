@@ -52,6 +52,23 @@ const err = (field: MarketingFormField): string =>
             />
             <TemplateRangeHint :state="budgetRule" />
         </MvFormField>
+        <MvFormField
+            data-field="targetSales"
+            :label="t('marketing.form.targetSales')"
+            :error="err('targetSales')"
+        >
+            <MvInput
+                size="sm"
+                inputmode="decimal"
+                :model-value="form.targetSales"
+                :error="!!err('targetSales')"
+                :placeholder="t('marketing.form.targetSalesHint')"
+                @update:model-value="
+                    form.targetSales = $event;
+                    m.clearError('targetSales');
+                "
+            />
+        </MvFormField>
     </div>
 </template>
 

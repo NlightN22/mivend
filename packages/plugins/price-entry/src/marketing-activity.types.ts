@@ -21,6 +21,7 @@ export interface CreateMarketingActivityInput {
     title: string;
     goal?: string | null;
     budget?: number | null;
+    targetSales?: number | null;
     priceTypeCode: string;
     facetCode: string;
     facetValueCode: string;
@@ -49,6 +50,7 @@ export interface MarketingActivityView {
     title: string;
     goal: string | null;
     budget: number | null;
+    targetSales: number | null;
     kind: string;
     status: string;
     // The discount was actually granted; a registry 'expired' can also mean approved too late.

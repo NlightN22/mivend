@@ -62,6 +62,15 @@ function change(sales: string, previous: string): string {
         signDisplay: 'exceptZero',
     }).format((Number(sales) - before) / before);
 }
+
+// Display only: the share of the whole-period target that the sales so far reached.
+function share(sales: string, target: string | null): string {
+    if (target === null || !(Number(target) > 0)) return '—';
+    return new Intl.NumberFormat(locale.value, {
+        style: 'percent',
+        maximumFractionDigits: 1,
+    }).format(Number(sales) / Number(target));
+}
 </script>
 
 <template>
@@ -103,6 +112,18 @@ function change(sales: string, previous: string): string {
                     <dt>{{ t('marketing.results.change') }}</dt>
                     <dd>{{ change(line.sales, line.previousSales) }}</dd>
                 </div>
+                <template
+                    v-if="results.targetSales !== null && line.currency === results.targetCurrency"
+                >
+                    <div>
+                        <dt>{{ t('marketing.results.target') }}</dt>
+                        <dd>{{ formatDecimal(results.targetSales, line.currency || null) }}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ t('marketing.results.targetShare') }}</dt>
+                        <dd>{{ share(line.sales, results.targetSales) }}</dd>
+                    </div>
+                </template>
                 <div v-if="line.discountCost !== null">
                     <dt>{{ t('marketing.results.discountCost') }}</dt>
                     <dd>{{ formatDecimal(line.discountCost, line.currency || null) }}</dd>

@@ -9,6 +9,7 @@ const valid: MarketingFormValues = {
     title: 'Spring',
     goal: '',
     budget: '',
+    targetSales: '',
     priceTypeCode: 'price-type-wholesale',
     facetCode: 'group',
     facetValueCode: 'group-a',
@@ -75,5 +76,9 @@ describe('validateMarketingForm', () => {
         ).toBe('periodInvalid');
         expect(validateMarketingForm({ ...valid, goal: 'g'.repeat(301) }).goal).toBe('goalTooLong');
         expect(validateMarketingForm({ ...valid, budget: '-5' }).budget).toBe('budgetInvalid');
+        expect(validateMarketingForm({ ...valid, targetSales: '1 000' }).targetSales).toBe(
+            'targetSalesInvalid',
+        );
+        expect(validateMarketingForm({ ...valid, targetSales: '2500,5' })).toEqual({});
     });
 });

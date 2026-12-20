@@ -6,6 +6,7 @@ fragment MarketingActivityFields on MarketingActivity {
     title
     goal
     budget
+    targetSales
     kind
     status
     stoppedAt

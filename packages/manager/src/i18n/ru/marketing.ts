@@ -20,6 +20,7 @@ export default {
         title: 'Название',
         goal: 'Цель',
         budget: 'Бюджет (в валюте учёта)',
+        targetSales: 'План продаж',
         createdAt: 'Создана',
         kind: 'Механика',
         productGroup: 'Группа товаров',
@@ -73,6 +74,8 @@ export default {
         goalHint: 'Например, рост продаж в группе',
         budget: 'Бюджет',
         budgetHint: 'Оставьте пустым, если его нет',
+        targetSales: 'План продаж',
+        targetSalesHint: 'Плановые продажи товаров за период; оставьте пустым, если плана нет',
         priceType: 'Тип цены',
         selectPriceType: 'Выберите тип цены',
         productGroup: 'Свойство товара',
@@ -99,6 +102,8 @@ export default {
             goalTooLong: 'Цель не длиннее 300 символов',
             budgetInvalid:
                 'Бюджет должен быть числом не меньше 0, не более двух знаков после запятой',
+            targetSalesInvalid:
+                'План продаж должен быть числом не меньше 0 не более чем с двумя знаками после запятой',
             priceType: 'Выберите тип цены',
             productGroup: 'Выберите свойство товара',
             value: 'Выберите группу товаров',
@@ -131,6 +136,7 @@ export default {
         filled: 'Заполнено',
         notFilled: 'Не заполнено',
         noBudget: 'Бюджет не задан',
+        noTarget: 'План продаж не задан',
         justification: 'Обоснование',
         published: 'Опубликована клиентам',
         yes: 'Да',
@@ -152,6 +158,8 @@ export default {
         previousSales: 'Предыдущий период',
         change: 'Изменение',
         discountCost: 'Стоимость скидки, оценка',
+        target: 'План на весь период',
+        targetShare: 'Доля плана на сегодня',
         costHint: 'Оценка исходит из того, что эту скидку получили все продажи периода.',
     },
     publish: {

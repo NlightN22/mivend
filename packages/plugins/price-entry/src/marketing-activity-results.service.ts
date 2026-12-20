@@ -13,7 +13,12 @@ import {
 } from '@mivend/plugin-counterparty';
 import { In } from 'typeorm';
 
-import { resultLines, resultsWindow, type ResultsLine } from './marketing-activity-results';
+import {
+    minorToDecimal,
+    resultLines,
+    resultsWindow,
+    type ResultsLine,
+} from './marketing-activity-results';
 import { MarketingActivityService } from './marketing-activity.service';
 import type { MarketingActivityView } from './marketing-activity.types';
 import { productScope } from './special-terms-economics';
@@ -33,6 +38,9 @@ export interface MarketingActivityResults {
     allProducts: boolean;
     allCustomers: boolean;
     lines: ResultsLine[];
+    // Decimal amount in the channel currency; null when the activity has no sales target.
+    targetSales: string | null;
+    targetCurrency: string;
 }
 
 // Sales of the activity's product group and participants against the previous period; no figure is never a zero.
@@ -60,6 +68,9 @@ export class MarketingActivityResultsService {
             allProducts: !scope.manufacturerId && !scope.productCategoryId,
             allCustomers: activity.scope === 'all',
             lines: [],
+            targetSales:
+                activity.targetSales === null ? null : minorToDecimal(activity.targetSales),
+            targetCurrency: ctx.channel.defaultCurrencyCode,
         };
         if (!activity.applied) return { ...answer, state: 'not-approved' };
         const end =

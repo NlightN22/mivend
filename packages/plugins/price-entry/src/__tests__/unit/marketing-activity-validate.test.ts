@@ -4,6 +4,7 @@ import {
     MAX_GOAL_LENGTH,
     validateBudget,
     validateGoal,
+    validateTargetSales,
     validateTitle,
 } from '../../marketing-activity-validate';
 
@@ -31,6 +32,16 @@ describe('validateBudget', () => {
 
     it.each([-1, 1.5, Number.NaN, Infinity, 2 ** 53])('refuses %s', value => {
         expect(() => validateBudget(value)).toThrow(/budget/);
+    });
+});
+
+describe('validateTargetSales', () => {
+    it('is a whole non-negative amount in minor units, or none', () => {
+        expect(validateTargetSales(undefined)).toBeNull();
+        expect(validateTargetSales(null)).toBeNull();
+        expect(validateTargetSales(250_050)).toBe(250_050);
+        expect(() => validateTargetSales(-1)).toThrow(/sales target/);
+        expect(() => validateTargetSales(1.5)).toThrow(/sales target/);
     });
 });
 

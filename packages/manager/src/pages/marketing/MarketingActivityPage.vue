@@ -143,6 +143,14 @@ const { activity, audience, groupName, loading, failed, filled, load } = useMark
                                 : formatMinor(activity.budget)
                         }}
                     </dd>
+                    <dt>{{ t('marketing.columns.targetSales') }}</dt>
+                    <dd>
+                        {{
+                            activity.targetSales === null
+                                ? t('marketing.card.noTarget')
+                                : formatMinor(activity.targetSales)
+                        }}
+                    </dd>
                 </dl>
             </MarketingCardSection>
 

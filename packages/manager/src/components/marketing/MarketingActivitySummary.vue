@@ -27,6 +27,7 @@ const lines = computed(() => {
         .filter(o => f.counterpartyIds.includes(o.value))
         .map(o => o.label);
     const budget = parseBudgetMinor(f.budget);
+    const target = parseBudgetMinor(f.targetSales);
     const day = (date: string): string => (date ? formatDate(date) : '—');
     return [
         ...(template
@@ -61,6 +62,10 @@ const lines = computed(() => {
         {
             label: t('marketing.form.budget'),
             value: typeof budget === 'number' ? formatMinor(budget) : t('marketing.card.noBudget'),
+        },
+        {
+            label: t('marketing.form.targetSales'),
+            value: typeof target === 'number' ? formatMinor(target) : t('marketing.card.noTarget'),
         },
         { label: t('marketing.form.justification'), value: f.justification },
     ];

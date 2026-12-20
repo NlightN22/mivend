@@ -38,6 +38,17 @@ export class MarketingActivity extends UuidEntity {
     })
     budget!: number | null;
 
+    // Planned sales of the activity's goods in the period, minor units; null means no target.
+    @Column({
+        type: 'bigint',
+        nullable: true,
+        transformer: {
+            to: (v: number | null) => v,
+            from: (v: string | null) => (v === null ? null : Number(v)),
+        },
+    })
+    targetSales!: number | null;
+
     // Set once, when the budget first cannot take an order or is spent in full; the notice goes then.
     @Column({ type: 'timestamp', nullable: true })
     budgetExhaustedAt!: Date | null;

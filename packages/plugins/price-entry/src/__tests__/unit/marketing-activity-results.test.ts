@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
-import { discountCost, resultLines, resultsWindow } from '../../marketing-activity-results';
+import {
+    discountCost,
+    minorToDecimal,
+    resultLines,
+    resultsWindow,
+} from '../../marketing-activity-results';
 import { MarketingActivityResultsService } from '../../marketing-activity-results.service';
 
-const ctx = {} as RequestContext;
+const ctx = { channel: { defaultCurrencyCode: 'RUB' } } as RequestContext;
 const day = (value: string): Date => new Date(`${value}T00:00:00Z`);
 
 describe('results window', () => {
@@ -108,6 +113,16 @@ describe('marketing activity results', () => {
         const vague = setup({ scope: 'all', facetCode: 'colour' });
         expect(await vague.results()).toMatchObject({ state: 'unavailable', allProducts: true });
         expect(vague.turnover).not.toHaveBeenCalled();
+    });
+
+    it('carries the sales target as a decimal in the channel currency, null when there is none', async () => {
+        expect(await setup({ targetSales: 250_050 }).results()).toMatchObject({
+            targetSales: '2500.50',
+            targetCurrency: 'RUB',
+        });
+        expect(await setup({ targetSales: null }).results()).toMatchObject({ targetSales: null });
+        expect(minorToDecimal(5)).toBe('0.05');
+        expect(minorToDecimal(0)).toBe('0.00');
     });
 
     it('has no results for a discount that was not granted', async () => {

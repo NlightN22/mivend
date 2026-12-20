@@ -25,6 +25,7 @@ import type {
 } from './marketing-activity.types';
 import {
     validateBudget,
+    validateTargetSales,
     validateGoal,
     validateMechanic,
     validateTitle,
@@ -60,6 +61,7 @@ export class MarketingActivityService {
         const title = validateTitle(input.title);
         const goal = validateGoal(input.goal);
         const budget = validateBudget(input.budget);
+        const targetSales = validateTargetSales(input.targetSales);
         const counterpartyIds = [...new Set((input.counterpartyIds ?? []).map(String))];
         const partnerId = input.partnerId ? String(input.partnerId) : null;
         await this.grantRequests.assertParties(ctx, counterpartyIds, partnerId, true);
@@ -91,6 +93,7 @@ export class MarketingActivityService {
                 title,
                 goal,
                 budget,
+                targetSales,
                 kind: ladder ? 'ladder' : 'discount',
                 mechanics: ladder ? [{ type: 'volume-threshold', ...ladder }] : [],
                 periodFrom: new Date(input.periodFrom),

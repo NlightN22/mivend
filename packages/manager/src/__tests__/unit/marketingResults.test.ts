@@ -19,6 +19,8 @@ const answer = {
     allProducts: false,
     allCustomers: false,
     lines: [{ currency: 'RUB', sales: '900.00', previousSales: '600.00', discountCost: '100.00' }],
+    targetSales: null,
+    targetCurrency: 'RUB',
 };
 
 async function open(permissions = ['ReadAnalytics']): Promise<VueWrapper> {
@@ -49,6 +51,20 @@ describe('MarketingResultsSection', () => {
         expect(wrapper.text()).toContain('+50%');
         expect(wrapper.text()).toContain('100.00');
         expect(wrapper.find('[data-filled="true"]').exists()).toBe(true);
+    });
+
+    it('shows the share of the target only for the currency the target is in', async () => {
+        api.fetchMarketingResults.mockResolvedValue({ ...answer, targetSales: '3000.00' });
+        const wrapper = await open();
+        expect(wrapper.text()).toContain('3,000.00');
+        expect(wrapper.text()).toContain('30%');
+
+        api.fetchMarketingResults.mockResolvedValue({
+            ...answer,
+            targetSales: '3000.00',
+            targetCurrency: 'USD',
+        });
+        expect((await open()).text()).not.toContain('Target for the whole period');
     });
 
     it('says unavailable, never zero, when there is no figure', async () => {
