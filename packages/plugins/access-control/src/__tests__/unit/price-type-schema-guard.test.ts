@@ -41,6 +41,8 @@ const INVENTORY: Record<string, string> = {
         'AdjustPriceWithinLimit and order visibility: the order own price before commercial rules, no floor type',
     'price-entry/src/order-line-discount.schema.ts::unitPrice':
         'AdjustPriceWithinLimit and order visibility: the price of the order line itself',
+    'price-entry/src/price-decision-trace.schema.ts::runningPrice':
+        'staff, ReadOrder and order visibility: price after a stacking step, derived from basePrice of the same row',
     'price-entry/src/price-decision-trace.schema.ts::setMatchesCurrentPrices':
         'staff, ReadOrder and order visibility: the stored decision of an order line, the order own type',
     'price-entry/src/price-decision-trace.schema.ts::storedUnitPrice':
