@@ -255,6 +255,10 @@ ordered quantity; this section is not implemented yet.
   nothing is paid below 100%; one rate, no over-fulfilment steps for now. The evaluation period follows best practice and
   is recorded here with its implementation.
 
+- **Effect of an activity or agreement.** Statistics come from the analytics service; mivend keeps only simple basic
+  figures, no large forecasting, planning or statistical calculations of its own. Where forecasting already exists,
+  its core is reused.
+
 Choices made in implementing the activity budget (#487), open to change by the owner:
 
 - The budget counts the whole discount of the winning rule without VAT.
