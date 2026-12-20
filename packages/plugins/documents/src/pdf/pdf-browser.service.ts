@@ -21,7 +21,8 @@ async function lockDown(page: Page): Promise<void> {
     await page.setRequestInterception(true);
     page.on('request', request => {
         if (isAllowedUrl(request.url())) void request.continue();
-        else void request.abort('blockedbyclient');
+        // 'aborted' cancels a navigation; other codes replace the document with an error page.
+        else void request.abort('aborted');
     });
 }
 

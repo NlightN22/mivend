@@ -57,6 +57,17 @@ describe('renderUntrustedPdf with a real browser', () => {
         60_000,
     );
 
+    it('keeps the document when it asks to navigate away', async () => {
+        const html =
+            `<meta http-equiv="refresh" content="0;url=${probe()}/meta">` +
+            '<p>one</p><p style="page-break-before:always">two</p>';
+        for (let attempt = 0; attempt < 5; attempt++) {
+            const pdf = await browser.renderUntrustedPdf(html);
+            expect(pdf.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
+        }
+        expect(hits).toEqual([]);
+    }, 60_000);
+
     it('still renders text and a data: image', async () => {
         const html = '<p>hello</p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">';
         const pdf = await browser.renderUntrustedPdf(html);
