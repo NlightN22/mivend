@@ -400,8 +400,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
 - Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
 
 Not built (later): proportional budget cut, base period and zero-base logic, goal kinds other than the single threshold, client
-confirmation and automatic joining, the approval kind in Work (see below), rejoining
-after an exit.
+confirmation and automatic joining, the approval kind in Work (see below).
 
 - **Program activation.** A draft never becomes active from the API. `submitRebateProgram` (draft to approval, under the lock
   `rebate-program:<uuid>`, needs a valid draft, participant rules and the actor's ERP id) queues a `rebate.program` request
@@ -423,7 +422,14 @@ after an exit.
   still follows the data: the rules are approved, not a member list.
 - **Participant base and goal.** `baseAmount` and `goalAmount` of a participation are typed by a manager; before accrual exists they must come from the analytics fact of the base period or be approved.
 - **Join and exit dates.** Joining needs a program whose period is not over; the scope check runs under the program lock; an exit date must lie between the join date and the program end.
-- **Re-joining after an exit** is refused (`ALREADY_EXITED`); whether a partner may return is a business decision still open.
+- **Rejoining after an exit (6.45.0)** is a new application with a new approval; progress is not restored.
+  `joinRebateProgram` of an exited partner adds a participation row in status `approval` (only rows that are not `exited`
+  are unique per program and partner) and queues `rebate.participation` (documentId the participation uuid,
+  documentVersion the attempt). Approved makes it `joined` unless the program has ended or another rebate now overlaps;
+  anything else makes it `declined`, and applying again files the next attempt on the same row.
+  `countedFrom` (today, or the program start) is the first day of turnover; settlement periods stay those of the
+  program. It must be after the exit date (`REJOIN_TOO_EARLY`), so no day is counted twice. The old row keeps its own
+  settlements; the per-participant limit starts again on the new row. Pending and declined rows accrue nothing.
 
 ## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
 

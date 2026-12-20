@@ -79,7 +79,7 @@ beforeAll(async () => {
         CREATE TABLE product_variant (id serial PRIMARY KEY, "productId" int);
         CREATE TABLE rebate_agreement (metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', id serial PRIMARY KEY, number varchar, uuid uuid, "partnerUuid" uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
         CREATE TABLE rebate_program (metric varchar default 'turnover', id serial PRIMARY KEY, number varchar, uuid uuid, status varchar, "periodFrom" date, "periodTo" date, scale jsonb);
-        CREATE TABLE rebate_program_participation (id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
+        CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial PRIMARY KEY, "programUuid" uuid, "partnerUuid" uuid, status varchar);
         CREATE TABLE applicability_scope (id serial PRIMARY KEY, uuid uuid, "ownerType" varchar, "ownerUuid" uuid, purpose varchar);
         INSERT INTO product_variant ("productId") VALUES (1), (2);`);
     const connection = createTestConnection(dataSource);

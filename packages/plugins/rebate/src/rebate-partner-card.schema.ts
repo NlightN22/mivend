@@ -36,6 +36,8 @@ export const rebatePartnerCardSchema: DocumentNode = gql`
         periodTo: String!
         scale: [RebateScaleStep!]!
         goalAmount: Float
+        "The partner left this program before: joining files a new application for approval."
+        rejoin: Boolean!
     }
 
     type RebatePartnerSettlement {

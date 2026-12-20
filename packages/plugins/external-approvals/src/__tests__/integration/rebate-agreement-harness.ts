@@ -9,6 +9,7 @@ import {
     RebateApprovalService,
     RebateOverlapApprovalPort,
     RebateOverlapService,
+    RebateParticipationApprovalService,
     RebateProgramApprovalPort,
     RebateProgramApprovalService,
     RebateProgramService,
@@ -152,7 +153,7 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         sourceId: 'mivend',
     }).onApplicationBootstrap();
     await dataSource.query(
-        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid, status varchar default 'joined', "recipientCounterpartyId" int)`,
+        `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid, status varchar default 'joined', "recipientCounterpartyId" int)`,
     );
     const overlapPort = new RebateOverlapApprovalPort();
     const overlaps = new RebateOverlapService(
@@ -167,7 +168,13 @@ export async function startRebateHarness(name: string): Promise<RebateHarness> {
         sourceId: 'mivend',
     });
     overlapRequests.onApplicationBootstrap();
-    const documents = new RebateDocuments(approvals, programApprovals, settlements, overlaps);
+    const documents = new RebateDocuments(
+        approvals,
+        programApprovals,
+        settlements,
+        overlaps,
+        new RebateParticipationApprovalService(connection, new RebateFactPort()),
+    );
     const programRequests = new RebateProgramApprovalRequestService(
         connection,
         programPort,

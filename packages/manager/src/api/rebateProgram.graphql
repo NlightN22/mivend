@@ -45,6 +45,7 @@ fragment RebateProgramParticipationFields on RebateProgramParticipation {
     joinedAt
     status
     exitedOn
+    countedFrom
     publishedToClient
     acceptedTermsVersion
     needsAcceptance
@@ -168,8 +169,8 @@ mutation EndRebateProgram($uuid: String!) {
     }
 }
 
-mutation JoinRebateProgram($programUuid: String!, $partnerUuid: String!) {
-    joinRebateProgram(programUuid: $programUuid, partnerUuid: $partnerUuid) {
+mutation JoinRebateProgram($programUuid: String!, $partnerUuid: String!, $comment: String) {
+    joinRebateProgram(programUuid: $programUuid, partnerUuid: $partnerUuid, comment: $comment) {
         ...RebateProgramParticipationFields
     }
 }

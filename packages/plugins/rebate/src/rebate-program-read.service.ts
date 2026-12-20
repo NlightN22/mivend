@@ -18,7 +18,7 @@ const CREATOR_SQL = `(SELECT "ad"."id"::text FROM "administrator" "ad"
 
 const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUuid", x."baseAmount"::float8 AS "baseAmount",
     x."goalAmount"::float8 AS "goalAmount", x."goalPartnerCommitmentUuid",
-    (SELECT c.number FROM partner_commitment c WHERE c.uuid = x."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text,
+    (SELECT c.number FROM partner_commitment c WHERE c.uuid = x."goalPartnerCommitmentUuid") AS "goalPartnerCommitmentNumber", x."joiningMode", x."joinedAt", x.status, x."publishedToClient", x."exitedOn"::text, x."countedFrom"::text AS "countedFrom",
     pt.id::text AS "partnerId", pt.name AS "partnerName",
     (SELECT max(a."termsVersion") FROM rebate_program_acceptance a
       WHERE a."programUuid" = x."programUuid" AND a."partnerUuid" = x."partnerUuid") AS "acceptedTermsVersion",
@@ -41,6 +41,7 @@ interface ProgressRow {
     currency: string;
     settlementInterval: string;
     periodFrom: string;
+    countedFrom: string | null;
     periodTo: string;
     factTo: string;
     goalAmount: string | null;
@@ -113,7 +114,8 @@ export class RebateProgramReadService {
         return ctxQuery<Array<Record<string, unknown>>>(
             this.connection,
             ctx,
-            `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1 AND x."partnerUuid" = $2 LIMIT 1`,
+            `SELECT ${PARTICIPATION} FROM ${PARTICIPATION_FROM} WHERE x."programUuid" = $1 AND x."partnerUuid" = $2
+              ORDER BY (x.status <> 'exited') DESC, x.id DESC LIMIT 1`,
             [programUuid, partnerUuid],
         ).then(rows => rows[0] ?? null);
     }
@@ -134,9 +136,11 @@ export class RebateProgramReadService {
             ctx,
             `SELECT p.metric, p.scale, p.assortment, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo",
-                    LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo", x."goalAmount"::text AS "goalAmount"
+                    LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo", x."goalAmount"::text AS "goalAmount",
+                    x."countedFrom"::text AS "countedFrom"
                FROM rebate_program p JOIN rebate_program_participation x ON x."programUuid" = p.uuid
-              WHERE p.uuid = $1 AND x."partnerUuid" = $2 LIMIT 1`,
+              WHERE p.uuid = $1 AND x."partnerUuid" = $2
+              ORDER BY (x.status <> 'exited') DESC, x.id DESC LIMIT 1`,
             [programUuid, partnerUuid],
         );
         if (!row) return null;

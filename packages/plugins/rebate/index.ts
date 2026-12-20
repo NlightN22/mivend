@@ -65,6 +65,9 @@ export { RebateProgramError } from './src/rebate-program-error';
 export { RebateProgramService } from './src/rebate-program.service';
 export { RebateProgramJoinService } from './src/rebate-program-join.service';
 export { RebateProgramApprovalPort } from './src/rebate-program-approval.port';
+export { RebateParticipationApprovalPort } from './src/rebate-participation-approval.port';
+export type { RebateParticipationFiling } from './src/rebate-participation-approval.port';
+export { RebateParticipationApprovalService } from './src/rebate-participation-approval.service';
 export type {
     RebateProgramApprovalAttempt,
     RebateProgramApprovalSender,

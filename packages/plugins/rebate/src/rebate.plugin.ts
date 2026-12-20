@@ -71,6 +71,8 @@ import { RebateProgramReadService } from './rebate-program-read.service';
 import { RebateProgramResolver } from './rebate-program.resolver';
 import { rebateProgramSchema } from './rebate-program.schema';
 import { RebateProgramApprovalPort } from './rebate-program-approval.port';
+import { RebateParticipationApprovalPort } from './rebate-participation-approval.port';
+import { RebateParticipationApprovalService } from './rebate-participation-approval.service';
 import { RebateProgramApprovalResolver } from './rebate-program-approval.resolver';
 import { RebateProgramApprovalService } from './rebate-program-approval.service';
 import { RebateScopePort } from './rebate-scope-port';
@@ -181,6 +183,8 @@ import {
         RebateProgramService,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
+        RebateParticipationApprovalService,
+        RebateParticipationApprovalPort,
         RebateProgramJoinService,
         RebateProgramAcceptanceService,
         RebateProgramReadService,
@@ -208,6 +212,8 @@ import {
         RebateApprovalPort,
         RebateProgramApprovalService,
         RebateProgramApprovalPort,
+        RebateParticipationApprovalService,
+        RebateParticipationApprovalPort,
         RebateSettlementApprovalService,
         RebateSettlementApprovalPort,
         RebateSettlementResendPort,

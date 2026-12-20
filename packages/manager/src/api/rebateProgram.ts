@@ -101,8 +101,9 @@ export async function transitionProgram(uuid: string, kind: ProgramTransition): 
 export async function joinProgram(
     programUuid: string,
     partnerUuid: string,
+    comment?: string,
 ): Promise<RebateProgramParticipation> {
-    return (await adminApi(JoinRebateProgramDocument, { programUuid, partnerUuid }))
+    return (await adminApi(JoinRebateProgramDocument, { programUuid, partnerUuid, comment }))
         .joinRebateProgram;
 }
 

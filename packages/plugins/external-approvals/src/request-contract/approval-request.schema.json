@@ -30,7 +30,8 @@
                 "rebate.agreement",
                 "rebate.program",
                 "rebate.settlement",
-                "rebate.overlap"
+                "rebate.overlap",
+                "rebate.participation"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -80,6 +81,7 @@
         "rebateProgram": { "$ref": "#/$defs/rebateProgram" },
         "rebateSettlement": { "$ref": "#/$defs/rebateSettlement" },
         "rebateOverlap": { "$ref": "#/$defs/rebateOverlap" },
+        "rebateParticipation": { "$ref": "#/$defs/rebateParticipation" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
         "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
         "sliceSet": { "$ref": "#/$defs/sliceSet" }
@@ -327,6 +329,26 @@
                         "currency",
                         "documentUrl",
                         "rebateOverlap"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "rebate.participation" } } },
+            "then": {
+                "required": ["currency", "rebateParticipation"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "documentUrl",
+                        "rebateParticipation"
                     ]
                 }
             }
@@ -860,6 +882,58 @@
                 "met": { "type": "integer", "minimum": 0, "maximum": 30 },
                 "total": { "type": "integer", "minimum": 1, "maximum": 30 },
                 "target": { "type": "integer", "minimum": 1, "maximum": 30 }
+            }
+        },
+        "rebateParticipation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "programNumber",
+                "programUuid",
+                "partner",
+                "rejoinDate",
+                "previousExitDate",
+                "facts"
+            ],
+            "properties": {
+                "programNumber": { "$ref": "#/$defs/t64" },
+                "programUuid": { "$ref": "#/$defs/uuid" },
+                "partner": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name"],
+                    "properties": {
+                        "id": { "$ref": "#/$defs/t128" },
+                        "name": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "rejoinDate": { "$ref": "#/$defs/date" },
+                "previousExitDate": { "$ref": "#/$defs/date" },
+                "comment": { "type": ["string", "null"], "maxLength": 2000 },
+                "goalCommitmentId": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 128
+                },
+                "goal": {
+                    "type": ["object", "null"],
+                    "additionalProperties": false,
+                    "required": ["value"],
+                    "properties": {
+                        "value": { "type": "number", "minimum": 0, "maximum": 1000000000000000000 },
+                        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+                        "unit": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 }
+                    }
+                },
+                "facts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["maxRatePercent"],
+                    "properties": {
+                        "concessionEstimate": { "type": ["integer", "null"], "minimum": 0 },
+                        "maxRatePercent": { "type": "number", "minimum": 0, "maximum": 100 }
+                    }
+                }
             }
         },
         "rebateOverlapRef": {

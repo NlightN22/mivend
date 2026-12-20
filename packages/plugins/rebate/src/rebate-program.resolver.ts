@@ -139,6 +139,7 @@ export class RebateProgramResolver {
             goalAmount?: number | null;
             goalPartnerCommitmentUuid?: string | null;
             baseAmount?: number | null;
+            comment?: string | null;
         },
     ): Promise<Row> {
         assertSeesPartners(ctx);
@@ -151,6 +152,7 @@ export class RebateProgramResolver {
                     goalAmount: args.goalAmount ?? null,
                     goalPartnerCommitmentUuid: args.goalPartnerCommitmentUuid ?? null,
                     baseAmount: args.baseAmount ?? null,
+                    comment: args.comment ?? null,
                 },
                 ctx.activeUserId ? Number(ctx.activeUserId) : null,
             );

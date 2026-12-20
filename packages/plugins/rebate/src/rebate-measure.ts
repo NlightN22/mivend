@@ -23,11 +23,16 @@ export interface MeasuredDocument {
     currency: string;
     metric: string;
     scale: RebateScaleStep[];
+    // The rejoin date of a participation: nothing before it is counted, the periods stay those of the program.
+    countedFrom?: string | null;
     assortment?: AssortmentTerms | null;
     growth?: GrowthTerms | null;
     // The base fixed for the interval; absent while it is not known yet, which pays nothing.
     growthBase?: GrowthBaseFigure | null;
 }
+
+export const countedSince = (from: string, countedFrom?: string | null): string =>
+    countedFrom && countedFrom > from ? countedFrom : from;
 
 // An assortment or a growth document is judged within one settlement interval, never on the turnover since its start.
 export const judgedPerInterval = (document: {
@@ -48,10 +53,11 @@ export async function measureRebate(
     facts: RebateFactPort,
     ctx: RequestContext,
     document: MeasuredDocument,
-    from: string,
+    since: string,
     to: string,
     owner: RebateScopeOwner,
 ): Promise<RebateMeasure | null> {
+    const from = countedSince(since, document.countedFrom);
     const { partnerUuid, currency, scale, assortment: terms } = document;
     const turnover = await facts.turnover(ctx, partnerUuid, currency, from, to, owner);
     if (!turnover) return null;

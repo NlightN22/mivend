@@ -34,6 +34,7 @@ export default {
             'discount-grant': 'Special terms',
             'price-below-floor': 'Price below the floor',
             'rebate-agreement': 'Retro bonus agreement',
+            'rebate-participation': 'Rejoining a program',
             'rebate-program': 'Mass program',
             'rebate-settlement': 'Retro bonus settlement',
         },
@@ -44,6 +45,7 @@ export default {
                 'price against the floor with the rebate reserve, floor breakdown, order or terms it belongs to',
             'rebate-agreement':
                 'partner, scale and period, goal and linked commitment, reserve against the floor',
+            'rebate-participation': 'program, partner, exit and return dates, goal',
             'rebate-program': 'scale and period, participants and scope, reserve against the floor',
             'rebate-settlement': 'basis, amounts per recipient, period and accrual facts',
         },

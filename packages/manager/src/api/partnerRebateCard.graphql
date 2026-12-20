@@ -99,6 +99,7 @@ query RebatePartnerCard($partnerUuid: String!) {
                 ratePercent
             }
             goalAmount
+            rejoin
         }
         settlements {
             settlement {

@@ -24,6 +24,7 @@ export interface RebateBasis {
     periodFrom: string;
     periodTo: string;
     exitedOn: string | null;
+    countedFrom: string | null;
     settlementInterval: SettlementInterval;
     metric: string;
     scale: RebateScaleStep[];
@@ -50,13 +51,14 @@ interface BasisRow extends Omit<RebateBasis, 'limit' | 'unsupportedPolicy'> {
 }
 
 const AGREEMENT_SQL = `SELECT uuid, version, NULL AS "programUuid", "partnerUuid", currency, status, "periodFrom"::text, "periodTo"::text,
-        NULL AS "exitedOn", "settlementInterval", metric, scale, "scaleMethod", assortment, growth, "limitAmount"::text, NULL AS "limitProgram", NULL AS "budgetPolicy"
+        NULL AS "exitedOn", NULL AS "countedFrom", "settlementInterval", metric, scale, "scaleMethod", assortment, growth, "limitAmount"::text, NULL AS "limitProgram", NULL AS "budgetPolicy"
    FROM rebate_agreement WHERE uuid = $1 LIMIT 1`;
 
 const PARTICIPATION_SQL = `SELECT x.uuid, x."programVersion" AS version, p.uuid AS "programUuid", x."partnerUuid", p.currency, p.status,
-        p."periodFrom"::text, p."periodTo"::text, x."exitedOn"::text, p."settlementInterval", p.metric, p.scale, 'whole-turnover' AS "scaleMethod", p.assortment, NULL AS growth,
+        p."periodFrom"::text, p."periodTo"::text, x."exitedOn"::text, x."countedFrom"::text AS "countedFrom", p."settlementInterval", p.metric, p.scale, 'whole-turnover' AS "scaleMethod", p.assortment, NULL AS growth,
         p."limitPerParticipant"::text AS "limitAmount", p."limitProgram"::text, p."budgetPolicy"
-   FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid" WHERE x.uuid = $1 LIMIT 1`;
+   FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
+  WHERE x.uuid = $1 AND x.status IN ('joined', 'exited') LIMIT 1`;
 
 // Must be called under the lock of the ref: the remaining program budget is read here.
 export async function loadRebateBasis(

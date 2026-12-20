@@ -15,7 +15,7 @@ import { RebateFactPort } from './rebate-fact-source';
 import { assortmentCounts, type AssortmentProgress } from './rebate-assortment';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import type { OverlapTrace } from './overlap/rebate-overlap-types';
-import { judgedPerInterval, measureRebate } from './rebate-measure';
+import { countedSince, judgedPerInterval, measureRebate } from './rebate-measure';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import type { GrowthBaseFigure, GrowthProgress } from './rebate-growth';
 import { scopeOwnerOf } from './rebate-turnover-filter';
@@ -179,7 +179,7 @@ export class RebateSettlementService {
         // An assortment or a growth interval is judged alone, so nothing paid before it is subtracted.
         const alone = judgedPerInterval(basis);
         const countedFrom = alone ? from : basis.periodFrom;
-        if (factTo < countedFrom) return null;
+        if (factTo < countedSince(countedFrom, basis.countedFrom)) return null;
         const growthBase = basis.growth
             ? await this.fixBase(ctx, basis, from, to, today)
             : undefined;

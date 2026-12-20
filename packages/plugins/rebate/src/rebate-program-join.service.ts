@@ -1,12 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ctxQuery, withAggregateLock } from 'shared';
 
-import type { RebateParticipationStatus } from './entities/rebate-program-participation.entity';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
 import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
 import { RebateFactPort } from './rebate-fact-source';
+import { RebateParticipationApprovalPort } from './rebate-participation-approval.port';
+import {
+    currentParticipation,
+    saveParticipation,
+    type ParticipationState,
+    type RejoinValues,
+} from './rebate-participation-row';
 import { overlappingRebate } from './rebate-live-overlap';
 import { keepRecipient } from './rebate-recipient';
 import { RebateScopePort } from './rebate-scope-port';
@@ -20,6 +27,8 @@ export interface JoinInput {
     goalAmount: number | null;
     goalPartnerCommitmentUuid?: string | null;
     baseAmount: number | null;
+    // Read only on a rejoin, shown to the approvers.
+    comment?: string | null;
 }
 
 interface ProgramRow {
@@ -34,13 +43,36 @@ interface ProgramRow {
 
 const MODE = 'manager';
 
-// Joining and exit are serialized with the status of the program under one lock; a repeat join returns the same row.
+// Progress is not restored: the turnover of a rejoin counts from today, past the earlier exit.
+function rejoinOf(
+    existing: ParticipationState,
+    program: ProgramRow,
+    comment: string | null | undefined,
+): RejoinValues {
+    const declined = existing.status === 'declined';
+    const previousExitDate = declined ? existing.previousExitDate : existing.exitedOn;
+    const today = new Date().toISOString().slice(0, 10);
+    const countedFrom = today > program.periodFrom ? today : program.periodFrom;
+    if (!previousExitDate || countedFrom <= previousExitDate) {
+        throw new RebateProgramError('REJOIN_TOO_EARLY');
+    }
+    if ((comment?.length ?? 0) > 2000) {
+        throw new RebateProgramError('INVALID', ['COMMENT_TOO_LONG']);
+    }
+    const attempt = declined ? existing.attempt + 1 : 1;
+    return { countedFrom, previousExitDate, attempt, comment: comment?.trim() || null };
+}
+
+// Joining and exit are serialized with the status of the program under one lock; a repeat join returns the same row,
+// and joining again after an exit files a new participation for approval.
 @Injectable()
 export class RebateProgramJoinService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: RebateScopePort,
         private readonly facts: RebateFactPort,
+        private readonly approval: RebateParticipationApprovalPort,
+        private readonly accessScope: AccessScopeService,
     ) {}
 
     async join(ctx: RequestContext, input: JoinInput, userId: number | null): Promise<string> {
@@ -50,11 +82,12 @@ export class RebateProgramJoinService {
         }
         if (issues.length > 0) throw new RebateProgramError('INVALID', issues);
         const partnerId = await this.partnerId(ctx, input.partnerUuid);
+        const initiatorErpId = await this.accessScope.getActorErpId(ctx);
         return withAggregateLock(
             this.connection,
             ctx,
             `rebate-partner:${input.partnerUuid}`,
-            partnerCtx => this.joinLocked(partnerCtx, input, partnerId, userId),
+            partnerCtx => this.joinLocked(partnerCtx, input, partnerId, userId, initiatorErpId),
         );
     }
 
@@ -63,6 +96,7 @@ export class RebateProgramJoinService {
         input: JoinInput,
         partnerId: number,
         userId: number | null,
+        initiatorErpId: string | null | undefined,
     ): Promise<string> {
         return withAggregateLock(
             this.connection,
@@ -70,9 +104,15 @@ export class RebateProgramJoinService {
             programLockKey(input.programUuid),
             async txCtx => {
                 const program = await this.program(txCtx, input.programUuid);
-                const existing = await this.participation(txCtx, input);
-                if (existing?.status === 'exited') throw new RebateProgramError('ALREADY_EXITED');
-                if (existing) return existing.uuid;
+                const existing = await currentParticipation(
+                    this.connection,
+                    txCtx,
+                    input.programUuid,
+                    input.partnerUuid,
+                );
+                if (existing?.status === 'joined' || existing?.status === 'approval') {
+                    return existing.uuid;
+                }
                 if (program.status !== 'active') throw new RebateProgramError('PROGRAM_NOT_ACTIVE');
                 if (program.periodTo < new Date().toISOString().slice(0, 10)) {
                     throw new RebateProgramError('PROGRAM_ENDED');
@@ -81,6 +121,8 @@ export class RebateProgramJoinService {
                 if (!(program.joiningModes ?? []).includes(MODE)) {
                     throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
                 }
+                const rejoin = existing ? rejoinOf(existing, program, input.comment) : null;
+                if (rejoin && !initiatorErpId) throw new RebateProgramError('NO_ERP_ID');
                 const clash = await overlappingRebate(this.connection, txCtx, this.facts, {
                     owner: { kind: 'program', uuid: input.programUuid },
                     partnerUuid: input.partnerUuid,
@@ -100,33 +142,34 @@ export class RebateProgramJoinService {
                     linked.snapshot ??
                     input.goalAmount ??
                     (program.goalAmount === null ? null : Number(program.goalAmount));
-                const [row] = await ctxQuery<Array<{ uuid: string }>>(
+                const uuid = await saveParticipation(
                     this.connection,
                     txCtx,
-                    `INSERT INTO rebate_program_participation (uuid, "programUuid", "programVersion", "partnerUuid", "baseAmount",
-                            "goalAmount", "joiningMode", "joinedAt", "joinedByUserId", "goalPartnerCommitmentUuid")
-                     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, now(), $7, $8)
-                     ON CONFLICT ("programUuid", "partnerUuid") DO UPDATE SET "partnerUuid" = EXCLUDED."partnerUuid"
-                     RETURNING uuid`,
-                    [
-                        input.programUuid,
-                        program.version,
-                        input.partnerUuid,
-                        input.baseAmount,
-                        goal,
-                        MODE,
-                        userId,
-                        input.goalPartnerCommitmentUuid ?? null,
-                    ],
+                    {
+                        programUuid: input.programUuid,
+                        programVersion: program.version,
+                        partnerUuid: input.partnerUuid,
+                        baseAmount: input.baseAmount,
+                        goalAmount: goal,
+                        joinedByUserId: userId,
+                        goalPartnerCommitmentUuid: input.goalPartnerCommitmentUuid ?? null,
+                    },
+                    rejoin,
                 );
                 await keepRecipient(
                     this.connection,
                     txCtx,
                     'rebate_program_participation',
-                    row.uuid,
+                    uuid,
                     input.partnerUuid,
                 );
-                return row.uuid;
+                if (rejoin) {
+                    await this.approval.enqueue(txCtx, {
+                        participationUuid: uuid,
+                        initiatorErpId: initiatorErpId as string,
+                    });
+                }
+                return uuid;
             },
         );
     }
@@ -141,9 +184,14 @@ export class RebateProgramJoinService {
             throw new RebateProgramError('INVALID', ['EXIT_DATE_INVALID']);
         await withAggregateLock(this.connection, ctx, programLockKey(programUuid), async txCtx => {
             const program = await this.program(txCtx, programUuid);
-            const row = await this.participation(txCtx, { programUuid, partnerUuid });
-            if (!row) throw new RebateProgramError('NOT_JOINED');
-            if (row.status === 'exited') return;
+            const row = await currentParticipation(
+                this.connection,
+                txCtx,
+                programUuid,
+                partnerUuid,
+            );
+            if (row?.status === 'exited') return;
+            if (row?.status !== 'joined') throw new RebateProgramError('NOT_JOINED');
             if (exitDate !== null && (exitDate < row.joinedOn || exitDate > program.periodTo)) {
                 throw new RebateProgramError('INVALID', ['EXIT_DATE_OUT_OF_RANGE']);
             }
@@ -151,7 +199,7 @@ export class RebateProgramJoinService {
                 this.connection,
                 txCtx,
                 `UPDATE rebate_program_participation SET status = 'exited', "exitedOn" = COALESCE($3::date, LEAST(current_date, $4::date)), "updatedAt" = now()
-                  WHERE "programUuid" = $1 AND "partnerUuid" = $2`,
+                  WHERE "programUuid" = $1 AND "partnerUuid" = $2 AND status = 'joined'`,
                 [programUuid, partnerUuid, exitDate, program.periodTo],
             );
         });
@@ -189,21 +237,6 @@ export class RebateProgramJoinService {
             [uuid],
         );
         if (!row) throw new RebateProgramError('NOT_FOUND');
-        return row;
-    }
-
-    private async participation(
-        ctx: RequestContext,
-        key: { programUuid: string; partnerUuid: string },
-    ): Promise<{ uuid: string; status: RebateParticipationStatus; joinedOn: string } | undefined> {
-        const [row] = await ctxQuery<
-            Array<{ uuid: string; status: RebateParticipationStatus; joinedOn: string }>
-        >(
-            this.connection,
-            ctx,
-            `SELECT uuid, status, "joinedAt"::date::text AS "joinedOn" FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
-            [key.programUuid, key.partnerUuid],
-        );
         return row;
     }
 }

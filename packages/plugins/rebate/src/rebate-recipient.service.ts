@@ -62,7 +62,8 @@ export class RebateRecipientService {
                 this.connection,
                 txCtx,
                 `SELECT uuid, "recipientCounterpartyId" AS recipient FROM rebate_program_participation
-                  WHERE "programUuid" = $1 AND "partnerUuid" = $2 LIMIT 1`,
+                  WHERE "programUuid" = $1 AND "partnerUuid" = $2
+                  ORDER BY (status <> 'exited') DESC, id DESC LIMIT 1`,
                 [programUuid, partnerUuid],
             );
             if (!row) throw new RebateProgramError('NOT_JOINED');

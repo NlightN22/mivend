@@ -63,6 +63,7 @@ const card = (patch: Record<string, unknown> = {}) => ({
             periodTo: '2027-12-31',
             scale: SCALE,
             goalAmount: null,
+            rejoin: false,
         },
     ],
     settlements: [

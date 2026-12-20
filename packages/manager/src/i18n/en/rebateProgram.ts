@@ -79,7 +79,12 @@ export default {
         showProgress: 'Show progress',
         joinedOn: 'joined {date}',
         exitedOn: 'left {date}',
-        status: { joined: 'Joined', exited: 'Exited' },
+        status: {
+            joined: 'Joined',
+            exited: 'Exited',
+            approval: 'Waiting for approval',
+            declined: 'Declined',
+        },
     },
     acceptance: {
         formRequires: 'The partner must accept the terms before the program pays',
@@ -132,7 +137,7 @@ export default {
         PROGRAM_NOT_ACTIVE: 'The program is not running, so nobody can join.',
         OUT_OF_SCOPE: 'The partner does not match the participant rules of the program.',
         SCOPE_UNKNOWN: 'It cannot be checked now whether the partner matches the rules. Try later.',
-        ALREADY_EXITED: 'The partner already left this program and cannot rejoin.',
+        REJOIN_TOO_EARLY: 'The partner can rejoin only from the day after the exit date.',
         NOT_JOINED: 'The partner has not joined this program.',
         JOINING_MODE_NOT_ALLOWED: 'The program does not allow joining by a manager.',
         NO_ERP_ID: 'Your account has no ERP identifier, so an approval cannot be filed.',

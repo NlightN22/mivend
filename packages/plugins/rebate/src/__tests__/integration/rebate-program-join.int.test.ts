@@ -7,6 +7,8 @@ import {
     code,
     ctx,
     db,
+    decisions,
+    filings,
     input,
     join,
     joins,
@@ -14,6 +16,7 @@ import {
     reads,
     resetProgramHarness,
     rows,
+    setActorErpId,
     setVerdict,
     startProgramHarness,
     stopProgramHarness,
@@ -120,7 +123,7 @@ describe('RebateProgramJoinService on real Postgres', () => {
         expect(await code(join(uuid, PARTNER_B))).toBe('PROGRAM_NOT_ACTIVE');
     });
 
-    it('exits by date only, keeps the row, is idempotent and does not allow a rejoin', async () => {
+    it('exits by date only, keeps the row and is idempotent', async () => {
         const uuid = await activeProgram();
         expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
         await join(uuid);
@@ -130,8 +133,53 @@ describe('RebateProgramJoinService on real Postgres', () => {
             status: 'exited',
             exitedOn: '2027-03-15',
         });
-        expect(await code(join(uuid))).toBe('ALREADY_EXITED');
+        // The new turnover would start inside the period already counted for the old participation.
+        expect(await code(join(uuid))).toBe('REJOIN_TOO_EARLY');
         expect(await rows()).toBe(1);
         expect(await code(joins.exit(ctx, uuid, PARTNER_A, 'soon'))).toBe('INVALID');
+    });
+
+    it('files a rejoin as a new participation that joins only when approved', async () => {
+        const uuid = await activeProgram();
+        const first = await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        setActorErpId(null);
+        expect(await code(join(uuid))).toBe('NO_ERP_ID');
+        setActorErpId('erp-1');
+        const [second, repeat] = await Promise.all([join(uuid), join(uuid)]);
+        expect(repeat).toBe(second);
+        expect(second).not.toBe(first);
+        expect(await rows()).toBe(2);
+        expect(filings).toEqual([{ participationUuid: second, initiatorErpId: 'erp-1' }]);
+        expect(await reads.participation(ctx, uuid, PARTNER_A)).toMatchObject({
+            status: 'approval',
+            countedFrom: '2027-01-01',
+        });
+        expect(await code(joins.exit(ctx, uuid, PARTNER_A, null))).toBe('NOT_JOINED');
+
+        const decision = { participationUuid: second, attempt: 1, outcome: 'approved' as const };
+        expect(await decisions.applyDecision(ctx, decision)).toEqual({ applied: true });
+        expect(await decisions.applyDecision(ctx, decision)).toMatchObject({ applied: false });
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('joined');
+    });
+
+    it('files a declined rejoin again as its next version', async () => {
+        const uuid = await activeProgram();
+        await join(uuid);
+        await joins.exit(ctx, uuid, PARTNER_A, null);
+        const second = await join(uuid);
+        const rejected = { participationUuid: second, attempt: 1, outcome: 'rejected' as const };
+        await decisions.applyDecision(ctx, rejected);
+        expect((await reads.participation(ctx, uuid, PARTNER_A))?.status).toBe('declined');
+
+        expect(await join(uuid)).toBe(second);
+        expect(await decisions.applyDecision(ctx, rejected)).toMatchObject({ applied: false });
+        expect(
+            await db.query(
+                `SELECT attempt, status FROM rebate_program_participation WHERE uuid = $1`,
+                [second],
+            ),
+        ).toEqual([{ attempt: 2, status: 'approval' }]);
+        expect(filings).toHaveLength(2);
     });
 });

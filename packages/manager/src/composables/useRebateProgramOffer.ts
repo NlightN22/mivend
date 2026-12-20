@@ -34,9 +34,9 @@ export function useRebateProgramOffer(partnerUuid: Ref<string>, onJoined: () => 
             const verdict = await checkPartnerProgram(programUuid, partnerUuid.value);
             verdicts.value = { ...verdicts.value, [programUuid]: verdict };
         });
-    const join = (programUuid: string): Promise<void> =>
+    const join = (programUuid: string, comment?: string): Promise<void> =>
         run(programUuid, async () => {
-            await joinProgram(programUuid, partnerUuid.value);
+            await joinProgram(programUuid, partnerUuid.value, comment);
             onJoined();
         });
 

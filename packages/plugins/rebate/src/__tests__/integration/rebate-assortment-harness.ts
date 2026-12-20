@@ -149,7 +149,7 @@ export function installAssortmentHarness(): void {
             "effectiveBase" bigint, "basePeriod" varchar, currency varchar, "dataDate" timestamp, source varchar,
             unique ("agreementUuid", "periodFrom", "periodTo"))`,
             `CREATE TABLE rebate_program (metric varchar default 'turnover', id serial primary key, uuid uuid, number varchar, status varchar, "periodFrom" date, "periodTo" date)`,
-            `CREATE TABLE rebate_program_participation (id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
+            `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, "programUuid" uuid, "partnerUuid" uuid, status varchar)`,
             `CREATE TABLE applicability_scope (id serial primary key, "ownerUuid" uuid, purpose varchar, version int default 1)`,
             `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar default 'approval',
             mode varchar, "capPercent" numeric(9,4), priority jsonb, items jsonb, currency varchar, "totalPayout" bigint, "approvalRequestId" varchar,

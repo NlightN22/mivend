@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { toRef } from 'vue';
+import { reactive, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvNotice } from '@mivend/ui-kit';
+import { MvButton, MvNotice, MvTextarea } from '@mivend/ui-kit';
 import { formatDate, formatMoney } from '../../i18n/format';
 import type { PartnerRebateAvailableProgram } from '../../api/partnerRebateCard';
 import { useRebateProgramOffer } from '../../composables/useRebateProgramOffer';
@@ -18,6 +18,7 @@ const { verdicts, busy, failure, check, join } = useRebateProgramOffer(
     toRef(props, 'partnerUuid'),
     () => emit('joined'),
 );
+const comments = reactive<Record<string, string>>({});
 const topRate = (p: PartnerRebateAvailableProgram): number =>
     Math.max(0, ...p.scale.map(s => s.ratePercent));
 </script>
@@ -48,6 +49,17 @@ const topRate = (p: PartnerRebateAvailableProgram): number =>
                 {{ formatMoney(p.goalAmount, p.currency) }}
             </template>
         </p>
+        <template v-if="p.rejoin">
+            <p class="rebate-available__meta">{{ t('partners.rebate.rejoinHint') }}</p>
+            <MvTextarea
+                v-if="canManage"
+                v-model="comments[p.programUuid]"
+                :placeholder="t('partners.rebate.rejoinComment')"
+                :aria-label="t('partners.rebate.rejoinComment')"
+                :maxlength="2000"
+                data-testid="partner-rebate-comment"
+            />
+        </template>
         <div class="rebate-available__actions">
             <MvButton
                 variant="secondary"
@@ -63,8 +75,8 @@ const topRate = (p: PartnerRebateAvailableProgram): number =>
                 :disabled="busy !== null"
                 :loading="busy === p.programUuid"
                 data-testid="partner-rebate-join"
-                @click="join(p.programUuid)"
-                >{{ t('partners.rebate.join') }}</MvButton
+                @click="join(p.programUuid, p.rejoin ? comments[p.programUuid] : undefined)"
+                >{{ t(p.rejoin ? 'partners.rebate.rejoin' : 'partners.rebate.join') }}</MvButton
             >
         </div>
         <MvNotice

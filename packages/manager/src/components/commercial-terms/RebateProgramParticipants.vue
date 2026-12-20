@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
 import type { RebateProgramParticipation, RebateProgramProgress } from '../../api/rebateProgram';
@@ -9,7 +9,7 @@ import RebateParticipationParties from './RebateParticipationParties.vue';
 import RebateProgramParticipantAcceptance from './RebateProgramParticipantAcceptance.vue';
 import RebatePartnerPicker, { type PickedPartner } from './RebatePartnerPicker.vue';
 
-defineProps<{
+const props = defineProps<{
     // Set for a caller who does not see partners: the number is all there is to show.
     count: number | null;
     participants: RebateProgramParticipation[];
@@ -31,6 +31,13 @@ const emit = defineEmits<{
 const { t, te } = useI18n();
 const picked = ref<PickedPartner | null>(null);
 const exiting = ref<string | null>(null);
+
+// An exited row beside a later application of the same partner keeps no progress of its own.
+const reapplied = computed(
+    () => new Set(props.participants.filter(p => p.status !== 'exited').map(p => p.partnerUuid)),
+);
+const superseded = (p: RebateProgramParticipation): boolean =>
+    p.status === 'exited' && reapplied.value.has(p.partnerUuid);
 
 function join(): void {
     if (!picked.value) return;
@@ -73,9 +80,23 @@ function confirmExit(partnerUuid: string): void {
                         p.partnerName ?? p.partnerId
                     }}</RouterLink>
                     <span v-else>{{ p.partnerName ?? '—' }}</span>
-                    <MvStatusBadge :variant="p.status === 'joined' ? 'success' : 'neutral'">{{
-                        codeLabel(t, te, 'commercialTerms.programs.participants.status', p.status)
-                    }}</MvStatusBadge>
+                    <MvStatusBadge
+                        :variant="
+                            p.status === 'joined'
+                                ? 'success'
+                                : p.status === 'approval'
+                                  ? 'warning'
+                                  : 'neutral'
+                        "
+                        >{{
+                            codeLabel(
+                                t,
+                                te,
+                                'commercialTerms.programs.participants.status',
+                                p.status,
+                            )
+                        }}</MvStatusBadge
+                    >
                     <span class="program-participants__meta">
                         {{
                             t('commercialTerms.programs.participants.joinedOn', {
@@ -94,6 +115,7 @@ function confirmExit(partnerUuid: string): void {
                 </div>
                 <div class="program-participants__actions">
                     <MvButton
+                        v-if="!superseded(p)"
                         variant="secondary"
                         native-type="button"
                         @click="emit('progress', p.partnerUuid)"
@@ -130,7 +152,7 @@ function confirmExit(partnerUuid: string): void {
                 />
                 <RebateParticipationParties :participation="p" :can-manage="canManage" />
                 <p
-                    v-if="p.partnerUuid in progress"
+                    v-if="!superseded(p) && p.partnerUuid in progress"
                     class="program-participants__progress"
                     data-testid="program-progress"
                 >

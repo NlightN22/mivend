@@ -7,6 +7,7 @@ import type { RebateBasis } from './rebate-basis';
 import { allocateAcross, formatQuantity, mergeSalesLines } from './rebate-line-allocation';
 import { RebateSalesLinesPort, type SalesLine } from './rebate-sales-lines';
 import { scopeOwnerOf } from './rebate-turnover-filter';
+import { countedSince } from './rebate-measure';
 
 export const MAX_SETTLEMENT_LINES = 100_000;
 const INSERT_BATCH = 5000;
@@ -33,7 +34,7 @@ export class RebateSettlementLinesService {
         const rows = await this.port.lines(ctx, scopeOwnerOf(basis), {
             partnerUuid: basis.partnerUuid,
             currency: basis.currency,
-            from,
+            from: countedSince(from, basis.countedFrom),
             to,
         });
         if (!rows) return null;
@@ -73,7 +74,12 @@ export class RebateSettlementLinesService {
         return this.port.itemLines(
             ctx,
             scopeOwnerOf(basis),
-            { partnerUuid: basis.partnerUuid, currency: basis.currency, from, to },
+            {
+                partnerUuid: basis.partnerUuid,
+                currency: basis.currency,
+                from: countedSince(from, basis.countedFrom),
+                to,
+            },
             items,
         );
     }
@@ -84,7 +90,7 @@ export class RebateSettlementLinesService {
         basis: RebateBasis,
         settledTo: string,
         today: string,
-        realizedFrom: string = basis.periodFrom,
+        realizedFrom: string = countedSince(basis.periodFrom, basis.countedFrom),
     ): Promise<SalesLine[] | null> {
         const owner = scopeOwnerOf(basis);
         const base = { partnerUuid: basis.partnerUuid, currency: basis.currency };

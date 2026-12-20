@@ -14,7 +14,7 @@ import { acceptanceMissing, type AcceptanceGate } from './rebate-acceptance-gate
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { scopeOwnerOf } from './rebate-turnover-filter';
-import { currentWindow, measureRebate } from './rebate-measure';
+import { currentWindow, countedSince, measureRebate } from './rebate-measure';
 import type { SettlementPeriod } from './rebate-periods';
 
 export type { AccrualOutcome };
@@ -75,7 +75,7 @@ export class RebateAccrualService {
             const to = asOf < basis.periodTo ? asOf : basis.periodTo;
             // An exit cuts the turnover, not the slice date: a backdated exit still books its correction.
             const factTo = basis.exitedOn && basis.exitedOn < to ? basis.exitedOn : to;
-            if (factTo < basis.periodFrom) return 'skipped';
+            if (factTo < countedSince(basis.periodFrom, basis.countedFrom)) return 'skipped';
             const window = currentWindow(basis, factTo, factTo);
             // The days of an ended interval after the last run are booked before the next one starts.
             if (window.from > basis.periodFrom && basis.assortment) {

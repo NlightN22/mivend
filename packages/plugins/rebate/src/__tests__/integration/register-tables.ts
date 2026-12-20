@@ -9,7 +9,7 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
         `CREATE TABLE rebate_program (metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar)`,
     );
     await db.query(
-        `CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "partnerUuid" uuid)`,
+        `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "partnerUuid" uuid)`,
     );
     await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3),  assortment jsonb,id serial primary key, "agreementUuid" uuid, kind varchar default 'accrual',
         "sliceTo" date, "factBase" bigint, "agreementVersion" int default 1, "amountAccrued" bigint default 0)`);

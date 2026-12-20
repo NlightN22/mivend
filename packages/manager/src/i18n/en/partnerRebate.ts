@@ -25,6 +25,12 @@ export default {
     exited: 'left on {date}',
     check: 'Check',
     join: 'Join',
+    rejoin: 'Apply to rejoin',
+    rejoinHint:
+        'The partner left this program. Rejoining needs an approval; turnover counts from the rejoin date.',
+    rejoinComment: 'Comment for the approvers',
+    pendingRejoin: 'Rejoin is waiting for approval.',
+    declinedRejoin: 'Rejoin was declined.',
     verdict: {
         matched: 'The partner fits the program and can join.',
         not_matched: 'The partner is outside the program audience.',

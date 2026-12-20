@@ -11,7 +11,7 @@ export type RebateProgramErrorCode =
     | 'PROGRAM_NOT_ACTIVE'
     | 'OUT_OF_SCOPE'
     | 'SCOPE_UNKNOWN'
-    | 'ALREADY_EXITED'
+    | 'REJOIN_TOO_EARLY'
     | 'NOT_JOINED'
     | 'JOINING_MODE_NOT_ALLOWED'
     | 'NO_ERP_ID'

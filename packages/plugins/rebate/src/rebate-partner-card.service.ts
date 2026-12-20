@@ -56,10 +56,12 @@ interface ParticipationRow {
     joinedAt: Date;
     participationStatus: string;
     exitedOn: string | null;
+    countedFrom: string | null;
 }
 
 const OPEN_PROGRAM = `p.status = 'active' AND p."periodTo" >= current_date
-    AND NOT EXISTS (SELECT 1 FROM rebate_program_participation x WHERE x."programUuid" = p.uuid AND x."partnerUuid" = $1)`;
+    AND NOT EXISTS (SELECT 1 FROM rebate_program_participation x WHERE x."programUuid" = p.uuid AND x."partnerUuid" = $1
+        AND x.status IN ('joined', 'approval'))`;
 
 // Everything the partner card shows about rebates, in a fixed number of queries whatever the partner holds.
 @Injectable()
@@ -208,7 +210,7 @@ export class RebatePartnerCardService {
             `SELECT p.uuid AS "programUuid", p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo", LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo",
                     p.metric, p.scale, p.assortment, p."settlementInterval", p."limitPerParticipant"::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
-                    x."joinedAt", x.status AS "participationStatus", x."exitedOn"::text AS "exitedOn"
+                    x."joinedAt", x.status AS "participationStatus", x."exitedOn"::text AS "exitedOn", x."countedFrom"::text AS "countedFrom"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 ORDER BY (x.status = 'joined') DESC, x.id DESC LIMIT $2`,
             [partnerUuid, TAKE],
@@ -262,7 +264,9 @@ export class RebatePartnerCardService {
         return this.query(
             ctx,
             `SELECT p.uuid AS "programUuid", p.number, p.currency, p."periodFrom"::text AS "periodFrom",
-                    p."periodTo"::text AS "periodTo", p.scale, p."goalAmount"::float8 AS "goalAmount"
+                    p."periodTo"::text AS "periodTo", p.scale, p."goalAmount"::float8 AS "goalAmount",
+                    EXISTS (SELECT 1 FROM rebate_program_participation x
+                             WHERE x."programUuid" = p.uuid AND x."partnerUuid" = $1) AS rejoin
                FROM rebate_program p WHERE ${OPEN_PROGRAM} ORDER BY p."periodTo", p.id LIMIT $2`,
             [partnerUuid, TAKE],
         );

@@ -128,7 +128,7 @@ export function reviewFixture(schemaName: string): ReviewFixture {
             .query(`CREATE TABLE rebate_program (metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar,
             currency varchar, "periodFrom" date)`);
         await f.db
-            .query(`CREATE TABLE rebate_program_participation (id serial primary key, uuid uuid, "programUuid" uuid,
+            .query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid,
             "partnerUuid" uuid, "recipientCounterpartyId" int)`);
         await f.db.query(`CREATE TABLE partner (id serial primary key, uuid uuid)`);
         await f.db.query(
