@@ -10,6 +10,7 @@ import {
 
 import { CartBenefitsService } from '../../cart-benefits.service';
 import { ClientTermsReadService } from '../../client-terms-read.service';
+import { budgetAmounts } from '../../marketing-budget-amounts';
 import { OrderDiscountService } from '../../order-discount.service';
 import {
     CATALOG_ENTITIES,
@@ -202,6 +203,25 @@ describe('cart benefits: what is missing (real Postgres)', () => {
         } finally {
             delete policyRules.stacking;
         }
+    });
+
+    it('charges a budget only for a step the goods in stock reach, on the whole line (#487, #514)', async () => {
+        await rule({ erpId: 'portal-weight', minWeightKg: 10, percent: 8 });
+        cart = cartOf([1, 8]);
+        const discounts = new OrderDiscountService(services.resolution);
+        const charged = async (): Promise<[Array<[string, number]>, number]> => {
+            const traces = await discounts.traceFor(PLAIN_CTX(ME), cart!);
+            const { basePrice, customerPrice } = traces.get('100')!;
+            return [[...budgetAmounts(cart!, traces)], (basePrice - customerPrice) * 8];
+        };
+
+        freeStock.set('1', 5);
+        const [booked, given] = await charged();
+        expect(given).toBeGreaterThan(0);
+        expect(booked).toEqual([['portal-weight', given]]);
+
+        freeStock.set('1', 4);
+        expect((await charged())[0]).toEqual([]);
     });
 
     it('does not offer a rung that is no better than the discount in force', async () => {
