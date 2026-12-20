@@ -70,7 +70,7 @@ beforeAll(async () => {
         "counterpartyId" varchar NOT NULL, "creditLimit" varchar,
         "controlledIndividually" boolean, "isActive" boolean NOT NULL DEFAULT true,
         "effectiveCreditLimit" numeric(18,2), "updatedAt" timestamp DEFAULT now(),
-        "contractType" varchar NOT NULL DEFAULT 'supply')`);
+        "contractType" varchar NOT NULL DEFAULT 'supply', "finishedOn" date)`);
     await run(
         `CREATE TABLE contract_type_setting (code varchar PRIMARY KEY, "nonCredit" boolean NOT NULL)`,
     );
@@ -251,5 +251,31 @@ describe('credit limit recompute (real SQL)', () => {
             expect((await service.recomputeAll(testRequestContext)).paymentDelaysUpdated).toBe(1);
             expect(await daysOf(id)).toBe(25);
         });
+    });
+});
+
+describe('a finished contract', () => {
+    const delayOf = async (id: number): Promise<number> =>
+        (await run(`SELECT "paymentDelayDays" AS d FROM counterparty WHERE id = $1`, [id]))[0]
+            .d as number;
+
+    it('leaves the pool, the effective limit and the delay days, and returns when reopened', async () => {
+        const id = await addCounterparty([{ limit: '1000' }, { limit: '500' }]);
+        await run(
+            `UPDATE contract SET "erpId" = 'main-1', "debtDaysLimit" = 14 WHERE "creditLimit" = '1000'`,
+        );
+        await run(`UPDATE counterparty SET "mainContractId" = 'main-1'`);
+        await service.recomputeAll(testRequestContext);
+        expect([await poolOf(id), await delayOf(id)]).toEqual([1500, 14]);
+
+        await run(`UPDATE contract SET "finishedOn" = '2026-12-31' WHERE "erpId" = 'main-1'`);
+        await service.recomputeAll(testRequestContext);
+        expect([await poolOf(id), await delayOf(id)]).toEqual([500, 0]);
+        expect(await effective(id)).toEqual([null, '500.00']);
+
+        await run(`UPDATE contract SET "finishedOn" = NULL`);
+        await service.recomputeAll(testRequestContext);
+        expect([await poolOf(id), await delayOf(id)]).toEqual([1500, 14]);
+        expect(await effective(id)).toEqual(['1000.00', '500.00']);
     });
 });

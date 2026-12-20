@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ClosableContract, isDueForClosing } from '../../contract-close-rules';
+import {
+    type ClosableContract,
+    isDueForClosing,
+    isDueForReopening,
+} from '../../contract-close-rules';
 import { ContractDependentRegistry } from '../../contract-dependent.registry';
 
 const ended: ClosableContract = {
@@ -26,14 +30,25 @@ describe('isDueForClosing', () => {
     });
 });
 
+describe('isDueForReopening', () => {
+    const finished: ClosableContract = { ...ended, finishedOn: '2026-12-31' };
+
+    it('reopens when the term runs again or the contract renews by itself', () => {
+        expect(isDueForReopening(finished, '2027-01-01')).toBe(false);
+        expect(isDueForReopening({ ...finished, validTo: '2027-01-01' }, '2027-01-01')).toBe(true);
+        expect(isDueForReopening({ ...finished, autoRenewal: true }, '2027-01-01')).toBe(true);
+        expect(isDueForReopening({ ...ended, validTo: '2028-01-01' }, '2027-01-01')).toBe(false);
+    });
+});
+
 describe('ContractDependentRegistry', () => {
     it('lists the reasons of open dependents only and refuses a duplicate', async () => {
         const registry = new ContractDependentRegistry();
         registry.register({ reason: 'open-rebate-agreement', isOpen: async () => true });
         registry.register({ reason: 'open-limit-change', isOpen: async () => false });
-        await expect(registry.openReasons({} as never, {} as never)).resolves.toEqual([
-            'open-rebate-agreement',
-        ]);
+        await expect(registry.openReasons({} as never, {} as never, '2027-01-01')).resolves.toEqual(
+            ['open-rebate-agreement'],
+        );
         expect(() =>
             registry.register({ reason: 'open-limit-change', isOpen: async () => false }),
         ).toThrow(/Duplicate/);

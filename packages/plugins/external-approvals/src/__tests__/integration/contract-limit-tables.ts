@@ -27,6 +27,7 @@ class ContractRow {
     @Column({ type: 'varchar', nullable: true }) name!: string | null;
     @Column({ type: 'varchar' }) contractKind!: string;
     @Column({ type: 'varchar' }) contractType!: string;
+    @Column({ type: 'date', nullable: true }) finishedOn!: string | null;
 }
 
 @Entity('contract_amendment')

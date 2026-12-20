@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { withAggregateLock } from 'shared';
-import { type FindOptionsWhere, IsNull, LessThan, MoreThan, Not } from 'typeorm';
+import { type FindOptionsWhere, IsNull, LessThan, MoreThan, MoreThanOrEqual, Not } from 'typeorm';
 
 import { type ContractCloseReason, isDueForClosing } from './contract-close-rules';
 import { ContractDependentRegistry } from './contract-dependent.registry';
 import { openMovements } from './contract-open-movements';
+import { reopenIfExtended } from './contract-reopen';
 import { localIsoDay } from './contract-term';
 import { ContractCommitment } from './entities/contract-commitment.entity';
 import { Contract } from './entities/contract.entity';
@@ -31,31 +32,64 @@ export class ContractCloserService {
     async run(
         ctx: RequestContext,
         today: string = localIsoDay(),
-    ): Promise<Record<CloseOutcome | 'failed', number>> {
-        const result = { finished: 0, blocked: 0, skipped: 0, failed: 0 };
+    ): Promise<Record<CloseOutcome | 'reopened' | 'expiredDependents' | 'failed', number>> {
+        const result = {
+            finished: 0,
+            blocked: 0,
+            skipped: 0,
+            reopened: 0,
+            expiredDependents: await this.dependents.closeExpired(ctx, today),
+            failed: 0,
+        };
+        const extended = { finishedOn: Not(IsNull()) };
+        await this.eachContract(
+            ctx,
+            [
+                { ...extended, autoRenewal: true },
+                { ...extended, validTo: MoreThanOrEqual(today) },
+            ],
+            result,
+            async id => ((await this.reopen(ctx, id, today)) ? 'reopened' : 'skipped'),
+        );
+        await this.eachContract(ctx, [this.due(today)], result, id => this.close(ctx, id, today));
+        return result;
+    }
+
+    reopen(ctx: RequestContext, contractId: number, today: string): Promise<boolean> {
+        return withAggregateLock(this.connection, ctx, `contract:${contractId}`, async tx => {
+            const contract = await this.connection
+                .getRepository(tx, Contract)
+                .findOne({ where: { id: contractId } });
+            return contract ? reopenIfExtended(this.connection, tx, contract, today) : false;
+        });
+    }
+
+    // One failed contract is logged and counted, the rest of the pass goes on.
+    private async eachContract<K extends string>(
+        ctx: RequestContext,
+        anyOf: Array<FindOptionsWhere<Contract>>,
+        result: Record<K | 'failed', number>,
+        handle: (id: number) => Promise<K>,
+    ): Promise<void> {
         let after = 0;
         for (;;) {
             const rows = await this.connection.getRepository(ctx, Contract).find({
                 select: { id: true },
-                where: { ...this.due(today), id: MoreThan(after) },
+                where: anyOf.map(where => ({ ...where, id: MoreThan(after) })),
                 order: { id: 'ASC' },
                 take: BATCH,
             });
             for (const row of rows) {
                 after = Number(row.id);
                 try {
-                    result[await this.close(ctx, after, today)] += 1;
+                    result[await handle(after)] += 1;
                 } catch (error: unknown) {
                     result.failed += 1;
                     const stack = error instanceof Error ? error.stack : undefined;
-                    Logger.error(
-                        `Contract ${after} was not closed: ${String(error)}`,
-                        loggerCtx,
-                        stack,
-                    );
+                    Logger.error(`Contract ${after} failed: ${String(error)}`, loggerCtx, stack);
                 }
             }
-            if (rows.length < BATCH) return result;
+            if (rows.length < BATCH) return;
         }
     }
 
@@ -66,7 +100,7 @@ export class ContractCloserService {
             if (!contract || !isDueForClosing(contract, today)) return 'skipped';
             const reasons = [
                 ...(await openMovements(this.connection, tx, contract)),
-                ...(await this.dependents.openReasons(tx, contract)),
+                ...(await this.dependents.openReasons(tx, contract, today)),
             ];
             if (reasons.length > 0) {
                 if (String(contract.closeBlockers) !== String(reasons)) {

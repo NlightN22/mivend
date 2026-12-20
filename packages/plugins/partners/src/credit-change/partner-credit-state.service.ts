@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { creditContractSql } from '@mivend/plugin-counterparty';
+import { limitContractSql } from '@mivend/plugin-counterparty';
 import { ctxQuery } from 'shared';
 
 import { Partner } from '../entities/partner.entity';
@@ -17,7 +17,7 @@ const FIGURES_SQL = `SELECT COALESCE(SUM(CASE WHEN k."creditLimit" ~ '^[0-9]+(\\
     MAX(CASE WHEN k."erpId" IS NOT NULL AND k."erpId" = c."mainContractId" THEN k."debtDaysLimit" END) AS "maxDays"
     FROM partner_counterparty o
     JOIN counterparty c ON c.id = o."counterpartyId"
-    JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text AND k."isActive" AND ${creditContractSql('k')}
+    JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text AND k."isActive" AND ${limitContractSql('k')}
     WHERE o."partnerId" = $1 AND o."validTo" IS NULL`;
 
 export interface LoadedPartnerCredit {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import type { Counterparty } from '@mivend/plugin-counterparty';
-import { Contract, creditContractSql, nonCreditContractTypes } from '@mivend/plugin-counterparty';
+import { Contract, limitContractSql, nonCreditContractTypes } from '@mivend/plugin-counterparty';
 import { ctxQuery, findBounded } from 'shared';
 
 import { parseLimitMinor } from './contract-limit-caps';
@@ -18,7 +18,7 @@ const PARTNER_SQL = `SELECT p.id AS "partnerId", p."creditLimitAmount", p."credi
     COALESCE((SELECT SUM(CASE WHEN k."creditLimit" ~ '^[0-9]+(\\.[0-9]+)?$' THEN k."creditLimit"::numeric END) FROM partner_counterparty o
         JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text
         WHERE o."partnerId" = p.id AND o."validTo" IS NULL AND o."counterpartyId" <> $1
-          AND k."isActive" AND k."controlledIndividually" IS NOT TRUE AND ${creditContractSql('k')}), 0) AS "otherLimit"
+          AND k."isActive" AND k."controlledIndividually" IS NOT TRUE AND ${limitContractSql('k')}), 0) AS "otherLimit"
     FROM partner_counterparty pc JOIN partner p ON p.id = pc."partnerId"
     WHERE pc."counterpartyId" = $1 AND pc."validTo" IS NULL AND p.status = 'active' LIMIT 1`;
 
@@ -44,7 +44,7 @@ export class ContractLimitStateService {
             name: c.name ?? c.number,
             isActive: c.isActive,
             finished: !!c.finishedOn,
-            nonCredit: nonCredit.has(c.contractType),
+            nonCredit: nonCredit.has(c.contractType) || !!c.finishedOn,
             controlledIndividually: c.controlledIndividually === true,
             limitMinor: parseLimitMinor(c.creditLimit),
             debtDays: c.debtDaysLimit ?? 0,

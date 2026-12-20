@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { creditContractSql } from '@mivend/plugin-counterparty';
+import { limitContractSql } from '@mivend/plugin-counterparty';
 import { ctxQuery, lockAggregates } from 'shared';
 
 import { partnerCreditPartnerLockKey } from './credit-change/partner-credit-apply.service';
@@ -53,7 +53,7 @@ const FROM_INIT_SQL = `p.status = 'active' AND p."retiredIntoPartnerId" IS NULL
 
 const HAS_NON_CREDIT_SQL = `EXISTS (SELECT 1 FROM partner_counterparty o
     JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text
-    WHERE o."partnerId" = p.id AND o."validTo" IS NULL AND NOT ${creditContractSql('k')})`;
+    WHERE o."partnerId" = p.id AND o."validTo" IS NULL AND NOT ${limitContractSql('k')})`;
 
 const NEXT_IDS = `SELECT p.id FROM partner p
     WHERE p.id > $1 AND ${FROM_INIT_SQL} AND ${HAS_NON_CREDIT_SQL}

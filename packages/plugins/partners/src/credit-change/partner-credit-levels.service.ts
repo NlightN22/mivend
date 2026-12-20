@@ -4,7 +4,7 @@ import {
     Contract,
     ContractEditService,
     Counterparty,
-    creditContractSql,
+    limitContractSql,
     nonCreditContractTypes,
 } from '@mivend/plugin-counterparty';
 import { ctxQuery, findBounded } from 'shared';
@@ -19,7 +19,7 @@ const UNTOUCHED_SQL = `SELECT COALESCE(SUM(CASE WHEN k."creditLimit" ~ '^[0-9]+(
     MAX(CASE WHEN k."erpId" IS NOT NULL AND k."erpId" = c."mainContractId" THEN k."debtDaysLimit" END) AS "maxDays"
     FROM partner_counterparty o
     JOIN counterparty c ON c.id = o."counterpartyId"
-    JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text AND k."isActive" AND ${creditContractSql('k')}
+    JOIN contract k ON k."counterpartyId" = o."counterpartyId"::text AND k."isActive" AND ${limitContractSql('k')}
     WHERE o."partnerId" = $1 AND o."validTo" IS NULL AND o."counterpartyId" <> ALL($2::int[])`;
 
 const MEMBERS_SQL = `SELECT "counterpartyId" FROM partner_counterparty
@@ -120,7 +120,7 @@ export class PartnerCreditLevelsService {
             isMain:
                 c.erpId !== null &&
                 c.erpId === counterparties.get(Number(c.counterpartyId))?.mainContractId,
-            nonCredit: nonCredit.has(c.contractType),
+            nonCredit: nonCredit.has(c.contractType) || !!c.finishedOn,
             controlledIndividually: c.controlledIndividually === true,
             limitMinor: parseLimitMinor(c.creditLimit),
             debtDays: c.debtDaysLimit ?? 0,

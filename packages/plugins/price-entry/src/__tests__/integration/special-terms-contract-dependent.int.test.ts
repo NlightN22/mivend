@@ -42,19 +42,25 @@ afterAll(async () => {
 
 describe('special terms holding a contract open', () => {
     it.each<[string, string | null, string | null, boolean]>([
-        ['pending', null, '2026-12-01', true],
+        ['pending', null, '2027-02-01', true],
         ['materialized', null, '2027-03-01', true],
         ['materialized', null, null, true],
         ['materialized', null, '2026-12-31', false],
         ['materialized', '2026-12-01', '2027-03-01', false],
         ['rejected', null, '2027-03-01', false],
+        ['pending', null, '2027-01-15', false],
+        ['materialized', null, '2027-01-15', false],
     ])('%s, stopped %s, valid to %s: %s', async (status, stoppedAt, validTo, open) => {
         await db.query(`INSERT INTO discount_registry_entry VALUES (1, $1, $2, $3)`, [
             status,
             stoppedAt,
             validTo,
         ]);
-        await expect(dependent.isOpen(testRequestContext, 5, '2026-12-31')).resolves.toBe(open);
-        await expect(dependent.isOpen(testRequestContext, 6, '2026-12-31')).resolves.toBe(false);
+        await expect(
+            dependent.isOpen(testRequestContext, 5, '2026-12-31', '2027-02-01'),
+        ).resolves.toBe(open);
+        await expect(
+            dependent.isOpen(testRequestContext, 6, '2026-12-31', '2027-02-01'),
+        ).resolves.toBe(false);
     });
 });

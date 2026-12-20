@@ -8,6 +8,11 @@ export function creditContractSql(alias: string): string {
     return `NOT EXISTS (SELECT 1 FROM contract_type_setting cts WHERE cts.code = ${alias}."contractType" AND cts."nonCredit")`;
 }
 
+// Counts in the limit pool and deferral days: a credit type and not finished. Exposure keeps the type rule alone.
+export function limitContractSql(alias: string): string {
+    return `(${alias}."finishedOn" IS NULL AND ${creditContractSql(alias)})`;
+}
+
 export async function nonCreditContractTypes(
     connection: TransactionalConnection,
     ctx: RequestContext,

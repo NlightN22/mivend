@@ -19,8 +19,10 @@ export function toShopContract(c: Contract): ShopContract {
         id: String(c.id),
         name: c.name,
         currency: c.currency,
-        creditLimit: toLimit(c.effectiveCreditLimit) ?? toLimit(c.creditLimit),
-        paymentDelayDays: c.paymentDelayDays,
-        debtDaysLimit: c.debtDaysLimit,
+        creditLimit: c.finishedOn
+            ? null
+            : (toLimit(c.effectiveCreditLimit) ?? toLimit(c.creditLimit)),
+        paymentDelayDays: c.finishedOn ? null : c.paymentDelayDays,
+        debtDaysLimit: c.finishedOn ? null : c.debtDaysLimit,
     };
 }

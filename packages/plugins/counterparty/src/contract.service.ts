@@ -6,6 +6,8 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { nonCreditContractTypes } from './contract-credit-types';
 import { ContractErpMirrorService } from './contract-erp-mirror.service';
 import { Contract } from './entities/contract.entity';
+import { reopenIfExtended } from './contract-reopen';
+import { localIsoDay } from './contract-term';
 import { chooseOrderContract } from './order-contract-rule';
 import { loggerCtx } from './types';
 import { findBounded, withAggregateLock } from 'shared';
@@ -116,6 +118,7 @@ export class ContractService {
         if (fields.contractType) entity.contractType = fields.contractType;
         entity.creditChangeVersion = null;
         await repo.save(entity);
+        await reopenIfExtended(this.connection, ctx, entity, localIsoDay());
     }
 
     private applyPortalOwned(entity: Contract, fields: ContractStreamFields): void {

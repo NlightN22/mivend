@@ -7,7 +7,9 @@ import type { Contract } from './entities/contract.entity';
 // Another plugin's open state on a contract; while `isOpen` answers true the contract is not finished.
 export interface ContractDependent {
     reason: ContractCloseReason;
-    isOpen(ctx: RequestContext, contract: Contract): Promise<boolean>;
+    isOpen(ctx: RequestContext, contract: Contract, today: string): Promise<boolean>;
+    // Ends the plugin's own documents whose period is over; answers how many.
+    closeExpired?(ctx: RequestContext, today: string): Promise<number>;
 }
 
 @Injectable()
@@ -20,10 +22,22 @@ export class ContractDependentRegistry {
         this.dependents.set(dependent.reason, dependent);
     }
 
-    async openReasons(ctx: RequestContext, contract: Contract): Promise<ContractCloseReason[]> {
+    async closeExpired(ctx: RequestContext, today: string): Promise<number> {
+        let closed = 0;
+        for (const dependent of this.dependents.values()) {
+            closed += (await dependent.closeExpired?.(ctx, today)) ?? 0;
+        }
+        return closed;
+    }
+
+    async openReasons(
+        ctx: RequestContext,
+        contract: Contract,
+        today: string,
+    ): Promise<ContractCloseReason[]> {
         const found: ContractCloseReason[] = [];
         for (const dependent of this.dependents.values()) {
-            if (await dependent.isOpen(ctx, contract)) found.push(dependent.reason);
+            if (await dependent.isOpen(ctx, contract, today)) found.push(dependent.reason);
         }
         return found;
     }

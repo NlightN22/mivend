@@ -22,3 +22,11 @@ export function isDueForClosing(contract: ClosableContract, today: string): bool
         contract.validTo < today
     );
 }
+
+// A finished contract whose term runs again, or now renews by itself, is no longer finished.
+export function isDueForReopening(contract: ClosableContract, today: string): boolean {
+    return (
+        contract.finishedOn !== null &&
+        (contract.autoRenewal || (contract.validTo !== null && contract.validTo >= today))
+    );
+}

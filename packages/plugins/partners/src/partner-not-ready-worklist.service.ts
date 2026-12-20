@@ -4,7 +4,7 @@ import {
     CounterpartyService,
     ORDER_COUNTERPARTY,
     applyCounterpartyFilterParameter,
-    creditContractSql,
+    limitContractSql,
     type CounterpartyFilterParameter,
 } from '@mivend/plugin-counterparty';
 import { evaluateReadiness } from '@mivend/plugin-acting-session';
@@ -19,7 +19,7 @@ const ERP_ID_BLANK_SQL = `(c."erpId" IS NULL OR btrim(c."erpId") = '')`;
 
 // SQL twin of chooseOrderContract: any active credit contract of the counterparty with an ERP id and an organization.
 const NO_USABLE_CONTRACT_SQL = `NOT EXISTS (SELECT 1 FROM contract k WHERE k."counterpartyId" = c.id::text
-    AND k."isActive" AND k."erpId" IS NOT NULL AND btrim(k."organizationId") <> '' AND ${creditContractSql('k')})`;
+    AND k."isActive" AND k."erpId" IS NOT NULL AND btrim(k."organizationId") <> '' AND ${limitContractSql('k')})`;
 
 // Only the last 12 months, served by the orderPlacedAt index; a counterparty without a recent order shows no last order date.
 const RECENT_ORDERS_SQL = `(SELECT ${ORDER_COUNTERPARTY} AS cp, MAX(o."orderPlacedAt") AS "lastOrderAt",

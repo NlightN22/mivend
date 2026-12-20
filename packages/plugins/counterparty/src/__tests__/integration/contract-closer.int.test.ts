@@ -4,6 +4,7 @@ import { dropTestSchema, testRequestContext, withAggregateLock } from 'shared';
 
 import { ContractCloserService } from '../../contract-closer.service';
 import { ContractDependentRegistry } from '../../contract-dependent.registry';
+import { ContractService } from '../../contract.service';
 import { ContractCommitment } from '../../entities/contract-commitment.entity';
 import { TestContract } from './contract-table.fixture';
 import { baseInput, createHarness, type Harness } from './contract-amendment.harness';
@@ -169,5 +170,92 @@ describe('closing an ended contract', () => {
         expect(closed).toMatchObject({ value: 'finished' });
         expect(renewed.status).toBe('rejected');
         expect((await contract()).validTo).toBe('2026-12-31');
+    });
+
+    describe('reopening', () => {
+        const extend = (): Promise<unknown> => sql(`UPDATE contract SET "validTo" = '2099-12-31'`);
+
+        beforeEach(async () => {
+            await closer.run(ctx, AFTER_END);
+        });
+
+        it("undoes the closure when the term runs again, and only the closer's own marks", async () => {
+            await sql(`INSERT INTO contract_commitment ("contractId", "isActive", "closedOn")
+                VALUES (${id}, false, NULL), (${id}, true, '2025-01-01')`);
+            await extend();
+            await expect(closer.run(ctx, AFTER_END)).resolves.toMatchObject({
+                reopened: 1,
+                finished: 0,
+            });
+            expect((await contract()).finishedOn).toBeNull();
+            const rows = await h.dataSource
+                .getRepository(TestCommitment)
+                .find({ order: { id: 'ASC' } });
+            expect(rows.map(r => [r.isActive, r.closedOn])).toEqual([
+                [true, null],
+                [false, null],
+                [true, '2025-01-01'],
+            ]);
+            await expect(
+                h.renewal.renew(ctx, String(id), { validTo: '2100-06-30' }),
+            ).resolves.toBeDefined();
+        });
+
+        it('reopens a contract that now renews by itself', async () => {
+            await sql(`UPDATE contract SET "autoRenewal" = true`);
+            await expect(closer.run(ctx, AFTER_END)).resolves.toMatchObject({ reopened: 1 });
+            expect((await commitment()).closedOn).toBeNull();
+        });
+
+        it('stays finished while nothing changed', async () => {
+            await expect(closer.run(ctx, AFTER_END)).resolves.toMatchObject({ reopened: 0 });
+            await expect(closer.reopen(ctx, id, AFTER_END)).resolves.toBe(false);
+        });
+
+        it('reopens in the same stream write that finds the term running', async () => {
+            await extend();
+            const contracts = new ContractService(
+                h.connection,
+                { write: async () => undefined } as never,
+                {} as never,
+            );
+            await contracts.upsertActiveState(ctx, 'erp-1', {
+                name: 'Supply',
+                counterpartyId: '7',
+                organizationId: 'org-1',
+                priceTypeId: 'pt-1',
+                isActive: true,
+                controlledIndividually: false,
+                debtDaysLimit: null,
+                contractKind: 'kind-1',
+                paymentDelayDays: null,
+                contractType: 'type-1',
+            });
+            expect((await contract()).finishedOn).toBeNull();
+            expect((await commitment()).closedOn).toBeNull();
+        });
+
+        it('leaves one consistent state when the closer races the reopening', async () => {
+            let release = (): void => undefined;
+            const gate = new Promise<void>(resolve => (release = resolve));
+            let locked = (): void => undefined;
+            const holding = new Promise<void>(resolve => (locked = resolve));
+            const writer = withAggregateLock(h.connection, ctx, `contract:${id}`, async tx => {
+                await h.connection
+                    .getRepository(tx, TestContract)
+                    .update({ id }, { validTo: '2099-12-31' });
+                locked();
+                await gate;
+            });
+            await holding;
+            const reopening = closer.reopen(ctx, id, AFTER_END);
+            const closing = closer.close(ctx, id, AFTER_END);
+            setTimeout(release, 200);
+            await expect(reopening).resolves.toBe(true);
+            await expect(closing).resolves.toBe('skipped');
+            await writer;
+            expect((await contract()).finishedOn).toBeNull();
+            expect((await commitment()).closedOn).toBeNull();
+        });
     });
 });

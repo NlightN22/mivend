@@ -348,20 +348,28 @@ remaining block, write-off by brand turnover, the printable form and the require
   version and publishes nothing. Nothing is deleted, and `Contract.status` stays `expired`.
 - **Who is due**: active, `autoRenewal` off, `validTo` before the local business day, not finished. The central-only task
   `contract-closer` (daily 05:00) takes each under `contract:<id>`, re-reads it and, in one transaction, closes the
-  dependents and then the contract. There is no grace period: until the pass an expired contract can still be renewed, and
-  one held open stays renewable.
+  dependents and then the contract. There is no grace period (owner): the expiry reminder is the warning, and the first
+  pass after the end date closes the contract unless it is held. A held one stays renewable.
+- **Reopening**: a finished contract whose `validTo` is today or later, or which now renews by itself, loses `finishedOn`,
+  and the commitments closed at that date lose `closedOn` (deactivated ones are untouched). It runs under the same lock, in
+  the daily pass and in every stream write of the contract. The ERP's `validUntil` is not read into `validTo` today.
 - **Dependents closed**: commitments get `closedOn` = the end date and stay `isActive`, so their figures and the partner
   fact keep counting them. Amendments and files are history and are not touched.
 - **Held open**, with the reason codes in `closeBlockers` (read through `ContractCloserService.blocked`, a system read for
   the follow-up task):
   - `open-debt`: a non-zero reconciled balance, or, with no balance at all, documents that do not net to zero;
   - `open-documents`: a placed order not shipped, delivered or cancelled, or an unposted ERP sales document;
-  - `open-rebate-agreement`: a covering agreement in checking, approval, active or suspended;
-  - `open-special-terms`: terms against its commitment that are undecided or run past the end;
+  - `open-rebate-agreement`: a covering agreement still in its period (checking, approval, active or suspended) for which this
+    is the only live covered contract (interim until #484, `docs/rebate.md`). With another live covered contract the ended
+    one closes and the agreement is left as it is;
+  - `open-special-terms`: terms against its commitment, not yet ended, that are undecided or run past the contract's end;
   - `open-limit-change`: a limit change request waiting for approval.
-- Other plugins answer through `ContractDependentRegistry` (counterparty plugin); ending a rebate agreement, stopping
-  special terms or cancelling a request stays a person's action.
+- Other plugins answer through `ContractDependentRegistry` (counterparty plugin). The same pass first ends every active or
+  suspended rebate agreement whose `periodTo` is before today (tail accrual booked first, under `rebate-agreement:<uuid>`);
+  settlement still runs for ended agreements. A running agreement or special term is not ended by the closer, and a running special term still holds the contract. Accrual does
+  not read `rebate_agreement_contract`; the covered list only drives signed documents.
 - A finished contract takes no order, renewal, edit, commitment write or limit change and leaves the expiring worklist.
-  It still counts in the credit pool and delay days like any expired contract (not decided).
+- **Credit**: it is out of the limit pool, effective limits, delay days and partner credit figures (`limitContractSql`); the
+  stored pool and days follow on the next credit limit job, and reopening brings it back. Deferred exposure is unchanged.
 - Not locked against: orders, settlement documents and rebate writes do not take `contract:<id>`, so one that arrives
   during or after the pass lands on a finished contract.

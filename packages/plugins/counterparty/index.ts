@@ -54,7 +54,11 @@ export type { SignedDocumentParams } from './src/signed-documents/signed-documen
 export type { TargetDocuments } from './src/signed-documents/required-documents';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
 export { ContractTypeSetting } from './src/entities/contract-type-setting.entity';
-export { creditContractSql, nonCreditContractTypes } from './src/contract-credit-types';
+export {
+    creditContractSql,
+    limitContractSql,
+    nonCreditContractTypes,
+} from './src/contract-credit-types';
 export { ORDER_COUNTERPARTY } from './src/counterparty-last-order.sql';
 export { CounterpartyTurnoverPort } from './src/counterparty-turnover.port';
 export { CounterpartyMarginPort } from './src/counterparty-margin.port';
