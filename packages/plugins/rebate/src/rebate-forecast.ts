@@ -45,13 +45,14 @@ export function forecastOf(
     };
 }
 
-// What the turnover to date pays as it stands, capped by the limit; whole turnover takes the progress rate, which an unmet condition zeroes.
+// What the turnover to date pays as it stands, capped by the limit. A zero progress rate (unmet condition, below the first step) pays nothing.
 export function amountToDate(
     scale: RebateScaleStep[],
     progress: { factBase: number; ratePercent: number },
     limit: number | null,
     method: ScaleMethod,
 ): number {
+    if (progress.ratePercent <= 0) return 0;
     const raw =
         method === 'progressive'
             ? scaleAmount(scale, progress.factBase, method)

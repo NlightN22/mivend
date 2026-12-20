@@ -89,4 +89,8 @@ describe('amountToDate', () => {
             0,
         );
     });
+
+    it('pays nothing on a progressive scale while the assortment condition is unmet', () => {
+        expect(amountToDate(scale, { ...progress, ratePercent: 0 }, null, 'progressive')).toBe(0);
+    });
 });
