@@ -137,7 +137,11 @@ async function send(): Promise<void> {
             />
         </MvFormField>
         <RebateGoalSection
-            v-if="![ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC].includes(form.metric)"
+            v-if="
+                !([ASSORTMENT_METRIC, GROWTH_METRIC, VOLUME_METRIC] as string[]).includes(
+                    form.metric,
+                )
+            "
             :mode="goal.mode.value"
             :commitments="commitments"
             :chosen="goal.chosen.value"

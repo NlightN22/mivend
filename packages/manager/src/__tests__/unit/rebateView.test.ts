@@ -17,6 +17,7 @@ const progress = (over: Partial<RebateProgress>): RebateProgress => ({
     missingToNext: 2_000_000,
     goalPercent: null,
     volumeKg: null,
+    unweighedAmount: null,
     factBase: 3_000_000,
     dataDate: '2026-12-13T00:00:00Z',
     assortment: null,
