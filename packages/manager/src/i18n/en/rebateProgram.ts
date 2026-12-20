@@ -144,6 +144,7 @@ export default {
         OUT_OF_SCOPE: 'The partner does not match the participant rules of the program.',
         SCOPE_UNKNOWN: 'It cannot be checked now whether the partner matches the rules. Try later.',
         REJOIN_TOO_EARLY: 'The partner can rejoin only from the day after the exit date.',
+        REAPPLY_TOO_SOON: 'A new application is possible 24 hours after a declined one.',
         NOT_JOINED: 'The partner has not joined this program.',
         JOINING_MODE_NOT_ALLOWED: 'The program does not allow joining by a manager.',
         NO_ERP_ID: 'Your account has no ERP identifier, so an approval cannot be filed.',
