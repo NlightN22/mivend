@@ -86,6 +86,7 @@ onMounted(() => {
 
                     <MvNotice
                         v-if="order.unpaidDifference"
+                        class="od-unpaid"
                         variant="warning"
                         data-testid="order-unpaid-difference"
                     >
@@ -180,6 +181,10 @@ onMounted(() => {
     font-size: 14px;
     padding: 32px 0;
     text-align: center;
+}
+
+.od-unpaid {
+    margin-bottom: 16px;
 }
 
 .od-cancel {

@@ -52,7 +52,7 @@ function formatUntil(iso: string): string {
             <tbody>
                 <tr v-for="line in order.lines" :key="line.id">
                     <td class="olt-sku">{{ line.productVariant.sku }}</td>
-                    <td>
+                    <td class="olt-product">
                         {{ line.productVariant.product.name }}
                         <ShortOfStockMark v-if="line.shortOfStock" />
                         <SecuredNote :ordered="line.quantity" :secured="line.securedQuantity" />
@@ -146,6 +146,9 @@ function formatUntil(iso: string): string {
 .olt-num {
     text-align: right;
     white-space: nowrap;
+}
+.olt-product {
+    min-width: 140px;
 }
 .olt-reserve {
     white-space: nowrap;

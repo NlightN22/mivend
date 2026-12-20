@@ -34,6 +34,6 @@ const text = computed(() => {
     font-size: 12px;
     font-weight: 800;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 </style>
