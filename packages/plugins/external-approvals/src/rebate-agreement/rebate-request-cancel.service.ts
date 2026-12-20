@@ -31,19 +31,21 @@ export class RebateRequestCancelService {
         private readonly requestContextService: RequestContextService,
     ) {}
 
-    // A queued row was never sent and ends here; a sent one is cancelled once the service has given it an id.
+    // Only a row never attempted ends here. After a timed-out send it may exist in the service: it is resent
+    // under the same idempotency key and cancelled once it has an id.
     async markOpen(ctx: RequestContext, documentUuid: string): Promise<void> {
+        const unsent = `(status = 'queued' AND "retryCount" = 0)`;
         await ctxQuery(
             this.connection,
             ctx,
             `UPDATE external_rebate_agreement_approval_request
                 SET "cancelKey" = gen_random_uuid(), "cancelReason" = $2, "cancelRequestedAt" = now(),
-                    "cancelNextRetryAt" = CASE WHEN status = 'queued' THEN NULL ELSE now() END,
-                    "cancelledAt" = CASE WHEN status = 'queued' THEN now() END,
-                    outcome = CASE WHEN status = 'queued' THEN 'cancelled' ELSE outcome END,
-                    "completedAt" = CASE WHEN status = 'queued' THEN now() ELSE "completedAt" END,
-                    "nextRetryAt" = CASE WHEN status = 'queued' THEN NULL ELSE "nextRetryAt" END,
-                    status = CASE WHEN status = 'queued' THEN 'completed' ELSE status END,
+                    "cancelNextRetryAt" = CASE WHEN ${unsent} THEN NULL ELSE now() END,
+                    "cancelledAt" = CASE WHEN ${unsent} THEN now() END,
+                    outcome = CASE WHEN ${unsent} THEN 'cancelled' ELSE outcome END,
+                    "completedAt" = CASE WHEN ${unsent} THEN now() ELSE "completedAt" END,
+                    "nextRetryAt" = CASE WHEN ${unsent} THEN NULL ELSE "nextRetryAt" END,
+                    status = CASE WHEN ${unsent} THEN 'completed' ELSE status END,
                     "updatedAt" = now()
               WHERE "documentUuid" = $1 AND status IN ('queued', 'sent', 'accepted') AND "cancelKey" IS NULL`,
             [documentUuid, WITHDRAW_REASON],

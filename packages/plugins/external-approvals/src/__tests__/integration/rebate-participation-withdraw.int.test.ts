@@ -113,6 +113,19 @@ describe('a rejoin request', () => {
         expect(await outbox()).toMatchObject({ status: 'completed', outcome: 'cancelled' });
     });
 
+    it('withdrawn after a timed-out send is still delivered and then cancelled', async () => {
+        await file();
+        await query(`UPDATE external_rebate_agreement_approval_request SET "retryCount" = 1`);
+        await cancels.markOpen(ctx, PENDING);
+        const row = await outbox();
+        expect(row).toMatchObject({ status: 'queued', cancelledAt: null });
+        expect(row.nextRetryAt).not.toBeNull();
+        await query(
+            `UPDATE external_rebate_agreement_approval_request SET status = 'accepted', "approvalId" = '${APPROVAL_ID}'`,
+        );
+        expect(await cancels.processDue()).toEqual({ cancelClaimed: 1 });
+    });
+
     it('withdrawn while in flight waits for the approval id', async () => {
         await file();
         await query(`UPDATE external_rebate_agreement_approval_request SET status = 'sent'`);
