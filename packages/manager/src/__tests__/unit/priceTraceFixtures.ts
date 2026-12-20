@@ -12,6 +12,7 @@ export function candidate(over: Partial<TraceCandidate> = {}): TraceCandidate {
         need: null,
         step: 'operative',
         stepWinner: false,
+        runningPrice: null,
         ...over,
     };
 }
