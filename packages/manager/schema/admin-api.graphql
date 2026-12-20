@@ -7922,7 +7922,16 @@ type Mutation {
   One-time system fill of the partner credit figures: limit = sum of the limits of the active contracts (not controlled individually) of the open counterparties, term = the largest term of their main contracts. Only partners with both figures empty are written; nothing computable stays empty. At most 50 batches of 200 partners per call, one log row per batch (ManagePartnerStructure, whole-company scope).
   """
   initPartnerCredit(dryRun: Boolean!): PartnerCreditInitResult!
-  joinRebateProgram(baseAmount: Float, goalAmount: Float, goalPartnerCommitmentUuid: String, partnerUuid: String!, programUuid: String!): RebateProgramParticipation!
+  joinRebateProgram(
+    baseAmount: Float
+
+    """Shown to the approvers when the partner rejoins after an exit."""
+    comment: String
+    goalAmount: Float
+    goalPartnerCommitmentUuid: String
+    partnerUuid: String!
+    programUuid: String!
+  ): RebateProgramParticipation!
   linkPartnerCounterparty(counterpartyId: ID!, partnerId: ID!): Partner!
 
   """
@@ -15150,10 +15159,16 @@ type RebatePartnerAgreement {
 type RebatePartnerAvailableProgram {
   currency: String!
   goalAmount: Float
+  goalKind: String!
   number: String!
   periodFrom: String!
   periodTo: String!
   programUuid: String!
+
+  """
+  The partner left this program before: joining files a new application for approval.
+  """
+  rejoin: Boolean!
   scale: [RebateScaleStep!]!
 }
 
@@ -15266,6 +15281,9 @@ type RebateProgramParticipation {
   """Highest terms version the partner accepted; null if never."""
   acceptedTermsVersion: Int
   baseAmount: Float
+
+  """Set on a rejoin: turnover counts from this day."""
+  countedFrom: String
   exitedOn: String
   goalAmount: Float
   goalPartnerCommitmentNumber: String
@@ -15288,6 +15306,10 @@ type RebateProgramParticipation {
   programVersion: Int!
   publishedToClient: Boolean!
   recipient: RebateRecipient
+
+  """
+  joined, exited, or for a rejoin approval (waiting for the approvers) and declined.
+  """
   status: String!
   uuid: String!
 }
@@ -15304,6 +15326,11 @@ type RebateProgress {
   nextStep: Int
   nextThreshold: Float
   ratePercent: Float!
+
+  """
+  Net shipped kilograms; only for the metric volume, whose thresholds are kilograms.
+  """
+  volumeKg: Float
 }
 
 """
@@ -15339,6 +15366,7 @@ type RebateSettlement {
   settledBefore: Float!
   status: String!
   uuid: String!
+  volumeKg: Float
 }
 
 """A manual correction of one calculation."""
@@ -15409,6 +15437,9 @@ type RebateSettlementCard {
   sourceVersion: Int!
   status: String!
   uuid: String!
+
+  """Net shipped kilograms of a volume settlement."""
+  volumeKg: Float
 }
 
 input RebateSettlementFilterParameter {
