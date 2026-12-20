@@ -138,6 +138,8 @@ export default {
         reason: {
             won: 'Won: the largest discount',
             'won-capped': 'Won, then cut to the cap of a commercial policy',
+            stacked: 'Stacked in order',
+            'stacked-capped': 'Stacked in order, then cut to the cap of a commercial policy',
             'lower-priority': 'Larger, but another step has priority by a commercial policy',
             'lower-percent': 'Applicable, but a larger discount won',
             'threshold-not-reached': 'The purchase threshold was not reached',

@@ -17,7 +17,9 @@ const known = (prefix: string, code: string): string =>
     te(`orderLines.explain.${prefix}.${code}`) ? t(`orderLines.explain.${prefix}.${code}`) : code;
 
 function reasonText(c: TraceCandidate): string {
-    const base = known('reason', c.reason);
+    // A stacked step is not "the largest discount": it has its own wording, capped or not.
+    const stacked = c.reason === 'won-capped' ? 'stacked-capped' : 'stacked';
+    const base = known('reason', c.runningPrice != null ? stacked : c.reason);
     if (c.have == null || c.need == null) return base;
     return `${base} (${t('orderLines.explain.haveNeed', { have: c.have, need: c.need })})`;
 }
