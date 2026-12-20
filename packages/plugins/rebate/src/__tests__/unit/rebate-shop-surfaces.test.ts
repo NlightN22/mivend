@@ -12,7 +12,9 @@ describe('client surfaces of rebates', () => {
             .flatMap(d => d.fields?.map(f => f.name.value) ?? []);
         expect(names.sort()).toEqual([
             'acceptRebateProgramTerms',
+            'applyForRebateProgram',
             'rebateAgreementsForMe',
+            'rebateOpenProgramsForMe',
             'rebateProgramsForMe',
             'rebateProgressForMe',
             'rebateSettlementsForMe',

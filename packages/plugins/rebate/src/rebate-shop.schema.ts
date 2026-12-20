@@ -112,6 +112,35 @@ export const rebateShopSchema: DocumentNode = gql`
         "True when acceptance is required and the current terms version is not accepted."
         needsAcceptance: Boolean!
         progress: ClientRebateProgramProgress
+        metric: String!
+        scale: [RebateScaleStep!]!
+        "Latest participation of the partner: joined, approval, declined or exited."
+        participation: String!
+        exitedOn: String
+        "True when the partner may file a new application after leaving."
+        canRejoin: Boolean!
+        "Day from which the application can be filed, when not yet."
+        rejoinFrom: String
+        "A declined application can be filed again only after this moment."
+        reapplyAfter: DateTime
+        settlements: [ClientRebateSettlement!]!
+    }
+
+    "A published running programme the partner matches and takes no part in."
+    type ClientRebateOpenProgram {
+        uuid: String!
+        number: String!
+        currency: String!
+        periodFrom: String!
+        periodTo: String!
+        settlementInterval: String!
+        metric: String!
+        goalAmount: Float
+        limitAmount: Float
+        scale: [RebateScaleStep!]!
+        assortment: ClientRebateAssortment
+        "False when the programme needs a goal per participant, which only a manager sets."
+        canApply: Boolean!
     }
 
     type ClientRebateProgramAcceptance {
@@ -125,6 +154,8 @@ export const rebateShopSchema: DocumentNode = gql`
 
     type ClientRebateProgramProgress {
         ratePercent: Float!
+        currentStep: Int
+        nextStep: Int
         factAmount: Float!
         nextRatePercent: Float
         missingToNext: Float
@@ -144,11 +175,14 @@ export const rebateShopSchema: DocumentNode = gql`
     extend type Query {
         rebateAgreementsForMe: [ClientRebateAgreement!]!
         rebateProgramsForMe: [ClientRebateProgram!]!
+        rebateOpenProgramsForMe: [ClientRebateOpenProgram!]!
         rebateProgressForMe(agreementUuid: String!): ClientRebateProgress
         rebateSettlementsForMe(agreementUuid: String!, take: Int): [ClientRebateSettlement!]!
     }
 
     extend type Mutation {
+        "Files the own partner's application to join or rejoin a programme; the approvals service decides it."
+        applyForRebateProgram(programUuid: String!, comment: String): Boolean!
         "Accepts the given terms version for the own partner; a repeat returns the stored acceptance, an older version is refused (rebate.TERMS_VERSION_CHANGED)."
         acceptRebateProgramTerms(
             programUuid: String!

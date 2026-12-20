@@ -2,13 +2,14 @@ import { ref, type Ref } from 'vue';
 import { shopApi, ShopApiError } from '../../api/client';
 import {
     AcceptRebateProgramTermsDocument,
+    ApplyForRebateProgramDocument,
     RebateProgramsForMeDocument,
     type RebateProgramsForMeQuery,
 } from '../../api/generated/graphql';
 
 export type BonusProgram = RebateProgramsForMeQuery['rebateProgramsForMe'][number];
 
-const ACCEPT_ERROR = /rebate\.([A-Z_]+)/;
+const ERROR_CODE = /rebate\.([A-Z_]+)/;
 
 export function useProgramProgress(): {
     programs: Ref<BonusProgram[]>;
@@ -19,6 +20,9 @@ export function useProgramProgress(): {
     acceptedAt: Ref<Record<string, string>>;
     load: () => Promise<void>;
     accept: (program: BonusProgram) => Promise<boolean>;
+    applying: Ref<string | null>;
+    applyError: Ref<Record<string, string>>;
+    apply: (program: { uuid: string }, comment: string) => Promise<boolean>;
 } {
     const programs = ref<BonusProgram[]>([]);
     const loading = ref(true);
@@ -26,6 +30,32 @@ export function useProgramProgress(): {
     const accepting = ref<string | null>(null);
     const acceptError = ref<Record<string, string>>({});
     const acceptedAt = ref<Record<string, string>>({});
+
+    const applying = ref<string | null>(null);
+    const applyError = ref<Record<string, string>>({});
+
+    async function apply(program: { uuid: string }, comment: string): Promise<boolean> {
+        applying.value = program.uuid;
+        const rest = { ...applyError.value };
+        delete rest[program.uuid];
+        applyError.value = rest;
+        try {
+            await shopApi(ApplyForRebateProgramDocument, {
+                programUuid: program.uuid,
+                comment: comment.trim() || null,
+            });
+            await load();
+            return true;
+        } catch (e) {
+            const code =
+                (e instanceof ShopApiError && ERROR_CODE.exec(e.message)?.[1]) || 'UNAVAILABLE';
+            applyError.value = { ...applyError.value, [program.uuid]: code };
+            console.error('[useProgramProgress] apply', e);
+            return false;
+        } finally {
+            applying.value = null;
+        }
+    }
 
     async function load(): Promise<void> {
         loading.value = true;
@@ -58,8 +88,7 @@ export function useProgramProgress(): {
             await load();
             return true;
         } catch (e) {
-            const code =
-                (e instanceof ShopApiError && ACCEPT_ERROR.exec(e.message)?.[1]) || 'FAILED';
+            const code = (e instanceof ShopApiError && ERROR_CODE.exec(e.message)?.[1]) || 'FAILED';
             acceptError.value = { ...acceptError.value, [program.uuid]: code };
             if (code === 'TERMS_VERSION_CHANGED') await load();
             else console.error('[useProgramProgress] accept', e);
@@ -69,5 +98,17 @@ export function useProgramProgress(): {
         }
     }
 
-    return { programs, loading, failed, accepting, acceptError, acceptedAt, load, accept };
+    return {
+        programs,
+        loading,
+        failed,
+        accepting,
+        acceptError,
+        acceptedAt,
+        load,
+        accept,
+        applying,
+        applyError,
+        apply,
+    };
 }

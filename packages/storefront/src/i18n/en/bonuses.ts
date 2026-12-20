@@ -17,6 +17,36 @@ export default {
             toNext: 'To the next step ({rate}): {amount}',
             rateAsOf: 'Current rate {rate}, data as of {date}',
         },
+        participation: {
+            status: {
+                approval: 'Under review',
+                declined: 'Declined',
+                exited: 'Left',
+            },
+            exitedOn: 'You left the program on {date}.',
+            inReview: 'Your application is under review.',
+            declined: 'Your application was declined.',
+            rejoinFrom: 'You can apply again from {date}.',
+            reapplyAfter: 'You can apply again after {date}.',
+            apply: 'Apply again',
+            confirmText: 'Apply to rejoin program {number}? Earlier progress is not restored.',
+            comment: 'Comment',
+            send: 'Send',
+            errors: {
+                UNAVAILABLE: 'The application cannot be sent now. Contact your manager.',
+                NOT_FOUND: 'The program was not found.',
+                PROGRAM_NOT_ACTIVE: 'The program is not accepting applications.',
+                PROGRAM_ENDED: 'The program has ended.',
+                REJOIN_TOO_EARLY: 'It is too early to apply again.',
+                REAPPLY_TOO_SOON: 'Wait 24 hours after a declined application.',
+            },
+        },
+        open: {
+            title: 'Programs you can join',
+            viaManager: 'Joining is through your manager.',
+            apply: 'Apply to join',
+            confirmText: 'Apply to join program {number}?',
+        },
         acceptance: {
             needs: 'The terms of this program need your acceptance.',
             accrualStarts:

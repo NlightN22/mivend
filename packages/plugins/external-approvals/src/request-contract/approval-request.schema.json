@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.45.0, commit badbedb)",
-        "sha256": "10dd5372fdb37ed5e6c0c37693cf3d7bfd7732df4da870959a0e5b2550bbc2f3"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 6.46.0, commit 1b4f2fe)",
+        "sha256": "23efb5888508a6e88c91e41e1910750c144c4ecbf14db8958c61079f56bd8908"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -884,17 +884,36 @@
                 "target": { "type": "integer", "minimum": 1, "maximum": 30 }
             }
         },
+        "rebateProgramGrowth": {
+            "type": "object",
+            "required": ["comparison"],
+            "additionalProperties": false,
+            "properties": {
+                "comparison": { "enum": ["previous-period", "year-ago"] },
+                "target": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "percent": {
+                                    "type": ["number", "null"],
+                                    "minimum": 0,
+                                    "maximum": 100000
+                                },
+                                "increment": { "type": ["integer", "null"], "minimum": 0 }
+                            }
+                        },
+                        { "type": "null" }
+                    ]
+                },
+                "zeroBasePolicy": { "type": ["string", "null"], "maxLength": 500 }
+            }
+        },
         "rebateParticipation": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-                "programNumber",
-                "programUuid",
-                "partner",
-                "rejoinDate",
-                "previousExitDate",
-                "facts"
-            ],
+            "required": ["programNumber", "programUuid", "partner", "rejoinDate", "facts"],
             "properties": {
                 "programNumber": { "$ref": "#/$defs/t64" },
                 "programUuid": { "$ref": "#/$defs/uuid" },
@@ -908,7 +927,10 @@
                     }
                 },
                 "rejoinDate": { "$ref": "#/$defs/date" },
-                "previousExitDate": { "$ref": "#/$defs/date" },
+                "previousExitDate": {
+                    "type": ["string", "null"],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
                 "comment": { "type": ["string", "null"], "maxLength": 2000 },
                 "goalCommitmentId": {
                     "type": ["string", "null"],
@@ -1510,19 +1532,7 @@
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
                 "metric": { "enum": ["turnover", "growth", "assortment", "volume"] },
                 "growth": {
-                    "anyOf": [
-                        {
-                            "type": "object",
-                            "required": ["comparison"],
-                            "additionalProperties": false,
-                            "properties": {
-                                "comparison": { "enum": ["previous-period", "year-ago"] },
-                                "target": { "type": ["object", "null"] },
-                                "zeroBasePolicy": { "type": ["string", "null"], "maxLength": 500 }
-                            }
-                        },
-                        { "type": "null" }
-                    ]
+                    "anyOf": [{ "$ref": "#/$defs/rebateProgramGrowth" }, { "type": "null" }]
                 },
                 "assortmentItems": {
                     "type": ["array", "null"],
@@ -2222,7 +2232,8 @@
                 "productTerritoryName",
                 "rangeSummary",
                 "effectiveDate",
-                "planAmount"
+                "planAmount",
+                "revisionFormUrl"
             ],
             "additionalProperties": false,
             "properties": {

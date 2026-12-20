@@ -404,7 +404,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   as `agreementNumber`.
 - The settlement registry, the settlement card and the partner card history show program settlements with the program as
   the source; the partner is the one of the participation.
-- Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
+- Client view and application: section "Client portal of mass programmes".
 
 Not built (later): base period and zero-base logic, client
 confirmation and automatic joining, the approval kind in Work (see below).
@@ -465,6 +465,15 @@ confirmation and automatic joining, the approval kind in Work (see below).
   carries `sendBlockedReason = OVERDUE_DEBT`, so the manager sees why. The check is live, so the hold lifts by itself once
   the debt is paid; an unreadable debt holds too. Debt that falls overdue after the period end also holds (no snapshot is
   stored). Closing a debt with the bonus (offset) is #518, not built.
+
+## Client portal of mass programmes
+
+- `rebateProgramsForMe`: the latest participation per published programme when that participation is published (`joined`, `approval`, `declined`, `exited`), until 365 days after the programme ends, with scale steps and settlements of the partner's published participations. Progress is shown while joined.
+- `rebateOpenProgramsForMe`: published active programmes whose participant rules match the partner (`unknown` hides) and that the list above does not show; `canApply` is false for a programme with a goal per participant (manager only). An internal participation that was left counts as never taken.
+- `applyForRebateProgram(programUuid, comment)`: a first joining or a rejoin, filed as `rebate.participation` with the partner's responsible manager as initiator; the row is published to the client and has `joiningMode = 'client'`. The join rules and locks are those of the manager. The client gets `rebate.NOT_FOUND`, `PROGRAM_NOT_ACTIVE`, `PROGRAM_ENDED`, `REJOIN_TOO_EARLY` or `UNAVAILABLE`; overlap, scope and internal reasons are not named.
+- Initiator: the partner's responsible manager, refused when that manager is a head (`employee_manager` lists them as a direct manager), since Work would skip their approver step. After a declined application the client waits 24 hours (`REAPPLY_TOO_SOON`; `reapplyAfter` tells when).
+- Not offered for self-service: programmes with a goal per participant (`agreed`, `commitment`). Since Work 6.46.0 a first joining is sent without `previousExitDate`.
+- An acting session (staff as the customer) can neither accept terms nor apply.
 
 ## Client acceptance of program terms (A1, ADR-010 "if the terms need acceptance")
 

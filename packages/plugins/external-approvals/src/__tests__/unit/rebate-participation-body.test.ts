@@ -37,6 +37,12 @@ describe('rebate.participation body', () => {
         expect(approvalBodyViolations(body)).toEqual([]);
     });
 
+    it('sends no exit date for a first joining', () => {
+        const body = buildRebateParticipationBody({ ...facts, previousExitDate: null }, options);
+        expect(body.rebateParticipation).not.toHaveProperty('previousExitDate');
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
     it('breaks the contract when the return precedes the exit or the goal is fractional', () => {
         const body = buildRebateParticipationBody(
             { ...facts, rejoinDate: '2027-01-01', goalAmount: 10.5 },
