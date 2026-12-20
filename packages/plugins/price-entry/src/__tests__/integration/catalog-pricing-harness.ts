@@ -106,6 +106,8 @@ export interface Grant {
 }
 
 export const grants: Grant[] = [];
+// Published commercial policy rules of the next evaluation; a test empties it after itself.
+export const policyRules: Record<string, unknown> = {};
 export const stubCalls = { count: 0 };
 
 export function catalogConnection(dataSource: DataSource): TransactionalConnection {
@@ -294,7 +296,7 @@ export function buildCatalogServices(
         } as never,
         new PromoDiscountRuleService(connection),
         setupRules,
-        { priceRules: async () => ({ priority: null, cap: null }) } as never,
+        { priceRules: async () => ({ priority: null, cap: null, ...policyRules }) } as never,
         stubQualifyingLines(),
     );
     const catalog = new CatalogPricingService(resolution, priceEntry, setupRules, connection);

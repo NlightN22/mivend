@@ -20,6 +20,7 @@ import {
     catalogConnection,
     createCatalogTables,
     grants,
+    policyRules,
     seedCatalog,
 } from './catalog-pricing-harness';
 import { QUANTITY_KIND, TestProduct, TestRecipient, TestSetup } from './discount-setup-harness';
@@ -166,6 +167,39 @@ describe('cart benefits: what is missing (real Postgres)', () => {
         expect((await benefits.forActiveOrder(PLAIN_CTX(ME))).applied).toEqual([
             expect.objectContaining({ percent: 8 }),
         ]);
+    });
+
+    it('stacks only the steps whose threshold the goods in stock reach (#514, #482)', async () => {
+        await rule({ minWeightKg: 10, percent: 8 });
+        await setup('cp-1', 4, 1);
+        cart = cartOf([1, 5]);
+        const unit = async (): Promise<number> =>
+            (
+                await services.resolution.resolve(PLAIN_CTX(ME), '1', {
+                    order: cart!,
+                    quantity: 5,
+                    lineId: '100',
+                })
+            ).customerPrice!;
+        const alone = await unit();
+        Object.assign(policyRules, {
+            stacking: {
+                order: ['special-terms', 'marketing', 'operative'],
+                policy: { number: '0000000001', version: 1 },
+            },
+        });
+        try {
+            freeStock.set('1', 5);
+            const stacked = await unit();
+            freeStock.set('1', 4);
+            const short = await unit();
+            expect(stacked).toBeLessThan(alone);
+            expect(short).toBeGreaterThan(alone);
+            // Below the weight rung only the own setup is left: 4 % off, against 8 % on top of it in stock.
+            expect(Math.abs(stacked - short * 0.92)).toBeLessThanOrEqual(1);
+        } finally {
+            delete policyRules.stacking;
+        }
     });
 
     it('does not offer a rung that is no better than the discount in force', async () => {
