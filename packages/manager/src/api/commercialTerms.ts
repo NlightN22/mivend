@@ -9,7 +9,15 @@ export interface CommercialTermsTab {
     anyRight?: readonly string[];
     labelKey: string;
     icon: string;
-    group?: 'rebates' | 'configuration';
+    group?: 'rebates';
+}
+
+export interface CommercialSetupTab {
+    key: string;
+    path: string;
+    right: string | null;
+    anyRight?: readonly string[];
+    labelKey: string;
 }
 
 export interface CommercialTermsCreateEntry {
@@ -74,64 +82,101 @@ export const COMMERCIAL_TERMS_TABS: readonly CommercialTermsTab[] = [
         icon: 'discounts',
     },
     {
+        key: 'setup',
+        path: '/commercial-terms/templates',
+        right: null,
+        anyRight: [
+            'ReadRebate',
+            'ManageCommercialSettings',
+            'ManageCommercialScope',
+            'ReadDocumentTemplate',
+        ],
+        labelKey: 'commercialTerms.tabs.setup',
+        icon: 'settings',
+    },
+];
+
+const TEMPLATE_READERS = ['ReadRebate', 'ManageCommercialSettings'] as const;
+
+// The pages inside the Setup tab, in the order people work; each opens with its own right.
+export const COMMERCIAL_SETUP_TABS: readonly CommercialSetupTab[] = [
+    {
         key: 'templates',
         path: '/commercial-terms/templates',
         right: null,
-        anyRight: ['ReadRebate', 'ManageCommercialSettings'],
-        labelKey: 'commercialTerms.tabs.templates',
-        icon: 'settings',
-        group: 'configuration',
+        anyRight: TEMPLATE_READERS,
+        labelKey: 'commercialTerms.setup.templates',
     },
     {
-        key: 'printTemplates',
-        path: '/commercial-terms/print-templates',
-        right: 'ReadDocumentTemplate',
-        labelKey: 'commercialTerms.tabs.printTemplates',
-        icon: 'settings',
-        group: 'configuration',
+        key: 'metrics',
+        path: '/commercial-terms/setup/metrics',
+        right: null,
+        anyRight: TEMPLATE_READERS,
+        labelKey: 'commercialTerms.setup.metrics',
+    },
+    {
+        key: 'slices',
+        path: '/commercial-terms/slices',
+        right: 'ManageCommercialScope',
+        labelKey: 'commercialTerms.setup.slices',
+    },
+    {
+        key: 'scope',
+        path: '/commercial-terms/scope',
+        right: 'ManageCommercialScope',
+        labelKey: 'commercialTerms.setup.scope',
     },
     {
         key: 'compatibility',
         path: '/commercial-terms/compatibility',
         right: 'ManageCommercialSettings',
-        labelKey: 'commercialTerms.tabs.compatibility',
-        icon: 'settings',
-        group: 'configuration',
+        labelKey: 'commercialTerms.setup.compatibility',
+    },
+    {
+        key: 'financial',
+        path: '/commercial-terms/setup/financial',
+        right: 'ManageCommercialSettings',
+        labelKey: 'commercialTerms.setup.financial',
     },
     {
         key: 'limits',
         path: '/commercial-terms/limits',
         right: 'ManageCommercialSettings',
-        labelKey: 'commercialTerms.tabs.limits',
-        icon: 'settings',
-        group: 'configuration',
+        labelKey: 'commercialTerms.setup.limits',
     },
     {
         key: 'authority',
-        path: '/commercial-terms/authority',
+        path: '/commercial-terms/setup/authority',
         right: null,
-        anyRight: ['ReadRebate', 'ManageCommercialSettings'],
-        labelKey: 'commercialTerms.tabs.authority',
-        icon: 'settings',
-        group: 'configuration',
+        anyRight: TEMPLATE_READERS,
+        labelKey: 'commercialTerms.setup.authority',
     },
     {
-        key: 'scopeSlices',
-        path: '/commercial-terms/slices',
-        right: 'ManageCommercialScope',
-        labelKey: 'commercialTerms.tabs.scopeSlices',
-        icon: 'settings',
-        group: 'configuration',
+        key: 'calculation',
+        path: '/commercial-terms/setup/calculation',
+        right: null,
+        anyRight: TEMPLATE_READERS,
+        labelKey: 'commercialTerms.setup.calculation',
     },
     {
-        key: 'scopeBuilder',
-        path: '/commercial-terms/scope',
-        right: 'ManageCommercialScope',
-        labelKey: 'commercialTerms.tabs.scopeBuilder',
-        icon: 'settings',
-        group: 'configuration',
+        key: 'printTemplates',
+        path: '/commercial-terms/print-templates',
+        right: 'ReadDocumentTemplate',
+        labelKey: 'commercialTerms.setup.printTemplates',
     },
 ];
+
+export function visibleCommercialSetupTabs(
+    has: (permission: string) => boolean,
+): CommercialSetupTab[] {
+    return COMMERCIAL_SETUP_TABS.filter(
+        tab => (tab.right === null || has(tab.right)) && (!tab.anyRight || tab.anyRight.some(has)),
+    );
+}
+
+export function isCommercialSetupPath(path: string): boolean {
+    return COMMERCIAL_SETUP_TABS.some(tab => path === tab.path || path.startsWith(`${tab.path}/`));
+}
 
 export const COMMERCIAL_TERMS_CREATE: readonly CommercialTermsCreateEntry[] = [
     {
@@ -169,7 +214,10 @@ export function visibleCommercialTermsTabs(
         (!tab.alsoRight || has(tab.alsoRight)) &&
         (!tab.anyRight || tab.anyRight.some(has));
     if (!COMMERCIAL_TERMS_TABS.some(tab => tab.key !== 'overview' && open(tab))) return [];
-    return COMMERCIAL_TERMS_TABS.filter(open);
+    const setupHome = visibleCommercialSetupTabs(has)[0]?.path;
+    return COMMERCIAL_TERMS_TABS.filter(tab => open(tab) && (tab.key !== 'setup' || setupHome)).map(
+        tab => (tab.key === 'setup' && setupHome ? { ...tab, path: setupHome } : tab),
+    );
 }
 
 export function visibleCommercialTermsCreate(

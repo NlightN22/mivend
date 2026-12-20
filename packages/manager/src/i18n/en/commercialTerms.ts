@@ -15,13 +15,19 @@ export default {
         programs: 'Mass programs',
         rebates: 'Retro bonuses',
         rebateSettlements: 'Retro bonus settlements',
+        setup: 'Setup',
+    },
+    setup: {
         templates: 'Templates',
-        printTemplates: 'Document templates',
-        compatibility: 'Compatibility rules',
+        metrics: 'Metrics',
+        slices: 'Slices',
+        scope: 'Applicability scope',
+        compatibility: 'Compatibility',
+        financial: 'Financial policy',
         limits: 'Limits',
         authority: 'Authority',
-        scopeSlices: 'Slice catalogue',
-        scopeBuilder: 'Applicability scope',
+        calculation: 'Calculation and publication',
+        printTemplates: 'Document templates',
     },
     authority: {
         title: 'Authority and approvers',
@@ -49,9 +55,6 @@ export default {
             'rebate-program': 'scale and period, participants and scope, reserve against the floor',
             'rebate-settlement': 'basis, amounts per recipient, period and accrual facts',
         },
-    },
-    groups: {
-        configuration: 'Commercial terms setup',
     },
     stop: {
         button: 'Stop early',

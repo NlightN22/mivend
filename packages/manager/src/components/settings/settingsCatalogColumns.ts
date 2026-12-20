@@ -3,11 +3,16 @@ import { tr } from '../../utils/lazyLabels';
 
 type Spec = [field: string, width: number, priority: number];
 
-const columns = (page: string, specs: Spec[], hidden: string[]): AdvancedDataTableColumn[] =>
+export const catalogColumns = (
+    page: string,
+    specs: Spec[],
+    hidden: string[],
+    root = 'settingsCommercial',
+): AdvancedDataTableColumn[] =>
     specs.map(([field, width, priority], index) => ({
         field,
         get header() {
-            return tr(`settingsCommercial.${page}.columns.${field}`);
+            return tr(`${root}.${page}.columns.${field}`);
         },
         width,
         priority,
@@ -18,7 +23,7 @@ const columns = (page: string, specs: Spec[], hidden: string[]): AdvancedDataTab
     }));
 
 export const TEMPLATE_HIDDEN = ['number', 'controlLevel', 'roles'];
-export const TEMPLATE_COLUMNS = columns(
+export const TEMPLATE_COLUMNS = catalogColumns(
     'templates',
     [
         ['name', 260, 10],
@@ -34,7 +39,7 @@ export const TEMPLATE_COLUMNS = columns(
 );
 
 export const SLICE_HIDDEN = ['unit', 'freshness', 'maxAge', 'missingMeaning', 'version'];
-export const SLICE_COLUMNS = columns(
+export const SLICE_COLUMNS = catalogColumns(
     'slices',
     [
         ['name', 220, 10],
@@ -50,4 +55,25 @@ export const SLICE_COLUMNS = columns(
         ['version', 90, 1],
     ],
     SLICE_HIDDEN,
+);
+
+export const METRIC_COLUMNS = catalogColumns(
+    'metrics',
+    [
+        ['name', 220, 10],
+        ['state', 160, 9],
+        ['templates', 360, 8],
+    ],
+    [],
+    'setupCatalogs',
+);
+
+export const PARAMETER_COLUMNS = catalogColumns(
+    'calculation',
+    [
+        ['name', 260, 10],
+        ['kindLabel', 220, 9],
+    ],
+    [],
+    'setupCatalogs',
 );

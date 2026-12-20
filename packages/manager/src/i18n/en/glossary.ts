@@ -361,6 +361,24 @@ export default {
             'This page lists what the portal sends for approval and the facts each request carries.',
         how: 'Read the request kinds and their facts; ask the approvals service administrators to change thresholds or approvers.',
     },
+    setupMetrics: {
+        name: 'Metrics',
+        short: 'What a retro bonus can be measured by, and whether the metric is already calculated.',
+        purpose: 'A template may name only a calculated metric when it is published.',
+        how: 'Read the state of each metric and the published templates that use it.',
+    },
+    setupCalculation: {
+        name: 'Calculation and publication',
+        short: 'The intervals, goal kinds, budget policies and joining modes that templates choose from.',
+        purpose: 'These values define how a retro bonus document is calculated and settled.',
+        how: 'Read the values; they come from the server and are not edited here.',
+    },
+    setupFinancial: {
+        name: 'Financial policy',
+        short: 'The financial limits of commercial terms.',
+        purpose: 'The price floor and the rebate reserve are computed from the terms themselves.',
+        how: 'Limits are kept in the Limits tab.',
+    },
     scopeSlice: {
         name: 'Slice catalogue',
         short: 'The attributes by which clients and products can be selected in commercial terms.',

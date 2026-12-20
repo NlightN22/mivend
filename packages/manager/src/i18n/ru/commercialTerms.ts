@@ -15,13 +15,19 @@ export default {
         programs: 'Массовые программы',
         rebates: 'Ретробонусы',
         rebateSettlements: 'Расчёты по ретробонусам',
+        setup: 'Настройка',
+    },
+    setup: {
         templates: 'Шаблоны',
-        printTemplates: 'Шаблоны документов',
-        compatibility: 'Правила совместимости',
+        metrics: 'Метрики',
+        slices: 'Срезы',
+        scope: 'Область применения',
+        compatibility: 'Совместимость',
+        financial: 'Финансовая политика',
         limits: 'Лимиты',
         authority: 'Полномочия',
-        scopeSlices: 'Каталог срезов',
-        scopeBuilder: 'Область применения',
+        calculation: 'Расчёт и публикация',
+        printTemplates: 'Шаблоны документов',
     },
     authority: {
         title: 'Полномочия и согласующие',
@@ -50,9 +56,6 @@ export default {
                 'шкала и период, участники и охват, резерв относительно минимальной цены',
             'rebate-settlement': 'основание, суммы по получателям, период и факты начисления',
         },
-    },
-    groups: {
-        configuration: 'Настройка коммерческих условий',
     },
     stop: {
         button: 'Остановить досрочно',

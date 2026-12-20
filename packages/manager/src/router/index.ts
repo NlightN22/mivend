@@ -325,12 +325,43 @@ export const router = createRouter({
                 },
                 {
                     path: 'commercial-terms/authority',
+                    redirect: '/commercial-terms/setup/authority',
+                },
+                {
+                    path: 'commercial-terms/setup/authority',
                     name: 'commercial-terms-authority',
                     component: () =>
                         import('../pages/commercial-terms/CommercialAuthorityPage.vue'),
                     meta: {
                         requiresAuth: true,
                         requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/setup/metrics',
+                    name: 'commercial-terms-setup-metrics',
+                    component: () => import('../pages/commercial-terms/SetupMetricsPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/setup/calculation',
+                    name: 'commercial-terms-setup-calculation',
+                    component: () => import('../pages/commercial-terms/SetupCalculationPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ReadRebate', 'ManageCommercialSettings'],
+                    },
+                },
+                {
+                    path: 'commercial-terms/setup/financial',
+                    name: 'commercial-terms-setup-financial',
+                    component: () => import('../pages/commercial-terms/SetupFinancialPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        requiresAnyPermission: ['ManageCommercialSettings'],
                     },
                 },
                 {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    COMMERCIAL_SETUP_TABS,
     COMMERCIAL_TERMS_TABS,
+    isCommercialSetupPath,
+    visibleCommercialSetupTabs,
     commercialTermsHome,
     visibleCommercialTermsCreate,
     visibleCommercialTermsTabs,
@@ -25,29 +28,28 @@ describe('the Commercial terms section', () => {
         expect(commercialTermsHome(none)).toBeNull();
     });
 
-    it('shows only the program list to a holder of ReadRebate without partners', () => {
+    it('shows the program list and one Setup entry to a holder of ReadRebate without partners', () => {
         const [group] = commercialTermsNavItems(only('ReadRebate'), t);
         expect(group.children?.map(c => c.path)).toEqual([
             '/commercial-terms',
             '/commercial-terms/rebate-programs',
+            '/commercial-terms/templates',
         ]);
     });
 
-    it('shows the overview and the rebate pages to a holder of ReadRebate', () => {
+    it('shows the overview, the rebate pages and Setup to a holder of ReadRebate', () => {
         const has = only('ReadRebate', 'ReadPartners');
         const [group] = commercialTermsNavItems(has, t);
         expect(group.label).toBe('shell.nav.commercialTerms');
-        expect(group.children?.map(c => c.path)).toEqual([
+        const paths = [
             '/commercial-terms',
             '/commercial-terms/rebates',
             '/commercial-terms/rebate-programs',
             '/commercial-terms/rebates/settlements',
-        ]);
-        expect(commercialTermsSheetItems(has, t).map(i => i.path)).toEqual([
-            ...(group.children?.map(c => c.path) ?? []),
             '/commercial-terms/templates',
-            '/commercial-terms/authority',
-        ]);
+        ];
+        expect(group.children?.map(c => c.path)).toEqual(paths);
+        expect(commercialTermsSheetItems(has, t).map(i => i.path)).toEqual(paths);
         expect(commercialTermsHome(has)).toBe('/commercial-terms');
     });
 
@@ -59,28 +61,50 @@ describe('the Commercial terms section', () => {
         ]);
     });
 
-    it('gates each configuration page by the right its query requires', () => {
+    it('has no own tab for the authority or the setup pages, only the Setup tab', () => {
+        const keys = COMMERCIAL_TERMS_TABS.map(tab => tab.key);
+        expect(keys).toContain('setup');
+        for (const gone of ['authority', 'templates', 'limits', 'compatibility']) {
+            expect(keys).not.toContain(gone);
+        }
+    });
+
+    it('gates each Setup tab by the right its page needs', () => {
         const keys = (...r: string[]): string[] =>
-            visibleCommercialTermsTabs(only(...r))
-                .filter(tab => tab.group === 'configuration')
-                .map(tab => tab.key);
-        expect(keys('ReadRebate')).toEqual(['templates', 'authority']);
+            visibleCommercialSetupTabs(only(...r)).map(tab => tab.key);
+        expect(keys('ReadRebate')).toEqual(['templates', 'metrics', 'authority', 'calculation']);
         expect(keys('ManageCommercialSettings')).toEqual([
             'templates',
+            'metrics',
             'compatibility',
+            'financial',
             'limits',
             'authority',
+            'calculation',
         ]);
-        expect(keys('ManageCommercialScope')).toEqual(['scopeSlices', 'scopeBuilder']);
+        expect(keys('ManageCommercialScope')).toEqual(['slices', 'scope']);
+        expect(keys('ReadDocumentTemplate')).toEqual(['printTemplates']);
         expect(keys('ManageRebateAgreement')).toEqual([]);
     });
 
-    it('opens on a configuration page and hides the overview for a setup-only right', () => {
+    it('opens the Setup tab on its first visible page and stays active on every one', () => {
+        const has = only('ManageCommercialScope');
+        const setup = visibleCommercialTermsTabs(has).find(tab => tab.key === 'setup');
+        expect(setup?.path).toBe('/commercial-terms/slices');
+        expect(commercialTermsHome(has)).toBe('/commercial-terms/slices');
+        expect(visibleCommercialTermsTabs(has).map(tab => tab.key)).toEqual(['setup']);
+        for (const tab of COMMERCIAL_SETUP_TABS) {
+            expect(isCommercialSetupPath(tab.path)).toBe(true);
+        }
+        expect(isCommercialSetupPath('/commercial-terms/templates/abc')).toBe(true);
+        expect(isCommercialSetupPath('/commercial-terms/rebates')).toBe(false);
+    });
+
+    it('keeps one Setup entry in the menu for a setup-only right', () => {
         const has = only('ManageCommercialSettings');
-        expect(visibleCommercialTermsTabs(has).map(tab => tab.key)).not.toContain('overview');
-        expect(commercialTermsHome(has)).toBe('/commercial-terms/templates');
+        expect(visibleCommercialTermsTabs(has).map(tab => tab.key)).toEqual(['setup']);
         const groups = commercialTermsNavItems(has, t);
-        expect(groups.map(g => g.label)).toEqual(['commercialTerms.groups.configuration']);
+        expect(groups.map(g => g.children?.length)).toEqual([1]);
     });
 
     it('offers the create entries by right', () => {
