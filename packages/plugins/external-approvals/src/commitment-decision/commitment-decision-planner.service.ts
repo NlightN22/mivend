@@ -180,7 +180,7 @@ export class CommitmentDecisionPlannerService {
             if (!this.warned.has(uuid)) {
                 this.warned.add(uuid);
                 Logger.warn(
-                    `Commitment ${uuid}: no manager, ratio or public URL for a decision task`,
+                    `Commitment ${uuid}: no manager, partner, ratio or public URL for a decision task`,
                     loggerCtx,
                 );
             }
