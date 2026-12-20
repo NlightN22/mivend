@@ -101,7 +101,6 @@ export class RebateClientProgramReadService {
                     p."settlementInterval", p.metric, p.scale, p.assortment, p."goalKind", t.definition -> 'joiningModes' AS "joiningModes",
                     x.status AS participation, x."exitedOn"::text AS "exitedOn", x."previousExitDate"::text AS "previousExitDate",
                     CASE WHEN x.status = 'declined' THEN x."updatedAt" END AS "declinedAt",
-                    CASE WHEN x.status = 'declined' THEN x."updatedAt" END AS "declinedAt",
                     x."goalAmount"::float8 AS "goalAmount",
                     CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitAmount", p."requiresAcceptance", p.version AS "termsVersion",
                     (SELECT max(a."termsVersion") FROM rebate_program_acceptance a
