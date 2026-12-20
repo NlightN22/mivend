@@ -656,8 +656,8 @@ threshold, so the card's scale shows percents where it would show money.
 
 A growth settlement carries the optional `baseFigure {amount, source, dataDate}`: the effective base the interval was judged
 against (minor units), a short Russian phrase of the source built in `rebate-words.ts` from the base rule (for example "turnover of the previous period by the sales statistics", never a key) and
-the date of the data. Other settlements send none. A growth agreement has no recovery (`docs/rebate-settlement-lines.md`), so
-no `recovery` settlement of it is ever filed. The local request schema and cross rules mirror the contract: exactly one of
+the date of the data. Other settlements send none. A recovery of a growth agreement is computed over the stored base of the settled
+interval (`docs/rebate-settlement-lines.md`). The local request schema and cross rules mirror the contract: exactly one of
 `base` and `basePeriod`, a flag or minimum base only with `basePeriod`, `judgedPerInterval` not false, a target or a ladder,
 ascending ladder, and the maximum rate over scale and ladder; a body that breaks them is refused before sending.
 

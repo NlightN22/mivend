@@ -1209,3 +1209,12 @@ stored. Pinned by `access/external-approval/work-tasks.test.ts`.
 Table `position_role_default` (right `ManageAccessControl`, journaled) holds suggestion rules of two kinds: `position` (exact ERP position id) and `keyword` (a lowercase substring of the position name typed by staff), each with a role code and an integer priority (lower wins). `resolvePositionRole` (one pure function) picks: an exact row first; else the lowest-priority matching keyword rules; equal priority with different roles is `ambiguous` and gives no suggestion; else none.
 
 It is a suggestion only, never an assignment: `pendingErpUsers` and `portalUsers` expose `roleSuggestion` (status, role code and the rule behind it); the portal pre-selects the role in the create-administrator action and marks a user whose role differs. `positionRoleProposal` proposes exact rows (the role held by more than half of the administrators of a position; split positions are conflicts) and keyword candidates (first word of the position names with a role majority) with a coverage preview over all ERP positions. The owner approves rows one by one; the role list is the assignable roles (data), validated on save.
+
+## Partner commitments (#498)
+
+A commitment is a partner-wide figure. Reading needs `ReadPartners`, `ReadCounterparty` and partner visibility (the
+account owner chain); a `partner: 'linked'` caller never gets it. Writing needs `ManageContracts`, partner write scope
+and an active partner. Saving, activating and cancelling replace the whole tree, so the caller must see and be able to
+write every counterparty in it and every linked one; a partially visible tree omits the hidden parts, the totals and
+the partner fact (`PartnerCommitmentAccessService`, `docs/contract-ownership.md` "Partner commitments").
+
