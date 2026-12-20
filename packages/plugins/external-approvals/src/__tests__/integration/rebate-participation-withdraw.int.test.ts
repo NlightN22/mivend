@@ -31,7 +31,7 @@ beforeAll(async () => {
     h = await startRebateHarness('external_rebate_participation_withdraw');
     await query(`DROP TABLE rebate_program, rebate_program_participation`);
     await query(
-        `CREATE TABLE rebate_program (uuid uuid, number varchar, currency varchar, scale jsonb, "limitPerParticipant" bigint)`,
+        `CREATE TABLE rebate_program (uuid uuid, number varchar, currency varchar, scale jsonb, "limitPerParticipant" bigint, growth jsonb)`,
     );
     await query(`CREATE TABLE rebate_program_participation (uuid uuid, "programUuid" uuid, "partnerUuid" uuid, attempt int,
         "countedFrom" date, "previousExitDate" date, "rejoinComment" varchar, "goalPartnerCommitmentUuid" uuid, "goalAmount" bigint)`);

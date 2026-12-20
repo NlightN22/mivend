@@ -2639,7 +2639,7 @@ type Mutation {
   applyCouponCode(couponCode: String!): ApplyCouponCodeResult!
 
   """
-  Files the own partner's application to rejoin a programme; the approvals service decides it.
+  Files the own partner's application to join or rejoin a programme; the approvals service decides it.
   """
   applyForRebateProgram(comment: String, programUuid: String!): Boolean!
 

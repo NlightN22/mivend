@@ -6,7 +6,7 @@ export async function createRegisterTables(db: DataSource): Promise<void> {
         currency varchar, status varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "goalAmount" bigint,
         version int default 1, "goalPartnerCommitmentUuid" uuid, "goalSnapshotAmount" bigint)`);
     await db.query(
-        `CREATE TABLE rebate_program (metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar)`,
+        `CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar)`,
     );
     await db.query(
         `CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "partnerUuid" uuid)`,

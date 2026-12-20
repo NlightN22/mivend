@@ -15224,6 +15224,7 @@ type RebateProgram {
   currency: String!
   goalAmount: Float
   goalKind: String!
+  growth: RebateGrowth
   limitPerParticipant: Float
   limitProgram: Float
   metric: String!
@@ -17191,6 +17192,7 @@ input SaveRebateProgramDraftInput {
   expectedVersion: Int
   goalAmount: Float
   goalKind: String!
+  growth: RebateGrowthInput
   limitPerParticipant: Float
   limitProgram: Float
   metric: String!

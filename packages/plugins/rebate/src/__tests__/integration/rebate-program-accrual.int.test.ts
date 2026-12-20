@@ -70,7 +70,7 @@ beforeAll(async () => {
     await db.initialize();
     await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         status varchar, "periodFrom" date, "recipientCounterpartyId" int)`);
-    await db.query(`CREATE TABLE rebate_program (metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
+    await db.query(`CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, status varchar, currency varchar,
         "periodFrom" date, "periodTo" date, "settlementInterval" varchar, scale jsonb, "limitPerParticipant" bigint,
         "limitProgram" bigint, "budgetPolicy" varchar, version int default 1, "requiresAcceptance" boolean default false)`);
     await db.query(`CREATE TABLE rebate_program_acceptance (id serial primary key, uuid uuid, number varchar, "programUuid" uuid, "termsVersion" int, "partnerUuid" uuid,

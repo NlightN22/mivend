@@ -74,7 +74,7 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, metric varchar, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, currency varchar,
         "recipientCounterpartyId" int, "updatedAt" timestamp default now())`);
     await db.query(
-        `CREATE TABLE rebate_program (metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar, status varchar, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
+        `CREATE TABLE rebate_program (growth jsonb, metric varchar default 'turnover', assortment jsonb, id serial primary key, uuid uuid, number varchar, currency varchar, status varchar, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`,
     );
     await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, status varchar default 'joined', id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid,
         "recipientCounterpartyId" int, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
