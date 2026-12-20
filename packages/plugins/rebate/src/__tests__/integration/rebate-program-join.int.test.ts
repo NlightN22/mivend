@@ -274,20 +274,63 @@ describe('a portal application of the client', () => {
         expect(row).toEqual({ status: 'approval', joiningMode: 'client', publishedToClient: true });
     });
 
-    it('never joins for the first time and never reaches an internal programme', async () => {
+    it('files a first joining for approval, without an exit date, once under parallel calls', async () => {
         const uuid = await activeProgram();
         expect(await code(apply(uuid))).toBe('NOT_FOUND');
         await publish();
-        expect(await code(apply(uuid))).toBe('FIRST_JOIN_BY_MANAGER');
-        expect(await rows()).toBe(0);
+        filings.length = 0;
+        const [first, second] = await Promise.all([apply(uuid), apply(uuid)]);
+        expect(first).toBe(second);
+        expect(filings).toEqual([{ participationUuid: first, initiatorErpId: 'owner-erp' }]);
+        const [row] = await db.query(
+            `SELECT status, "joiningMode", "publishedToClient", "previousExitDate", attempt FROM rebate_program_participation WHERE uuid = $1`,
+            [first],
+        );
+        expect(row).toEqual({
+            status: 'approval',
+            joiningMode: 'client',
+            publishedToClient: true,
+            previousExitDate: null,
+            attempt: 1,
+        });
     });
 
-    it('does not rejoin an internal participation, or without a responsible manager', async () => {
+    it('lets a declined first application be filed again after the pause', async () => {
+        const uuid = await activeProgram();
+        await publish();
+        const first = await apply(uuid);
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'declined', "updatedAt" = now() WHERE uuid = $1`,
+            [first],
+        );
+        expect(await code(apply(uuid))).toBe('REAPPLY_TOO_SOON');
+        await db.query(
+            `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours'`,
+        );
+        expect(await code(apply(uuid))).toBe('ok');
+    });
+
+    it('treats an internal exit as a first joining, but never touches an internal live participation', async () => {
         const uuid = await left();
         await publish();
         await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = false`);
+        const created = await apply(uuid);
+        const [row] = await db.query(
+            `SELECT status, "previousExitDate" FROM rebate_program_participation WHERE uuid = $1`,
+            [created],
+        );
+        expect(row).toEqual({ status: 'approval', previousExitDate: null });
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'joined' WHERE uuid = $1`,
+            [created],
+        );
+        await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = false`);
         expect(await code(apply(uuid))).toBe('NOT_FOUND');
-        await db.query(`UPDATE rebate_program_participation SET "publishedToClient" = true`);
+    });
+
+    it('does not rejoin without a responsible manager', async () => {
+        const uuid = await left();
+        await publish();
         await db.query(`TRUNCATE partner_owner_assignment`);
         expect(await code(apply(uuid))).toBe('NO_ERP_ID');
         expect(await rows()).toBe(1);

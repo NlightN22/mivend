@@ -16,6 +16,10 @@ const { cards, loading, failed, load } = useBonuses();
 const bonus = useProgramProgress();
 const joinable = useOpenPrograms();
 
+async function applyOpen(program: { uuid: string }, comment: string): Promise<void> {
+    if (await bonus.apply(program, comment)) await joinable.load();
+}
+
 onMounted(() => {
     load();
     bonus.load();
@@ -72,7 +76,13 @@ onMounted(() => {
                 :retry-label="t('common.retry')"
                 @retry="joinable.load"
             />
-            <OpenPrograms v-else :programs="joinable.open.value" />
+            <OpenPrograms
+                v-else
+                :programs="joinable.open.value"
+                :applying="bonus.applying.value"
+                :apply-error="bonus.applyError.value"
+                @apply="applyOpen"
+            />
         </section>
     </div>
 </template>

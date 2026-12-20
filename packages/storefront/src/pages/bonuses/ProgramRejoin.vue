@@ -1,28 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvModal, MvNotice, MvTextarea } from '@mivend/ui-kit';
-import { useActingMode } from '../../composables/useActingMode';
+import { MvNotice } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { formatDay } from './bonusView';
+import ProgramApplyButton from './ProgramApplyButton.vue';
 import type { BonusProgram } from './useProgramProgress';
 
-const props = defineProps<{ program: BonusProgram; busy: boolean; error: string | null }>();
+defineProps<{ program: BonusProgram; busy: boolean; error: string | null }>();
 const emit = defineEmits<{ apply: [comment: string] }>();
-const { t, te } = useI18n();
-const acting = useActingMode();
-const open = ref(false);
-const comment = ref('');
-
-function confirm(): void {
-    emit('apply', comment.value);
-    open.value = false;
-}
-
-const errorText = (code: string): string =>
-    te(`bonuses.participation.errors.${code}`)
-        ? t(`bonuses.participation.errors.${code}`)
-        : t('bonuses.participation.errors.UNAVAILABLE');
+const { t } = useI18n();
 </script>
 
 <template>
@@ -57,33 +43,14 @@ const errorText = (code: string): string =>
                 })
             }}
         </p>
-        <MvButton
-            v-if="program.canRejoin && !acting.isActing.value"
-            :loading="props.busy"
-            data-testid="program-apply"
-            @click="open = true"
-            >{{ t('bonuses.participation.apply') }}</MvButton
-        >
-        <MvNotice v-if="error" variant="error" data-testid="program-apply-error">{{
-            errorText(error)
-        }}</MvNotice>
-        <MvModal v-if="open" :title="t('bonuses.participation.apply')" @close="open = false">
-            <p>{{ t('bonuses.participation.confirmText', { number: program.number }) }}</p>
-            <MvTextarea
-                v-model="comment"
-                :placeholder="t('bonuses.participation.comment')"
-                :aria-label="t('bonuses.participation.comment')"
-                :maxlength="2000"
-            />
-            <div class="rejoin__buttons">
-                <MvButton variant="secondary" @click="open = false">{{
-                    t('bonuses.acceptance.cancel')
-                }}</MvButton>
-                <MvButton data-testid="program-apply-confirm" @click="confirm">{{
-                    t('bonuses.participation.send')
-                }}</MvButton>
-            </div>
-        </MvModal>
+        <ProgramApplyButton
+            :label="t('bonuses.participation.apply')"
+            :confirm-text="t('bonuses.participation.confirmText', { number: program.number })"
+            :show="program.canRejoin"
+            :busy="busy"
+            :error="error"
+            @apply="comment => emit('apply', comment)"
+        />
     </div>
 </template>
 
@@ -97,12 +64,5 @@ const errorText = (code: string): string =>
 }
 .rejoin p {
     margin: 0;
-}
-.rejoin__buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-end;
-    margin-top: 12px;
 }
 </style>

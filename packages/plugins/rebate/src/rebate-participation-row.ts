@@ -27,7 +27,7 @@ export interface ParticipationValues {
 
 export interface RejoinValues {
     countedFrom: string;
-    previousExitDate: string;
+    previousExitDate: string | null;
     attempt: number;
     comment: string | null;
 }

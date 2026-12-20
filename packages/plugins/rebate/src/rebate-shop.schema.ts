@@ -139,6 +139,8 @@ export const rebateShopSchema: DocumentNode = gql`
         limitAmount: Float
         scale: [RebateScaleStep!]!
         assortment: ClientRebateAssortment
+        "False when the programme needs a goal per participant, which only a manager sets."
+        canApply: Boolean!
     }
 
     type ClientRebateProgramAcceptance {
@@ -179,7 +181,7 @@ export const rebateShopSchema: DocumentNode = gql`
     }
 
     extend type Mutation {
-        "Files the own partner's application to rejoin a programme; the approvals service decides it."
+        "Files the own partner's application to join or rejoin a programme; the approvals service decides it."
         applyForRebateProgram(programUuid: String!, comment: String): Boolean!
         "Accepts the given terms version for the own partner; a repeat returns the stored acceptance, an older version is refused (rebate.TERMS_VERSION_CHANGED)."
         acceptRebateProgramTerms(

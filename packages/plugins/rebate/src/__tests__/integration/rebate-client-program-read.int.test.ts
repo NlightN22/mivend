@@ -313,6 +313,8 @@ describe('RebateClientProgramReadService on real Postgres', () => {
                 canRejoin: true,
                 reapplyAfter: null,
             });
+            await db.query(`UPDATE rebate_program_participation SET "previousExitDate" = NULL`);
+            expect((await service.list(ctx()))[0]).toMatchObject({ canRejoin: true });
         });
 
         it('lists the settlements of the own participations only', async () => {
@@ -327,7 +329,15 @@ describe('RebateClientProgramReadService on real Postgres', () => {
         });
 
         it('offers a published matching programme without a participation, and nothing internal', async () => {
-            expect((await service.open(ctx())).map(p => p.uuid)).toEqual([OTHER]);
+            const offered = await service.open(ctx());
+            expect(offered.map(p => [p.uuid, p.canApply])).toEqual([[OTHER, true]]);
+            await db.query(`UPDATE rebate_program SET "goalKind" = 'agreed' WHERE uuid = $1`, [
+                OTHER,
+            ]);
+            expect((await service.open(ctx()))[0].canApply).toBe(false);
+            await db.query(`UPDATE rebate_program SET "goalKind" = 'threshold' WHERE uuid = $1`, [
+                OTHER,
+            ]);
             verdict = 'not_matched';
             expect(await service.open(ctx())).toEqual([]);
             verdict = 'matched';

@@ -22,7 +22,7 @@ export function useProgramProgress(): {
     accept: (program: BonusProgram) => Promise<boolean>;
     applying: Ref<string | null>;
     applyError: Ref<Record<string, string>>;
-    apply: (program: BonusProgram, comment: string) => Promise<boolean>;
+    apply: (program: { uuid: string }, comment: string) => Promise<boolean>;
 } {
     const programs = ref<BonusProgram[]>([]);
     const loading = ref(true);
@@ -34,7 +34,7 @@ export function useProgramProgress(): {
     const applying = ref<string | null>(null);
     const applyError = ref<Record<string, string>>({});
 
-    async function apply(program: BonusProgram, comment: string): Promise<boolean> {
+    async function apply(program: { uuid: string }, comment: string): Promise<boolean> {
         applying.value = program.uuid;
         const rest = { ...applyError.value };
         delete rest[program.uuid];

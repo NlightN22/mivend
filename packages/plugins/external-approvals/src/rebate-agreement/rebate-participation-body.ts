@@ -12,7 +12,7 @@ export interface RebateParticipationFacts {
     partnerUuid: string;
     partnerName: string;
     rejoinDate: string;
-    previousExitDate: string;
+    previousExitDate: string | null;
     comment: string | null;
     goalCommitmentId: string | null;
     // Minor units of the program currency.
@@ -36,7 +36,7 @@ export interface RebateParticipationBody {
         programUuid: string;
         partner: { id: string; name: string };
         rejoinDate: string;
-        previousExitDate: string;
+        previousExitDate?: string;
         comment?: string;
         goalCommitmentId?: string;
         goal?: { value: number; currency: string };
@@ -68,7 +68,7 @@ export function buildRebateParticipationBody(
                 name: facts.partnerName.slice(0, 200) || 'Партнёр без названия',
             },
             rejoinDate: facts.rejoinDate,
-            previousExitDate: facts.previousExitDate,
+            ...(facts.previousExitDate && { previousExitDate: facts.previousExitDate }),
             ...(facts.comment && { comment: facts.comment.slice(0, 2000) }),
             ...(facts.goalCommitmentId && { goalCommitmentId: facts.goalCommitmentId }),
             ...(facts.goalAmount !== null && {

@@ -308,6 +308,11 @@ A published running programme the partner matches and takes no part in.
 """
 type ClientRebateOpenProgram {
   assortment: ClientRebateAssortment
+
+  """
+  False when the programme needs a goal per participant, which only a manager sets.
+  """
+  canApply: Boolean!
   currency: String!
   goalAmount: Float
   limitAmount: Float

@@ -57,10 +57,10 @@ describe('plan review body', () => {
         expect(body).not.toHaveProperty('items');
     });
 
-    it('omits the link when the portal URL is not https', () => {
+    it('omits the link when the portal URL is not https, which the contract (6.46.0) refuses', () => {
         const body = buildPlanReviewBody({ ...input, managerPublicUrl: 'http://manager.local' });
         expect(body.planReview).not.toHaveProperty('revisionFormUrl');
-        expect(actionTaskViolations(body)).toEqual([]);
+        expect(actionTaskViolations(body).join()).toContain('revisionFormUrl');
     });
 
     it('keeps the summary within the 2000 characters and names the range', () => {

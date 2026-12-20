@@ -29,7 +29,7 @@ export interface JoinInput {
     goalAmount: number | null;
     goalPartnerCommitmentUuid?: string | null;
     baseAmount: number | null;
-    // Read only on a rejoin, shown to the approvers.
+    // Read on a rejoin and on a client's application, shown to the approvers.
     comment?: string | null;
 }
 
@@ -47,7 +47,7 @@ interface ProgramRow {
 
 const MODE = 'manager';
 
-// 'client' is a portal application: it only rejoins, and the approvals service decides it.
+// 'client' is a portal application, joining or rejoining: the approvals service decides it.
 export type JoinChannel = 'manager' | 'client';
 
 // Progress is not restored: the turnover of a rejoin counts from today, past the earlier exit.
@@ -64,7 +64,8 @@ function rejoinOf(
     const previousExitDate = declined ? existing.previousExitDate : existing.exitedOn;
     const today = new Date().toISOString().slice(0, 10);
     const countedFrom = today > program.periodFrom ? today : program.periodFrom;
-    if (!previousExitDate || countedFrom <= previousExitDate) {
+    // A declined first application has no exit date to wait behind.
+    if ((!declined && !previousExitDate) || (previousExitDate && countedFrom <= previousExitDate)) {
         throw new RebateProgramError('REJOIN_TOO_EARLY');
     }
     if ((comment?.length ?? 0) > 2000) {
@@ -72,6 +73,20 @@ function rejoinOf(
     }
     const attempt = declined ? existing.attempt + 1 : 1;
     return { countedFrom, previousExitDate, attempt, comment: comment?.trim() || null };
+}
+
+// A client's first joining is filed for approval as well, with no earlier exit date.
+function firstOf(program: ProgramRow, comment: string | null | undefined): RejoinValues {
+    const today = new Date().toISOString().slice(0, 10);
+    if ((comment?.length ?? 0) > 2000) {
+        throw new RebateProgramError('INVALID', ['COMMENT_TOO_LONG']);
+    }
+    return {
+        countedFrom: today > program.periodFrom ? today : program.periodFrom,
+        previousExitDate: null,
+        attempt: 1,
+        comment: comment?.trim() || null,
+    };
 }
 
 // Joining and exit are serialized with the status of the program under one lock; a repeat join returns the same row,
@@ -126,21 +141,21 @@ export class RebateProgramJoinService {
             programLockKey(input.programUuid),
             async txCtx => {
                 const program = await this.program(txCtx, input.programUuid);
-                const existing = await currentParticipation(
+                let existing = await currentParticipation(
                     this.connection,
                     txCtx,
                     input.programUuid,
                     input.partnerUuid,
                 );
                 if (channel === 'client') {
-                    const row = existing?.uuid ?? null;
-                    const visible = await isVisibleToClient(
-                        this.connection,
-                        txCtx,
-                        input.programUuid,
-                        row,
-                    );
-                    if (!visible) throw new RebateProgramError('NOT_FOUND');
+                    const visible = (row: string | null): Promise<boolean> =>
+                        isVisibleToClient(this.connection, txCtx, input.programUuid, row);
+                    if (!(await visible(null))) throw new RebateProgramError('NOT_FOUND');
+                    if (existing && !(await visible(existing.uuid))) {
+                        // An internal exit is history the client does not know: for it this is a first joining.
+                        if (existing.status !== 'exited') throw new RebateProgramError('NOT_FOUND');
+                        existing = undefined;
+                    }
                 }
                 if (existing?.status === 'joined' || existing?.status === 'approval') {
                     return existing.uuid;
@@ -152,10 +167,6 @@ export class RebateProgramJoinService {
                 await this.assertInsideScope(txCtx, input.programUuid, partnerId);
                 if (!(program.joiningModes ?? []).includes(MODE)) {
                     throw new RebateProgramError('JOINING_MODE_NOT_ALLOWED');
-                }
-                // The approval of the Work service covers a rejoin only: it requires the earlier exit date.
-                if (channel === 'client' && !existing) {
-                    throw new RebateProgramError('FIRST_JOIN_BY_MANAGER');
                 }
                 const goalIssues = goalKindIssues(
                     program.goalKind,
@@ -169,7 +180,9 @@ export class RebateProgramJoinService {
                 if (goalIssues.length > 0) throw new RebateProgramError('INVALID', goalIssues);
                 const rejoin = existing
                     ? rejoinOf(existing, program, input.comment, channel)
-                    : null;
+                    : channel === 'client'
+                      ? firstOf(program, input.comment)
+                      : null;
                 if (rejoin && !initiatorErpId) throw new RebateProgramError('NO_ERP_ID');
                 const clash = await overlappingRebate(this.connection, txCtx, this.facts, {
                     owner: { kind: 'program', uuid: input.programUuid },

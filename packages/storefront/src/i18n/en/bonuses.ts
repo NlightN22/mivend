@@ -38,13 +38,14 @@ export default {
                 PROGRAM_NOT_ACTIVE: 'The program is not accepting applications.',
                 PROGRAM_ENDED: 'The program has ended.',
                 REJOIN_TOO_EARLY: 'It is too early to apply again.',
-                FIRST_JOIN_BY_MANAGER: 'Ask your manager to join this program.',
                 REAPPLY_TOO_SOON: 'Wait 24 hours after a declined application.',
             },
         },
         open: {
             title: 'Programs you can join',
-            viaManager: 'To join, contact your manager.',
+            viaManager: 'Joining is through your manager.',
+            apply: 'Apply to join',
+            confirmText: 'Apply to join program {number}?',
         },
         acceptance: {
             needs: 'The terms of this program need your acceptance.',

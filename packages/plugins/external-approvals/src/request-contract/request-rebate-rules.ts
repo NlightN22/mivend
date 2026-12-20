@@ -190,7 +190,7 @@ export function rebateSettlementRules(body: Rec): string[] {
 export function rebateParticipationRules(body: Rec): string[] {
     const part = rec(body.rebateParticipation);
     const problems: string[] = [];
-    if (dayOf(part.rejoinDate) < dayOf(part.previousExitDate)) {
+    if (part.previousExitDate != null && dayOf(part.rejoinDate) < dayOf(part.previousExitDate)) {
         problems.push('rebateParticipation.rejoinDate must not be before previousExitDate');
     }
     if (part.goal != null) {

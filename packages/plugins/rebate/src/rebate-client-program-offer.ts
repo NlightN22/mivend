@@ -25,6 +25,8 @@ export interface ClientRebateOpenProgram {
     limitAmount: number | null;
     scale: RebateScaleStep[];
     assortment: AssortmentTerms | null;
+    // False: the programme asks a goal per participant, which only a manager sets.
+    canApply: boolean;
 }
 
 export interface RejoinFacts {
@@ -81,11 +83,12 @@ export async function rejoinOffer(
     const selfService =
         !['commitment', 'agreed'].includes(facts.goalKind) &&
         (facts.joiningModes ?? []).includes('manager');
-    if (!left || !exit || !open || !selfService || !(await inScope())) return none;
+    if (!left || (facts.participation === 'exited' && !exit)) return none;
+    if (!open || !selfService || !(await inScope())) return none;
     const counted = today > facts.periodFrom ? today : facts.periodFrom;
     const pause = facts.declinedAt ? reapplyAfter(facts.declinedAt) : null;
     if (pause && pause > new Date()) return { ...none, reapplyAfter: pause };
-    if (counted > exit) return { canRejoin: true, rejoinFrom: null, reapplyAfter: null };
+    if (!exit || counted > exit) return { canRejoin: true, rejoinFrom: null, reapplyAfter: null };
     const from = nextDay(exit);
     return { ...none, rejoinFrom: from <= facts.periodTo ? from : null };
 }
@@ -102,14 +105,15 @@ export async function openPrograms(
         ctx,
         `SELECT p.uuid, p.number, p.currency, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo",
                 p."settlementInterval", p.metric, p."goalAmount"::float8 AS "goalAmount", p.scale, p.assortment,
+                (p."goalKind" NOT IN ('commitment', 'agreed') AND COALESCE(t.definition -> 'joiningModes' @> '"manager"'::jsonb, false)) AS "canApply",
                 CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', '$1::uuid', NO_PARTICIPATION)}, 0) END::float8 AS "limitAmount"
-           FROM rebate_program p
+           FROM rebate_program p LEFT JOIN rebate_template t ON t.uuid = p."templateUuid"
           WHERE p.status = 'active' AND p."publishedToClient" AND p."periodTo" >= current_date
             AND NOT EXISTS (SELECT 1 FROM (
                     SELECT x.status, x."publishedToClient" AS shown FROM rebate_program_participation x
                      WHERE x."programUuid" = p.uuid AND x."partnerUuid" = $1::uuid
                      ORDER BY (x.status <> 'exited') DESC, x.id DESC LIMIT 1) latest
-                 WHERE latest.status IN ('joined', 'approval') OR latest.shown)
+                 WHERE latest.status IN ('joined', 'approval', 'declined') OR latest.shown)
           ORDER BY p."periodTo", p.id LIMIT $2`,
         [partnerUuid, MAX_CANDIDATES],
     );
