@@ -62,6 +62,8 @@ query RebateAgreementDocuments($uuid: String!) {
         uuid
         agreementUuid
         templateKind
+        number
+        reportMonth
         issuedAt
         issuedByName
         organizationName
@@ -74,6 +76,36 @@ mutation PrintRebateAgreementSupplement($uuid: String!) {
         uuid
         agreementUuid
         templateKind
+        number
+        reportMonth
+        issuedAt
+        issuedByName
+        organizationName
+        downloadUrl
+    }
+}
+
+mutation PrintRebateAgreementAnnex($uuid: String!) {
+    printRebateAgreementAnnex(uuid: $uuid) {
+        uuid
+        agreementUuid
+        templateKind
+        number
+        reportMonth
+        issuedAt
+        issuedByName
+        organizationName
+        downloadUrl
+    }
+}
+
+mutation PrintRebateAccrualReport($uuid: String!, $month: String!) {
+    printRebateAccrualReport(uuid: $uuid, month: $month) {
+        uuid
+        agreementUuid
+        templateKind
+        number
+        reportMonth
         issuedAt
         issuedByName
         organizationName

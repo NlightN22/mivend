@@ -2,7 +2,11 @@ export default {
     title: 'Document templates',
     hint: 'The blank of a printed document. The text is uploaded as an HTML file; a template is used for printing only after someone with the approval right has read and approved it.',
     loadFailed: 'Could not load the document templates',
-    kinds: { 'rebate-agreement-supplement': 'Retro bonus agreement supplement' },
+    kinds: {
+        'rebate-agreement-supplement': 'Retro bonus agreement supplement',
+        'rebate-agreement-annex': 'Retro bonus agreement, Annex 1 (accrual parameters)',
+        'rebate-accrual-report': 'Monthly retro bonus accrual report',
+    },
     state: {
         notUploaded: 'No blank uploaded',
         pending: 'Uploaded, not approved',
@@ -29,8 +33,14 @@ export default {
         title: 'Values the print fills in',
         syntax: 'Write a value as {syntax}, for example {example}.',
         rowsHint:
-            'The rows value must sit inside a table body and produces one row with two cells (threshold, percent) per step.',
-        source: { partner: 'Partner', organization: 'Our organization', agreement: 'Agreement' },
+            'A rows value must sit inside a table body; it produces the rows described next to it.',
+        source: {
+            partner: 'Partner',
+            organization: 'Our organization',
+            agreement: 'Agreement',
+            document: 'Document',
+            accrual: 'Accruals',
+        },
         rows: 'rows',
         names: {
             partnerName: 'Partner name',
@@ -51,6 +61,21 @@ export default {
             scaleMethodTextRu: 'How the scale applies (Russian text)',
             scaleMethodTextEn: 'How the scale applies (English text)',
             rateScaleRows: 'Rate scale rows (threshold and percent per step)',
+            documentNumber: 'Document number',
+            agreementVersion: 'Agreement version',
+            accrualRuleTextRu: 'Accrual rule (Russian text)',
+            accrualRuleTextEn: 'Accrual rule (English text)',
+            goodsTextRu: 'Goods counted (Russian text)',
+            goodsTextEn: 'Goods counted (English text)',
+            counterpartiesTextRu: 'Counterparties counted (Russian text)',
+            counterpartiesTextEn: 'Counterparties counted (English text)',
+            payoutLimitTextRu: 'Payout limit (Russian text)',
+            payoutLimitTextEn: 'Payout limit (English text)',
+            reportMonth: 'Reported month',
+            dataDate: 'Date of the sales data',
+            accruedInMonth: 'Accrued in the month',
+            accruedToDate: 'Accrued to the end of the month',
+            accrualRows: 'Accrual rows (dates, sales counted, kilograms, percent, accrued)',
         },
     },
     done: {
@@ -73,6 +98,11 @@ export default {
         changed: 'The blank was replaced while you read it. Read it again before approving.',
         hashRequired: 'Read the blank before approving it',
         notApproved: 'The blank is not approved yet',
+        annexScopeUnknown:
+            'The goods or counterparties of this agreement cannot be listed exactly, so the annex is not printed',
+        reportMonthInvalid: 'Choose an ended month within the agreement period',
+        reportNotActive: 'The report is printed for an agreement that has been active',
+        reportNoAccrual: 'Nothing was booked for this month, so there is no report to print',
         valueMissing: 'These values are empty for this agreement: {names}',
     },
 };

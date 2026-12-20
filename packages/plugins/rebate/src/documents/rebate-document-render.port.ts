@@ -1,6 +1,8 @@
 import type { RequestContext } from '@vendure/core';
 
 export const REBATE_AGREEMENT_SUPPLEMENT_KIND = 'rebate-agreement-supplement';
+export const REBATE_AGREEMENT_ANNEX_KIND = 'rebate-agreement-annex';
+export const REBATE_ACCRUAL_REPORT_KIND = 'rebate-accrual-report';
 
 export type RebateDocumentValue = string | { rows: string[][] } | null | undefined;
 

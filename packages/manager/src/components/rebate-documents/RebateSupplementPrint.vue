@@ -1,37 +1,75 @@
 <script setup lang="ts">
-import { toRef } from 'vue';
+import { computed, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import {
     MvButton,
     MvDateTimeCell,
+    formatDocumentNumber,
     MvErrorState,
+    MvInput,
     MvNotice,
     MvPanel,
     MvSkeleton,
 } from '@mivend/ui-kit';
 import { useRebateSupplementPrint } from '../../composables/useRebateSupplementPrint';
+import { currentMonth, formatMonth, isMonth } from '../../utils/salesMonths';
 
-const props = defineProps<{ uuid: string; canPrint: boolean; canOpenTemplates: boolean }>();
+const props = defineProps<{
+    uuid: string;
+    status: string;
+    canPrint: boolean;
+    canOpenTemplates: boolean;
+}>();
 const { t } = useI18n();
 const p = useRebateSupplementPrint(toRef(props, 'uuid'));
+const month = ref('');
+const reportable = computed(() => ['active', 'suspended', 'ended'].includes(props.status));
+const monthReady = computed(() => isMonth(month.value) && month.value < currentMonth());
+const KINDS: Record<string, string> = {
+    'rebate-agreement-supplement': 'supplement',
+    'rebate-agreement-annex': 'annex',
+    'rebate-accrual-report': 'report',
+};
 </script>
 
 <template>
     <MvPanel :title="t('rebateDocuments.print.title')" data-testid="rebate-supplement-print">
         <p class="print__hint">{{ t('rebateDocuments.print.hint') }}</p>
-        <MvButton
-            v-if="canPrint"
-            native-type="button"
-            :loading="p.printing.value"
-            data-testid="print-supplement"
-            @click="p.print"
-            >{{
-                p.printing.value
-                    ? t('rebateDocuments.print.printing')
-                    : t('rebateDocuments.print.action')
-            }}</MvButton
-        >
+        <div v-if="canPrint" class="print__actions">
+            <MvButton
+                native-type="button"
+                :loading="p.printing.value === 'supplement'"
+                :disabled="!!p.printing.value"
+                data-testid="print-supplement"
+                @click="p.print"
+                >{{ t('rebateDocuments.print.action') }}</MvButton
+            >
+            <MvButton
+                native-type="button"
+                variant="secondary"
+                :loading="p.printing.value === 'annex'"
+                :disabled="!!p.printing.value"
+                data-testid="print-annex"
+                @click="p.printAnnex"
+                >{{ t('rebateDocuments.print.annexAction') }}</MvButton
+            >
+        </div>
+        <div v-if="canPrint && reportable" class="print__actions">
+            <label class="print__month">
+                <span class="print__meta">{{ t('rebateDocuments.print.month') }}</span>
+                <MvInput v-model="month" type="month" data-testid="report-month" />
+            </label>
+            <MvButton
+                native-type="button"
+                variant="secondary"
+                :loading="p.printing.value === 'report'"
+                :disabled="!monthReady || !!p.printing.value"
+                data-testid="print-report"
+                @click="p.printReport(month)"
+                >{{ t('rebateDocuments.print.reportAction') }}</MvButton
+            >
+        </div>
         <MvNotice v-if="p.error.value" variant="error">
             {{ p.error.value }}
             <RouterLink
@@ -53,13 +91,20 @@ const p = useRebateSupplementPrint(toRef(props, 'uuid'));
         </p>
         <ul v-else class="print__list">
             <li v-for="doc in p.documents.value" :key="doc.uuid" class="print__item">
-                <strong>{{
+                <strong>
+                    {{ t(`rebateDocuments.print.kind.${KINDS[doc.templateKind] ?? 'supplement'}`) }}
+                    <template v-if="doc.number"> {{ formatDocumentNumber(doc.number) }}</template>
+                    <template v-if="doc.reportMonth">
+                        · {{ formatMonth(doc.reportMonth) }}</template
+                    >
+                </strong>
+                <span>{{
                     doc.organizationName
                         ? t('rebateDocuments.print.printedFor', {
                               organization: doc.organizationName,
                           })
                         : t('rebateDocuments.print.noOrganization')
-                }}</strong>
+                }}</span>
                 <span class="print__meta">
                     {{ t('rebateDocuments.print.issued', { name: doc.issuedByName, at: '' }) }}
                     <MvDateTimeCell :value="doc.issuedAt as string" />
@@ -77,6 +122,19 @@ const p = useRebateSupplementPrint(toRef(props, 'uuid'));
     margin: 0 0 8px;
     font-size: 13px;
     color: var(--app-text-grey);
+}
+
+.print__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+}
+
+.print__month {
+    display: grid;
+    gap: 4px;
 }
 
 .print__list {

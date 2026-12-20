@@ -16,6 +16,14 @@ export class RebateAgreementDocument extends UuidEntity {
     @Column({ type: 'varchar' })
     templateKind!: string;
 
+    // Null only for prints issued before documents were numbered.
+    @Column({ type: 'varchar', nullable: true })
+    number!: string | null;
+
+    // 'YYYY-MM' of an accrual report; null for other documents.
+    @Column({ type: 'varchar', nullable: true })
+    reportMonth!: string | null;
+
     // Key of the PDF in the private files bucket.
     @Column({ type: 'varchar' })
     fileKey!: string;

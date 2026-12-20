@@ -7,6 +7,10 @@ export const rebateAgreementDocumentSchema: DocumentNode = gql`
         uuid: String!
         agreementUuid: String!
         templateKind: String!
+        "Numeric document number; null for prints issued before numbering."
+        number: String
+        "YYYY-MM of an accrual report."
+        reportMonth: String
         issuedAt: DateTime!
         issuedByName: String!
         "Legal name of the organization requisites printed into the document; null when none was found."
@@ -22,5 +26,9 @@ export const rebateAgreementDocumentSchema: DocumentNode = gql`
     extend type Mutation {
         "Prints the supplement from the approved template and keeps the PDF; refusals carry TEMPLATE_NOT_FOUND, TEMPLATE_NOT_APPROVED or TEMPLATE_VALUE_MISSING (with the placeholder names)."
         printRebateAgreementSupplement(uuid: String!): RebateAgreementDocument!
+        "Prints Annex 1 (accrual parameters) built from the agreement; refusals carry TEMPLATE_* or REBATE_ANNEX_SCOPE_UNKNOWN."
+        printRebateAgreementAnnex(uuid: String!): RebateAgreementDocument!
+        "Prints the accrual report of an ended month (YYYY-MM); refusals carry TEMPLATE_* or REBATE_REPORT_*."
+        printRebateAccrualReport(uuid: String!, month: String!): RebateAgreementDocument!
     }
 `;

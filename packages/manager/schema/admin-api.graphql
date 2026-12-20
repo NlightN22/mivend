@@ -7825,6 +7825,16 @@ type Mutation {
   previewBulkBatch(parameters: JSON, selection: BulkSelectionInput!, type: String!): BulkBatch!
 
   """
+  Prints the accrual report of an ended month (YYYY-MM); refusals carry TEMPLATE_* or REBATE_REPORT_*.
+  """
+  printRebateAccrualReport(month: String!, uuid: String!): RebateAgreementDocument!
+
+  """
+  Prints Annex 1 (accrual parameters) built from the agreement; refusals carry TEMPLATE_* or REBATE_ANNEX_SCOPE_UNKNOWN.
+  """
+  printRebateAgreementAnnex(uuid: String!): RebateAgreementDocument!
+
+  """
   Prints the supplement from the approved template and keeps the PDF; refusals carry TEMPLATE_NOT_FOUND, TEMPLATE_NOT_APPROVED or TEMPLATE_VALUE_MISSING (with the placeholder names).
   """
   printRebateAgreementSupplement(uuid: String!): RebateAgreementDocument!
@@ -14863,10 +14873,16 @@ type RebateAgreementDocument {
   issuedAt: DateTime!
   issuedByName: String!
 
+  """Numeric document number; null for prints issued before numbering."""
+  number: String
+
   """
   Legal name of the organization requisites printed into the document; null when none was found.
   """
   organizationName: String
+
+  """YYYY-MM of an accrual report."""
+  reportMonth: String
   templateKind: String!
   uuid: String!
 }

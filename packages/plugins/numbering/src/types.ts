@@ -25,6 +25,7 @@ export type NumberingDocumentType =
     | 'commercial-policy'
     | 'mechanism-template'
     | 'rebate-overlap'
+    | 'rebate-document'
     | 'rebate-acceptance'
     | 'product-scope';
 
@@ -56,6 +57,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'commercial-policy': 'mivend_number_seq_commercial_policy',
     'mechanism-template': 'mivend_number_seq_mechanism_template',
     'rebate-overlap': 'mivend_number_seq_rebate_overlap',
+    'rebate-document': 'mivend_number_seq_rebate_document',
     'rebate-acceptance': 'mivend_number_seq_rebate_acceptance',
     'product-scope': 'mivend_number_seq_product_scope',
 };

@@ -1,17 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { ForbiddenError, Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import { NumberingService } from '@mivend/plugin-numbering';
 import { randomUUID } from 'node:crypto';
 import { administratorName, ctxQuery } from 'shared';
 
 import { RebateAgreement } from '../entities/rebate-agreement.entity';
 import { RebateAgreementDocument } from '../entities/rebate-agreement-document.entity';
+import { RebateFactPort } from '../rebate-fact-source';
 import { assertSeesPartners } from '../rebate-identity';
 import { RebateVisibilityService } from '../rebate-visibility.service';
+import { annexValues } from './rebate-annex-values';
+import { RebateDocumentError } from './rebate-document-error';
 import {
+    REBATE_ACCRUAL_REPORT_KIND,
+    REBATE_AGREEMENT_ANNEX_KIND,
     REBATE_AGREEMENT_SUPPLEMENT_KIND,
     RebateDocumentRenderPort,
+    type RebateDocumentValue,
 } from './rebate-document-render.port';
+import { annexScope, monthSlices } from './rebate-document-sources';
+import { reportMonthRange, reportValues } from './rebate-report-values';
 import {
     REBATE_DOCUMENT_KEY_PREFIX,
     RebateDocumentStorageService,
@@ -29,6 +38,8 @@ export class RebateAgreementDocumentService {
         private readonly visibility: RebateVisibilityService,
         private readonly renderer: RebateDocumentRenderPort,
         private readonly storage: RebateDocumentStorageService,
+        private readonly numbering: NumberingService,
+        private readonly facts: RebateFactPort,
     ) {}
 
     // Renders the approved template, keeps the PDF and records it; every print is a new row and the stored file is never re-rendered.
@@ -37,14 +48,54 @@ export class RebateAgreementDocumentService {
         agreementUuid: string,
     ): Promise<RebateAgreementDocument> {
         const agreement = await this.visibleAgreement(ctx, agreementUuid);
-        const organization = await this.organization(ctx);
-        const values = supplementValues({
-            agreement,
-            partnerName: await this.partnerName(ctx, agreement.partnerUuid),
-            partnerTaxId: await this.partnerTaxId(ctx, agreement),
-            organization,
+        return this.issue(ctx, agreement, REBATE_AGREEMENT_SUPPLEMENT_KIND, {});
+    }
+
+    async printAnnex(ctx: RequestContext, agreementUuid: string): Promise<RebateAgreementDocument> {
+        const agreement = await this.visibleAgreement(ctx, agreementUuid);
+        const scope = await annexScope(this.connection, ctx, this.facts, agreement);
+        return this.issue(ctx, agreement, REBATE_AGREEMENT_ANNEX_KIND, {
+            ...annexValues(agreement, scope),
+            agreementVersion: String(agreement.version),
         });
-        const pdf = await this.renderer.renderPdf(ctx, REBATE_AGREEMENT_SUPPLEMENT_KIND, values);
+    }
+
+    async printAccrualReport(
+        ctx: RequestContext,
+        agreementUuid: string,
+        month: string,
+    ): Promise<RebateAgreementDocument> {
+        const agreement = await this.visibleAgreement(ctx, agreementUuid);
+        if (!['active', 'suspended', 'ended'].includes(agreement.status)) {
+            throw new RebateDocumentError('reportStatus');
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const range = reportMonthRange(month, agreement.periodFrom, agreement.periodTo, today);
+        const { slices, accruedToDate } = await monthSlices(this.connection, ctx, agreement, range);
+        const values = reportValues(month, slices, accruedToDate);
+        return this.issue(ctx, agreement, REBATE_ACCRUAL_REPORT_KIND, values, month);
+    }
+
+    private async issue(
+        ctx: RequestContext,
+        agreement: RebateAgreement,
+        kind: string,
+        extra: Record<string, RebateDocumentValue>,
+        reportMonth: string | null = null,
+    ): Promise<RebateAgreementDocument> {
+        const organization = await this.organization(ctx);
+        const number = await this.numbering.next(ctx, 'rebate-document');
+        const values = {
+            ...supplementValues({
+                agreement,
+                partnerName: await this.partnerName(ctx, agreement.partnerUuid),
+                partnerTaxId: await this.partnerTaxId(ctx, agreement),
+                organization,
+            }),
+            ...extra,
+            documentNumber: number,
+        };
+        const pdf = await this.renderer.renderPdf(ctx, kind, values);
         const uuid = randomUUID();
         const fileKey = `${REBATE_DOCUMENT_KEY_PREFIX}${uuid}.pdf`;
         await this.storage.write(fileKey, pdf);
@@ -54,7 +105,9 @@ export class RebateAgreementDocumentService {
                 repo.create({
                     uuid,
                     agreementUuid: agreement.uuid,
-                    templateKind: REBATE_AGREEMENT_SUPPLEMENT_KIND,
+                    templateKind: kind,
+                    number,
+                    reportMonth,
                     fileKey,
                     issuedAt: new Date(),
                     issuedByName: await administratorName(this.connection, ctx),

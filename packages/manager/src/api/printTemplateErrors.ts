@@ -15,6 +15,10 @@ const KEYS: Record<string, string> = {
     TEMPLATE_HASH_REQUIRED: 'printTemplates.errors.hashRequired',
     TEMPLATE_NOT_APPROVED: 'printTemplates.errors.notApproved',
     TEMPLATE_VALUE_MISSING: 'printTemplates.errors.valueMissing',
+    REBATE_ANNEX_SCOPE_UNKNOWN: 'printTemplates.errors.annexScopeUnknown',
+    REBATE_REPORT_MONTH_INVALID: 'printTemplates.errors.reportMonthInvalid',
+    REBATE_REPORT_NOT_ACTIVE: 'printTemplates.errors.reportNotActive',
+    REBATE_REPORT_NO_ACCRUAL: 'printTemplates.errors.reportNoAccrual',
 };
 
 export const PRINT_TEMPLATE_ERROR_KEYS = Object.values(KEYS);

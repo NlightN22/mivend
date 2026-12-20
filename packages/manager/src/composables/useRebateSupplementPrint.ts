@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n';
 import { useLatestRequest } from '@mivend/ui-kit';
 import {
     fetchRebateDocuments,
+    printRebateAnnex,
+    printRebateReport,
     printRebateSupplement,
     type RebateDocument,
 } from '../api/rebateDocuments';
@@ -11,7 +13,7 @@ import {
     isTemplateMissingOrUnapproved,
 } from '../api/printTemplateErrors';
 
-// Printed supplements of the agreement, newest first, and the print of a new one from the approved template.
+// Printed documents of the agreement, newest first, and the print of a new one from its approved template.
 export function useRebateSupplementPrint(agreementUuid: Ref<string>) {
     const { t, te } = useI18n();
     const placeholderName = (code: string): string =>
@@ -20,7 +22,7 @@ export function useRebateSupplementPrint(agreementUuid: Ref<string>) {
             : code;
     const documents = shallowRef<RebateDocument[]>([]);
     const failed = ref(false);
-    const printing = ref(false);
+    const printing = ref<'' | 'supplement' | 'annex' | 'report'>('');
     const error = ref('');
     const needsTemplate = ref(false);
 
@@ -40,12 +42,15 @@ export function useRebateSupplementPrint(agreementUuid: Ref<string>) {
     );
     onMounted(() => void run());
 
-    async function print(): Promise<void> {
-        printing.value = true;
+    async function issue(
+        what: 'supplement' | 'annex' | 'report',
+        send: () => Promise<unknown>,
+    ): Promise<void> {
+        printing.value = what;
         error.value = '';
         needsTemplate.value = false;
         try {
-            await printRebateSupplement(agreementUuid.value);
+            await send();
             await run();
         } catch (e) {
             error.value = printTemplateErrorMessage(
@@ -55,9 +60,27 @@ export function useRebateSupplementPrint(agreementUuid: Ref<string>) {
             );
             needsTemplate.value = isTemplateMissingOrUnapproved(e);
         } finally {
-            printing.value = false;
+            printing.value = '';
         }
     }
 
-    return { documents, loading, failed, printing, error, needsTemplate, reload: run, print };
+    const print = (): Promise<void> =>
+        issue('supplement', () => printRebateSupplement(agreementUuid.value));
+    const printAnnex = (): Promise<void> =>
+        issue('annex', () => printRebateAnnex(agreementUuid.value));
+    const printReport = (month: string): Promise<void> =>
+        issue('report', () => printRebateReport(agreementUuid.value, month));
+
+    return {
+        documents,
+        loading,
+        failed,
+        printing,
+        error,
+        needsTemplate,
+        reload: run,
+        print,
+        printAnnex,
+        printReport,
+    };
 }

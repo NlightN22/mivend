@@ -12,6 +12,8 @@ function view(row: RebateAgreementDocument): Record<string, unknown> {
         uuid: row.uuid,
         agreementUuid: row.agreementUuid,
         templateKind: row.templateKind,
+        number: row.number,
+        reportMonth: row.reportMonth,
         issuedAt: row.issuedAt,
         issuedByName: row.issuedByName,
         organizationName: row.organizationName,
@@ -39,5 +41,23 @@ export class RebateAgreementDocumentResolver {
         @Args() args: { uuid: string },
     ): Promise<Record<string, unknown>> {
         return view(await this.documents.printSupplement(ctx, args.uuid));
+    }
+
+    @Mutation()
+    @Allow(CustomPermission.ManageRebateAgreement.Permission)
+    async printRebateAgreementAnnex(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string },
+    ): Promise<Record<string, unknown>> {
+        return view(await this.documents.printAnnex(ctx, args.uuid));
+    }
+
+    @Mutation()
+    @Allow(CustomPermission.ManageRebateAgreement.Permission)
+    async printRebateAccrualReport(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { uuid: string; month: string },
+    ): Promise<Record<string, unknown>> {
+        return view(await this.documents.printAccrualReport(ctx, args.uuid, args.month));
     }
 }

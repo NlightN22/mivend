@@ -30,6 +30,7 @@ const canPrint = computed(() => canManage.value && auth.hasPermission('ReadPartn
         />
         <RebateSupplementPrint
             :uuid="uuid"
+            :status="status"
             :can-print="canPrint"
             :can-open-templates="auth.hasPermission('ReadDocumentTemplate')"
         />

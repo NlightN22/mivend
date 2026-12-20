@@ -3,6 +3,8 @@ import { fetchCounterpartyContractTerms } from './contracts';
 import { uploadMultipart } from './contractFiles';
 import { fetchPartnerCounterparties } from './partners';
 import {
+    PrintRebateAccrualReportDocument,
+    PrintRebateAgreementAnnexDocument,
     PrintRebateAgreementSupplementDocument,
     RebateAgreementDocumentsDocument,
     RebateCoveredContractsDocument,
@@ -67,6 +69,14 @@ export async function fetchRebateDocuments(uuid: string): Promise<RebateDocument
 export async function printRebateSupplement(uuid: string): Promise<RebateDocument> {
     return (await adminApi(PrintRebateAgreementSupplementDocument, { uuid }))
         .printRebateAgreementSupplement;
+}
+
+export async function printRebateAnnex(uuid: string): Promise<void> {
+    await adminApi(PrintRebateAgreementAnnexDocument, { uuid });
+}
+
+export async function printRebateReport(uuid: string, month: string): Promise<void> {
+    await adminApi(PrintRebateAccrualReportDocument, { uuid, month });
 }
 
 // Customer contracts of the counterparties linked to the partner: a partner has few counterparties, each a few contracts.

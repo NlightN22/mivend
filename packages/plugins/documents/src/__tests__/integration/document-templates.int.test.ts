@@ -112,6 +112,8 @@ beforeAll(async () => {
         { assertAgreement: async () => undefined } as never,
         port,
         new RebateDocumentStorageService(store),
+        { next: async () => '1000000001' } as never,
+        {} as never,
     );
 });
 

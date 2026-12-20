@@ -272,7 +272,7 @@ with or without a trading point. `recipientCounterpartyId` of the agreement and 
 The base document is the supply contract of the counterparty. The signed supplementary agreement is attached to the
 **contract** (file kind `supplementary-agreement`, the existing contract file store and rights `ManageContractFiles`); the
 agreement stays on the partner and lists its **covered contracts** (`rebate_agreement_contract`: uuid, agreement uuid,
-contract id, unique per pair). One signed document per covered contract. Annex 1 and the offset act are not built yet.
+contract id, unique per pair). One signed document per covered contract. Annex 1 and the monthly report are built (see "Annex 1 and the monthly accrual report"); the offset act is not.
 
 - **Covered contracts.** A term of the agreement: `setRebateAgreementCoveredContracts` replaces the list while the agreement is a
   draft (`NOT_EDITABLE` otherwise). Each contract must be a customer contract of a counterparty linked to the partner today
@@ -343,6 +343,30 @@ never in the asset bucket. The repository carries the mechanism, the placeholder
   key, time, issuer name, `organizationName`: the legal name of the organization requisites substituted, shown in the print result). The stored PDF is what is shown later and is never rendered again with a newer text.
   `rebateAgreementDocuments(uuid)` (`ReadRebate`) lists them newest first with `downloadUrl` (`/rebate-agreement-document/<uuid>`,
   same visibility, otherwise 404). The renderer is registered into the rebate plugin by the documents plugin (`RebateDocumentRenderPort`).
+
+## Annex 1 and the monthly accrual report (#484)
+
+Two more template kinds on the same mechanism as the supplement (body is data, uploaded and approved by people, stored in the
+files bucket; every print is a new numbered row of `rebate_agreement_document` with the PDF kept). Every print, supplement
+included, takes a digits-only number from `mivend_number_seq_rebate_document` (`documentNumber` placeholder); `number` is null
+only for prints issued before (migration `1791835000000`).
+
+- **`rebate-agreement-annex`** (`printRebateAgreementAnnex(uuid)`, `ManageRebateAgreement`, any status): the accrual parameters read
+  from the agreement, never typed: period, currency, scale rows, payout limit, how the scale applies, the accrual rule (base is
+  shipped sales net of returns, settlement interval, metric wording incl. kilograms, growth base, assortment list) and the goods and
+  counterparties the accrual counts. Goods and counterparties come from the same turnover filter the accrual uses
+  (`RebateFactPort.scopeFilter`), named by ERP id; a filter that cannot be computed, a name that cannot be found or an empty
+  counterparty set refuses with `REBATE_ANNEX_SCOPE_UNKNOWN`, so the form never says more or less than the accounting. Values come in
+  `...Ru` / `...En` pairs; the template author writes both languages.
+- **`rebate-accrual-report`** (`printRebateAccrualReport(uuid, month)`): for an ended calendar month inside the agreement period of an
+  agreement that is active, suspended or ended. It lists the booked accrual slices whose last day falls in the month (period, sales
+  counted in the settlement interval so far, kilograms for volume, rate, amount booked; reversals are negative rows), the sum for the
+  month and the sum from the start to the month end, and the data date. Nothing is computed here beyond summing booked rows. A month
+  without booked rows is refused (`REBATE_REPORT_NO_ACCRUAL`), never printed as zero; `REBATE_REPORT_MONTH_INVALID`,
+  `REBATE_REPORT_NOT_ACTIVE`. Growth agreements book no slices, so they have no report until the settlement.
+- Manager portal: the agreement page "Printed documents" block prints the supplement, Annex 1 and the report (month input), and
+  lists all prints with number and month. Placeholders of the new kinds are on the document templates page.
+- Not built: sending the report to the customer (channel and the 3 working days deadline), the offset act.
 
 ## Internal agreements and programs
 

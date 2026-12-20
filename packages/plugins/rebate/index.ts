@@ -104,6 +104,8 @@ export { RebateAgreementDocument } from './src/entities/rebate-agreement-documen
 export {
     RebateDocumentRenderPort,
     REBATE_AGREEMENT_SUPPLEMENT_KIND,
+    REBATE_AGREEMENT_ANNEX_KIND,
+    REBATE_ACCRUAL_REPORT_KIND,
 } from './src/documents/rebate-document-render.port';
 export type {
     RebateDocumentRenderer,

@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
     uploadSignedDocument: vi.fn(),
     fetchRebateDocuments: vi.fn(),
     printRebateSupplement: vi.fn(),
+    printRebateAnnex: vi.fn(),
+    printRebateReport: vi.fn(),
     fetchCoveredContracts: vi.fn(),
     fetchPartnerContractCandidates: vi.fn(),
     setCoveredContracts: vi.fn(),
@@ -142,7 +144,7 @@ describe('supplement print block', () => {
     it('lists printed documents with the organization and a download link', async () => {
         api.fetchRebateDocuments.mockResolvedValue([doc]);
         const wrapper = mount(RebateSupplementPrint, {
-            props: { uuid: UUID, canPrint: true, canOpenTemplates: true },
+            props: { uuid: UUID, canPrint: true, canOpenTemplates: true, status: 'active' },
             global: await setup([]),
         });
         await flushPromises();
@@ -156,7 +158,7 @@ describe('supplement print block', () => {
             new AdminApiError('x', { code: 'TEMPLATE_NOT_APPROVED' }),
         );
         const wrapper = mount(RebateSupplementPrint, {
-            props: { uuid: UUID, canPrint: true, canOpenTemplates: true },
+            props: { uuid: UUID, canPrint: true, canOpenTemplates: true, status: 'active' },
             global: await setup([]),
         });
         await flushPromises();
@@ -174,10 +176,36 @@ describe('supplement print block', () => {
         expect(wrapper.find('a[href="/commercial-terms/print-templates"]').exists()).toBe(false);
     });
 
+    it('prints the annex, and the report only for an ended month of an agreement that ran', async () => {
+        api.fetchRebateDocuments.mockResolvedValue([]);
+        const global = await setup([]);
+        const props = { uuid: UUID, canPrint: true, canOpenTemplates: true };
+        const wrapper = mount(RebateSupplementPrint, {
+            props: { ...props, status: 'active' },
+            global,
+        });
+        await flushPromises();
+        await wrapper.get('[data-testid="print-annex"]').trigger('click');
+        await flushPromises();
+        expect(api.printRebateAnnex).toHaveBeenCalledWith(UUID);
+        const button = wrapper.get('[data-testid="print-report"]');
+        expect(button.attributes('disabled')).toBeDefined();
+        await wrapper.get('input[type="month"]').setValue('2025-02');
+        await button.trigger('click');
+        await flushPromises();
+        expect(api.printRebateReport).toHaveBeenCalledWith(UUID, '2025-02');
+        const draft = mount(RebateSupplementPrint, {
+            props: { ...props, status: 'draft' },
+            global,
+        });
+        await flushPromises();
+        expect(draft.find('[data-testid="print-report"]').exists()).toBe(false);
+    });
+
     it('has no print button without the right', async () => {
         api.fetchRebateDocuments.mockResolvedValue([]);
         const wrapper = mount(RebateSupplementPrint, {
-            props: { uuid: UUID, canPrint: false, canOpenTemplates: false },
+            props: { uuid: UUID, canPrint: false, canOpenTemplates: false, status: 'active' },
             global: await setup([]),
         });
         await flushPromises();
