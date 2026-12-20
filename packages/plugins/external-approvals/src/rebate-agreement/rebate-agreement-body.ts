@@ -104,7 +104,8 @@ export interface RebateGrowthBlock {
     zeroBasePolicy: string;
 }
 
-const ZERO_BASE_POLICY = 'При нулевой или неизвестной базе ретробонус за рост не начисляется';
+export const ZERO_BASE_POLICY =
+    'При нулевой или неизвестной базе ретробонус за рост не начисляется';
 
 // The base is always fixed after the interval ends, so the cost of the concession is unknown and stays null.
 export function growthBlock(

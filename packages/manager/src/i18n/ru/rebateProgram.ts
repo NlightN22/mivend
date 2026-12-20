@@ -32,6 +32,7 @@ export default {
     templateNames: {
         'rebate-program-turnover': 'Программа по обороту',
         'rebate-program-volume': 'Программа по объёму',
+        'rebate-program-growth': 'Программа по росту',
     },
     goalKind: {
         threshold: 'Один порог',

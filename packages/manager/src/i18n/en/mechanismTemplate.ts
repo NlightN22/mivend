@@ -192,6 +192,7 @@ export default {
         'rebate-turnover-progressive': 'Turnover retro bonus, progressive scale',
         'rebate-program-turnover': 'Turnover program',
         'rebate-program-volume': 'Volume program',
+        'rebate-program-growth': 'Growth program',
         'commitment-discount': 'Temporary discount for a commitment',
         'rebate-fulfilment': 'Retro bonus for fulfilment',
         'rebate-volume': 'Retro bonus for volume',

@@ -64,6 +64,12 @@ export const MECHANISM_TEMPLATE_CATALOG: CatalogTemplate[] = [
         // A kilogram scale takes no participant goals, which are money.
         goalKinds: ['threshold'],
     }),
+    program('rebate-program-growth', {
+        status: 'published',
+        metrics: ['growth'],
+        // The comparison base is per participant, so no money goal stands beside the percent scale.
+        goalKinds: ['threshold'],
+    }),
     entry('commitment-discount', ['special-terms'], ['extra-discount-percent']),
     agreement('rebate-fulfilment', 'commitment-fulfilment'),
     agreement('rebate-volume', 'volume', { status: 'published' }),

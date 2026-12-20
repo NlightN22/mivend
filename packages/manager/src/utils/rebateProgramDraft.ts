@@ -15,6 +15,13 @@ import {
     thresholdForm,
     thresholdInput,
 } from './rebateDraft';
+import {
+    emptyGrowth,
+    GROWTH_METRIC,
+    growthFormFrom,
+    growthToInput,
+    type GrowthForm,
+} from './rebateGrowth';
 import { VOLUME_METRIC } from './rebateVolume';
 import { applyProgramRules } from './templateTerms';
 
@@ -38,6 +45,7 @@ export interface RebateProgramForm {
     goalAmount: string;
     budgetPolicy: string;
     assortment: AssortmentForm;
+    growth: GrowthForm;
     requiresAcceptance: boolean;
     // Stored by the server but not enforced and not shown: carried through a save unchanged.
     basePeriodFrom: string | null;
@@ -62,6 +70,7 @@ export const emptyProgramForm = (): RebateProgramForm => ({
     goalAmount: '',
     budgetPolicy: '',
     assortment: emptyAssortment(),
+    growth: emptyGrowth(),
     requiresAcceptance: false,
     basePeriodFrom: null,
     basePeriodTo: null,
@@ -88,6 +97,7 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     goalAmount: fromMinor(p.goalAmount),
     budgetPolicy: p.budgetPolicy,
     assortment: assortmentFormFrom(p.assortment),
+    growth: growthFormFrom(p.growth),
     requiresAcceptance: p.requiresAcceptance,
     basePeriodFrom: p.basePeriodFrom,
     basePeriodTo: p.basePeriodTo,
@@ -123,8 +133,10 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
     )
         return { error: 'LIMIT_EMPTY' };
     const byItems = form.metric === ASSORTMENT_METRIC;
+    const growing = form.metric === GROWTH_METRIC;
+    const growth = growing ? growthToInput(form.growth) : null;
     const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
-    const noGoal = byItems || form.metric === VOLUME_METRIC || !ownGoal(form.goalKind);
+    const noGoal = byItems || growing || form.metric === VOLUME_METRIC || !ownGoal(form.goalKind);
     const goalText = noGoal ? '' : form.goalAmount.trim();
     const scale = steps.map(s => ({
         threshold: thresholdInput(form.metric, s.threshold),
@@ -137,7 +149,8 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
         scale.some(s => s.threshold === null || s.ratePercent === null) ||
         !each ||
         !total ||
-        (goalText !== '' && goal.value === null)
+        (goalText !== '' && goal.value === null) ||
+        (growing && growth === null)
     )
         return { error: 'NUMBER_UNREADABLE' };
     return {
@@ -159,6 +172,7 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
             goalKind: form.goalKind,
             goalAmount: goal.value,
             assortment: byItems ? assortmentToInput(form.assortment) : null,
+            growth,
             basePeriodFrom: form.basePeriodFrom,
             basePeriodTo: form.basePeriodTo,
             zeroBaseAllowed: form.zeroBaseAllowed,

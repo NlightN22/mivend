@@ -18,7 +18,7 @@ type FactsRow = Omit<RebateProgramFacts, 'initiatorErpId' | 'participantsCount' 
 const FACTS_SQL = `SELECT p.uuid AS "programUuid", p.number, p.version, p.currency, t.key AS "templateKey", t.name AS "ownTemplateName", p."templateVersion", p."periodFrom"::text AS "periodFrom",
         p."periodTo"::text AS "periodTo", p."settlementInterval", p.metric, p.scale,
         p."limitPerParticipant"::float8 AS "limitPerParticipant", p."limitProgram"::float8 AS "limitProgram",
-        p."goalKind", p."goalAmount"::float8 AS "goalAmount", p."budgetPolicy", p.assortment,
+        p."goalKind", p."goalAmount"::float8 AS "goalAmount", p."budgetPolicy", p.assortment, p.growth,
         s.uuid AS "scopeUuid", s.version AS "scopeVersion"
     FROM rebate_program p
     JOIN rebate_template t ON t.uuid = p."templateUuid"

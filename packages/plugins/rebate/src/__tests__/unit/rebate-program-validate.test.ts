@@ -35,6 +35,21 @@ const draft = (patch: Partial<RebateProgramDraft> = {}): RebateProgramDraft => (
 });
 
 describe('validateProgram', () => {
+    it('judges the growth metric by its comparison terms', () => {
+        const growing = { ...rules, metrics: ['growth'] };
+        const base = { metric: 'growth', scale: [{ threshold: 10, ratePercent: 2 }] };
+        const terms = { basePeriod: 'year-before', minimumBase: null };
+        expect(validateProgram(draft({ ...base, growth: terms }), growing)).toEqual([]);
+        expect(validateProgram(draft(base), growing)).toContain('GROWTH_TERMS_MISSING');
+        expect(
+            validateProgram(draft({ ...base, growth: { ...terms, basePeriod: 'x' } }), growing),
+        ).toContain('BASE_PERIOD_KIND_INVALID');
+        expect(
+            validateProgram(draft({ ...base, growth: terms, goalAmount: 5000 }), growing),
+        ).toContain('GOAL_NOT_APPLICABLE');
+        expect(validateProgram(draft({ growth: terms }), rules)).toContain('GROWTH_NOT_APPLICABLE');
+    });
+
     it('accepts a complete draft with explicit absence of limits and base period', () => {
         expect(validateProgram(draft(), rules)).toEqual([]);
         expect(

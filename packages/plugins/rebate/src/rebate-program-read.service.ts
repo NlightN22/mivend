@@ -5,11 +5,12 @@ import { clampTake, ctxQuery, ownershipClause, partnerOwnerSql } from 'shared';
 import { RebateFactPort } from './rebate-fact-source';
 import { type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
+import type { GrowthTerms } from './rebate-growth';
 import { currentWindow, measureRebate } from './rebate-measure';
 import { measuredProgress } from './rebate-volume';
 
 const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
-    "periodTo"::text, "settlementInterval", metric, assortment, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
+    "periodTo"::text, "settlementInterval", metric, assortment, growth, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
     "limitProgram"::float8 AS "limitProgram", "goalKind", "goalAmount"::float8 AS "goalAmount",
     "basePeriodFrom"::text, "basePeriodTo"::text, "zeroBaseAllowed", "budgetPolicy", "publishedToClient", "requiresAcceptance", version AS "termsVersion"`;
 
@@ -39,6 +40,7 @@ interface ProgressRow {
     metric: string;
     scale: RebateScaleStep[];
     assortment: AssortmentTerms | null;
+    growth: GrowthTerms | null;
     currency: string;
     settlementInterval: string;
     periodFrom: string;
@@ -135,7 +137,7 @@ export class RebateProgramReadService {
         const [row] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT p.metric, p.scale, p.assortment, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
+            `SELECT p.metric, p.scale, p.assortment, p.growth, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo",
                     LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo", x."goalAmount"::text AS "goalAmount",
                     x."countedFrom"::text AS "countedFrom"

@@ -32,6 +32,7 @@ export default {
     templateNames: {
         'rebate-program-turnover': 'Turnover program',
         'rebate-program-volume': 'Volume program',
+        'rebate-program-growth': 'Growth program',
     },
     goalKind: {
         threshold: 'Single threshold',

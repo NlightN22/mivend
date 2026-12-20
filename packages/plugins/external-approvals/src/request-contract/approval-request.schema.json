@@ -1508,7 +1508,22 @@
                     }
                 },
                 "settlementInterval": { "enum": ["month", "quarter", "half-year", "year", "end"] },
-                "metric": { "enum": ["turnover", "assortment", "volume"] },
+                "metric": { "enum": ["turnover", "growth", "assortment", "volume"] },
+                "growth": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "required": ["comparison"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "comparison": { "enum": ["previous-period", "year-ago"] },
+                                "target": { "type": ["object", "null"] },
+                                "zeroBasePolicy": { "type": ["string", "null"], "maxLength": 500 }
+                            }
+                        },
+                        { "type": "null" }
+                    ]
+                },
                 "assortmentItems": {
                     "type": ["array", "null"],
                     "minItems": 1,

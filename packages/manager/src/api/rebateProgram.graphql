@@ -17,6 +17,10 @@ fragment RebateProgramFields on RebateProgram {
             name
         }
     }
+    growth {
+        basePeriod
+        minimumBase
+    }
     scale {
         threshold
         ratePercent

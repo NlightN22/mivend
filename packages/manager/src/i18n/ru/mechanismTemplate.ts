@@ -191,6 +191,7 @@ export default {
         'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
         'rebate-program-turnover': 'Программа по обороту',
         'rebate-program-volume': 'Программа по объёму',
+        'rebate-program-growth': 'Программа по росту',
         'commitment-discount': 'Временная скидка за обязательство',
         'rebate-fulfilment': 'Ретробонус за выполнение',
         'rebate-volume': 'Ретробонус за объём',

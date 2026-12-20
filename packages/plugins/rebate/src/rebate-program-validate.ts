@@ -3,6 +3,7 @@ import { assortmentIssues, type AssortmentIssue, type AssortmentTerms } from './
 import { validateScale, type RebateScaleStep, type ScaleIssue } from './rebate-scale';
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import type { TermIssue } from './templates/document-terms';
+import { GROWTH_METRIC, growthIssues, type GrowthIssue, type GrowthTerms } from './rebate-growth';
 import { VOLUME_METRIC } from './rebate-volume';
 
 export interface RebateProgramDraft {
@@ -18,6 +19,7 @@ export interface RebateProgramDraft {
     goalKind: string;
     goalAmount: number | null;
     assortment?: AssortmentTerms | null;
+    growth?: GrowthTerms | null;
     basePeriodFrom: string | null;
     basePeriodTo: string | null;
     zeroBaseAllowed: boolean;
@@ -29,6 +31,7 @@ export type ProgramIssue =
     | ScaleIssue
     | TermIssue
     | AssortmentIssue
+    | GrowthIssue
     | 'PERIOD_INVALID'
     | 'CURRENCY_INVALID'
     | 'METRIC_NOT_ALLOWED'
@@ -81,6 +84,9 @@ export function validateProgram(
         issues.add('LIMIT_INVALID');
     }
     assortmentIssues(draft).forEach(issue => issues.add(issue));
+    growthIssues({ ...draft, goalPartnerCommitmentUuid: null }).forEach(issue => issues.add(issue));
+    if (draft.metric === GROWTH_METRIC && draft.goalKind !== 'threshold')
+        issues.add('GOAL_NOT_APPLICABLE');
     if (!baseValid(draft)) issues.add('BASE_PERIOD_INVALID');
     const ceiling = rules.maxRatePercent;
     if (ceiling !== undefined && draft.scale.some(step => step.ratePercent > ceiling)) {
