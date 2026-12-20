@@ -11,6 +11,8 @@ const APPROVE = `mutation($k: String!, $h: String!) { approveDocumentTemplate(ki
 const LIST = `query { documentTemplates { kind approved uploaded placeholders { code } } }`;
 const BODY_QUERY = `query($k: String!) { documentTemplateBody(kind: $k) { html bodySha256 } }`;
 const PRINT = `mutation($u: String!) { printRebateAgreementSupplement(uuid: $u) { uuid } }`;
+const PRINT_ANNEX = `mutation($u: String!) { printRebateAgreementAnnex(uuid: $u) { uuid } }`;
+const PRINT_REPORT = `mutation($u: String!) { printRebateAccrualReport(uuid: $u, month: "2025-01") { uuid } }`;
 const DOCS = `query($u: String!) { rebateAgreementDocuments(uuid: $u) { uuid } }`;
 
 interface Upload {
@@ -153,7 +155,9 @@ describe('document template permissions', () => {
 
     it('opens the print only to the agreement write right and the document list only to ReadRebate', async () => {
         for (const token of [none, reader, uploader, approver]) {
-            expect((await admin(token, PRINT, { u: UUID })).errors.join()).toMatch(DENIED);
+            for (const mutation of [PRINT, PRINT_ANNEX, PRINT_REPORT]) {
+                expect((await admin(token, mutation, { u: UUID })).errors.join()).toMatch(DENIED);
+            }
             expect((await admin(token, DOCS, { u: UUID })).errors.join()).toMatch(DENIED);
         }
     });
