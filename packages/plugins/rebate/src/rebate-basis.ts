@@ -35,6 +35,8 @@ export interface RebateBasis {
     // Effective cap of the cumulative amount: the own limit and, for a program, what is left of its budget.
     limit: number | null;
     unsupportedPolicy: string | null;
+    // cut-proportionally: the program budget, shared in proportion when the participants earned more.
+    cutBudget: number | null;
 }
 
 export const partnerLockKey = (partnerUuid: string): string => `rebate-partner:${partnerUuid}`;
@@ -45,7 +47,7 @@ export const rebateLockKey = (agreementUuid: string): string => `rebate-agreemen
 export const rebateRefLockKey = (ref: RebateRef): string =>
     ref.kind === 'agreement' ? rebateLockKey(ref.uuid) : programLockKey(ref.programUuid);
 
-interface BasisRow extends Omit<RebateBasis, 'limit' | 'unsupportedPolicy'> {
+interface BasisRow extends Omit<RebateBasis, 'limit' | 'unsupportedPolicy' | 'cutBudget'> {
     limitAmount: string | null;
     limitProgram: string | null;
     budgetPolicy: string | null;
@@ -86,14 +88,22 @@ export async function loadRebateBasis(
         own = Math.max(own - Number(prior.taken), 0);
     }
     if (!basis.programUuid || limitProgram === null || budgetPolicy === 'forecast-only') {
-        return { ...basis, limit: own, unsupportedPolicy: null };
+        return { ...basis, limit: own, unsupportedPolicy: null, cutBudget: null };
+    }
+    if (budgetPolicy === 'cut-proportionally') {
+        return { ...basis, limit: own, unsupportedPolicy: null, cutBudget: Number(limitProgram) };
     }
     if (budgetPolicy !== 'stop') {
-        return { ...basis, limit: own, unsupportedPolicy: budgetPolicy };
+        return { ...basis, limit: own, unsupportedPolicy: budgetPolicy, cutBudget: null };
     }
     const taken = await budgetTakenByOthers(connection, ctx, basis.programUuid, basis.uuid);
     const room = Math.max(Number(limitProgram) - taken, 0);
-    return { ...basis, limit: own === null ? room : Math.min(own, room), unsupportedPolicy: null };
+    return {
+        ...basis,
+        limit: own === null ? room : Math.min(own, room),
+        unsupportedPolicy: null,
+        cutBudget: null,
+    };
 }
 
 // Per participant the larger of accrued and settled: a return lowers the accrual, but what was settled stays spent.
@@ -118,4 +128,33 @@ async function budgetTakenByOthers(
         [programUuid, participationUuid],
     );
     return Number(row.taken);
+}
+
+// What the other participants of the program earned (demand) and were paid (settled), for the proportional cut.
+export async function cutDemandOfOthers(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    programUuid: string,
+    participationUuid: string,
+): Promise<{ accrued: number; settled: number }> {
+    const [row] = await ctxQuery<Array<{ accrued: string; settled: string }>>(
+        connection,
+        ctx,
+        `SELECT (SELECT COALESCE(SUM("amountAccrued"), 0) FROM rebate_accrual_slice WHERE "programUuid" = $1 AND "agreementUuid" <> $2)::text AS accrued,
+                (SELECT COALESCE(SUM(amount + "adjustmentAmount"), 0) FROM rebate_settlement WHERE "programUuid" = $1 AND "agreementUuid" <> $2)::text AS settled
+         LIMIT 1`,
+        [programUuid, participationUuid],
+    );
+    return { accrued: Number(row.accrued), settled: Number(row.settled) };
+}
+
+// Each participant gets its share of the budget in proportion to what it earned; never more than what is left.
+export function cutAmount(
+    earned: number,
+    budget: number,
+    others: { accrued: number; settled: number },
+): number {
+    const demand = others.accrued + earned;
+    const share = demand > budget ? Math.floor((earned * budget) / demand) : earned;
+    return Math.max(Math.min(share, budget - others.settled), 0);
 }

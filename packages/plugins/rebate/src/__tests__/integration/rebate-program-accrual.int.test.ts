@@ -227,11 +227,21 @@ describe('Rebate program accrual and settlement on real Postgres', () => {
         expect(await accrue(2, '2027-04-10')).toBe('unchanged');
     });
 
-    it('ignores the budget as a forecast and refuses the proportional policy', async () => {
-        await program(`"limitProgram" = 1000, "budgetPolicy" = 'cut-proportionally'`);
-        expect(await accrue(1)).toBe('skipped');
-        expect(await settle(1)).toEqual([]);
-        await program(`"budgetPolicy" = 'forecast-only'`);
+    it('shares a short budget in proportion, also when the settlements race', async () => {
+        await program(`"limitProgram" = 40000, "budgetPolicy" = 'cut-proportionally'`);
+        await Promise.all(PARTICIPANTS.map(n => accrue(n)));
+        expect(await accrued()).toBe(80_000);
+        await Promise.all(PARTICIPANTS.map(n => settle(n)));
+        expect([await paid(), await total('rebate_settlement', 'GREATEST(amount, 0)')]).toEqual([
+            40_000, 40_000,
+        ]);
+        expect(
+            await db.query(`SELECT DISTINCT amount::int AS amount FROM rebate_settlement`),
+        ).toEqual([{ amount: 10_000 }]);
+    });
+
+    it('ignores the budget as a forecast', async () => {
+        await program(`"limitProgram" = 1000, "budgetPolicy" = 'forecast-only'`);
         expect(await accrue(1)).toBe('accrued');
         expect(await accrued()).toBe(20_000);
     });

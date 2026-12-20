@@ -81,6 +81,7 @@ export class RebateReviewService {
             if (
                 !basis ||
                 basis.unsupportedPolicy ||
+                basis.cutBudget !== null ||
                 basis.version !== settlement.agreementVersion ||
                 !['active', 'suspended', 'ended'].includes(basis.status)
             ) {

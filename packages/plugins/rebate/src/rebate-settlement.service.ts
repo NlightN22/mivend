@@ -5,6 +5,8 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import { earnedByPeriodEnd, type EarnedRebate } from './rebate-earned';
 import {
+    cutAmount,
+    cutDemandOfOthers,
     loadRebateBasis,
     partnerLockKey,
     rebateRefLockKey,
@@ -203,7 +205,17 @@ export class RebateSettlementService {
         // Adjustments stay out of the baseline (they are not undone next period) but count against the limit.
         const room = basis.limit === null ? Infinity : basis.limit - Number(counted);
         const settledBefore = alone ? '0' : before;
-        const amount = Math.min(due.amount - Number(settledBefore), room);
+        let earned = due.amount;
+        if (basis.cutBudget !== null && basis.programUuid) {
+            const others = await cutDemandOfOthers(
+                this.connection,
+                ctx,
+                basis.programUuid,
+                basis.uuid,
+            );
+            earned = cutAmount(due.amount, basis.cutBudget, others);
+        }
+        const amount = Math.min(earned - Number(settledBefore), room);
         if (amount <= 0) return null;
         const sales = await this.lines.saleLinesOfPeriod(ctx, basis, from, factTo, null);
         if (!sales || sales.length === 0) {

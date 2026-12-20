@@ -394,8 +394,10 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   progress shows it). The goal is progress only; the scale decides the money.
 - `limitPerParticipant` caps the cumulative amount of one participant. `limitProgram` with `budgetPolicy = stop` is a
   contractual cap taken in booking order: a participant gets at most what the others left, where each of the others
-  counts the larger of accrued and settled. `forecast-only` never caps. `cut-proportionally` with a program limit is not
-  implemented: nothing is accrued or settled and a warning is logged.
+  counts the larger of accrued and settled. `forecast-only` never caps. `cut-proportionally` accrues without the program
+  budget; a settlement pays the participant `earned x min(1, budget / (earned of all participants))` (cumulative, rounded
+  down), never more than the budget minus what the others were paid, and nothing already paid is clawed back. A
+  settlement of such a program cannot be recalculated in review (`BASIS_UNAVAILABLE`).
 - All accruals and settlements of one program run under the lock `rebate-program:<uuid>` (also join, exit, status), so
   the budget cannot be overdrawn by parallel writers. The turnover is read under the lock, one participant at a time.
 - The ERP `ready` event of a program settlement carries the participation uuid as `agreementUuid` and the program number
@@ -404,7 +406,7 @@ into the same `rebate_accrual_slice` and `rebate_settlement` tables: `agreementU
   the source; the partner is the one of the participation.
 - Not built: the client view does not show program settlements, amounts, scale steps, exited or ended programs, or programs the partner could join.
 
-Not built (later): proportional budget cut, base period and zero-base logic, client
+Not built (later): base period and zero-base logic, client
 confirmation and automatic joining, the approval kind in Work (see below).
 
 - **Goal kinds (6.45.0).** `threshold`: one figure of the programme. `commitment`: each participant links a partner
