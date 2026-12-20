@@ -158,7 +158,7 @@ export default {
         change: 'Change',
         discountCost: 'Discount cost, estimate',
         target: 'Target for the whole period',
-        targetShare: 'Share of the target reached so far',
+        targetShare: 'Share of the period target reached so far',
         costHint: 'The estimate assumes every sale of the period got this discount.',
     },
     publish: {
