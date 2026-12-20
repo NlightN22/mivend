@@ -47,8 +47,10 @@ function isComplete(tp: TierProgress): boolean {
                     "
                     >{{ isComplete(tp) ? '✓' : '✗' }}</span
                 >
-                <strong>{{ tp.facetName }}</strong
-                >:
+                <span
+                    ><strong>{{ tp.facetName }}</strong
+                    >:</span
+                >
                 <template v-if="!isComplete(tp)">
                     {{
                         discountTierProgress(

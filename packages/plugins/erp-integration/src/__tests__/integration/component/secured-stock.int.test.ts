@@ -46,11 +46,11 @@ const seed = async (onHand: number): Promise<string> => {
     return orderId;
 };
 
-const reserve = (orderId: string, status: string): Promise<unknown> =>
+const reserve = (orderId: string, status: string, quantity = 2): Promise<unknown> =>
     w.dataSource.query(
         `INSERT INTO reservation ("orderId", "orderLineId", "productVariantId", "stockLocationId", quantity, status, "creationMethod")
-         VALUES ($1, '1', '1', '1', 2, $2, 'auto')`,
-        [orderId, status],
+         VALUES ($1, '1', '1', '1', $3, $2, 'auto')`,
+        [orderId, status, quantity],
     );
 
 const secured = async (orderId: string): Promise<number> => {
@@ -85,5 +85,11 @@ describe('secured quantity of an order line', () => {
         const orderId = await seed(100);
         await reserve(orderId, 'active');
         expect(await secured(orderId)).toBe(2);
+    });
+
+    it('counts a fully reserved line in full when the warehouse has nothing left', async () => {
+        const orderId = await seed(5);
+        await reserve(orderId, 'active', 5);
+        expect(await secured(orderId)).toBe(5);
     });
 });
