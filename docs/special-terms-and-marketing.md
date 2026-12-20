@@ -56,6 +56,9 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   meet the special terms policy above.
 - The activity links to its grant request and registry row; the card shows the approval state and period.
 
+- Sales target (optional, #487): planned sales of the activity's goods for the whole period, in minor units of the
+  channel currency, entered in the form and shown on the card. The results show the sales so far as a share of it; the
+  sales come from the analytics service and mivend only divides two figures, no forecast of its own (owner, 2026-12-20).
 - Results on the card (needs `ReadAnalytics`): shipped sales without VAT of the activity's product group and
   participants over its completed days against the same number of days before it, and an estimate of the discount cost
   (`sales x p / (100 - p)`, every sale assumed discounted). All customers count every customer, not only the price
