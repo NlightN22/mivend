@@ -188,6 +188,7 @@ export default {
         'rebate-turnover': 'Ретробонус за оборот',
         'rebate-turnover-progressive': 'Ретробонус за оборот, прогрессивная шкала',
         'rebate-program-turnover': 'Программа по обороту',
+        'rebate-program-volume': 'Программа по объёму',
         'commitment-discount': 'Временная скидка за обязательство',
         'rebate-fulfilment': 'Ретробонус за выполнение',
         'rebate-volume': 'Ретробонус за объём',
@@ -202,7 +203,7 @@ export default {
     purposes: {
         'commitment-discount': 'Прямая скидка на время выполнения обязательства.',
         'rebate-fulfilment': 'Вознаграждение по окончании периода за выполнение обязательства.',
-        'rebate-volume': 'Вознаграждение по шкале объёма закупок.',
+        'rebate-volume': 'Вознаграждение по шкале веса отгрузки.',
         'rebate-growth': 'Вознаграждение за рост к сопоставимому периоду.',
         'rebate-assortment': 'Вознаграждение за широту ассортимента.',
         'rebate-payment-discipline': 'Вознаграждение за своевременную оплату.',

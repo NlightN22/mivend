@@ -6,7 +6,6 @@ import { clientPartnerUuid } from './rebate-client-partner';
 import {
     amountAtGoal,
     amountIfEnded,
-    progressOf,
     type RebateScaleStep,
     type ScaleMethod,
 } from './rebate-scale';
@@ -15,6 +14,7 @@ import { RebateFactPort } from './rebate-fact-source';
 import { agreementGoalSql } from './rebate-goal';
 import { forecastOf } from './rebate-forecast';
 import { currentWindow, judgedPerInterval, measureRebate } from './rebate-measure';
+import { measuredProgress } from './rebate-volume';
 import { RebateGrowthBaseService } from './rebate-growth-base.service';
 import type { GrowthProgress, GrowthTerms } from './rebate-growth';
 
@@ -25,6 +25,7 @@ export interface ClientRebateProgress {
     currentStep: number | null;
     nextStep: number | null;
     nextThreshold: number | null;
+    volumeKg: number | null;
     nextRatePercent: number | null;
     factAmount: number;
     missingToNext: number | null;
@@ -92,6 +93,7 @@ export class RebateClientReadService {
         agreementUuid: string,
     ): Promise<{
         partnerUuid: string;
+        metric: string;
         currency: string;
         periodFrom: string;
         periodTo: string;
@@ -108,6 +110,7 @@ export class RebateClientReadService {
         const [row] = await ctxQuery<
             Array<{
                 partnerUuid: string;
+                metric: string;
                 currency: string;
                 periodFrom: string;
                 periodTo: string;
@@ -122,7 +125,7 @@ export class RebateClientReadService {
         >(
             this.connection,
             ctx,
-            `SELECT a."partnerUuid", a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."scaleMethod", a.assortment, a.growth, a."settlementInterval", ${agreementGoalSql('a')}::text AS "goalAmount",
+            `SELECT a."partnerUuid", a.metric, a.currency, a."periodFrom"::text, a."periodTo"::text, a.scale, a."scaleMethod", a.assortment, a.growth, a."settlementInterval", ${agreementGoalSql('a')}::text AS "goalAmount",
                     a."limitAmount"::text AS "limitAmount"
                FROM rebate_agreement a WHERE a.uuid = $1 AND a."partnerUuid" = $2 AND ${PUBLISHED} LIMIT 1`,
             [agreementUuid, partner],
@@ -160,22 +163,24 @@ export class RebateClientReadService {
             `SELECT COALESCE(SUM(amount), 0)::text AS total FROM rebate_settlement WHERE "agreementUuid" = $1`,
             [agreementUuid],
         );
-        const p = progressOf(turnover.scale, turnover.amount, goal);
+        const p = measuredProgress(turnover, agreement.scale, goal);
+        const byVolume = turnover.volumeKg !== null;
         // Settlements of earlier assortment or growth intervals paid for other turnover; they only use up the limit.
         const paid = Number(settled.total);
         const alone = judgedPerInterval(agreement);
         const room = limit === null || !alone ? limit : Math.max(limit - paid, 0);
-        const forecast = alone
-            ? null
-            : forecastOf(
-                  turnover.scale,
-                  turnover.amount,
-                  { from: agreement.periodFrom, to: agreement.periodTo },
-                  today,
-                  room,
-                  paid,
-                  agreement.scaleMethod,
-              );
+        const forecast =
+            alone || byVolume
+                ? null
+                : forecastOf(
+                      turnover.scale,
+                      turnover.amount,
+                      { from: agreement.periodFrom, to: agreement.periodTo },
+                      today,
+                      room,
+                      paid,
+                      agreement.scaleMethod,
+                  );
         return {
             ratePercent: p.ratePercent,
             currentStep: p.currentStep,
@@ -192,7 +197,10 @@ export class RebateClientReadService {
                 alone ? 0 : paid,
                 agreement.scaleMethod,
             ),
-            amountAtGoal: amountAtGoal(agreement.scale, goal, limit, agreement.scaleMethod),
+            amountAtGoal: byVolume
+                ? null
+                : amountAtGoal(agreement.scale, goal, limit, agreement.scaleMethod),
+            volumeKg: turnover.volumeKg,
             forecastTurnover: forecast?.forecastTurnover ?? null,
             forecastBonusAmount: forecast?.forecastBonusAmount ?? null,
             dataDate: turnover.dataDate,

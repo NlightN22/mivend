@@ -29,7 +29,10 @@ export default {
         interval: 'Расчёт',
         budgetPolicy: 'Политика бюджета',
     },
-    templateNames: { 'rebate-program-turnover': 'Программа по обороту' },
+    templateNames: {
+        'rebate-program-turnover': 'Программа по обороту',
+        'rebate-program-volume': 'Программа по объёму',
+    },
     goalKind: { threshold: 'Один порог' },
     budgetPolicy: {
         stop: 'Остановить начисление при исчерпании бюджета',

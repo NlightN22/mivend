@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildRebateSettlementBody } from '../../rebate-agreement/rebate-settlement-body';
-import type { RebateSettlementFacts } from '../../rebate-agreement/rebate-settlement-body';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
+import type { RebateSettlementFacts } from '../../rebate-agreement/rebate-settlement-body';
 
 const facts: RebateSettlementFacts = {
     settlementUuid: '88888888-8888-4888-8888-888888888888',
@@ -89,5 +89,20 @@ describe('an assortment settlement', () => {
         expect(build(2).rebateSettlement.assortment).toEqual({ met: 2, total: 3, target: 2 });
         expect(approvalBodyViolations(build(2))).toEqual([]);
         expect(approvalBodyViolations(build(4))).toHaveLength(1);
+    });
+});
+
+describe('achieved volume', () => {
+    it('sends the kilograms of a volume settlement and passes the contract', () => {
+        const body = buildRebateSettlementBody({ ...facts, volumeKg: '1234.500' }, options);
+        expect(body.rebateSettlement.achievedVolumeKg).toBe('1234.500');
+        expect(approvalBodyViolations(body as never)).toEqual([]);
+    });
+
+    it('omits it for a money settlement and for a negative weight', () => {
+        for (const volumeKg of [null, '-3.000']) {
+            const body = buildRebateSettlementBody({ ...facts, volumeKg }, options);
+            expect(body.rebateSettlement.achievedVolumeKg).toBeUndefined();
+        }
     });
 });

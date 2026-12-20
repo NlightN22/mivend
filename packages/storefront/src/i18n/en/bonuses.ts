@@ -48,6 +48,7 @@ export default {
             turnover: 'Turnover',
             assortment: 'Assortment',
             growth: 'Growth',
+            volume: 'Shipped weight',
         },
         growth: {
             title: 'Growth',
@@ -91,6 +92,7 @@ export default {
             limit: 'Bonus cap',
         },
         progress: {
+            shipped: 'Shipped net of returns: {volume}',
             title: 'Where you stand',
             unknown: 'The progress is not known yet: the data has not arrived. This is not zero.',
             belowFirst: 'The first step is not reached yet',

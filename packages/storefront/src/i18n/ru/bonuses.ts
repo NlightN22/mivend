@@ -50,6 +50,7 @@ const ru: typeof en = {
             turnover: 'Оборот',
             assortment: 'Ассортимент',
             growth: 'Рост',
+            volume: 'Вес отгрузки',
         },
         growth: {
             title: 'Рост',
@@ -93,6 +94,7 @@ const ru: typeof en = {
             limit: 'Потолок бонуса',
         },
         progress: {
+            shipped: 'Отгружено за вычетом возвратов: {volume}',
             title: 'Где вы сейчас',
             unknown: 'Прогресс пока неизвестен: данные ещё не поступили. Это не ноль.',
             belowFirst: 'Первая ступень ещё не достигнута',

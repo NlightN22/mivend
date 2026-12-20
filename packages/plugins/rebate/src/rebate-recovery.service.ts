@@ -14,12 +14,15 @@ import type { SalesLine } from './rebate-sales-lines';
 import { RebateSettlementLinesService } from './rebate-settlement-lines.service';
 import { RebateOverlapShareService } from './overlap/rebate-overlap-share.service';
 import { accrualDelta, type Accrual } from './rebate-scale';
+import { VOLUME_METRIC, volumeScale } from './rebate-volume';
 
 export interface PrefetchedReturns {
     originalUuid: string;
     returns: SalesLine[] | null;
     // Assortment only: the item counts of the settled period without the returned goods.
     assortment: AssortmentProgress | null;
+    // Volume only: signed kilograms of the returned lines, null when unknown.
+    returnedKg: number | null;
 }
 
 const WARNED = new Set<string>();
@@ -30,6 +33,7 @@ interface Original {
     periodFrom: string;
     periodTo: string;
     factBase: string;
+    volumeKg: number | null;
 }
 
 // Withholds a paid rebate on returns of settled goods: a negative settlement linked to the latest confirmed regular one.
@@ -71,7 +75,12 @@ export class RebateRecoveryService {
                       returns,
                   )
                 : null;
+        const returnedKg =
+            basis.metric === VOLUME_METRIC && returns?.length
+                ? await this.facts.weigh(ctx, returns)
+                : null;
         return {
+            returnedKg,
             originalUuid: original.uuid,
             returns: basis.assortment && !assortment ? null : returns,
             assortment,
@@ -85,7 +94,7 @@ export class RebateRecoveryService {
         const [original] = await ctxQuery<Original[]>(
             this.connection,
             ctx,
-            `SELECT uuid, "agreementVersion", "periodFrom"::text, "periodTo"::text, "factBase"::text
+            `SELECT uuid, "agreementVersion", "periodFrom"::text, "periodTo"::text, "factBase"::text, "volumeKg"::float8 AS "volumeKg"
                FROM rebate_settlement WHERE "agreementUuid" = $1 AND kind = 'regular' AND status = 'confirmed'
                 AND "periodTo" = (SELECT MAX("periodTo") FROM rebate_settlement WHERE "agreementUuid" = $1 AND kind = 'regular')
               LIMIT 1`,
@@ -111,6 +120,11 @@ export class RebateRecoveryService {
         const assortment = basis.assortment ? prefetched.assortment : null;
         if (basis.assortment && !assortment) return null;
         // An assortment or growth period stands alone: its payment is its own settlement and recoveries, and the limit leaves out the other periods.
+        const byVolume = basis.metric === VOLUME_METRIC;
+        if (byVolume && (original.volumeKg === null || prefetched.returnedKg === null)) return null;
+        const volumeKg = byVolume
+            ? Math.max(0, (original.volumeKg as number) + (prefetched.returnedKg as number))
+            : null;
         const [paid] = await ctxQuery<Array<{ paid: string; version: number; others: string }>>(
             this.connection,
             ctx,
@@ -122,7 +136,8 @@ export class RebateRecoveryService {
         );
         let accrual: Accrual;
         if (!judgedPerInterval(basis)) {
-            accrual = accrualDelta(basis.scale, base, 0, basis.limit, basis.scaleMethod);
+            const scale = volumeKg === null ? basis.scale : volumeScale(basis.scale, volumeKg);
+            accrual = accrualDelta(scale, base, 0, basis.limit, basis.scaleMethod);
         } else {
             const raw = basis.growth
                 ? await this.growthAccrual(ctx, basis, original, base)

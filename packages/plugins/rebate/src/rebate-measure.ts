@@ -15,11 +15,13 @@ import {
 import type { RebateFactPort, RebateTurnover } from './rebate-fact-source';
 import { periodOf, type SettlementInterval, type SettlementPeriod } from './rebate-periods';
 import type { RebateScaleStep } from './rebate-scale';
+import { VOLUME_METRIC, volumeScale } from './rebate-volume';
 import type { RebateScopeOwner } from './rebate-turnover-filter';
 
 export interface MeasuredDocument {
     partnerUuid: string;
     currency: string;
+    metric: string;
     scale: RebateScaleStep[];
     assortment?: AssortmentTerms | null;
     growth?: GrowthTerms | null;
@@ -38,6 +40,8 @@ export interface RebateMeasure extends RebateTurnover {
     scale: RebateScaleStep[];
     assortment: AssortmentProgress | null;
     growth: GrowthProgress | null;
+    // Net shipped kilograms of a volume document; null for any other metric.
+    volumeKg: number | null;
 }
 
 export async function measureRebate(
@@ -51,6 +55,12 @@ export async function measureRebate(
     const { partnerUuid, currency, scale, assortment: terms } = document;
     const turnover = await facts.turnover(ctx, partnerUuid, currency, from, to, owner);
     if (!turnover) return null;
+    const other = { assortment: null, growth: null, volumeKg: null };
+    if (document.metric === VOLUME_METRIC) {
+        const volumeKg = await facts.volume(ctx, partnerUuid, currency, from, to, owner);
+        if (volumeKg === null) return null;
+        return { ...turnover, ...other, volumeKg, scale: volumeScale(scale, volumeKg) };
+    }
     if (document.growth) {
         const growth = growthProgress(document.growthBase, turnover.amount);
         const figure = growth.state === 'fixed' ? growth.base : null;
@@ -59,13 +69,14 @@ export async function measureRebate(
             scale: figure ? growthScale(scale, figure.effective) : [],
             assortment: null,
             growth,
+            volumeKg: null,
         };
     }
-    if (!terms) return { ...turnover, scale, assortment: null, growth: null };
+    if (!terms) return { ...turnover, ...other, scale };
     const bought = await facts.boughtItems(ctx, partnerUuid, from, to, terms.items, owner);
     if (!bought) return null;
     const assortment = assortmentProgress(terms, bought);
-    return { ...turnover, scale: assortment.met ? scale : [], assortment, growth: null };
+    return { ...turnover, ...other, scale: assortment.met ? scale : [], assortment };
 }
 
 // A turnover scale counts from the start of the document; an assortment or a growth is judged within one settlement interval.

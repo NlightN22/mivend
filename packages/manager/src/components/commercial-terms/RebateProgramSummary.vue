@@ -82,6 +82,7 @@ const template = props.templates.find(x => x.uuid === props.program.templateUuid
     <RebateRewardTerms
         :assortment="program.assortment"
         :scale="program.scale"
+        :metric="program.metric"
         :currency="program.currency"
         :current-step="null"
     />

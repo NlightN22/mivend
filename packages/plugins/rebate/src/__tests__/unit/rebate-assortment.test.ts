@@ -66,6 +66,7 @@ describe('measureRebate', () => {
     const document = {
         partnerUuid: 'p',
         currency: 'RUB',
+        metric: 'assortment',
         scale: [{ threshold: 0, ratePercent: 3 }],
         assortment: terms(2),
     };

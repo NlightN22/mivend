@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { MvFormField, MvInput, MvNotice } from '@mivend/ui-kit';
 import { ASSORTMENT_METRIC, type AssortmentForm } from '../../utils/rebateAssortment';
 import { GROWTH_METRIC, type GrowthForm } from '../../utils/rebateGrowth';
+import { VOLUME_METRIC } from '../../utils/rebateVolume';
 import type { RebateStepForm } from '../../utils/rebateDraft';
 import type { FieldView } from '../../utils/templateTerms';
 import RebateAssortmentEditor from './RebateAssortmentEditor.vue';
@@ -75,6 +76,24 @@ const { t } = useI18n();
             @remove="emit('remove', $event)"
         />
     </template>
+    <RebateScaleEditor
+        v-else-if="metric === VOLUME_METRIC"
+        :steps="steps"
+        :currency="currency"
+        :field-id="fieldId"
+        :error-of="errorOf"
+        :warning-of="warningOf"
+        :rate="rate"
+        :rate-hint="rateHint"
+        :labels="{
+            legend: t('rebateVolume.scaleLegend'),
+            hint: t('rebateVolume.scaleHint', { currency }),
+            threshold: t('rebateVolume.threshold'),
+            rate: t('partners.rebate.form.stepRate'),
+        }"
+        @add="emit('add')"
+        @remove="emit('remove', $event)"
+    />
     <RebateScaleEditor
         v-else
         :steps="steps"

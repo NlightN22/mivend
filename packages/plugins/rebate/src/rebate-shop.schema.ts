@@ -67,6 +67,7 @@ export const rebateShopSchema: DocumentNode = gql`
         nextRatePercent: Float
         factAmount: Float!
         missingToNext: Float
+        volumeKg: Float
         goalPercent: Int
         amountIfEndedNow: Float!
         amountAtGoal: Float
@@ -125,6 +126,7 @@ export const rebateShopSchema: DocumentNode = gql`
         factAmount: Float!
         nextRatePercent: Float
         missingToNext: Float
+        volumeKg: Float
         goalPercent: Int
         dataDate: DateTime!
         assortment: ClientRebateAssortmentProgress

@@ -29,7 +29,10 @@ export default {
         interval: 'Settlement',
         budgetPolicy: 'Budget policy',
     },
-    templateNames: { 'rebate-program-turnover': 'Turnover program' },
+    templateNames: {
+        'rebate-program-turnover': 'Turnover program',
+        'rebate-program-volume': 'Volume program',
+    },
     goalKind: { threshold: 'Single threshold' },
     budgetPolicy: {
         stop: 'Stop accrual when the budget is used up',

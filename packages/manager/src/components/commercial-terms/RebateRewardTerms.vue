@@ -9,6 +9,7 @@ defineProps<{
     assortment: RebateAgreement['assortment'];
     growth?: RebateAgreement['growth'];
     scaleMethod?: string;
+    metric?: string;
     currency: string;
     currentStep: number | null;
 }>();
@@ -77,7 +78,12 @@ const { t, te } = useI18n();
         >
             {{ t('partners.rebate.form.progressiveNote') }}
         </p>
-        <PartnerRebateScale :scale="scale" :currency="currency" :current-step="currentStep" />
+        <PartnerRebateScale
+            :scale="scale"
+            :currency="currency"
+            :current-step="currentStep"
+            :metric="metric"
+        />
     </template>
 </template>
 

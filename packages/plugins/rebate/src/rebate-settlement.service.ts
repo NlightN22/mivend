@@ -150,6 +150,7 @@ export class RebateSettlementService {
                 trace: shared?.trace ?? null,
                 amount: shared ? shared.cumulative : accrual.cumulative,
                 factBase: fact.amount,
+                volumeKg: fact.volumeKg,
                 ratePercent: accrual.ratePercent,
                 assortment: fact.assortment,
                 growth: fact.growth,
@@ -215,8 +216,8 @@ export class RebateSettlementService {
         const [row] = await ctxQuery<Array<{ uuid: string }>>(
             this.connection,
             ctx,
-            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment, "baseFigure")
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            `INSERT INTO rebate_settlement (uuid, number, "agreementUuid", "agreementVersion", "periodFrom", "periodTo", "factBase", "ratePercent", "settledBefore", amount, "programUuid", assortment, "baseFigure", "volumeKg")
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
              ON CONFLICT ("agreementUuid", "periodFrom", "periodTo") WHERE kind = 'regular' DO NOTHING RETURNING uuid`,
             [
                 number,
@@ -231,6 +232,7 @@ export class RebateSettlementService {
                 basis.programUuid,
                 assortmentCounts(due.assortment),
                 due.growth?.base ? JSON.stringify(due.growth.base) : null,
+                due.volumeKg ?? null,
             ],
         );
         if (!row) return null;

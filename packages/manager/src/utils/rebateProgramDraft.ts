@@ -7,7 +7,14 @@ import {
     emptyAssortment,
     type AssortmentForm,
 } from './rebateAssortment';
-import { fromMinor, toDecimal, toMinor, type RebateStepForm } from './rebateDraft';
+import {
+    fromMinor,
+    toDecimal,
+    toMinor,
+    type RebateStepForm,
+    thresholdForm,
+    thresholdInput,
+} from './rebateDraft';
 import { applyProgramRules } from './templateTerms';
 
 export interface RebateProgramForm {
@@ -65,7 +72,10 @@ export const programFormFrom = (p: RebateProgram): RebateProgramForm => ({
     periodTo: p.periodTo,
     settlementInterval: p.settlementInterval,
     metric: p.metric,
-    steps: p.scale.map(s => ({ threshold: fromMinor(s.threshold), rate: String(s.ratePercent) })),
+    steps: p.scale.map(s => ({
+        threshold: thresholdForm(p.metric, s.threshold),
+        rate: String(s.ratePercent),
+    })),
     eachLimit: fromMinor(p.limitPerParticipant),
     noEachLimit: p.limitPerParticipant === null,
     totalLimit: fromMinor(p.limitProgram),
@@ -112,7 +122,7 @@ export function programFormToInput(form: RebateProgramForm, currency: string): P
     const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
     const goalText = byItems ? '' : form.goalAmount.trim();
     const scale = steps.map(s => ({
-        threshold: toMinor(s.threshold),
+        threshold: thresholdInput(form.metric, s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const each = limitOf(form.noEachLimit, form.eachLimit);

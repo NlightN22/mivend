@@ -4,7 +4,7 @@ import type { SalesLine } from '../../rebate-sales-lines';
 
 // The settlement tables as the migration leaves them, and a fake analytics source of lines.
 export async function createSettlementTables(db: DataSource): Promise<void> {
-    await db.query(`CREATE TABLE rebate_settlement (id serial primary key, assortment jsonb, "baseFigure" jsonb, uuid uuid, number varchar unique, "agreementUuid" uuid,
+    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), id serial primary key, assortment jsonb, "baseFigure" jsonb, uuid uuid, number varchar unique, "agreementUuid" uuid,
         "agreementVersion" int, "periodFrom" date, "periodTo" date, "factBase" bigint, "ratePercent" numeric(9,4),
         "settledBefore" bigint, amount bigint, "adjustmentAmount" bigint default 0, "programUuid" uuid, status varchar default 'created',
         kind varchar not null default 'regular', "correctsSettlementUuid" uuid, "recalculationVersion" int not null default 0,

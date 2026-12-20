@@ -75,8 +75,8 @@ export async function bookWindow(
         connection,
         ctx,
         `INSERT INTO rebate_accrual_slice (uuid, "agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind,
-                "correctsSliceUuid", "factBase", "ratePercent", "amountAccrued", "factDataDate", "programUuid", assortment)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                "correctsSliceUuid", "factBase", "ratePercent", "amountAccrued", "factDataDate", "programUuid", assortment, "volumeKg")
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          ON CONFLICT ("agreementUuid", "agreementVersion", "sliceFrom", "sliceTo", kind) DO NOTHING
          RETURNING uuid`,
         [
@@ -92,6 +92,7 @@ export async function bookWindow(
             fact.dataDate,
             basis.programUuid,
             assortmentCounts(fact.assortment),
+            fact.volumeKg,
         ],
     );
     if (inserted.length === 0) return 'unchanged';

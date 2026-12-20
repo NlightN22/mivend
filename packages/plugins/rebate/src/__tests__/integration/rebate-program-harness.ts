@@ -112,7 +112,7 @@ export async function startProgramHarness(name: string): Promise<void> {
     await db.query(
         `CREATE TABLE rebate_template (id serial primary key, uuid uuid, key varchar, version int, "nameKey" varchar, definition jsonb, status varchar, "allowedRoles" jsonb NOT NULL DEFAULT '[]', "fieldRules" jsonb NOT NULL DEFAULT '[]')`,
     );
-    await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
+    await db.query(`CREATE TABLE rebate_agreement (metric varchar default 'turnover', "scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid,
         status varchar, "periodFrom" date, "periodTo" date)`);
     await db.query(
         `CREATE TABLE rebate_overlap_approval (id serial primary key, uuid uuid, number varchar, "partnerUuid" uuid, status varchar, items jsonb, mode varchar, "capPercent" numeric, priority jsonb)`,

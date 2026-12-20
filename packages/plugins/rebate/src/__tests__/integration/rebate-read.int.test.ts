@@ -43,7 +43,7 @@ beforeAll(async () => {
                 ($2, '1002', 1, $5, $4, 1, 'RUB', 'draft', '2027-01-01', '2027-12-31', 'quarter', 'turnover', '[]')`,
         [A1, A2, P1, T1, P_UNKNOWN],
     );
-    await db.query(`CREATE TABLE rebate_accrual_slice ( assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int,
+    await db.query(`CREATE TABLE rebate_accrual_slice ("volumeKg" numeric(15,3),  assortment jsonb,id serial primary key, "agreementUuid" uuid, "agreementVersion" int,
         kind varchar, "sliceTo" date, "factBase" bigint, "factDataDate" timestamp)`);
     await db.query(
         `INSERT INTO rebate_accrual_slice ("agreementUuid", "agreementVersion", kind, "sliceTo", "factBase", "factDataDate")

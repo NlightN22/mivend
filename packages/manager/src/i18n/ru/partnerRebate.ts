@@ -50,7 +50,12 @@ export default {
         suspended: 'Приостановлено',
         ended: 'Завершено',
     },
-    metric: { turnover: 'оборот', assortment: 'ассортимент', growth: 'рост' },
+    metric: {
+        turnover: 'оборот',
+        assortment: 'ассортимент',
+        growth: 'рост',
+        volume: 'вес отгрузки',
+    },
     interval: {
         month: 'ежемесячно',
         quarter: 'ежеквартально',

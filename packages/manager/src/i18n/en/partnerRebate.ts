@@ -50,7 +50,7 @@ export default {
         suspended: 'Suspended',
         ended: 'Ended',
     },
-    metric: { turnover: 'turnover', assortment: 'assortment', growth: 'growth' },
+    metric: { turnover: 'turnover', assortment: 'assortment', growth: 'growth', volume: 'volume' },
     interval: {
         month: 'monthly',
         quarter: 'quarterly',

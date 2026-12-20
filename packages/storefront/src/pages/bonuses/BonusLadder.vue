@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { formatKilograms } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import { formatRate, type LadderStep } from './bonusView';
 
-defineProps<{ steps: LadderStep[]; currency: string }>();
+// Steps of a volume agreement are kilograms, any other are money.
+const props = defineProps<{ steps: LadderStep[]; currency: string; metric?: string }>();
+const from = (threshold: number): string =>
+    props.metric === 'volume' ? formatKilograms(threshold) : formatMinor(threshold, props.currency);
 
 const { t } = useI18n();
 </script>
@@ -19,7 +23,7 @@ const { t } = useI18n();
         >
             <span class="bon-step__rate">{{ formatRate(step.ratePercent) }}</span>
             <span class="bon-step__threshold">{{
-                t('bonuses.ladder.from', { amount: formatMinor(step.threshold, currency) })
+                t('bonuses.ladder.from', { amount: from(step.threshold) })
             }}</span>
             <span v-if="step.state === 'current'" class="bon-step__tag">{{
                 t('bonuses.ladder.reached')

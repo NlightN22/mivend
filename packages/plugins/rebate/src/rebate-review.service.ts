@@ -138,6 +138,7 @@ export class RebateReviewService {
                 throw new RebateReviewError('FACT_UNKNOWN');
             Object.assign(settlement, {
                 factBase: turnover.amount,
+                volumeKg: turnover.volumeKg,
                 ratePercent: String(accrual.ratePercent),
                 settledBefore: baseline,
                 amount,

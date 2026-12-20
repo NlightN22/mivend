@@ -7,6 +7,7 @@ export default {
         AMOUNT_UNREADABLE: 'use digits, up to two decimals',
         RATE_UNREADABLE: 'use digits, up to four decimals',
         GROWTH_STEP_UNREADABLE: 'use a whole number of percent',
+        KILOGRAM_STEP_UNREADABLE: 'use a whole number of kilograms',
         LIMIT_EMPTY: 'enter the limit or tick "No limit"',
     },
 };

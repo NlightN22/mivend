@@ -16,6 +16,7 @@ export interface ClientRebateProgramProgress {
     missingToNext: number | null;
     goalPercent: number | null;
     dataDate: Date;
+    volumeKg: number | null;
     assortment: AssortmentProgress | null;
 }
 
@@ -103,6 +104,7 @@ export class RebateClientProgramReadService {
             missingToNext: p.missingToNext,
             goalPercent: p.goalPercent,
             dataDate: p.dataDate,
+            volumeKg: p.volumeKg,
             assortment: p.assortment,
         };
     }

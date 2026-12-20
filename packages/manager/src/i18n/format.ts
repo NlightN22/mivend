@@ -24,6 +24,14 @@ export function formatPercent(value: number, locale: string = moneyTag()): strin
     return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
 }
 
+export function formatKilograms(kg: number, locale: string = moneyTag()): string {
+    return new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit: 'kilogram',
+        maximumFractionDigits: 3,
+    }).format(kg);
+}
+
 export function formatMoney(
     minor: number,
     currency: string,

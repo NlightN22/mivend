@@ -1,6 +1,8 @@
 import type { RequestContext } from '@vendure/core';
 
 import type { AssortmentItemRef } from './rebate-assortment';
+import type { SalesLine } from './rebate-sales-lines';
+import type { RebateVolumeSource } from './rebate-volume';
 import { NO_SCOPE_DESCRIPTION, type RebateScopeDescription } from './rebate-scope-description';
 
 import type {
@@ -39,6 +41,27 @@ export interface RebateFactSource {
 export class RebateFactPort {
     private source: RebateFactSource | null = null;
     private filters: RebateTurnoverFilterProvider | null = null;
+
+    private volumes: RebateVolumeSource | null = null;
+
+    registerVolume(source: RebateVolumeSource): void {
+        this.volumes = source;
+    }
+
+    async volume(
+        ctx: RequestContext,
+        partnerUuid: string,
+        currency: string,
+        from: string,
+        to: string,
+        owner: RebateScopeOwner,
+    ): Promise<number | null> {
+        return (await this.volumes?.volume(ctx, partnerUuid, currency, from, to, owner)) ?? null;
+    }
+
+    async weigh(ctx: RequestContext, lines: SalesLine[]): Promise<number | null> {
+        return (await this.volumes?.weigh(ctx, lines)) ?? null;
+    }
 
     register(source: RebateFactSource): void {
         this.source = source;

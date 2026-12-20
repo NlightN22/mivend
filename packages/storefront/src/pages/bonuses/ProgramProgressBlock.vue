@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvProgressBar } from '@mivend/ui-kit';
+import { formatKilograms } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import { formatDay, formatRate } from './bonusView';
 import BonusAssortment from './BonusAssortment.vue';
@@ -77,6 +78,13 @@ const statusLabel = (code: string): string =>
                                   })
                         }}
                     </p>
+                    <p v-if="p.progress.volumeKg != null" class="prog__line">
+                        {{
+                            t('bonuses.progress.shipped', {
+                                volume: formatKilograms(p.progress.volumeKg),
+                            })
+                        }}
+                    </p>
                     <MvProgressBar
                         v-if="p.progress.goalPercent != null"
                         :value="p.progress.goalPercent"
@@ -89,7 +97,10 @@ const statusLabel = (code: string): string =>
                         {{
                             p.progress.missingToNext != null
                                 ? t('bonuses.programs.toNext', {
-                                      amount: formatMinor(p.progress.missingToNext, p.currency),
+                                      amount:
+                                          p.progress.volumeKg == null
+                                              ? formatMinor(p.progress.missingToNext, p.currency)
+                                              : formatKilograms(p.progress.missingToNext),
                                       rate: formatRate(p.progress.nextRatePercent ?? 0),
                                   })
                                 : t('bonuses.progress.top')

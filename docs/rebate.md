@@ -65,6 +65,20 @@ sales lines in proportion to their amounts (the same line allocation as for the 
   `turnover x rate` is more than the amount. The Work contract has no scale-method field: the approver learns it from the
   template name. The reserve rate stays the highest step (an upper bound).
 
+## Volume metric (6.45.0)
+
+Templates `rebate-volume` (agreement) and `rebate-program-volume` (programme). Scale thresholds are whole kilograms of
+goods shipped net of returns; a rate is a percent of the money turnover, so limit, goal and concession estimate stay money.
+
+- Kilograms are sales line quantities (stock unit) times one weight per stock unit: the variant `weight`, else the sales
+  unit weight divided by its ratio. A missing quantity or weight, or variants of one product that disagree, make the fact
+  unknown (logged with product ids): nothing is accrued, settled or recovered, never counted as zero.
+- The step reached by kilograms gives one rate for the whole money turnover (`volumeScale`). Slices and settlements keep
+  `volumeKg`; the settlement request sends it as `achievedVolumeKg` (omitted when returns made it negative).
+- A recovery takes the returned kilograms off the settled weight and re-reads the step.
+- There is no forecast and no "amount at goal": the goal is money, the steps are kilograms.
+- Migration `1791820000000-rebate-volume` also publishes the built-in draft template.
+
 ## Settlement
 
 A scheduled run (twice a week, central only) settles every period that ended: the unsettled slices up to the period end

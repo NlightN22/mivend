@@ -15,6 +15,7 @@ import {
     growthToInput,
     type GrowthForm,
 } from './rebateGrowth';
+import { kilogramStep, VOLUME_METRIC } from './rebateVolume';
 import { applyAgreementRules } from './templateTerms';
 
 export interface RebateStepForm {
@@ -81,6 +82,17 @@ export const toMinor = (text: string): number | null => {
 export const fromMinor = (minor: number | null): string =>
     minor === null ? '' : String(minor / 100);
 
+// The stored threshold of a step is minor units, whole percents of growth or whole kilograms, by the metric.
+export const thresholdInput = (metric: string, text: string): number | null =>
+    metric === GROWTH_METRIC
+        ? growthStepInput(text)
+        : metric === VOLUME_METRIC
+          ? kilogramStep(text)
+          : toMinor(text);
+
+export const thresholdForm = (metric: string, threshold: number): string =>
+    metric === GROWTH_METRIC || metric === VOLUME_METRIC ? String(threshold) : fromMinor(threshold);
+
 export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
     return {
         uuid: a.uuid,
@@ -91,7 +103,7 @@ export function draftFromAgreement(a: RebateAgreement): RebateDraftForm {
         settlementInterval: a.settlementInterval,
         metric: a.metric,
         steps: a.scale.map(s => ({
-            threshold: a.metric === GROWTH_METRIC ? String(s.threshold) : fromMinor(s.threshold),
+            threshold: thresholdForm(a.metric, s.threshold),
             rate: String(s.ratePercent),
         })),
         limit: fromMinor(a.limitAmount),
@@ -113,7 +125,7 @@ export function draftToInput(
     const steps = byItems ? [{ threshold: '0', rate: form.steps[0].rate }] : form.steps;
     const growing = form.metric === GROWTH_METRIC;
     const scale = steps.map(s => ({
-        threshold: growing ? growthStepInput(s.threshold) : toMinor(s.threshold),
+        threshold: thresholdInput(form.metric, s.threshold),
         ratePercent: toDecimal(s.rate, 4),
     }));
     const limit = form.limit.trim() === '' ? null : toMinor(form.limit);

@@ -189,6 +189,7 @@ export default {
         'rebate-turnover': 'Turnover retro bonus',
         'rebate-turnover-progressive': 'Turnover retro bonus, progressive scale',
         'rebate-program-turnover': 'Turnover program',
+        'rebate-program-volume': 'Volume program',
         'commitment-discount': 'Temporary discount for a commitment',
         'rebate-fulfilment': 'Retro bonus for fulfilment',
         'rebate-volume': 'Retro bonus for volume',
@@ -203,7 +204,7 @@ export default {
     purposes: {
         'commitment-discount': 'A direct discount while the client keeps a commitment.',
         'rebate-fulfilment': 'A reward calculated after the period for fulfilling a commitment.',
-        'rebate-volume': 'A reward on a scale of purchased volume.',
+        'rebate-volume': 'A reward on a scale of shipped weight.',
         'rebate-growth': 'A reward for growth against a comparable period.',
         'rebate-assortment': 'A reward for buying a wider assortment.',
         'rebate-payment-discipline': 'A reward for paying on time.',

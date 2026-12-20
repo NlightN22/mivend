@@ -3,9 +3,10 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampTake, ctxQuery, ownershipClause, partnerOwnerSql } from 'shared';
 
 import { RebateFactPort } from './rebate-fact-source';
-import { progressOf, type RebateProgress, type RebateScaleStep } from './rebate-scale';
+import { type RebateProgress, type RebateScaleStep } from './rebate-scale';
 import type { AssortmentProgress, AssortmentTerms } from './rebate-assortment';
 import { currentWindow, measureRebate } from './rebate-measure';
+import { measuredProgress } from './rebate-volume';
 
 const PROGRAM = `uuid, number, version, status, "templateUuid", "templateVersion", currency, "periodFrom"::text,
     "periodTo"::text, "settlementInterval", metric, assortment, scale, "limitPerParticipant"::float8 AS "limitPerParticipant",
@@ -27,12 +28,14 @@ const PARTICIPATION = `x.uuid, x."programUuid", x."programVersion", x."partnerUu
 const PARTICIPATION_FROM = `rebate_program_participation x LEFT JOIN partner pt ON pt.uuid = x."partnerUuid"`;
 
 type ProgramProgress = RebateProgress & {
+    volumeKg: number | null;
     factBase: number;
     dataDate: Date;
     assortment: AssortmentProgress | null;
 };
 
 interface ProgressRow {
+    metric: string;
     scale: RebateScaleStep[];
     assortment: AssortmentTerms | null;
     currency: string;
@@ -129,7 +132,7 @@ export class RebateProgramReadService {
         const [row] = await ctxQuery<ProgressRow[]>(
             this.connection,
             ctx,
-            `SELECT p.scale, p.assortment, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
+            `SELECT p.metric, p.scale, p.assortment, p.currency, p."settlementInterval", p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo",
                     LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo", x."goalAmount"::text AS "goalAmount"
                FROM rebate_program p JOIN rebate_program_participation x ON x."programUuid" = p.uuid
@@ -149,7 +152,7 @@ export class RebateProgramReadService {
         if (!fact) return null;
         const goal = row.goalAmount === null ? null : Number(row.goalAmount);
         return {
-            ...progressOf(fact.scale, fact.amount, goal),
+            ...measuredProgress(fact, row.scale, goal),
             factBase: fact.amount,
             dataDate: fact.dataDate,
             assortment: fact.assortment,

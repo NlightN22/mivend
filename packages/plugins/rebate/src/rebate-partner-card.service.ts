@@ -7,13 +7,9 @@ import { amountToDate } from './rebate-forecast';
 import type { GrowthProgress } from './rebate-growth';
 import { RebateFactPort } from './rebate-fact-source';
 import { currentWindow, measureRebate } from './rebate-measure';
+import { measuredProgress, VOLUME_METRIC } from './rebate-volume';
 import { programScope } from './rebate-program-scope';
-import {
-    progressOf,
-    type RebateProgress,
-    type RebateScaleStep,
-    type ScaleMethod,
-} from './rebate-scale';
+import { type RebateProgress, type RebateScaleStep, type ScaleMethod } from './rebate-scale';
 import { RebateReadService } from './rebate-read.service';
 import { RebateScopePort } from './rebate-scope-port';
 import {
@@ -44,6 +40,7 @@ export type ProgramCheck =
     | 'not_open';
 
 interface ParticipationRow {
+    metric: string;
     programUuid: string;
     number: string;
     status: string;
@@ -132,10 +129,11 @@ export class RebatePartnerCardService {
         const slices = await this.query<{
             agreementUuid: string;
             factBase: number;
+            volumeKg: number | null;
             factDataDate: Date;
         }>(
             ctx,
-            `SELECT DISTINCT ON (s."agreementUuid") s."agreementUuid", s."factBase"::float8 AS "factBase", s."factDataDate"
+            `SELECT DISTINCT ON (s."agreementUuid") s."agreementUuid", s."factBase"::float8 AS "factBase", s."volumeKg"::float8 AS "volumeKg", s."factDataDate"
                FROM rebate_accrual_slice s JOIN rebate_agreement a
                  ON a.uuid = s."agreementUuid" AND a.version = s."agreementVersion"
               WHERE s."agreementUuid" = ANY($1::uuid[])
@@ -165,7 +163,15 @@ export class RebatePartnerCardService {
             const goal = Number(agreement.goalAmount ?? agreement.goalSnapshotAmount ?? 0) || null;
             const booked: CardProgress = fact
                 ? {
-                      ...progressOf(agreement.scale as RebateScaleStep[], fact.factBase, goal),
+                      ...measuredProgress(
+                          {
+                              amount: fact.factBase,
+                              volumeKg: fact.volumeKg,
+                              scale: agreement.scale as RebateScaleStep[],
+                          },
+                          agreement.scale as RebateScaleStep[],
+                          goal,
+                      ),
                       factBase: fact.factBase,
                       dataDate: fact.factDataDate,
                       assortment: null,
@@ -184,7 +190,10 @@ export class RebatePartnerCardService {
                           agreement.scale as RebateScaleStep[],
                           progress,
                           (agreement.limitAmount as number | null) ?? null,
-                          agreement.scaleMethod as ScaleMethod,
+                          // A volume scale is in kilograms: its single reached rate is what pays.
+                          agreement.metric === VOLUME_METRIC
+                              ? 'whole-turnover'
+                              : (agreement.scaleMethod as ScaleMethod),
                       )
                     : null,
                 confirmedAmount: confirmed.get(String(agreement.uuid)) ?? 0,
@@ -198,7 +207,7 @@ export class RebatePartnerCardService {
             ctx,
             `SELECT p.uuid AS "programUuid", p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom",
                     p."periodTo"::text AS "periodTo", LEAST(p."periodTo", COALESCE(x."exitedOn", p."periodTo"))::text AS "factTo",
-                    p.scale, p.assortment, p."settlementInterval", p."limitPerParticipant"::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
+                    p.metric, p.scale, p.assortment, p."settlementInterval", p."limitPerParticipant"::float8 AS "limitPerParticipant", x."goalAmount"::float8 AS "goalAmount",
                     x."joinedAt", x.status AS "participationStatus", x."exitedOn"::text AS "exitedOn"
                FROM rebate_program_participation x JOIN rebate_program p ON p.uuid = x."programUuid"
               WHERE x."partnerUuid" = $1 ORDER BY (x.status = 'joined') DESC, x.id DESC LIMIT $2`,
@@ -226,7 +235,7 @@ export class RebatePartnerCardService {
                 const fact = await read;
                 const progress: CardProgress = fact
                     ? {
-                          ...progressOf(fact.scale, fact.amount, row.goalAmount),
+                          ...measuredProgress(fact, row.scale, row.goalAmount),
                           factBase: fact.amount,
                           dataDate: fact.dataDate,
                           assortment: fact.assortment,

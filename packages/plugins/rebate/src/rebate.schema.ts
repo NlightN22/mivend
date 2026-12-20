@@ -101,6 +101,7 @@ export const rebateSchema: DocumentNode = gql`
     }
 
     type RebateSettlement {
+        volumeKg: Float
         uuid: String!
         number: String!
         agreementUuid: String!
@@ -141,6 +142,8 @@ export const rebateSchema: DocumentNode = gql`
         nextThreshold: Float
         nextRatePercent: Float
         missingToNext: Float
+        "Net shipped kilograms; only for the metric volume, whose thresholds are kilograms."
+        volumeKg: Float
         goalPercent: Int
         factBase: Float!
         dataDate: DateTime!

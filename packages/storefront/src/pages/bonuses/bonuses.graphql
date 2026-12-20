@@ -37,6 +37,7 @@ query RebateProgressForMe($agreementUuid: String!) {
         nextThreshold
         nextRatePercent
         factAmount
+        volumeKg
         missingToNext
         goalPercent
         amountIfEndedNow
@@ -105,6 +106,7 @@ query RebateProgramsForMe {
         progress {
             ratePercent
             factAmount
+            volumeKg
             nextRatePercent
             missingToNext
             goalPercent

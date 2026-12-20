@@ -1,7 +1,8 @@
-import { formatDate } from '../i18n/format';
+import { formatDate, formatKilograms } from '../i18n/format';
 import { ASSORTMENT_METRIC } from './rebateAssortment';
 import type { RebateDraftForm } from './rebateDraft';
 import { GROWTH_METRIC } from './rebateGrowth';
+import { kilogramStep, VOLUME_METRIC } from './rebateVolume';
 
 export interface TermRow {
     term: string;
@@ -35,6 +36,11 @@ export function agreementTermRows(
             ? money(form.goalAmount)
             : t('rebateTerms.summary.noGoal');
     const growing = form.metric === GROWTH_METRIC;
+    const from = (typed: string): string => {
+        if (form.metric !== VOLUME_METRIC) return money(typed);
+        const kg = kilogramStep(typed);
+        return kg === null ? typed : formatKilograms(kg);
+    };
     const scale = items
         ? t('partners.rebate.rate', { rate: form.steps[0].rate })
         : growing
@@ -42,7 +48,12 @@ export function agreementTermRows(
                 .map(s => t('rebateGrowth.step', { from: s.threshold, rate: s.rate }))
                 .join('; ')
           : form.steps
-                .map(s => t('rebateTerms.summary.step', { from: money(s.threshold), rate: s.rate }))
+                .map(s =>
+                    t('rebateTerms.summary.step', {
+                        from: from(s.threshold),
+                        rate: s.rate,
+                    }),
+                )
                 .join('; ');
     const day = (value: string): string => (value ? formatDate(value) : '—');
     return [

@@ -48,7 +48,7 @@ beforeAll(async () => {
     await db.query(`CREATE TABLE rebate_agreement ("scaleMethod" varchar not null default 'whole-turnover', "belowFloorAllowed" boolean not null default false, growth jsonb, assortment jsonb, id serial primary key, uuid uuid, number varchar, version int default 1, "partnerUuid" uuid,
         status varchar, currency varchar, "periodFrom" date, "periodTo" date, "settlementInterval" varchar, metric varchar, scale jsonb,
         "limitAmount" bigint, "goalAmount" bigint, "goalSnapshotAmount" bigint, "publishedToClient" boolean default false)`);
-    await db.query(`CREATE TABLE rebate_settlement ("baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid, "periodFrom" date,
+    await db.query(`CREATE TABLE rebate_settlement ("volumeKg" numeric(15,3), "baseFigure" jsonb,  assortment jsonb,id serial primary key, uuid uuid, number varchar, "agreementUuid" uuid, "periodFrom" date,
         "periodTo" date, amount bigint, "adjustmentAmount" bigint default 0, status varchar default 'created', "erpTransferStatus" varchar, kind varchar not null default 'regular')`);
     const facts = { turnover: async () => turnover } as unknown as RebateFactPort;
     service = new RebateClientReadService(createTestConnection(db), facts);

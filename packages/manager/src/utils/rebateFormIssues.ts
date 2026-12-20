@@ -2,7 +2,14 @@ import { ASSORTMENT_METRIC, assortmentInputIssues } from './rebateAssortment';
 import type { RebateProgramForm } from './rebateProgramDraft';
 import { GROWTH_METRIC, growthInputIssues, growthStepInput } from './rebateGrowth';
 import { TERM_ISSUE } from './templateTerms';
-import { toDecimal, toMinor, type RebateDraftForm, type RebateStepForm } from './rebateDraft';
+import { kilogramStep, VOLUME_METRIC } from './rebateVolume';
+import {
+    thresholdInput,
+    toDecimal,
+    toMinor,
+    type RebateDraftForm,
+    type RebateStepForm,
+} from './rebateDraft';
 
 export interface FormIssue {
     // Null when the problem belongs to no control on the screen.
@@ -54,6 +61,19 @@ const growthSteps = (steps: RebateStepForm[]): FormIssue[] =>
         ...rateInput(step, i),
     ]);
 
+const volumeSteps = (steps: RebateStepForm[]): FormIssue[] =>
+    steps.flatMap((step, i) => [
+        ...(kilogramStep(step.threshold) === null
+            ? [
+                  fill(
+                      `step-${i}-threshold`,
+                      step.threshold.trim() ? 'KILOGRAM_STEP_UNREADABLE' : 'REQUIRED',
+                  ),
+              ]
+            : []),
+        ...rateInput(step, i),
+    ]);
+
 // Only what the server refuses anyway; the fields that depend on a template wait until one is chosen.
 function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
     return [
@@ -75,7 +95,9 @@ function termInputs(form: RebateDraftForm | RebateProgramForm): FormIssue[] {
                         ? growthInputIssues(form.growth).map(i => fill(i.field, i.code))
                         : []),
                 ]
-              : stepInputs(form.steps)),
+              : form.metric === VOLUME_METRIC
+                ? volumeSteps(form.steps)
+                : stepInputs(form.steps)),
     ];
 }
 
@@ -104,9 +126,9 @@ export const isUnreadable = (issues: FormIssue[]): boolean =>
     issues.some(i => i.code.endsWith('_UNREADABLE'));
 
 // The server names the rule, not the row: the rows that break it are found here to point at them.
-function stepFields(code: string, steps: RebateStepForm[]): string[] {
+function stepFields(code: string, steps: RebateStepForm[], metric: string): string[] {
     const rates = steps.map(s => toDecimal(s.rate, 4) ?? NaN);
-    const thresholds = steps.map(s => toMinor(s.threshold) ?? NaN);
+    const thresholds = steps.map(s => thresholdInput(metric, s.threshold) ?? NaN);
     const rows = (suffix: string, broken: (i: number) => boolean): string[] =>
         steps.flatMap((_, i) => (broken(i) ? [`step-${i}-${suffix}`] : []));
     if (code === 'RATE_OUT_OF_RANGE') return rows('rate', i => !(rates[i] > 0 && rates[i] <= 100));
@@ -153,6 +175,7 @@ function serverIssues(
     steps: RebateStepForm[],
     limitField: () => string,
     termFields: Record<string, string>,
+    metric: string,
 ): FormIssue[] {
     return codes.flatMap((code): FormIssue[] => {
         const term = TERM_ISSUE.exec(code);
@@ -161,7 +184,7 @@ function serverIssues(
             return [{ field: 'scale', code, kind: 'financial' }];
         if (code === 'LIMIT_INVALID') return [fill(limitField(), code)];
         if (SCALE_CODES.includes(code)) {
-            const rows = stepFields(code, steps);
+            const rows = stepFields(code, steps, metric);
             return (rows.length ? rows : ['scale']).map(field => fill(field, code));
         }
         return [fill(FIELD_OF_CODE[code] ?? null, code)];
@@ -184,7 +207,7 @@ const PROGRAM_TERMS = {
 };
 
 export const agreementServerIssues = (codes: string[], form: RebateDraftForm): FormIssue[] =>
-    serverIssues(codes, form.steps, () => 'limit', AGREEMENT_TERMS);
+    serverIssues(codes, form.steps, () => 'limit', AGREEMENT_TERMS, form.metric);
 
 export const programServerIssues = (codes: string[], form: RebateProgramForm): FormIssue[] =>
     serverIssues(
@@ -198,4 +221,5 @@ export const programServerIssues = (codes: string[], form: RebateProgramForm): F
                 : 'eachLimit';
         },
         PROGRAM_TERMS,
+        form.metric,
     );

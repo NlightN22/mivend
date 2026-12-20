@@ -6,6 +6,10 @@ import type { AssortmentCounts } from '../rebate-assortment';
 import type { OverlapTrace } from '../overlap/rebate-overlap-types';
 
 const money = { to: (v: number) => v, from: (v: string) => Number(v) };
+const kilograms = {
+    to: (v: number | null) => v,
+    from: (v: string | null) => (v === null ? null : Number(v)),
+};
 
 // One accrual per agreement version and slice, so a repeat run never double-accrues; a return books a linked reversal row.
 @Entity('rebate_accrual_slice')
@@ -43,6 +47,10 @@ export class RebateAccrualSlice extends UuidEntity {
 
     @Column({ type: 'bigint', transformer: money })
     factBase!: number;
+
+    // Net shipped kilograms behind the slice of a volume document.
+    @Column({ type: 'numeric', precision: 15, scale: 3, nullable: true, transformer: kilograms })
+    volumeKg!: number | null;
 
     @Column({ type: 'numeric', precision: 9, scale: 4 })
     ratePercent!: string;

@@ -32,6 +32,8 @@ export interface RebateSettlementFacts {
     adjustmentReasons: string[];
     assortment: AssortmentCounts | null;
     baseFigure: { effective: number; basePeriod: string; dataDate: string } | null;
+    // Net shipped kilograms of a volume settlement as the database prints them.
+    volumeKg?: string | null;
     initiatorErpId: string;
 }
 
@@ -59,6 +61,7 @@ export interface RebateSettlementBody {
         calculatedAmount: number;
         adjustment?: { amount: number; reason: string };
         totalAmount: number;
+        achievedVolumeKg?: string;
         recipient?: RebateRecipientRef;
         assortment?: AssortmentCounts;
         baseFigure?: { amount: number; source: string; dataDate: string };
@@ -106,6 +109,9 @@ export function buildRebateSettlementBody(
                 adjustment: { amount: facts.adjustmentAmount, reason },
             }),
             totalAmount: facts.calculatedAmount + facts.adjustmentAmount,
+            // The contract takes no sign: a volume that returns made negative is not sent.
+            ...(!!facts.volumeKg &&
+                !facts.volumeKg.startsWith('-') && { achievedVolumeKg: facts.volumeKg }),
             ...recipientBlock(facts.recipient),
             ...assortmentResult(facts.assortment),
             ...(facts.baseFigure && {

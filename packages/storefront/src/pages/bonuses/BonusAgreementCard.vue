@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvProgressBar } from '@mivend/ui-kit';
-import { formatDate } from '../../i18n/format';
+import { formatDate, formatKilograms } from '../../i18n/format';
 import { formatMinor } from '../account/balanceFormat';
 import BonusAssortment from './BonusAssortment.vue';
 import BonusGrowth from './BonusGrowth.vue';
@@ -23,6 +23,11 @@ const steps = computed(() => ladderOf(agreement.value.scale, progress.value));
 const label = (group: string, code: string): string =>
     te(`bonuses.${group}.${code}`) ? t(`bonuses.${group}.${code}`) : code;
 const money = (minor: number): string => formatMinor(minor, agreement.value.currency);
+const byVolume = computed(() => agreement.value.metric === 'volume');
+// Money goal and forecast say nothing about a scale in kilograms.
+const moneyScale = computed(
+    () => !agreement.value.assortment && !agreement.value.growth && !byVolume.value,
+);
 </script>
 
 <template>
@@ -83,6 +88,13 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                             : t('bonuses.progress.purchases', { fact: money(progress.factAmount) })
                     }}
                 </p>
+                <p v-if="progress.volumeKg != null" class="bon-fact" data-testid="bonus-volume">
+                    {{
+                        t('bonuses.progress.shipped', {
+                            volume: formatKilograms(progress.volumeKg),
+                        })
+                    }}
+                </p>
                 <MvProgressBar
                     v-if="progress.goalPercent != null"
                     :value="progress.goalPercent"
@@ -97,7 +109,13 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                     }}
                 </p>
                 <p v-if="figuresKnown && progress.missingToNext != null" class="bon-muted">
-                    {{ t('bonuses.progress.toNext', { amount: money(progress.missingToNext) }) }}
+                    {{
+                        t('bonuses.progress.toNext', {
+                            amount: byVolume
+                                ? formatKilograms(progress.missingToNext)
+                                : money(progress.missingToNext),
+                        })
+                    }}
                 </p>
                 <p v-else-if="!agreement.assortment && !agreement.growth" class="bon-muted">
                     {{ t('bonuses.progress.top') }}
@@ -109,11 +127,7 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                         })
                     }}
                 </p>
-                <p
-                    v-if="!agreement.assortment && !agreement.growth"
-                    class="bon-fact"
-                    data-testid="bonus-forecast"
-                >
+                <p v-if="moneyScale" class="bon-fact" data-testid="bonus-forecast">
                     {{
                         progress.forecastBonusAmount != null && progress.forecastTurnover != null
                             ? t('bonuses.progress.forecast', {
@@ -123,7 +137,7 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
                             : t('bonuses.progress.forecastLater')
                     }}
                 </p>
-                <p v-if="!agreement.assortment && !agreement.growth" class="bon-fact">
+                <p v-if="moneyScale" class="bon-fact">
                     {{
                         progress.amountAtGoal != null
                             ? t('bonuses.progress.atGoal', { amount: money(progress.amountAtGoal) })
@@ -159,7 +173,7 @@ const money = (minor: number): string => formatMinor(minor, agreement.value.curr
             >
                 {{ t('bonuses.ladder.progressive') }}
             </p>
-            <BonusLadder :steps="steps" :currency="agreement.currency" />
+            <BonusLadder :steps="steps" :currency="agreement.currency" :metric="agreement.metric" />
         </div>
 
         <BonusSettlements :settlements="card.settlements" :currency="agreement.currency" />
