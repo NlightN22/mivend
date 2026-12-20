@@ -194,6 +194,18 @@ export class CartBenefitsService {
         return next;
     }
 
+    // Every grant that makes up the price, one or several when discounts stack.
+    private async allOfferable(
+        trace: LineTrace,
+        offerable: (ruleId: string) => Promise<boolean>,
+    ): Promise<boolean> {
+        const applied = trace.candidates.filter(c => c.reason.startsWith('won'));
+        for (const c of applied) {
+            if (c.kind === 'grant' && !(await offerable(c.ruleId))) return false;
+        }
+        return true;
+    }
+
     private async confirmedStep(
         ctx: RequestContext,
         order: Order,
@@ -222,8 +234,7 @@ export class CartBenefitsService {
             const after = toLineTrace(collector, customerPrice);
             const percent = after?.percent ?? 0;
             if (after && after.customerPrice < trace.customerPrice && percent > 0) {
-                const { winner } = after;
-                if (winner?.kind === 'grant' && !(await hint.offerable(winner.ruleId))) continue;
+                if (!(await this.allOfferable(after, hint.offerable))) continue;
                 return { orderLineId: String(line.id), addQuantity: add, percent };
             }
         }

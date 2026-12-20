@@ -54,9 +54,11 @@ function compatibilityIssues(rules: CompatibilityRules): PolicyIssue[] {
     if (!COMPATIBILITY_MODES.includes(rules.mode)) return [{ field: 'mode', code: 'required' }];
     const bad = (field: string, code: string): PolicyIssue[] => [{ field, code }];
     if (rules.mode === 'priority' || rules.mode === 'stacking') {
-        return stepList(rules.stepOrder, PRICE_STEPS.length)
+        const issues = stepList(rules.stepOrder, PRICE_STEPS.length)
             ? []
             : bad('stepOrder', 'all-steps-once');
+        const cap = rules.mode === 'stacking' ? rules.capPercent : null;
+        return cap == null || isPercent(cap) ? issues : issues.concat(bad('capPercent', 'percent'));
     }
     if (rules.mode === 'cap') {
         return isPercent(rules.capPercent) ? [] : bad('capPercent', 'percent');
@@ -123,7 +125,10 @@ export function validatePolicyDraft(kind: PolicyKind, draft: PolicyDraft): Polic
 export function cleanRules(kind: PolicyKind, rules: PolicyRules): PolicyRules {
     if (kind === 'compatibility') {
         const { mode, stepOrder, capPercent, steps } = rules as CompatibilityRules;
-        if (mode === 'priority' || mode === 'stacking') return { mode, stepOrder };
+        if (mode === 'priority') return { mode, stepOrder };
+        if (mode === 'stacking') {
+            return capPercent == null ? { mode, stepOrder } : { mode, stepOrder, capPercent };
+        }
         if (mode === 'cap') return { mode, capPercent };
         if (mode === 'exclusive' || mode === 'group-exclusive') return { mode, steps };
         return { mode };

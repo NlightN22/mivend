@@ -31,6 +31,7 @@ export interface SubjectFacts {
 export interface PriceRules {
     priority: { order: PriceStep[]; policy: PolicyRef } | null;
     cap: { percent: number; policy: PolicyRef } | null;
+    stacking?: { order: PriceStep[]; policy: PolicyRef };
 }
 
 export const NO_PRICE_RULES: PriceRules = { priority: null, cap: null };
@@ -69,8 +70,13 @@ export function priceRulesFor(policies: ActivePolicy[], facts: SubjectFacts): Pr
         compatibility && mode?.mode === 'priority' && mode.stepOrder
             ? { order: mode.stepOrder, policy: refOf(compatibility) }
             : null;
+    const stacking =
+        compatibility && mode?.mode === 'stacking' && mode.stepOrder
+            ? { order: mode.stepOrder, policy: refOf(compatibility) }
+            : null;
     const caps: NonNullable<PriceRules['cap']>[] = [];
-    if (compatibility && mode?.mode === 'cap' && mode.capPercent !== undefined) {
+    const capped = mode?.mode === 'cap' || mode?.mode === 'stacking';
+    if (compatibility && capped && mode.capPercent != null) {
         caps.push({ percent: mode.capPercent, policy: refOf(compatibility) });
     }
     for (const p of applicable) {
@@ -83,7 +89,7 @@ export function priceRulesFor(policies: ActivePolicy[], facts: SubjectFacts): Pr
         (low, c) => (low === null || c.percent < low.percent ? c : low),
         null,
     );
-    return { priority, cap };
+    return stacking ? { priority, cap, stacking } : { priority, cap };
 }
 
 export interface PriceDecision {
@@ -92,6 +98,24 @@ export interface PriceDecision {
     step: PriceStep | null;
     // The percent before the cap, when the cap cut it.
     uncappedPercent: number | null;
+    // Stacking only: the steps applied in order, each with the total percent reached after it (before the cap).
+    stacked?: { step: PriceStep; total: number }[];
+}
+
+// Discounts apply one after another on the reduced price: 10 then 5 is 14.5 in total.
+function stackSteps(
+    offered: (step: PriceStep) => number | null,
+    order: PriceStep[],
+): NonNullable<PriceDecision['stacked']> {
+    let total = 0;
+    const applied: NonNullable<PriceDecision['stacked']> = [];
+    for (const step of order) {
+        const percent = offered(step) ?? 0;
+        if (percent <= 0) continue;
+        total = Math.round((total + percent - (total * percent) / 100) * 1e6) / 1e6;
+        applied.push({ step, total });
+    }
+    return applied;
 }
 
 // Without rules this is the owner's rule: the largest percent wins. A markup (negative) never competes with a discount.
@@ -109,9 +133,11 @@ export function decidePercent(
         }
     }
     if (chosen === null) return { percent: null, step: null, uncappedPercent: null };
-    const percent = offered(chosen)!;
+    const stacked = rules.stacking ? stackSteps(offered, rules.stacking.order) : [];
+    const percent = stacked.at(-1)?.total ?? offered(chosen)!;
+    const applied = stacked.length ? { stacked } : {};
     if (rules.cap && percent > rules.cap.percent) {
-        return { percent: rules.cap.percent, step: chosen, uncappedPercent: percent };
+        return { percent: rules.cap.percent, step: chosen, uncappedPercent: percent, ...applied };
     }
-    return { percent, step: chosen, uncappedPercent: null };
+    return { percent, step: chosen, uncappedPercent: null, ...applied };
 }

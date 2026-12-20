@@ -14,7 +14,7 @@ export const COMPATIBILITY_MODES = [
     'best-deal',
     'group-exclusive',
 ];
-export const APPLIED_MODES = ['largest-benefit', 'priority', 'cap'];
+export const APPLIED_MODES = ['largest-benefit', 'priority', 'cap', 'stacking'];
 export const LIMIT_TYPES = [
     'rate-cap',
     'benefit-cap-order',
@@ -110,6 +110,12 @@ export function formOfVersion(version: PolicyVersion): PolicyForm {
     };
 }
 
+// The stacking cap is optional: unreadable text is sent out of range, so it is refused and never silently uncapped.
+function capOfForm(form: PolicyForm): number | null {
+    const cap = toDecimal(form.capPercent, 4);
+    return cap === null && form.mode === 'stacking' && form.capPercent.trim() ? -1 : cap;
+}
+
 // Unreadable numbers are sent as missing, so the server names the field.
 export function inputOfForm(
     kind: PolicyKind,
@@ -122,7 +128,7 @@ export function inputOfForm(
                   mode: form.mode,
                   stepOrder: form.stepOrder,
                   steps: form.steps,
-                  capPercent: toDecimal(form.capPercent, 4),
+                  capPercent: capOfForm(form),
               }
             : {
                   type: form.type,

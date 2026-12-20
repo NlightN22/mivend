@@ -156,6 +156,22 @@ describe('lifecycle', () => {
     });
 });
 
+describe('stacking', () => {
+    it('reaches the price path with its step order and cap once published', async () => {
+        const stepOrder = ['special-terms' as const, 'marketing' as const, 'operative' as const];
+        const rules = { mode: 'stacking' as const, stepOrder, capPercent: 14 };
+        const uuid = await service.saveDraft(ctx, input({ kind: 'compatibility', rules }), 1);
+        expect((await reader.priceRules(ctx, subject)).stacking).toBeUndefined();
+
+        await service.publish(ctx, uuid, 1, 1);
+
+        expect(await reader.priceRules(ctx, subject)).toMatchObject({
+            stacking: { order: stepOrder },
+            cap: { percent: 14 },
+        });
+    });
+});
+
 describe('scope and read port', () => {
     const scope = (customerKind: 'partners' | 'counterparty-groups', ids: string[]) => ({
         customerKind,

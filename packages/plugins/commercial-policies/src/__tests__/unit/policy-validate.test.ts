@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { enforcementOf } from '../../policy-enforcement';
 import { cleanRules, validatePolicyDraft, type PolicyDraft } from '../../policy-validate';
-import { COMPATIBILITY_MODES, LIMIT_TYPES } from '../../types';
+import { COMPATIBILITY_MODES, LIMIT_TYPES, type CompatibilityRules } from '../../types';
 
 const draft = (over: Partial<PolicyDraft> = {}): PolicyDraft => ({
     name: 'Cap',
@@ -70,9 +70,26 @@ describe('enforcementOf', () => {
             COMPATIBILITY_MODES.filter(
                 m => enforcementOf('compatibility', { mode: m }) === 'applied',
             ),
-        ).toEqual(['largest-benefit', 'priority', 'cap']);
+        ).toEqual(['largest-benefit', 'priority', 'cap', 'stacking']);
         expect(LIMIT_TYPES.filter(type => enforcementOf('limit', { type }) === 'applied')).toEqual([
             'rate-cap',
         ]);
+    });
+});
+
+describe('stacking cap', () => {
+    const stepOrder = ['special-terms', 'marketing', 'operative'] as const;
+    const stacking = (capPercent?: number): CompatibilityRules => ({
+        mode: 'stacking' as const,
+        stepOrder: [...stepOrder],
+        capPercent,
+    });
+
+    it('is optional, checked when given and stored only when given', () => {
+        expect(fields('compatibility', { rules: stacking() })).toEqual([]);
+        expect(fields('compatibility', { rules: stacking(101) })).toEqual(['capPercent']);
+        expect(cleanRules('compatibility', stacking())).not.toHaveProperty('capPercent');
+        expect(cleanRules('compatibility', stacking(15))).toHaveProperty('capPercent', 15);
+        expect(enforcementOf('compatibility', stacking())).toBe('applied');
     });
 });

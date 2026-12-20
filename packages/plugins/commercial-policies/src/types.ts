@@ -42,6 +42,7 @@ export interface CompatibilityRules {
     mode: CompatibilityMode;
     // Priority and stacking: the sequence of steps.
     stepOrder?: PriceStep[];
+    // Cap: required. Stacking: optional bound of the total percent.
     capPercent?: number;
     // Exclusive: the one step that applies; group exclusive: the steps of which only one applies.
     steps?: PriceStep[];

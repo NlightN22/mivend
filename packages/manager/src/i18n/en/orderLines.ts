@@ -120,6 +120,7 @@ export default {
         stepWinner: 'Best in its step',
         notApplied: 'Not applicable',
         haveNeed: 'have {have}, need {need}',
+        runningPrice: 'Price after this step: {price}',
         truncated: 'The list is cut: more rules were considered than the trace stores.',
         kind: {
             ladder: 'Discount ladder',

@@ -46,4 +46,17 @@ describe('commercial policy form', () => {
         expect(moveStep(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c']);
         expect(moveStep(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c']);
     });
+
+    it('sends an empty stacking cap as none and an unreadable one as refused', () => {
+        const capOf = (capPercent: string): number | null | undefined =>
+            inputOfForm(
+                'compatibility',
+                { ...blankPolicyForm(), mode: 'stacking', capPercent },
+                target,
+            ).rules.capPercent;
+
+        expect(capOf('')).toBeNull();
+        expect(capOf('12,5')).toBe(12.5);
+        expect(capOf('ten')).toBe(-1);
+    });
 });

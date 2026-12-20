@@ -123,6 +123,7 @@ const orderLines: typeof en = {
         stepWinner: 'Лучшее на своём шаге',
         notApplied: 'Не применимо',
         haveNeed: 'есть {have}, нужно {need}',
+        runningPrice: 'Цена после этого этапа: {price}',
         truncated: 'Список обрезан: рассмотрено больше правил, чем хранит трасса.',
         kind: {
             ladder: 'Лестница скидок',

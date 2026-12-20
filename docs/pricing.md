@@ -265,7 +265,8 @@ rules can be edited or reissued from the ERP with the same identity.
 - Discounts are (almost always) scoped to a facet — category, manufacturer (facet code
   `manufacturer`, value code = ERP manufacturer id), or any other facet code. A **global** discount (both `facetCode`/`facetValueCode` null) exists but
   is rare; it applies to every variant for that price type.
-- If a variant matches multiple active rules, the **highest percent wins**. No stacking.
+- If a variant matches multiple active rules, the **highest percent wins**. No stacking within a step; between
+  waterfall steps only under a published `stacking` policy (below).
 - The `discountRules` listing is paginated (`findByPriceType`, take default 50, max 200, skip); price resolution is not paginated: it reads every active row (price type rules, discount setups, retro-bonus membership per rule) in keyset batches under the shared emergency ceiling of `readAllByKeyset` (10000 rows). Exceeding it fails the request with `QUERY_TOO_LARGE` and never truncates; a warning is logged at 80 percent of the ceiling. The real fix is selecting only the rules that match the cart's facets in SQL (tracked separately).
 - Discount periods (`validFrom`/`validTo`) are **always fully bounded** — the business
   never runs open-ended discounts, and ERP currently caps periods at ~3 months. Periods
@@ -294,10 +295,15 @@ assortment or property values. Managed under Settings, Commercial terms (`Manage
 `priceRules` what `PriceResolutionService.resolve()` applies:
 
 - **Applied:** compatibility `largest-benefit` (the default without any policy), `priority` (the first step in the order
-  with a discount wins) and `cap`; limit `rate-cap`. One compatibility policy governs (highest precedence, then latest
+  with a discount wins), `cap` and `stacking`; limit `rate-cap`. One compatibility policy governs (highest precedence, then latest
   publication); of all applicable caps the lowest holds. The decision trace names the policy (`won-capped`,
   `lower-priority`).
-- **Recorded only:** `stacking`, `exclusive`, `best-deal`, `group-exclusive`; benefit caps, total budget, number of
+- **Stacking** (off unless published): each step's largest positive percent applies to the already reduced price in the
+  rule's step order, `total = 1 - prod(1 - p)` (10% then 5% = 14.5%), one rounding of the final price. The optional
+  `capPercent` and every rate cap bound the total; the lowest wins. Markups never stack; a final discount or fixed price
+  replaces the stacked price only when strictly lower. The trace shows the price after each step; the line's source is
+  the largest stacked candidate. Rebate overlap is not affected.
+- **Recorded only:** `exclusive`, `best-deal`, `group-exclusive`; benefit caps, total budget, number of
   applications, minimum margin and the behaviour on exhaustion. The portal marks them "not used in prices".
 - **Outside the path:** manual line price changes, the tier scale on product pages and the pre-approval estimates of
   special terms and marketing activities are not capped or reordered.

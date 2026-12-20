@@ -149,3 +149,20 @@ describe('priceRulesFor', () => {
         ).toEqual(NO_PRICE_RULES);
     });
 });
+
+describe('stacking rules', () => {
+    const stepOrder: PriceStep[] = ['special-terms', 'marketing', 'operative'];
+
+    it('takes its optional cap and any rate cap, the lowest one winning', () => {
+        const stack = (capPercent?: number): ActivePolicy =>
+            policy('compatibility', { mode: 'stacking', stepOrder, capPercent });
+        const limit = policy('limit', { type: 'rate-cap', percent: 12 });
+
+        expect(priceRulesFor([stack()], facts)).toMatchObject({
+            stacking: { order: stepOrder },
+            cap: null,
+        });
+        expect(priceRulesFor([stack(20), limit], facts).cap?.percent).toBe(12);
+        expect(priceRulesFor([stack(8), limit], facts).cap?.percent).toBe(8);
+    });
+});

@@ -33,7 +33,10 @@ export function stepsOf(trace: LineDecisionTrace): StepView[] {
         const view = views.find(v => v.step === stepOf(candidate));
         view?.candidates.push({
             candidate,
-            won: candidate.applicable && candidate.reason === 'won',
+            // A stacked step stays applied when the cap cuts the total at it.
+            won:
+                candidate.applicable &&
+                (candidate.reason === 'won' || candidate.runningPrice != null),
             stepWinner: candidate.stepWinner === true,
         });
     }

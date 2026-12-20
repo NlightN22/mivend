@@ -15,6 +15,8 @@ export const priceDecisionTraceSchema = gql`
         step: String
         "The largest benefit of its step, whether or not that step won overall."
         stepWinner: Boolean
+        "Stacked discounts: the unit price after this step was applied."
+        runningPrice: Int
     }
 
     """

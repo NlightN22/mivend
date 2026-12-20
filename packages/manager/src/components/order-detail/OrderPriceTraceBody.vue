@@ -115,6 +115,13 @@ function reasonText(c: TraceCandidate): string {
                                 }}</MvStatusTag>
                             </div>
                             <div class="trace__cand-why">{{ reasonText(c.candidate) }}</div>
+                            <div v-if="c.candidate.runningPrice != null">
+                                {{
+                                    t('orderLines.explain.runningPrice', {
+                                        price: money(c.candidate.runningPrice),
+                                    })
+                                }}
+                            </div>
                             <div class="trace__cand-ver">
                                 {{ t('orderLines.explain.version') }}:
                                 <span class="trace__code">{{ c.candidate.ruleVersion }}</span>

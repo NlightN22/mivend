@@ -92,8 +92,14 @@ const move = (step: string, by: -1 | 1): void => {
                 >
             </MvFormField>
             <MvFormField
-                v-if="form.mode === 'cap'"
-                :label="t('commercialPolicies.form.capPercent')"
+                v-if="form.mode === 'cap' || form.mode === 'stacking'"
+                :label="
+                    t(
+                        form.mode === 'cap'
+                            ? 'commercialPolicies.form.capPercent'
+                            : 'commercialPolicies.form.capPercentOptional',
+                    )
+                "
                 :error="errors.capPercent"
             >
                 <MvInput v-model="form.capPercent" :error="!!errors.capPercent" />

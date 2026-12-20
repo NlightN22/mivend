@@ -32,6 +32,7 @@ query OrderLineDecisionTrace($orderId: ID!, $allSets: Boolean) {
             need
             step
             stepWinner
+            runningPrice
         }
     }
 }

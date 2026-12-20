@@ -227,3 +227,10 @@ the template, with no stored subject, no stage and no consequence to vary. The t
 publishing, retiring or editing it changes what is allowed with no code change. Without a published template of the
 kind the filing is unchanged. The `controlLevel` and `compatibility` of a template are still not applied to these
 documents (`docs/special-terms-and-marketing.md` "Templates").
+
+### Price stacking and its cap (#482)
+
+Price stacking and its total cap are deliberately **not** a check and have no policy row here: they change how the price
+is calculated and raise no finding. The owner-changeable control is the published compatibility policy (off by default,
+`docs/pricing.md` "Commercial policies"). The price floor keeps applying to the resulting line price through
+`order.below-floor-price`.

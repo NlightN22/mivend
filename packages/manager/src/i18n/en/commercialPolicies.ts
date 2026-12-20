@@ -80,6 +80,7 @@ export default {
         stepOrder: 'Order of steps',
         steps: 'Steps',
         capPercent: 'Discount cap, %',
+        capPercentOptional: 'Cap on the total discount, % (optional)',
         percent: 'Percent, %',
         amount: 'Amount',
         count: 'Number of applications',
@@ -129,7 +130,8 @@ export default {
         priority:
             'The first step in the order that offers a discount wins, even if a later step offers more.',
         cap: 'The winning discount is cut to the cap.',
-        stacking: 'Discounts of the steps are applied one after another.',
+        stacking:
+            'Discounts of the steps apply one after another to the already reduced price: 10% then 5% is 14.5%. A final discount or fixed price applies only if it is cheaper.',
         exclusive: 'Only the chosen step gives a discount.',
         'best-deal': 'The most favourable admissible offer is chosen.',
         'group-exclusive': 'Only one of the chosen steps applies.',

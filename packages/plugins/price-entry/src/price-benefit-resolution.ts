@@ -59,13 +59,36 @@ export async function priceWithBenefits(
         const unit = benefitUnitPrice(rule, list, ctx.currencyCode);
         if (unit === null) continue;
         const wins = !outranked && unit < byPercent;
-        if (trace) traceBenefit(trace, rule, basePrice, unit, wins, bestPercent);
         const price = Math.max(unit, cappedPrice ?? unit);
+        if (trace) {
+            // Under a cap a cheaper benefit may change nothing, so it is judged by the price it would give.
+            if (rules.stacking)
+                traceReplacement(trace, rule, basePrice, unit, wins && price < byPercent);
+            else traceBenefit(trace, rule, basePrice, unit, wins, bestPercent);
+        }
         if (!outranked && price < (result.customerPrice ?? basePrice)) {
             result = { customerPrice: price, compareAtPrice: price < basePrice ? basePrice : null };
         }
     }
     return result;
+}
+
+const percentOff = (basePrice: number, unit: number): number =>
+    Math.round((basePrice > 0 ? ((basePrice - unit) * 100) / basePrice : 0) * 1e6) / 1e6;
+
+// Under stacking a price benefit competes by the resulting price alone and is never combined.
+function traceReplacement(
+    trace: PriceTraceCollector,
+    rule: DiscountRule,
+    basePrice: number,
+    unit: number,
+    wins: boolean,
+): void {
+    trace.add({
+        ...ladderCandidate(rule, 'grant', wins, wins ? '' : 'higher-price'),
+        percent: percentOff(basePrice, unit),
+        replaces: true,
+    });
 }
 
 // The trace ranks sources by percent, so a benefit is shown as what it takes off the customer's own base price.

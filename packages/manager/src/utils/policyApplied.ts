@@ -1,6 +1,6 @@
 import type { PolicyKind } from './commercialPolicyForm';
 
-export const APPLIED_MODES: readonly string[] = ['largest-benefit', 'priority', 'cap'];
+export const APPLIED_MODES: readonly string[] = ['largest-benefit', 'priority', 'cap', 'stacking'];
 export const APPLIED_LIMIT_TYPES: readonly string[] = ['rate-cap'];
 export const KNOWN_MODES: readonly string[] = [
     'largest-benefit',

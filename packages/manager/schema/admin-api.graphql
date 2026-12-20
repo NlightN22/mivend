@@ -12472,6 +12472,9 @@ type PriceDecisionCandidate {
   ruleId: String!
   ruleVersion: String!
 
+  """Stacked discounts: the unit price after this step was applied."""
+  runningPrice: Int
+
   """
   special-terms, marketing or operative; empty on a trace stored before steps existed.
   """

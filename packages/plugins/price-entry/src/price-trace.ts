@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { NO_PRICE_RULES, decidePercent, type PriceRules } from '@mivend/plugin-commercial-policies';
 
+import { policyLabel as label, settleStacked } from './price-trace-stacking';
+
 export type TraceKind = 'ladder' | 'grant' | 'promo' | 'setup' | 'manual';
 
-// ADR-010 waterfall steps, in order. Today the steps compete by the largest percent; a compatibility policy may stack them later.
+// ADR-010 waterfall steps, in order. They compete by the largest percent unless a compatibility policy says otherwise.
 export const WATERFALL_STEPS = ['special-terms', 'marketing', 'operative'] as const;
 export type WaterfallStep = (typeof WATERFALL_STEPS)[number];
 
@@ -36,6 +38,10 @@ export interface TraceCandidate {
     // The commercial policy (number and version) that decided or cut this candidate.
     policy?: string;
     cappedPercent?: number;
+    // Stacking: the unit price after this step was applied.
+    runningPrice?: number;
+    // A final discount or fixed price: it sets the price itself and never stacks.
+    replaces?: boolean;
 }
 
 export const MAX_TRACE_CANDIDATES = 25;
@@ -51,6 +57,8 @@ export class PriceTraceCollector {
     base: { priceTypeCode: string; basePrice: number } | null = null;
     // Published commercial policies in force for this line.
     rules: PriceRules = NO_PRICE_RULES;
+    // The total percent of stacked steps, set by settle(); null when nothing was stacked.
+    stackedPercent: number | null = null;
 
     add(candidate: TraceCandidate): void {
         const sameOutcome = this.candidates.filter(c => c.applicable === candidate.applicable);
@@ -70,6 +78,7 @@ export class PriceTraceCollector {
             c.stepWinner = false;
             delete c.policy;
             delete c.cappedPercent;
+            delete c.runningPrice;
             if (!c.applicable) continue;
             const best = stepWinners.get(c.step);
             if (best === undefined || c.percent > best.percent) stepWinners.set(c.step, c);
@@ -78,6 +87,13 @@ export class PriceTraceCollector {
             [...stepWinners].map(([step, c]) => [step, c.percent]),
         ) as Partial<Record<WaterfallStep, number>>;
         const decision = decidePercent(byStep, this.rules);
+        this.stackedPercent = null;
+        if (this.rules.stacking && !this.candidates.some(c => c.applicable && c.replaces)) {
+            if (decision.stacked) {
+                this.stackedPercent = decision.percent;
+                return settleStacked(this, decision, stepWinners);
+            }
+        }
         let winner: TraceCandidate | null = null;
         for (const c of this.candidates) {
             if (!c.applicable || stepWinners.get(c.step!) !== c) continue;
@@ -103,8 +119,6 @@ export class PriceTraceCollector {
     }
 }
 
-const label = (p: { number: string; version: number }): string => `${p.number} v${p.version}`;
-
 // Null when the line had no base price: nothing was decided, so there is nothing to keep.
 export function toLineTrace(
     collector: PriceTraceCollector,
@@ -114,7 +128,7 @@ export function toLineTrace(
     const winner = collector.settle();
     return {
         ...collector.base,
-        percent: winner?.cappedPercent ?? winner?.percent ?? null,
+        percent: collector.stackedPercent ?? winner?.cappedPercent ?? winner?.percent ?? null,
         customerPrice,
         winner,
         candidates: collector.candidates,

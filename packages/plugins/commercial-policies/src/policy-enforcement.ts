@@ -6,7 +6,7 @@ export type EnforcementState = 'applied' | 'not-applied';
 export function enforcementOf(kind: PolicyKind, rules: PolicyRules): EnforcementState {
     if (kind === 'compatibility') {
         const { mode } = rules as CompatibilityRules;
-        return mode === 'largest-benefit' || mode === 'priority' || mode === 'cap'
+        return ['largest-benefit', 'priority', 'cap', 'stacking'].includes(mode)
             ? 'applied'
             : 'not-applied';
     }
