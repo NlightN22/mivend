@@ -68,3 +68,4 @@ Decided: an order may pick any site of its partner, for staff, acting mode and t
 another counterparty of the partner shows a warning and never blocks. No separate consignee or power-of-attorney field
 is required to enable it. The ERP accepts a site of another counterparty on an order (confirmed 2026-12-18 by the
 Integration Service from the ERP code, not tried live).
+Tracked in #519.

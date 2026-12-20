@@ -239,6 +239,13 @@ ordered quantity; this section is not implemented yet.
 - **Closing a debt with the bonus** (offset, offset act) is not built now; it is a low-priority follow-up, likely through
   ERP debt adjustments or separate documents.
 
+## Owner decisions (recorded 2026-12-20: top-up and pages)
+
+- **Difference on a repriced prepaid order** (#514): the order waits; collecting the difference is a separate
+  low-priority task (#517), where a simpler way such as debt covered oldest first is to be considered.
+- **Commercial terms pages** (2026-12-18, #479): the Authority page is removed, the setup is one tab under one menu
+  entry; Slice catalogue and Applicability scope stay.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12), superseded for the goal source by the decision of 2026-12-14 (a rebate goal follows a partner commitment or a typed figure): the contractual commitment stays on the contract and is entered once. A rebate agreement belongs to the partner and takes its goal from a partner commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.
