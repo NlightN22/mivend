@@ -1,0 +1,43 @@
+# ADR-010: line prices in the order event (design note, not built)
+
+Status: design only (2026-12-20). Nothing is published; the owner decides through the Integration Service session.
+
+## Problem
+
+`order.confirmed` (`OrderSubmitted`) carries per line only `productId`, `quantity`, `priceTypeId`, `unitId`, `lineUuid`
+and the order's `totalWithTax`. The Integration Service passes the first four on and drops the rest; 1C reprices the
+order itself (price type of the first line, its price register at load time, its own automatic discounts) and refills it
+on every change. A benefit that exists only here (marketing activity, special terms, gift, bundle) is therefore shown to
+the customer and not invoiced. Source: the Integration Service session and the 1C audit, read from code, not run live.
+
+## Our side
+
+Additive optional fields of `OrderSubmittedLine`, minor units of `currencyCode`, set only when every line of the order has
+them (an order is either fully priced by us or not at all):
+
+| Field | Meaning |
+| --- | --- |
+| `unitPriceWithTax` | price of one ordered unit (a pack when `unitId` is set) after every benefit, VAT included, rounded half up |
+| `lineAmountWithTax` | amount of the line, VAT included; the authority: the order total is the sum of the lines plus shipping |
+| `taxRatePercent` | VAT rate of the line |
+| `lineTaxAmount` | VAT contained in `lineAmountWithTax` |
+
+Rounding: the line amount is computed once per line (as the order does today) and is never recomputed from the unit
+price; the unit price is its quotient rounded half up, informational for 1C. A gift or bundle is already a lower line
+amount (ADR-010 mechanics), so it needs no field of its own. `discountAmount` against the list price is not sent: the
+trace stays here.
+
+Same fields on every re-send after an order change. Absent fields mean "price as today", so the change is
+forward-compatible; the version is a minor bump of event-contracts, published by us after the Integration Service has
+agreed the shape (skill publish-own-contract).
+
+## Integration Service and 1C (their side, for the record)
+
+The Integration Service adds the fields to the command DTO and mapping; both 1C handlers (create, change) take the line
+price and amount as given instead of the register price when the fields are present. Without the 1C change the fields
+have no effect.
+
+## Open for the owner
+
+Go or no-go for the 1C handlers, and whether an order that 1C prices differently should keep today's rule (1C wins on a
+mismatch, #114) or this one for portal-only benefits.
