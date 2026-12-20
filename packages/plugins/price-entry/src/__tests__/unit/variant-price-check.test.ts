@@ -1,6 +1,7 @@
 import { describe, expect, it, Mock, vi } from 'vitest';
 
 import { VariantPriceCheck } from '../../variant-price-check';
+import { LookupMemo } from '../../lookup-memo';
 
 const ctx = {} as never;
 const order = { id: '5' } as never;
@@ -21,7 +22,12 @@ describe('VariantPriceCheck', () => {
             customerPrice: 900,
             referencePrice: 900,
         });
-        expect(resolve).toHaveBeenCalledWith(ctx, '7', { order, quantity: 100 });
+        expect(resolve).toHaveBeenCalledWith(
+            ctx,
+            '7',
+            { order, quantity: 100 },
+            { memo: expect.any(LookupMemo) },
+        );
     });
 
     it('has no quote without a customer price', async () => {

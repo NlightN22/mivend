@@ -28,6 +28,7 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 | `order-cancellation` | reservation | Staff broadcast | A cancellation could not be completed or needs attention |
 | `erp-reconciliation` | erp-integration | The administrator who started the reconciliation | A new difference found by an ERP reconciliation run |
 | `point-confirmation-expired` | erp-integration | Staff broadcast | An order expired while its delivery point is unconfirmed and could not be cancelled |
+| `marketing-budget-exhausted` | price-entry | The author of the marketing activity | Its budget is spent, or an order being confirmed does not fit into the rest (#487); once per activity |
 | `payment-reconciliation` | acquiring | Staff broadcast | A payment reconciliation found a difference with the ERP |
 
 Staff notices `reservation-refused` and `point-confirmation-expired` store `<order number> <code>` as the first message line (a refused reserve adds its detail lines); the manager portal words title and text in the staff member's language (`utils/reservationNotice.ts`).

@@ -32,6 +32,7 @@
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-erp-order": "workspace:*",
         "@mivend/plugin-customer-pricing": "workspace:*",
+        "@mivend/plugin-notification": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-partners": "workspace:*",
         "@mivend/plugin-rebate": "workspace:*",

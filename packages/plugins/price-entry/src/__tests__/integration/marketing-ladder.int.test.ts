@@ -23,6 +23,7 @@ import { DiscountRegistryService } from '../../discount-registry.service';
 import { DiscountRule } from '../../discount-rule.entity';
 import { DiscountRuleService } from '../../discount-rule.service';
 import { MarketingActivity } from '../../marketing-activity.entity';
+import { MarketingBudgetConsumption } from '../../marketing-budget-consumption.entity';
 import { MarketingActivityService } from '../../marketing-activity.service';
 import { facetKey } from '../../order-aggregates';
 import { PriceTraceCollector } from '../../price-trace';
@@ -42,6 +43,7 @@ const ENTITIES = [
     DiscountRule,
     DiscountGrant,
     MarketingActivity,
+    MarketingBudgetConsumption,
 ];
 
 let dataSource: DataSource;

@@ -42,10 +42,19 @@ export class OrderDiscountService {
         return state;
     }
 
+    // Drops the cached state when something outside the order's own data changed the answer.
+    forget(order: Order): void {
+        this.cache.delete(order);
+    }
+
     // The same pass the promotion runs, uncached, with the rules considered kept per line (decision trace).
-    async traceFor(ctx: RequestContext, order: Order): Promise<Map<string, OrderLineTrace>> {
+    async traceFor(
+        ctx: RequestContext,
+        order: Order,
+        memo?: LookupMemo,
+    ): Promise<Map<string, OrderLineTrace>> {
         const traces = new Map<string, OrderLineTrace>();
-        await this.compute(ctx, order, traces);
+        await this.compute(ctx, order, traces, memo);
         return traces;
     }
 
@@ -53,9 +62,9 @@ export class OrderDiscountService {
         ctx: RequestContext,
         order: Order,
         traces?: Map<string, OrderLineTrace>,
+        memo: LookupMemo = new LookupMemo(),
     ): Promise<OrderDiscountState> {
         const state: OrderDiscountState = new Map();
-        const memo = new LookupMemo();
         await this.priceResolution.preload(ctx, order, memo);
         for (const line of order.lines) {
             if (hasManualPrice(line)) continue;

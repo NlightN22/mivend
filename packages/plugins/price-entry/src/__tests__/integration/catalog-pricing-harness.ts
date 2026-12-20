@@ -155,6 +155,10 @@ export async function createCatalogTables(ds: DataSource): Promise<void> {
     await ds.query(`CREATE TABLE product_variant_price_entry (id serial PRIMARY KEY,
         "createdAt" timestamp NOT NULL DEFAULT now(), "updatedAt" timestamp NOT NULL DEFAULT now(),
         "productExternalId" varchar NOT NULL, "priceTypeCode" varchar NOT NULL, price bigint NOT NULL)`);
+    // Read by the activity budget rule for portal rules; empty, so no activity has a budget.
+    await ds.query(`CREATE TABLE discount_registry_entry (id int, "ruleErpId" varchar);
+        CREATE TABLE marketing_activity (id int, "registryEntryId" int, budget bigint);
+        CREATE TABLE marketing_budget_consumption ("activityId" int, "orderId" int, amount bigint, status varchar)`);
 }
 
 // Customer 1 (user 1): customer_price_type WHOLESALE. Customer 2 (user 2): main contract RETAIL. Customer 3 (user 3): no price type, falls back to the branch default RETAIL.

@@ -145,6 +145,7 @@ export default {
             'threshold-not-reached': 'The purchase threshold was not reached',
             'trigger-quantity-not-reached': 'The trigger quantity was not reached',
             'condition-not-reached': 'A condition was not met',
+            'budget-exhausted': 'The budget of the marketing activity is used up',
             'grant-scope': 'The grant does not cover this product',
         },
     },

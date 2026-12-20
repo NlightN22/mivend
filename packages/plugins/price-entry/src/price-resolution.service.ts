@@ -10,6 +10,7 @@ import { PromoDiscountRuleService } from './promo-discount-rule.service';
 import { DiscountSetupRulesService } from './discount-setup-rules.service';
 import { getProductErpId, buildProductErpQuantities } from './promo-product-lookup';
 import { LookupMemo, memoized } from './lookup-memo';
+import { BUDGET_ORDER_KEY } from './marketing-budget-exclusion';
 import { VariantFacetsAndWeight, loadFacetsAndWeight, preloadOrderLookups } from './order-preload';
 import type { PriceTraceCollector } from './price-trace';
 import { buildAggregates } from './order-aggregates';
@@ -94,6 +95,7 @@ export class PriceResolutionService {
         const ruleContext = options?.orderRules === false ? undefined : orderContext;
         // The order's customer sets the price type: an admin-created order has an admin as activeUserId.
         const memo = options?.memo;
+        if (orderContext) memo?.set(BUDGET_ORDER_KEY, orderContext.order);
         const priceTypeCode = orderContext?.order.customerId
             ? await memoized(memo, `ptc:${String(orderContext.order.customerId)}`, () =>
                   this.priceEntryService.getPriceTypeCodeForCustomer(

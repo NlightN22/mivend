@@ -6,6 +6,7 @@ import { isMarkup } from './discount-benefit';
 import { DiscountGrant } from './discount-grant.entity';
 import type { DiscountRule } from './discount-rule.entity';
 import { outsideScope } from './document-scope-lookup';
+import { budgetExcludedRuleIds } from './marketing-budget-exclusion';
 import type { DocumentScopePort } from './document-scope.port';
 import { ladderCandidate, thresholdProgress } from './ladder-trace';
 import { type LookupMemo, memoized } from './lookup-memo';
@@ -48,6 +49,18 @@ export async function filterByGrantScope(
         counterpartyId,
         memo,
     );
+    const spent = await budgetExcludedRuleIds(
+        connection,
+        ctx,
+        // Only a rule its grant gives this customer can have a budget to be out of.
+        rules
+            .filter(r => {
+                const grant = grantByRuleId.get(grantRuleId(r));
+                return grant && named(grant) && !outside.has(grant.sourceApprovalRequestId);
+            })
+            .map(r => r.erpId),
+        memo,
+    );
     return rules.filter(rule => {
         const grant = grantByRuleId.get(grantRuleId(rule));
         const listed =
@@ -55,6 +68,10 @@ export async function filterByGrantScope(
         const covered = !!grant && named(grant) && !outside.has(grant.sourceApprovalRequestId);
         // A markup reaches its listed recipients only, never "everyone" by a missing grant.
         const inScope = isMarkup(rule) ? listed && covered : !grant || covered;
+        if (inScope && spent.has(rule.erpId)) {
+            trace?.add(ladderCandidate(rule, 'grant', false, 'budget-exhausted'));
+            return false;
+        }
         if (inScope && onlyRefused) return true;
         trace?.add(
             ladderCandidate(

@@ -9,6 +9,11 @@ export default {
     notSent: 'Not sent: no enabling date',
     clear: 'Clear date',
     types: {
+        'marketing-budget-exhausted': {
+            label: 'Marketing activity budget used up',
+            description:
+                'Sent to the author of a marketing activity when its budget is spent or cannot take another order; new orders that do not fit no longer get the discount.',
+        },
         'reservation-intervention': {
             label: 'Prepaid reservation needs manual intervention',
             description:

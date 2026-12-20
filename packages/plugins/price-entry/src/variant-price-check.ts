@@ -3,6 +3,7 @@ import type { ID } from '@vendure/common/lib/shared-types';
 import type { Order, RequestContext } from '@vendure/core';
 import type { LinePriceCheck, LinePriceQuote } from '@mivend/plugin-reservation';
 
+import { LookupMemo } from './lookup-memo';
 import { PriceResolutionService } from './price-resolution.service';
 
 // The same resolution the cart uses for the unit price; a variant without a customer price is not sold to them.
@@ -26,10 +27,13 @@ export class VariantPriceCheck implements LinePriceCheck {
         variantId: ID,
         quantity: number,
     ): Promise<LinePriceQuote | null> {
-        const { customerPrice } = await this.prices.resolve(ctx, String(variantId), {
-            order,
-            quantity,
-        });
+        // The memo carries the order, so a budgeted activity is judged as for this order.
+        const { customerPrice } = await this.prices.resolve(
+            ctx,
+            String(variantId),
+            { order, quantity },
+            { memo: new LookupMemo() },
+        );
         if (customerPrice === null) return null;
         // A placed line's reference is its list price, which already carries the customer discount.
         return { customerPrice, referencePrice: customerPrice };

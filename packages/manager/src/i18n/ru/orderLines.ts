@@ -148,6 +148,7 @@ const orderLines: typeof en = {
             'threshold-not-reached': 'Порог закупки не достигнут',
             'trigger-quantity-not-reached': 'Количество-триггер не достигнуто',
             'condition-not-reached': 'Условие не выполнено',
+            'budget-exhausted': 'Бюджет маркетинговой активности израсходован',
             'grant-scope': 'Выданная скидка не распространяется на этот товар',
         },
     },

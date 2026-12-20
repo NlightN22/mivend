@@ -1,4 +1,9 @@
 export default {
+    budgetNotice: {
+        title: 'Marketing activity budget used up',
+        message:
+            'Activity {number}: {consumed} of {budget} is taken. Orders that do not fit no longer get the discount; placed orders keep it.',
+    },
     page: { breadcrumb: 'Commercial terms / Marketing', title: 'Marketing activities' },
     views: {
         all: 'All',

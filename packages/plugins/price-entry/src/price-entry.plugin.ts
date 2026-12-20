@@ -20,6 +20,9 @@ import { DocumentTemplateService } from './document-template.service';
 import { LINE_PRICE_CHECK, ReservationPlugin } from '@mivend/plugin-reservation';
 import { VariantPriceCheck } from './variant-price-check';
 
+import { NotificationPlugin } from '@mivend/plugin-notification';
+import { marketingBudgetProcess } from './marketing-budget.process';
+import { marketingBudgetProviders } from './marketing-budget.providers';
 import { MarketingActivityResolver } from './marketing-activity.resolver';
 import { PartnerCounterpartyScopeService } from './partner-counterparty-scope.service';
 import { marketingActivitySchema } from './marketing-activity.schema';
@@ -119,6 +122,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         ErpOrderPlugin,
         NumberingPlugin,
         RebatePlugin,
+        NotificationPlugin,
         ReservationPlugin,
     ],
     entities: PRICE_ENTRY_ENTITIES,
@@ -162,6 +166,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         SpecialTermsContractDependent,
         DiscountRegistrySearchProvider,
         MarketingActivityService,
+        ...marketingBudgetProviders,
         DocumentTemplateService,
         DiscountGrantStopService,
         PartnerCounterpartyScopeService,
@@ -245,6 +250,7 @@ import { PRICE_ENTRY_ENTITIES } from './price-entry.entities';
         ];
         config.orderOptions.process = [
             ...(config.orderOptions.process ?? []),
+            marketingBudgetProcess,
             priceDecisionTraceProcess,
         ];
         config.schedulerOptions.tasks = [

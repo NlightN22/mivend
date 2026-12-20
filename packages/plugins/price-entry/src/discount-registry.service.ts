@@ -16,6 +16,8 @@ import {
     likeTerm,
     normalizeDocumentNumber,
     withAggregateLock,
+    findBounded,
+    KEYSET_CEILING,
 } from 'shared';
 import { DEFAULT_BENEFIT } from './discount-benefit';
 import { snapshotCounterparties } from './discount-registry-snapshot';
@@ -207,6 +209,16 @@ export class DiscountRegistryService {
         condition: string,
     ): SelectQueryBuilder<T> {
         return qb.innerJoin(DiscountRegistryEntry, 'entry', condition);
+    }
+
+    // Registry id to rule ERP id, for the documents behind the given rules.
+    async idsByRuleErpId(ctx: RequestContext, ruleErpIds: string[]): Promise<Map<number, string>> {
+        const rows = await findBounded(
+            this.connection.getRepository(ctx, DiscountRegistryEntry),
+            { where: { ruleErpId: In(ruleErpIds) }, select: { id: true, ruleErpId: true } },
+            KEYSET_CEILING,
+        );
+        return new Map(rows.map(r => [Number(r.id), r.ruleErpId as string]));
     }
 
     async findEntriesByIds(

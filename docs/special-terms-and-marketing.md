@@ -61,6 +61,13 @@ the customer-facing sentence is in `docs/commercial-terms-client.md`.
   (`sales x p / (100 - p)`, every sale assumed discounted). All customers count every customer, not only the price
   type's, and only for a viewer who sees them all. A product group the analytics filters cannot express counts all
   products (no cost estimate; unavailable for all customers). No trustworthy figure reads as unavailable.
+- **Budget.** It counts the discount money the activity's rule gives an order (price before the discount minus the
+  price paid, without VAT). It is booked when the order is confirmed (cart to payment), under a lock per activity,
+  given back on cancellation and dropped when the order returns to the cart. It is never overdrawn: an order takes
+  its whole amount or none of the activity. Once the budget is spent, carts no longer get the activity; placed orders
+  keep it. The author is notified once. Previews consume nothing (ADR-010; owner 2026-12-20).
+- Not booked: line edits after confirmation. A cart that does not fit into a budget that is not yet spent shows the
+  discount until it is confirmed, where its price is calculated again without it.
 - Discounts never add up: the largest one applies, and the card says so. There are no per-activity compatibility modes.
 - Threshold ladders are not offered. The engine can apply per-order weight or amount thresholds (one `DiscountRule` and
   grant per step), but the approval request, the customer's terms and the catalog tier badges (which ignore grant scope)

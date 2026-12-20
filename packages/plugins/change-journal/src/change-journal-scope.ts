@@ -28,6 +28,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     PartnerTerritoryBackfillLog:
         'append-only record of the partner membership backfill command, itself the audit record',
     ContractAmendment: HISTORY,
+    MarketingBudgetConsumption:
+        'ledger written by order confirmation and cancellation; the orders are journaled',
     ContractTypeSetting: 'seeded reference row, no write path',
     ContractFile:
         'uploaded file record; it carries its own uploader and time, a replacement is a new row',

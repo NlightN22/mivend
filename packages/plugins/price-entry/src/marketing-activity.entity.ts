@@ -38,6 +38,10 @@ export class MarketingActivity extends UuidEntity {
     })
     budget!: number | null;
 
+    // Set once, when the budget first cannot take an order or is spent in full; the notice goes then.
+    @Column({ type: 'timestamp', nullable: true })
+    budgetExhaustedAt!: Date | null;
+
     @Column({ type: 'varchar', default: 'discount' })
     kind!: MarketingActivityKind;
 
