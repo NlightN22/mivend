@@ -9,7 +9,6 @@ defineProps<{
     gaps: SummaryGap[];
     failed: boolean;
     next: OrderBenefits['next'];
-    secured: OrderBenefits['lines'];
     benefitsFailed: boolean;
     lines: { id: string; name: string }[];
 }>();
@@ -28,20 +27,6 @@ const { t } = useI18n();
             :variant="gap === 'changed' ? 'warning' : 'info'"
             >{{ t(`orderPriceSummary.gap.${gap}`) }}</MvNotice
         >
-        <p
-            v-for="line in secured.filter(l => l.securedQuantity < l.orderedQuantity)"
-            :key="line.orderLineId"
-            class="price-notes__secured"
-            data-testid="order-secured-line"
-        >
-            {{
-                t('orderBenefits.secured', {
-                    name: lines.find(l => l.id === line.orderLineId)?.name ?? '',
-                    ordered: line.orderedQuantity,
-                    secured: line.securedQuantity,
-                })
-            }}
-        </p>
         <p
             v-for="step in next"
             :key="step.orderLineId"
@@ -65,13 +50,6 @@ const { t } = useI18n();
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     overflow-wrap: anywhere;
-}
-
-.price-notes__secured {
-    margin: 0;
-    color: var(--app-stock-low-fg);
-    font-size: 13px;
-    text-align: right;
 }
 
 .price-notes__next {

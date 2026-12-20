@@ -51,10 +51,12 @@ export default {
         orders: 'My orders',
     },
     secured: {
-        line: '{secured} of {ordered} in stock or reserved',
-        linePacks: '{secured} of {ordered} ({unit}) in stock or reserved',
+        of: '{secured} of {ordered}',
+        inStock: 'In stock: {count}',
+        reserved: 'Reserved: {count}',
+        notReserved: 'In stock, not reserved: {count}',
         ordered: 'Ordered: {value}',
-        secured: 'In stock or reserved: {value}',
+        secured: 'In stock: {value}',
         missing: 'To the next step: {value}',
     },
     discount: {

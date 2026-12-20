@@ -23,6 +23,8 @@ import { toDocRow, type OrderDocRow } from '../../utils/orderDocFlags';
 import { lineProblems } from '../../utils/orderLineProblems';
 import { buildLineRows } from '../../utils/orderLineRows';
 import { orderLineColumns } from '../../utils/orderLineColumns';
+import { withSecuredNote } from '../../utils/securedLineNotes';
+import type { OrderBenefits } from '../../api/orderBenefits';
 import { lineNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderAddRow from './OrderAddRow.vue';
 import OrderLineDiscount from './OrderLineDiscount.vue';
@@ -46,6 +48,7 @@ const props = defineProps<{
     edit: ReturnType<typeof useOrderLineEdit>;
     retro: Map<string, LineBonus> | null;
     panelNotes: PanelNotes;
+    secured: OrderBenefits['lines'];
     lines: OrderDetailLine[];
     currencyCode: string;
     editable: boolean;
@@ -117,7 +120,11 @@ const rows = computed<OrderDocRow[]>(() =>
             lineProblems(
                 row,
                 props.consequences,
-                lineNotes(props.panelNotes, row.line.productVariant.sku),
+                withSecuredNote(
+                    lineNotes(props.panelNotes, row.line.productVariant.sku),
+                    row,
+                    props.secured,
+                ),
             ),
             props,
         ),

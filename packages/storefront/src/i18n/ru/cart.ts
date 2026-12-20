@@ -53,10 +53,12 @@ const ru: typeof en = {
         orders: 'Мои заказы',
     },
     secured: {
-        line: 'В наличии или в резерве: {secured} из {ordered}',
-        linePacks: 'В наличии или в резерве: {secured} из {ordered} ({unit})',
+        of: '{secured} из {ordered}',
+        inStock: 'В наличии: {count}',
+        reserved: 'В резерве: {count}',
+        notReserved: 'В наличии, не зарезервировано: {count}',
         ordered: 'Заказано: {value}',
-        secured: 'В наличии или в резерве: {value}',
+        secured: 'В наличии: {value}',
         missing: 'До следующей ступени: {value}',
     },
     discount: {

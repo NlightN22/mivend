@@ -15,8 +15,8 @@ import { assetUrl } from '../../composables/assetUrl';
 import { useFavoritesStore } from '../../stores/favorites';
 import { useCartStore, type CartLine } from '../../stores/cart';
 import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
+import { isShortSecured, securedNumber } from '../../components/securedCount';
 import CartLinePrice from '../../components/CartLinePrice.vue';
-import SecuredNote from '../../components/SecuredNote.vue';
 import CartNextBenefit from './CartNextBenefit.vue';
 import LinePriceExplanation from '../orders/LinePriceExplanation.vue';
 import { brandOf } from '../../utils/brand';
@@ -92,6 +92,19 @@ const discountReason = computed(() => {
     return discountLineReason(brand.value, discountPercent.value);
 });
 
+const shortSecured = computed(() =>
+    isShortSecured(props.line.quantity, props.line.securedQuantity),
+);
+const shortHint = computed((): string | undefined => {
+    if (!shortSecured.value) return undefined;
+    const ratio = salesUnit.value?.ratio;
+    const count = t('secured.of', {
+        secured: securedNumber(props.line.securedQuantity ?? 0, ratio),
+        ordered: securedNumber(props.line.quantity, ratio),
+    });
+    return t('secured.inStock', { count });
+});
+
 const stockVariant = computed(() => stockVariantFromLevel(props.line.productVariant.stockLevel));
 
 async function onQtyChange(newQty: number): Promise<void> {
@@ -115,7 +128,7 @@ function cancelRemove(): void {
 </script>
 
 <template>
-    <article class="cart-item">
+    <article class="cart-item" :class="{ 'cart-item--short': shortSecured || line.shortOfStock }">
         <MvCheckbox
             class="cart-item__check"
             :model-value="checked"
@@ -149,7 +162,6 @@ function cancelRemove(): void {
             </div>
             <div class="cart-item__pills">
                 <MvStockBadge :variant="stockVariant" :labels="labels.stock" />
-                <ShortOfStockMark v-if="line.shortOfStock" />
                 <MvStatusBadge
                     v-if="line.productVariant.availableForOrder === false"
                     variant="danger"
@@ -157,11 +169,6 @@ function cancelRemove(): void {
                     {{ t('cart.unavailable') }}
                 </MvStatusBadge>
             </div>
-            <SecuredNote
-                :ordered="line.quantity"
-                :secured="line.securedQuantity"
-                :unit="salesUnit"
-            />
             <CartNextBenefit :line-id="line.id" :sales-unit="salesUnit" />
             <div class="cart-item__links">
                 <MvFavoriteButton :is-favorited="isFavorited" @toggle="toggleFavorite" />
@@ -216,15 +223,17 @@ function cancelRemove(): void {
                     >{{ t('common.no') }}</MvButton
                 >
             </div>
-            <MvQtyStepper
-                v-else
-                editable
-                :model-value="stepperQty"
-                :min="0"
-                :step="salesUnit?.packStep ?? 1"
-                :labels="labels.stepper"
-                @update:model-value="onQtyChange"
-            />
+            <div v-else class="cart-item__qty-row">
+                <MvQtyStepper
+                    editable
+                    :model-value="stepperQty"
+                    :min="0"
+                    :step="salesUnit?.packStep ?? 1"
+                    :labels="labels.stepper"
+                    @update:model-value="onQtyChange"
+                />
+                <ShortOfStockMark v-if="shortSecured || line.shortOfStock" :text="shortHint" />
+            </div>
             <div v-if="salesUnit && !confirmingRemove" class="cart-item__qty-note">
                 {{ t('cartItem.packTotal', { unit: salesUnit.name, n: line.quantity }) }}
             </div>
@@ -237,6 +246,14 @@ function cancelRemove(): void {
 </template>
 
 <style scoped>
+.cart-item--short {
+    box-shadow: inset 3px 0 0 var(--app-warn-fg);
+}
+.cart-item__qty-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 .cart-item {
     display: grid;
     grid-template-columns: 28px 96px minmax(0, 1fr) 112px 150px 120px;

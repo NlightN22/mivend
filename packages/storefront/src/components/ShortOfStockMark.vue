@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { IconAlertTriangleFilled } from '@tabler/icons-vue';
 import { MvTooltip } from '@mivend/ui-kit';
+
+defineProps<{ text?: string }>();
 </script>
 
 <template>
@@ -10,12 +12,12 @@ import { MvTooltip } from '@mivend/ui-kit';
                 type="button"
                 class="short-of-stock"
                 data-test="short-of-stock"
-                :aria-label="$t('cart.shortOfStock')"
+                :aria-label="text ?? $t('cart.shortOfStock')"
             >
                 <IconAlertTriangleFilled :size="18" aria-hidden="true" />
             </button>
         </template>
-        {{ $t('cart.shortOfStock') }}
+        {{ text ?? $t('cart.shortOfStock') }}
     </MvTooltip>
 </template>
 

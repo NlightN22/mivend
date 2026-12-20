@@ -244,6 +244,7 @@ watch([orderId, reservations], () => {
                 :edit="edit"
                 :retro="retro.shown.value ? retro.byLine.value : null"
                 :panel-notes="panelNotes"
+                :secured="orderBenefits.benefits.value?.lines ?? []"
                 :lines="order.lines"
                 :currency-code="order.currencyCode"
                 :editable="editable"
@@ -285,7 +286,6 @@ watch([orderId, reservations], () => {
                         :gaps="price.gaps.value"
                         :failed="price.failed.value"
                         :next="orderBenefits.benefits.value?.next ?? []"
-                        :secured="orderBenefits.benefits.value?.lines ?? []"
                         :benefits-failed="orderBenefits.failed.value"
                         :lines="benefitLines"
                     />

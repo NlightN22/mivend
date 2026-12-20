@@ -4,8 +4,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvLineChangeCell, MvStatusBadge } from '@mivend/ui-kit';
 import type { OrderDetail } from './useOrderDetail';
-import SecuredNote from '../../components/SecuredNote.vue';
 import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
+import { isShortSecured, securedNumber } from '../../components/securedCount';
 import { formatAmount } from './orderFormat';
 import LinePriceExplanation from './LinePriceExplanation.vue';
 import { useLineChanges } from './useLineChanges';
@@ -13,7 +13,17 @@ import { useLineChanges } from './useLineChanges';
 const props = defineProps<{ order: OrderDetail }>();
 const { t } = useI18n();
 const { hasChanges, changeOf } = useLineChanges(() => props.order);
-const anyReserved = computed(() => props.order.lines.some(line => line.reserved));
+type Line = OrderDetail['lines'][number];
+const isShort = (line: Line): boolean => isShortSecured(line.quantity, line.securedQuantity);
+const showReserve = computed(() => props.order.lines.some(line => line.reserved || isShort(line)));
+
+const shortCount = (line: Line): string =>
+    t('secured.of', {
+        secured: securedNumber(line.securedQuantity ?? 0),
+        ordered: securedNumber(line.quantity),
+    });
+const shortHint = (line: Line): string =>
+    t(line.reserved ? 'secured.reserved' : 'secured.notReserved', { count: shortCount(line) });
 
 function formatUntil(iso: string): string {
     return formatDate(iso, { day: 'numeric', month: 'long' });
@@ -33,7 +43,7 @@ function formatUntil(iso: string): string {
                 <tr>
                     <th>{{ t('orders.detail.sku') }}</th>
                     <th>{{ t('orders.detail.product') }}</th>
-                    <th v-if="anyReserved">{{ t('orders.detail.reserve') }}</th>
+                    <th v-if="showReserve">{{ t('orders.detail.reserve') }}</th>
                     <th class="olt-num">
                         {{
                             hasChanges ? t('orders.detail.changes.ordered') : t('orders.detail.qty')
@@ -50,24 +60,32 @@ function formatUntil(iso: string): string {
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="line in order.lines" :key="line.id">
+                <tr
+                    v-for="line in order.lines"
+                    :key="line.id"
+                    :class="{ 'olt-short': isShort(line) || line.shortOfStock }"
+                >
                     <td class="olt-sku">{{ line.productVariant.sku }}</td>
                     <td class="olt-product">
                         {{ line.productVariant.product.name }}
-                        <ShortOfStockMark v-if="line.shortOfStock" />
-                        <SecuredNote :ordered="line.quantity" :secured="line.securedQuantity" />
+                        <ShortOfStockMark v-if="line.shortOfStock && !isShort(line)" />
                     </td>
-                    <td v-if="anyReserved" class="olt-reserve">
-                        <template v-if="line.reserved">
-                            <MvStatusBadge variant="success">{{
-                                t('orders.detail.reserved')
-                            }}</MvStatusBadge>
-                            <span v-if="line.reservedUntil" class="olt-until">{{
-                                t('orders.detail.reservedUntil', {
-                                    date: formatUntil(line.reservedUntil),
-                                })
-                            }}</span>
-                        </template>
+                    <td v-if="showReserve" class="olt-reserve">
+                        <span v-if="isShort(line)" class="olt-warn" data-testid="secured-count">
+                            {{ shortCount(line) }}
+                            <ShortOfStockMark :text="shortHint(line)" />
+                        </span>
+                        <span v-else-if="line.reserved && line.securedQuantity != null">
+                            {{ securedNumber(line.securedQuantity) }}
+                        </span>
+                        <MvStatusBadge v-else-if="line.reserved" variant="success">{{
+                            t('orders.detail.reserved')
+                        }}</MvStatusBadge>
+                        <span v-if="line.reserved && line.reservedUntil" class="olt-until">{{
+                            t('orders.detail.reservedUntil', {
+                                date: formatUntil(line.reservedUntil),
+                            })
+                        }}</span>
                     </td>
                     <td class="olt-num">{{ line.quantity }}</td>
                     <td v-if="hasChanges" class="olt-num">
@@ -153,8 +171,15 @@ function formatUntil(iso: string): string {
 .olt-reserve {
     white-space: nowrap;
 }
+.olt-warn {
+    color: var(--app-warn-fg);
+    font-weight: 850;
+}
+.olt-short td:first-child {
+    box-shadow: inset 3px 0 0 var(--app-warn-fg);
+}
 .olt-until {
-    margin-left: 6px;
+    display: block;
     color: var(--app-nav-label);
     font-size: 12px;
 }
