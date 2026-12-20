@@ -14,7 +14,7 @@ function keys(value: unknown, prefix = ''): string[] {
 }
 
 describe('setup catalogue rows', () => {
-    it('marks the calculated metrics and lists only published templates that use them', () => {
+    it('marks the calculated metrics and lists the published and draft templates that use them', () => {
         const rows = metricRows(
             { metrics: ['turnover', 'frequency'], calculatedMetrics: ['turnover'] },
             [
@@ -31,7 +31,7 @@ describe('setup catalogue rows', () => {
                 id: 'turnover',
                 calculated: true,
                 state: 'yes',
-                templates: 'a',
+                templates: 'a, b',
             }),
             expect.objectContaining({
                 id: 'frequency',

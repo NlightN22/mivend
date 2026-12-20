@@ -31,7 +31,7 @@ export function metricRows(
     return options.metrics.map(code => {
         const calculated = options.calculatedMetrics.includes(code);
         const names = templates
-            .filter(tpl => tpl.status === 'published' && tpl.metrics.includes(code))
+            .filter(tpl => tpl.status !== 'retired' && tpl.metrics.includes(code))
             .map(templateName)
             .sort((a, b) => a.localeCompare(b));
         return {

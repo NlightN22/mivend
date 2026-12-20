@@ -8,7 +8,7 @@ export default {
         columns: {
             name: 'Metric',
             state: 'State',
-            templates: 'Published templates',
+            templates: 'Templates',
         },
     },
     calculation: {
@@ -33,6 +33,6 @@ export default {
         hint: 'The financial limits of commercial terms are kept as limits in the Limits tab.',
         emptyTitle: 'No separate financial policy yet',
         emptyMessage:
-            'The price floor and the rebate reserve are computed from the data of the terms themselves, not from a setting, so there is nothing to show here. Limits are in the Limits tab.',
+            'The price floor and the rebate reserve are computed from the data of the terms themselves, not from a setting, so there is nothing to show here. Nothing here is read into approvals. Limits are in the Limits tab.',
     },
 };
