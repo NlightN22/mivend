@@ -288,6 +288,12 @@ Choices made in implementing the activity budget (#487), open to change by the o
   no self-service path; the order is released by a change, an approval of the new total, or cancelled.
   Collecting the difference is #517.
 
+## Choices made for template settings (#482), open to change by the owner
+
+- **Financial control level** (`standard`, `enhanced`) stays a stored, versioned label of the template, shown on the template and in Setup. Nothing reads it into an approval or a check: what "enhanced" changes (an extra approver, a lower reserve threshold, a stricter floor) is the owner's decision, and the template cannot weaken a control that applies without it.
+- **Compatibility per template** (`largest-benefit`, `stackable`) is the template's declared intent and the default offered in the overlap approval. The effective rule is still the policy chosen in the approval of the overlap (`docs/rebate-overlap.md`) and the price compatibility policy; a template value never overrides them.
+- **Publishing** the ready draft templates is a data change on each environment made by an administrator with `ManageCommercialSettings`, never by a migration or a code default.
+
 ## Open decisions (a short note before the stage that uses each)
 
 1. Decided (owner, 2026-12-12), superseded for the goal source by the decision of 2026-12-14 (a rebate goal follows a partner commitment or a typed figure): the contractual commitment stays on the contract and is entered once. A rebate agreement belongs to the partner and takes its goal from a partner commitment or from a figure entered in the agreement itself. Its fact is the sales of the counterparties that belonged to the partner on the sale date (the dated link); when a counterparty moves in the middle of a period, its later sales and commitments follow it to the new partner and its plans follow by the existing plan-transfer rule (a plan moves from the next period; a transfer inside a plan period goes through the approval task), not at once, earlier sales stay with the old one, and the manager is warned that the composition changed. The client under a counterparty sees its own contract commitments in full and, for a partner agreement, its own contribution and step without the figures of other counterparties.
