@@ -27,6 +27,7 @@ export default {
             inReview: 'Your application is under review.',
             declined: 'Your application was declined.',
             rejoinFrom: 'You can apply again from {date}.',
+            reapplyAfter: 'You can apply again after {date}.',
             apply: 'Apply again',
             confirmText: 'Apply to rejoin program {number}? Earlier progress is not restored.',
             comment: 'Comment',
@@ -38,6 +39,7 @@ export default {
                 PROGRAM_ENDED: 'The program has ended.',
                 REJOIN_TOO_EARLY: 'It is too early to apply again.',
                 FIRST_JOIN_BY_MANAGER: 'Ask your manager to join this program.',
+                REAPPLY_TOO_SOON: 'Wait 24 hours after a declined application.',
             },
         },
         open: {

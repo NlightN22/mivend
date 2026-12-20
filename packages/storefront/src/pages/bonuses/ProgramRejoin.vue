@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvModal, MvNotice, MvTextarea } from '@mivend/ui-kit';
 import { useActingMode } from '../../composables/useActingMode';
+import { formatDate } from '../../i18n/format';
 import { formatDay } from './bonusView';
 import type { BonusProgram } from './useProgramProgress';
 
@@ -43,6 +44,18 @@ const errorText = (code: string): string =>
         </p>
         <p v-if="program.rejoinFrom" class="bon-muted">
             {{ t('bonuses.participation.rejoinFrom', { date: formatDay(program.rejoinFrom) }) }}
+        </p>
+        <p v-if="program.reapplyAfter" class="bon-muted">
+            {{
+                t('bonuses.participation.reapplyAfter', {
+                    date: formatDate(program.reapplyAfter, {
+                        day: 'numeric',
+                        month: 'long',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                    }),
+                })
+            }}
         </p>
         <MvButton
             v-if="program.canRejoin && !acting.isActing.value"

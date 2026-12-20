@@ -23,7 +23,8 @@ export type RebateProgramErrorCode =
     | 'RECIPIENT_LOCKED'
     | 'ACCEPTANCE_NOT_REQUIRED'
     | 'TERMS_VERSION_CHANGED'
-    | 'FIRST_JOIN_BY_MANAGER';
+    | 'FIRST_JOIN_BY_MANAGER'
+    | 'REAPPLY_TOO_SOON';
 
 export class RebateProgramError extends Error {
     constructor(

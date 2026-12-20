@@ -59,6 +59,7 @@ export interface ClientRebateProgram {
     exitedOn: string | null;
     canRejoin: boolean;
     rejoinFrom: string | null;
+    reapplyAfter: Date | null;
     settlements: Array<Record<string, unknown>>;
 }
 
@@ -70,6 +71,7 @@ type Row = Omit<
     | 'needsAcceptance'
     | 'canRejoin'
     | 'rejoinFrom'
+    | 'reapplyAfter'
     | 'settlements'
 > &
     Omit<RejoinFacts, 'participation'>;
@@ -98,6 +100,8 @@ export class RebateClientProgramReadService {
             `SELECT p.uuid, p.number, p.status, p.currency, p."periodFrom"::text AS "periodFrom", p."periodTo"::text AS "periodTo",
                     p."settlementInterval", p.metric, p.scale, p.assortment, p."goalKind", t.definition -> 'joiningModes' AS "joiningModes",
                     x.status AS participation, x."exitedOn"::text AS "exitedOn", x."previousExitDate"::text AS "previousExitDate",
+                    CASE WHEN x.status = 'declined' THEN x."updatedAt" END AS "declinedAt",
+                    CASE WHEN x.status = 'declined' THEN x."updatedAt" END AS "declinedAt",
                     x."goalAmount"::float8 AS "goalAmount",
                     CASE WHEN p."limitPerParticipant" IS NOT NULL THEN GREATEST(p."limitPerParticipant" - ${partnerTakenSql('p.uuid', 'x."partnerUuid"', 'x.uuid')}, 0) END::float8 AS "limitAmount", p."requiresAcceptance", p.version AS "termsVersion",
                     (SELECT max(a."termsVersion") FROM rebate_program_acceptance a
@@ -114,12 +118,12 @@ export class RebateClientProgramReadService {
         );
         const today = new Date().toISOString().slice(0, 10);
         const result: ClientRebateProgram[] = [];
-        for (const { goalKind, joiningModes, previousExitDate, ...row } of rows) {
+        for (const { goalKind, joiningModes, previousExitDate, declinedAt, ...row } of rows) {
             const started = row.periodFrom <= today;
             const joined = row.participation === 'joined';
             const running = row.status !== 'ended' && row.periodTo >= today;
             const offer = await rejoinOffer(
-                { ...row, goalKind, joiningModes, previousExitDate },
+                { ...row, goalKind, joiningModes, previousExitDate, declinedAt },
                 today,
                 () => isInScope(this.connection, ctx, this.scopes, row.uuid, partner),
             );

@@ -75,7 +75,7 @@ beforeAll(async () => {
         channel varchar, "acceptedByCustomerId" int, "acceptedByUserId" int, "acceptedByName" varchar, "acceptedAt" timestamp, note varchar,
         UNIQUE ("programUuid", "partnerUuid", "termsVersion"))`);
     await db.query(`CREATE TABLE rebate_program_participation ("countedFrom" date, "previousExitDate" date, attempt int default 1, "rejoinComment" varchar, id serial primary key, uuid uuid, "programUuid" uuid, "partnerUuid" uuid,
-        "goalAmount" bigint, status varchar default 'joined', "exitedOn" date, "publishedToClient" boolean default false)`);
+        "goalAmount" bigint, status varchar default 'joined', "exitedOn" date, "publishedToClient" boolean default false, "updatedAt" timestamp default now())`);
     await db.query(
         `CREATE TABLE rebate_accrual_slice ("agreementUuid" uuid, "programUuid" uuid, "amountAccrued" bigint)`,
     );
@@ -192,6 +192,7 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             exitedOn: null,
             canRejoin: false,
             rejoinFrom: null,
+            reapplyAfter: null,
             settlements: [],
             progress: {
                 ratePercent: 2,
@@ -294,6 +295,24 @@ describe('RebateClientProgramReadService on real Postgres', () => {
             expect((await service.list(ctx()))[0]).toMatchObject({ canRejoin: true });
             verdict = 'unknown';
             expect((await service.list(ctx()))[0]).toMatchObject({ canRejoin: false });
+        });
+
+        it('keeps a declined application waiting for 24 hours, then offers it again', async () => {
+            await db.query(
+                `UPDATE rebate_program_participation SET status = 'declined', "previousExitDate" = current_date - 1,
+                        "updatedAt" = now() WHERE "partnerUuid" = $1`,
+                [P1],
+            );
+            const [waiting] = await service.list(ctx());
+            expect(waiting).toMatchObject({ canRejoin: false, participation: 'declined' });
+            expect(waiting.reapplyAfter).toBeInstanceOf(Date);
+            await db.query(
+                `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours'`,
+            );
+            expect((await service.list(ctx()))[0]).toMatchObject({
+                canRejoin: true,
+                reapplyAfter: null,
+            });
         });
 
         it('lists the settlements of the own participations only', async () => {

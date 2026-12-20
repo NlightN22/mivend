@@ -350,6 +350,9 @@ type ClientRebateProgram {
   periodTo: String!
   progress: ClientRebateProgramProgress
 
+  """A declined application can be filed again only after this moment."""
+  reapplyAfter: DateTime
+
   """Day from which the application can be filed, when not yet."""
   rejoinFrom: String
 

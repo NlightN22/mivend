@@ -249,6 +249,10 @@ describe('a portal application of the client', () => {
         );
         await db.query(`ALTER TABLE administrator ADD COLUMN IF NOT EXISTS "deletedAt" timestamp`);
         await db.query(`TRUNCATE partner_owner_assignment, staff_position RESTART IDENTITY`);
+        await db.query(
+            `CREATE TABLE IF NOT EXISTS employee_manager ("erpId" varchar, "managerErpIds" text[], "isActive" boolean default true, "isDeleted" boolean default false)`,
+        );
+        await db.query(`TRUNCATE employee_manager`);
         await db.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('owner-erp')`);
         await db.query(`INSERT INTO staff_position ("administratorId") VALUES ('1')`);
         await db.query(
@@ -287,5 +291,30 @@ describe('a portal application of the client', () => {
         await db.query(`TRUNCATE partner_owner_assignment`);
         expect(await code(apply(uuid))).toBe('NO_ERP_ID');
         expect(await rows()).toBe(1);
+    });
+
+    it('refuses a manager who is a head, because Work would skip the approver step of the initiator', async () => {
+        const uuid = await left();
+        await publish();
+        await db.query(
+            `INSERT INTO employee_manager ("erpId", "managerErpIds") VALUES ('sub-1', ARRAY['owner-erp'])`,
+        );
+        expect(await code(apply(uuid))).toBe('NO_ERP_ID');
+    });
+
+    it('makes a declined client wait 24 hours before the next application', async () => {
+        const uuid = await left();
+        await publish();
+        const first = await apply(uuid);
+        await db.query(
+            `UPDATE rebate_program_participation SET status = 'declined', "updatedAt" = now() WHERE uuid = $1`,
+            [first],
+        );
+        expect(await code(apply(uuid))).toBe('REAPPLY_TOO_SOON');
+        await db.query(
+            `UPDATE rebate_program_participation SET "updatedAt" = now() - interval '25 hours' WHERE uuid = $1`,
+            [first],
+        );
+        expect(await code(apply(uuid))).toBe('ok');
     });
 });

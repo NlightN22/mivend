@@ -2,6 +2,7 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { AssortmentTerms } from './rebate-assortment';
+import { reapplyAfter } from './rebate-client-application';
 import { partnerTakenSql } from './rebate-participant-limit';
 import type { SettlementInterval } from './rebate-periods';
 import { programScope } from './rebate-program-scope';
@@ -36,11 +37,13 @@ export interface RejoinFacts {
     joiningModes: string[] | null;
     exitedOn: string | null;
     previousExitDate: string | null;
+    declinedAt: Date | null;
 }
 
 export interface RejoinOffer {
     canRejoin: boolean;
     rejoinFrom: string | null;
+    reapplyAfter: Date | null;
 }
 
 const nextDay = (day: string): string =>
@@ -71,7 +74,7 @@ export async function rejoinOffer(
     today: string,
     inScope: () => Promise<boolean>,
 ): Promise<RejoinOffer> {
-    const none = { canRejoin: false, rejoinFrom: null };
+    const none = { canRejoin: false, rejoinFrom: null, reapplyAfter: null };
     const left = facts.participation === 'exited' || facts.participation === 'declined';
     const exit = facts.participation === 'declined' ? facts.previousExitDate : facts.exitedOn;
     const open = facts.status === 'active' && facts.periodTo >= today;
@@ -80,9 +83,11 @@ export async function rejoinOffer(
         (facts.joiningModes ?? []).includes('manager');
     if (!left || !exit || !open || !selfService || !(await inScope())) return none;
     const counted = today > facts.periodFrom ? today : facts.periodFrom;
-    if (counted > exit) return { canRejoin: true, rejoinFrom: null };
+    const pause = facts.declinedAt ? reapplyAfter(facts.declinedAt) : null;
+    if (pause && pause > new Date()) return { ...none, reapplyAfter: pause };
+    if (counted > exit) return { canRejoin: true, rejoinFrom: null, reapplyAfter: null };
     const from = nextDay(exit);
-    return { canRejoin: false, rejoinFrom: from <= facts.periodTo ? from : null };
+    return { ...none, rejoinFrom: from <= facts.periodTo ? from : null };
 }
 
 // Published running programmes whose participant rules the own partner matches and that its list does not already show.

@@ -7,6 +7,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { RebateFactPort } from '../../rebate-fact-source';
 import {
     RebateParticipationApprovalPort,
@@ -189,6 +190,7 @@ export async function startProgramHarness(name: string): Promise<void> {
         new RebateFactPort(),
         approval,
         accessScope as never,
+        new ReportingHierarchyService(connection),
     );
     decisions = new RebateParticipationApprovalService(connection, new RebateFactPort());
     reads = new RebateProgramReadService(connection, facts as never);

@@ -10,6 +10,7 @@ export interface ParticipationState {
     exitedOn: string | null;
     previousExitDate: string | null;
     attempt: number;
+    updatedAt: Date;
 }
 
 export interface ParticipationValues {
@@ -42,7 +43,7 @@ export async function currentParticipation(
         connection,
         ctx,
         `SELECT uuid, status, "joinedAt"::date::text AS "joinedOn", "exitedOn"::text AS "exitedOn",
-                "previousExitDate"::text AS "previousExitDate", attempt
+                "previousExitDate"::text AS "previousExitDate", attempt, "updatedAt"
            FROM rebate_program_participation WHERE "programUuid" = $1 AND "partnerUuid" = $2
           ORDER BY (status <> 'exited') DESC, id DESC LIMIT 1`,
         [programUuid, partnerUuid],

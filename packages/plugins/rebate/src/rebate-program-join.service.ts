@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { AccessScopeService } from '@mivend/plugin-access-control';
+import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { RebateProgramStatus } from './entities/rebate-program.entity';
 import { validDay } from './rebate-agreement-validate';
-import { isVisibleToClient, partnerManagerErpId } from './rebate-client-application';
+import { isVisibleToClient, partnerManagerErpId, reapplyAfter } from './rebate-client-application';
 import { goalIsAmbiguous, snapshotGoalCommitment } from './rebate-goal';
 import { RebateFactPort } from './rebate-fact-source';
 import { RebateParticipationApprovalPort } from './rebate-participation-approval.port';
@@ -55,8 +55,12 @@ function rejoinOf(
     existing: ParticipationState,
     program: ProgramRow,
     comment: string | null | undefined,
+    channel: JoinChannel,
 ): RejoinValues {
     const declined = existing.status === 'declined';
+    if (channel === 'client' && declined && reapplyAfter(existing.updatedAt) > new Date()) {
+        throw new RebateProgramError('REAPPLY_TOO_SOON');
+    }
     const previousExitDate = declined ? existing.previousExitDate : existing.exitedOn;
     const today = new Date().toISOString().slice(0, 10);
     const countedFrom = today > program.periodFrom ? today : program.periodFrom;
@@ -80,6 +84,7 @@ export class RebateProgramJoinService {
         private readonly facts: RebateFactPort,
         private readonly approval: RebateParticipationApprovalPort,
         private readonly accessScope: AccessScopeService,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     async join(
@@ -96,7 +101,7 @@ export class RebateProgramJoinService {
         const partnerId = await this.partnerId(ctx, input.partnerUuid);
         const initiatorErpId =
             channel === 'client'
-                ? await partnerManagerErpId(this.connection, ctx, input.partnerUuid)
+                ? await partnerManagerErpId(this.connection, ctx, input.partnerUuid, this.hierarchy)
                 : await this.accessScope.getActorErpId(ctx);
         return withAggregateLock(
             this.connection,
@@ -162,7 +167,9 @@ export class RebateProgramJoinService {
                     goalIssues.push('VOLUME_GOAL_NOT_ALLOWED');
                 }
                 if (goalIssues.length > 0) throw new RebateProgramError('INVALID', goalIssues);
-                const rejoin = existing ? rejoinOf(existing, program, input.comment) : null;
+                const rejoin = existing
+                    ? rejoinOf(existing, program, input.comment, channel)
+                    : null;
                 if (rejoin && !initiatorErpId) throw new RebateProgramError('NO_ERP_ID');
                 const clash = await overlappingRebate(this.connection, txCtx, this.facts, {
                     owner: { kind: 'program', uuid: input.programUuid },

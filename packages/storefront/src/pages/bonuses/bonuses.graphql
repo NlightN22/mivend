@@ -102,6 +102,7 @@ query RebateProgramsForMe {
         exitedOn
         canRejoin
         rejoinFrom
+        reapplyAfter
         scale {
             threshold
             ratePercent

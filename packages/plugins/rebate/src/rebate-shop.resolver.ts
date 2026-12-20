@@ -31,6 +31,7 @@ const CLIENT_CODES: RebateProgramErrorCode[] = [
     'PROGRAM_ENDED',
     'REJOIN_TOO_EARLY',
     'FIRST_JOIN_BY_MANAGER',
+    'REAPPLY_TOO_SOON',
 ];
 
 function forClient(error: unknown): never {

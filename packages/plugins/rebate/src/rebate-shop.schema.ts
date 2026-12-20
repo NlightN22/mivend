@@ -121,6 +121,8 @@ export const rebateShopSchema: DocumentNode = gql`
         canRejoin: Boolean!
         "Day from which the application can be filed, when not yet."
         rejoinFrom: String
+        "A declined application can be filed again only after this moment."
+        reapplyAfter: DateTime
         settlements: [ClientRebateSettlement!]!
     }
 
