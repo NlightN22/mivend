@@ -3616,153 +3616,6 @@ input CustomerListOptions {
   take: Int
 }
 
-type CustomerPlanTotal {
-  draftOnly: Boolean!
-  missingPrimary: Boolean!
-  missingProduct: Boolean!
-  notAdded: Boolean!
-
-  """
-  Part of the customer belongs to a territory the caller may not see; nothing else is told about it.
-  """
-  otherTerritory: Boolean!
-  partnerId: ID!
-
-  """Null for a partner outside the caller's partner scope."""
-  partnerName: String
-  partnerNumber: String
-  parts: [CustomerPlanTotalPart!]!
-  primaryAmount: Money
-  productAmount: Money
-
-  """
-  Sum of the counted plans of the visible parts; null when none is counted.
-  """
-  total: Money
-
-  """
-  Months with no counted primary plan; empty when no primary part is visible.
-  """
-  uncoveredMonths: [String!]!
-}
-
-input CustomerPlanTotalFilterParameter {
-  _and: [CustomerPlanTotalFilterParameter!]
-  _or: [CustomerPlanTotalFilterParameter!]
-  draftOnly: BooleanOperators
-  missingPrimary: BooleanOperators
-  missingProduct: BooleanOperators
-  notAdded: BooleanOperators
-  otherTerritory: BooleanOperators
-  partnerName: StringOperators
-  total: NumberOperators
-}
-
-type CustomerPlanTotalLevel {
-  childCount: Int!
-
-  """Direct subordinates with customers, the largest total first."""
-  children: [CustomerPlanTotalNode!]!
-  directCustomers: Int!
-  node: CustomerPlanTotalNode!
-
-  """From the top of what the caller sees down to the person."""
-  path: [CustomerPlanTotalPerson!]!
-}
-
-type CustomerPlanTotalList {
-  """
-  Listed partners outside the caller's partner scope (shown without a name).
-  """
-  hiddenPartners: Int!
-  items: [CustomerPlanTotal!]!
-  totalItems: Int!
-}
-
-input CustomerPlanTotalListOptions {
-  """Only the customers placed on the person itself."""
-  directOnly: Boolean
-  filter: CustomerPlanTotalFilterParameter
-
-  """Substring match against the customer name and ERP id."""
-  search: String
-  skip: Int
-  sort: CustomerPlanTotalSortParameter
-  take: Int
-}
-
-type CustomerPlanTotalNode {
-  name: String
-
-  """Null for the top of the whole company."""
-  personErpId: String
-  totals: CustomerPlanTotalSums!
-}
-
-type CustomerPlanTotalPart {
-  amount: Money
-  channelName: String!
-  plans: [CustomerPlanTotalPlan!]!
-  territoryId: ID!
-  territoryName: String!
-
-  """primary or product."""
-  territoryType: String!
-
-  """Months of the membership in the period with no counted plan (YYYY-MM)."""
-  uncoveredMonths: [String!]!
-}
-
-input CustomerPlanTotalPeriod {
-  basis: SalesPlanBasis!
-
-  """First and last day (ISO dates)."""
-  from: String!
-
-  """
-  KPI code; only plans with its current definition (unit, fact source, slice sets) are added.
-  """
-  metric: String!
-  to: String!
-}
-
-type CustomerPlanTotalPerson {
-  name: String
-  personErpId: String!
-}
-
-type CustomerPlanTotalPlan {
-  """Null for a draft: only approved amounts are shown."""
-  amount: Money
-  number: String!
-  periodEnd: String!
-  periodStart: String!
-  planId: ID!
-
-  """
-  counted, draft, longer, partial, overlap, otherBasis or otherDefinition; only counted is added.
-  """
-  state: String!
-}
-
-input CustomerPlanTotalSortParameter {
-  partnerName: SortOrder
-  total: SortOrder
-}
-
-"""Sums and numbers of customers (the flags count customers)."""
-type CustomerPlanTotalSums {
-  customers: Int!
-  draftOnly: Int!
-  missingPrimary: Int!
-  missingProduct: Int!
-  notAdded: Int!
-  otherTerritory: Int!
-  primaryAmount: Money
-  productAmount: Money
-  total: Money
-}
-
 input CustomerSortParameter {
   counterpartyId: SortOrder
   createdAt: SortOrder
@@ -10814,6 +10667,153 @@ type PartnerPerson {
   name: String!
 }
 
+type PartnerPlanTotal {
+  draftOnly: Boolean!
+  missingPrimary: Boolean!
+  missingProduct: Boolean!
+  notAdded: Boolean!
+
+  """
+  Part of the partner belongs to a territory the caller may not see; nothing else is told about it.
+  """
+  otherTerritory: Boolean!
+  partnerId: ID!
+
+  """Null for a partner outside the caller's partner scope."""
+  partnerName: String
+  partnerNumber: String
+  parts: [PartnerPlanTotalPart!]!
+  primaryAmount: Money
+  productAmount: Money
+
+  """
+  Sum of the counted plans of the visible parts; null when none is counted.
+  """
+  total: Money
+
+  """
+  Months with no counted primary plan; empty when no primary part is visible.
+  """
+  uncoveredMonths: [String!]!
+}
+
+input PartnerPlanTotalFilterParameter {
+  _and: [PartnerPlanTotalFilterParameter!]
+  _or: [PartnerPlanTotalFilterParameter!]
+  draftOnly: BooleanOperators
+  missingPrimary: BooleanOperators
+  missingProduct: BooleanOperators
+  notAdded: BooleanOperators
+  otherTerritory: BooleanOperators
+  partnerName: StringOperators
+  total: NumberOperators
+}
+
+type PartnerPlanTotalLevel {
+  childCount: Int!
+
+  """Direct subordinates with partners, the largest total first."""
+  children: [PartnerPlanTotalNode!]!
+  directPartners: Int!
+  node: PartnerPlanTotalNode!
+
+  """From the top of what the caller sees down to the person."""
+  path: [PartnerPlanTotalPerson!]!
+}
+
+type PartnerPlanTotalList {
+  """
+  Listed partners outside the caller's partner scope (shown without a name).
+  """
+  hiddenPartners: Int!
+  items: [PartnerPlanTotal!]!
+  totalItems: Int!
+}
+
+input PartnerPlanTotalListOptions {
+  """Only the partners placed on the person itself."""
+  directOnly: Boolean
+  filter: PartnerPlanTotalFilterParameter
+
+  """Substring match against the partner name and number."""
+  search: String
+  skip: Int
+  sort: PartnerPlanTotalSortParameter
+  take: Int
+}
+
+type PartnerPlanTotalNode {
+  name: String
+
+  """Null for the top of the whole company."""
+  personErpId: String
+  totals: PartnerPlanTotalSums!
+}
+
+type PartnerPlanTotalPart {
+  amount: Money
+  channelName: String!
+  plans: [PartnerPlanTotalPlan!]!
+  territoryId: ID!
+  territoryName: String!
+
+  """primary or product."""
+  territoryType: String!
+
+  """Months of the membership in the period with no counted plan (YYYY-MM)."""
+  uncoveredMonths: [String!]!
+}
+
+input PartnerPlanTotalPeriod {
+  basis: SalesPlanBasis!
+
+  """First and last day (ISO dates)."""
+  from: String!
+
+  """
+  KPI code; only plans with its current definition (unit, fact source, slice sets) are added.
+  """
+  metric: String!
+  to: String!
+}
+
+type PartnerPlanTotalPerson {
+  name: String
+  personErpId: String!
+}
+
+type PartnerPlanTotalPlan {
+  """Null for a draft: only approved amounts are shown."""
+  amount: Money
+  number: String!
+  periodEnd: String!
+  periodStart: String!
+  planId: ID!
+
+  """
+  counted, draft, longer, partial, overlap, otherBasis or otherDefinition; only counted is added.
+  """
+  state: String!
+}
+
+input PartnerPlanTotalSortParameter {
+  partnerName: SortOrder
+  total: SortOrder
+}
+
+"""Sums and numbers of partners (the flags count partners)."""
+type PartnerPlanTotalSums {
+  draftOnly: Int!
+  missingPrimary: Int!
+  missingProduct: Int!
+  notAdded: Int!
+  otherTerritory: Int!
+  partners: Int!
+  primaryAmount: Money
+  productAmount: Money
+  total: Money
+}
+
 type PartnerPopulationApplyResult {
   counterpartiesLinked: Int!
 
@@ -13819,15 +13819,6 @@ type Query {
   Real DB-level filtered + paginated order list for one customer, bucketed by real captured-payment status (unpaid/partial/paid) — see AdminOrderPaymentViewResolver. Used by CustomerOrdersTab.vue's Unpaid/Partially paid/Paid view chips.
   """
   customerOrdersByPaymentView(customerId: ID!, options: OrderListOptions, paymentView: String!): OrderList!
-
-  """
-  Needs ReadTerritories and ReadSalesPlans; territory scope and reporting hierarchy.
-  """
-  customerPlanTotalLevel(period: CustomerPlanTotalPeriod!, person: String, skip: Int, take: Int): CustomerPlanTotalLevel!
-  customerPlanTotals(options: CustomerPlanTotalListOptions, period: CustomerPlanTotalPeriod!, person: String): CustomerPlanTotalList!
-
-  """At most 200 customers; one with no visible part is left out."""
-  customerPlanTotalsFor(partnerIds: [ID!]!, period: CustomerPlanTotalPeriod!): [CustomerPlanTotal!]!
   customers(options: CustomerListOptions): CustomerList!
 
   """Get metrics for the given date range and metric types."""
@@ -14148,6 +14139,15 @@ type Query {
 
   """Empty when the partner is outside the caller's scope."""
   partnerOwner(partnerId: ID!): PartnerOwner
+
+  """
+  Needs ReadTerritories and ReadSalesPlans; territory scope and reporting hierarchy.
+  """
+  partnerPlanTotalLevel(period: PartnerPlanTotalPeriod!, person: String, skip: Int, take: Int): PartnerPlanTotalLevel!
+  partnerPlanTotals(options: PartnerPlanTotalListOptions, period: PartnerPlanTotalPeriod!, person: String): PartnerPlanTotalList!
+
+  """At most 200 partners; one with no visible part is left out."""
+  partnerPlanTotalsFor(partnerIds: [ID!]!, period: PartnerPlanTotalPeriod!): [PartnerPlanTotal!]!
 
   """
   Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included.
