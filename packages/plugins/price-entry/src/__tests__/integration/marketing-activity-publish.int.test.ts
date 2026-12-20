@@ -7,7 +7,7 @@ import {
     createTestSchema,
     dropTestSchema,
     testDataSourceConnectionOptions,
-    testRequestContext as ctx,
+    testRequestContext,
     testSchemaOptions,
 } from 'shared';
 
@@ -16,6 +16,11 @@ import { DiscountRegistryService } from '../../discount-registry.service';
 import { MarketingActivity } from '../../marketing-activity.entity';
 import { MarketingActivityResultsService } from '../../marketing-activity-results.service';
 import { MarketingActivityService } from '../../marketing-activity.service';
+
+const ctx = {
+    ...testRequestContext,
+    channel: { defaultCurrencyCode: 'RUB' },
+} as typeof testRequestContext;
 
 const ENTITIES = [DiscountRegistryEntry, MarketingActivity];
 const { schema, extra } = testSchemaOptions('marketing_activity_publish');
