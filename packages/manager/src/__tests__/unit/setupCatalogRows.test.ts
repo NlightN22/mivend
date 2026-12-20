@@ -31,7 +31,7 @@ describe('setup catalogue rows', () => {
                 id: 'turnover',
                 calculated: true,
                 state: 'yes',
-                templates: 'a, b',
+                templates: 'a, b (status.draft)',
             }),
             expect.objectContaining({
                 id: 'frequency',
